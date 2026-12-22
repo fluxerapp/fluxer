@@ -19,11 +19,13 @@ import {
 	APPLICATIONS_DESCRIPTOR as APPLICATIONS_LIST_DESCRIPTOR,
 	AUTHORIZED_APPS_DESCRIPTOR,
 	BLOCKED_USERS_DESCRIPTOR,
+	DATE_FORMAT_DESCRIPTOR,
 	DESKTOP_WINDOW_DESCRIPTOR,
 	DEVELOPER_MODE_DESCRIPTOR,
 	CONNECTIONS_DESCRIPTOR as LINKED_CONNECTIONS_DESCRIPTOR,
 	PURCHASED_GIFTS_DESCRIPTOR,
 	REDEEM_A_GIFT_DESCRIPTOR,
+	REGIONAL_FORMAT_DESCRIPTOR,
 	SPELL_CHECK_DESCRIPTOR as SPELLCHECK_DESCRIPTOR,
 	TIME_FORMAT_DESCRIPTOR,
 } from '@app/features/user/components/settings_utils/section_registry/SharedDescriptors';
@@ -35,6 +37,18 @@ import {
 } from '@app/features/user/utils/UserMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 
+const READY_GIFTS_SECTION_DESCRIPTOR = msg({
+	message: 'Gifts ready to send',
+	comment: 'Settings section label for bought gifts that have not been sent yet.',
+});
+const SENT_GIFTS_SECTION_DESCRIPTOR = msg({
+	message: 'Sent gifts',
+	comment: 'Settings section label for gifts that were sent and not claimed yet.',
+});
+const CLAIMED_GIFTS_SECTION_DESCRIPTOR = msg({
+	message: 'Claimed gifts',
+	comment: 'Settings section label for gifts claimed in the last 7 days.',
+});
 const AUTHORIZED_APPLICATIONS_DESCRIPTOR = msg({
 	message: 'Authorized applications',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
@@ -102,9 +116,23 @@ export const generalSettingsSections = [
 	},
 	{id: 'redeem-gift', tabType: 'gift_inventory', label: REDEEM_A_GIFT_DESCRIPTOR, keywords: [], isAdvanced: false},
 	{
+		id: 'ready-gifts',
+		tabType: 'gift_inventory',
+		label: READY_GIFTS_SECTION_DESCRIPTOR,
+		keywords: [PURCHASED_GIFTS_DESCRIPTOR],
+		isAdvanced: false,
+	},
+	{
 		id: 'purchased-gifts',
 		tabType: 'gift_inventory',
-		label: PURCHASED_GIFTS_DESCRIPTOR,
+		label: SENT_GIFTS_SECTION_DESCRIPTOR,
+		keywords: [PURCHASED_GIFTS_DESCRIPTOR],
+		isAdvanced: false,
+	},
+	{
+		id: 'claimed-gifts',
+		tabType: 'gift_inventory',
+		label: CLAIMED_GIFTS_SECTION_DESCRIPTOR,
 		keywords: [],
 		isAdvanced: false,
 	},
@@ -140,7 +168,9 @@ export const generalSettingsSections = [
 		keywords: [LANGUAGE_SETTINGS_DESCRIPTOR],
 		isAdvanced: false,
 	},
+	{id: 'regional-format', tabType: 'language', label: REGIONAL_FORMAT_DESCRIPTOR, keywords: [], isAdvanced: false},
 	{id: 'time-format', tabType: 'language', label: TIME_FORMAT_DESCRIPTOR, keywords: [], isAdvanced: false},
+	{id: 'date-format', tabType: 'language', label: DATE_FORMAT_DESCRIPTOR, keywords: [], isAdvanced: false},
 	{id: 'spellcheck', tabType: 'language', label: SPELLCHECK_DESCRIPTOR, keywords: [], isAdvanced: false},
 	{
 		id: 'desktop-window',

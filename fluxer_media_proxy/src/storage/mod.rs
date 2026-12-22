@@ -18,7 +18,7 @@ pub use relay_body::{RelayBody, RelayBodyChunks, RelayPutOptions};
 use crate::{
     aws_sigv4,
     byte_budget::{BudgetedBytes, ByteBudget},
-    config::{Config, StorageBackend},
+    config::{Config, StorageBackend, StoreSide},
     http_client::{self, HTTPClientOptions},
     metrics::{http_client::HTTPClientMetrics, storage::StorageMetrics},
     response_body_limit,
@@ -27,7 +27,7 @@ use axum::body::Body;
 use bytes::Bytes;
 use http::StatusCode;
 use response_body::LocalStreamBufferPool;
-use std::{num::NonZeroU64, sync::Arc};
+use std::sync::Arc;
 use thiserror::Error;
 
 const STORAGE_STREAM_CHUNK_BYTES: usize = 256 * 1024;
@@ -68,6 +68,7 @@ struct BufferedObjectReadRequest<'a> {
     limit: usize,
     budget: &'a ByteBudget,
     content_digest: ContentDigestRequest,
+    split: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -97,6 +98,8 @@ pub enum StorageError {
     InvalidKey,
     #[error("invalid bucket")]
     InvalidBucket,
+    #[error("no such multipart upload")]
+    NoSuchUpload,
     #[error("read-only storage")]
     ReadOnlyStorage,
     #[error("stream too long")]
@@ -130,6 +133,7 @@ pub struct Store {
     raw_client: reqwest::Client,
     metrics: Arc<StorageMetrics>,
     local_stream_buffers: LocalStreamBufferPool,
+    fallback: Option<Arc<Store>>,
 }
 
 impl Store {
@@ -145,6 +149,7 @@ impl Store {
             raw_client: http_client::build_raw_default(),
             metrics,
             local_stream_buffers: local_stream_buffer_pool(),
+            fallback: None,
         }
     }
 
@@ -152,19 +157,82 @@ impl Store {
         cfg: Config,
         metrics: Arc<StorageMetrics>,
         http_client_metrics: Arc<HTTPClientMetrics>,
-    ) -> Result<Self, reqwest::Error> {
-        let socket_io_timeout =
-            NonZeroU64::new(cfg.socket_io_timeout_ms).unwrap_or(NonZeroU64::MIN);
-        let options = HTTPClientOptions::new(socket_io_timeout, socket_io_timeout);
-        let client = http_client::build(options, http_client_metrics)?;
-        let raw_client = http_client::build_raw(options)?;
+    ) -> anyhow::Result<Self> {
+        if matches!(cfg.storage.backend, StorageBackend::Local) {
+            local::prepare_local_root(&cfg.storage.root)?;
+        }
+        let socket_io_timeout = cfg.socket_io_timeout_ms;
+        let options = HTTPClientOptions::streaming(socket_io_timeout, socket_io_timeout);
+        let client = http_client::build(options, Arc::clone(&http_client_metrics))?;
+        let raw_client = http_client::build_raw(options.without_read_timeout())?;
+        let fallback = match (&cfg.storage.backend, fallback_config(&cfg)) {
+            (StorageBackend::S3, Some(fallback_cfg)) => Some(Arc::new(Self::try_new(
+                fallback_cfg,
+                Arc::clone(&metrics),
+                http_client_metrics,
+            )?)),
+            _ => None,
+        };
         Ok(Self {
             cfg,
             client,
             raw_client,
             metrics,
             local_stream_buffers: local_stream_buffer_pool(),
+            fallback,
         })
+    }
+
+    pub(super) fn reads_fallback(&self) -> Option<&Store> {
+        let reads_enabled = self
+            .cfg
+            .storage
+            .dual_store
+            .as_ref()
+            .is_some_and(|dual| dual.reads_enabled);
+        if reads_enabled {
+            self.fallback.as_deref()
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn fallback_bucket(&self, bucket: &str) -> String {
+        let storage = &self.cfg.storage;
+        let Some(dual) = storage.dual_store.as_ref() else {
+            return bucket.to_owned();
+        };
+        if bucket == storage.bucket_cdn {
+            dual.bucket_cdn.clone()
+        } else if bucket == storage.bucket_uploads {
+            dual.bucket_uploads.clone()
+        } else if bucket == storage.bucket_static {
+            dual.bucket_static.clone()
+        } else {
+            bucket.to_owned()
+        }
+    }
+
+    pub fn side(&self, side: StoreSide) -> Option<&Store> {
+        match side {
+            StoreSide::Primary => Some(self),
+            StoreSide::Fallback => self.fallback.as_deref(),
+        }
+    }
+
+    pub(super) fn record_fallback<T>(
+        &self,
+        primary: &Result<T, StorageError>,
+        fallback: &Result<T, StorageError>,
+    ) {
+        match (primary, fallback) {
+            (_, Ok(_)) => self.metrics.fallback_hits.inc(),
+            (Err(StorageError::NotFound), Err(StorageError::NotFound)) => {
+                self.metrics.fallback_double_misses.inc();
+            }
+            (_, Err(StorageError::NotFound)) => {}
+            (_, Err(_)) => self.metrics.fallback_errors.inc(),
+        }
     }
 
     #[cfg(test)]
@@ -173,16 +241,26 @@ impl Store {
         bucket: &str,
         key: &str,
         data: &[u8],
-        _content_type: &str,
+        content_type: &str,
     ) -> Result<(), StorageError> {
-        if self.cfg.read_only {
-            return Err(StorageError::ReadOnlyStorage);
-        }
         assert!(
             matches!(self.cfg.storage.backend, StorageBackend::Local),
             "write_object is a local-only test fixture"
         );
-        self.write_local(bucket, key, data).await
+        self.relay_put_object(
+            bucket,
+            key,
+            RelayPutOptions {
+                body: RelayBody::Buffered(Bytes::copy_from_slice(data)),
+                content_length: data.len() as u64,
+                content_type: Some(content_type.to_owned()),
+                upload_id: None,
+                part_number: None,
+                timeout_ms: 0,
+            },
+        )
+        .await
+        .map(|_| ())
     }
 
     pub async fn relay_put_object(
@@ -195,12 +273,56 @@ impl Store {
             return Err(StorageError::ReadOnlyStorage);
         }
         match self.cfg.storage.backend {
-            StorageBackend::Local => {
-                self.write_local_relay(bucket, key, options).await?;
-                Ok(None)
-            }
+            StorageBackend::Local => self.write_local_relay(bucket, key, options).await,
             StorageBackend::S3 => self.relay_put_s3(bucket, key, options).await,
         }
+    }
+}
+
+fn fallback_config(cfg: &Config) -> Option<Config> {
+    let dual = cfg.storage.dual_store.as_ref()?;
+    let mut fallback = cfg.clone();
+    let storage = &mut fallback.storage;
+    storage.s3_endpoint = dual.endpoint.clone();
+    storage.s3_region = dual.region.clone();
+    storage.s3_access_key_id = dual.access_key_id.clone();
+    storage.s3_secret_access_key = dual.secret_access_key.clone();
+    storage.s3_session_token = String::new();
+    storage.s3_force_path_style = dual.force_path_style;
+    storage.s3_read_endpoint = None;
+    storage.s3_read_bucket = dual.bucket_cdn.clone();
+    storage.bucket_cdn = dual.bucket_cdn.clone();
+    storage.bucket_uploads = dual.bucket_uploads.clone();
+    storage.bucket_static = dual.bucket_static.clone();
+    storage.store_id = dual.store_id.clone();
+    storage.dual_store = None;
+    Some(fallback)
+}
+
+pub(super) fn merge_fallback<T>(
+    primary: Result<T, StorageError>,
+    fallback: Result<T, StorageError>,
+) -> Result<T, StorageError> {
+    match (primary, fallback) {
+        (Ok(value), _) | (_, Ok(value)) => Ok(value),
+        (Err(StorageError::NotFound), Err(fallback_error)) => Err(fallback_error),
+        (Err(primary_error), Err(_)) => Err(primary_error),
+    }
+}
+
+pub(super) fn wants_fallback<T>(result: &Result<T, StorageError>) -> bool {
+    match result {
+        Ok(_) => false,
+        Err(
+            StorageError::InvalidKey
+            | StorageError::InvalidBucket
+            | StorageError::StreamTooLong
+            | StorageError::BufferBudgetExhausted
+            | StorageError::BufferAllocationFailed
+            | StorageError::ObjectChanged
+            | StorageError::ReadOnlyStorage,
+        ) => false,
+        Err(_) => true,
     }
 }
 
@@ -232,12 +354,4 @@ fn error_with_causes(error: &(dyn std::error::Error + 'static)) -> String {
         cause = error.source();
     }
     message
-}
-
-fn map_not_found(err: std::io::Error) -> StorageError {
-    if err.kind() == std::io::ErrorKind::NotFound {
-        StorageError::NotFound
-    } else {
-        StorageError::Io(err)
-    }
 }

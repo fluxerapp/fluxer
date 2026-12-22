@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Channels from '@app/features/channel/state/Channels';
+import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
 import Guilds from '@app/features/guild/state/Guilds';
-import {TimestampStyle} from '@app/features/messaging/utils/markdown/parser/Enums';
+import {HIDDEN_SPOILER_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
+import {formatTimestamp} from '@app/features/messaging/utils/markdown/DateFormatter';
+import {parseMarkdownContent} from '@app/features/messaging/utils/markdown/MarkdownParseCache';
+import {markdownChildNodes} from '@app/features/messaging/utils/markdown/MarkdownRefs';
+import type {EmojiNode, LinkNode, MentionNode, Node} from '@app/features/messaging/utils/markdown/parser/Nodes';
 import Users from '@app/features/user/state/Users';
-import {shouldUse12HourFormat} from '@app/features/user/utils/DateFormatting';
-import {getCurrentLocale} from '@app/features/user/utils/LocaleUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-import {formatTimestampWithStyle} from '@fluxer/date_utils/src/DateTimestampStyle';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -30,10 +33,6 @@ const CODE_BLOCK_DESCRIPTOR = msg({
 	message: 'code block',
 	comment: 'TTS substitution token spoken in place of a fenced code block. Lowercase, mid-sentence.',
 });
-const SPOILER_DESCRIPTOR = msg({
-	message: 'spoiler',
-	comment: 'TTS substitution token spoken in place of spoiler-tagged content. Lowercase, mid-sentence.',
-});
 const EMOJI_DESCRIPTOR = msg({
 	message: 'emoji {emojiName}',
 	comment:
@@ -54,32 +53,6 @@ const SAID_DESCRIPTOR = msg({
 	comment:
 		'TTS sentence spoken for a normal message. {authorName} is the author display name, {formatted} is the speakable message body.',
 });
-const TTS_STYLE_MAP: Record<string, TimestampStyle> = {
-	t: TimestampStyle.ShortTime,
-	T: TimestampStyle.LongTime,
-	d: TimestampStyle.ShortDate,
-	D: TimestampStyle.LongDate,
-	f: TimestampStyle.ShortDateTime,
-	F: TimestampStyle.LongDateTime,
-};
-const USER_MENTION_PATTERN = /<@!?(\d+)>/g;
-const ROLE_MENTION_PATTERN = /<@&(\d+)>/g;
-const CHANNEL_MENTION_PATTERN = /<#(\d+)>/g;
-const CUSTOM_EMOJI_PATTERN = /<a?:([^:]+):\d+>/g;
-const SPOILER_PATTERN = /\|\|[^|]+\|\|/g;
-const SLASH_COMMAND_PATTERN = /<\/([^:]+):\d+>/g;
-const TIMESTAMP_PATTERN = /<t:(\d+)(?::([tTdDfFR]))?>/g;
-const CODE_BLOCK_PATTERN = /```[\s\S]*?```/g;
-const INLINE_CODE_PATTERN = /`([^`\n]+)`/g;
-const MASKED_LINK_PATTERN = /\[([^\]]+)\]\([^)]+\)/g;
-const BOLD_ITALIC_PATTERN = /\*{3}(.+?)\*{3}/g;
-const BOLD_PATTERN = /\*{2}(.+?)\*{2}/g;
-const UNDERLINE_PATTERN = /__(.+?)__/g;
-const STRIKETHROUGH_PATTERN = /~~(.+?)~~/g;
-const ITALIC_PATTERN = /\*(.+?)\*/g;
-const BLOCKQUOTE_PATTERN = /^>\s?/gm;
-const HEADER_PATTERN = /^(?:-#|#{1,3})\s+/gm;
-
 function formatUserMention(userId: string, guildId: string | null, i18n: I18n): string {
 	const user = Users.getUser(userId);
 	if (!user) {
@@ -105,11 +78,90 @@ function formatChannelMention(channelId: string, i18n: I18n): string {
 	return channel?.name ?? i18n._(UNKNOWN_CHANNEL_DESCRIPTOR);
 }
 
-function formatTimestampForTts(timestamp: number, style: string | undefined): string {
-	const locale = getCurrentLocale();
-	const hour12 = shouldUse12HourFormat(locale);
-	const resolvedStyle = (style ? TTS_STYLE_MAP[style] : undefined) ?? TimestampStyle.ShortDateTime;
-	return formatTimestampWithStyle(timestamp, resolvedStyle, locale, hour12);
+function formatEmojiForTts(node: EmojiNode, i18n: I18n): string {
+	if (node.kind.kind === 'Custom') {
+		return ` ${i18n._(EMOJI_DESCRIPTOR, {emojiName: node.kind.name})} `;
+	}
+	const [baseName] = (UnicodeEmojis.getSurrogateName(node.kind.raw) ?? node.kind.name).split('::');
+	return ` ${baseName.replaceAll('_', ' ')} `;
+}
+
+function formatLinkForTts(node: LinkNode, guildId: string | null, i18n: I18n): string {
+	if (node.text) {
+		return formatNodeForTts(node.text, guildId, i18n);
+	}
+	try {
+		const url = new URL(node.url);
+		return url.protocol === 'http:' || url.protocol === 'https:' ? url.host : node.url;
+	} catch {
+		return node.url;
+	}
+}
+
+function formatMentionForTts(node: MentionNode, guildId: string | null, i18n: I18n): string {
+	const {kind} = node;
+	switch (kind.kind) {
+		case 'User':
+			return formatUserMention(kind.id, guildId, i18n);
+		case 'Role':
+			return formatRoleMention(kind.id, guildId, i18n);
+		case 'Channel':
+			return formatChannelMention(kind.id, i18n);
+		case 'Command': {
+			const commandName = [kind.name, kind.subcommandGroup, kind.subcommand].filter(Boolean).join(' ');
+			return i18n._(SLASH_DESCRIPTOR, {commandName});
+		}
+		case 'Everyone':
+			return '@everyone';
+		case 'Here':
+			return '@here';
+		default:
+			return '';
+	}
+}
+
+function formatNodesForTts(nodes: ReadonlyArray<Node>, guildId: string | null, i18n: I18n): string {
+	return nodes.map((node) => formatNodeForTts(node, guildId, i18n)).join('');
+}
+
+function formatNodeForTts(node: Node, guildId: string | null, i18n: I18n): string {
+	switch (node.type) {
+		case 'Text':
+			return node.content;
+		case 'InlineCode':
+			return node.content;
+		case 'CodeBlock':
+			return ` ${i18n._(CODE_BLOCK_DESCRIPTOR)} `;
+		case 'Spoiler':
+			return ` ${i18n._(HIDDEN_SPOILER_DESCRIPTOR)} `;
+		case 'Mention':
+			return formatMentionForTts(node, guildId, i18n);
+		case 'Emoji':
+			return formatEmojiForTts(node, i18n);
+		case 'Timestamp':
+			return formatTimestamp(node.timestamp, node.style, i18n);
+		case 'Link':
+			return formatLinkForTts(node, guildId, i18n);
+		case 'List':
+			return ` ${node.items.map((item) => formatNodesForTts(item.children, guildId, i18n)).join(' ')} `;
+		case 'Table':
+		case 'TableRow':
+			return ` ${markdownChildNodes(node)
+				.map((child) => formatNodeForTts(child, guildId, i18n))
+				.join(' ')} `;
+		case 'Blockquote':
+		case 'Heading':
+		case 'Subtext':
+		case 'Alert':
+			return ` ${formatNodesForTts(node.children, guildId, i18n)} `;
+		default:
+			return formatNodesForTts(markdownChildNodes(node), guildId, i18n);
+	}
+}
+
+export function formatContentForTts(content: string, guildId: string | null, i18n: I18n): string {
+	const {nodes} = parseMarkdownContent({content, context: MarkdownContext.STANDARD_WITH_JUMBO});
+	return formatNodesForTts(nodes, guildId, i18n).replace(/\s+/g, ' ').trim();
 }
 
 export function formatMessageForTts(
@@ -119,29 +171,7 @@ export function formatMessageForTts(
 	i18n: I18n,
 	replyAuthorName?: string | null,
 ): string {
-	let formatted = content;
-	formatted = formatted.replace(CODE_BLOCK_PATTERN, ` ${i18n._(CODE_BLOCK_DESCRIPTOR)} `);
-	formatted = formatted.replace(SPOILER_PATTERN, i18n._(SPOILER_DESCRIPTOR));
-	formatted = formatted.replace(USER_MENTION_PATTERN, (_match, userId) => formatUserMention(userId, guildId, i18n));
-	formatted = formatted.replace(ROLE_MENTION_PATTERN, (_match, roleId) => formatRoleMention(roleId, guildId, i18n));
-	formatted = formatted.replace(CHANNEL_MENTION_PATTERN, (_match, channelId) => formatChannelMention(channelId, i18n));
-	formatted = formatted.replace(CUSTOM_EMOJI_PATTERN, (_match, emojiName) => i18n._(EMOJI_DESCRIPTOR, {emojiName}));
-	formatted = formatted.replace(SLASH_COMMAND_PATTERN, (_match, commandName) =>
-		i18n._(SLASH_DESCRIPTOR, {commandName}),
-	);
-	formatted = formatted.replace(TIMESTAMP_PATTERN, (_match, timestamp, style) =>
-		formatTimestampForTts(Number.parseInt(timestamp, 10), style),
-	);
-	formatted = formatted.replace(INLINE_CODE_PATTERN, '$1');
-	formatted = formatted.replace(MASKED_LINK_PATTERN, '$1');
-	formatted = formatted.replace(BOLD_ITALIC_PATTERN, '$1');
-	formatted = formatted.replace(BOLD_PATTERN, '$1');
-	formatted = formatted.replace(UNDERLINE_PATTERN, '$1');
-	formatted = formatted.replace(STRIKETHROUGH_PATTERN, '$1');
-	formatted = formatted.replace(ITALIC_PATTERN, '$1');
-	formatted = formatted.replace(BLOCKQUOTE_PATTERN, '');
-	formatted = formatted.replace(HEADER_PATTERN, '');
-	formatted = formatted.replace(/\s+/g, ' ').trim();
+	const formatted = formatContentForTts(content, guildId, i18n);
 	if (replyAuthorName) {
 		return i18n._(REPLYING_TO_SAID_DESCRIPTOR, {replyAuthorName, authorName, formatted});
 	}

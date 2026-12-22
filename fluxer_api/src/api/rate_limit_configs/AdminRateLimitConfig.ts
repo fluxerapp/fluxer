@@ -4,6 +4,11 @@ import type {RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware
 import {ms} from 'itty-time';
 
 export const AdminRateLimitConfigs = {
+	ADMIN_SSO_SIGN_IN: {
+		bucket: 'admin:sso:sign_in',
+		config: {limit: 15, windowMs: ms('10 seconds')},
+		trustForwardedClientIp: true,
+	} as RouteRateLimitConfig,
 	ADMIN_LOOKUP: {
 		bucket: 'admin:lookup',
 		config: {limit: 200, windowMs: ms('1 minute')},
@@ -39,6 +44,10 @@ export const AdminRateLimitConfigs = {
 	ADMIN_AUDIT_LOG: {
 		bucket: 'admin:audit_log',
 		config: {limit: 100, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
+	ADMIN_SUPPORT_RESOURCES: {
+		bucket: 'admin:support_resources:send::user_id',
+		config: {limit: 3, windowMs: ms('10 minutes')},
 	} as RouteRateLimitConfig,
 	ADMIN_JOBS_VIEW: {
 		bucket: 'admin:jobs:view',

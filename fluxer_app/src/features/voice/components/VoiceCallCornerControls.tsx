@@ -18,6 +18,7 @@ interface VoiceCallCornerControlsProps {
 	buttonClassName?: string;
 	showPopout: boolean;
 	onPopOut?: () => void;
+	popOutLabel?: string;
 	showFullscreen: boolean;
 	isFullscreen: boolean;
 	fullscreenLabel: string;
@@ -31,6 +32,7 @@ export const VoiceCallCornerControls: React.FC<VoiceCallCornerControlsProps> = (
 	buttonClassName,
 	showPopout,
 	onPopOut,
+	popOutLabel,
 	showFullscreen,
 	isFullscreen,
 	fullscreenLabel,
@@ -57,7 +59,7 @@ export const VoiceCallCornerControls: React.FC<VoiceCallCornerControlsProps> = (
 			{showPopout && onPopOut && (
 				<ChannelHeaderIcon
 					icon={PopOutIcon}
-					label={i18n._(POP_OUT_CALL_DESCRIPTOR)}
+					label={popOutLabel ?? i18n._(POP_OUT_CALL_DESCRIPTOR)}
 					className={buttonClassName}
 					onClick={onPopOut}
 					data-flx="voice.voice-call-corner-controls.channel-header-icon.pop-out"

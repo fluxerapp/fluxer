@@ -22,6 +22,7 @@ import {
 	TransferOwnershipIcon,
 	ViewDetailsIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {OpenUserInAdminPanelMenuItem} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {RingUserMenuItem, StartVoiceCallMenuItem} from '@app/features/ui/action_menu/items/CallMenuItems';
 import {
 	CopyChannelIdMenuItem,
@@ -33,7 +34,7 @@ import {DebugUserMenuItem} from '@app/features/ui/action_menu/items/DebugMenuIte
 import {MuteDMMenuItem} from '@app/features/ui/action_menu/items/DMMenuItems';
 import {InviteToCommunityMenuItem} from '@app/features/ui/action_menu/items/InviteMenuItems';
 import {MentionUserMenuItem} from '@app/features/ui/action_menu/items/MentionUserMenuItem';
-import {MessageUserMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
+import {MessageUserMenuItem, OpenDMInNewTabMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
 import {
 	BlockUserMenuItem,
 	ChangeFriendNicknameMenuItem,
@@ -41,6 +42,7 @@ import {
 	UnblockUserMenuItem,
 } from '@app/features/ui/action_menu/items/RelationshipMenuItems';
 import {ReportMessageMenuItem} from '@app/features/ui/action_menu/items/ReportMessageMenuItem';
+import {ReportUserProfileMenuItem} from '@app/features/ui/action_menu/items/ReportUserProfileMenuItem';
 import {shouldShowSpammerOverrideMenuItems} from '@app/features/ui/action_menu/items/SpammerOverrideMenuItems';
 import {StaffDeveloperUserControlsMenuItem} from '@app/features/ui/action_menu/items/StaffDeveloperUserControlsMenuItem';
 import {shouldShowStaffUserControlsMenuItems} from '@app/features/ui/action_menu/items/StaffUserControlsMenuItems';
@@ -69,8 +71,8 @@ import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
-import {CameraPreviewModalInRoom} from '@app/features/voice/components/modals/CameraPreviewModal';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import {LazyCameraPreviewModalInRoom} from '@app/features/voice/components/LazyVoiceComponents';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
 import PopoutWindowManager, {isVoicePopoutSupported} from '@app/features/voice/state/PopoutWindowManager';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
@@ -214,7 +216,7 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 		const renderSelfPrivateCallControls = () => {
 			if (!privateCallContext?.isConnected || !isCurrentUser) return null;
 			const isDeviceSpecific = Boolean(
-				privateCallContext.connectionId && privateCallContext.connectionId !== MediaEngine.connectionId,
+				privateCallContext.connectionId && privateCallContext.connectionId !== VoiceRuntime.connectionId,
 			);
 			const previewCameraItem =
 				privateCallContext.visualSource === 'user' ? (
@@ -226,7 +228,7 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 							ModalCommands.pushAfterBottomSheetClose(
 								onClose,
 								modal(() => (
-									<CameraPreviewModalInRoom data-flx="ui.action-menu.user-context-menu.render-self-private-call-controls.camera-preview-modal-in-room" />
+									<LazyCameraPreviewModalInRoom data-flx="ui.action-menu.user-context-menu.render-self-private-call-controls.camera-preview-modal-in-room" />
 								)),
 							);
 						}}
@@ -268,6 +270,12 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 							data-flx="ui.action-menu.user-context-menu.render-report-actions.report-message-menu-item"
 						/>
 					)}
+					<ReportUserProfileMenuItem
+						user={user}
+						guildId={guildId}
+						onClose={onClose}
+						data-flx="ui.action-menu.user-context-menu.render-report-actions.report-user-profile-menu-item"
+					/>
 					{relationshipType === RelationshipTypes.BLOCKED ? (
 						<UnblockUserMenuItem
 							user={user}
@@ -360,6 +368,11 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 						data-flx="ui.action-menu.user-context-menu.render-advanced-menu-group.copy-channel-id-menu-item"
 					/>
 				)}
+				<OpenUserInAdminPanelMenuItem
+					user={user}
+					onClose={onClose}
+					data-flx="ui.action-menu.user-context-menu.render-advanced-menu-group.open-user-in-admin-panel-menu-item"
+				/>
 			</MenuGroup>
 		);
 		const renderStaffDeveloperControlsMenuGroup = (restricted: boolean) => {
@@ -596,6 +609,13 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 								user={user}
 								onClose={onClose}
 								data-flx="ui.action-menu.user-context-menu.render-default-menu.message-user-menu-item"
+							/>
+						)}
+						{!isCurrentUser && (
+							<OpenDMInNewTabMenuItem
+								user={user}
+								onClose={onClose}
+								data-flx="ui.action-menu.user-context-menu.render-default-menu.open-dm-in-new-tab-menu-item"
 							/>
 						)}
 						{showCallItems && channelId && !privateCallContext && (

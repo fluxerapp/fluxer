@@ -93,13 +93,15 @@
 }
 
 .embedAuthorName {
+	display: -webkit-box;
 	font-size: 0.875em;
 	font-weight: 600;
 	color: var(--text-primary);
 	min-width: 0;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 1;
+	line-clamp: 1;
 }
 
 .embedAuthorNameLink {
@@ -177,12 +179,12 @@
 .embedLink,
 .embedProvider,
 .embedTitle {
-	text-align: start;
 	unicode-bidi: plaintext;
 }
 
 .embedMedia {
 	grid-column: 1 / 1;
+	max-height: var(--message-media-max-height, none);
 	border-radius: 0.25rem;
 	contain: paint;
 	margin-top: 0.25rem;

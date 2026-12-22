@@ -3,7 +3,7 @@
 import {Routes} from '@app/app/Routes';
 import {GuildChannelRouter} from '@app/app/router/components/GuildChannelRouter';
 import {requireAuthentication, whenAuthenticated} from '@app/app/router/policy/AuthRouteRedirectPolicy';
-import {rootRoute} from '@app/app/router/routes/RootRoutes';
+import {rootRoute} from '@app/app/router/routes/AppRootRoute';
 import {AppBadge} from '@app/features/app/components/AppNotificationBadge';
 import {AppLayout} from '@app/features/app/components/layout/AppLayout';
 import {DiscoveryLayout} from '@app/features/app/components/layout/DiscoveryLayout';
@@ -22,14 +22,13 @@ import {ChannelLayout} from '@app/features/channel/components/ChannelLayout';
 import {DMLayout} from '@app/features/channel/components/direct_message/DirectMessageLayout';
 import Channels from '@app/features/channel/state/Channels';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
+import * as InboxCommands from '@app/features/inbox/commands/InboxCommands';
+import type {InboxTab} from '@app/features/inbox/state/Inbox';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {navigateToLinkedUserProfile} from '@app/features/navigation/utils/DeepLinkUtils';
 import {getDefaultLandingPath} from '@app/features/navigation/utils/DefaultLandingUtils';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
-import {
-	createDefaultLoadableComponent,
-	createNamedLoadableComponent,
-} from '@app/features/platform/components/loadable/LoadableComponent';
+import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import {createRoute} from '@app/features/platform/components/router/RouterBuilder';
 import {notFound} from '@app/features/platform/components/router/RouterErrors';
 import {useParams} from '@app/features/platform/components/router/RouterReact';
@@ -92,13 +91,15 @@ const GuildMembersPage = createNamedLoadableComponent<AppRouteComponentProps>({
 	displayName: 'GuildMembersPage',
 	load: async () => (await import('@app/features/channel/components/GuildMembersPage')).GuildMembersPage,
 });
+const SelfAssignableRolesPage = createNamedLoadableComponent<AppRouteComponentProps>({
+	displayName: 'SelfAssignableRolesPage',
+	load: async () =>
+		(await import('@app/features/guild/components/self_assignable_roles/SelfAssignableRolesPage'))
+			.SelfAssignableRolesPage,
+});
 const BookmarksBottomSheet = createNamedLoadableComponent<AppRouteComponentProps>({
 	displayName: 'BookmarksBottomSheet',
 	load: async () => (await import('@app/features/channel/components/modals/BookmarksBottomSheet')).BookmarksBottomSheet,
-});
-const ConnectionCallbackPage = createDefaultLoadableComponent<AppRouteComponentProps>({
-	displayName: 'ConnectionCallbackPage',
-	load: () => import('@app/features/connection/components/pages/ConnectionCallbackPage'),
 });
 const NotificationsPage = createNamedLoadableComponent<AppRouteComponentProps>({
 	displayName: 'NotificationsPage',
@@ -114,15 +115,27 @@ const OperatorPassRoutePage = createNamedLoadableComponent<AppRouteComponentProp
 	load: async () =>
 		(await import('@app/features/premium/components/operator_pass/OperatorPassRoutePage')).OperatorPassRoutePage,
 });
-const PremiumCallbackPage = createDefaultLoadableComponent<AppRouteComponentProps>({
-	displayName: 'PremiumCallbackPage',
-	load: () => import('@app/features/premium/components/pages/PremiumCallbackPage'),
-});
 const StatusChangeBottomSheet = createNamedLoadableComponent<AppRouteComponentProps>({
 	displayName: 'StatusChangeBottomSheet',
 	load: async () =>
 		(await import('@app/features/user/components/modals/StatusChangeBottomSheet')).StatusChangeBottomSheet,
 });
+
+function useMobileLayoutOnlyRoute(desktopInboxTab?: InboxTab): boolean {
+	const isMobileLayout = MobileLayout.enabled;
+	useEffect(() => {
+		if (isMobileLayout) return;
+		RouterUtils.replaceWith(Routes.ME);
+		if (desktopInboxTab) {
+			InboxCommands.openInboxTab(desktopInboxTab);
+		}
+	}, [isMobileLayout, desktopInboxTab]);
+	return isMobileLayout;
+}
+
+const InboxTabRoute = observer(({tab}: {tab: InboxTab}) =>
+	useMobileLayoutOnlyRoute(tab) ? <DMLayout data-flx="app.router.app-routes.inbox-tab-route.dm-layout" /> : null,
+);
 
 const ProtectedAppLayout = observer(({children}: {children: ReactNode}) => {
 	if (readAuthenticatedRuntimeContext() === null && !SessionManager.isSwitching) {
@@ -154,9 +167,13 @@ const notificationsRoute = createRoute({
 	id: 'notifications',
 	path: Routes.NOTIFICATIONS,
 	preload: NotificationsPage.preload,
-	component: () => {
+	component: observer(() => {
 		const [bookmarksSheetOpen, setBookmarksSheetOpen] = useState(false);
 		const [bookmarksSheetLoaded, setBookmarksSheetLoaded] = useState(false);
+		const isMobileLayout = useMobileLayoutOnlyRoute();
+		if (!isMobileLayout) {
+			return null;
+		}
 		return (
 			<>
 				<NotificationsPage
@@ -175,16 +192,20 @@ const notificationsRoute = createRoute({
 				)}
 			</>
 		);
-	},
+	}),
 });
 const youRoute = createRoute({
 	getParentRoute: () => appLayoutRoute,
 	id: 'you',
 	path: Routes.YOU,
 	preload: YouPage.preload,
-	component: () => {
+	component: observer(() => {
 		const [statusSheetOpen, setStatusSheetOpen] = useState(false);
 		const [statusSheetLoaded, setStatusSheetLoaded] = useState(false);
+		const isMobileLayout = useMobileLayoutOnlyRoute();
+		if (!isMobileLayout) {
+			return null;
+		}
 		return (
 			<>
 				<YouPage
@@ -203,35 +224,19 @@ const youRoute = createRoute({
 				)}
 			</>
 		);
-	},
-});
-export const premiumCallbackRoute = createRoute({
-	getParentRoute: () => rootRoute,
-	id: 'premiumCallback',
-	path: Routes.PREMIUM_CALLBACK,
-	onEnter: (context) =>
-		context.url.searchParams.get('product') === 'operator_pass' ? requireAuthentication(context) : undefined,
-	preload: PremiumCallbackPage.preload,
-	component: () => <PremiumCallbackPage data-flx="app.router.app-routes.premium-callback-page" />,
-});
-export const connectionCallbackRoute = createRoute({
-	getParentRoute: () => rootRoute,
-	id: 'connectionCallback',
-	path: Routes.CONNECTION_CALLBACK,
-	preload: ConnectionCallbackPage.preload,
-	component: () => <ConnectionCallbackPage data-flx="app.router.app-routes.connection-callback-page" />,
+	}),
 });
 const bookmarksRoute = createRoute({
 	getParentRoute: () => guildsLayoutRoute,
 	id: 'bookmarks',
 	path: Routes.BOOKMARKS,
-	component: () => <DMLayout data-flx="app.router.app-routes.dm-layout" />,
+	component: () => <InboxTabRoute tab="bookmarks" data-flx="app.router.app-routes.bookmarks.inbox-tab-route" />,
 });
 const mentionsRoute = createRoute({
 	getParentRoute: () => guildsLayoutRoute,
 	id: 'mentions',
 	path: Routes.MENTIONS,
-	component: () => <DMLayout data-flx="app.router.app-routes.dm-layout--2" />,
+	component: () => <InboxTabRoute tab="mentions" data-flx="app.router.app-routes.mentions.inbox-tab-route" />,
 });
 const meRoute = createRoute({
 	getParentRoute: () => guildsLayoutRoute,
@@ -366,6 +371,16 @@ const membersRoute = createRoute({
 		return <GuildMembersPage guildId={guildId} data-flx="app.router.app-routes.guild-members-page" />;
 	},
 });
+const rolesRoute = createRoute({
+	getParentRoute: () => channelsRoute,
+	id: 'guildRoles',
+	path: '/channels/:guildId/roles',
+	preload: SelfAssignableRolesPage.preload,
+	component: () => {
+		const {guildId} = useParams() as {guildId: string};
+		return <SelfAssignableRolesPage guildId={guildId} data-flx="app.router.app-routes.self-assignable-roles-page" />;
+	},
+});
 const channelRoute = createRoute({
 	getParentRoute: () => channelsRoute,
 	id: 'channel',
@@ -450,6 +465,6 @@ export const appRouteTree = appLayoutRoute.addChildren([
 		legacyPlutoniumRoute,
 		operatorPassRoute,
 		favoritesRoute.addChildren([favoritesChannelRoute]),
-		channelsRoute.addChildren([membersRoute, channelRoute.addChildren([messageRoute, threadPanelRoute])]),
+		channelsRoute.addChildren([membersRoute, rolesRoute, channelRoute.addChildren([messageRoute, threadPanelRoute])]),
 	]),
 ]);

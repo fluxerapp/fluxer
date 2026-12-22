@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.count {
+	color: var(--text-tertiary);
+	font-size: 0.75rem;
+	line-height: 1rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.failures {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.failuresIntro {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+.failureList {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0.5rem 0;
+	list-style: none;
+	border-radius: 0.5rem;
+	background-color: var(--background-modifier-hover);
+}
+
+.failure {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 0;
+	padding: 0.25rem 1.0625rem;
+}
+
+.failureUrl {
+	overflow: hidden;
+	color: var(--text-primary);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.failureReason {
+	color: var(--text-tertiary);
+	font-size: 0.75rem;
+	line-height: 1rem;
+}

@@ -4,13 +4,14 @@ import AppStorage, {subscribeAppStorageScope} from '@app/features/platform/state
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
+import Window from '@app/features/window/state/Window';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {MemberListStateSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/preferences_pb';
 import {makeAutoObservable} from 'mobx';
 
 const logger = new Logger('MemberList');
 const DEFAULT_HIDDEN_CHANNEL_MEMBER_LIST_STORAGE_KEY = 'member_list_default_hidden_channel_overrides';
-const getInitialWidth = (): number => window.innerWidth;
+export const MEMBER_LIST_FIT_MIN_WIDTH = 1024;
 
 interface MemberListVisibilityOptions {
 	channelId?: string | null;
@@ -36,7 +37,7 @@ function getInitialDefaultHiddenChannelState(): Record<string, boolean> {
 }
 
 class MemberList {
-	isMembersOpen = getInitialWidth() >= 1024;
+	isMembersOpen = Window.designSize.width >= MEMBER_LIST_FIT_MIN_WIDTH;
 	defaultHiddenChannelMembersOpenByChannelId: Record<string, boolean> = {};
 
 	constructor() {

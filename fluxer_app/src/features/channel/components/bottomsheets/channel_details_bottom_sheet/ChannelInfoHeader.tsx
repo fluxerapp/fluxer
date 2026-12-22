@@ -3,6 +3,7 @@
 import {GroupDMAvatar} from '@app/features/app/components/shared/GroupDMAvatar';
 import styles from '@app/features/channel/components/bottomsheets/ChannelDetailsBottomSheet.module.css';
 import {ChannelTopicSection} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelTopicSection';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
@@ -69,7 +70,11 @@ export const ChannelInfoHeader: React.FC<ChannelInfoHeaderProps> = ({
 	} else {
 		avatar = (
 			<div className={styles.channelAvatar} data-flx="channel.channel-details-bottom-sheet.channel-avatar">
-				{ChannelUtils.getIcon(channel, {className: styles.iconLarge})}
+				<ChannelIcon
+					channel={channel}
+					className={styles.iconLarge}
+					data-flx="channel.channel-details-bottom-sheet.channel-info-header.icon-large"
+				/>
 			</div>
 		);
 	}
@@ -143,7 +148,11 @@ export const ChannelInfoHeader: React.FC<ChannelInfoHeaderProps> = ({
 						className={styles.channelNameWithIcon}
 						data-flx="channel.channel-details-bottom-sheet.channel-name-with-icon"
 					>
-						{ChannelUtils.getIcon(channel, {className: styles.channelNameIcon})}
+						<ChannelIcon
+							channel={channel}
+							className={styles.channelNameIcon}
+							data-flx="channel.channel-details-bottom-sheet.channel-info-header.channel-name-icon"
+						/>
 						{channel.name}
 					</span>
 				</h2>

@@ -178,13 +178,16 @@ export class DesktopRuntimeTransactionRegistry {
 	private readonly preparations = new Map<string, RuntimePreparationRecord>();
 	private activationRevision = 0;
 
-	public constructor(private readonly rendererDocuments: RendererDocumentOwnerFactory) {}
+	public constructor(
+		private readonly rendererDocuments: RendererDocumentOwnerFactory,
+		private readonly runtimeScope: string,
+	) {}
 
 	public initialize(): void {
 		if (this.pending.size !== 0 || this.preparations.size !== 0) {
 			throw new Error('Desktop runtime transaction registry cannot initialize with active transactions');
 		}
-		this.activationRevision = getDesktopLocalAppProtocol().getActivePlan() === null ? 0 : 1;
+		this.activationRevision = getDesktopLocalAppProtocol().getActivePlan(this.runtimeScope) === null ? 0 : 1;
 	}
 
 	public async prepare(event: RendererDocumentIpcEvent, request: unknown): Promise<DesktopRuntimePreparation> {
@@ -226,7 +229,7 @@ export class DesktopRuntimeTransactionRegistry {
 				preparationId,
 				instanceKey,
 				baseRevision: this.activationRevision,
-				baseActiveInstanceKey: protocol.getActivePlan()?.instanceKey ?? null,
+				baseActiveInstanceKey: protocol.getActivePlan(this.runtimeScope)?.instanceKey ?? null,
 				owner,
 				plan,
 				watcher,
@@ -259,7 +262,7 @@ export class DesktopRuntimeTransactionRegistry {
 				this.activationRevision,
 			);
 		}
-		const previousPlan = getDesktopLocalAppProtocol().getActivePlan();
+		const previousPlan = getDesktopLocalAppProtocol().getActivePlan(this.runtimeScope);
 		if ((previousPlan?.instanceKey ?? null) !== preparation.baseActiveInstanceKey) {
 			throw new DesktopRuntimePreparationIdentityError(preparation.preparationId);
 		}
@@ -336,12 +339,12 @@ export class DesktopRuntimeTransactionRegistry {
 			throw new DesktopRuntimeDeactivationInProgressError();
 		}
 		const protocol = getDesktopLocalAppProtocol();
-		const activePlan = protocol.getActivePlan();
+		const activePlan = protocol.getActivePlan(this.runtimeScope);
 		if (activePlan === null || activePlan.instanceKey !== rendererActiveInstanceKey) {
 			throw new DesktopRuntimeDeactivationIdentityError();
 		}
 		const revision = this.nextRevision();
-		protocol.deactivateRuntimePlan();
+		protocol.deactivateRuntimePlan(this.runtimeScope);
 		this.activationRevision = revision;
 		return {revision, deactivatedInstanceKey: activePlan.instanceKey};
 	}
@@ -372,7 +375,7 @@ export class DesktopRuntimeTransactionRegistry {
 
 	private activate(plan: LocalAppRuntimePlan): number {
 		const revision = this.nextRevision();
-		getDesktopLocalAppProtocol().activateRuntimePlan(plan);
+		getDesktopLocalAppProtocol().activateRuntimePlan(plan, this.runtimeScope);
 		this.activationRevision = revision;
 		return revision;
 	}
@@ -381,9 +384,9 @@ export class DesktopRuntimeTransactionRegistry {
 		const revision = this.nextRevision();
 		const protocol = getDesktopLocalAppProtocol();
 		if (plan === null) {
-			protocol.deactivateRuntimePlan();
+			protocol.deactivateRuntimePlan(this.runtimeScope);
 		} else {
-			protocol.activateRuntimePlan(plan);
+			protocol.activateRuntimePlan(plan, this.runtimeScope);
 		}
 		this.activationRevision = revision;
 		return {revision, activeInstanceKey: plan?.instanceKey ?? null};
@@ -404,7 +407,7 @@ export class DesktopRuntimeTransactionRegistry {
 		return {
 			disposition,
 			revision: this.activationRevision,
-			activeInstanceKey: getDesktopLocalAppProtocol().getActivePlan()?.instanceKey ?? null,
+			activeInstanceKey: getDesktopLocalAppProtocol().getActivePlan(this.runtimeScope)?.instanceKey ?? null,
 		};
 	}
 

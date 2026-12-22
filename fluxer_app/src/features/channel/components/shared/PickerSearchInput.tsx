@@ -14,9 +14,11 @@ import ContextMenu from '@app/features/ui/state/ContextMenu';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Modal from '@app/features/ui/state/Modal';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MagnifyingGlassIcon, XIcon} from '@phosphor-icons/react';
+import {type Icon, MagnifyingGlassIcon, XIcon} from '@phosphor-icons/react';
+import {clsx} from 'clsx';
 import React, {useCallback, useEffect, useRef} from 'react';
 
 const SEARCH_DESCRIPTOR = msg({
@@ -51,7 +53,44 @@ interface PickerSearchInputProps {
 	maxLength?: number;
 	showBackButton?: boolean;
 	onBackButtonClick?: () => void;
+	controlsId?: string;
+	activeDescendantId?: string;
+	trailingAddon?: React.ReactNode;
 }
+
+interface PickerSearchAddonButtonProps {
+	icon: Icon;
+	label: string;
+	active?: boolean;
+	pressed?: boolean;
+	hasPopup?: 'menu';
+	onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}
+
+export const PickerSearchAddonButton = ({
+	icon: AddonIcon,
+	label,
+	active = false,
+	pressed,
+	hasPopup,
+	onClick,
+}: PickerSearchAddonButtonProps) => (
+	<Tooltip text={label} position="top" data-flx="channel.picker-search-input.addon-tooltip">
+		<FocusRing offset={-2} data-flx="channel.picker-search-input.addon-focus-ring">
+			<button
+				type="button"
+				className={clsx(styles.addonButton, active && styles.addonButtonActive)}
+				aria-label={label}
+				aria-pressed={pressed}
+				aria-haspopup={hasPopup}
+				onClick={onClick}
+				data-flx="channel.picker-search-input.addon-button"
+			>
+				<AddonIcon size={remFromPx(18)} weight="bold" data-flx="channel.picker-search-input.addon-icon" />
+			</button>
+		</FocusRing>
+	</Tooltip>
+);
 
 const assignRef = <T,>(ref: React.Ref<T> | null | undefined, value: T | null) => {
 	if (!ref) return;
@@ -63,7 +102,19 @@ const assignRef = <T,>(ref: React.Ref<T> | null | undefined, value: T | null) =>
 };
 export const PickerSearchInput = React.forwardRef<HTMLInputElement, PickerSearchInputProps>(
 	(
-		{value, onChange, placeholder, inputRef, onKeyDown, maxLength = 100, showBackButton = false, onBackButtonClick},
+		{
+			value,
+			onChange,
+			placeholder,
+			inputRef,
+			onKeyDown,
+			maxLength = 100,
+			showBackButton = false,
+			onBackButtonClick,
+			controlsId,
+			activeDescendantId,
+			trailingAddon,
+		},
 		forwardedRef,
 	) => {
 		const {i18n} = useLingui();
@@ -173,7 +224,12 @@ export const PickerSearchInput = React.forwardRef<HTMLInputElement, PickerSearch
 					onChange={handleChange}
 					onKeyDown={onKeyDown}
 					maxLength={maxLength}
-					className={styles.searchInput}
+					role={controlsId ? 'combobox' : undefined}
+					aria-expanded={controlsId ? true : undefined}
+					aria-autocomplete={controlsId ? 'list' : undefined}
+					aria-controls={controlsId}
+					aria-activedescendant={controlsId ? activeDescendantId : undefined}
+					className={clsx(styles.searchInput, trailingAddon != null && styles.searchInputWithAddon)}
 					data-autofocus=""
 					leftIcon={
 						<MagnifyingGlassIcon
@@ -198,6 +254,7 @@ export const PickerSearchInput = React.forwardRef<HTMLInputElement, PickerSearch
 									<XIcon size={remFromPx(18)} weight="bold" data-flx="channel.picker-search-input.x-icon" />
 								</button>
 							) : null}
+							{trailingAddon}
 						</div>
 					}
 					data-flx="channel.picker-search-input.search-input.change"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ADMIN_AUDIT_READ_ACTIONS, getAdminAuditAccess} from '@app/api/admin/AdminAuditActions';
+import {getAdminAuditAccess, listAdminAuditReadActions} from '@app/api/admin/AdminAuditActions';
 import {withAdminAuditAttribution} from '@app/api/admin/AdminAuditAttribution';
 import type {AdminAuditLog, AdminRepository} from '@app/api/admin/AdminRepository';
 import type {UserID} from '@app/api/BrandedTypes';
@@ -8,12 +8,15 @@ import {createChannelID, createGuildID, createUserID} from '@app/api/BrandedType
 import type {ChannelDataRepository} from '@app/api/channel/repositories/ChannelDataRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
-import {Logger} from '@app/api/Logger';
+import {hasAdminACL} from '@app/api/middleware/AdminMiddleware';
 import type {Channel} from '@app/api/models/Channel';
 import type {Guild} from '@app/api/models/Guild';
 import type {User} from '@app/api/models/User';
 import {getAuditLogSearchService} from '@app/api/SearchFactory';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
+import {maskIpForDisplay} from '@fluxer/ip_utils/src/IpAddress';
 import type {AuditLogSearchFilters} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
 import type {
 	AdminAuditAccess,
@@ -60,19 +63,19 @@ export class AdminAuditService {
 		});
 		const auditLogSearchService = getAuditLogSearchService();
 		if (auditLogSearchService) {
-			auditLogSearchService.indexAuditLog(log).catch((error) => {
-				Logger.error({error, logId: log.logId}, 'Failed to index audit log to search');
+			runSearchWrite('Failed to index audit log to search', () => auditLogSearchService.indexAuditLog(log), {
+				context: {logId: log.logId},
 			});
 		}
 		return log.logId;
 	}
 
-	async getAuditLog(logId: bigint): Promise<AdminAuditLogResponse | null> {
+	async getAuditLog(logId: bigint, acls: ReadonlySet<string>): Promise<AdminAuditLogResponse | null> {
 		const log = await this.adminRepository.getAuditLog(logId);
 		if (!log) {
 			return null;
 		}
-		const [response] = await this.toResponses([log]);
+		const [response] = await this.toResponses([log], acls);
 		return response;
 	}
 
@@ -86,6 +89,7 @@ export class AdminAuditService {
 		sort_order?: 'asc' | 'desc';
 		limit?: number;
 		offset?: number;
+		acls: ReadonlySet<string>;
 	}): Promise<AuditLogsListResponse> {
 		const auditLogSearchService = getAuditLogSearchService();
 		const targetIdBigInt = data.target_id ? BigInt(data.target_id) : undefined;
@@ -97,6 +101,7 @@ export class AdminAuditService {
 				access: data.access,
 				limit: data.limit,
 				offset: data.offset,
+				acls: data.acls,
 			});
 		}
 		const filters: AuditLogSearchFilters = {...accessFilters(data.access)};
@@ -121,7 +126,7 @@ export class AdminAuditService {
 		});
 		const orderedLogs = await this.loadLogsInSearchOrder(hits.map((hit) => BigInt(hit.logId)));
 		return {
-			logs: await this.toResponses(orderedLogs),
+			logs: await this.toResponses(orderedLogs, data.acls),
 			total,
 		};
 	}
@@ -133,6 +138,7 @@ export class AdminAuditService {
 		access?: AdminAuditAccess;
 		limit?: number;
 		offset?: number;
+		acls: ReadonlySet<string>;
 	}): Promise<AuditLogsListResponse> {
 		const limit = data.limit || 50;
 		const allLogs = await this.adminRepository.listAllAuditLogsPaginated(limit + (data.offset || 0));
@@ -152,7 +158,7 @@ export class AdminAuditService {
 		const offset = data.offset || 0;
 		const paginatedLogs = filteredLogs.slice(offset, offset + limit);
 		return {
-			logs: await this.toResponses(paginatedLogs),
+			logs: await this.toResponses(paginatedLogs, data.acls),
 			total: filteredLogs.length,
 		};
 	}
@@ -170,12 +176,16 @@ export class AdminAuditService {
 		return result;
 	}
 
-	private async toResponses(logs: Array<AdminAuditLog>): Promise<Array<AdminAuditLogResponse>> {
+	private async toResponses(
+		logs: Array<AdminAuditLog>,
+		acls: ReadonlySet<string>,
+	): Promise<Array<AdminAuditLogResponse>> {
 		const enrichment = await this.loadEnrichment(logs);
-		return logs.map((log) => this.toResponse(log, enrichment));
+		const canViewIp = hasAdminACL(acls, AdminACLs.USER_VIEW_IP);
+		return logs.map((log) => this.toResponse(log, enrichment, canViewIp));
 	}
 
-	private toResponse(log: AdminAuditLog, enrichment: AuditLogEnrichment): AdminAuditLogResponse {
+	private toResponse(log: AdminAuditLog, enrichment: AuditLogEnrichment, canViewIp: boolean): AdminAuditLogResponse {
 		const adminUserId = log.adminUserId.toString();
 		const targetId = log.targetId.toString();
 		const targetUser = this.targetUserForLog(log, enrichment);
@@ -202,7 +212,7 @@ export class AdminAuditService {
 			action: log.action,
 			access: getAdminAuditAccess(log.action),
 			audit_log_reason: log.auditLogReason,
-			metadata: Object.fromEntries(log.metadata),
+			metadata: responseMetadata(log.metadata, canViewIp),
 			created_at: log.createdAt.toISOString(),
 		};
 	}
@@ -290,9 +300,28 @@ export class AdminAuditService {
 	}
 }
 
+const IP_COUNTRY_SOURCES: ReadonlySet<string> = new Set(['last_sign_in_ip', 'session_ip']);
+
+function responseMetadata(metadata: Map<string, string>, canViewIp: boolean): Record<string, string> {
+	const result = Object.fromEntries(metadata);
+	const blockedIps = metadata.get('blocked_ips');
+	if (!canViewIp && blockedIps) {
+		result.blocked_ips = blockedIps
+			.split(',')
+			.map((ip) => maskIpForDisplay(ip) ?? '[redacted]')
+			.join(',');
+	}
+	if (!canViewIp && IP_COUNTRY_SOURCES.has(metadata.get('country_source') ?? '')) {
+		for (const key of ['country', 'helpline_ids']) {
+			if (result[key] !== undefined) result[key] = '[redacted]';
+		}
+	}
+	return result;
+}
+
 function accessFilters(access: AdminAuditAccess | undefined): AuditLogSearchFilters {
-	if (access === 'read') return {actions: [...ADMIN_AUDIT_READ_ACTIONS]};
-	if (access === 'write') return {excludeActions: [...ADMIN_AUDIT_READ_ACTIONS]};
+	if (access === 'read') return {actions: listAdminAuditReadActions()};
+	if (access === 'write') return {excludeActions: listAdminAuditReadActions()};
 	return {};
 }
 

@@ -12,9 +12,8 @@ import {ComposerPlainSegmentNode} from '@app/features/lexical/composer/nodes/Com
 import {$isSyntaxMarkerNode} from '@app/features/lexical/composer/nodes/SyntaxMarkerNode';
 import {
 	createSpecialMentionPayload,
-	findTypedSpecialMention,
+	findTypedSpecialMentions,
 	isSpecialMentionKind,
-	SPECIAL_MENTION_PATTERN,
 } from '@app/features/lexical/composer/specialMentions';
 import {mergeRegister} from '@lexical/utils';
 import {
@@ -95,12 +94,7 @@ function $convertSpecialMention(root: RootNode, plainText: boolean): void {
 			displayLength += 1;
 		}
 		for (const child of $isElementNode(block) ? $getComposerLineNodes(block) : [block]) {
-			if (
-				$isTextNode(child) &&
-				child.isSimpleText() &&
-				!child.hasFormat('code') &&
-				SPECIAL_MENTION_PATTERN.test(child.getTextContent())
-			) {
+			if ($isTextNode(child) && child.isSimpleText() && !child.hasFormat('code')) {
 				candidates.push({node: child, sourceStart: source.length, displayStart: displayLength});
 			}
 			source += $sourceText(child);
@@ -118,25 +112,32 @@ function $convertSpecialMention(root: RootNode, plainText: boolean): void {
 		$hasUpdateTag(COMPOSER_RESCAN_TAG)
 			? null
 			: selection.anchor;
-	for (const {node, sourceStart, displayStart} of candidates) {
-		const match = findTypedSpecialMention(
-			source,
-			sourceStart,
-			sourceStart + node.getTextContentSize(),
-			caret == null ? null : caret - displayStart + sourceStart,
+	const sourceCaret = (displayCaret: number): number | null => {
+		const candidate = candidates.findLast(
+			(entry) =>
+				entry.displayStart <= displayCaret && displayCaret <= entry.displayStart + entry.node.getTextContentSize(),
 		);
-		if (match != null) {
-			const parts = node.splitText(match.start - sourceStart, match.end - sourceStart);
-			parts[match.start > sourceStart ? 1 : 0]!.replace(
-				$createComposerInsertNode(createSpecialMentionPayload(match.kind), plainText),
-			);
-			if (selection != null) {
-				$selectComposerRange(selection.anchor, selection.focus);
-			}
-			if (!$hasUpdateTag(HISTORY_MERGE_TAG)) {
-				$addUpdateTag(HISTORY_PUSH_TAG);
-			}
-			return;
+		return candidate == null ? null : displayCaret - candidate.displayStart + candidate.sourceStart;
+	};
+	const sourceCaretOffset = caret == null ? null : sourceCaret(caret);
+	for (const match of findTypedSpecialMentions(source, sourceCaretOffset)) {
+		const candidate = candidates.find(
+			({node, sourceStart}) => sourceStart <= match.start && match.end <= sourceStart + node.getTextContentSize(),
+		);
+		if (candidate == null) {
+			continue;
 		}
+		const {node, sourceStart} = candidate;
+		const parts = node.splitText(match.start - sourceStart, match.end - sourceStart);
+		parts[match.start > sourceStart ? 1 : 0]!.replace(
+			$createComposerInsertNode(createSpecialMentionPayload(match.kind), plainText),
+		);
+		if (selection != null) {
+			$selectComposerRange(selection.anchor, selection.focus);
+		}
+		if (!$hasUpdateTag(HISTORY_MERGE_TAG)) {
+			$addUpdateTag(HISTORY_PUSH_TAG);
+		}
+		return;
 	}
 }

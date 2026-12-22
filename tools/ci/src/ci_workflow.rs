@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::app_wasm::build_markdown_parser_wasm;
 use crate::common::{CommandSpec, run_command};
-use crate::desktop::write_build_channel_file;
 use crate::gateway::{GatewayStep, run_gateway_step};
 use anyhow::{Context, Result};
 use clap::{Args, ValueEnum};
@@ -24,7 +24,12 @@ enum CiStep {
     Knip,
     GatewayFmt,
     GatewayCompile,
-    GatewayDialyzer,
+    GatewayLint,
+    GatewayTest,
+    GatewayBouncerTest,
+    GatewayRustFmt,
+    GatewayClippy,
+    GatewayRustTest,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +57,7 @@ pub async fn run_ci(args: CiArgs) -> Result<()> {
         }
         CiStep::Test => {
             run_generators(&root, false)?;
+            build_markdown_parser_wasm(&root.join("fluxer_app"))?;
             run_workspace_tests(&root)?;
             run_command(with_test_env(
                 CommandSpec::new("pnpm")
@@ -61,7 +67,6 @@ pub async fn run_ci(args: CiArgs) -> Result<()> {
         }
         CiStep::Knip => {
             run_app_test_artifact_generators(&root, AppWasm::ReuseIfPresent)?;
-            ensure_desktop_build_channel_file(&root)?;
             run_fluxer_app_script(&root, "i18n:compile")?;
             run_command(
                 CommandSpec::new("pnpm")
@@ -69,19 +74,19 @@ pub async fn run_ci(args: CiArgs) -> Result<()> {
                     .current_dir(root),
             )
         }
-        CiStep::GatewayFmt => run_gateway_step(&root.join("fluxer_gateway"), GatewayStep::FmtCheck),
-        CiStep::GatewayCompile => {
-            run_gateway_step(&root.join("fluxer_gateway"), GatewayStep::Compile)
-        }
-        CiStep::GatewayDialyzer => {
-            run_gateway_step(&root.join("fluxer_gateway"), GatewayStep::Dialyzer)
-        }
+        CiStep::GatewayFmt => run_gateway_ci_step(&root, GatewayStep::FmtCheck),
+        CiStep::GatewayCompile => run_gateway_ci_step(&root, GatewayStep::Compile),
+        CiStep::GatewayLint => run_gateway_ci_step(&root, GatewayStep::Lint),
+        CiStep::GatewayTest => run_gateway_ci_step(&root, GatewayStep::Test),
+        CiStep::GatewayBouncerTest => run_gateway_ci_step(&root, GatewayStep::BouncerTest),
+        CiStep::GatewayRustFmt => run_gateway_ci_step(&root, GatewayStep::RustFmtCheck),
+        CiStep::GatewayClippy => run_gateway_ci_step(&root, GatewayStep::Clippy),
+        CiStep::GatewayRustTest => run_gateway_ci_step(&root, GatewayStep::RustTest),
     }
 }
 
-fn ensure_desktop_build_channel_file(root: &Path) -> Result<()> {
-    let channel = env::var("BUILD_CHANNEL").unwrap_or_else(|_| "stable".to_string());
-    write_build_channel_file(&root.join("fluxer_desktop"), &channel)
+fn run_gateway_ci_step(root: &Path, step: GatewayStep) -> Result<()> {
+    run_gateway_step(&root.join("fluxer_gateway"), step)
 }
 
 fn run_app_test_artifact_generators(root: &Path, wasm: AppWasm) -> Result<()> {
@@ -117,7 +122,7 @@ fn app_wasm_artifacts(root: &Path) -> Vec<PathBuf> {
         app_dir.join("pkgs/libfluxwebp/libfluxwebp_bg.wasm.d.ts"),
         app_dir.join("pkgs/libfluxwebp/libfluxwebp_simd_bg.wasm"),
         app_dir.join("pkgs/libfluxwebp/libfluxwebp_simd_bg.wasm.d.ts"),
-        app_dir.join("src/features/messaging/utils/markdown/parser/MarkdownParserWasmBytes.ts"),
+        app_dir.join("pkgs/markdown_parser/markdown_parser.wasm"),
     ]
 }
 

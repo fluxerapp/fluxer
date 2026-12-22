@@ -21,6 +21,8 @@ export class GuildRole {
 	readonly mentionable: boolean;
 	readonly icon: string | null;
 	readonly unicodeEmoji: string | null;
+	readonly managed: boolean;
+	readonly botId: string | null;
 
 	constructor(guildId: string, guildRole: WireGuildRole, options?: GuildRoleRecordOptions) {
 		this.instanceId = options?.instanceId ?? RuntimeConfig.localInstanceDomain;
@@ -35,6 +37,8 @@ export class GuildRole {
 		this.mentionable = guildRole.mentionable;
 		this.icon = guildRole.icon ?? null;
 		this.unicodeEmoji = guildRole.unicode_emoji ?? null;
+		this.managed = guildRole.managed ?? false;
+		this.botId = guildRole.tags?.bot_id ?? null;
 		noteText(this.name);
 	}
 
@@ -56,6 +60,8 @@ export class GuildRole {
 				mentionable: updates.mentionable ?? this.mentionable,
 				icon: updates.icon !== undefined ? updates.icon : this.icon,
 				unicode_emoji: updates.unicode_emoji !== undefined ? updates.unicode_emoji : this.unicodeEmoji,
+				managed: this.managed,
+				...(this.botId !== null ? {tags: {bot_id: this.botId}} : {}),
 			},
 			{instanceId: this.instanceId},
 		);
@@ -77,6 +83,8 @@ export class GuildRole {
 			mentionable: this.mentionable,
 			icon: this.icon,
 			unicode_emoji: this.unicodeEmoji,
+			managed: this.managed,
+			...(this.botId !== null ? {tags: {bot_id: this.botId}} : {}),
 		};
 	}
 }

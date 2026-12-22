@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::crypto;
+use crate::metrics::RelayLeg;
 use crate::payload::{self, RecordKind};
-use crate::providers::{SendOutcome, own_relay};
+use crate::providers::SendOutcome;
 use crate::relay;
-use crate::resolver;
 use crate::server::AppState;
 use crate::subscription::Subscription;
 use crate::vendor::{Unreachable, is_transient_status};
+use fluxer_common::public_dns::is_private_host;
+use fluxer_common::public_ip::{PUBLIC_WEB_PORTS, is_public_ip, is_valid_public_hostname};
 use rand::RngExt as _;
 use reqwest::header::{AUTHORIZATION, CONTENT_ENCODING, CONTENT_TYPE};
 use serde_json::Value;
-use std::net::IpAddr;
 use std::time::Duration;
 use tracing::warn;
 use url::{Host, Url};
@@ -40,9 +41,6 @@ const NOT_FOUND: u16 = 404;
 const GONE: u16 = 410;
 const INSUFFICIENT_STORAGE: u16 = 507;
 const TOO_MANY_REQUESTS: u16 = 429;
-const RELAY_RATE_LIMITED: &str = "relay_rate_limited";
-const MAX_HOSTNAME_BYTES: usize = 253;
-const MAX_LABEL_BYTES: usize = 63;
 
 pub async fn send(state: &AppState, sub: &Subscription, envelope: &Value) -> SendOutcome {
     let record = match seal(state, sub, envelope) {
@@ -62,22 +60,36 @@ pub async fn send(state: &AppState, sub: &Subscription, envelope: &Value) -> Sen
     deliver(state, sub, &record, &Hop::Network(&authorization)).await
 }
 
-pub async fn send_to_own_fcm_relay(
+pub enum InProcess<'a> {
+    Apns(relay::ApnsTarget<'a>),
+    Fcm(relay::FcmTarget<'a>),
+}
+
+impl InProcess<'_> {
+    pub fn leg(&self) -> RelayLeg {
+        match self {
+            Self::Apns(_) => RelayLeg::Apns,
+            Self::Fcm(_) => RelayLeg::Fcm,
+        }
+    }
+}
+
+pub async fn send_in_process(
     state: &AppState,
     sub: &Subscription,
     envelope: &Value,
-    target: relay::FcmTarget<'_>,
+    target: InProcess<'_>,
 ) -> SendOutcome {
     let record = match seal(state, sub, envelope) {
         Ok(record) => record,
         Err(outcome) => return outcome,
     };
-    deliver(state, sub, &record, &Hop::OwnFcmRelay(target)).await
+    deliver(state, sub, &record, &Hop::InProcess(target)).await
 }
 
 enum Hop<'a> {
     Network(&'a str),
-    OwnFcmRelay(relay::FcmTarget<'a>),
+    InProcess(InProcess<'a>),
 }
 
 struct Record {
@@ -136,9 +148,6 @@ async fn deliver(
                 continue;
             }
         };
-        if is_relay_quota_refusal(status, &sub.endpoint, &state.cfg.managed_relay_hosts) {
-            return SendOutcome::permanent(RELAY_RATE_LIMITED);
-        }
         if should_retry(status, attempt) {
             tokio::time::sleep(retry_delay(attempt)).await;
             attempt += 1;
@@ -156,7 +165,19 @@ async fn post(
 ) -> Result<u16, Unreachable> {
     let authorization = match hop {
         Hop::Network(authorization) => authorization,
-        Hop::OwnFcmRelay(target) => {
+        Hop::InProcess(InProcess::Apns(target)) => {
+            return Ok(relay::forward_apns(
+                &state.apns_http,
+                &state.tokens,
+                &state.metrics,
+                target,
+                &record.body,
+                record.urgency,
+                record.ttl_seconds,
+            )
+            .await);
+        }
+        Hop::InProcess(InProcess::Fcm(target)) => {
             return Ok(relay::forward_fcm(
                 &state.http,
                 &state.tokens,
@@ -202,12 +223,10 @@ fn delivery_headers(envelope: &Value) -> (&'static str, &'static str) {
     }
 }
 
-fn is_relay_quota_refusal(status: u16, endpoint: &str, managed_relay_hosts: &[String]) -> bool {
-    status == TOO_MANY_REQUESTS && own_relay::is_managed(endpoint, managed_relay_hosts)
-}
-
 fn should_retry(status: u16, attempt: u32) -> bool {
-    is_transient_status(status) && status != INSUFFICIENT_STORAGE && attempt < MAX_TRANSIENT_RETRIES
+    is_transient_status(status)
+        && !matches!(status, INSUFFICIENT_STORAGE | TOO_MANY_REQUESTS)
+        && attempt < MAX_TRANSIENT_RETRIES
 }
 
 fn classify(status: u16) -> SendOutcome {
@@ -217,7 +236,9 @@ fn classify(status: u16) -> SendOutcome {
         NOT_FOUND => SendOutcome::TokenInvalid {
             reason: "not_found",
         },
-        INSUFFICIENT_STORAGE => SendOutcome::permanent("http_507"),
+        INSUFFICIENT_STORAGE | TOO_MANY_REQUESTS => {
+            SendOutcome::permanent(format!("http_{status}"))
+        }
         _ if is_transient_status(status) => SendOutcome::transient(format!("http_{status}")),
         _ => SendOutcome::permanent(format!("http_{status}")),
     }
@@ -233,46 +254,21 @@ fn endpoint_is_allowed(endpoint: &str, private_hosts: &[String]) -> bool {
     if !url.username().is_empty() || url.password().is_some() {
         return false;
     }
-    if !matches!(url.port_or_known_default(), Some(80 | 443)) {
+    if !url
+        .port_or_known_default()
+        .is_some_and(|port| PUBLIC_WEB_PORTS.contains(&port))
+    {
         return false;
     }
     match url.host() {
         Some(Host::Domain(host)) => {
-            resolver::is_private_host(host, private_hosts) || is_public_hostname(host)
+            is_private_host(host, private_hosts)
+                || is_valid_public_hostname(host.strip_suffix('.').unwrap_or(host))
         }
-        Some(Host::Ipv4(ip)) => !resolver::is_blocked(IpAddr::V4(ip)),
-        Some(Host::Ipv6(ip)) => !resolver::is_blocked(IpAddr::V6(ip)),
+        Some(Host::Ipv4(ip)) => is_public_ip(ip.into()),
+        Some(Host::Ipv6(ip)) => is_public_ip(ip.into()),
         None => false,
     }
-}
-
-fn is_public_hostname(host: &str) -> bool {
-    let host = host.strip_suffix('.').unwrap_or(host);
-    if host.is_empty() || host.len() > MAX_HOSTNAME_BYTES || !host.contains('.') {
-        return false;
-    }
-    let mut labels = host.split('.');
-    let mut top_level = "";
-    for label in &mut labels {
-        if !is_hostname_label(label) {
-            return false;
-        }
-        top_level = label;
-    }
-    !top_level.bytes().all(|byte| byte.is_ascii_digit())
-}
-
-fn is_hostname_label(label: &str) -> bool {
-    let bytes = label.as_bytes();
-    let (Some(first), Some(last)) = (bytes.first(), bytes.last()) else {
-        return false;
-    };
-    bytes.len() <= MAX_LABEL_BYTES
-        && first.is_ascii_alphanumeric()
-        && last.is_ascii_alphanumeric()
-        && bytes
-            .iter()
-            .all(|byte| byte.is_ascii_alphanumeric() || *byte == b'-')
 }
 
 fn origin_of(endpoint: &str) -> String {

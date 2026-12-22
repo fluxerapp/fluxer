@@ -3,6 +3,7 @@
 use crate::cache_policy::{
     UnfurlEntryExpiry, default_empty_entry_lifetime, provider_capability, unfurl_cache_key,
 };
+use crate::host_rewrites::HostRewrites;
 use crate::types::{UnfurlRequest, UnfurlResponse};
 use fluxer_svc::router::RouterService;
 use moka::sync::Cache;
@@ -10,24 +11,18 @@ use std::time::Duration;
 
 pub struct UnfurlRouter {
     l1: Cache<String, UnfurlResponse>,
+    host_rewrites: HostRewrites,
 }
 
 impl UnfurlRouter {
-    pub fn new(max_entries: u64, lifetime: Duration) -> Self {
-        Self::with_empty_entry_lifetime(max_entries, lifetime, default_empty_entry_lifetime())
-    }
-
-    fn with_empty_entry_lifetime(
-        max_entries: u64,
-        lifetime: Duration,
-        empty_entry_lifetime: Duration,
-    ) -> Self {
+    pub fn new(max_entries: u64, lifetime: Duration, host_rewrites: HostRewrites) -> Self {
         Self {
             l1: Cache::builder()
                 .max_capacity(max_entries)
                 .time_to_live(lifetime)
-                .expire_after(UnfurlEntryExpiry::new(empty_entry_lifetime))
+                .expire_after(UnfurlEntryExpiry::new(default_empty_entry_lifetime()))
                 .build(),
+            host_rewrites,
         }
     }
 }
@@ -95,7 +90,7 @@ impl RouterService for UnfurlRouter {
                     None
                 } else {
                     let key = unfurl_cache_key(
-                        url,
+                        &self.host_rewrites.cache_url(url),
                         nsfw_mode.unwrap_or_default(),
                         provider_capability(youtube_api_key.is_some(), klipy_api_key.is_some()),
                     );
@@ -124,7 +119,7 @@ impl RouterService for UnfurlRouter {
                 {
                     self.l1.insert(
                         unfurl_cache_key(
-                            url,
+                            &self.host_rewrites.cache_url(url),
                             nsfw_mode.unwrap_or_default(),
                             provider_capability(youtube_api_key.is_some(), klipy_api_key.is_some()),
                         ),

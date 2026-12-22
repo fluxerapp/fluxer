@@ -26,7 +26,7 @@ import {
 } from '@fluxer/instance_bootstrap/src/Discovery';
 import {InstanceEndpointKind, normalizeInstanceEndpoint} from '@fluxer/instance_bootstrap/src/EndpointNormalization';
 import {CanonicalNetworkProtocol} from '@fluxer/instance_bootstrap/src/NetworkOrigin';
-import {normalizeThemeColor} from '@fluxer/instance_bootstrap/src/ThemeColor';
+import {normalizeHexColor, normalizeThemeColor} from '@fluxer/instance_bootstrap/src/ThemeColor';
 import {
 	AGE_POLICY_ACTIONS,
 	type InstanceAgePolicy,
@@ -34,6 +34,7 @@ import {
 	type InstanceAppPublic,
 	type InstanceBuiltInGuildBadgeImages,
 	type InstanceCommunity,
+	type InstanceConnectionProvider,
 	type InstanceDomainMigration,
 	type InstanceFeatures,
 	type InstanceGuildBadge,
@@ -45,9 +46,10 @@ import {
 	REGISTRATION_MODES,
 } from '@fluxer/instance_bootstrap/src/Types';
 import type {LimitConfigSnapshot, LimitFilter, LimitRule} from '@fluxer/limits/src/LimitTypes';
+import {INSTALL_METHODS, type InstallMethod} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 
 const LIMIT_KEYS_SET = new Set<string>(LIMIT_KEYS);
-const DEFAULT_PREMIUM_PRODUCT_NAME = 'Plutonium';
+const DEFAULT_PREMIUM_PRODUCT_NAME = 'Premium';
 
 export interface RuntimeConfigIdentity {
 	readonly apiEndpoint: string;
@@ -284,6 +286,8 @@ function readFeatures(value: unknown): InstanceFeatures {
 		'email_codes',
 		'date_of_birth_step',
 		'discovery_enabled',
+		'discovery_applications_paused',
+		'proxy_attachments_through_api',
 	] as const) {
 		const value = readOptionalBoolean(source, key, `features.${key}`);
 		if (value !== undefined) {
@@ -349,6 +353,10 @@ function readSso(value: unknown): InstanceSso | null {
 	if (available !== undefined) {
 		sso.available = available;
 	}
+	const providerTrait = readOptionalText(source, 'provider_trait');
+	if (providerTrait != null) {
+		sso.provider_trait = providerTrait;
+	}
 	return sso;
 }
 
@@ -361,6 +369,7 @@ function readRegistration(value: unknown): InstanceRegistration {
 			'admin_registration_urls_enabled',
 			'registration.admin_registration_urls_enabled',
 		),
+		pending_approval_message: readOptionalText(source, 'pending_approval_message'),
 	};
 }
 
@@ -391,7 +400,23 @@ function readServices(value: unknown): InstanceServices {
 		gif_enabled: readBoolean(source, 'gif_enabled', 'services.gif_enabled'),
 		youtube_enabled: readBoolean(source, 'youtube_enabled', 'services.youtube_enabled'),
 		bluesky_enabled: readBoolean(source, 'bluesky_enabled', 'services.bluesky_enabled'),
+		connection_providers: readConnectionProviders(source['connection_providers']),
 	};
+}
+
+function readConnectionProviders(value: unknown): Array<InstanceConnectionProvider> {
+	if (!Array.isArray(value)) {
+		return [];
+	}
+	return value.map((entry, index) => {
+		const path = `services.connection_providers.${index}`;
+		const source = readRecord(entry, path);
+		return {
+			id: readNonEmptyString(source, 'id', `${path}.id`),
+			name: readNonEmptyString(source, 'name', `${path}.name`),
+			icon_url: readNullableAbsoluteHttpUrl(source, 'icon_url', `${path}.icon_url`),
+		};
+	});
 }
 
 function readLimitFilter(value: unknown, path: string): LimitFilter {
@@ -462,6 +487,13 @@ function readOptionalLockReason(source: Record<string, unknown>): AccountIdentit
 	return Object.values(AccountIdentityLockReasons).find((reason) => reason === value) ?? null;
 }
 
+function readOptionalInstallMethod(source: Record<string, unknown>): InstallMethod | null | undefined {
+	if (!Object.hasOwn(source, 'install_method')) {
+		return undefined;
+	}
+	return INSTALL_METHODS.find((method) => method === source.install_method) ?? null;
+}
+
 function readAppPublic(value: unknown): InstanceAppPublic {
 	const source = readRecord(value, 'appPublic');
 	const branding = readRecord(source.branding, 'appPublic.branding');
@@ -475,6 +507,7 @@ function readAppPublic(value: unknown): InstanceAppPublic {
 	);
 	const setupTokenRequired = readOptionalBoolean(setup, 'setup_token_required', 'appPublic.setup.setup_token_required');
 	const accountIdentityLockReason = readOptionalLockReason(setup);
+	const installMethod = readOptionalInstallMethod(setup);
 	return {
 		branding: {
 			product_name: readNonEmptyString(branding, 'product_name', 'appPublic.branding.product_name'),
@@ -498,6 +531,35 @@ function readAppPublic(value: unknown): InstanceAppPublic {
 			sign_in_backdrop_url: Object.hasOwn(branding, 'sign_in_backdrop_url')
 				? readNullableAbsoluteHttpUrl(branding, 'sign_in_backdrop_url', 'appPublic.branding.sign_in_backdrop_url')
 				: null,
+			premium_page_color: normalizeHexColor(branding.premium_page_color),
+			premium_showcase_expressions_url: Object.hasOwn(branding, 'premium_showcase_expressions_url')
+				? readNullableAbsoluteHttpUrl(
+						branding,
+						'premium_showcase_expressions_url',
+						'appPublic.branding.premium_showcase_expressions_url',
+					)
+				: null,
+			premium_showcase_profile_url: Object.hasOwn(branding, 'premium_showcase_profile_url')
+				? readNullableAbsoluteHttpUrl(
+						branding,
+						'premium_showcase_profile_url',
+						'appPublic.branding.premium_showcase_profile_url',
+					)
+				: null,
+			premium_showcase_stream_url: Object.hasOwn(branding, 'premium_showcase_stream_url')
+				? readNullableAbsoluteHttpUrl(
+						branding,
+						'premium_showcase_stream_url',
+						'appPublic.branding.premium_showcase_stream_url',
+					)
+				: null,
+			premium_showcase_upload_url: Object.hasOwn(branding, 'premium_showcase_upload_url')
+				? readNullableAbsoluteHttpUrl(
+						branding,
+						'premium_showcase_upload_url',
+						'appPublic.branding.premium_showcase_upload_url',
+					)
+				: null,
 			custom_css: readOptionalText(branding, 'custom_css'),
 			upload_limit_message: readOptionalText(branding, 'upload_limit_message'),
 			trusted_domains: Object.hasOwn(branding, 'trusted_domains')
@@ -510,6 +572,8 @@ function readAppPublic(value: unknown): InstanceAppPublic {
 			...(accountIdentityLocked === undefined ? {} : {account_identity_locked: accountIdentityLocked}),
 			...(accountIdentityLockReason === undefined ? {} : {account_identity_lock_reason: accountIdentityLockReason}),
 			...(setupTokenRequired === undefined ? {} : {setup_token_required: setupTokenRequired}),
+			...(installMethod === undefined ? {} : {install_method: installMethod}),
+			...(Object.hasOwn(setup, 'setup_command') ? {setup_command: readOptionalText(setup, 'setup_command')} : {}),
 		},
 		legal: {
 			terms_url: readNullableAbsoluteHttpUrl(legal, 'terms_url', 'appPublic.legal.terms_url'),

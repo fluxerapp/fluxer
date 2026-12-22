@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {
+	APP_STORAGE_INDEXED_DB_NAME,
+	APP_STORAGE_INDEXED_DB_VERSION,
+	APP_STORAGE_OBJECT_STORE,
+	APP_STORAGE_SCOPE_INDEX,
+} from '@app/features/platform/state/AppStorageDatabase';
 import {getProtectedIndexedDB} from '@app/features/platform/state/ProtectedWebStorage';
 
 export const PersistentStorageBackendKind = Object.freeze({
@@ -39,11 +45,6 @@ export interface PersistentStorageBackend {
 	setMany(writes: ReadonlyArray<AppStorageWrite>): Promise<void>;
 }
 
-export const APP_STORAGE_INDEXED_DB_NAME = 'fluxer-app-storage';
-export const APP_STORAGE_INDEXED_DB_VERSION = 1;
-export const APP_STORAGE_OBJECT_STORE = 'entries';
-export const APP_STORAGE_SCOPE_INDEX = 'scope';
-
 const APP_STORAGE_OPERATION_TIMEOUT_MS = 5_000;
 const APP_STORAGE_OPEN_BLOCKED_WAIT_MS = 500;
 const APP_STORAGE_OPEN_ATTEMPTS = 3;
@@ -55,7 +56,7 @@ export class AppStorageQuotaExceededError extends Error {
 	}
 }
 
-export class AppStorageBlockedError extends Error {
+class AppStorageBlockedError extends Error {
 	public constructor(operation: string, options?: ErrorOptions) {
 		super(`AppStorage ${operation} is blocked by another open connection`, options);
 		this.name = 'AppStorageBlockedError';
@@ -69,7 +70,7 @@ export class AppStorageOperationError extends Error {
 	}
 }
 
-export class AppStorageOpenTimeoutError extends AppStorageOperationError {
+class AppStorageOpenTimeoutError extends AppStorageOperationError {
 	public constructor() {
 		super('open');
 		this.name = 'AppStorageOpenTimeoutError';
@@ -592,7 +593,7 @@ function createIndexedDBBackendWithMemoryFallback(factory: IDBFactory): Persiste
 	};
 }
 
-export function createPersistentStorageBackend(factory: IDBFactory | null): PersistentStorageBackend {
+function createPersistentStorageBackend(factory: IDBFactory | null): PersistentStorageBackend {
 	if (factory == null) {
 		return createMemoryBackend();
 	}

@@ -120,7 +120,6 @@ export function createAdminBulkServices(deps: WorkerDependencies): AdminBulkServ
 		bulkMessageDeletionQueue: deps.bulkMessageDeletionQueueService,
 		stripe: deps.stripe,
 		reportService: getReportServiceInstance(),
-		storeEntitlementService: deps.storeEntitlementService,
 		reporterResolutionNotifier,
 		enforcement: enforcementService,
 		delivery,
@@ -137,6 +136,7 @@ export function createAdminBulkServices(deps: WorkerDependencies): AdminBulkServ
 		discoveryRepository: getGuildDiscoveryRepository(),
 		enforcement: enforcementService,
 		customBadgeCatalog: getCustomBadgeCatalog(),
+		kvClient: deps.kvClient,
 	});
 	return {auditService, banManagementService, userService, guildService};
 }

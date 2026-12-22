@@ -6,7 +6,7 @@ import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import Guilds from '@app/features/guild/state/Guilds';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {getCollapsedCaretAngle} from '@app/features/ui/icons/DirectionalIcons';
-import {CaretDownIcon, ClockIcon, StarIcon} from '@phosphor-icons/react';
+import {CaretDownIcon, ClockIcon, PushPinIcon} from '@phosphor-icons/react';
 import type React from 'react';
 export function PickerCategoryHeaderRow({
 	row,
@@ -22,7 +22,7 @@ export function PickerCategoryHeaderRow({
 	let leadingIcon: React.ReactNode = null;
 	if (row.category === 'favorites') {
 		leadingIcon = (
-			<StarIcon
+			<PushPinIcon
 				weight="fill"
 				className={styles.headerIcon}
 				data-flx="channel.emoji-picker.virtual-row.virtual-row-renderer.header-icon"

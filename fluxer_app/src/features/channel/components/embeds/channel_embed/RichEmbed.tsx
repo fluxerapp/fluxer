@@ -5,6 +5,7 @@ import styles from '@app/features/channel/components/embeds/ChannelEmbed.module.
 import {
 	buildGalleryAttachments,
 	collectGalleryImages,
+	EMBED_LEFT_BORDER_WIDTH,
 	EMBED_MEDIA_MAX_WIDTH,
 	type EmbedProps,
 	getBorderColor,
@@ -29,6 +30,7 @@ import {
 	embedAllowsMarkdown,
 	formatResponsiveEmbedWidth,
 } from '@app/features/channel/components/embeds/EmbedRenderUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import {MessageEmbedTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {EmbedMedia} from '@fluxer/schema/src/domains/message/EmbedSchemas';
@@ -64,8 +66,8 @@ export const RichEmbed: FC<EmbedProps> = observer(
 				className={clsx(styles.embed, styles.embedFull, markupStyles.markup)}
 				data-search-highlight-scope="message"
 				style={{
-					borderLeft: `4px solid ${getBorderColor(embed.color)}`,
-					maxWidth: formatResponsiveEmbedWidth(useNarrowWidth ? EMBED_MEDIA_MAX_WIDTH : EMBED_TEXT_OUTER_WIDTH),
+					borderInlineStart: `${remFromPx(EMBED_LEFT_BORDER_WIDTH)} solid ${getBorderColor(embed.color)}`,
+					maxWidth: `min(${formatResponsiveEmbedWidth(useNarrowWidth ? EMBED_MEDIA_MAX_WIDTH : EMBED_TEXT_OUTER_WIDTH)}, var(--message-embed-max-width, ${formatResponsiveEmbedWidth(useNarrowWidth ? EMBED_MEDIA_MAX_WIDTH : EMBED_TEXT_OUTER_WIDTH)}))`,
 				}}
 				data-flx="channel.embeds.embed.rich-embed.embed"
 			>
@@ -77,10 +79,14 @@ export const RichEmbed: FC<EmbedProps> = observer(
 						<div className={styles.embedContent} data-flx="channel.embeds.embed.rich-embed.embed-content">
 							<EmbedProvider
 								provider={embed.provider}
+								messageId={message.id}
+								channelId={message.channelId}
 								data-flx="channel.embeds.channel-embed.rich-embed.embed-provider"
 							/>
 							<EmbedAuthorComponent
 								author={embed.author}
+								messageId={message.id}
+								channelId={message.channelId}
 								data-flx="channel.embeds.channel-embed.rich-embed.embed-author-component"
 							/>
 							<EmbedTitle
@@ -132,6 +138,8 @@ export const RichEmbed: FC<EmbedProps> = observer(
 								<EmbedFooterComponent
 									footer={embed.footer}
 									timestamp={embed.timestamp ? new Date(embed.timestamp) : undefined}
+									messageId={message.id}
+									channelId={message.channelId}
 									data-flx="channel.embeds.channel-embed.rich-embed.embed-footer-component"
 								/>
 							)}

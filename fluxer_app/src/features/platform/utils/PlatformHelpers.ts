@@ -6,3 +6,6 @@ export function isAbortError(error: unknown): boolean {
 export function isApplePlatform(): boolean {
 	return /Mac|iPod|iPhone|iPad/.test(navigator.platform);
 }
+export function isPrimaryModifierPressed(event: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey'>): boolean {
+	return isApplePlatform() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+}

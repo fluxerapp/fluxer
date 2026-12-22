@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
+import styles from '@app/features/auth/components/modals/PasskeyPinModal.module.css';
 import {
 	createPasskeyCancelledError,
 	type PasskeyPinFailure,
@@ -10,6 +11,7 @@ import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {Form} from '@app/features/ui/components/form/Form';
 import {Input} from '@app/features/ui/components/form/FormInput';
+import {Spinner} from '@app/features/ui/components/Spinner';
 import * as FormUtils from '@app/lib/forms';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -29,6 +31,11 @@ const SECURITY_KEY_PIN_DESCRIPTOR = msg({
 const ENTER_SECURITY_KEY_PIN_DESCRIPTOR = msg({
 	message: 'Enter the PIN for your security key to continue.',
 	comment: 'Helper text in the security key PIN modal. Keep the tone plain and specific.',
+});
+const TOUCH_SECURITY_KEY_DESCRIPTOR = msg({
+	message: 'Touch your security key to continue.',
+	comment:
+		'Status text in the security key PIN modal shown after the PIN is sent, while the app waits for the user to touch the key. Keep the tone plain and specific.',
 });
 const INCORRECT_PIN_DESCRIPTOR = msg({
 	message: 'Incorrect PIN. Try again.',
@@ -84,19 +91,30 @@ const PasskeyPinModal = observer(
 					<Modal.Header title={i18n._(SECURITY_KEY_PIN_DESCRIPTOR)} data-flx="auth.passkey-pin-modal.modal-header" />
 					<Modal.Content data-flx="auth.passkey-pin-modal.modal-content">
 						<Modal.ContentLayout data-flx="auth.passkey-pin-modal.modal-content-layout">
-							<p data-flx="auth.passkey-pin-modal.helper-text">{i18n._(ENTER_SECURITY_KEY_PIN_DESCRIPTOR)}</p>
-							<Input
-								data-flx="auth.passkey-pin-modal.input.password"
-								{...form.register('pin')}
-								autoComplete="off"
-								autoFocus={true}
-								error={form.formState.errors.pin?.message}
-								label={i18n._(SECURITY_KEY_PIN_DESCRIPTOR)}
-								maxLength={63}
-								minLength={4}
-								required={true}
-								type="password"
-							/>
+							{form.formState.isSubmitting ? (
+								<div className={styles.touchPrompt} role="status" data-flx="auth.passkey-pin-modal.touch-prompt">
+									<Spinner data-flx="auth.passkey-pin-modal.spinner" />
+									<span data-flx="auth.passkey-pin-modal.touch-prompt-text">
+										{i18n._(TOUCH_SECURITY_KEY_DESCRIPTOR)}
+									</span>
+								</div>
+							) : (
+								<>
+									<p data-flx="auth.passkey-pin-modal.helper-text">{i18n._(ENTER_SECURITY_KEY_PIN_DESCRIPTOR)}</p>
+									<Input
+										data-flx="auth.passkey-pin-modal.input.password"
+										{...form.register('pin')}
+										autoComplete="off"
+										autoFocus={true}
+										error={form.formState.errors.pin?.message}
+										label={i18n._(SECURITY_KEY_PIN_DESCRIPTOR)}
+										maxLength={63}
+										minLength={4}
+										required={true}
+										type="password"
+									/>
+								</>
+							)}
 						</Modal.ContentLayout>
 					</Modal.Content>
 					<Modal.Footer data-flx="auth.passkey-pin-modal.modal-footer">

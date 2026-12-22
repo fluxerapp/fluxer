@@ -17,8 +17,7 @@ export function GatewayController(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['Gateway'],
-			description:
-				'Retrieves gateway connection information and recommended shard count for establishing WebSocket connections.',
+			description: 'Returns the gateway URL and recommended shard count.',
 		}),
 		async (ctx) => {
 			const gatewayRequestService = ctx.get('gatewayRequestService');

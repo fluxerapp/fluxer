@@ -398,7 +398,7 @@ describe('Guild Member Management', () => {
 		});
 	});
 	describe('Member Avatar Upload Validation', () => {
-		test('should reject member avatar upload without premium', async () => {
+		test('should allow static member avatar upload without premium', async () => {
 			const {members, guild} = await setupTestGuildWithMembers(harness, 1);
 			const member = members[0];
 			await ensureSessionStarted(harness, member.token);
@@ -407,7 +407,7 @@ describe('Guild Member Management', () => {
 				.body({avatar: getPngDataUrl()})
 				.expect(HTTP_STATUS.OK)
 				.execute();
-			expect(memberInfo.avatar).toBeNull();
+			expect(memberInfo.avatar).toBeTruthy();
 		});
 	});
 	describe('Member Banner Upload Validation', () => {

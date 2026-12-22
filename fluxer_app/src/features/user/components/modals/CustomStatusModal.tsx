@@ -8,6 +8,7 @@ import {
 } from '@app/features/app/config/TimeWindowPresets';
 import DeveloperMode from '@app/features/devtools/state/DeveloperMode';
 import {ExpressionPickerPopout} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {CharacterCountAnnouncer} from '@app/features/ui/character_counter/CharacterCountAnnouncer';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -26,6 +27,7 @@ import {
 import {type CustomStatus, normalizeCustomStatus} from '@app/features/user/state/CustomStatus';
 import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
+import {getFormattedShortDate, getFormattedTime} from '@app/features/user/utils/DateFormatting';
 import {getCurrentLocale} from '@app/features/user/utils/LocaleUtils';
 import {
 	CHANGE_EMOJI_DESCRIPTOR,
@@ -34,7 +36,6 @@ import {
 	WHAT_S_HAPPENING_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
 import {getDaysBetween} from '@fluxer/date_utils/src/DateComparison';
-import {getFormattedShortDate, getFormattedTime} from '@fluxer/date_utils/src/DateFormatting';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -105,13 +106,13 @@ const formatLabelWithRelative = (i18n: I18n, label: string, relative: TimeLabel 
 const getDayDifference = (reference: Date, target: Date): number => {
 	return getDaysBetween(target, reference);
 };
-const formatTimeString = (date: Date): string => getFormattedTime(date, getCurrentLocale());
+const formatTimeString = (date: Date): string => getFormattedTime(date);
 const formatRelativeDayTimeLabel = (reference: Date, target: Date): TimeLabel => {
 	const dayOffset = getDayDifference(reference, target);
 	const timeString = formatTimeString(target);
 	if (dayOffset === 0) return {dayLabel: getRelativeDayLabelLower(getCurrentLocale(), 0), timeString};
 	if (dayOffset === 1) return {dayLabel: getRelativeDayLabelLower(getCurrentLocale(), 1), timeString};
-	const dayLabel = getFormattedShortDate(target, getCurrentLocale());
+	const dayLabel = getFormattedShortDate(target);
 	return {dayLabel, timeString};
 };
 export const CustomStatusModal = observer(() => {
@@ -229,7 +230,6 @@ export const CustomStatusModal = observer(() => {
 						leftElement={
 							<Popout
 								position="bottom-start"
-								animationType="none"
 								offsetMainAxis={8}
 								offsetCrossAxis={0}
 								onOpen={() => setEmojiPickerOpen(true)}
@@ -268,7 +268,7 @@ export const CustomStatusModal = observer(() => {
 									>
 										{emojiPreview ?? (
 											<SmileyIcon
-												size={22}
+												size={remFromPx(22)}
 												weight="fill"
 												aria-hidden="true"
 												data-flx="user.custom-status-modal.smiley-icon"
@@ -289,7 +289,7 @@ export const CustomStatusModal = observer(() => {
 										aria-label={i18n._(CLEAR_CUSTOM_STATUS_DESCRIPTOR)}
 										data-flx="user.custom-status-modal.clear-button-icon.clear-draft"
 									>
-										<XIcon size={16} weight="bold" data-flx="user.custom-status-modal.x-icon" />
+										<XIcon size={remFromPx(16)} weight="bold" data-flx="user.custom-status-modal.x-icon" />
 									</button>
 								</FocusRing>
 							) : null

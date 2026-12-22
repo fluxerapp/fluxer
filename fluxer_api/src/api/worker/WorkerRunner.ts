@@ -3,6 +3,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {ArchiveAttemptSupersededError} from '@app/api/archive/ArchiveAttemptSupersededError';
 import {ArchiveTaskDeferredError, ArchiveTerminalFailureError, isArchiveTask} from '@app/api/archive/ArchiveTask';
+import {GatewayRpcValidationError} from '@app/api/infrastructure/GatewayRpcError';
 import type {JobLedgerRepository} from '@app/api/jobs/JobLedgerRepository';
 import {Logger} from '@app/api/Logger';
 import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
@@ -14,6 +15,8 @@ import {
 	type WorkerHeartbeat,
 	type WorkerHeartbeatSignal,
 } from '@app/api/worker/WorkerHeartbeat';
+import {GatewayTimeoutError} from '@fluxer/errors/src/domains/core/GatewayTimeoutError';
+import {ServiceUnavailableError} from '@fluxer/errors/src/domains/core/ServiceUnavailableError';
 import type {ConsumerMessages, FetchOptions, JsMsg} from '@nats-io/jetstream';
 import type {IWorkerService} from '@pkgs/worker/src/contracts/IWorkerService';
 import {JobCancelledError, JobFailedError, type WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
@@ -23,6 +26,8 @@ const DLQ_RETRY_DELAY_MS = 250;
 const MIN_ACK_HEARTBEAT_MS = 1000;
 const MAX_ACK_WAIT_MS = 2 * 2_147_483_647;
 const RESUBSCRIBE_DELAY_MS = 5000;
+const UNKNOWN_TASK_RETRY_DELAY_MS = 120_000;
+const FAILED_JOB_RETRY_DELAY_MS = 5000;
 const RETIRED_TASK_REASON = 'task type retired';
 
 interface WorkerRunnerConsumer {
@@ -47,6 +52,7 @@ interface WorkerRunnerQueue {
 		originalPayload: Record<string, unknown>,
 		meta: WorkerDeadLetterMetadata,
 	): Promise<void>;
+	eraseMessage(seq: number): Promise<void>;
 }
 
 interface WorkerRunnerOptions {
@@ -59,7 +65,9 @@ interface WorkerRunnerOptions {
 	workerId?: string;
 	concurrency?: number;
 	maxDeliver?: number;
+	transientRetryDelaysMs?: ReadonlyArray<number>;
 	ackWaitMs?: number;
+	eraseHandledMessages?: boolean;
 	heartbeat?: WorkerHeartbeat;
 }
 
@@ -72,7 +80,9 @@ export class WorkerRunner {
 	private readonly workerId: string;
 	private readonly concurrency: number;
 	private readonly maxDeliver: number;
+	private readonly transientRetryDelaysMs: ReadonlyArray<number>;
 	private readonly ackWaitMs: number;
+	private readonly eraseHandledMessages: boolean;
 	private readonly workerService: IWorkerService;
 	private readonly ledger: JobLedgerRepository;
 	private readonly heartbeat: WorkerHeartbeat | null;
@@ -83,7 +93,7 @@ export class WorkerRunner {
 	private startup: Promise<void> | null = null;
 	private shutdown: Promise<void> | null = null;
 	private processingLoop: Promise<void> | null = null;
-	private readonly inFlightJobs = new Set<Promise<void>>();
+	private readonly inFlightJobs = new Map<Promise<void>, string>();
 
 	constructor(options: WorkerRunnerOptions) {
 		this.tasks = options.tasks;
@@ -100,6 +110,10 @@ export class WorkerRunner {
 		if (!Number.isSafeInteger(this.maxDeliver) || this.maxDeliver < 1) {
 			throw new RangeError('Worker maxDeliver must be a positive safe integer');
 		}
+		this.transientRetryDelaysMs = options.transientRetryDelaysMs ?? [];
+		if (this.transientRetryDelaysMs.some((delayMs) => !Number.isSafeInteger(delayMs) || delayMs < 0)) {
+			throw new RangeError('Worker transient retry delays must be non-negative safe integers');
+		}
 		this.ackWaitMs = options.ackWaitMs ?? 60000;
 		if (
 			!Number.isSafeInteger(this.ackWaitMs) ||
@@ -110,6 +124,7 @@ export class WorkerRunner {
 				`Worker ackWaitMs must be a safe integer between ${MIN_ACK_HEARTBEAT_MS * 2} and ${MAX_ACK_WAIT_MS}`,
 			);
 		}
+		this.eraseHandledMessages = options.eraseHandledMessages ?? false;
 		this.workerService = getWorkerService();
 		this.ledger = options.ledger;
 		this.heartbeat = options.heartbeat ?? null;
@@ -164,6 +179,10 @@ export class WorkerRunner {
 			this.shutdown = null;
 		});
 		await this.shutdown;
+	}
+
+	inFlightTaskTypes(): Array<string> {
+		return [...this.inFlightJobs.values()];
 	}
 
 	private async stopConsuming(): Promise<void> {
@@ -245,7 +264,7 @@ export class WorkerRunner {
 		try {
 			while (this.running) {
 				while (this.inFlightJobs.size >= this.concurrency) {
-					await Promise.race(this.inFlightJobs);
+					await Promise.race(this.inFlightJobs.keys());
 				}
 				if (!this.running) {
 					break;
@@ -283,7 +302,7 @@ export class WorkerRunner {
 				}
 			}
 		} finally {
-			await Promise.allSettled(this.inFlightJobs);
+			await Promise.allSettled(this.inFlightJobs.keys());
 		}
 	}
 
@@ -319,7 +338,7 @@ export class WorkerRunner {
 			.finally(() => {
 				this.inFlightJobs.delete(jobPromise);
 			});
-		this.inFlightJobs.add(jobPromise);
+		this.inFlightJobs.set(jobPromise, taskType);
 	}
 
 	protected async processJob(taskType: string, msg: JsMsg): Promise<boolean> {
@@ -339,6 +358,14 @@ export class WorkerRunner {
 			return false;
 		}
 		if (!task) {
+			if (msg.info.deliveryCount < this.maxDeliver) {
+				Logger.warn(
+					{taskType, seq: msg.seq, deliveryCount: msg.info.deliveryCount},
+					'Unknown task type, handing the job back for a newer worker',
+				);
+				msg.nak(UNKNOWN_TASK_RETRY_DELAY_MS);
+				return false;
+			}
 			Logger.error({taskType, seq: msg.seq}, 'Unknown task type, terminating message');
 			msg.term(`unknown task type: ${taskType}`);
 			return false;
@@ -437,6 +464,9 @@ export class WorkerRunner {
 					Logger.warn({err, jobId: ledgerJobId.toString()}, 'Ledger markSucceeded failed');
 				}
 			}
+			if (this.eraseHandledMessages) {
+				await this.eraseHandledMessage(taskType, msg);
+			}
 			msg.ack();
 			return true;
 		} catch (error) {
@@ -470,7 +500,10 @@ export class WorkerRunner {
 				return false;
 			}
 			const deliveryCount = msg.info.deliveryCount;
-			const isLastDelivery = deliveryCount >= this.maxDeliver || error instanceof JobFailedError;
+			const isLastDelivery =
+				deliveryCount >= this.maxDeliver ||
+				error instanceof JobFailedError ||
+				error instanceof GatewayRpcValidationError;
 			const errorMessage = error instanceof Error ? error.message : String(error);
 			if (archiveTask || isLastDelivery) {
 				Logger.error(
@@ -492,7 +525,8 @@ export class WorkerRunner {
 				}
 				msg.term('moved to dead-letter queue');
 			} else {
-				Logger.error({taskType, seq: msg.seq, err: error}, 'Job failed');
+				const retryDelayMs = this.retryDelayMs(error, deliveryCount);
+				Logger.error({taskType, seq: msg.seq, deliveryCount, retryDelayMs, err: error}, 'Job failed');
 				if (ledgerJobId !== null) {
 					try {
 						await this.ledger.incrementAttempts(ledgerJobId);
@@ -500,9 +534,29 @@ export class WorkerRunner {
 						Logger.warn({err, jobId: ledgerJobId.toString()}, 'Ledger incrementAttempts failed');
 					}
 				}
-				msg.nak(5000);
+				msg.nak(retryDelayMs);
 			}
 			return false;
+		}
+	}
+
+	private retryDelayMs(error: unknown, deliveryCount: number): number {
+		const scheduledMs = this.transientRetryDelaysMs[Math.min(deliveryCount, this.transientRetryDelaysMs.length) - 1];
+		if (
+			scheduledMs === undefined ||
+			!(error instanceof ServiceUnavailableError || error instanceof GatewayTimeoutError)
+		) {
+			return FAILED_JOB_RETRY_DELAY_MS;
+		}
+		const retryAfterSeconds = Number(error.headers?.['Retry-After']);
+		return Number.isFinite(retryAfterSeconds) ? Math.max(scheduledMs, retryAfterSeconds * 1000) : scheduledMs;
+	}
+
+	private async eraseHandledMessage(taskType: string, msg: JsMsg): Promise<void> {
+		try {
+			await this.queue.eraseMessage(msg.seq);
+		} catch (err) {
+			Logger.warn({taskType, seq: msg.seq, err}, 'Could not erase a handled job from the stream');
 		}
 	}
 

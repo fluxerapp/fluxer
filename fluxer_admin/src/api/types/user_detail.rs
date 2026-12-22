@@ -8,7 +8,7 @@ pub struct UserSession {
     pub session_id_hash: String,
     pub created_at: String,
     pub approx_last_used_at: String,
-    pub client_ip: String,
+    pub client_ip: Option<String>,
     pub client_ip_reverse: Option<String>,
     pub client_os: Option<String>,
     pub client_platform: Option<String>,
@@ -57,7 +57,6 @@ pub struct DmChannel {
     pub channel_id: String,
     pub channel_type: Option<i32>,
     pub channel_nsfw: Option<bool>,
-    pub guild_nsfw_level: Option<i32>,
     #[serde(default)]
     pub recipient_ids: Vec<String>,
     #[serde(default)]
@@ -155,6 +154,8 @@ pub struct ReportEntry {
     pub resolved_at: Option<String>,
     pub resolved_by_admin_id: Option<String>,
     pub public_comment: Option<String>,
+    #[serde(default)]
+    pub reporter_outcome: Option<String>,
     pub mutual_dm_channel_id: Option<String>,
     pub message_context: Option<Vec<serde_json::Value>>,
     #[serde(default)]
@@ -177,6 +178,16 @@ pub struct ReportEntry {
     pub legal_hold_reason: Option<String>,
     #[serde(default)]
     pub notes: Vec<ReportNoteEntry>,
+    #[serde(default)]
+    pub review_claim: Option<ReportReviewClaim>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportReviewClaim {
+    pub admin_user_id: String,
+    pub admin_tag: String,
+    pub claimed_at: String,
+    pub expires_at: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -212,6 +223,8 @@ pub struct ReportProfileSnapshotUser {
     pub bio: Option<String>,
     #[serde(default)]
     pub pronouns: Option<String>,
+    #[serde(default)]
+    pub custom_status: Option<String>,
     #[serde(default)]
     pub avatar: Option<ReportProfileSnapshotAsset>,
     #[serde(default)]
@@ -317,6 +330,55 @@ pub struct SearchReportsResponse {
     pub total: u64,
     pub offset: u64,
     pub limit: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportGroupCount {
+    pub value: String,
+    pub count: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportGroupReason {
+    pub value: String,
+    pub count: u64,
+    pub label: String,
+    pub highest_priority: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportGroupEntry {
+    pub target_key: String,
+    pub target_type: String,
+    pub target_id: String,
+    pub report_count: u64,
+    pub reporter_count: u64,
+    pub oldest_reported_at: String,
+    pub newest_reported_at: String,
+    pub categories: Vec<ReportGroupCount>,
+    pub reasons: Vec<ReportGroupReason>,
+    pub messages: Vec<ReportGroupCount>,
+    pub message_count: u64,
+    pub sample_report: Option<ReportEntry>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ReportGroupsResponse {
+    pub groups: Vec<ReportGroupEntry>,
+    pub total: u64,
+    #[serde(default)]
+    pub ungrouped_count: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ResolveReportsResult {
+    pub report_id: String,
+    pub result: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ResolveReportsResponse {
+    pub results: Vec<ResolveReportsResult>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

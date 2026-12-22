@@ -149,10 +149,12 @@ function calculateStatusGeometry(avatarSize: number, isMobile: boolean = false):
 		Math.round((phoneWidth / DESIGN_RULES.mobileAspectRatio + DESIGN_RULES.mobilePhoneExtraHeight) / 2) * 2;
 	const phoneRx = Math.round(phoneWidth * DESIGN_RULES.mobileCornerRadius);
 	const bezelHeight = Math.max(1, Math.round(phoneHeight * 0.05));
+	const phoneCenterY = cutoutCenter + statusSize / 2 - phoneHeight / 2;
 	const phoneX = cutoutCenter - phoneWidth / 2;
-	const phoneY = cutoutCenter - phoneHeight / 2;
+	const phoneY = phoneCenterY - phoneHeight / 2;
 	return {
 		...baseGeometry,
+		cy: phoneCenterY,
 		phoneWidth,
 		phoneHeight,
 		phoneX,

@@ -5,6 +5,8 @@
 	--channel-item-selected-background: var(--surface-interactive-selected-bg);
 	--background-modifier-hover: var(--channel-item-hover-background);
 	--background-modifier-selected: var(--channel-item-selected-background);
+	position: relative;
+	isolation: isolate;
 }
 
 .channelItemSurfaceSelected {
@@ -13,4 +15,12 @@
 
 .channelItemFocusRing {
 	border-radius: 0.5rem;
+}
+
+.channelItemFocusTarget {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	outline: none;
 }

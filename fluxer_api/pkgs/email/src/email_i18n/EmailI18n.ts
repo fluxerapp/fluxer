@@ -48,6 +48,12 @@ const ISOLATED_VARIABLES = new Set([
 	'consentText',
 	'appeal_deadline',
 	'deletion_date',
+	'name',
+	'phone',
+	'sms',
+	'keyword',
+	'hours',
+	'emergency',
 ]);
 
 function isolateForLocale(value: string, locale: string): string {
@@ -158,6 +164,16 @@ function getEmailI18n(timeZone: string | null): ReturnType<typeof createEmailI18
 		emailI18nByTimeZone.set(timeZone, instance);
 	}
 	return instance;
+}
+
+function isEmailLocale(locale: string): locale is keyof typeof EMAIL_I18N_LOCALE_MESSAGES {
+	return Object.hasOwn(EMAIL_I18N_LOCALE_MESSAGES, locale);
+}
+
+export function getTranslatedEmailTemplateLocale(templateKey: EmailTemplateKey, locale: string | null): string | null {
+	if (!locale || !isEmailLocale(locale)) return null;
+	const template = EMAIL_I18N_LOCALE_MESSAGES[locale][templateKey];
+	return template !== undefined && Object.values(template).every((field) => field !== '') ? locale : null;
 }
 
 export function getEmailTemplate<T extends EmailTemplateKey>(

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID, MessageID, UserID} from '@app/api/BrandedTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import type {Message} from '@app/api/models/Message';
@@ -27,6 +27,8 @@ interface UserMentionsParams {
 	everyone: boolean;
 	guilds: boolean;
 	before?: MessageID;
+	guildId?: GuildID;
+	includeSaved: boolean;
 }
 
 interface UserMentionDeleteParams {
@@ -90,8 +92,14 @@ export class UserContentRequestService {
 			roles: params.roles,
 			guilds: params.guilds,
 			before: params.before,
+			guildId: params.guildId,
 		});
-		return this.userContentService.buildMessageResponsesForUser(params.userId, params.viewer, messages);
+		return this.userContentService.buildMessageResponsesForUser(
+			params.userId,
+			params.viewer,
+			messages,
+			params.includeSaved,
+		);
 	}
 
 	async deleteMention(params: UserMentionDeleteParams): Promise<void> {
@@ -114,6 +122,7 @@ export class UserContentRequestService {
 			params.userId,
 			params.viewer,
 			messages,
+			false,
 		);
 		const responseByMessageId = new Map(responses.map((response) => [response.id, response] as const));
 		return entries.map((entry) =>

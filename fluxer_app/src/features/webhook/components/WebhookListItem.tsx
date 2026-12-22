@@ -2,6 +2,7 @@
 
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
 import {GlobalLimits} from '@app/features/app/utils/GlobalLimits';
+import {renderChannelOption} from '@app/features/channel/components/ChannelOptionLabel';
 import {isSvgFile, readImageFileAsUploadDataUrl} from '@app/features/expressions/utils/ImageUploadFileUtils';
 import {
 	INVALID_IMAGE_TRY_ANOTHER_DESCRIPTOR,
@@ -18,6 +19,7 @@ import {Input} from '@app/features/ui/components/form/FormInput';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import * as DateUtils from '@app/features/user/utils/DateFormatting';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import styles from '@app/features/webhook/components/WebhookListItem.module.css';
 import type {Webhook} from '@app/features/webhook/models/Webhook';
 import {getAcceptString} from '@fluxer/constants/src/AssetFormatPolicy';
@@ -165,7 +167,7 @@ export const WebhookListItem: React.FC<WebhookListItemProps> = observer(
 					title: () => i18n._(SOMETHING_WENT_WRONG_DESCRIPTOR),
 					message: () =>
 						i18n._(AVATAR_FILE_IS_TOO_LARGE_PLEASE_CHOOSE_A_DESCRIPTOR, {
-							imageMaxSizeLabel: formatFileSize(i18n.locale, GlobalLimits.getAvatarMaxSize()),
+							imageMaxSizeLabel: formatFileSize(getFormattingLocale(), GlobalLimits.getAvatarMaxSize()),
 						}),
 					dataFlx: 'webhook.webhook-list-item.avatar-too-large-error-modal',
 				});
@@ -309,6 +311,7 @@ export const WebhookListItem: React.FC<WebhookListItemProps> = observer(
 													value: option.id,
 													label: option.label,
 												}))}
+												renderOption={renderChannelOption}
 												onChange={handleChannelChange}
 												data-flx="webhook.webhook-list-item.select.channel-change"
 											/>

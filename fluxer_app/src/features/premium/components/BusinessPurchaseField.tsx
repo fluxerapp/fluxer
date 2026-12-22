@@ -48,31 +48,36 @@ export const BusinessPurchaseField = observer(function BusinessPurchaseField({
 	disabled,
 	onChange,
 	cnpj,
+	hideHintUntilChecked = false,
 }: {
 	checked: boolean;
 	disabled: boolean;
 	onChange: (checked: boolean) => void;
 	cnpj?: {value: string; error: string | null; onChange: (value: string) => void};
+	hideHintUntilChecked?: boolean;
 }) {
 	const {i18n} = useLingui();
 	const hintId = useId();
 	const cnpjHintId = useId();
+	const showHint = checked || !hideHintUntilChecked;
 	return (
 		<div className={styles.field} data-flx="premium.business-purchase-field.field">
 			<Checkbox
 				checked={checked}
 				onChange={onChange}
 				disabled={disabled}
-				aria-describedby={hintId}
+				aria-describedby={showHint ? hintId : undefined}
 				data-flx="premium.business-purchase-field.checkbox"
 			>
 				<span className={styles.label} data-flx="premium.business-purchase-field.label">
 					{i18n._(BUSINESS_PURCHASE_LABEL_DESCRIPTOR)}
 				</span>
 			</Checkbox>
-			<span id={hintId} className={styles.hint} data-flx="premium.business-purchase-field.hint">
-				{i18n._(BUSINESS_PURCHASE_HINT_DESCRIPTOR)}
-			</span>
+			{showHint && (
+				<span id={hintId} className={styles.hint} data-flx="premium.business-purchase-field.hint">
+					{i18n._(BUSINESS_PURCHASE_HINT_DESCRIPTOR)}
+				</span>
+			)}
 			{checked && cnpj && (
 				<Input
 					label={i18n._(CNPJ_LABEL_DESCRIPTOR)}

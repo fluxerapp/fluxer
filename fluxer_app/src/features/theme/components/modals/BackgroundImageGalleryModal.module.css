@@ -145,13 +145,13 @@
 	gap: 0.75rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.premiumGrid {
 		grid-template-columns: repeat(2, 1fr);
 	}
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.premiumGrid {
 		grid-template-columns: repeat(3, 1fr);
 	}

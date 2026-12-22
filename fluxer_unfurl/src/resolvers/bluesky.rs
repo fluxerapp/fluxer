@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::allowed_hosts::{ANY_HOST, AllowedHosts};
 use crate::http_fetch;
 use crate::media_proxy::MediaProxyClient;
 use crate::network_policy;
@@ -18,7 +19,7 @@ use url::Url;
 const BLUESKY_COLOR: u32 = 0x1185FE;
 const BLUESKY_ICON: &str = "https://bsky.app/static/apple-touch-icon.png";
 const BLUESKY_API_BASE: &str = "https://api.bsky.app/xrpc";
-const MAX_GALLERY_IMAGES: usize = 10;
+const MAX_GALLERY_IMAGES: usize = 20;
 const SERVICE_ENDPOINT_CACHE_TTL: Duration = Duration::from_secs(60 * 60);
 
 pub struct BlueskyResolver;
@@ -83,19 +84,18 @@ async fn resolve_profile(
         urlencoding::encode(handle)
     );
 
-    let result = http_fetch::fetch_url(
+    let Some(body) = http_fetch::fetch_api_body(
         &ctx.http_client,
         &api_url,
         256 * 1024,
         Duration::from_secs(5),
     )
-    .await?;
-
-    if result.status != 200 {
+    .await?
+    else {
         return Ok(ResolverResult { embeds: vec![] });
-    }
+    };
 
-    let profile: BskyProfile = serde_json::from_slice(&result.bytes)?;
+    let profile: BskyProfile = serde_json::from_slice(&body)?;
 
     let handle_str = profile.handle.as_deref().unwrap_or(handle);
     let title = match profile.display_name.as_deref().filter(|s| !s.is_empty()) {
@@ -205,15 +205,11 @@ struct ImageEntry {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BskyImageView {
+    #[serde(alias = "thumbnail")]
     thumb: Option<String>,
     fullsize: Option<String>,
     alt: Option<String>,
     aspect_ratio: Option<BskyAspectRatio>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BskyImagesView {
-    images: Option<Vec<BskyImageView>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -301,19 +297,18 @@ async fn resolve_post(
         urlencoding::encode(&at_uri)
     );
 
-    let result = http_fetch::fetch_url(
+    let Some(body) = http_fetch::fetch_api_body(
         &ctx.http_client,
         &api_url,
         512 * 1024,
         Duration::from_secs(5),
     )
-    .await?;
-
-    if result.status != 200 {
+    .await?
+    else {
         return Ok(ResolverResult { embeds: vec![] });
-    }
+    };
 
-    let thread_response: BskyThreadResponse = serde_json::from_slice(&result.bytes)?;
+    let thread_response: BskyThreadResponse = serde_json::from_slice(&body)?;
     let mut thread = match thread_response.thread {
         Some(thread) => thread,
         None => {
@@ -611,25 +606,39 @@ async fn process_embed_images(ctx: &ResolveContext<'_>, embed: &Value) -> Vec<Em
 
 fn collect_image_entries(embed: &Value) -> Vec<ImageEntry> {
     let mut entries = Vec::new();
-    if embed_type(embed) == Some("app.bsky.embed.images#view") {
+    if is_image_media(embed) {
         add_image_entries(embed, &mut entries);
     }
     if embed_type(embed) == Some("app.bsky.embed.recordWithMedia#view")
-        && embed_type(&embed["media"]) == Some("app.bsky.embed.images#view")
+        && is_image_media(&embed["media"])
     {
         add_image_entries(&embed["media"], &mut entries);
     }
     entries
 }
 
+fn is_image_media(embed: &Value) -> bool {
+    matches!(
+        embed_type(embed),
+        Some("app.bsky.embed.images#view") | Some("app.bsky.embed.gallery#view")
+    )
+}
+
 fn add_image_entries(embed: &Value, entries: &mut Vec<ImageEntry>) {
-    let Ok(images_view) = serde_json::from_value::<BskyImagesView>(embed.clone()) else {
-        return;
+    let images = match embed_type(embed) {
+        Some("app.bsky.embed.gallery#view") => embed.get("items"),
+        _ => embed.get("images"),
     };
-    let Some(images) = images_view.images else {
+    let Some(images) = images.and_then(Value::as_array) else {
         return;
     };
     for image in images {
+        if embed_type(image).is_some_and(|item_type| !item_type.ends_with("#viewImage")) {
+            continue;
+        }
+        let Ok(image) = serde_json::from_value::<BskyImageView>(image.clone()) else {
+            continue;
+        };
         let Some(url) = image.fullsize.or(image.thumb) else {
             continue;
         };
@@ -699,7 +708,7 @@ async fn process_video_embed(
         return (None, None);
     };
 
-    let service_endpoint = resolve_service_endpoint(&ctx.http_client, did).await;
+    let service_endpoint = resolve_service_endpoint(&ctx.http_client, ctx.allowed_hosts, did).await;
     let direct_url =
         format!("{service_endpoint}/xrpc/com.atproto.sync.getBlob?did={did}&cid={cid}");
     let Ok(meta) = ctx.media_proxy.get_metadata(&direct_url, nsfw_mode).await else {
@@ -769,6 +778,7 @@ fn extract_embedded_record_media(record: &BskyEmbeddedRecord) -> Option<&Value> 
         matches!(
             embed_type(candidate),
             Some("app.bsky.embed.images#view")
+                | Some("app.bsky.embed.gallery#view")
                 | Some("app.bsky.embed.video#view")
                 | Some("app.bsky.embed.external#view")
         )
@@ -940,7 +950,7 @@ async fn resolve_did(client: &reqwest::Client, handle: &str) -> Option<String> {
         "{BLUESKY_API_BASE}/com.atproto.identity.resolveHandle?handle={}",
         urlencoding::encode(handle)
     );
-    let r = http_fetch::fetch_url(client, &url, 128 * 1024, Duration::from_secs(5))
+    let r = http_fetch::fetch_url(client, &url, &ANY_HOST, 128 * 1024, Duration::from_secs(5))
         .await
         .ok()?;
     if r.status != 200 {
@@ -962,21 +972,32 @@ struct DidService {
     service_endpoint: Option<String>,
 }
 
-async fn resolve_service_endpoint(client: &reqwest::Client, did: &str) -> String {
+async fn resolve_service_endpoint(
+    client: &reqwest::Client,
+    allowed_hosts: &AllowedHosts,
+    did: &str,
+) -> String {
     if let Some(cached) = service_endpoint_cache().get(did).await {
         return cached;
     }
-    let did_doc_url = if did.starts_with("did:web:") {
-        format!(
+    let (did_doc_url, did_doc_hosts) = if did.starts_with("did:web:") {
+        let url = format!(
             "https://{}/.well-known/did.json",
             did.split(':').nth(2).unwrap_or_default()
-        )
+        );
+        (url, allowed_hosts)
     } else {
-        format!("https://plc.directory/{did}")
+        (format!("https://plc.directory/{did}"), &ANY_HOST)
     };
     let fallback = "https://bsky.social".to_owned();
-    let Ok(result) =
-        http_fetch::fetch_url(client, &did_doc_url, 256 * 1024, Duration::from_secs(5)).await
+    let Ok(result) = http_fetch::fetch_url(
+        client,
+        &did_doc_url,
+        did_doc_hosts,
+        256 * 1024,
+        Duration::from_secs(5),
+    )
+    .await
     else {
         return fallback;
     };
@@ -993,7 +1014,7 @@ async fn resolve_service_endpoint(client: &reqwest::Client, did: &str) -> String
         .find(|service| service.service_type.as_deref() == Some("AtprotoPersonalDataServer"))
         .and_then(|service| service.service_endpoint);
     let service_endpoint = match candidate {
-        Some(endpoint) if is_safe_service_endpoint(&endpoint).await => endpoint,
+        Some(endpoint) if is_safe_service_endpoint(allowed_hosts, &endpoint).await => endpoint,
         _ => fallback,
     };
     service_endpoint_cache()
@@ -1002,9 +1023,9 @@ async fn resolve_service_endpoint(client: &reqwest::Client, did: &str) -> String
     service_endpoint
 }
 
-async fn is_safe_service_endpoint(endpoint: &str) -> bool {
+async fn is_safe_service_endpoint(allowed_hosts: &AllowedHosts, endpoint: &str) -> bool {
     match network_policy::parse_url(endpoint) {
-        Ok(url) => network_policy::validate_url(&url).await.is_ok(),
+        Ok(url) => allowed_hosts.allows(&url) && network_policy::validate_url(&url).await.is_ok(),
         Err(_) => false,
     }
 }

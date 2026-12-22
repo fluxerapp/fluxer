@@ -3,6 +3,7 @@
 package settings
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"net"
@@ -16,12 +17,23 @@ import (
 )
 
 func Effective(set *stack.Set, chosen, secrets, adminImport map[string]string) (map[string]string, error) {
+	if err := checkCombination(chosen); err != nil {
+		return nil, err
+	}
+	if set.Catalog != nil && chosen[stack.EmbeddedWorkerVar] == "" {
+		chosen = maps.Clone(chosen)
+		chosen[stack.EmbeddedWorkerVar] = "true"
+	}
 	env := map[string]string{}
 	reads := func(v string) bool { return slices.Contains(set.Vars, v) }
 	put := func(v, value string) {
 		if reads(v) {
 			env[v] = value
 		}
+	}
+	size := put
+	if set.Catalog != nil {
+		size = func(v, value string) { env[v] = value }
 	}
 
 	fixed := map[string]string{}
@@ -30,10 +42,17 @@ func Effective(set *stack.Set, chosen, secrets, adminImport map[string]string) (
 			fixed[name] = value
 		}
 	}
+	if mode := chosen[KVMode]; mode != "" {
+		fixed[stack.KVModeVar] = mode
+	}
 	if len(set.Profiles) > 0 {
 		for v, value := range stack.Sizing(Hardware(), chosen[MemoryProfile] == "", fixed) {
-			put(v, value)
+			size(v, value)
 		}
+	}
+
+	for v, value := range stack.DiskSizing(chosen[DiskProfile], fixed) {
+		size(v, value)
 	}
 
 	if name := chosen[MemoryProfile]; name != "" {
@@ -43,13 +62,13 @@ func Effective(set *stack.Set, chosen, secrets, adminImport map[string]string) (
 				Fix: "Run rexctl config unset memory.profile."}
 		}
 		for v, value := range values {
-			put(v, value)
+			size(v, value)
 		}
 	}
 
 	if reads(stack.EmbeddedWorkerVar) {
 		for v, value := range stack.FoldWorker(Hardware(), env, fixed) {
-			put(v, value)
+			size(v, value)
 		}
 	}
 
@@ -76,9 +95,16 @@ func Effective(set *stack.Set, chosen, secrets, adminImport map[string]string) (
 			operator[name] = true
 		}
 	}
+	if listen := chosen[EdgeListen]; listen != "" && !reads(EdgeListenVar) && cmp.Or(chosen[EdgeMode], EdgeBundled) == EdgeBundled {
+		for v, port := range edgePortVars {
+			if reads(v) {
+				env[v] = net.JoinHostPort(listen, cmp.Or(env[v], port))
+			}
+		}
+	}
 
 	for adminKey, value := range adminImport {
-		if v, ok := TwinVar(adminKey); ok {
+		if v, ok := twinVar(adminKey); ok {
 			put(v, value)
 		}
 	}
@@ -91,10 +117,15 @@ func Effective(set *stack.Set, chosen, secrets, adminImport map[string]string) (
 
 	put(stack.SettingsLoadedVar, "true")
 
+	if set.Catalog != nil {
+		maps.Copy(env, stack.NativeSizing(env))
+		maps.DeleteFunc(env, func(v, _ string) bool { return !reads(v) && !operator[v] })
+	}
+
 	if registry := chosen[ImagesRegistry]; registry != "" {
 		for _, v := range ImageVars {
 			if ref, ok := env[v]; ok {
-				env[v] = RewriteRegistry(ref, registry)
+				env[v] = rewriteRegistry(ref, registry)
 			}
 		}
 	}
@@ -113,8 +144,10 @@ func namedVars(k Key, value string) map[string]string {
 			return nil
 		}
 		return map[string]string{"FLUXER_LIVEKIT_NODE_IP": value, "FLUXER_LIVEKIT_USE_EXTERNAL_IP": "false"}
+	case Domain:
+		value = NormalDomain(value)
 	case EdgeTrusted:
-		value = strings.Join(trustedProxyList(value), " ")
+		value = strings.Join(TrustedProxyList(value), " ")
 	case StoragePath:
 		if b, err := strconv.ParseBool(value); err == nil {
 			value = strconv.FormatBool(b)
@@ -132,27 +165,30 @@ func derived(chosen map[string]string) map[string]string {
 	if mode == "" {
 		mode = EdgeBundled
 	}
-	port := "443"
-	if mode == EdgeBundled && chosen[EdgeHTTPSPort] != "" {
-		port = chosen[EdgeHTTPSPort]
-	}
-	out["FLUXER_PUBLIC_SCHEME"] = "https"
-	out["FLUXER_PUBLIC_PORT"] = port
 	scheme := "https"
 	if raw := strings.ToLower(strings.TrimSpace(chosen["FLUXER_PUBLIC_SCHEME"])); raw != "" {
 		scheme = raw
 	}
+	port, listenPort := "443", EdgeHTTPSPort
+	if scheme == "http" {
+		port, listenPort = "80", EdgeHTTPPort
+	}
+	if mode == EdgeBundled && chosen[listenPort] != "" {
+		port = chosen[listenPort]
+	}
+	out["FLUXER_PUBLIC_SCHEME"] = scheme
+	out["FLUXER_PUBLIC_PORT"] = port
 	if raw := strings.TrimSpace(chosen[EdgePublicPort]); raw != "" {
 		port = raw
 	}
-	if domain := strings.ToLower(strings.TrimSpace(chosen[Domain])); domain != "" {
+	if domain := NormalDomain(strings.ToLower(strings.TrimSpace(chosen[Domain]))); domain != "" {
 		origin := scheme + "://" + domain
 		if (scheme == "https" && port != "443") || (scheme == "http" && port != "80") {
-			origin = scheme + "://" + net.JoinHostPort(domain, port)
+			origin = scheme + "://" + net.JoinHostPort(BareHost(domain), port)
 		}
 		out["FLUXER_PUBLIC_ORIGIN"] = origin
 		if mode == EdgeBundled {
-			out["FLUXER_EDGE_SITE_ADDRESS"] = "https://" + domain
+			out["FLUXER_EDGE_SITE_ADDRESS"] = scheme + "://" + domain
 		}
 	}
 	return out
@@ -162,7 +198,7 @@ func DerivedVars() []string {
 	return slices.Sorted(maps.Keys(derived(map[string]string{Domain: "example.com"})))
 }
 
-func RewriteRegistry(ref, registry string) string {
+func rewriteRegistry(ref, registry string) string {
 	name, digest, ok := strings.Cut(ref, "@")
 	if !ok || !strings.HasPrefix(digest, "sha256:") || registry == "" {
 		return ref

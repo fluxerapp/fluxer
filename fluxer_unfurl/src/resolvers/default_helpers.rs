@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::ResolveContext;
+use crate::allowed_hosts::ANY_HOST;
 use crate::http_fetch;
 use crate::oembed;
+use crate::types::EmbedMedia;
+use regex::Regex;
 use std::borrow::Cow;
+use std::sync::LazyLock;
 use std::time::Duration;
 use url::Url;
 
@@ -88,6 +92,88 @@ fn add_candidate(
     }
 }
 
+const SIZE_AND_CACHE_PARAMS: [&str; 11] = [
+    "width", "height", "w", "h", "v", "crop", "format", "fm", "fit", "quality", "dpr",
+];
+
+static SIZE_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"_(?:\d+x\d*|x\d+)(?:_crop_[a-z]+)?(?:@\dx)?(\.[a-z0-9]+)$")
+        .expect("valid size suffix pattern")
+});
+
+pub fn merge_same_pictures(media: Vec<EmbedMedia>) -> Vec<EmbedMedia> {
+    let mut merged: Vec<EmbedMedia> = Vec::new();
+    for item in media {
+        match merged.iter_mut().find(|kept| same_picture(kept, &item)) {
+            Some(kept) if picture_rank(&item) > picture_rank(kept) => *kept = item,
+            Some(_) => {}
+            None => merged.push(item),
+        }
+    }
+    merged
+}
+
+fn same_picture(a: &EmbedMedia, b: &EmbedMedia) -> bool {
+    let hash = |m: &EmbedMedia| m.content_hash.clone().filter(|h| !h.is_empty());
+    if let (Some(x), Some(y)) = (hash(a), hash(b))
+        && x == y
+    {
+        return true;
+    }
+    let parse = |m: &EmbedMedia| m.url.as_deref().and_then(|u| Url::parse(u).ok());
+    let (Some(x), Some(y)) = (parse(a), parse(b)) else {
+        return false;
+    };
+    if picture_query(&x) != picture_query(&y) {
+        return false;
+    }
+    let same_host =
+        x.host_str() == y.host_str() && x.port_or_known_default() == y.port_or_known_default();
+    if same_host && picture_dir(&x) != picture_dir(&y) {
+        return false;
+    }
+    match (picture_file_name(&x), picture_file_name(&y)) {
+        (Some(x), Some(y)) => x == y,
+        _ => same_host && x.path().trim_end_matches('/') == y.path().trim_end_matches('/'),
+    }
+}
+
+fn picture_query(url: &Url) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = url
+        .query_pairs()
+        .filter(|(key, _)| !SIZE_AND_CACHE_PARAMS.contains(&key.to_ascii_lowercase().as_str()))
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
+        .collect();
+    pairs.sort();
+    pairs
+}
+
+fn picture_dir(url: &Url) -> &str {
+    let path = url.path().trim_end_matches('/');
+    path.rsplit_once('/').map_or("", |(dir, _)| dir)
+}
+
+fn picture_file_name(url: &Url) -> Option<String> {
+    let name = url
+        .path_segments()?
+        .next_back()
+        .filter(|name| name.contains('.'))?;
+    Some(
+        SIZE_SUFFIX
+            .replace(&name.to_ascii_lowercase(), "$1")
+            .into_owned(),
+    )
+}
+
+fn picture_rank(media: &EmbedMedia) -> (u64, bool) {
+    let area = u64::from(media.width.unwrap_or(0)) * u64::from(media.height.unwrap_or(0));
+    let https = media
+        .url
+        .as_deref()
+        .is_some_and(|url| url.starts_with("https://"));
+    (area, https)
+}
+
 pub fn resolve_media_url(base_url: &Url, value: &str) -> Option<String> {
     let value = value.trim();
     if value.is_empty()
@@ -109,21 +195,23 @@ pub fn normalize_url(url: &str) -> Option<String> {
 
 pub async fn fetch_oembed_data(
     ctx: &ResolveContext<'_>,
-    html: &str,
+    page: &crate::html_parser::PageMetadata,
 ) -> Option<oembed::OEmbedResponse> {
-    for ep in &oembed::discover_oembed_url(html) {
+    for ep in &page.oembed_endpoints {
         let endpoint = ctx
             .url
             .join(&ep.url)
             .map(|url| url.to_string())
             .unwrap_or_else(|_| ep.url.clone());
-        if let Ok(data) = oembed::fetch_oembed(&ctx.http_client, &endpoint, ep.format).await {
+        if let Ok(data) =
+            oembed::fetch_oembed(&ctx.http_client, &endpoint, ctx.allowed_hosts, ep.format).await
+        {
             return Some(data);
         }
     }
     let hostname = ctx.url.host_str()?;
     let known = oembed::known_oembed_endpoint(hostname, ctx.url.as_str())?;
-    oembed::fetch_oembed(&ctx.http_client, &known.url, known.format)
+    oembed::fetch_oembed(&ctx.http_client, &known.url, &ANY_HOST, known.format)
         .await
         .ok()
 }
@@ -136,12 +224,13 @@ pub struct MediaWikiArticle {
 
 pub async fn fetch_mediawiki_article(
     ctx: &ResolveContext<'_>,
-    html: &str,
+    page: &crate::html_parser::PageMetadata,
 ) -> Option<MediaWikiArticle> {
-    let query_url = mediawiki_query_url(&ctx.url, html)?;
+    let query_url = mediawiki_query_url(&ctx.url, page.rsd_url.as_deref()?)?;
     let result = http_fetch::fetch_url(
         &ctx.http_client,
         &query_url,
+        ctx.allowed_hosts,
         MEDIAWIKI_MAX_BYTES,
         MEDIAWIKI_TIMEOUT,
     )
@@ -175,9 +264,8 @@ fn mediawiki_text(page: &serde_json::Value, key: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_owned())
 }
 
-fn mediawiki_query_url(page_url: &Url, html: &str) -> Option<String> {
-    let rsd = crate::html_parser::find_rsd_url(html)?;
-    let endpoint = page_url.join(&rsd).ok()?;
+fn mediawiki_query_url(page_url: &Url, rsd: &str) -> Option<String> {
+    let endpoint = page_url.join(rsd).ok()?;
     if !matches!(endpoint.scheme(), "http" | "https") {
         return None;
     }
@@ -213,7 +301,7 @@ pub fn parse_text(value: &str, max_len: usize) -> String {
 }
 
 pub fn decode_html_text(input: &str) -> String {
-    scraper::Html::parse_fragment(input)
+    crate::html_parser::parse_fragment(input)
         .root_element()
         .text()
         .collect()
@@ -243,7 +331,10 @@ pub fn format_timestamp(unix_seconds: i64) -> Option<String> {
 }
 
 pub fn sanitize_absolute_url(value: &str) -> Option<String> {
-    Url::parse(value.trim()).ok().map(|url| url.to_string())
+    Url::parse(value.trim())
+        .ok()
+        .filter(|url| matches!(url.scheme(), "http" | "https"))
+        .map(|url| url.to_string())
 }
 
 #[cfg(test)]

@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--spacing-2);
+	padding: var(--spacing-5) var(--spacing-6) var(--spacing-2);
+	text-align: center;
+}
+
+.title {
+	margin: 0;
+	color: var(--text-primary);
+	font-size: 1.25rem;
+	font-weight: 700;
+	line-height: 1.5rem;
+}
+
+.text {
+	max-width: 22.5rem;
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.9375rem;
+	line-height: 1.25rem;
+	text-wrap: balance;
+}

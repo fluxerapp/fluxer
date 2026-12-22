@@ -1,7 +1,7 @@
 ---
 # SPDX-License-Identifier: AGPL-3.0-or-later
 title: Guild moderation
-description: List, create and remove guild bans, including temporary bans.
+description: List, get, create and remove guild bans, including temporary bans.
 ---
 
 import RouteHeader from '@/components/RouteHeader.astro';
@@ -12,7 +12,7 @@ A guild ban keeps an account out of a guild until you remove the ban or it expir
 
 A guild ban object describes one ban.
 
-A ban also blocks joins from the account's email address and its last IP address. A join returns 403 `USER_BANNED_FROM_GUILD` for an account or email match and 403 `USER_IP_BANNED_FROM_GUILD` for an IP match. Fluxer skips the IP match for an address on the instance's IP ban exemption list. Removing the ban lifts both blocks, and permanently deleting the banned account removes all its guild bans.
+A ban also blocks joins from the account's email address, and for 90 days from its last IP address. Fluxer stores only keyed hashes of both. A join returns 403 `USER_BANNED_FROM_GUILD` for an account or email match and 403 `USER_IP_BANNED_FROM_GUILD` for an IP match. Fluxer skips the IP match for an address on the instance's IP ban exemption list. Removing the ban lifts both blocks, and permanently deleting the banned account removes all its guild bans.
 
 ### Structure
 
@@ -32,9 +32,9 @@ A ban also blocks joins from the account's email address and its last IP address
 
 ```json
 {
-  "user": {"id": "1489002177550843906", "username": "spammer", "discriminator": "0042"},
+  "user": {"id": "1489002100000043906", "username": "spammer", "discriminator": "0042"},
   "reason": "Advertising",
-  "moderator_id": "1489002177550843905",
+  "moderator_id": "1489002100000043905",
   "banned_at": "2026-08-14T09:12:44.000Z",
   "expires_at": null
 }
@@ -51,6 +51,21 @@ Returns every [guild ban object](#guild-ban-object) in the guild. The list isn't
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | array[[guild ban](#guild-ban-object) object] | Bans were returned |
+
+The rate limit is 40 requests per 10 seconds, on the shared `guild:members::guild_id` bucket.
+
+## Get guild ban
+
+<RouteHeader method="GET" path="/v1/guilds/{guild_id}/bans/{user_id}" bot />
+
+Returns the [guild ban object](#guild-ban-object) for one account.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [guild ban](#guild-ban-object) object | The ban was returned |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_BAN` when the account isn't banned from the guild |
 
 The rate limit is 40 requests per 10 seconds, on the shared `guild:members::guild_id` bucket.
 

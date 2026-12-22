@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Endpoints} from '@app/features/app/constants/Endpoints';
+import MessageReferences from '@app/features/messaging/state/MessageReferences';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import type {MentionFilters} from '@app/features/notification/state/MentionFeed';
 import MentionFeed from '@app/features/notification/state/MentionFeed';
 import {http} from '@app/features/platform/transport/RestTransport';
@@ -26,16 +28,18 @@ function mentionQuery(
 		everyone: filters.includeEveryone,
 		roles: filters.includeRoles,
 		guilds: filters.includeGuilds,
+		guild_id: MentionFeed.scopedGuildId ?? undefined,
 		limit: MAX_MESSAGES_PER_CHANNEL,
 		...options,
 	};
 }
 
 async function requestMentions(options: MentionFetchOptions = {}): Promise<Array<Message>> {
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.get<Array<Message>>(Endpoints.USER_MENTIONS, {
-		query: mentionQuery(MentionFeed.getFilters(), options),
+		query: {...mentionQuery(MentionFeed.getFilters(), options), ...SavedMessageState.readQuery},
 	});
-	return response.body ?? [];
+	return SavedMessageState.takeMessages(asOf, response.body ?? []);
 }
 
 async function runMentionFetch(label: string, options: MentionFetchOptions = {}): Promise<Array<Message>> {
@@ -46,6 +50,7 @@ async function runMentionFetch(label: string, options: MentionFetchOptions = {})
 		if (ThreadGuilds.anyActive) {
 			await loadThreadsForMessages(data);
 		}
+		MessageReferences.handleMessagesFetchSuccess(data);
 		MentionFeed.handleRecentMentionsFetchSuccess(requestId, data);
 		logger.debug(`Successfully loaded ${data.length} mentions`);
 		return data;

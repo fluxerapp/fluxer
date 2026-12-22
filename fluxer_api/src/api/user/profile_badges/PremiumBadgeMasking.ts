@@ -31,10 +31,11 @@ export function applyPremiumBadgeMasking(
 	let premiumType = heldType;
 	let premiumLifetimeSequence = user.premiumLifetimeSequence ?? undefined;
 	if (user.premiumType === UserPremiumTypes.LIFETIME) {
-		if (options.premiumFlags & PremiumFlags.BADGE_MASKED) {
+		const masked = (options.premiumFlags & PremiumFlags.BADGE_MASKED) !== 0;
+		if (masked) {
 			premiumType = UserPremiumTypes.SUBSCRIPTION;
 		}
-		if (options.hidden.has('visionary_number')) {
+		if (masked || options.hidden.has('visionary_number')) {
 			premiumLifetimeSequence = undefined;
 		}
 	}
@@ -58,6 +59,18 @@ export function isOperatorPassTimestampHidden(premiumFlags: number): boolean {
 
 export function isOperatorPassCountHidden(premiumFlags: number): boolean {
 	return (premiumFlags & PremiumFlags.OPERATOR_PASS_BADGE_COUNT_HIDDEN) !== 0;
+}
+
+export function passBadgeSettingFields(user: Pick<User, 'hiddenProfileBadges' | 'premiumFlags'>): {
+	operator_pass_badge_hidden: boolean;
+	operator_pass_badge_timestamp_hidden: boolean;
+	operator_pass_badge_count_hidden: boolean;
+} {
+	return {
+		operator_pass_badge_hidden: user.hiddenProfileBadges.has('operator_pass'),
+		operator_pass_badge_timestamp_hidden: isOperatorPassTimestampHidden(user.premiumFlags),
+		operator_pass_badge_count_hidden: isOperatorPassCountHidden(user.premiumFlags),
+	};
 }
 
 export function applyProfileBadgeSettings(premiumFlags: number, settings: ProfileBadgeSettings): number {

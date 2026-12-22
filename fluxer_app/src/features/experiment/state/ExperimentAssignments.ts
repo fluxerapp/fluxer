@@ -135,6 +135,14 @@ class ExperimentAssignmentsStore {
 		this.clearPollTimer();
 	}
 
+	refreshNow(): void {
+		if (!this.started) {
+			return;
+		}
+		this.clearPollTimer();
+		void this.refreshAndReschedule();
+	}
+
 	reset(): void {
 		this.stop();
 		this.etag = null;

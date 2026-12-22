@@ -32,10 +32,12 @@ import {useChannelSearchState} from '@app/features/channel/components/channel_vi
 import {useVoiceCallChromePinState} from '@app/features/channel/components/channel_view/useVoiceCallChromePinState';
 import dmStyles from '@app/features/channel/components/direct_message/DMChannelView.module.css';
 import {useChannelPanelVisibility} from '@app/features/channel/hooks/useChannelPanelVisibility';
+import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
 import Channels from '@app/features/channel/state/Channels';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {INCOMING_CALL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {useMemberListVisible} from '@app/features/member/hooks/useMemberListVisible';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import ReadStates from '@app/features/read_state/state/ReadStates';
 import Relationships from '@app/features/relationship/state/Relationships';
@@ -47,19 +49,23 @@ import Users from '@app/features/user/state/Users';
 import {canPerform} from '@app/features/user/utils/AccountGates';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
-import {DirectCallLobbyBottomSheet} from '@app/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet';
-import {CompactVoiceCallStreamHeaderInfo} from '@app/features/voice/components/CompactVoiceCallStreamHeaderInfo';
 import {useCompactVoiceCallResize} from '@app/features/voice/components/compact_voice_call_view/useCompactVoiceCallResize';
+import {
+	LazyCompactVoiceCallStreamHeaderInfo,
+	LazyDirectCallLobbyBottomSheet,
+	LazyVoiceCallView,
+} from '@app/features/voice/components/LazyVoiceComponents';
+import {PoppedOutBar} from '@app/features/voice/components/popout/PoppedOutBar';
 import {useVoiceCallFullscreenViewState} from '@app/features/voice/components/useVoiceCallAppFullscreen';
-import {VoiceCallView} from '@app/features/voice/components/VoiceCallView';
 import {VoiceE2EEIndicator} from '@app/features/voice/components/VoiceE2EEIndicator';
 import {useVoiceParticipantAvatarEntries} from '@app/features/voice/components/VoiceParticipantAvatarList';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useCompactCallExpansionState} from '@app/features/voice/hooks/useCompactCallExpansionState';
 import {
 	COMPACT_VOICE_CALL_HEIGHT_MIN,
 	getCompactVoiceCallExpansionKey as getCompactCallHeightKey,
 } from '@app/features/voice/state/CompactVoiceCallHeight';
+import PopoutWindowManager from '@app/features/voice/state/PopoutWindowManager';
 import {VOICE_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
@@ -87,10 +93,10 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 	const isGroupDM = channel?.type === ChannelTypes.GROUP_DM;
 	const isPersonalNotes = channel?.type === ChannelTypes.DM_PERSONAL_NOTES;
 	const currentChannelId = channel?.id ?? null;
-	const mediaConnected = MediaEngine.connected;
-	const mediaChannelId = MediaEngine.channelId;
-	const mediaGuildId = MediaEngine.guildId;
-	const room = MediaEngine.room;
+	const mediaConnected = VoiceRuntime.connected;
+	const mediaChannelId = VoiceRuntime.channelId;
+	const mediaGuildId = VoiceRuntime.guildId;
+	const room = VoiceRuntime.room;
 	const participantAvatarEntries = useVoiceParticipantAvatarEntries({
 		guildId: channel?.guildId ?? null,
 		channelId: channel?.id ?? null,
@@ -125,6 +131,11 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 	const showCallBackground = callExistsAndOngoing && controlsVariant !== 'hidden';
 	const compactCallUnreadCount = currentChannelId ? ReadStates.getUnreadCount(currentChannelId) : 0;
 	const isMobileExperience = isMobileExperienceEnabled();
+	const isCallPoppedOut =
+		showCompactVoiceView &&
+		!isMobileExperience &&
+		currentChannelId != null &&
+		PopoutWindowManager.isCallPopoutOpenForChannel(currentChannelId);
 	const isCompactCallResizable = !isMobileExperience;
 	const compactCallHeightMin = COMPACT_VOICE_CALL_HEIGHT_MIN;
 	const compactCallHeightKey = useMemo(() => {
@@ -159,22 +170,25 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 		scopeKey: `dm-call:${channelId}`,
 	});
 	const {
-		isExpanded: isCompactCallExpanded,
+		isExpanded: isCompactCallExpandedStored,
 		setExpanded: setCompactCallExpanded,
 		toggleExpanded: handleToggleCompactCallExpanded,
 	} = useCompactCallExpansionState({
 		storageKey: compactCallHeightKey,
 		defaultExpanded: false,
 	});
+	const chatRevealRequested = currentChannelId != null && ChannelChatReveal.isRequested(currentChannelId);
+	const isCompactCallExpanded = isCompactCallExpandedStored && !chatRevealRequested;
 	useEffect(() => {
 		if (!showCompactVoiceView || !currentChannelId) return;
 		return ComponentBus.subscribe('COMPACT_VOICE_CALL_EXPANSION_TOGGLE', (payload?: unknown) => {
 			const {channelId: targetChannelId} = (payload ?? {}) as {channelId?: string};
 			if (targetChannelId && targetChannelId !== currentChannelId) return false;
+			if (isCallPoppedOut) return false;
 			handleToggleCompactCallExpanded();
 			return true;
 		});
-	}, [currentChannelId, handleToggleCompactCallExpanded, showCompactVoiceView]);
+	}, [currentChannelId, handleToggleCompactCallExpanded, isCallPoppedOut, showCompactVoiceView]);
 	const {
 		voiceCallChromeRef,
 		isVoiceCallChromePinned,
@@ -192,6 +206,23 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 		}
 		wasVoiceCallFullscreenViewOpenRef.current = showVoiceCallViewForFullscreen;
 	}, [setCompactCallExpanded, showVoiceCallViewForFullscreen]);
+	useEffect(() => {
+		if (!chatRevealRequested || currentChannelId == null) return;
+		ChannelChatReveal.consume(currentChannelId);
+		if (showVoiceCallViewForFullscreen) {
+			handleCloseVoiceCallFullscreenView();
+		}
+		if (isCompactCallExpandedStored) {
+			setCompactCallExpanded(false);
+		}
+	}, [
+		chatRevealRequested,
+		currentChannelId,
+		handleCloseVoiceCallFullscreenView,
+		isCompactCallExpandedStored,
+		setCompactCallExpanded,
+		showVoiceCallViewForFullscreen,
+	]);
 	const handleOpenCallSheet = useCallback(() => setIsCallSheetOpen(true), []);
 	const handleCloseCallSheet = useCallback(() => setIsCallSheetOpen(false), []);
 	useEffect(() => {
@@ -225,7 +256,9 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 	const handleIgnoreIncomingCall = useCallback(() => {
 		if (currentChannelId) CallCommands.ignoreCall(currentChannelId);
 	}, [currentChannelId]);
-	const shouldRenderMemberList = Boolean(isGroupDM && isMemberListVisible && !isSearchActive);
+	const shouldRenderMemberList = Boolean(
+		isGroupDM && isMemberListVisible && !isSearchActive && LocationSplit.visibleChannelId === null,
+	);
 	const callStatusLabel = useMemo(() => {
 		switch (controlsVariant) {
 			case 'incoming':
@@ -244,7 +277,7 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 	}, [callHeaderState.isDeviceInRoomForChannelCall, controlsVariant, i18n.locale]);
 	const compactVoiceCallHeaderSupplement =
 		channel && showCompactVoiceView ? (
-			<CompactVoiceCallStreamHeaderInfo
+			<LazyCompactVoiceCallStreamHeaderInfo
 				channel={channel}
 				enabled={showCompactVoiceView}
 				onOpenChange={setIsVoiceCallChromePinnedByStreamInfo}
@@ -255,7 +288,7 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 		if (controlsVariant === 'incoming') return i18n._(VIEW_INCOMING_CALL_DESCRIPTOR);
 		return i18n._(VIEW_CALL_DESCRIPTOR);
 	}, [controlsVariant, i18n.locale]);
-	const isCompactCallChatSuppressed = showCompactVoiceView && isCompactCallExpanded;
+	const isCompactCallChatSuppressed = showCompactVoiceView && isCompactCallExpanded && !isCallPoppedOut;
 	if (!channel) {
 		return (
 			<div className={dmStyles.emptyState} data-flx="channel.channel-view.dm-channel-view.div">
@@ -290,13 +323,13 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 			</div>
 		);
 	}
-	if (showVoiceCallViewForFullscreen && callExistsAndOngoing) {
+	if (showVoiceCallViewForFullscreen && callExistsAndOngoing && !isCallPoppedOut) {
 		return (
 			<div
 				className={styles.voiceChannelContainer}
 				data-flx="channel.channel-view.dm-channel-view.voice-channel-container"
 			>
-				<VoiceCallView
+				<LazyVoiceCallView
 					channel={channel}
 					fullscreenRequestNonce={voiceCallFullscreenRequestNonce}
 					onCloseFullscreenView={handleCloseCompactCallFullscreenView}
@@ -331,7 +364,7 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 	);
 	const channelGridClassName = clsx(
 		showCallBackground && styles.channelGridVoiceCallActive,
-		showCompactVoiceView && isCompactCallExpanded && styles.channelGridVoiceCallExpanded,
+		isCompactCallChatSuppressed && styles.channelGridVoiceCallExpanded,
 	);
 	let callSurface: ReactNode = null;
 	if (callExistsAndOngoing && call && channel) {
@@ -361,6 +394,14 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 						{callSheetButtonLabel}
 					</Button>
 				</div>
+			);
+		} else if (isCallPoppedOut) {
+			callSurface = (
+				<PoppedOutBar
+					channelId={channel.id}
+					stage={false}
+					data-flx="channel.channel-view.dm-channel-view.popped-out-bar"
+				/>
 			);
 		} else if (showCompactVoiceView) {
 			callSurface = (
@@ -447,8 +488,8 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 			ref={voiceCallChromeRef}
 			className={clsx(
 				showCallBackground && styles.voiceActiveHeaderWrapper,
-				showCompactVoiceView && styles.voiceActiveHeaderWrapperOverlay,
-				showCompactVoiceView && isCompactCallExpanded && styles.voiceActiveHeaderWrapperExpanded,
+				showCompactVoiceView && !isCallPoppedOut && styles.voiceActiveHeaderWrapperOverlay,
+				isCompactCallChatSuppressed && styles.voiceActiveHeaderWrapperExpanded,
 			)}
 			data-voice-call-header-pinned={isVoiceCallChromePinned ? 'true' : undefined}
 			data-flx="channel.channel-view.dm-channel-view.voice-active-header-wrapper"
@@ -538,7 +579,7 @@ export const DMChannelView = observer(({channelId}: DMChannelViewProps) => {
 				data-flx="channel.channel-view.dm-channel-view.channel-grid-voice-call"
 			/>
 			{callExistsAndOngoing && call && channel && (
-				<DirectCallLobbyBottomSheet
+				<LazyDirectCallLobbyBottomSheet
 					isOpen={isCallSheetOpen}
 					onClose={handleCloseCallSheet}
 					channel={channel}

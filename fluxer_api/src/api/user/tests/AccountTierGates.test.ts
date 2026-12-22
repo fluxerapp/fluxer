@@ -13,14 +13,14 @@ import {Headers} from '@fluxer/constants/src/Headers';
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
 const MOCK_PRICES = {
-	monthlyUsd: 'price_tier_monthly_usd',
-	yearlyUsd: 'price_tier_yearly_usd',
-	monthlyBrl: 'price_tier_monthly_brl',
-	yearlyBrl: 'price_tier_yearly_brl',
-	gift1MonthUsd: 'price_tier_gift_1_month_usd',
-	gift1YearUsd: 'price_tier_gift_1_year_usd',
-	gift1MonthBrl: 'price_tier_gift_1_month_brl',
-	gift1YearBrl: 'price_tier_gift_1_year_brl',
+	monthly_usd: 'price_tier_monthly_usd',
+	yearly_usd: 'price_tier_yearly_usd',
+	monthly_brl: 'price_tier_monthly_brl',
+	yearly_brl: 'price_tier_yearly_brl',
+	gift_1_month_usd: 'price_tier_gift_1_month_usd',
+	gift_1_year_usd: 'price_tier_gift_1_year_usd',
+	gift_1_month_brl: 'price_tier_gift_1_month_brl',
+	gift_1_year_brl: 'price_tier_gift_1_year_brl',
 };
 
 interface Registered {
@@ -41,7 +41,7 @@ describe('Tier gates on purchases and joins', () => {
 		Config.stripe.prices = MOCK_PRICES;
 		server.use(
 			...createStripeApiHandlers({
-				prices: {[MOCK_PRICES.monthlyUsd]: {unit_amount: 499, currency: 'usd', interval: 'month'}},
+				prices: {[MOCK_PRICES.monthly_usd]: {unit_amount: 499, currency: 'usd', interval: 'month'}},
 				subscriptionsListEmpty: true,
 			}).handlers,
 		);
@@ -76,13 +76,13 @@ describe('Tier gates on purchases and joins', () => {
 		const unclaimed = await createUnclaimed();
 		await createBuilder(harness, unclaimed.token)
 			.post('/stripe/checkout/subscription')
-			.body({price_id: MOCK_PRICES.monthlyUsd})
+			.body({price_id: MOCK_PRICES.monthly_usd})
 			.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.UNCLAIMED_ACCOUNT_CANNOT_MAKE_PURCHASES)
 			.execute();
 		const unverified = await createTestAccount(harness, {skipEmailVerification: true});
 		await createBuilder(harness, unverified.token)
 			.post('/stripe/checkout/subscription')
-			.body({price_id: MOCK_PRICES.monthlyUsd})
+			.body({price_id: MOCK_PRICES.monthly_usd})
 			.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.PURCHASE_EMAIL_VERIFICATION_REQUIRED)
 			.execute();
 	});

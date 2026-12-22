@@ -11,6 +11,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {handleMediaPermissionBlocked} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import type {NativePermissionResult} from '@app/features/permissions/system/utils/NativePermissions';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -59,16 +60,15 @@ import {
 	shouldCheckDesktopSourceScreenRecordingPermission,
 	useScreenSharePickerDisplayPermission,
 } from '@app/features/voice/components/modals/screen_share_picker_modal/useScreenSharePickerDisplayPermission';
-import {
-	StreamSettingsMenuContent,
-	useHasHigherVideoQuality,
-} from '@app/features/voice/components/StreamSettingsMenuContent';
+import {WebStreamSetupModal} from '@app/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal';
+import {StreamSettingsMenuContent, useVideoQualityCaps} from '@app/features/voice/components/StreamSettingsMenuContent';
 import {
 	offeredScreenShareResolution,
 	selectStreamSettingsAudioMenuState,
 } from '@app/features/voice/components/StreamSettingsMenuContentStateMachine';
-import MediaEngine, {useVoiceEngineV2Model} from '@app/features/voice/engine/MediaEngineFacade';
+import {useVoiceEngineV2Model} from '@app/features/voice/engine/MediaEngineFacade';
 import VoiceDevicePermissionState from '@app/features/voice/engine/VoiceDevicePermissionState';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {selectVoiceEngineV2AppConnection} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
@@ -376,7 +376,11 @@ export async function preloadScreenSharePickerSources(): Promise<ScreenSharePick
 
 export async function openScreenSharePickerModal(): Promise<void> {
 	if (!getElectronAPI()) {
-		await startConfiguredDisplayScreenShare(null);
+		ModalCommands.push(
+			ModalCommands.modal(() => (
+				<WebStreamSetupModal data-flx="voice.screen-share-picker-modal.open-screen-share-picker-modal.web-stream-setup-modal" />
+			)),
+		);
 		return;
 	}
 	ModalCommands.push(
@@ -533,7 +537,7 @@ function ScreenSharePickerModalFrame({
 					<span className={styles.tabLabel} data-flx="voice.screen-share-picker-modal.tabs.tab-label">
 						<AppWindowIcon
 							className={styles.tabIcon}
-							weight="fill"
+							weight="bold"
 							data-flx="voice.screen-share-picker-modal.tabs.tab-icon"
 						/>
 						{i18n._(APPS_DESCRIPTOR)}
@@ -546,7 +550,7 @@ function ScreenSharePickerModalFrame({
 					<span className={styles.tabLabel} data-flx="voice.screen-share-picker-modal.tabs.tab-label--2">
 						<MonitorIcon
 							className={styles.tabIcon}
-							weight="fill"
+							weight="bold"
 							data-flx="voice.screen-share-picker-modal.tabs.tab-icon--2"
 						/>
 						{i18n._(DISPLAYS_DESCRIPTOR)}
@@ -603,7 +607,7 @@ const ScreenSharePreviewInfoModal = observer(() => {
 	const {i18n} = useLingui();
 	const voiceModel = useVoiceEngineV2Model();
 	const callContext = getScreenSharePreviewCallContext(
-		selectVoiceEngineV2AppConnection(voiceModel).channelId ?? MediaEngine.channelId,
+		selectVoiceEngineV2AppConnection(voiceModel).channelId ?? VoiceRuntime.channelId,
 	);
 	const previewsEnabled = !PrivacyPreferences.getDisableStreamPreviews();
 	const handlePreviewToggle = useCallback((enabled: boolean) => {
@@ -690,8 +694,8 @@ const ScreenSharePreviewFooterNotice = observer(() => {
 				className={styles.previewNoticeInfoButton}
 				icon={
 					<InfoIcon
-						size={16}
-						weight="fill"
+						size={remFromPx(16)}
+						weight="bold"
 						data-flx="voice.screen-share-picker-modal.preview-footer-notice.info-icon"
 					/>
 				}
@@ -888,7 +892,7 @@ const ScreenSharePickerModalLoadedContent = observer(
 			autoRefresh: activeTab === 'devices',
 			requestPermissions: false,
 		});
-		const hasHigherVideoQuality = useHasHigherVideoQuality();
+		const videoQualityCaps = useVideoQualityCaps();
 		const usesNativeDisplayPicker = usesNativeDisplaySharePicker(displayShareEnvironment);
 		const showDesktopDownloadCta = shouldShowDesktopDownloadCta(displayShareEnvironment);
 		const [desktopSources, setDesktopSources] = useState<Array<DesktopSource>>(
@@ -1333,7 +1337,7 @@ const ScreenSharePickerModalLoadedContent = observer(
 			mode: VoiceSettings.getStreamingMode(),
 			storedResolution: VoiceSettings.getScreenshareResolution(),
 			storedFrameRate: VoiceSettings.getVideoFrameRate(),
-			entitled: hasHigherVideoQuality,
+			caps: videoQualityCaps,
 			context: shareContext,
 			sourceDimensions: null,
 			hintSetting: VoiceSettings.getScreenShareContentHint(),
@@ -1540,7 +1544,7 @@ const ScreenSharePickerModalLoadedContent = observer(
 					<Button
 						variant="secondary"
 						square
-						icon={<GearIcon size={18} weight="fill" data-flx="voice.screen-share-picker-modal.gear-icon" />}
+						icon={<GearIcon size={remFromPx(18)} weight="fill" data-flx="voice.screen-share-picker-modal.gear-icon" />}
 						aria-label={i18n._(STREAM_SETTINGS_DESCRIPTOR)}
 						onClick={handleSettingsClick}
 						data-flx="voice.screen-share-picker-modal.button.settings-click"

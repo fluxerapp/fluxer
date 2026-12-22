@@ -42,6 +42,9 @@ const targetTypeMap: Partial<Record<AuditLogActionType, AuditLogTargetType>> = {
 	[AuditLogActionType.MESSAGE_BULK_DELETE]: AuditLogTargetType.MESSAGE,
 	[AuditLogActionType.MESSAGE_PIN]: AuditLogTargetType.MESSAGE,
 	[AuditLogActionType.MESSAGE_UNPIN]: AuditLogTargetType.MESSAGE,
+	[AuditLogActionType.STAGE_INSTANCE_CREATE]: AuditLogTargetType.CHANNEL,
+	[AuditLogActionType.STAGE_INSTANCE_UPDATE]: AuditLogTargetType.CHANNEL,
+	[AuditLogActionType.STAGE_INSTANCE_DELETE]: AuditLogTargetType.CHANNEL,
 	[AuditLogActionType.THREAD_CREATE]: AuditLogTargetType.CHANNEL,
 	[AuditLogActionType.THREAD_UPDATE]: AuditLogTargetType.CHANNEL,
 	[AuditLogActionType.THREAD_DELETE]: AuditLogTargetType.CHANNEL,
@@ -62,6 +65,7 @@ const createActions = new Set<AuditLogActionType>([
 	AuditLogActionType.BOT_ADD,
 	AuditLogActionType.MESSAGE_PIN,
 	AuditLogActionType.THREAD_CREATE,
+	AuditLogActionType.STAGE_INSTANCE_CREATE,
 ]);
 const updateActions = new Set<AuditLogActionType>([
 	AuditLogActionType.GUILD_UPDATE,
@@ -77,6 +81,7 @@ const updateActions = new Set<AuditLogActionType>([
 	AuditLogActionType.MEMBER_MOVE,
 	AuditLogActionType.MEMBER_DISCONNECT,
 	AuditLogActionType.THREAD_UPDATE,
+	AuditLogActionType.STAGE_INSTANCE_UPDATE,
 ]);
 
 export function getActionKind(actionType: AuditLogActionType): AuditLogActionKind {

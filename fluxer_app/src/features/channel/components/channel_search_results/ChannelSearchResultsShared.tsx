@@ -11,7 +11,11 @@ import Guilds from '@app/features/guild/state/Guilds';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import type {MessageSearchParams, MessageSearchScope} from '@app/features/search/utils/SearchUtils';
 import {isIndexing, type SearchContext, searchMessages} from '@app/features/search/utils/SearchUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
+import Window from '@app/features/window/state/Window';
 import * as FormUtils from '@app/lib/forms';
+import {MESSAGE_SEARCH_MAX_PAGE} from '@fluxer/constants/src/LimitConstants';
 import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import type {IconProps} from '@phosphor-icons/react';
@@ -21,7 +25,6 @@ import {
 	ClockClockwiseIcon,
 	ClockCounterClockwiseIcon,
 	GlobeIcon,
-	HashIcon,
 	SparkleIcon,
 	UsersIcon,
 } from '@phosphor-icons/react';
@@ -40,6 +43,15 @@ export const DETACHED_MESSAGE_BEHAVIOR: MessageBehaviorOverrides = {
 } as const;
 export const EMPTY_SEARCH_MESSAGES: Array<Message> = [];
 export const EMPTY_SEARCH_CHANNELS: Array<Channel> = [];
+export const SEARCH_PAGE_LIMIT_DESCRIPTOR = msg({
+	message: 'Only the first {maxPages} pages of results can be shown. Try a more specific search.',
+	comment:
+		'Notice under the search results pagination when a search has more pages than can be shown. maxPages is a number.',
+});
+export function getSearchPageCount(total: number, hitsPerPage: number): {totalPages: number; capped: boolean} {
+	const pages = Math.max(1, Math.ceil(total / hitsPerPage));
+	return {totalPages: Math.min(pages, MESSAGE_SEARCH_MAX_PAGE), capped: pages > MESSAGE_SEARCH_MAX_PAGE};
+}
 const OTHER_DESCRIPTOR = msg({
 	message: '{total, plural, one {# result} other {# results}}',
 	comment: 'Result count header in the channel search results panel. Plural cases describe the result count.',
@@ -108,8 +120,9 @@ const getChannelGuild = (channel: Channel): Guild | null => {
 	return Guilds.getGuild(channel.guildId) ?? null;
 };
 export const getAdaptiveVisiblePageCount = (): number => {
-	if (window.innerWidth <= 420) return 3;
-	if (window.innerWidth <= 640) return 5;
+	const designWidth = Window.designSize.width;
+	if (designWidth <= 420) return 3;
+	if (designWidth <= 640) return 5;
 	return DEFAULT_MAX_VISIBLE_PAGES;
 };
 export const getSortModeOptions = (i18n: I18n): Array<{mode: ChannelSearchSortMode; label: string}> => [
@@ -118,7 +131,7 @@ export const getSortModeOptions = (i18n: I18n): Array<{mode: ChannelSearchSortMo
 	{mode: 'relevant', label: i18n._(MOST_RELEVANT_DESCRIPTOR)},
 ];
 const SCOPE_ICON_COMPONENTS: Record<MessageSearchScope, React.ComponentType<IconProps>> = {
-	current: HashIcon,
+	current: TextChannelIcon,
 	all_dms: ChatCircleIcon,
 	open_dms: ChatCenteredDotsIcon,
 	all_guilds: GlobeIcon,
@@ -131,10 +144,10 @@ const SORT_ICON_COMPONENTS: Record<ChannelSearchSortMode, React.ComponentType<Ic
 	relevant: SparkleIcon,
 };
 export const renderScopeIcon = (scope: MessageSearchScope, size = 16): React.ReactNode => {
-	const IconComponent = SCOPE_ICON_COMPONENTS[scope] ?? HashIcon;
+	const IconComponent = SCOPE_ICON_COMPONENTS[scope] ?? TextChannelIcon;
 	return (
 		<IconComponent
-			size={size}
+			size={remFromPx(size)}
 			weight="bold"
 			data-flx="channel.channel-search-results.render-scope-icon.icon-component"
 		/>
@@ -144,7 +157,7 @@ export const renderSortIcon = (mode: ChannelSearchSortMode, size = 16): React.Re
 	const IconComponent = SORT_ICON_COMPONENTS[mode];
 	return (
 		<IconComponent
-			size={size}
+			size={remFromPx(size)}
 			weight="bold"
 			data-flx="channel.channel-search-results.render-sort-icon.icon-component"
 		/>

@@ -5,8 +5,10 @@ import {
 	MASONRY_OVERSCAN_PX,
 	MASONRY_PADDING_PX,
 	MASONRY_SCROLL_CHUNK_PX,
+	MASONRY_TILE_SPACING_PX,
 } from '@app/features/channel/components/pickers/shared/PickerConstants';
 import {TileFlowSolver} from '@app/features/channel/components/TileFlowSolver';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import type * as React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
@@ -47,39 +49,40 @@ export function MasonryVirtualGrid<T>({
 	data,
 	itemKeys,
 	columns,
-	tileSpacing,
 	viewportWidth,
 	viewportHeight,
 	scrollTop,
 	tileKeyOf,
 	tileHeightOf,
 	onSelectItemKey,
+	onNavRowSizesChange,
 	checkSuspension,
 	renderItem,
 	onContentSizeChange,
 	extraSections,
-	bottomPaddingPx = MASONRY_PADDING_PX * 2,
 }: {
 	data: ReadonlyArray<T>;
 	itemKeys: ReadonlyArray<string>;
 	columns: number;
-	tileSpacing: number;
 	viewportWidth: number;
 	viewportHeight: number;
 	scrollTop: number;
 	tileKeyOf: (item: T, index: number) => string;
 	tileHeightOf: (item: T, index: number, laneWidth: number) => number;
-	onSelectItemKey: (itemKey: string) => void;
-	checkSuspension: () => boolean;
+	onSelectItemKey?: (itemKey: string, shiftKey: boolean) => void;
+	onNavRowSizesChange?: (rowSizes: ReadonlyArray<number>) => void;
+	checkSuspension?: () => boolean;
 	renderItem: (args: {item: T; itemKey: string; coords: TileBox; isFocused: boolean; index: number}) => React.ReactNode;
 	onContentSizeChange?: (contentSize: number) => void;
 	extraSections?: ReadonlyArray<MasonryExtraSection>;
-	bottomPaddingPx?: number;
 }) {
 	const stableExtraSections = extraSections ?? EMPTY_EXTRA_SECTIONS;
 	const [masonrySolver] = useState(() => new TileFlowSolver());
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [version, setVersion] = useState(0);
+	const remScale = getAppRemScale();
+	const tileSpacing = MASONRY_TILE_SPACING_PX * remScale;
+	const paddingPx = MASONRY_PADDING_PX * remScale;
 	useEffect(() => {
 		setVersion((v) => v + 1);
 	}, [data, columns, tileSpacing, viewportWidth, viewportHeight, itemKeys, stableExtraSections]);
@@ -129,7 +132,7 @@ export function MasonryVirtualGrid<T>({
 			tileHeightOf: tileHeightForSolver,
 			sectionHeightOf: sectionHeightForSolver,
 			viewportSpan: viewportWidth,
-			padBox: {left: MASONRY_PADDING_PX, right: MASONRY_PADDING_PX, top: 0, bottom: 0},
+			padBox: {left: paddingPx, right: paddingPx, top: 0, bottom: 0},
 			layoutStamp: version,
 		});
 		const start = Math.max(0, windowStartChunk * scrollChunkPx - MASONRY_OVERSCAN_PX);
@@ -157,7 +160,7 @@ export function MasonryVirtualGrid<T>({
 		windowEndChunk,
 		scrollChunkPx,
 		MASONRY_OVERSCAN_PX,
-		MASONRY_PADDING_PX,
+		paddingPx,
 		version,
 	]);
 	const {focusedItemKey} = useMasonryGridNavigation({
@@ -166,10 +169,32 @@ export function MasonryVirtualGrid<T>({
 		columns,
 		onSelect: onSelectItemKey,
 		containerRef: containerRef as React.RefObject<HTMLElement>,
+		isEnabled: onNavRowSizesChange === undefined,
 		checkSuspension,
 	});
-	const topPadding = MASONRY_PADDING_PX;
-	const contentSize = masonryState.contentHeight + topPadding + bottomPaddingPx;
+	const navRowSizes = useMemo(() => {
+		const sizes: Array<number> = [];
+		const cells = masonryState.navGrid?.tileCells;
+		if (!cells) return sizes;
+		let currentRow: number | null = null;
+		let size = 0;
+		for (const itemKey of itemKeys) {
+			const cell = cells[itemKey];
+			if (!cell) continue;
+			if (cell.row !== currentRow && size > 0) {
+				sizes.push(size);
+				size = 0;
+			}
+			currentRow = cell.row;
+			size++;
+		}
+		if (size > 0) sizes.push(size);
+		return sizes;
+	}, [masonryState.navGrid, itemKeys]);
+	useEffect(() => {
+		onNavRowSizesChange?.(navRowSizes);
+	}, [navRowSizes, onNavRowSizesChange]);
+	const contentSize = masonryState.contentHeight + paddingPx * 3;
 	useEffect(() => {
 		onContentSizeChange?.(contentSize);
 	}, [contentSize, onContentSizeChange]);
@@ -196,7 +221,7 @@ export function MasonryVirtualGrid<T>({
 			{visibleEntries.flatMap(([sectionKey, items]): Array<React.ReactNode> => {
 				const sectionCoords = masonryState.tileBoxes[sectionKey];
 				if (!sectionCoords) return [];
-				const sectionTop = (sectionCoords.top ?? 0) + topPadding;
+				const sectionTop = (sectionCoords.top ?? 0) + paddingPx;
 				const sectionIndex = parseSectionIndex(sectionKey);
 				if (sectionIndex != null && sectionIndex > 0) {
 					const extra = stableExtraSections.find((s) => s.sectionIndex === sectionIndex);

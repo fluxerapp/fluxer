@@ -24,6 +24,8 @@ import type {
 	GuildMemberSearchFilters,
 	GuildSearchFilters,
 	MessageSearchFilters,
+	ReportGroupSearchOptions,
+	ReportGroupSearchResult,
 	ReportSearchFilters,
 	SearchableAuditLog,
 	SearchableGuild,
@@ -42,7 +44,7 @@ interface SearchableDocument {
 }
 
 type Matcher<TDocument, TFilters> = (doc: TDocument, filters: TFilters) => boolean;
-type TextCollector<TDocument> = (doc: TDocument) => Array<string | null>;
+type TextCollector<TDocument, TFilters> = (doc: TDocument, filters: TFilters) => Array<string | null>;
 type Sorter<TDocument, TFilters> = (left: TDocument, right: TDocument, filters: TFilters, query: string) => number;
 
 const DEFAULT_LIMIT = 25;
@@ -107,7 +109,7 @@ class InMemorySearchAdapter<TFilters, TDocument extends SearchableDocument> {
 
 	constructor(
 		private readonly matchesFilters: Matcher<TDocument, TFilters>,
-		private readonly collectText: TextCollector<TDocument>,
+		private readonly collectText: TextCollector<TDocument, TFilters>,
 		private readonly sortDocuments: Sorter<TDocument, TFilters>,
 	) {}
 
@@ -166,7 +168,9 @@ class InMemorySearchAdapter<TFilters, TDocument extends SearchableDocument> {
 			.filter((doc) => this.matchesFilters(doc, filters))
 			.filter((doc) => {
 				const trimmed = query.trim();
-				return trimmed.length === 0 || stringArrayContainsText(this.collectText(doc).filter(isString), trimmed);
+				return (
+					trimmed.length === 0 || stringArrayContainsText(this.collectText(doc, filters).filter(isString), trimmed)
+				);
 			})
 			.sort((left, right) => this.sortDocuments(left, right, filters, query));
 		const facets = options?.facets;
@@ -305,8 +309,14 @@ function matchesUserFilters(doc: SearchableUser, filters: UserSearchFilters): bo
 	return true;
 }
 
-function collectUserText(doc: SearchableUser): Array<string | null> {
-	return [doc.id, doc.username, doc.email, doc.stripeCustomerId, doc.stripeSubscriptionId];
+function collectUserText(doc: SearchableUser, filters: UserSearchFilters): Array<string | null> {
+	return [
+		doc.id,
+		doc.username,
+		filters.excludeEmail ? null : doc.email,
+		doc.stripeCustomerId,
+		doc.stripeSubscriptionId,
+	];
 }
 
 function sortNumericField<TDocument extends SearchableDocument, TFilters>(
@@ -382,7 +392,56 @@ function matchesReportFilters(doc: SearchableReport, filters: ReportSearchFilter
 	if (filters.guildContextId !== undefined && doc.guildContextId !== filters.guildContextId) return false;
 	if (filters.resolvedByAdminId !== undefined && doc.resolvedByAdminId !== filters.resolvedByAdminId) return false;
 	if (filters.isResolved !== undefined && (doc.resolvedAt !== null) !== filters.isResolved) return false;
+	if (filters.targetKey !== undefined && doc.targetKey !== filters.targetKey) return false;
+	if (filters.missingTargetKey && doc.targetKey) return false;
 	return true;
+}
+
+function countBy(
+	docs: Array<SearchableReport>,
+	value: (doc: SearchableReport) => string | null,
+): Record<string, number> {
+	const counts: Record<string, number> = {};
+	for (const doc of docs) {
+		const key = value(doc);
+		if (key !== null) counts[key] = (counts[key] ?? 0) + 1;
+	}
+	return counts;
+}
+
+class InMemoryReportSearchAdapter extends InMemorySearchAdapter<ReportSearchFilters, SearchableReport> {
+	async searchGroups(
+		query: string,
+		filters: ReportSearchFilters,
+		options: ReportGroupSearchOptions,
+	): Promise<ReportGroupSearchResult> {
+		const {hits} = await this.search(query, filters, {limit: Number.MAX_SAFE_INTEGER});
+		const direction = options.sortOrder === 'asc' ? 1 : -1;
+		const ordered = hits.sort(
+			(left, right) => (left.reportedAt - right.reportedAt) * direction || left.id.localeCompare(right.id),
+		);
+		const byTarget = new Map<string, Array<SearchableReport>>();
+		for (const doc of ordered) {
+			byTarget.set(doc.targetKey, [...(byTarget.get(doc.targetKey) ?? []), doc]);
+		}
+		const groups = Array.from(byTarget.entries()).map(([targetKey, docs]) => {
+			const times = docs.map((doc) => doc.reportedAt);
+			const messages = countBy(docs, (doc) => doc.reportedMessageId);
+			return {
+				targetKey,
+				reportCount: docs.length,
+				reporterCount: new Set(docs.map((doc) => doc.reporterId)).size,
+				messageCount: Object.keys(messages).length,
+				oldestReportedAt: Math.min(...times),
+				newestReportedAt: Math.max(...times),
+				sampleReportId: docs[0]!.id,
+				categories: countBy(docs, (doc) => doc.category),
+				reasons: countBy(docs, (doc) => doc.reason),
+				messages,
+			};
+		});
+		return {groups: groups.slice(options.offset, options.offset + options.limit), total: groups.length};
+	}
 }
 
 function collectReportText(doc: SearchableReport): Array<string | null> {
@@ -511,7 +570,7 @@ export class InMemorySearchProvider implements ISearchProvider {
 		),
 	);
 	private readonly reports = new ReportSearchService(
-		new InMemorySearchAdapter<ReportSearchFilters, SearchableReport>(
+		new InMemoryReportSearchAdapter(
 			matchesReportFilters,
 			collectReportText,
 			sortNumericField<SearchableReport, ReportSearchFilters>('createdAt', 'desc'),
@@ -588,5 +647,13 @@ export class InMemorySearchProvider implements ISearchProvider {
 
 	getThreadSearchService(): IThreadSearchService {
 		return this.threads;
+	}
+
+	getFavoritesSearchService(): null {
+		return null;
+	}
+
+	getSavedMessageSearchService(): null {
+		return null;
 	}
 }

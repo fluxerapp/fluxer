@@ -22,11 +22,13 @@ import {
 	adminMessageResponseAccess,
 	createMessageResponseDataService,
 } from '@app/api/channel/services/message/MessageResponseDataService';
-import {resolveNsfwScopeChannel} from '@app/api/channel/utils/ThreadNsfwScope';
+import {guildToContentWarningView} from '@app/api/channel/utils/EffectiveContentWarning';
+import {resolveEffectiveChannelNsfw} from '@app/api/channel/utils/ThreadNsfwScope';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {getPurgeQueue, getStorageService} from '@app/api/middleware/ServiceSingletons';
+import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import {getPurgeQueue, getStorageService, getUserCacheService} from '@app/api/middleware/ServiceSingletons';
 import {getMessageSearchService} from '@app/api/SearchFactory';
-import {deleteMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import {searchExistingMessages} from '@app/api/search/MessageSearchResultReconciler';
 import {assertSafeByteSize} from '@app/api/utils/ByteSizeUtils';
 import type {
@@ -39,6 +41,12 @@ import type {
 	LookupMessageRequest,
 } from '@fluxer/schema/src/domains/admin/AdminMessageSchemas';
 import type {MessageResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+
+interface AdminMessageUser {
+	id: string;
+	username: string | null;
+	global_name: string | null;
+}
 
 interface AdminMessageServiceDeps {
 	apiContext: ApiContext;
@@ -69,9 +77,7 @@ export class AdminMessageService {
 				around: messageId,
 			})
 		).reverse();
-		const adminMessages = messageResponses.map((message) =>
-			this.mapMessageResponseToAdminMessage(message, channelNsfwContext),
-		);
+		const adminMessages = await this.mapMessageResponsesToAdminMessages(messageResponses, channelNsfwContext);
 		return {
 			messages: adminMessages,
 			message_responses: messageResponses,
@@ -149,8 +155,8 @@ export class AdminMessageService {
 					}
 				}
 			}
-			await deleteMessageSearchDocuments([messageId], {context: {source: 'admin_message_delete'}});
-			await enqueueCrosspostSourceRemoval(workerService, {messages: [message], mode: 'purge'});
+			queueMessageSearchDocumentDeletion([messageId], {context: {source: 'admin_message_delete'}});
+			await enqueueCrosspostSourceRemoval(workerService, {messages: [message], mode: 'purge', channel});
 			await enqueueCrosspostFamilyPurgeFromCopies(workerService, {messages: [message]});
 		}
 		await auditService.createAuditLog({
@@ -187,9 +193,7 @@ export class AdminMessageService {
 			after: afterId,
 		});
 		const messageResponses = afterId ? messages : [...messages].reverse();
-		const adminMessages = messageResponses.map((message) =>
-			this.mapMessageResponseToAdminMessage(message, channelNsfwContext),
-		);
+		const adminMessages = await this.mapMessageResponsesToAdminMessages(messageResponses, channelNsfwContext);
 		return {
 			messages: adminMessages,
 			message_responses: messageResponses,
@@ -219,9 +223,7 @@ export class AdminMessageService {
 			messages: result.messages,
 			access: await adminMessageResponseAccess(this.deps.channelRepository, channelId),
 		});
-		const adminMessages = messageResponses.map((message) =>
-			this.mapMessageResponseToAdminMessage(message, channelNsfwContext),
-		);
+		const adminMessages = await this.mapMessageResponsesToAdminMessages(messageResponses, channelNsfwContext);
 		return {
 			messages: adminMessages,
 			message_responses: messageResponses,
@@ -248,7 +250,41 @@ export class AdminMessageService {
 		});
 	}
 
-	private mapMessageResponseToAdminMessage(message: MessageResponse, channelNsfwContext: ChannelNsfwContext) {
+	private async mapMessageResponsesToAdminMessages(
+		messageResponses: Array<MessageResponse>,
+		channelNsfwContext: ChannelNsfwContext,
+	) {
+		const users = await this.resolveCallParticipants(messageResponses);
+		return messageResponses.map((message) => this.mapMessageResponseToAdminMessage(message, channelNsfwContext, users));
+	}
+
+	private async resolveCallParticipants(messageResponses: Array<MessageResponse>) {
+		const users = new Map<string, AdminMessageUser>();
+		for (const message of messageResponses) {
+			for (const user of [message.author, ...(message.mentions ?? [])]) {
+				users.set(user.id, {id: user.id, username: user.username, global_name: user.global_name ?? null});
+			}
+		}
+		const missing = [...new Set(messageResponses.flatMap((message) => message.call?.participants ?? []))].filter(
+			(id) => !users.has(id),
+		);
+		if (missing.length > 0) {
+			const partials = await getUserCacheService().getUserPartialResponses(
+				missing.map((id) => createUserID(BigInt(id))),
+				createRequestCache(),
+			);
+			for (const partial of partials.values()) {
+				users.set(partial.id, {id: partial.id, username: partial.username, global_name: partial.global_name ?? null});
+			}
+		}
+		return users;
+	}
+
+	private mapMessageResponseToAdminMessage(
+		message: MessageResponse,
+		channelNsfwContext: ChannelNsfwContext,
+		users: ReadonlyMap<string, AdminMessageUser>,
+	) {
 		return {
 			id: message.id,
 			channel_id: message.channel_id ?? '',
@@ -278,6 +314,24 @@ export class AdminMessageService {
 					size: attachment.size == null ? null : assertSafeByteSize(attachment.size, 'admin message attachment size'),
 				})) ?? [],
 			embeds: message.embeds ?? [],
+			...(message.poll ? {poll: message.poll} : {}),
+			type: message.type,
+			flags: message.flags,
+			mention_everyone: message.mention_everyone,
+			mentions: (message.mentions ?? []).map((user) => ({
+				id: user.id,
+				username: user.username,
+				global_name: user.global_name ?? null,
+			})),
+			stickers: (message.stickers ?? []).map((sticker) => ({id: sticker.id, name: sticker.name})),
+			call: message.call
+				? {
+						participants: message.call.participants.map(
+							(id) => users.get(id) ?? {id, username: null, global_name: null},
+						),
+						ended_timestamp: message.call.ended_timestamp ?? null,
+					}
+				: null,
 		};
 	}
 
@@ -302,12 +356,14 @@ export class AdminMessageService {
 				guildName: null,
 			};
 		}
-		const [guild, scope] = await Promise.all([
-			guildRepository.findUnique(channel.guildId),
-			resolveNsfwScopeChannel(channel, (id) => channelRepository.channelData.findUnique(id)),
-		]);
+		const guild = await guildRepository.findUnique(channel.guildId);
+		const channelNsfw = await resolveEffectiveChannelNsfw(
+			channel,
+			guild ? guildToContentWarningView(guild) : null,
+			(id) => channelRepository.channelData.findUnique(id),
+		);
 		return {
-			channelNsfw: scope.isNsfw,
+			channelNsfw,
 			guildNsfwLevel: guild?.nsfwLevel ?? null,
 			channelName: channel.name ?? null,
 			guildId: channel.guildId.toString(),

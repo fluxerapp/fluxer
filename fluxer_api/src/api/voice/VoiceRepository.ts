@@ -10,6 +10,7 @@ import {
 	upsertOne,
 } from '@app/api/database/CassandraQueryExecution';
 import {defineTable} from '@app/api/database/CassandraTableDsl';
+import {Db} from '@app/api/database/CassandraTypes';
 import {
 	VOICE_REGION_COLUMNS,
 	VOICE_SERVER_COLUMNS,
@@ -17,6 +18,13 @@ import {
 	type VoiceServerRow,
 } from '@app/api/database/types/VoiceTypes';
 import type {VoiceRegionRecord, VoiceRegionWithServers, VoiceServerRecord} from '@app/api/voice/VoiceModel';
+
+export type VoiceServerNodeFields = Partial<
+	Pick<
+		VoiceServerRecord,
+		'endpoint' | 'draining' | 'latitude' | 'longitude' | 'softConnectionLimit' | 'publicIpv4' | 'publicIpv6'
+	>
+>;
 
 function toIterable<T>(value: unknown): Array<T> {
 	if (value === null || value === undefined) return [];
@@ -87,6 +95,7 @@ export class VoiceRepository {
 			latitude: region.latitude,
 			longitude: region.longitude,
 			is_default: region.isDefault,
+			hidden: region.hidden,
 			vip_only: region.restrictions.vipOnly,
 			required_guild_features: new Set(region.restrictions.requiredGuildFeatures),
 			allowed_guild_ids: new Set(Array.from(region.restrictions.allowedGuildIds).map((id) => BigInt(id))),
@@ -159,6 +168,31 @@ export class VoiceRepository {
 		await upsertOne(VoiceServers.upsertAll(this.toServerRow(server)));
 	}
 
+	async patchServerNodeFields(
+		regionId: string,
+		serverId: string,
+		fields: VoiceServerNodeFields,
+		updatedAt: Date,
+	): Promise<void> {
+		await fetchOne(
+			VoiceServers.patchByPk(
+				{region_id: regionId, server_id: serverId},
+				{
+					...(fields.endpoint !== undefined && {endpoint: Db.set(fields.endpoint)}),
+					...(fields.draining !== undefined && {draining: Db.set(fields.draining)}),
+					...(fields.latitude !== undefined && {latitude: Db.set(fields.latitude)}),
+					...(fields.longitude !== undefined && {longitude: Db.set(fields.longitude)}),
+					...(fields.softConnectionLimit !== undefined && {
+						soft_connection_limit: Db.set(fields.softConnectionLimit),
+					}),
+					...(fields.publicIpv4 !== undefined && {public_ipv4: Db.set(fields.publicIpv4)}),
+					...(fields.publicIpv6 !== undefined && {public_ipv6: Db.set(fields.publicIpv6)}),
+					updated_at: Db.set(updatedAt),
+				},
+			),
+		);
+	}
+
 	private toServerRow(server: VoiceServerRecord): VoiceServerRow {
 		return {
 			region_id: server.regionId,
@@ -198,6 +232,7 @@ export class VoiceRepository {
 			latitude: row.latitude,
 			longitude: row.longitude,
 			isDefault: row.is_default ?? false,
+			hidden: row.hidden ?? false,
 			restrictions: {
 				vipOnly: row.vip_only ?? false,
 				requiredGuildFeatures: new Set(toIterable<string>(row.required_guild_features)),

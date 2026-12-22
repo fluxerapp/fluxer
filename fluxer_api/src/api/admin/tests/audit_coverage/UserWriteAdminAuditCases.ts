@@ -28,7 +28,7 @@ import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {AccountIdentityModes} from '@fluxer/constants/src/AccountIdentityConstants';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
-import {PremiumFlags, UserFlags} from '@fluxer/constants/src/UserConstants';
+import {PremiumFlags, UserFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {expect, onTestFinished} from 'vitest';
 
 async function loadUser(account: TestAccount): Promise<User> {
@@ -171,7 +171,7 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					action: 'disable_mfa',
 					targetType: 'user',
 					targetId: target.userId,
-					metadata: {},
+					metadata: {removed_passkeys: 'false'},
 				},
 			};
 		},
@@ -212,6 +212,62 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					targetId: target.userId,
 					metadata: {
 						fields: 'global_name',
+						basis: 'enforcement',
+						decision_id: expect.any(String),
+						reason_code: DeletionReasons.SPAM.toString(),
+						kind: 'profile_reset',
+						notice_status: 'sent',
+					},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/users/:user_id/custom-status',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			await createBuilder(harness, target.token)
+				.patch('/users/@me/settings')
+				.body({custom_status: {text: 'Coverage status'}})
+				.expect(200)
+				.execute();
+			return {
+				request: {
+					path: `/admin/users/${target.userId}/custom-status`,
+					body: {basis: {type: 'holder_request'}},
+				},
+				expected: {
+					action: 'clear_custom_status',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {custom_status: 'Coverage status', basis: 'holder_request'},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/users/:user_id/custom-status',
+		name: 'enforcement',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			await createBuilder(harness, target.token)
+				.patch('/users/@me/settings')
+				.body({custom_status: {text: 'Coverage status', emoji_name: '\u{1F525}'}})
+				.expect(200)
+				.execute();
+			return {
+				request: {
+					path: `/admin/users/${target.userId}/custom-status`,
+					body: {basis: {type: 'enforcement', decision: COVERAGE_DECISION}},
+				},
+				expected: {
+					action: 'clear_custom_status',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {
+						custom_status: '\u{1F525} Coverage status',
 						basis: 'enforcement',
 						decision_id: expect.any(String),
 						reason_code: DeletionReasons.SPAM.toString(),
@@ -310,6 +366,27 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 		},
 	},
 	{
+		method: 'DELETE',
+		route: '/admin/users/:user_id/email-bounce',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			return {
+				request: {path: `/admin/users/${target.userId}/email-bounce`},
+				expected: {
+					action: 'clear_email_bounce',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {
+						email: (await loadUser(target)).email!,
+						was_bounced: 'false',
+						bounce_reason: 'null',
+						bounced_at: 'null',
+					},
+				},
+			};
+		},
+	},
+	{
 		method: 'POST',
 		route: '/admin/users/:user_id/verification-email',
 		async prepare({harness}) {
@@ -337,6 +414,22 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					targetType: 'user',
 					targetId: target.userId,
 					metadata: {email: (await loadUser(target)).email!},
+				},
+			};
+		},
+	},
+	{
+		method: 'POST',
+		route: '/admin/users/:user_id/data-packages',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			return {
+				request: {path: `/admin/users/${target.userId}/data-packages`},
+				expected: {
+					action: 'send_data_package',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {harvest_id: expect.any(String), email: (await loadUser(target)).email!},
 				},
 			};
 		},
@@ -565,6 +658,42 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 		},
 	},
 	{
+		method: 'POST',
+		route: '/admin/users/:user_id/message-deletion',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			return {
+				request: {path: `/admin/users/${target.userId}/message-deletion`, body: {archive: false}},
+				expected: {
+					action: 'schedule_bulk_message_deletion',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {scheduled_at: expect.any(String)},
+				},
+			};
+		},
+	},
+	{
+		method: 'PATCH',
+		route: '/admin/users/:user_id/restrictions',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			const until = new Date(Date.now() + 3_600_000).toISOString();
+			return {
+				request: {
+					path: `/admin/users/${target.userId}/restrictions`,
+					body: {new_conversations_limited_until: until},
+				},
+				expected: {
+					action: 'update_restrictions',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {new_conversations_limited_until: until},
+				},
+			};
+		},
+	},
+	{
 		method: 'DELETE',
 		route: '/admin/users/:user_id/message-deletion',
 		async prepare({harness}) {
@@ -661,6 +790,37 @@ export const UserWriteAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 						add_flags: PremiumFlags.BADGE_MASKED.toString(),
 						remove_flags: PremiumFlags.PURCHASE_DISABLED.toString(),
 						new_flags: ((premiumFlags | PremiumFlags.BADGE_MASKED) & ~PremiumFlags.PURCHASE_DISABLED).toString(),
+					},
+				},
+			};
+		},
+	},
+	{
+		method: 'DELETE',
+		route: '/admin/users/:user_id/premium',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			const user = await loadUser(target);
+			const giftEnd = new Date(Date.now() + 30 * 86_400_000);
+			await getUserRepository().patchUpsert(
+				user.id,
+				{
+					premium_type: UserPremiumTypes.SUBSCRIPTION,
+					premium_since: new Date(),
+					premium_gift_extension_ends_at: giftEnd,
+				},
+				user.toRow(),
+			);
+			return {
+				request: {path: `/admin/users/${target.userId}/premium`},
+				expected: {
+					action: 'remove_premium',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {
+						previous_premium_type: UserPremiumTypes.SUBSCRIPTION.toString(),
+						previous_premium_until: giftEnd.toISOString(),
+						removed_enabled_override: 'false',
 					},
 				},
 			};

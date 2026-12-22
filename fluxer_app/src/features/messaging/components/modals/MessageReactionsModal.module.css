@@ -13,7 +13,7 @@
 	background: var(--background-primary);
 }
 
-@media screen and (max-width: 720px) {
+@container app-viewport (max-width: 45rem) {
 	.modalRoot {
 		width: min(100%, calc(100vw - 2rem));
 		min-height: 22.5rem;

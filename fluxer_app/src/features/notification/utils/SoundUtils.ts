@@ -22,7 +22,9 @@ import voiceDisconnectSound from '@app/media/sounds/voice-disconnect.mp3';
 import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 
 const logger = new Logger('SoundUtils');
+export const BASE_SOUND_VOLUME = 0.4;
 const MAX_EFFECTIVE_VOLUME = 0.8;
+const MAX_CUSTOM_SOUND_GAIN = 2;
 const MASTER_HEADROOM = 0.8;
 const MIN_GAIN = 0.0001;
 const DEFAULT_FADE_DURATION = 0.08;
@@ -87,7 +89,7 @@ const CALL_RELATED_SOUND_TYPES = new Set<SoundType>([
 	SoundType.ScreenShareStart,
 	SoundType.ScreenShareStop,
 ]);
-const shouldRouteSoundToCaptureBus = (type: SoundType): boolean => !CALL_RELATED_SOUND_TYPES.has(type);
+const isCallRelatedSound = (type: SoundType): boolean => CALL_RELATED_SOUND_TYPES.has(type);
 
 interface AudioInstance {
 	audio: HTMLAudioElement;
@@ -108,6 +110,7 @@ const activeOneShotSounds: Set<OneShotAudioInstance> = new Set();
 const customSoundCache: Map<SoundType, string> = new Map();
 
 let audioContext: AudioContext | null = null;
+let callAudioContext: AudioContext | null = null;
 let masterGainNode: GainNode | null = null;
 let soundOutputDeviceIdResolver: (() => string | null) | null = null;
 let lastAppliedContextSinkId: string | null = null;
@@ -211,6 +214,12 @@ const getAudioContext = (): AudioContext => {
 	}
 	return audioContext;
 };
+const getCallAudioContext = (): AudioContext => {
+	if (!callAudioContext) {
+		callAudioContext = new AudioContext();
+	}
+	return callAudioContext;
+};
 const getMasterGainNode = (): GainNode => {
 	const ctx = getAudioContext();
 	if (!masterGainNode || masterGainNode.context.state === 'closed') {
@@ -278,33 +287,42 @@ export function removeSoundCaptureDestination(node: AudioNode): void {
 	} catch {}
 }
 
-const resumeAudioContextIfNeeded = async (): Promise<AudioContext> => {
-	const ctx = getAudioContext();
+const resumeIfSuspended = async (ctx: AudioContext): Promise<AudioContext> => {
 	if (ctx.state === 'suspended') {
 		try {
 			await ctx.resume();
 		} catch {}
 	}
+	return ctx;
+};
+const resumeCallAudioContextIfNeeded = async (): Promise<AudioContext> => {
+	const ctx = await resumeIfSuspended(getCallAudioContext());
 	applyOutputDeviceToSoundContext(ctx);
 	return ctx;
 };
+const resumeAudioContextForSound = (type: SoundType): Promise<AudioContext> =>
+	isCallRelatedSound(type) ? resumeCallAudioContextIfNeeded() : resumeIfSuspended(getAudioContext());
+const soundOutputNode = (type: SoundType, ctx: AudioContext): AudioNode =>
+	isCallRelatedSound(type) ? ctx.destination : getMasterGainNode();
+const resolveSoundGain = (type: SoundType, volume: number, isCustom: boolean): number => {
+	if (!isCustom) return clamp(volume, 0, MAX_EFFECTIVE_VOLUME);
+	const gain = clamp(volume / BASE_SOUND_VOLUME, 0, MAX_CUSTOM_SOUND_GAIN);
+	return isCallRelatedSound(type) ? gain : gain / MASTER_HEADROOM;
+};
 
 export async function acquireOutputAudioContext(): Promise<AudioContext> {
-	return resumeAudioContextIfNeeded();
+	return resumeCallAudioContextIfNeeded();
 }
 
 const fadeIn = (gainNode: GainNode, targetVolume: number, duration = DEFAULT_FADE_DURATION): void => {
-	const ctx = getAudioContext();
-	const now = ctx.currentTime;
-	targetVolume = clamp(targetVolume, 0, MAX_EFFECTIVE_VOLUME);
+	const now = gainNode.context.currentTime;
 	gainNode.gain.cancelScheduledValues(now);
 	gainNode.gain.setValueAtTime(MIN_GAIN, now);
 	gainNode.gain.linearRampToValueAtTime(targetVolume, now + duration);
 };
 const fadeOut = (gainNode: GainNode, duration = DEFAULT_FADE_DURATION): Promise<void> => {
 	return new Promise((resolve) => {
-		const ctx = getAudioContext();
-		const now = ctx.currentTime;
+		const now = gainNode.context.currentTime;
 		const currentVolume = gainNode.gain.value;
 		if (currentVolume <= MIN_GAIN) {
 			gainNode.gain.setValueAtTime(MIN_GAIN, now);
@@ -317,18 +335,18 @@ const fadeOut = (gainNode: GainNode, duration = DEFAULT_FADE_DURATION): Promise<
 		setTimeout(resolve, duration * 1000);
 	});
 };
-const getSoundUrl = async (type: SoundType): Promise<string> => {
+const getSoundSource = async (type: SoundType): Promise<{url: string; isCustom: boolean}> => {
 	const cachedUrl = customSoundCache.get(type);
 	if (cachedUrl) {
-		return cachedUrl;
+		return {url: cachedUrl, isCustom: true};
 	}
 	const customSound = await CustomSoundDB.getCustomSound(type);
 	if (!customSound) {
-		return SOUND_FILES[type];
+		return {url: SOUND_FILES[type], isCustom: false};
 	}
 	const url = URL.createObjectURL(customSound.blob);
 	customSoundCache.set(type, url);
-	return url;
+	return {url, isCustom: true};
 };
 const createAudioElement = (src: string): HTMLAudioElement => {
 	const audio = new Audio();
@@ -353,33 +371,36 @@ const playOneShotSound = async (
 	signal?: AbortSignal,
 ): Promise<HTMLAudioElement | null> => {
 	if (signal?.aborted) return null;
-	const soundUrl = await getSoundUrl(type);
+	const soundSource = await getSoundSource(type);
 	if (signal?.aborted) return null;
-	const audio = createAudioElement(soundUrl);
+	const audio = createAudioElement(soundSource.url);
 	audio.currentTime = 0;
 	audio.loop = false;
-	const effectiveVolume = clamp(volume, 0, MAX_EFFECTIVE_VOLUME);
+	const effectiveVolume = resolveSoundGain(type, volume, soundSource.isCustom);
 	let sourceNode: MediaElementAudioSourceNode | undefined;
 	let gainNode: GainNode | undefined;
-	const routeToCaptureBus = shouldRouteSoundToCaptureBus(type);
+	const applyElementOutput = (): void => {
+		audio.volume = clamp(effectiveVolume);
+		if (isCallRelatedSound(type)) {
+			applyOutputDeviceToAudioElement(audio);
+		}
+	};
 	try {
-		const ctx = await resumeAudioContextIfNeeded();
+		const ctx = await resumeAudioContextForSound(type);
 		if (signal?.aborted) return null;
 		if (ctx.state !== 'suspended') {
 			sourceNode = ctx.createMediaElementSource(audio);
 			gainNode = ctx.createGain();
 			gainNode.gain.value = effectiveVolume;
 			sourceNode.connect(gainNode);
-			gainNode.connect(routeToCaptureBus ? getMasterGainNode() : ctx.destination);
+			gainNode.connect(soundOutputNode(type, ctx));
 			audio.volume = 1;
 		} else {
-			audio.volume = effectiveVolume;
-			applyOutputDeviceToAudioElement(audio);
+			applyElementOutput();
 		}
 	} catch (error) {
 		logger.debug('Falling back to direct element playback for one-shot sound', {type, error});
-		audio.volume = effectiveVolume;
-		applyOutputDeviceToAudioElement(audio);
+		applyElementOutput();
 	}
 	let cleanedUp = false;
 	let abortPlayback: (() => void) | null = null;
@@ -437,7 +458,7 @@ const playOneShotSound = async (
 export async function playSound(
 	type: SoundType,
 	loop = false,
-	volume = 0.4,
+	volume = BASE_SOUND_VOLUME,
 	onAutoplayBlocked?: () => void,
 	signal?: AbortSignal,
 ): Promise<HTMLAudioElement | null> {
@@ -449,22 +470,21 @@ export async function playSound(
 		if (!loop) {
 			return await playOneShotSound(type, volume, onAutoplayBlocked, signal);
 		}
-		const ctx = await resumeAudioContextIfNeeded();
+		const ctx = await resumeAudioContextForSound(type);
 		if (ctx.state === 'suspended') {
 			logger.debug('Audio context still suspended; skipping sound', {type});
 			onAutoplayBlocked?.();
 			return null;
 		}
-		const soundUrl = await getSoundUrl(type);
-		const audio = createAudioElement(soundUrl);
+		const soundSource = await getSoundSource(type);
+		const audio = createAudioElement(soundSource.url);
 		audio.currentTime = 0;
 		audio.loop = loop;
 		const sourceNode = ctx.createMediaElementSource(audio);
 		const gainNode = ctx.createGain();
 		sourceNode.connect(gainNode);
-		gainNode.connect(shouldRouteSoundToCaptureBus(type) ? getMasterGainNode() : ctx.destination);
-		const effectiveVolume = clamp(volume, 0, MAX_EFFECTIVE_VOLUME);
-		fadeIn(gainNode, effectiveVolume);
+		gainNode.connect(soundOutputNode(type, ctx));
+		fadeIn(gainNode, resolveSoundGain(type, volume, soundSource.isCustom));
 		const instance: AudioInstance = {
 			audio,
 			gainNode,

@@ -2,18 +2,10 @@
 
 import {createUserID} from '@app/api/BrandedTypes';
 import {alertSupport} from '@app/api/billing/BillingSupportAlert';
-import {
-	type BillingDocumentService,
-	billingDocumentAttachment,
-	billingDocumentContent,
-	billingDocumentTotals,
-} from '@app/api/billing_documents/BillingDocumentService';
-import {Config} from '@app/api/Config';
-import type {BillingDocumentRow} from '@app/api/database/types/BillingDocumentTypes';
-import type {DonationRepository} from '@app/api/donation/DonationRepository';
+import type {BillingDocumentIssuer} from '@app/api/extension/ExtensionBillingDocuments';
+import {isExtensionBillingObject} from '@app/api/extension/Extensions';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
-import type {OperatorPassFulfilmentService} from '@app/api/operator_pass/OperatorPassFulfilmentService';
 import {getBillingBranding} from '@app/api/stripe/BillingBranding';
 import {getEffectiveBillingConfig} from '@app/api/stripe/BillingConfigCache';
 import {type ProductRegistry, ProductType} from '@app/api/stripe/ProductRegistry';
@@ -24,11 +16,11 @@ import {
 } from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId} from '@app/api/stripe/StripeUtils';
 import {
-	billingSellerShown,
+	billingSeller,
 	findChargedLine,
 	invoicePaidAt,
 	invoiceTotals,
-	isDonationInvoice,
+	isExtensionInvoice,
 	plainTotals,
 	plutoniumPurchaseTerms,
 	purchaseTermsFromMetadata,
@@ -39,7 +31,6 @@ import {
 	annualNoticeAnniversary,
 	BILLING_NOTICES,
 	type BillingNotice,
-	type BillingNoticeProduct,
 	dueSubscriptionNotices,
 	type NoticeInput,
 	noticeStillValid,
@@ -53,6 +44,8 @@ import {
 	subscriptionNoticeContext,
 	upcomingChargeAmounts,
 } from '@app/api/stripe/services/BillingSubscriptionDetails';
+import {readGiftQuantity} from '@app/api/stripe/services/GiftCodeMinting';
+import {isManualGiftOrderSession} from '@app/api/stripe/services/StripeManualGiftOrderHandler';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {getPaidPremiumAccessEndsAt} from '@app/api/user/UserHelpers';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
@@ -61,14 +54,13 @@ import type {BillingPaymentProblem, PlutoniumPlan} from '@pkgs/email/src/email_i
 import type {BillingEndedInvoiceStatus, EmailSendParams, IEmailService} from '@pkgs/email/src/IEmailService';
 import type {IWorkerService} from '@pkgs/worker/src/contracts/IWorkerService';
 import type {WorkerTaskHelpers} from '@pkgs/worker/src/contracts/WorkerTask';
-import {ms, seconds} from 'itty-time';
+import {seconds} from 'itty-time';
 import type Stripe from 'stripe';
 import {z} from 'zod';
 
 const SENT_TTL_SECONDS = seconds('400 days');
 const LOCK_TTL_SECONDS = seconds('5 minutes');
 const REFUND_BACKFILL_WINDOW_SECONDS = seconds('1 day');
-const YEARLY_PERIOD_MIN_MS = ms('60 days');
 const CLOSED_INVOICE_STATUSES = new Set(['paid', 'void', 'uncollectible', 'draft']);
 const PAYMENT_PROBLEM_BILLING_REASONS = new Set(['subscription_cycle', 'subscription_update']);
 const NOTICE_SCAN_HORIZON_SECONDS = seconds('41 days');
@@ -80,6 +72,7 @@ const PLAN_BY_PRODUCT_TYPE: Record<ProductType, PlutoniumPlan> = {
 	[ProductType.MONTHLY_SUBSCRIPTION]: 'monthly',
 	[ProductType.YEARLY_SUBSCRIPTION]: 'yearly',
 	[ProductType.GIFT_1_MONTH]: 'gift_1_month',
+	[ProductType.GIFT_6_MONTH]: 'gift_6_month',
 	[ProductType.GIFT_1_YEAR]: 'gift_1_year',
 };
 
@@ -108,20 +101,6 @@ export const BillingEmailJobSchema = z.discriminatedUnion('kind', [
 	z.object({kind: z.literal('subscription_ended_unpaid'), id: jobId}),
 	z.object({kind: z.literal('gift_applied'), id: jobId, trialEnd: unixSeconds}),
 	z.object({kind: z.literal('gift_paid'), id: jobId}),
-	z.object({
-		kind: z.literal('plutonium_withdrawal'),
-		id: jobId,
-		userId: z.string().regex(/^\d+$/),
-		name: z.string().min(1).max(200),
-		receivedAt: z.iso.datetime(),
-		purchasedAt: z.iso.datetime(),
-		gift: z.boolean(),
-		amountMinor: z.number().int().nonnegative(),
-		currency: z.string().min(1),
-		refund: z.enum(['started', 'manual']),
-		brazil: z.boolean(),
-		proRata: z.boolean().optional(),
-	}),
 ]);
 
 export type BillingEmailJob = z.infer<typeof BillingEmailJobSchema>;
@@ -184,10 +163,6 @@ function userRecipient(user: User | null): Recipient | null {
 	return {email: user.email, locale: user.locale, timeZone: user.timezone};
 }
 
-function donationManageUrl(email: string): string {
-	return `${Config.endpoints.marketing}/donate/manage?email=${encodeURIComponent(email)}`;
-}
-
 function nowSeconds(): number {
 	return Math.floor(Date.now() / 1000);
 }
@@ -221,10 +196,8 @@ export class BillingEmailService {
 		private readonly emailService: IEmailService,
 		private readonly cacheService: ICacheService,
 		private readonly productRegistry: ProductRegistry,
-		private readonly donationRepository: DonationRepository,
-		private readonly operatorPassFulfilment: OperatorPassFulfilmentService | null,
 		private readonly addJob: WorkerTaskHelpers['addJob'],
-		private readonly documents: BillingDocumentService | null,
+		private readonly documents: BillingDocumentIssuer | null,
 	) {}
 
 	async deliver(job: BillingEmailJob, attempt = 0): Promise<void> {
@@ -245,8 +218,6 @@ export class BillingEmailService {
 				return this.giftApplied(job);
 			case 'gift_paid':
 				return this.giftPaid(job.id);
-			case 'plutonium_withdrawal':
-				return this.plutoniumWithdrawal(job);
 		}
 	}
 
@@ -293,8 +264,7 @@ export class BillingEmailService {
 			return;
 		}
 		const line = findChargedLine(invoice, this.productRegistry);
-		if (!line && isDonationInvoice(invoice)) {
-			await this.donationInvoicePaid(invoice);
+		if (!line && isExtensionInvoice(invoice)) {
 			return;
 		}
 		if (!line && !extractId(invoice.parent?.subscription_details?.subscription ?? null)) {
@@ -303,13 +273,13 @@ export class BillingEmailService {
 			}
 			Logger.error(
 				{billingDocumentAlert: true, invoiceId},
-				'A paid invoice is not a subscription, a donation or a registered product; no Fluxer document was issued',
+				'A paid invoice is not a subscription or a registered product; no Fluxer document was issued',
 			);
 			await alertSupport({
 				dedupeKey: `unknown-invoice:${invoiceId}`,
 				subject: `Paid invoice ${invoiceId} has no Fluxer document`,
 				summary:
-					'A paid Stripe invoice is not a subscription, a donation or a registered product, so no Fluxer document was issued. Check what was sold and issue the document by hand.',
+					'A paid Stripe invoice is not a subscription or a registered product, so no Fluxer document was issued. Check what was sold and issue the document by hand.',
 				facts: {
 					invoiceId,
 					amountMinor: invoice.total,
@@ -320,7 +290,7 @@ export class BillingEmailService {
 			return;
 		}
 		const user = await this.resolveUser(invoice);
-		const document = await this.documents?.issueForInvoice(invoiceId, {
+		const document = await this.documents?.issue(`in:${invoiceId}`, {
 			userId: user?.id ?? null,
 			locale: user?.locale ?? null,
 		});
@@ -329,19 +299,18 @@ export class BillingEmailService {
 				return;
 			}
 			Logger.error(
-				{billingDocumentAlert: true, invoiceId, number: document.display_number},
+				{billingDocumentAlert: true, invoiceId, number: document.number},
 				'A paid subscription invoice has no registered product; the document was issued but no receipt was emailed',
 			);
 			await alertSupport({
 				dedupeKey: `unregistered-product:${invoiceId}`,
-				subject: `No receipt sent for ${document.display_number}`,
+				subject: `No receipt sent for ${document.number}`,
 				summary:
 					'A paid subscription invoice has no registered product. The Fluxer document was issued, but no receipt was emailed to the buyer. Send the document to the buyer from the help desk.',
 				facts: {
 					invoiceId,
 					userId: user?.id ?? null,
-					documentNumber: document.display_number,
-					series: document.series,
+					documentNumber: document.number,
 					amountMinor: invoice.total,
 					currency: invoice.currency,
 					country: invoice.customer_address?.country ?? null,
@@ -362,50 +331,16 @@ export class BillingEmailService {
 			{
 				premiumName,
 				plan: PLAN_BY_PRODUCT_TYPE[line.product.type],
-				invoiceNumber: document?.display_number ?? (this.documents ? null : (invoice.number ?? null)),
+				invoiceNumber: document?.number ?? (this.documents ? null : (invoice.number ?? null)),
 				paidAt: invoicePaidAt(invoice),
 				period: line.product.isGift ? null : line.period,
 				totals: invoiceTotals(invoice),
-				document: document ? billingDocumentAttachment(document) : null,
-				business: document ? billingDocumentContent(document).buyer.business : false,
+				document: document?.attachment ?? null,
+				business: document?.business ?? false,
 				purchase: plutoniumPurchaseTerms(invoice, line),
 				timeZone: recipient.timeZone,
 			},
 			`in:${invoiceId}`,
-		);
-	}
-
-	private async donationInvoicePaid(invoice: Stripe.Invoice): Promise<void> {
-		const recipient = await this.resolveDonor(invoice);
-		const document = invoice.id
-			? await this.documents?.issueForInvoice(invoice.id, {
-					userId: null,
-					locale: recipient?.locale ?? null,
-					donorEmail: recipient?.email ?? null,
-				})
-			: null;
-		if (!recipient) {
-			Logger.warn({invoiceId: invoice.id}, 'No donor email for a paid donation invoice; receipt not sent');
-			return;
-		}
-		const firstLine = invoice.lines?.data?.[0];
-		const start = unixToDate(firstLine?.period?.start);
-		const end = unixToDate(firstLine?.period?.end);
-		const period = start && end && end > start ? {start, end} : null;
-		const interval = period && period.end.getTime() - period.start.getTime() > YEARLY_PERIOD_MIN_MS ? 'year' : 'month';
-		await this.sendOnce(
-			`donation_receipt:${invoice.id}`,
-			recipient,
-			'donation_receipt',
-			{
-				interval,
-				paidAt: invoicePaidAt(invoice),
-				period,
-				totals: invoiceTotals(invoice),
-				document: document ? billingDocumentAttachment(document) : null,
-				manageUrl: donationManageUrl(recipient.email),
-			},
-			`in:${invoice.id}`,
 		);
 	}
 
@@ -432,46 +367,29 @@ export class BillingEmailService {
 		const planChange = invoice.billing_reason === 'subscription_update';
 		const reminder = job.reminder != null;
 		const attemptedAt = unixToDate(latestPayment?.created) ?? new Date();
-		if (findChargedLine(invoice, this.productRegistry)) {
-			const user = await this.resolveUser(invoice);
-			const recipient = userRecipient(user);
-			if (!user || !recipient) {
-				Logger.warn({invoiceId: invoice.id}, 'No deliverable account email for a Plutonium payment problem');
-				return;
-			}
-			const accessEndsAt = getPaidPremiumAccessEndsAt(user);
-			const {premiumName} = await getBillingBranding();
-			await this.sendOnce(key, recipient, 'plutonium_payment_failed', {
-				premiumName,
-				reason,
-				attemptedAt,
-				amountMinor: invoice.amount_remaining,
-				currency: invoice.currency,
-				accessEndsAt: accessEndsAt && accessEndsAt.getTime() > Date.now() ? accessEndsAt : null,
-				reminder,
-				planChange,
-				timeZone: recipient.timeZone,
-			});
-			await this.scheduleConfirmationReminders(job, reason, key);
+		if (!findChargedLine(invoice, this.productRegistry)) {
 			return;
 		}
-		if (!isDonationInvoice(invoice)) {
+		const user = await this.resolveUser(invoice);
+		const recipient = userRecipient(user);
+		if (!user || !recipient) {
+			Logger.warn({invoiceId: invoice.id}, 'No deliverable account email for a Plutonium payment problem');
 			return;
 		}
-		const recipient = await this.resolveDonor(invoice);
-		if (!recipient) {
-			Logger.warn({invoiceId: invoice.id}, 'No donor email for a donation payment problem');
-			return;
-		}
-		await this.sendOnce(`donation_${key}`, recipient, 'donation_payment_failed', {
+		const accessEndsAt = getPaidPremiumAccessEndsAt(user);
+		const {premiumName} = await getBillingBranding();
+		await this.sendOnce(key, recipient, 'plutonium_payment_failed', {
+			premiumName,
 			reason,
 			attemptedAt,
 			amountMinor: invoice.amount_remaining,
 			currency: invoice.currency,
-			manageUrl: donationManageUrl(recipient.email),
+			accessEndsAt: accessEndsAt && accessEndsAt.getTime() > Date.now() ? accessEndsAt : null,
 			reminder,
+			planChange,
+			timeZone: recipient.timeZone,
 		});
-		await this.scheduleConfirmationReminders(job, reason, `donation_${key}`);
+		await this.scheduleConfirmationReminders(job, reason, key);
 	}
 
 	private async invoiceSubscriptionEnded(invoice: Stripe.Invoice): Promise<boolean> {
@@ -515,27 +433,11 @@ export class BillingEmailService {
 			return;
 		}
 		const paymentIntentId = extractId(refund.payment_intent);
-		const charge = typeof refund.charge === 'object' ? refund.charge : null;
 		if (!paymentIntentId) {
 			return;
 		}
 		const intent = typeof refund.payment_intent === 'object' ? refund.payment_intent : null;
-		const operatorPassPayment = intent?.metadata?.operator_pass === 'true';
-		const purchase = await this.operatorPassFulfilment?.findRefundedPurchase(paymentIntentId, operatorPassPayment);
-		if (!purchase && this.operatorPassFulfilment && operatorPassPayment) {
-			throw new BillingEmailRetryError(`The Operator Pass purchase of refund ${refundId} is not recorded yet`);
-		}
-		if (purchase && this.operatorPassFulfilment) {
-			const receipt = await this.operatorPassFulfilment.prepareRefundReceipt(purchase, refund);
-			if (receipt) {
-				await this.sendOnce(
-					`refund:${refund.id}`,
-					receipt.recipient,
-					'operator_pass_refund_receipt',
-					receipt.params,
-					`re:${refund.id}`,
-				);
-			}
+		if (isExtensionBillingObject(intent?.metadata)) {
 			return;
 		}
 		const invoice = await this.findPaidInvoice(paymentIntentId);
@@ -544,7 +446,7 @@ export class BillingEmailService {
 		if ((invoice && line) || gift) {
 			const user = invoice ? await this.resolveUser(invoice) : await this.giftBuyer(gift);
 			const recipient = userRecipient(user);
-			const creditNote = await this.documents?.issueForRefund(refund, {
+			const creditNote = await this.documents?.issue(`re:${refund.id}`, {
 				userId: user?.id ?? null,
 				locale: user?.locale ?? null,
 			});
@@ -567,13 +469,13 @@ export class BillingEmailService {
 				{
 					premiumName,
 					plan: PLAN_BY_PRODUCT_TYPE[productType],
-					invoiceNumber: originalNumber(creditNote) ?? invoice?.number ?? null,
+					invoiceNumber: creditNote?.originalNumber ?? invoice?.number ?? null,
 					refundedAt: new Date(refund.created * 1000),
 					amountMinor: refund.amount,
 					paidMinor: invoice?.amount_paid ?? gift?.amount_total ?? refund.amount,
 					paidAt: invoice ? invoicePaidAt(invoice) : new Date((gift?.created ?? refund.created) * 1000),
 					currency: refund.currency,
-					creditNote: creditNote ? billingDocumentAttachment(creditNote) : null,
+					creditNote: creditNote?.attachment ?? null,
 					subscriptionEnded:
 						subscriptionEnded && endedSubscriptionId
 							? {requestedAt: new Date(refund.created * 1000), reference: endedSubscriptionId}
@@ -584,77 +486,11 @@ export class BillingEmailService {
 			);
 			return;
 		}
-		const recipient = invoice && isDonationInvoice(invoice) ? await this.resolveDonor(invoice) : null;
-		const oneTimeDonor =
-			!invoice && intent?.metadata?.is_donation === 'true' && intent.metadata.donation_email
-				? {
-						email: intent.metadata.donation_email,
-						locale: intent.metadata.donation_locale ?? null,
-						timeZone: null,
-					}
-				: null;
-		const donor = recipient ?? oneTimeDonor;
-		if (donor) {
-			const creditNote = await this.documents?.issueForRefund(refund, {
-				userId: null,
-				locale: donor.locale,
-				donorEmail: donor.email,
-			});
-			await this.sendOnce(
-				`refund:${refund.id}`,
-				donor,
-				'donation_refund_receipt',
-				{
-					reference: originalNumber(creditNote) ?? invoice?.number ?? charge?.receipt_number ?? null,
-					refundedAt: new Date(refund.created * 1000),
-					amountMinor: refund.amount,
-					currency: refund.currency,
-					creditNote: creditNote ? billingDocumentAttachment(creditNote) : null,
-				},
-				`re:${refund.id}`,
-			);
+		if (invoice && isExtensionInvoice(invoice)) {
 			return;
 		}
 		const buyer = invoice ? await this.resolveUser(invoice) : await this.paymentIntentBuyer(intent);
-		await this.documents?.issueForRefund(refund, {userId: buyer?.id ?? null, locale: buyer?.locale ?? null});
-	}
-
-	private async plutoniumWithdrawal(job: JobOf<'plutonium_withdrawal'>): Promise<void> {
-		const user = await this.userRepository.findUnique(createUserID(BigInt(job.userId)));
-		const recipient = userRecipient(user);
-		if (!recipient) {
-			Logger.error(
-				{purchaseId: job.id, userId: job.userId},
-				'No deliverable account email for a Plutonium withdrawal receipt',
-			);
-			await alertSupport({
-				dedupeKey: `plutonium-withdrawal-receipt:${job.id}`,
-				subject: `No withdrawal receipt sent for ${job.id}`,
-				summary: `A buyer withdrew from a Plutonium purchase at ${job.receivedAt}, but the account has no email address we can send to. Send the buyer the withdrawal confirmation another way.`,
-				facts: {
-					...(job.id.startsWith('sub_') ? {subscriptionId: job.id} : {checkoutSessionId: job.id}),
-					userId: job.userId,
-					amountMinor: job.amountMinor,
-					currency: job.currency,
-				},
-			});
-			return;
-		}
-		const {premiumName} = await getBillingBranding();
-		await this.sendOnce(`plutonium_withdrawal:${job.id}`, recipient, 'plutonium_withdrawal_receipt', {
-			premiumName,
-			name: job.name,
-			receivedAt: new Date(job.receivedAt),
-			purchasedAt: new Date(job.purchasedAt),
-			gift: job.gift,
-			amountMinor: job.amountMinor,
-			currency: job.currency,
-			refund: job.refund,
-			brazil: job.brazil,
-			proRata: job.proRata === true,
-			reference: job.id,
-			timeZone: recipient.timeZone,
-		});
+		await this.documents?.issue(`re:${refund.id}`, {userId: buyer?.id ?? null, locale: buyer?.locale ?? null});
 	}
 
 	private async paymentIntentBuyer(intent: Stripe.PaymentIntent | null): Promise<User | null> {
@@ -690,16 +526,8 @@ export class BillingEmailService {
 		return user ?? (customerId ? await this.userRepository.findByStripeCustomerId(customerId) : null);
 	}
 
-	private async subscriptionRecipient(
-		subscription: Stripe.Subscription,
-		product: BillingNoticeProduct,
-	): Promise<Recipient | null> {
-		if (product === 'plutonium') {
-			return userRecipient(await this.subscriptionUser(subscription));
-		}
-		const donor = await this.donationRepository.findDonorByStripeSubscriptionId(subscription.id);
-		const email = donor?.email ?? subscription.metadata?.donation_email ?? null;
-		return email ? {email, locale: subscription.metadata?.donation_locale ?? null, timeZone: null} : null;
+	private async subscriptionRecipient(subscription: Stripe.Subscription): Promise<Recipient | null> {
+		return userRecipient(await this.subscriptionUser(subscription));
 	}
 
 	private warnRequiredNotice(subscriptionId: string, notice: string): void {
@@ -726,10 +554,10 @@ export class BillingEmailService {
 			return;
 		}
 		if (job.notice === 'card_expiring') {
-			await this.cardExpiringNotice(subscription, context, product, job.chargeAt);
+			await this.cardExpiringNotice(subscription, context, job.chargeAt);
 			return;
 		}
-		const recipient = await this.subscriptionRecipient(subscription, product);
+		const recipient = await this.subscriptionRecipient(subscription);
 		if (!recipient) {
 			this.warnRequiredNotice(subscription.id, job.notice);
 			return;
@@ -742,17 +570,10 @@ export class BillingEmailService {
 			regular: amounts.regular,
 			taxIncluded: amounts.taxIncluded,
 			paymentMethod: billingPaymentMethod(context.paymentMethod),
-			seller: billingSellerShown(),
+			seller: billingSeller(),
 			timeZone: recipient.timeZone,
 		};
 		const key = noticeSentKey(job.notice, subscription.id, job.chargeAt, context.input);
-		if (product === 'donation') {
-			await this.sendOnce(`donation_${key}`, recipient, 'donation_renewal_notice', {
-				...charge,
-				manageUrl: donationManageUrl(recipient.email),
-			});
-			return;
-		}
 		const {premiumName} = await getBillingBranding();
 		await this.sendOnce(key, recipient, 'plutonium_renewal_notice', {
 			...charge,
@@ -767,7 +588,6 @@ export class BillingEmailService {
 	private async cardExpiringNotice(
 		subscription: Stripe.Subscription,
 		context: SubscriptionNoticeContext,
-		product: BillingNoticeProduct,
 		chargeAtUnix: number,
 	): Promise<void> {
 		const paymentMethod = context.paymentMethod;
@@ -775,7 +595,7 @@ export class BillingEmailService {
 		if (!paymentMethod || !card) {
 			return;
 		}
-		const recipient = await this.subscriptionRecipient(subscription, product);
+		const recipient = await this.subscriptionRecipient(subscription);
 		if (!recipient) {
 			Logger.warn({subscriptionId: subscription.id}, 'No deliverable email for an expiring card notice');
 			return;
@@ -789,17 +609,10 @@ export class BillingEmailService {
 			chargeAt: new Date(chargeAtUnix * 1000),
 			amount: amounts.next ?? amounts.regular,
 			taxIncluded: amounts.taxIncluded,
-			seller: billingSellerShown(),
+			seller: billingSeller(),
 			timeZone: recipient.timeZone,
 		};
 		const key = `card_expiring:${paymentMethod.id}:${chargeAtUnix}`;
-		if (product === 'donation') {
-			await this.sendOnce(`donation_${key}`, recipient, 'donation_card_expiring', {
-				...params,
-				manageUrl: donationManageUrl(recipient.email),
-			});
-			return;
-		}
 		const {premiumName} = await getBillingBranding();
 		await this.sendOnce(key, recipient, 'plutonium_card_expiring', {...params, premiumName});
 	}
@@ -817,7 +630,7 @@ export class BillingEmailService {
 		) {
 			return;
 		}
-		const recipient = await this.subscriptionRecipient(subscription, product);
+		const recipient = await this.subscriptionRecipient(subscription);
 		if (!recipient) {
 			this.warnRequiredNotice(subscription.id, 'cancel_scheduled');
 			return;
@@ -829,17 +642,10 @@ export class BillingEmailService {
 			receivedAt: new Date(job.requestedAt * 1000),
 			endsAt: new Date(endsAt * 1000),
 			reference: subscription.id,
-			seller: billingSellerShown(),
+			seller: billingSeller(),
 			timeZone: recipient.timeZone,
 		};
 		const key = `cancel_scheduled:${subscription.id}:${job.requestedAt}`;
-		if (product === 'donation') {
-			await this.sendOnce(`donation_${key}`, recipient, 'donation_cancellation_confirmation', {
-				...params,
-				manageUrl: donationManageUrl(recipient.email),
-			});
-			return;
-		}
 		const latest = typeof subscription.latest_invoice === 'object' ? subscription.latest_invoice : null;
 		const {premiumName} = await getBillingBranding();
 		await this.sendOnce(key, recipient, 'plutonium_cancellation_confirmation', {
@@ -875,7 +681,7 @@ export class BillingEmailService {
 			invoiceStatus: status,
 			amountMinor: status === 'open' ? (invoice?.amount_remaining ?? 0) : (invoice?.total ?? 0),
 			currency: invoice?.currency ?? subscription.currency,
-			seller: billingSellerShown(),
+			seller: billingSeller(),
 		});
 	}
 
@@ -908,7 +714,7 @@ export class BillingEmailService {
 			amount: amounts.next ?? amounts.regular,
 			taxIncluded: amounts.taxIncluded,
 			paymentMethod: billingPaymentMethod(context.paymentMethod),
-			seller: billingSellerShown(),
+			seller: billingSeller(),
 			timeZone: recipient.timeZone,
 		});
 		if (await this.wasSent(key)) {
@@ -930,18 +736,19 @@ export class BillingEmailService {
 
 	private async giftPaid(sessionId: string): Promise<void> {
 		const session = await this.stripe.checkout.sessions.retrieve(sessionId);
+		const manualOrder = isManualGiftOrderSession(session);
 		const product = session.metadata?.price_id ? this.productRegistry.getProduct(session.metadata.price_id) : null;
 		if (
 			session.mode !== 'payment' ||
 			session.payment_status !== 'paid' ||
 			(session.amount_total ?? 0) <= 0 ||
-			!product?.isGift ||
+			!(manualOrder || product?.isGift) ||
 			session.invoice
 		) {
 			return;
 		}
 		const user = await this.giftBuyer(session);
-		const document = await this.documents?.issueForCheckoutSession(session.id, {
+		const document = await this.documents?.issue(`cs:${session.id}`, {
 			userId: user?.id ?? null,
 			locale: user?.locale ?? null,
 		});
@@ -950,7 +757,7 @@ export class BillingEmailService {
 			Logger.warn({sessionId}, 'No deliverable account email for a paid gift; receipt not sent');
 			return;
 		}
-		const paidAt = document ? new Date(billingDocumentContent(document).payment?.at ?? document.issued_at) : new Date();
+		const paidAt = document ? (document.paidAt ?? document.issuedAt) : new Date();
 		const {premiumName} = await getBillingBranding();
 		await this.sendOnce(
 			`gift_receipt:${session.id}`,
@@ -958,16 +765,16 @@ export class BillingEmailService {
 			'plutonium_payment_receipt',
 			{
 				premiumName,
-				plan: PLAN_BY_PRODUCT_TYPE[product.type],
-				invoiceNumber: document?.display_number ?? null,
+				plan: product && !manualOrder ? PLAN_BY_PRODUCT_TYPE[product.type] : 'gift_bundle',
+				invoiceNumber: document?.number ?? null,
 				paidAt,
 				period: null,
-				totals: document
-					? billingDocumentTotals(document)
-					: plainTotals(session.amount_total ?? 0, session.currency ?? product.currency),
-				document: document ? billingDocumentAttachment(document) : null,
+				totals:
+					document?.totals ?? plainTotals(session.amount_total ?? 0, session.currency ?? product?.currency ?? 'usd'),
+				document: document?.attachment ?? null,
 				business: false,
 				purchase: purchaseTermsFromMetadata(session.metadata ?? {}, paidAt, null),
+				giftLinks: manualOrder ? null : {count: readGiftQuantity(session.metadata), held: true},
 				timeZone: recipient.timeZone,
 			},
 			`cs:${session.id}`,
@@ -1031,14 +838,6 @@ export class BillingEmailService {
 		return null;
 	}
 
-	private async resolveDonor(invoice: Stripe.Invoice): Promise<Recipient | null> {
-		const metadata = invoice.parent?.subscription_details?.metadata ?? {};
-		const subscriptionId = extractId(invoice.parent?.subscription_details?.subscription ?? null);
-		const donor = subscriptionId ? await this.donationRepository.findDonorByStripeSubscriptionId(subscriptionId) : null;
-		const email = donor?.email ?? metadata.donation_email ?? invoice.customer_email ?? null;
-		return email ? {email, locale: metadata.donation_locale ?? null, timeZone: null} : null;
-	}
-
 	private sentKey(key: string): string {
 		return `stripe:billing:email:sent:${key}`;
 	}
@@ -1048,10 +847,7 @@ export class BillingEmailService {
 			return;
 		}
 		try {
-			const document = await this.documents.repository.findDocumentBySource(documentSource);
-			if (document && document.emailed_at == null) {
-				await this.documents.repository.markEmailed(document.document_id, new Date());
-			}
+			await this.documents.markEmailed(documentSource);
 		} catch (error) {
 			Logger.error({error, documentSource}, 'Sent a billing document but could not record when it was emailed');
 		}
@@ -1100,8 +896,4 @@ export class BillingEmailService {
 			await this.cacheService.releaseLock(lockKey, token);
 		}
 	}
-}
-
-function originalNumber(document: BillingDocumentRow | null | undefined): string | null {
-	return document ? (billingDocumentContent(document).original?.number ?? null) : null;
 }

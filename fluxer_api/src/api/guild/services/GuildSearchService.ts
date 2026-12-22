@@ -3,11 +3,12 @@
 import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import {threadSearchIndexEnqueueCappedTotal} from '@app/api/channel/threads/ThreadMetrics';
+import {guildResponseToContentWarningView} from '@app/api/channel/utils/EffectiveContentWarning';
 import {
 	THREAD_FEATURE_CHANNEL_TYPES,
 	THREAD_PARENT_CHANNEL_TYPES,
 	type ThreadViewer,
-	viewerActive,
+	userViewerActive,
 } from '@app/api/experiment/ChannelThreadsGate';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
@@ -17,19 +18,18 @@ import {getMessageSearchService} from '@app/api/SearchFactory';
 import {channelNeedsReindexing, queueIndexingChannels} from '@app/api/search/ChannelIndexingUtils';
 import {MessageSearchResponseMapper} from '@app/api/search/MessageSearchResponseMapper';
 import {emptyMessageSearchResponse, runMessageSearch} from '@app/api/search/MessageSearchResultReconciler';
-import {channelRequiresAgeVerification, getCanUserAccessNsfw} from '@app/api/search/SearchNsfwUtils';
+import {channelIsAgeRestricted, getSearchNsfwAccess} from '@app/api/search/SearchNsfwUtils';
 import {accessibleRequestedThreadIds, accessibleThreadIds} from '@app/api/search/ThreadSearchScope';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {GuildNSFWLevel} from '@fluxer/constants/src/GuildConstants';
 import {SEARCH_INDEX_ENQUEUE_MAX} from '@fluxer/constants/src/ThreadConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
-import {NsfwContentRequiresAgeVerificationError} from '@fluxer/errors/src/domains/moderation/NsfwContentRequiresAgeVerificationError';
+import {NsfwContentAgeRestrictedError} from '@fluxer/errors/src/domains/moderation/NsfwContentAgeRestrictedError';
 import type {MessageSearchRequest} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import type {MessageSearchResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {IWorkerService} from '@pkgs/worker/src/contracts/IWorkerService';
@@ -55,31 +55,34 @@ export class GuildSearchService {
 		viewer: ThreadViewer;
 		guildId: GuildID;
 		channelIds: Array<ChannelID>;
+		iosApp: boolean;
 		searchParams: MessageSearchRequest;
 		requestCache: RequestCache;
+		includeSaved: boolean;
 	}): Promise<MessageSearchResponse> {
-		const {userId, viewer, guildId, searchParams, requestCache} = params;
+		const {userId, viewer, guildId, iosApp, searchParams, requestCache, includeSaved} = params;
 		let {channelIds} = params;
 		const guildData = await this.gatewayService.getGuildData({guildId, userId});
-		const guildIsAgeRestricted = guildData?.nsfw_level === GuildNSFWLevel.AGE_RESTRICTED;
+		const guildNsfw = guildData?.nsfw ?? false;
 		const searchService = getMessageSearchService();
 		if (!searchService) {
 			throw new FeatureTemporarilyDisabledError();
 		}
-		const threadsVisible = viewerActive(viewer, guildId);
+		const threadsVisible = userViewerActive(viewer);
 		const explicitChannelIds = channelIds.length > 0;
 		if (!explicitChannelIds) {
 			const channels = await this.channelRepository.channelData.listGuildChannels(guildId, 'enrolled');
 			channelIds = channels.filter((c) => threadsVisible || !c.isThreadOnly()).map((c) => c.id);
 		}
 		const includeNsfwRequested = searchParams.include_nsfw ?? false;
-		const canUserAccessNsfw =
-			guildIsAgeRestricted || includeNsfwRequested ? await getCanUserAccessNsfw(this.userRepository, userId) : false;
-		if (guildIsAgeRestricted && !canUserAccessNsfw) {
-			throw new NsfwContentRequiresAgeVerificationError();
+		const nsfwAccess =
+			guildNsfw || includeNsfwRequested
+				? await getSearchNsfwAccess(this.userRepository, userId, iosApp)
+				: {adult: false, allowed: false};
+		if (guildNsfw && !nsfwAccess.adult) {
+			throw new NsfwContentAgeRestrictedError();
 		}
-		const canIncludeNsfw = canUserAccessNsfw && (includeNsfwRequested || guildIsAgeRestricted);
-		const guildNsfw = guildData?.nsfw ?? false;
+		const canIncludeNsfw = nsfwAccess.allowed && (includeNsfwRequested || guildNsfw);
 		const channels = await this.channelRepository.channelData.listChannels(channelIds);
 		const channelMap = new Map<string, Channel>();
 		for (const channel of channels) {
@@ -114,7 +117,7 @@ export class GuildSearchService {
 		const categoryLookup = await this.buildParentCategoryLookup(channelMap);
 		const nsfwFilteredIds = channelIds.filter((id) => {
 			const channel = channelMap.get(id.toString())!;
-			return !(channelRequiresAgeVerification(channel, categoryLookup, guildNsfw) && !canIncludeNsfw);
+			return !(channelIsAgeRestricted(channel, categoryLookup, guildNsfw) && !canIncludeNsfw);
 		});
 		const permissionResults = await mapWithConcurrency(nsfwFilteredIds, PERMISSION_CHECK_CONCURRENCY, (channelId) =>
 			this.gatewayService.checkPermission({
@@ -163,6 +166,9 @@ export class GuildSearchService {
 		} else {
 			searchChannelIds = validChannelIds.map((id) => id.toString());
 		}
+		if (searchChannelIds.length === 0) {
+			return emptyMessageSearchResponse(searchParams);
+		}
 		return runMessageSearch({
 			searchService,
 			messageRepository: this.channelRepository,
@@ -173,6 +179,7 @@ export class GuildSearchService {
 			userId,
 			viewer,
 			requestCache,
+			includeSaved,
 		});
 	}
 
@@ -180,15 +187,17 @@ export class GuildSearchService {
 		userId: UserID;
 		viewer: ThreadViewer;
 		channelIds: Array<ChannelID>;
+		iosApp: boolean;
 		searchParams: MessageSearchRequest;
 		requestCache: RequestCache;
+		includeSaved: boolean;
 	}): Promise<MessageSearchResponse> {
-		const {userId, viewer, channelIds, searchParams, requestCache} = params;
+		const {userId, viewer, channelIds, iosApp, searchParams, requestCache, includeSaved} = params;
 		const searchService = getMessageSearchService();
 		if (!searchService) {
 			throw new FeatureTemporarilyDisabledError();
 		}
-		const {accessibleChannels, unindexedChannelIds, guildNsfwLevels, parentCategories, threadParents} =
+		const {accessibleChannels, unindexedChannelIds, nsfwGuildIds, parentCategories, threadParents} =
 			await this.collectAccessibleGuildChannels(userId, viewer, channelIds);
 		if (unindexedChannelIds.size > 0) {
 			await queueIndexingChannels(this.workerService, unindexedChannelIds);
@@ -207,19 +216,18 @@ export class GuildSearchService {
 		const includeNsfwRequested = searchParams.include_nsfw ?? false;
 		let canIncludeNsfw = false;
 		if (includeNsfwRequested) {
-			canIncludeNsfw = await getCanUserAccessNsfw(this.userRepository, userId);
+			canIncludeNsfw = (await getSearchNsfwAccess(this.userRepository, userId, iosApp)).allowed;
 		}
 		searchChannelIds = searchChannelIds.filter((channelIdStr) => {
 			const channel = accessibleChannels.get(channelIdStr) ?? threadParents.get(channelIdStr);
 			if (!channel) {
 				return false;
 			}
-			const guildId = channel.guildId?.toString();
-			const guildIsAgeRestricted = guildId != null && guildNsfwLevels.get(guildId) === GuildNSFWLevel.AGE_RESTRICTED;
-			if (guildIsAgeRestricted) {
+			const guildNsfw = channel.guildId != null && nsfwGuildIds.has(channel.guildId.toString());
+			if (guildNsfw) {
 				return canIncludeNsfw;
 			}
-			if (channelRequiresAgeVerification(channel, parentCategories, false)) {
+			if (channelIsAgeRestricted(channel, parentCategories, false)) {
 				return canIncludeNsfw;
 			}
 			return true;
@@ -237,6 +245,7 @@ export class GuildSearchService {
 			userId,
 			viewer,
 			requestCache,
+			includeSaved,
 		});
 	}
 
@@ -338,14 +347,14 @@ export class GuildSearchService {
 	): Promise<{
 		accessibleChannels: Map<string, Channel>;
 		unindexedChannelIds: Set<string>;
-		guildNsfwLevels: Map<string, number>;
+		nsfwGuildIds: Set<string>;
 		parentCategories: Map<string, Channel>;
 		threadParents: Map<string, Channel>;
 	}> {
 		const guildIds = await this.userRepository.getUserGuildIds(userId);
 		const accessibleChannels = new Map<string, Channel>();
 		const unindexedChannelIds = new Set<string>();
-		const guildNsfwLevels = new Map<string, number>();
+		const nsfwGuildIds = new Set<string>();
 		const parentCategories = new Map<string, Channel>();
 		const permissionChecks: Array<{
 			channel: Channel;
@@ -357,14 +366,12 @@ export class GuildSearchService {
 				this.channelRepository.channelData
 					.listGuildChannels(guildId, 'enrolled')
 					.then((channels) =>
-						channels.filter(
-							(channel) => !channel.isThreadOnly() || (viewer !== undefined && viewerActive(viewer, guildId)),
-						),
+						channels.filter((channel) => !channel.isThreadOnly() || (viewer !== undefined && userViewerActive(viewer))),
 					),
 				this.gatewayService.getViewableChannels({guildId, userId}),
 			]);
-			if (guildData) {
-				guildNsfwLevels.set(guildId.toString(), guildData.nsfw_level);
+			if (guildData && guildResponseToContentWarningView(guildData).nsfw) {
+				nsfwGuildIds.add(guildId.toString());
 			}
 			const viewableChannelIds = new Set(viewableChannels.map((channelId) => channelId.toString()));
 			for (const channel of guildChannels) {
@@ -394,7 +401,7 @@ export class GuildSearchService {
 				continue;
 			}
 			const {channel, guildId} = permissionChecks[i]!;
-			if (viewer !== undefined && THREAD_PARENT_CHANNEL_TYPES.has(channel.type) && viewerActive(viewer, guildId)) {
+			if (viewer !== undefined && THREAD_PARENT_CHANNEL_TYPES.has(channel.type) && userViewerActive(viewer)) {
 				const parentIds = threadParentsByGuild.get(guildId);
 				if (parentIds) parentIds.push(channel.id);
 				else threadParentsByGuild.set(guildId, [channel.id]);
@@ -426,6 +433,6 @@ export class GuildSearchService {
 		if (missingThreadIds.length > 0) {
 			await this.addRequestedThreads(userId, missingThreadIds, parentById, threadParents);
 		}
-		return {accessibleChannels, unindexedChannelIds, guildNsfwLevels, parentCategories, threadParents};
+		return {accessibleChannels, unindexedChannelIds, nsfwGuildIds, parentCategories, threadParents};
 	}
 }

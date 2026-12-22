@@ -149,18 +149,16 @@ describe('VoiceAdminController', () => {
 		expect((await voiceRepository.getServer(fixture.regionId, fixture.serverId))?.notes).toBeNull();
 		const updated = await createBuilder<UpdateVoiceServerResponse>(harness, `${admin.token}`)
 			.patch(`/admin/voice/regions/${fixture.regionId}/servers/${fixture.serverId}`)
-			.body({notes: '  Hetzner box, renew in March  '})
+			.body({notes: '  Rack 2, renew in March  '})
 			.expect(HTTP_STATUS.OK)
 			.execute();
-		expect(updated.server.notes).toBe('Hetzner box, renew in March');
+		expect(updated.server.notes).toBe('Rack 2, renew in March');
 		await createBuilder<UpdateVoiceServerResponse>(harness, `${admin.token}`)
 			.patch(`/admin/voice/regions/${fixture.regionId}/servers/${fixture.serverId}`)
 			.body({is_active: false})
 			.expect(HTTP_STATUS.OK)
 			.execute();
-		expect((await voiceRepository.getServer(fixture.regionId, fixture.serverId))?.notes).toBe(
-			'Hetzner box, renew in March',
-		);
+		expect((await voiceRepository.getServer(fixture.regionId, fixture.serverId))?.notes).toBe('Rack 2, renew in March');
 		await createBuilder<UpdateVoiceServerResponse>(harness, `${admin.token}`)
 			.patch(`/admin/voice/regions/${fixture.regionId}/servers/${fixture.serverId}`)
 			.body({notes: '   '})

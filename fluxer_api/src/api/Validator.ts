@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {registerRequestBodySchema} from '@app/api/middleware/RequestBodyBinaryFields';
 import {requireRequestJsonBody} from '@app/api/utils/RequestJsonBody';
 import {initializeFluxerErrorMap} from '@app/api/ZodErrorMap';
 import type {ValidationErrorCode} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -9,12 +10,14 @@ import {
 	type LocalizedValidationError,
 } from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {ValidationError} from '@fluxer/errors/src/domains/core/ValidationError';
+import {ClientClosedRequestError, isRequestBodyAborted} from '@fluxer/errors/src/error_handling/ClientAbort';
 import {schemaMetadata} from '@fluxer/schema/src/SchemaMetadata';
 import type {Context, Env, Input, MiddlewareHandler, TypedResponse, ValidationTargets} from 'hono';
 import {
 	type core,
 	type input,
 	type output,
+	ZodArray,
 	ZodNullable,
 	ZodObject,
 	ZodOptional,
@@ -60,7 +63,10 @@ function convertEmptyValuesToNull(obj: unknown, schema?: core.$ZodType, isRoot =
 	const metadata = schema ? schemaMetadata.get(schema) : undefined;
 	if (metadata?.preserveEmptyValues) return obj;
 	if (typeof obj === 'string' && obj === '') return null;
-	if (Array.isArray(obj)) return obj.map((item) => convertEmptyValuesToNull(item, undefined, false));
+	if (Array.isArray(obj)) {
+		const element = schema instanceof ZodArray ? schema.element : undefined;
+		return obj.map((item) => convertEmptyValuesToNull(item, element, false));
+	}
 	if (obj !== null && typeof obj === 'object') {
 		if (isEmptyObject(obj) && !isRoot) return null;
 		const shape = schema instanceof ZodObject ? schema.shape : undefined;
@@ -79,7 +85,7 @@ function convertEmptyValuesToNull(obj: unknown, schema?: core.$ZodType, isRoot =
 }
 
 type HasUndefined<T> = undefined extends T ? true : false;
-type ValidatorTarget = 'json' | 'form' | 'query' | 'param';
+type ValidatorTarget = 'json' | 'form' | 'query' | 'param' | 'header';
 type Hook<
 	T extends ZodType,
 	E extends Env,
@@ -165,11 +171,16 @@ export const Validator = <
 ): MiddlewareHandler<E, P, V> => {
 	const options: ValidatorOptions<T, E, P, Target, V> =
 		typeof hookOrOptions === 'function' ? {post: hookOrOptions} : (hookOrOptions ?? {});
+	if (target === 'json') {
+		registerRequestBodySchema(schema);
+	}
 	return async (c, next): Promise<Response | undefined> => {
 		let value: unknown;
 		switch (target) {
 			case 'json':
-				value = await requireRequestJsonBody(c.req);
+				value = await requireRequestJsonBody(c.req).catch((error: unknown) => {
+					throw isRequestBodyAborted(c) ? new ClientClosedRequestError() : error;
+				});
 				break;
 			case 'form': {
 				const formData = await c.req.formData();
@@ -207,6 +218,9 @@ export const Validator = <
 				break;
 			case 'param':
 				value = c.req.param();
+				break;
+			case 'header':
+				value = c.req.header();
 				break;
 		}
 		if (options.pre) {

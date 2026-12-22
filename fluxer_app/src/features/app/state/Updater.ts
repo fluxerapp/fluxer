@@ -27,7 +27,7 @@ import {
 	type UpdaterMachineEvent,
 	type UpdaterMachineSnapshot,
 } from '@app/features/updater/state/UpdaterStateMachine';
-import type {UpdaterEvent as NativeUpdaterEvent} from '@app/types/electron.d';
+import type {DesktopInfo, UpdaterEvent as NativeUpdaterEvent} from '@app/types/electron.d';
 import {makeAutoObservable, runInAction} from 'mobx';
 
 type UpdaterContext = NonNullable<NativeUpdaterEvent['context']>;
@@ -41,6 +41,7 @@ type UpdaterEvent =
 			context: UpdaterContext;
 			version: string | null;
 			downloadUrl?: string;
+			sha256: string | null;
 	  }
 	| {
 			type: 'not-available';
@@ -117,6 +118,7 @@ function normalizeUpdaterEvent(event: NativeUpdaterEvent): UpdaterEvent | null {
 				context,
 				version: event.version ?? null,
 				downloadUrl: event.downloadUrl,
+				sha256: event.sha256 ?? null,
 			};
 		case 'not-available':
 			return {type: 'not-available', context};
@@ -148,6 +150,7 @@ class Updater {
 	currentVersion: string | null = null;
 	channel: string | null = null;
 	private flatpakAppId: string | null = null;
+	private shellUpdates: DesktopInfo['shellUpdates'] | null = null;
 	private isNative: boolean;
 	private backgroundCheckStarted = false;
 	private backgroundCheckInterval: number | null = null;
@@ -186,6 +189,10 @@ class Updater {
 
 	get nativeManualDownloadUrl(): string | null {
 		return this.snapshot.context.nativeManualDownloadUrl;
+	}
+
+	get nativeManualDownloadSha256(): string | null {
+		return this.snapshot.context.nativeManualDownloadSha256;
 	}
 
 	private get nativeCheckFailed(): boolean {
@@ -228,6 +235,12 @@ class Updater {
 		return this.updateInfo.native.available && this.hasManualNativeDownload;
 	}
 
+	get nativeManualUpdateIndicated(): boolean {
+		if (!this.nativeManualUpdateAvailable) return false;
+		if (this.shellUpdates != null) return this.shellUpdates === 'download';
+		return getElectronAPI()?.platform !== 'linux';
+	}
+
 	get isChecking(): boolean {
 		return this.snapshot.context.isChecking;
 	}
@@ -266,6 +279,7 @@ class Updater {
 				this.currentVersion = info.desktopVersion ?? null;
 				this.channel = info.desktopChannel ?? null;
 				this.flatpakAppId = desktopInfo?.flatpak === true ? (desktopInfo.flatpakAppId ?? null) : null;
+				this.shellUpdates = desktopInfo?.shellUpdates ?? null;
 			});
 		} catch (error) {
 			logger.warn('Failed to read desktop info', error);
@@ -390,6 +404,7 @@ class Updater {
 					type: 'native.available',
 					version: event.version ?? null,
 					downloadUrl: getElectronAPI()?.platform === 'linux' ? DESKTOP_DOWNLOAD_URL : (event.downloadUrl ?? null),
+					sha256: getElectronAPI()?.platform === 'linux' ? null : event.sha256,
 				});
 				if (shouldShowImmediateUserResult) {
 					this.showCurrentUpdateState();
@@ -586,14 +601,17 @@ class Updater {
 			return;
 		}
 		if (this.isNative && this.updateInfo.native.available) {
-			logger.info('Native update is available but not installable in-app; opening desktop downloads...');
+			logger.debug('Native update is available but not installable in-app; opening desktop downloads...');
 			await openExternalUrl(DESKTOP_DOWNLOAD_URL);
 		}
 	}
 
 	private showCurrentUpdateState(): void {
 		if (this.desktopUpdateAvailable) {
-			showUpdaterModal((modals) => modals.pushDesktopUpdateAvailableModal(() => this.startDesktopUpdate()));
+			const replacesShell = this.desktopUpdateReplacesShell;
+			showUpdaterModal((modals) =>
+				modals.pushDesktopUpdateAvailableModal({replacesShell, onUpdate: () => this.startDesktopUpdate()}),
+			);
 			return;
 		}
 		if (this.nativeManualUpdateAvailable) {
@@ -630,17 +648,15 @@ class Updater {
 			showUpdaterModal((modals) => modals.pushManagedShellUpdateModal({version, flatpakAppId}));
 			return;
 		}
-		const url = this.nativeManualDownloadUrl ?? DESKTOP_DOWNLOAD_URL;
+		const url = this.nativeManualDownloadUrl;
+		const sha256 = url ? this.nativeManualDownloadSha256 : null;
+		const downloadUrl = url ?? DESKTOP_DOWNLOAD_URL;
 		showUpdaterModal((modals) =>
-			modals.pushUpdateAvailableModal(version, () => this.downloadManualNativeUpdateOrOpen(url)),
+			modals.pushUpdateAvailableModal(version, () => this.downloadManualNativeUpdateOrOpen(downloadUrl, sha256)),
 		);
 	}
 
-	private async downloadManualNativeUpdateOrOpen(
-		url: string,
-		suggestedName?: string,
-		sha256?: string | null,
-	): Promise<void> {
+	private async downloadManualNativeUpdateOrOpen(url: string, sha256: string | null): Promise<void> {
 		if (this.manualNativeDownloadInFlight) {
 			return;
 		}
@@ -648,7 +664,7 @@ class Updater {
 		try {
 			const outcome = await downloadWithNative({
 				url,
-				suggestedName: suggestedName ?? this.getManualUpdateSuggestedName(url),
+				suggestedName: this.getManualUpdateSuggestedName(url),
 				sha256,
 			});
 			if (outcome === 'success' || outcome === 'canceled') {

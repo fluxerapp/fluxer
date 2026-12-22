@@ -2,7 +2,8 @@
 
 import {Routes} from '@app/app/Routes';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import {DIRECT_MESSAGES_DESCRIPTOR, FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {favoriteChannelsDescriptor} from '@app/features/favorites/utils/FavoriteChannelsLabels';
+import {DIRECT_MESSAGES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Navigation from '@app/features/navigation/state/Navigation';
 import {isInternalChannelHost} from '@app/features/navigation/utils/DeepLinkUtils';
 import * as PlutoniumPageCommands from '@app/features/premium/commands/PlutoniumPageCommands';
@@ -98,7 +99,7 @@ export function getAppPageLabel(i18n: I18n, page: AppPageId): string {
 		case 'plutonium':
 			return getPremiumProductFullName();
 		case 'favorites':
-			return i18n._(FAVORITES_DESCRIPTOR);
+			return i18n._(favoriteChannelsDescriptor());
 		case 'direct_messages':
 			return i18n._(DIRECT_MESSAGES_DESCRIPTOR);
 	}

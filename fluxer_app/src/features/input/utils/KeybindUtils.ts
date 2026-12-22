@@ -34,6 +34,26 @@ export function isPrimaryKeyAlreadyRepresentedByModifier(
 	return false;
 }
 
+function ariaKeyName(rawKey: string): string {
+	if (rawKey === ' ' || rawKey === 'Spacebar') return 'Space';
+	if (/^Key[A-Z]$/.test(rawKey)) return rawKey.slice(3);
+	if (/^Digit[0-9]$/.test(rawKey)) return rawKey.slice(5);
+	if (rawKey.length === 1) return rawKey.toUpperCase();
+	return rawKey;
+}
+
+export function formatAriaKeyShortcut(combo: KeyCombo): string | undefined {
+	const rawKey = getPrimaryKeyForComboDisplay(combo);
+	if (!rawKey || combo.mouseButton != null || combo.gamepadButton != null) return undefined;
+	const parts: Array<string> = [];
+	if (combo.ctrl || (combo.ctrlOrMeta && !isMacPlatform())) parts.push('Control');
+	if (combo.meta || (combo.ctrlOrMeta && isMacPlatform())) parts.push('Meta');
+	if (combo.alt) parts.push('Alt');
+	if (combo.shift) parts.push('Shift');
+	if (!isPrimaryKeyAlreadyRepresentedByModifier(combo)) parts.push(ariaKeyName(rawKey));
+	return parts.join('+');
+}
+
 const CTRL_DESCRIPTOR = msg({message: 'Ctrl'});
 const WIN_DESCRIPTOR = msg({message: 'Win'});
 const ALT_DESCRIPTOR = msg({message: 'Alt'});
@@ -215,6 +235,7 @@ export function formatPrimaryKeySymbol(i18n: I18n, rawKey: string): string {
 	if (rawKey === '[' || rawKey === ']') return rawKey;
 	if (rawKey === 'BracketLeft') return '[';
 	if (rawKey === 'BracketRight') return ']';
+	if (rawKey === 'Backslash') return '\\';
 	if (/^Key[A-Z]$/.test(rawKey)) return rawKey.slice(3);
 	if (/^Digit[0-9]$/.test(rawKey)) return rawKey.slice(5);
 	const numpadKey = formatNumpadKey(i18n, rawKey);

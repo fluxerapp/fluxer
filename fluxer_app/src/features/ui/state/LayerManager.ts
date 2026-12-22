@@ -20,6 +20,11 @@ interface Layer {
 	ownerDocument: Document;
 }
 
+function isNonEmptyMenuSearch(target: EventTarget | null): boolean {
+	const input = target as HTMLInputElement | null;
+	return input?.tagName === 'INPUT' && input.dataset.menuSearch === 'true' && input.value !== '';
+}
+
 class LayerManager {
 	private layers: Array<Layer> = [];
 	private isInitialized = false;
@@ -37,6 +42,7 @@ class LayerManager {
 
 	private handleGlobalEscape = (event: KeyboardEvent) => {
 		if (event.key !== 'Escape') return;
+		if (isNonEmptyMenuSearch(event.target)) return;
 		const eventDocument = event.currentTarget as Document;
 		const topLayer = this.layers.findLast((layer) => layer.ownerDocument === eventDocument);
 		if (!topLayer) return;
@@ -78,6 +84,10 @@ class LayerManager {
 	isTopLayer(type: LayerType, key: string | PopoutKey): boolean {
 		const topLayer = this.getTopLayer();
 		return topLayer?.type === type && topLayer?.key === key;
+	}
+
+	hasLayerInDocument(ownerDocument: Document): boolean {
+		return this.layers.some((layer) => layer.ownerDocument === ownerDocument);
 	}
 
 	hasType(type: LayerType): boolean {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {UserID} from '@app/api/BrandedTypes';
-import {viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {ReadState} from '@app/api/models/ReadState';
 
 export function visibleReadStates(
@@ -15,5 +15,5 @@ export function visibleReadStates(
 		bot: viewer.bot === true,
 		capable: viewer.capable,
 	} as const;
-	return readStates.filter((readState) => readState.guildId === null || viewerActive(threadViewer, readState.guildId));
+	return readStates.filter((readState) => readState.guildId === null || userViewerActive(threadViewer));
 }

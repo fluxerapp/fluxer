@@ -2,9 +2,9 @@
 
 import crypto from 'node:crypto';
 import {createTestAccount, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
-import type {UserID} from '@app/api/BrandedTypes';
+import {createUserID, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
-import {createOperatorPassServices, type OperatorPassServices} from '@app/api/middleware/OperatorPassServiceFactory';
+import type {PaymentDisputeReviewRow} from '@app/api/database/types/PaymentDisputeTypes';
 import {
 	getBillingRepository,
 	getGatewayService,
@@ -15,14 +15,14 @@ import {
 	createUserCacheService,
 	getAdminRepository,
 	getCacheService,
-	getDonationRepository,
 	getEmailService,
 	getGuildRepository,
 	getKVAccountDeletionQueue,
-	getOperatorPassRepository,
+	getPaymentDisputeRepository,
 	getPremiumStateReconciliationQueueService,
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
+import type {User} from '@app/api/models/User';
 import {STRIPE_API_VERSION} from '@app/api/stripe/StripeApiVersion';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createMockWebhookPayload, type StripeWebhookEventData} from '@app/api/test/msw/handlers/StripeApiHandlers';
@@ -32,8 +32,9 @@ import {PaymentRepository} from '@app/api/user/repositories/PaymentRepository';
 import closePaymentDisputeAccounts from '@app/api/worker/tasks/ClosePaymentDisputeAccounts';
 import processStripeWebhook from '@app/api/worker/tasks/ProcessStripeWebhook';
 import sendBillingEmail from '@app/api/worker/tasks/SendBillingEmail';
-import {getWorkerDependencies, setWorkerDependenciesForTest} from '@app/api/worker/WorkerContext';
+import {setWorkerDependenciesForTest} from '@app/api/worker/WorkerContext';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
+import {ms} from 'itty-time';
 import Stripe from 'stripe';
 
 export async function createTestUserWithPremium(
@@ -102,21 +103,14 @@ export function setupSyncStripeWebhookWorker(): void {
 		apiVersion: STRIPE_API_VERSION,
 		httpClient: Stripe.createFetchHttpClient(),
 	});
-	let operatorPassServices: OperatorPassServices | undefined;
 	setWorkerDependenciesForTest({
 		stripe,
-		operatorPassRepository: getOperatorPassRepository(),
-		get operatorPassServices() {
-			operatorPassServices ??= createOperatorPassServices(getWorkerDependencies());
-			return operatorPassServices;
-		},
 		userRepository: getUserRepository(),
 		userCacheService: createUserCacheService(),
 		emailService: getEmailService(),
 		gatewayService: getGatewayService(),
 		cacheService: getCacheService(),
 		guildRepository: getGuildRepository(),
-		donationRepository: getDonationRepository(),
 		deletionQueueService: getKVAccountDeletionQueue(),
 		premiumStateReconciliationQueueService: getPremiumStateReconciliationQueueService(),
 		adminRepository: getAdminRepository(),
@@ -185,4 +179,62 @@ export async function sendStripeWebhookExpectStripeError(
 	eventData: StripeWebhookEventData,
 ): Promise<void> {
 	await buildStripeWebhookRequest(harness, eventData).expect(400, APIErrorCodes.STRIPE_ERROR).execute();
+}
+
+export async function seedOpenPaymentDisputeReview(
+	purchaserId: UserID,
+	disputeId: string,
+): Promise<PaymentDisputeReviewRow> {
+	const now = new Date();
+	const review: PaymentDisputeReviewRow = {
+		dispute_id: disputeId,
+		product: 'premium',
+		order_id: `cs_${disputeId}`,
+		invoice_number: null,
+		purchaser_id: purchaserId,
+		is_gift: false,
+		reason: 'general',
+		payment_intent_id: `pi_${disputeId}`,
+		charge_id: `ch_${disputeId}`,
+		amount_minor: 499,
+		currency: 'USD',
+		evidence_submitted: false,
+		evidence_due_by: new Date(now.getTime() + ms('10 days')),
+		disputed_at: now,
+		closed_at: null,
+		outcome: null,
+		purchased_at: new Date(now.getTime() - ms('30 days')),
+		perks_started_at: new Date(now.getTime() - ms('30 days')),
+		withdrawal_ends_at: new Date(now.getTime() - ms('16 days')),
+		withdrawn_at: null,
+		refunded_at: null,
+		perks_removed_at: null,
+		status: 'open',
+		created_at: now,
+		decided_at: null,
+		decided_by: null,
+		decision_note: null,
+		warning_deadline: null,
+		warned_at: null,
+		warning_email_sent_at: null,
+		warning_dm_sent_at: null,
+		enforcement_decision_id: null,
+		reversed_at: null,
+		reversed_by: null,
+		reversal_note: null,
+		dispute_purchase_at: null,
+		version: 1,
+	};
+	if (!(await getPaymentDisputeRepository().createReview(review))) {
+		throw new Error(`Payment dispute review ${disputeId} already exists`);
+	}
+	return review;
+}
+
+export async function findUser(userId: string): Promise<User> {
+	const user = await getUserRepository().findUnique(createUserID(BigInt(userId)));
+	if (!user) {
+		throw new Error(`Test user ${userId} not found`);
+	}
+	return user;
 }

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useSearchInputAutofocus} from '@app/features/app/hooks/useSearchInputAutofocus';
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
 import {EmojiPickerCategoryList} from '@app/features/channel/components/emoji_picker/EmojiPickerCategoryList';
@@ -34,7 +33,6 @@ import {VirtualRowWrapper} from '@app/features/channel/components/sticker_picker
 import Channels from '@app/features/channel/state/Channels';
 import {useStickerAnimation} from '@app/features/emoji/hooks/useStickerAnimation';
 import Sticker from '@app/features/emoji/state/EmojiSticker';
-import StickerPicker from '@app/features/emoji/state/StickerPicker';
 import {ExpressionPickerHeaderPortal} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import {
@@ -46,7 +44,7 @@ import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {usePremiumUpsellData} from '@app/features/premium/hooks/usePremiumUpsellData';
 import {getPremiumProductName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 
 import {msg} from '@lingui/core/macro';
 import {Plural, Trans, useLingui} from '@lingui/react/macro';
@@ -127,8 +125,11 @@ export const StickersPicker = observer(
 			allUpsell.accessibleItems,
 			renderedStickers,
 		);
-		const zoomLevel = Accessibility.zoomLevel;
-		const gridColumns = useMemo(() => getStickerGridColumns(viewportSize.width), [viewportSize.width, zoomLevel]);
+		const remScale = useAppRemScale();
+		const gridColumns = useMemo(
+			() => getStickerGridColumns(viewportSize.width, remScale),
+			[viewportSize.width, remScale],
+		);
 		const previousGridColumnsRef = useRef(gridColumns);
 		useLayoutEffect(() => {
 			if (previousGridColumnsRef.current === gridColumns) {
@@ -136,8 +137,8 @@ export const StickersPicker = observer(
 			}
 			previousGridColumnsRef.current = gridColumns;
 			setHoveredSticker(null);
-			setSelectedRow(-1);
-			setSelectedColumn(-1);
+			setSelectedRow(0);
+			setSelectedColumn(0);
 			setShouldScrollOnSelection(false);
 		}, [gridColumns]);
 		const pickerRows = useVirtualRows(
@@ -175,16 +176,15 @@ export const StickersPicker = observer(
 		const showPremiumUpsell =
 			shouldShowPremiumFeatures() && shouldShowStickerPremiumUpsell(channel) && !isSearching && lockedStickerCount > 0;
 
-		const remScale = getAppRemScale();
-		const stickerRowHeight = useMemo(() => getFixedStickerRowHeight(remScale), [remScale, zoomLevel]);
+		const stickerRowHeight = useMemo(() => getFixedStickerRowHeight(remScale), [remScale]);
 		const rowOffsets = useMemo(() => {
 			const rowKinds = pickerRows.map((row): StickerRowKind => row.type);
 			return buildRowOffsets(rowKinds, {
 				headerHeightPx: (PICKER_CATEGORY_HEADER_HEIGHT + PICKER_CATEGORY_HEADER_GAP) * remScale,
 				rowHeightPx: stickerRowHeight,
-				sectionGap: STICKER_SECTION_GAP,
+				sectionGap: STICKER_SECTION_GAP * remScale,
 			});
-		}, [pickerRows, remScale, stickerRowHeight, zoomLevel]);
+		}, [pickerRows, remScale, stickerRowHeight]);
 		const {
 			sections,
 			rowIndexes: stickerRowIndexes,
@@ -211,8 +211,7 @@ export const StickersPicker = observer(
 			rowHeightPx: stickerRowHeight,
 			listMetrics,
 			leadRows: 2,
-			zoomLevel,
-			renderedCount: renderedStickers.length,
+			defaultSelectionKey: searchTerm,
 		});
 
 		const handleStickerSelect = useCallback(
@@ -221,7 +220,6 @@ export const StickersPicker = observer(
 				if (!availability.canUse) {
 					return;
 				}
-				StickerPicker.trackStickerUsage(sticker);
 				handleSelect(sticker, shiftKey);
 			},
 			[channel, handleSelect, i18n],

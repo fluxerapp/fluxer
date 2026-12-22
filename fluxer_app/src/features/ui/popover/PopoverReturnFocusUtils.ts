@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-interface PopoutReturnFocusInput<TReturnFocusRef> {
+interface PopoutReturnFocusInput<TReturnFocusRef extends {readonly current: HTMLElement | null}> {
 	restoreFocusPolicy: boolean;
 	isKeyboardModeEnabled: boolean;
 	returnFocusRef?: TReturnFocusRef | null;
@@ -8,7 +8,10 @@ interface PopoutReturnFocusInput<TReturnFocusRef> {
 	isTargetInDOM: boolean;
 }
 
-export function resolvePopoutReturnFocus<TReturnFocusRef>({
+const isFocusableButNotTabbable = (element: HTMLElement | null): boolean =>
+	element?.hasAttribute('tabindex') === true && element.tabIndex < 0;
+
+export function resolvePopoutReturnFocus<TReturnFocusRef extends {readonly current: HTMLElement | null}>({
 	restoreFocusPolicy,
 	isKeyboardModeEnabled,
 	returnFocusRef,
@@ -19,7 +22,7 @@ export function resolvePopoutReturnFocus<TReturnFocusRef>({
 		return keyboardDismissRef;
 	}
 	if (returnFocusRef != null) {
-		return returnFocusRef;
+		return isFocusableButNotTabbable(returnFocusRef.current) ? false : returnFocusRef;
 	}
 	return isTargetInDOM;
 }

@@ -21,10 +21,9 @@
 	font-weight: 600;
 	color: var(--text-primary-muted);
 	font-size: 0.75rem;
-	text-transform: uppercase;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.header {
 		display: grid;
 	}
@@ -60,7 +59,7 @@
 .deleteButton {
 	position: absolute;
 	top: 0;
-	right: 0;
+	inset-inline-end: 0;
 	transform: translate(40%, -40%);
 	border-radius: 624.9375rem;
 	border: 0.0625rem solid var(--background-header-secondary);
@@ -106,6 +105,11 @@
 	transform: translate(40%, -40%);
 }
 
+:global(html[dir='rtl']) .deleteButton,
+:global(html[dir='rtl']) .deleteButtonFloating {
+	transform: translate(-40%, -40%);
+}
+
 .listCard {
 	display: grid;
 	grid-template-columns: 4.5rem minmax(12.5rem, 1fr) minmax(11.25rem, 0.85fr);
@@ -114,7 +118,7 @@
 	padding: 0.75rem;
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.listCard {
 		grid-template-columns: 1fr;
 		align-items: flex-start;

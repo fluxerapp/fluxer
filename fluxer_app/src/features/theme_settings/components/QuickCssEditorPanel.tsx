@@ -7,10 +7,10 @@ import QuickCssPanelLayout, {
 	canDockPanel,
 	clampDockWidth,
 	clampFloatingRect,
-	PANEL_EDGE_PADDING,
-	PANEL_MIN_SIZE,
 	type PanelRect,
 	type PanelViewport,
+	panelEdgePadding,
+	panelMinSize,
 	type QuickCssPanelMode,
 } from '@app/features/theme_settings/state/QuickCssPanelLayout';
 import {FloatingPaneResizeHandles, type ResizeEdge} from '@app/features/ui/floating_pane';
@@ -21,6 +21,7 @@ import {
 	type MirroredDocumentTarget,
 } from '@app/features/ui/popout_window/MirroredDocumentPortal';
 import {type MirroredDocument, mountMirroredDocument} from '@app/features/ui/popout_window/PopoutWindowDocument';
+import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -65,17 +66,18 @@ type Interaction =
 function readViewport(): PanelViewport {
 	const titlebar = document.querySelector<HTMLElement>(TITLEBAR_SELECTOR);
 	const titlebarBottom = titlebar ? Math.max(0, titlebar.getBoundingClientRect().bottom) : 0;
-	return {width: window.innerWidth, height: window.innerHeight, top: titlebarBottom};
+	return {width: window.innerWidth, height: window.innerHeight, top: titlebarBottom, remScale: getAppRemScale()};
 }
 
 function useViewport(): PanelViewport {
 	const [viewport, setViewport] = useState(readViewport);
+	const zoomLevel = Accessibility.zoomLevel;
 	useEffect(() => {
 		const update = (): void => setViewport(readViewport());
 		window.addEventListener('resize', update);
 		update();
 		return () => window.removeEventListener('resize', update);
-	}, []);
+	}, [zoomLevel]);
 	return viewport;
 }
 
@@ -220,17 +222,18 @@ export const QuickCssEditorPanel: React.FC<{children: React.ReactNode}> = observ
 					currentViewport,
 				);
 			} else if (mode === 'floating') {
+				const padding = panelEdgePadding(currentViewport);
 				latest = computeFreeResize(
 					interaction,
 					point.x,
 					point.y,
 					{
-						left: PANEL_EDGE_PADDING,
-						top: currentViewport.top + PANEL_EDGE_PADDING,
-						right: currentViewport.width - PANEL_EDGE_PADDING,
-						bottom: currentViewport.height - PANEL_EDGE_PADDING,
+						left: padding,
+						top: currentViewport.top + padding,
+						right: currentViewport.width - padding,
+						bottom: currentViewport.height - padding,
 					},
-					PANEL_MIN_SIZE,
+					panelMinSize(currentViewport),
 				);
 			} else {
 				const width = clampDockWidth(interaction.rect.width + (mode === 'dock-left' ? dx : -dx), currentViewport);
@@ -313,7 +316,7 @@ export const QuickCssEditorPanel: React.FC<{children: React.ReactNode}> = observ
 
 	const handleGripKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLElement>) => {
-			const step = event.shiftKey ? KEYBOARD_LARGE_STEP : KEYBOARD_STEP;
+			const step = appZoomPx(event.shiftKey ? KEYBOARD_LARGE_STEP : KEYBOARD_STEP);
 			const deltas: Record<string, [number, number]> = {
 				ArrowLeft: [-step, 0],
 				ArrowRight: [step, 0],

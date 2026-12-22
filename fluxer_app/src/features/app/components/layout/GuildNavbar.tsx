@@ -48,6 +48,7 @@ export const GuildNavbar = observer(({guild}: {guild: Guild}) => {
 			header={<GuildHeader guild={guild} banner={banner} data-flx="app.guild-navbar.guild-header" />}
 			content={
 				<ChannelListContent
+					key={guild.id}
 					guild={guild}
 					scrollY={scrollY}
 					banner={banner}

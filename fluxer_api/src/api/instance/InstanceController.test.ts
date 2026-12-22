@@ -66,6 +66,12 @@ describe('InstanceController discovery', () => {
 			anonymous_rollout_basis_points: 0,
 			rollout_salt: 'domain-migration-v1',
 			standalone_forwarding: false,
+			moved_web_origins: [
+				{source: 'https://web.fluxer.app', target: 'https://fluxer.com'},
+				{source: 'https://web.canary.fluxer.app', target: 'https://canary.fluxer.com'},
+			],
+			passkey_migration_rp_id: 'fluxer.com',
+			passkey_legacy_rp_id: 'localhost',
 		});
 
 		await repository.setDomainMigrationConfig({
@@ -85,6 +91,12 @@ describe('InstanceController discovery', () => {
 			anonymous_rollout_basis_points: 1500,
 			rollout_salt: 'domain-migration-v1',
 			standalone_forwarding: true,
+			moved_web_origins: [
+				{source: 'https://web.fluxer.app', target: 'https://fluxer.com'},
+				{source: 'https://web.canary.fluxer.app', target: 'https://canary.fluxer.com'},
+			],
+			passkey_migration_rp_id: 'fluxer.com',
+			passkey_legacy_rp_id: 'localhost',
 		});
 	});
 });

@@ -3,6 +3,7 @@
 import {Routes} from '@app/app/Routes';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/expressions/components/FavoritesWelcomeSection.module.css';
+import {HIDE_FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as FavoritesCommands from '@app/features/messaging/commands/FavoritesCommands';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Button} from '@app/features/ui/button/Button';
@@ -27,18 +28,18 @@ export const FavoritesWelcomeSection = observer(() => {
 			</div>
 			<div className={styles.contentSection} data-flx="expressions.favorites-welcome-section.content-section">
 				<h1 className={styles.heading} data-flx="expressions.favorites-welcome-section.heading">
-					<Trans>Welcome to favorites</Trans>
+					<Trans>Welcome to Favorite channels</Trans>
 				</h1>
 				<p className={styles.description} data-flx="expressions.favorites-welcome-section.description">
 					{RuntimeConfig.directMessagesDisabled ? (
 						<Trans>
-							Your personal space for quick access to the channels you love. Press the star on any channel to add it
-							here.
+							Your personal space for quick access to the channels you love. Select Add to Favorite channels on any
+							channel to add it here.
 						</Trans>
 					) : (
 						<Trans>
-							Your personal space for quick access to channels, DMs, and groups you love. Press the star on any channel
-							to add it here.
+							Your personal space for quick access to channels, DMs and group DMs you love. Select Add to Favorite
+							channels on any channel or DM to add it here.
 						</Trans>
 					)}
 				</p>
@@ -51,7 +52,7 @@ export const FavoritesWelcomeSection = observer(() => {
 						onClick={handleDisableFavorites}
 						data-flx="expressions.favorites-welcome-section.button.disable-favorites"
 					>
-						<Trans>Disable favorites</Trans>
+						{i18n._(HIDE_FAVORITES_DESCRIPTOR)}
 					</Button>
 				</div>
 			</div>

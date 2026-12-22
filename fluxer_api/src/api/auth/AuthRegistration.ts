@@ -2,6 +2,7 @@
 
 import type {ApiContext} from '@app/api/ApiContext';
 import {
+	assertInstantAccountLimitsOpen,
 	budgetEnvFor,
 	chargeAddressLookup,
 	enforceInstantAccountLimits,
@@ -12,7 +13,11 @@ import {sendVerificationEmail} from '@app/api/auth/AuthEmail';
 import * as AuthPassword from '@app/api/auth/AuthPassword';
 import * as AuthSession from '@app/api/auth/AuthSession';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
-import {assertEmailNotBlocklisted} from '@app/api/auth/EmailBlocklist';
+import {
+	assertEmailNotBlocklisted,
+	assertEmailTopLevelDomainAllowed,
+	assertMailHostsNotBlocklisted,
+} from '@app/api/auth/EmailBlocklist';
 import {
 	getLocalPartAtInstance,
 	getPrimaryInstanceHost,
@@ -22,12 +27,11 @@ import {createInviteCode, createUserID, type UserID} from '@app/api/BrandedTypes
 import type {APIConfig} from '@app/api/config/APIConfig';
 import type {LocalDate} from '@app/api/database/LocalDate';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {RegMethod} from '@app/api/infrastructure/activity/Contract.generated';
-import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
 import {withAccountIdentitySetupLock} from '@app/api/instance/AccountIdentitySetupLock';
+import {getMinimumAge} from '@app/api/instance/AccountsConfigCache';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
 import {
 	type InstanceConfigRepository,
@@ -54,7 +58,7 @@ import {
 import {USERNAME_MODE_DISCRIMINATOR} from '@app/api/user/UserTag';
 import {DOB_DEFERRED_TRAIT} from '@app/api/user/UserTraits';
 import * as AgeUtils from '@app/api/utils/AgeUtils';
-import {assertEmailDomainAllowed, extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
+import {assertEmailDomainAllowed} from '@app/api/utils/EmailDomainUtils';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {hashPassword} from '@app/api/utils/PasswordUtils';
 import {createRateLimitError} from '@app/api/utils/RateLimitUtils';
@@ -74,7 +78,6 @@ import {
 import {AccountIdentityModes, TagStyles} from '@fluxer/constants/src/AccountIdentityConstants';
 import {requiresLocalCredential} from '@fluxer/constants/src/AccountTierRules';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
-import {getRegionalMinimumAge} from '@fluxer/constants/src/RegionalMinimumAge';
 import {ProfileFieldPrivacyFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InstantAccountsDisabledError} from '@fluxer/errors/src/domains/auth/InstantAccountsDisabledError';
@@ -89,7 +92,10 @@ import {getSameIpDecisionKey, getSubnet} from '@fluxer/ip_utils/src/IpAddress';
 import type {RegisterRequest} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import type {GuildEntryResult} from '@fluxer/schema/src/domains/user/AccountSchemas';
 import {UsernameType} from '@fluxer/schema/src/primitives/UserValidators';
+import type {RateLimitConfig} from '@pkgs/rate_limit/src/IRateLimitService';
 import {ms} from 'itty-time';
+
+type RegMethod = 'password' | 'unclaimed' | 'oauth' | 'email_code' | 'other';
 
 const DERIVED_USERNAME_ATTEMPTS = 5;
 
@@ -105,8 +111,6 @@ export interface RegistrationDependencies extends GuildEntryDeps {
 	discriminatorService: DiscriminatorService;
 	kvActivityTracker: KVActivityTracker;
 }
-
-type RegistrationSource = 'app' | 'marketing';
 
 interface RegistrationAccess {
 	pendingApproval: boolean;
@@ -134,7 +138,6 @@ interface AccountCreationParams {
 	request: Request;
 	clientIp: string;
 	requestCache: RequestCache;
-	source: RegistrationSource;
 	tierContext: TierContext;
 }
 
@@ -172,6 +175,9 @@ export async function instantAccountsAvailable(
 export function assertInstantAccountAvailable(availability: InstantAccountAvailability): void {
 	if (availability === InstantAccountAvailability.AVAILABLE) return;
 	if (availability === InstantAccountAvailability.REGISTRATION_CLOSED) throw new RegistrationClosedError();
+	if (availability === InstantAccountAvailability.EMAIL_DOMAINS_RESTRICTED) {
+		throw InputValidationError.fromCode('email', ValidationErrorCodes.EMAIL_DOMAIN_NOT_ALLOWED);
+	}
 	throw new InstantAccountsDisabledError();
 }
 
@@ -205,6 +211,7 @@ export async function register(
 	{data, request, requestCache, tierContext}: RegisterParams,
 ): Promise<AccountCreationResult> {
 	const {config} = ctx.services;
+	AuthUtility.assertNetworkAllowedForEmail(ctx, data.email);
 	const clientIp = requireConfiguredClientIp(request, config.proxy);
 	return await createAccount(ctx, deps, {
 		input: {
@@ -224,7 +231,6 @@ export async function register(
 		request,
 		clientIp,
 		requestCache,
-		source: 'app',
 		tierContext,
 	});
 }
@@ -267,7 +273,7 @@ export async function createAccount(
 async function createAccountUnlocked(
 	ctx: ApiContext,
 	deps: RegistrationDependencies,
-	{input, request, clientIp, requestCache, source, tierContext}: AccountCreationParams,
+	{input, request, clientIp, requestCache, tierContext}: AccountCreationParams,
 	{setupTokenPassed}: {setupTokenPassed: boolean},
 ): Promise<AccountCreationResult> {
 	const {users, snowflake, emailDnsValidation, config} = ctx.services;
@@ -339,17 +345,16 @@ async function createAccountUnlocked(
 	const rawEmail = usernameMode ? null : input.email;
 	const enforceRateLimits = !config.dev.relaxRegistrationRateLimits && !setupTokenVerified;
 	const budgetEnv = budgetEnvFor(ctx.services, request);
+	const registrationLimits = {enforceRateLimits, clientIp, emailKey: rawEmail ? rawEmail.toLowerCase() : null};
 	if (instant) {
-		if (enforceRateLimits) await enforceInstantAccountLimits({...budgetEnv, enforce: true}, clientIp);
-	} else if (!input.emailProven) {
-		await enforceRegistrationRateLimits(ctx, {
-			enforceRateLimits,
-			clientIp,
-			emailKey: rawEmail ? rawEmail.toLowerCase() : null,
-		});
+		if (enforceRateLimits) await assertInstantAccountLimitsOpen({...budgetEnv, enforce: true}, clientIp);
+	} else {
+		await assertRegistrationRateLimitsOpen(ctx, registrationLimits);
 	}
 	if (rawEmail) {
-		if (!input.emailProven) {
+		if (input.emailProven) {
+			await assertRegistrationEmailNotBlocked(rawEmail);
+		} else {
 			await assertRegistrationEmailDeliverable(rawEmail, emailDnsValidation);
 		}
 		const emailTaken = await users.findByEmail(rawEmail);
@@ -388,6 +393,11 @@ async function createAccountUnlocked(
 		(input.globalName && profileSubstringBlocklistCache.containsBannedSubstring('global_name', input.globalName))
 	) {
 		throw new ContentBlockedError();
+	}
+	if (instant) {
+		if (enforceRateLimits) await enforceInstantAccountLimits({...budgetEnv, enforce: true}, clientIp);
+	} else {
+		await chargeRegistrationRateLimits(ctx, registrationLimits);
 	}
 	const userId = createUserID(await snowflake.generate());
 	const userLocale = input.locale
@@ -488,30 +498,21 @@ async function createAccountUnlocked(
 	} else if (rawEmail) {
 		registrationMethod = 'other';
 	}
-	await emitActivity(
-		'registration',
-		user.id.toString(),
+	const usernameUserChosen = input.username != null || input.globalName != null;
+	emitProductEvent(
+		'user.registered',
 		{
 			user_id: user.id.toString(),
 			method: registrationMethod,
-			source,
-			email: rawEmail,
-			username,
-			username_user_chosen: input.username != null || input.globalName != null,
-			global_name: input.globalName ?? null,
-			locale: userLocale,
-			timezone: null,
 			invite_code: input.inviteCode?.trim() || null,
-			flags: user.flags.toString(),
-			date_of_birth: user.dateOfBirth,
+			username_user_chosen: usernameUserChosen,
 		},
-		null,
-		user.id.toString(),
+		{naturalId: user.id.toString()},
 	);
 	if (rawEmail && !input.emailProven && emailEnabled) {
 		await sendVerificationEmail(ctx, {user, email: rawEmail});
 	}
-	await users.createAuthorizedIp(userId, clientIp);
+	await users.createAuthorizedIp(user, clientIp);
 	if (instant) await recordInstantAccountCreated(budgetEnv, clientIp);
 	if (registrationAccess.pendingApproval) {
 		return {pendingApproval: true, user};
@@ -549,24 +550,27 @@ function resolveRegistrationDateOfBirth(params: {
 	const dateOfBirthInput = params.dateOfBirth?.trim();
 	if (!dateOfBirthInput) return {date: null, adult: false, deferred: true};
 	const date = AgeUtils.parseDateOfBirth(dateOfBirthInput);
-	const minAge = getRegionalMinimumAge(params.countryCode);
+	const minAge = getMinimumAge(params.countryCode);
 	if (!AuthUtility.validateAge({dateOfBirth: dateOfBirthInput, minAge})) {
 		throw InputValidationError.fromCode('date_of_birth', ValidationErrorCodes.MUST_BE_MINIMUM_AGE, {minAge});
 	}
 	return {date, adult: AgeUtils.isUserAdult(dateOfBirthInput), deferred: false};
 }
 
+async function assertRegistrationEmailNotBlocked(email: string): Promise<void> {
+	await assertEmailTopLevelDomainAllowed(email, 'email');
+	await assertEmailNotBlocklisted(email, 'email');
+}
+
 export async function assertRegistrationEmailDeliverable(
 	email: string,
 	emailDnsValidation: ApiContext['services']['emailDnsValidation'],
 ): Promise<void> {
-	if (isBlockedEmailDomain(extractEmailDomain(email))) {
-		throw InputValidationError.fromCode('email', ValidationErrorCodes.INVALID_EMAIL_ADDRESS);
-	}
-	await assertEmailNotBlocklisted(email, 'email');
+	await assertRegistrationEmailNotBlocked(email);
 	if (!(await emailDnsValidation.hasValidDnsRecords(email))) {
 		throw InputValidationError.fromCode('email', ValidationErrorCodes.EMAIL_DOMAIN_CANNOT_RECEIVE_MAIL);
 	}
+	await assertMailHostsNotBlocklisted(email, 'email', emailDnsValidation);
 }
 
 export async function assertInstanceAcceptsEmailDomain(email: string, field: string): Promise<void> {
@@ -779,9 +783,10 @@ export async function maybeAutoJoinInvite(
 		userId: UserID;
 		inviteCode: string | null | undefined;
 		requestCache: RequestCache;
+		ip?: string | null;
 	},
 ): Promise<void> {
-	const {userId, inviteCode, requestCache} = params;
+	const {userId, inviteCode, requestCache, ip} = params;
 	for (const code of parseInviteCodeList(inviteCode)) {
 		try {
 			await inviteService.acceptInvite({
@@ -789,6 +794,7 @@ export async function maybeAutoJoinInvite(
 				inviteCode: createInviteCode(code),
 				requestCache,
 				tierContext: NO_TIER_CONTEXT,
+				ip,
 			});
 		} catch (error) {
 			Logger.warn({inviteCode: code, error}, 'Failed to auto-join invite');
@@ -796,39 +802,72 @@ export async function maybeAutoJoinInvite(
 	}
 }
 
-export async function enforceRegistrationRateLimits(
-	ctx: ApiContext,
-	params: {
-		enforceRateLimits: boolean;
-		clientIp: string;
-		emailKey: string | null;
-	},
-): Promise<void> {
-	const {rateLimit} = ctx.services;
-	const {enforceRateLimits, clientIp, emailKey} = params;
-	if (!enforceRateLimits) return;
+interface RegistrationRateLimitParams {
+	enforceRateLimits: boolean;
+	clientIp: string;
+	emailKey: string | null;
+}
+
+function registrationRateLimits({clientIp, emailKey}: RegistrationRateLimitParams): Array<RateLimitConfig> {
+	const limits: Array<RateLimitConfig> = [];
 	if (emailKey) {
-		const emailRateLimit = await rateLimit.checkLimit({
-			identifier: `registration:email:${emailKey}`,
-			maxAttempts: 3,
-			windowMs: ms('15 minutes'),
-		});
-		if (!emailRateLimit.allowed) throw createRateLimitError(emailRateLimit);
+		limits.push({identifier: `registration:email:${emailKey}`, maxAttempts: 3, windowMs: ms('15 minutes')});
 	}
-	const ipRateLimit = await rateLimit.checkLimit({
+	limits.push({
 		identifier: `registration:ip:${getSameIpDecisionKey(clientIp) ?? clientIp}`,
 		maxAttempts: 3,
 		windowMs: ms('1 hour'),
 	});
-	if (!ipRateLimit.allowed) throw createRateLimitError(ipRateLimit);
 	const subnet = getSubnet(clientIp);
 	if (subnet) {
-		const subnetRateLimit = await rateLimit.checkLimit({
-			identifier: `registration:subnet:${subnet}`,
-			maxAttempts: 15,
+		limits.push({identifier: `registration:subnet:${subnet}`, maxAttempts: 15, windowMs: ms('1 hour')});
+	}
+	return limits;
+}
+
+export async function assertRegistrationRateLimitsOpen(
+	ctx: ApiContext,
+	params: RegistrationRateLimitParams,
+): Promise<void> {
+	if (!params.enforceRateLimits) return;
+	for (const limit of registrationRateLimits(params)) {
+		const result = await ctx.services.rateLimit.peekLimit(limit);
+		if (!result.allowed) throw createRateLimitError(result);
+	}
+}
+
+async function chargeRegistrationRateLimits(ctx: ApiContext, params: RegistrationRateLimitParams): Promise<void> {
+	if (!params.enforceRateLimits) return;
+	for (const limit of registrationRateLimits(params)) {
+		const result = await ctx.services.rateLimit.checkLimit(limit);
+		if (!result.allowed) throw createRateLimitError(result);
+	}
+}
+
+export async function enforceSignUpCodeSendLimit(
+	ctx: ApiContext,
+	params: {enforceRateLimits: boolean; emailKey: string; clientIp: string},
+): Promise<void> {
+	if (!params.enforceRateLimits) return;
+	const limits: Array<RateLimitConfig> = [
+		{
+			identifier: `registration:email_code_ip:${getSameIpDecisionKey(params.clientIp) ?? params.clientIp}`,
+			maxAttempts: 10,
 			windowMs: ms('1 hour'),
-		});
-		if (!subnetRateLimit.allowed) throw createRateLimitError(subnetRateLimit);
+		},
+	];
+	const subnet = getSubnet(params.clientIp);
+	if (subnet) {
+		limits.push({identifier: `registration:email_code_subnet:${subnet}`, maxAttempts: 40, windowMs: ms('1 hour')});
+	}
+	limits.push({identifier: `registration:email_code:${params.emailKey}`, maxAttempts: 10, windowMs: ms('15 minutes')});
+	for (const limit of limits) {
+		const result = await ctx.services.rateLimit.peekLimit(limit);
+		if (!result.allowed) throw createRateLimitError(result);
+	}
+	for (const limit of limits) {
+		const result = await ctx.services.rateLimit.checkLimit(limit);
+		if (!result.allowed) throw createRateLimitError(result);
 	}
 }
 

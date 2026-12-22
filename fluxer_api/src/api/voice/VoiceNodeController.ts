@@ -5,6 +5,7 @@ import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getVoiceServerHealth} from '@app/api/middleware/ServiceRegistry';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
+import {parseUntrustedJson} from '@app/api/utils/LosslessJsonParser';
 import {getRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {Validator} from '@app/api/Validator';
 import {VOICE_CONFIGURATION_CHANNEL} from '@app/api/voice/VoiceConstants';
@@ -36,7 +37,7 @@ function nodeService(ctx: Context<HonoEnv>): VoiceNodeService {
 function parseNodeBody(text: string): UpdateVoiceNodeRequest {
 	let value: unknown;
 	try {
-		value = text === '' ? {} : JSON.parse(text);
+		value = text === '' ? {} : parseUntrustedJson(text);
 	} catch {
 		throw InputValidationError.create('body', 'The body is not JSON');
 	}
@@ -49,9 +50,6 @@ function parseNodeBody(text: string): UpdateVoiceNodeRequest {
 	return parsed.data;
 }
 
-const NODE_AUTH_DESCRIPTION =
-	'Send Authorization: Bearer with an HS256 JWT signed with the API secret of the server, with iss set to its API key, aud set to fluxer-voice-node, method and path of the request, an exp at most 5 minutes ahead and sha256 holding the base64 SHA-256 of the body, or an empty string for a request without a body.';
-
 export function VoiceNodeController(app: HonoApp) {
 	app.post(
 		'/voice/join/preview',
@@ -60,8 +58,7 @@ export function VoiceNodeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'preview_voice_join',
 			summary: 'Preview joining a voice server',
-			description:
-				'Shows the server id, region, coordinates and webhook URL a new voice server would get from a join token. Send Authorization: VoiceJoin with the token. The call changes nothing and does not use the token.',
+			description: 'Shows what a voice server would get from a join token without using it.',
 			requestSchema: VoiceJoinPreviewRequest,
 			responseSchema: VoiceJoinPreviewResponse,
 			statusCode: 200,
@@ -81,8 +78,7 @@ export function VoiceNodeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_voice_join',
 			summary: 'Join a voice server to the instance',
-			description:
-				'Registers a new voice server with a join token. Send Authorization: VoiceJoin with the token. Fluxer checks that the endpoint answers and that the key and secret match before it saves the server, then the token stops working.',
+			description: 'Registers a new voice server with a join token.',
 			requestSchema: VoiceJoinRequest,
 			responseSchema: VoiceJoinResponse,
 			statusCode: 200,
@@ -101,7 +97,7 @@ export function VoiceNodeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_voice_node',
 			summary: 'Get the calling voice server',
-			description: `Returns the voice server that signed the request, with its health as the API sees it. ${NODE_AUTH_DESCRIPTION}`,
+			description: 'Returns the voice server that signed the request.',
 			responseSchema: VoiceNodeResponse,
 			statusCode: 200,
 			security: [],
@@ -119,7 +115,7 @@ export function VoiceNodeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_voice_node',
 			summary: 'Update the calling voice server',
-			description: `Changes the endpoint, draining flag, coordinates or soft connection limit of the voice server that signed the request. A new endpoint is checked before it is saved. ${NODE_AUTH_DESCRIPTION}`,
+			description: 'Updates the voice server that signed the request.',
 			requestSchema: UpdateVoiceNodeRequest,
 			responseSchema: VoiceNodeResponse,
 			statusCode: 200,
@@ -139,7 +135,7 @@ export function VoiceNodeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_voice_node',
 			summary: 'Remove the calling voice server',
-			description: `Deletes the voice server that signed the request. ${NODE_AUTH_DESCRIPTION}`,
+			description: 'Removes the voice server that signed the request.',
 			responseSchema: null,
 			statusCode: 204,
 			security: [],

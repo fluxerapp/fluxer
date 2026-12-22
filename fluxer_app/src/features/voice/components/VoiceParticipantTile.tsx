@@ -3,10 +3,9 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {LongPressable} from '@app/features/app/components/LongPressable';
 import Channels from '@app/features/channel/state/Channels';
-import {WATCH_STREAM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
+import GuildMembers from '@app/features/member/state/GuildMembers';
 import Permission from '@app/features/permissions/state/Permission';
-import {dimColor} from '@app/features/theme/utils/ColorUtils';
 import type {VoiceParticipantMenuSource} from '@app/features/ui/action_menu/items/VoiceParticipantMenuTypes';
 import {STREAM_VOLUME_DESCRIPTOR} from '@app/features/ui/action_menu/items/voice_participant_menu_data/shared';
 import {UserContextMenu} from '@app/features/ui/action_menu/UserContextMenu';
@@ -27,7 +26,7 @@ import {FeedHiddenOverlay} from '@app/features/voice/components/FeedHiddenOverla
 import {getPlaceholderAvatarColor} from '@app/features/voice/components/GetPlaceholderAvatarColor';
 import {MediaVerticalVolumeControl} from '@app/features/voice/components/media_player/components/MediaVerticalVolumeControl';
 import {
-	getOwnStreamHiddenState,
+	isOwnCameraFeedHidden,
 	useOwnScreenSharePreviewState,
 	useWindowFocus,
 } from '@app/features/voice/components/OwnStreamPreviewState';
@@ -70,7 +69,6 @@ import {
 	useIntersection,
 	useScreenShareAudioPublication,
 	useScreenShareViewerDemand,
-	useScreensharePreviewUploader,
 	useScreenshareWatchSubscription,
 	useTileContextMenuActive,
 } from '@app/features/voice/components/voice_participant_tile/hooks';
@@ -92,7 +90,6 @@ import {
 	SHOW_CAMERA_DESCRIPTOR,
 	STREAM_BUFFERING_DESCRIPTOR,
 	STREAM_ENDED_DESCRIPTOR,
-	STREAM_HIDDEN_DESCRIPTOR,
 	TILE_AVATAR_BASE,
 	TILE_AVATAR_MEDIA_SIZE,
 	TILE_AVATAR_STYLE,
@@ -125,6 +122,7 @@ import {selectVoiceEngineV2AppEffectiveSelfMuteForVoiceStatePayload} from '@app/
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import {isStreamAudioPlaybackEnabled} from '@app/features/voice/state/ParticipantVolume';
 import PopoutWindowManager, {getVoiceTilePopoutKey} from '@app/features/voice/state/PopoutWindowManager';
 import {
 	getScreenShareWatchFailureForPublicationOperation,
@@ -137,6 +135,7 @@ import {
 	type ScreenSharePublicationOperation,
 	syncScreenSharePublication,
 } from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {canViewStreamPreview} from '@app/features/voice/utils/StreamPreviewPermissionUtils';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
@@ -147,7 +146,10 @@ import {
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
-import {UNKNOWN_USER_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
+import {
+	ADD_STREAM_TOOLTIP_DESCRIPTOR,
+	UNKNOWN_USER_DESCRIPTOR,
+} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {VOICE_VOLUME_MAX_SLIDER_VOLUME} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {DEFAULT_ACCENT_COLOR} from '@fluxer/constants/src/AppConstants';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -160,6 +162,7 @@ import {
 	DotsThreeIcon,
 	EyeIcon,
 	MicrophoneSlashIcon,
+	MonitorIcon,
 	PauseIcon,
 	SpeakerSlashIcon,
 	VideoCameraSlashIcon,
@@ -197,6 +200,7 @@ export const VoiceParticipantTile = observer((props: VoiceParticipantTileProps) 
 		renderFocusedPlaceholder = false,
 		presentation = 'grid',
 		showParticipantMetadata = true,
+		nameBadge,
 	} = props;
 	const effectiveTrackRef = useEffectiveTrackRef(trackRef);
 	const {elementProps} = useParticipantTile({
@@ -217,6 +221,7 @@ export const VoiceParticipantTile = observer((props: VoiceParticipantTileProps) 
 			renderFocusedPlaceholder={renderFocusedPlaceholder}
 			presentation={presentation}
 			showParticipantMetadata={showParticipantMetadata}
+			nameBadge={nameBadge}
 			data-flx="voice.voice-participant-tile.voice-participant-tile-inner.click"
 		/>
 	);
@@ -256,6 +261,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	renderFocusedPlaceholder,
 	presentation,
 	showParticipantMetadata,
+	nameBadge,
 }: VoiceParticipantTileInnerProps) {
 	const {i18n} = useLingui();
 	useMediaEngineVersion();
@@ -341,17 +347,17 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		isGridTile && Boolean(tileGroup?.isExpanded && tileGroup.isPrimary && groupDeviceConnectionCount > 1);
 	const isInteractiveScreenShareTile = isScreenShare && !isFocusedPlaceholderTile;
 	const isOwnScreenShare = isScreenShare && isLocalParticipant;
+	const isStageTile = isStageChannelId(MediaEngine.channelId);
+	const isStageStreamTile = isScreenShare && isStageTile;
 	const isOwnContent = isLocalParticipant && isCurrentUser;
-	const {isOwnScreenShareHidden, isOwnCameraHidden} = getOwnStreamHiddenState({
+	const isOwnCameraHidden = isOwnCameraFeedHidden({
 		isOwnContent,
 		isScreenShare,
 		showMyOwnCamera: VoiceSettings.showMyOwnCamera,
-		showMyOwnScreenShare: VoiceSettings.showMyOwnScreenShare,
 	});
 	const callId = MediaEngine.connectionId ?? '';
 	const streamKey = useMemo(() => getStreamKey(guildId, channelId, connectionId), [guildId, channelId, connectionId]);
-	const {viewerIds, viewerUsers, spectatorEntries} = useStreamSpectators(isScreenShare ? streamKey : '', userId);
-	const hasSpectatorDemand = viewerIds.length > 0;
+	const {viewerUsers, spectatorEntries} = useStreamSpectators(isScreenShare ? streamKey : '', userId);
 	const isCameraTile = isCameraSource(trackRef.source);
 	const isMirroredOwnCamera = isCameraTile && isLocalParticipant && VoiceSettings.mirrorCamera;
 	const cameraLocallyDisabled = callId !== '' && isCameraTile && CallMediaPrefs.isVideoDisabled(callId, identity);
@@ -387,6 +393,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	});
 	const streamVolume = StreamAudioPrefs.getVolume(streamKey);
 	const isStreamMuted = StreamAudioPrefs.isMuted(streamKey);
+	const streamAudioPlaybackEnabled = isStreamAudioPlaybackEnabled(streamKey);
 	const hasStreamAudioPrefsEntry = StreamAudioPrefs.hasEntry(streamKey);
 	const isSubscribed = Boolean(publication?.isSubscribed);
 	const hasSubscribedScreenShareVideo = isSubscribed && hasVideo;
@@ -472,7 +479,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		userWantsToWatch: isWatching,
 		videoLocallyDisabled: false,
 		isOwnScreenShare,
-		audioEnabled: !isStreamMuted,
+		audioEnabled: streamAudioPlaybackEnabled,
 		audioPublication: screenShareAudioPublication,
 		streamKey,
 		onVideoSubscriptionError: reportVideoSubscriptionError,
@@ -489,18 +496,16 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		if (!isWatching) return;
 		const pub = screenShareAudioPublication;
 		if (!pub) return;
-		const shouldEnable = !isStreamMuted;
 		logger.debug('Applying runtime screen share audio enabled state', {
 			trackSid: pub.trackSid,
 			isWatching,
-			isStreamMuted,
-			shouldEnable,
+			streamAudioPlaybackEnabled,
 		});
 		syncScreenSharePublication({
 			publication: pub,
 			label: 'screen share audio publication',
 			shouldSubscribe: true,
-			shouldEnable,
+			shouldEnable: streamAudioPlaybackEnabled,
 			onError: (operation, label, err) => logger.error(`${operation} failed for ${label}`, err),
 		});
 		MediaEngine.applyLocalAudioPreferencesForUser(userId);
@@ -511,8 +516,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		isFocusedPlaceholderTile,
 		isWatching,
 		screenShareAudioPublication,
-		streamVolume,
-		isStreamMuted,
+		streamAudioPlaybackEnabled,
 		userId,
 	]);
 	useEffect(() => {
@@ -636,11 +640,15 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	const watchFailedTitle = i18n._(WATCHING_FAILED_DESCRIPTOR);
 	const watchFailedSubtext =
 		graphWatchFailure == null ? '' : i18n._(WATCHING_FAILED_ERROR_CODE_DESCRIPTOR, {code: graphWatchFailure.code});
+	const participantMember = guildId ? GuildMembers.getMember(guildId, participantUser?.id) : null;
 	const placeholderColor = useMemo(
-		() => getPlaceholderAvatarColor(participantUser, DEFAULT_ACCENT_COLOR),
-		[participantUser],
+		() => getPlaceholderAvatarColor(participantUser, participantMember, DEFAULT_ACCENT_COLOR),
+		[participantUser, participantMember],
 	);
-	const placeholderBackgroundColor = useMemo(() => dimColor(placeholderColor), [placeholderColor]);
+	const placeholderBackgroundColor = useMemo(
+		() => `color-mix(in srgb, ${placeholderColor} 40%, var(--voice-surface-1, #151517))`,
+		[placeholderColor],
+	);
 	const placeholderStyle = useMemo<React.CSSProperties>(
 		() => ({backgroundColor: placeholderBackgroundColor}),
 		[placeholderBackgroundColor],
@@ -657,14 +665,20 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	const participantDisplayName =
 		(participantUser ? NicknameUtils.getNickname(participantUser, guildId, channelId) : participant.name) ||
 		i18n._(UNKNOWN_USER_DESCRIPTOR);
-	const showStreamAudioControls = shouldShowTileStreamAudioControls({
-		isScreenShare,
-		isOwnScreenShare,
-		isWatching,
-		hasScreenShareAudio,
-		isFocusedPlaceholderTile,
-		presentation,
-	});
+	const pinnedParticipantSource = VoiceCallLayout.pinnedParticipantSource;
+	const isFocusedOnThisTile =
+		VoiceCallLayout.pinnedParticipantIdentity === identity &&
+		(pinnedParticipantSource == null || pinnedParticipantSource === trackRef.source);
+	const showStreamAudioControls =
+		!(isStageStreamTile && isFocusedOnThisTile) &&
+		shouldShowTileStreamAudioControls({
+			isScreenShare,
+			isOwnScreenShare,
+			isWatching,
+			hasScreenShareAudio,
+			isFocusedPlaceholderTile,
+			presentation,
+		});
 	const showTileSpectatorPill = !isFocusPresentationTile && isScreenShare && viewerUsers.length > 0;
 	const showTileControlPill =
 		showParticipantMetadata &&
@@ -676,13 +690,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 			showDeviceCollapseControl,
 		});
 	const viewerStreamCount = graphViewerStreamKeys.length;
-	const addStreamTooltipText = plural(
-		{count: viewerStreamCount},
-		{
-			one: 'Keep watching # stream and add this one',
-			other: 'Keep watching # streams and add this one',
-		},
-	);
+	const addStreamTooltipText = i18n._(ADD_STREAM_TOOLTIP_DESCRIPTOR, {count: viewerStreamCount});
 	const participantMenuSource = useMemo<VoiceParticipantMenuSource>(() => {
 		if (!isScreenShare) {
 			return isCameraTile && isCameraActive ? {kind: 'camera'} : {kind: 'participant'};
@@ -775,12 +783,20 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 			tileGroup,
 		],
 	);
-	const pinnedParticipantSource = VoiceCallLayout.pinnedParticipantSource;
-	const isFocusedOnThisTile =
-		VoiceCallLayout.pinnedParticipantIdentity === identity &&
-		(pinnedParticipantSource == null || pinnedParticipantSource === trackRef.source);
+	const handleWatch = useCallback(
+		(e?: React.SyntheticEvent) => {
+			e?.stopPropagation();
+			startWatching();
+			VoiceCallLayoutCommands.setPinnedParticipant(identity, VoiceTrackSource.ScreenShare);
+		},
+		[identity, startWatching],
+	);
 	const handleTileClick = useCallback(() => {
 		if (isInsideTilePopout) return;
+		if (showWatchStreamOverlay) {
+			handleWatch();
+			return;
+		}
 		const wasFocused =
 			VoiceCallLayout.pinnedParticipantIdentity === identity &&
 			(pinnedParticipantSource == null || pinnedParticipantSource === trackRef.source);
@@ -790,7 +806,15 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 			VoiceCallLayoutCommands.setPinnedParticipant(identity, asPinnableVoiceTrackSource(trackRef.source));
 			onClick?.(identity);
 		}
-	}, [identity, isInsideTilePopout, onClick, pinnedParticipantSource, trackRef.source]);
+	}, [
+		handleWatch,
+		identity,
+		isInsideTilePopout,
+		onClick,
+		pinnedParticipantSource,
+		showWatchStreamOverlay,
+		trackRef.source,
+	]);
 	const handleTileKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLDivElement>) => {
 			if (!isKeyboardActivationKey(event.key)) return;
@@ -833,14 +857,6 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		},
 		[streamKey, userId],
 	);
-	const handleWatch = useCallback(
-		(e?: React.SyntheticEvent) => {
-			e?.stopPropagation();
-			startWatching();
-			VoiceCallLayoutCommands.setPinnedParticipant(identity, VoiceTrackSource.ScreenShare);
-		},
-		[identity, startWatching],
-	);
 	const handleAddStream = useCallback(
 		(event: React.SyntheticEvent) => {
 			event.stopPropagation();
@@ -851,13 +867,11 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	const handleRevealHiddenFeed = useCallback(
 		(e: React.SyntheticEvent) => {
 			e.stopPropagation();
-			if (isOwnScreenShareHidden) {
-				VoiceSettingsCommands.update({showMyOwnScreenShare: true});
-			} else if (isOwnCameraHidden) {
+			if (isOwnCameraHidden) {
 				VoiceSettingsCommands.update({showMyOwnCamera: true});
 			}
 		},
-		[isOwnScreenShareHidden, isOwnCameraHidden],
+		[isOwnCameraHidden],
 	);
 	const handleMouseEnter = useCallback(() => {
 		if (isFocusPresentationTile || !previewEnabled) return;
@@ -877,27 +891,13 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		!isFocusedPlaceholderTile && isActuallySpeaking && !isScreenShare && !isAvatarOnlyTile;
 	const isActiveLocalScreenShareConnection =
 		MediaEngine.connected && MediaEngine.connectionId === connectionId && MediaEngine.channelId === channelId;
-	const shouldUploadOwnScreenSharePreview =
-		isOwnScreenShare &&
-		!isFocusedPlaceholderTile &&
-		isActiveLocalScreenShareConnection &&
-		LocalVoiceState.getSelfStream();
 	const showOwnScreenShareCapturePaused =
 		isOwnScreenShare &&
 		!isFocusedPlaceholderTile &&
-		!isOwnScreenShareHidden &&
 		!isOwnStreamPreviewPaused &&
 		isActiveLocalScreenShareConnection &&
 		LocalVoiceState.getSelfStream() &&
 		MediaEngine.isScreenShareCapturePaused;
-	useScreensharePreviewUploader(
-		shouldUploadOwnScreenSharePreview,
-		streamKey,
-		channelId,
-		videoRef,
-		frozenFrameUrl,
-		hasSpectatorDemand,
-	);
 	const mediaNode = useMemo(() => {
 		if (isFocusedPlaceholderTile) {
 			if (isScreenShare) {
@@ -1131,14 +1131,6 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 							</div>
 						</div>
 					)}
-					{isOwnScreenShareHidden && !isFocusedPlaceholderTile && (
-						<FeedHiddenOverlay
-							message={i18n._(STREAM_HIDDEN_DESCRIPTOR)}
-							buttonLabel={i18n._(WATCH_STREAM_DESCRIPTOR)}
-							onReveal={handleRevealHiddenFeed}
-							data-flx="voice.voice-participant-tile.voice-participant-tile-inner.feed-hidden-overlay"
-						/>
-					)}
 					{isOwnCameraHidden && !isFocusedPlaceholderTile && (
 						<FeedHiddenOverlay
 							message={i18n._(CAMERA_HIDDEN_DESCRIPTOR)}
@@ -1147,7 +1139,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 							data-flx="voice.voice-participant-tile.voice-participant-tile-inner.feed-hidden-overlay--2"
 						/>
 					)}
-					{isOwnScreenShare && !isOwnScreenShareHidden && !isFocusedPlaceholderTile && isOwnStreamPreviewPaused && (
+					{isOwnScreenShare && !isFocusedPlaceholderTile && isOwnStreamPreviewPaused && (
 						<div
 							className={clsx(styles.selfStreamOverlay, styles.paused)}
 							data-flx="voice.voice-participant-tile.voice-participant-tile-inner.self-stream-overlay"
@@ -1208,7 +1200,6 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 					{isScreenShare &&
 						!isFocusPresentationTile &&
 						!isFocusedPlaceholderTile &&
-						!isOwnScreenShareHidden &&
 						!showStreamEnded &&
 						!showWatchFailed &&
 						!isOwnStreamPreviewPaused && (
@@ -1281,7 +1272,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 						<div
 							className={clsx(
 								voiceCallStyles.tileControlPill,
-								showTileSpectatorPill && voiceCallStyles.tileControlPillPersistent,
+								(showTileSpectatorPill || isInsideTilePopout) && voiceCallStyles.tileControlPillPersistent,
 							)}
 							data-flx="voice.voice-participant-tile.voice-participant-tile-inner.tile-control-pill"
 						>
@@ -1410,7 +1401,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 								className={voiceCallStyles.lkParticipantMetadataItem}
 								data-flx="voice.voice-participant-tile.voice-participant-tile-inner.div--2"
 							>
-								{isGridTile && !isLocalParticipant && participantUser && (
+								{isGridTile && !isLocalParticipant && participantUser && !isStageTile && (
 									<FocusRing
 										offset={-2}
 										data-flx="voice.voice-participant-tile.voice-participant-tile-inner.focus-ring.menu"
@@ -1440,7 +1431,16 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 									className={voiceCallStyles.lkParticipantIcons}
 									data-flx="voice.voice-participant-tile.voice-participant-tile-inner.div--3"
 								>
-									{isMuteStatusVisible && (
+									{nameBadge}
+									{isStageStreamTile && (
+										<MonitorIcon
+											weight="fill"
+											className={styles.participantIconWhite}
+											aria-hidden={true}
+											data-flx="voice.voice-participant-tile.voice-participant-tile-inner.stage-stream-icon"
+										/>
+									)}
+									{isMuteStatusVisible && !isStageStreamTile && (
 										<Tooltip
 											text={muteStatusLabel}
 											position="top"
@@ -1453,7 +1453,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 											/>
 										</Tooltip>
 									)}
-									{isDeafenStatusVisible && (
+									{isDeafenStatusVisible && !isStageStreamTile && (
 										<Tooltip
 											text={deafenStatusLabel}
 											position="top"
@@ -1466,25 +1466,29 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 											/>
 										</Tooltip>
 									)}
-									<Tooltip
-										text={voiceState?.is_mobile ? i18n._(MOBILE_DEVICE_DESCRIPTOR) : i18n._(DESKTOP_DEVICE_DESCRIPTOR)}
-										position="top"
-										data-flx="voice.voice-participant-tile.voice-participant-tile-inner.tooltip--4"
-									>
-										{voiceState?.is_mobile ? (
-											<DeviceMobileIcon
-												weight="regular"
-												className={styles.participantIconWhite}
-												data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon-white"
-											/>
-										) : (
-											<DesktopIcon
-												weight="regular"
-												className={styles.participantIconWhite}
-												data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon-white--2"
-											/>
-										)}
-									</Tooltip>
+									{!isStageChannelId(MediaEngine.channelId) && (
+										<Tooltip
+											text={
+												voiceState?.is_mobile ? i18n._(MOBILE_DEVICE_DESCRIPTOR) : i18n._(DESKTOP_DEVICE_DESCRIPTOR)
+											}
+											position="top"
+											data-flx="voice.voice-participant-tile.voice-participant-tile-inner.tooltip--4"
+										>
+											{voiceState?.is_mobile ? (
+												<DeviceMobileIcon
+													weight="bold"
+													className={styles.participantIconWhite}
+													data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon-white"
+												/>
+											) : (
+												<DesktopIcon
+													weight="bold"
+													className={styles.participantIconWhite}
+													data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon-white--2"
+												/>
+											)}
+										</Tooltip>
+									)}
 								</div>
 								<div
 									className={voiceCallStyles.participantMetadataLabel}
@@ -1502,7 +1506,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 											{participantDisplayName}
 										</span>
 									</Tooltip>
-									{connectionId && VoiceSettings.showVoiceConnectionId && (
+									{connectionId && VoiceSettings.showVoiceConnectionId && !isStageChannelId(MediaEngine.channelId) && (
 										<Tooltip
 											text={i18n._(CONNECTION_DESCRIPTOR, {connectionId})}
 											position="top"

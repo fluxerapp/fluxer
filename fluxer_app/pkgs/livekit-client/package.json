@@ -10,9 +10,9 @@
 	},
 	"dependencies": {
 		"@livekit/mutex": "1.1.1",
-		"@livekit/protocol": "1.53.1",
+		"@livekit/protocol": "1.56.0",
 		"events": "^3.3.0",
-		"jose": "^6.2.14",
+		"jose": "^6.3.0",
 		"loglevel": "^1.9.2",
 		"machina": "^8.2.0",
 		"sdp-transform": "^3.0.0",

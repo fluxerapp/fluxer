@@ -2,6 +2,7 @@
 
 import {createAuthHarness, createTestAccount, loginUser, type TestAccount} from '@app/api/auth/tests/AuthTestUtils';
 import {
+	createSudoWebAuthnBody,
 	createWebAuthnDevice,
 	registerWebAuthnCredential,
 	setWebAuthnTwoFactor,
@@ -66,7 +67,12 @@ async function createPasskeyOnlyTwoFactorAccount(
 	const account = await createTestAccount(harness);
 	const device = createWebAuthnDevice();
 	await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-	const enabled = await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+	const enabled = await setWebAuthnTwoFactor(
+		harness,
+		account.token,
+		true,
+		await createSudoWebAuthnBody(harness, account.token, device),
+	);
 	expect(enabled.user.authenticator_types).toEqual([UserAuthenticatorTypes.WEBAUTHN]);
 	expect(enabled.backup_codes).not.toBeNull();
 	return {account, device, backupCodes: enabled.backup_codes!.map((backupCode) => backupCode.code)};

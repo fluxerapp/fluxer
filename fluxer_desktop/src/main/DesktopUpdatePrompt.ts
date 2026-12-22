@@ -3,13 +3,14 @@
 import {DESKTOP_APP_NAME} from '@electron/common/DesktopIdentity';
 import {errorMessage as describeError} from '@electron/common/ErrorMessage';
 import {createChildLogger} from '@electron/common/Logger';
+import {IS_OFFLINE_BUILD} from '@electron/common/OfflineBuild';
 import {
 	checkDesktopUpdateNow,
 	desktopUpdateReplacesShell,
 	getDesktopUpdateState,
 	startDesktopUpdate,
 } from '@electron/main/DesktopUpdateGate';
-import {getFlatpakAppId, isFlatpakRuntime} from '@electron/main/LinuxSandbox';
+import {shouldDisableModuleUpdatesForLaunch} from '@electron/main/LaunchOptions';
 import {t} from '@electron/main/MainI18n';
 import {openExternalDeduped} from '@electron/main/OpenExternal';
 import {resolveShellUpdatePlan, ShellUpdateCapability} from '@electron/main/ShellUpdateCapability';
@@ -52,6 +53,10 @@ async function runUpdateCheck(): Promise<void> {
 				await offerDesktopUpdate();
 				return;
 			}
+			if (resolveShellUpdatePlan().capability === ShellUpdateCapability.MANAGED_PACKAGE) {
+				await tellUpdatesComeFromPackageManager();
+				return;
+			}
 			manualVersion = (await findNewerManualShell())?.version ?? null;
 		} catch (error) {
 			logger.warn('The update check from a native menu failed', error);
@@ -83,39 +88,27 @@ async function runUpdateCheck(): Promise<void> {
 	}
 }
 
-interface ManualUpdateOffer {
-	readonly detail: string;
-	readonly button: string;
-	readonly url: string;
-}
-
-function resolveManualUpdateOffer(): ManualUpdateOffer {
-	if (resolveShellUpdatePlan().capability !== ShellUpdateCapability.MANAGED_PACKAGE) {
-		return {detail: t('desktop.update.manualDetail'), button: t('desktop.update.download'), url: DOWNLOAD_PAGE_URL};
-	}
-	const flatpakAppId = isFlatpakRuntime() ? getFlatpakAppId() : null;
-	if (flatpakAppId != null) {
-		return {
-			detail: t('desktop.update.flatpakDetail'),
-			button: t('desktop.update.openSoftwareCenter'),
-			url: `appstream://${flatpakAppId}`,
-		};
-	}
-	return {detail: t('desktop.update.managedDetail'), button: t('desktop.update.download'), url: DOWNLOAD_PAGE_URL};
+async function tellUpdatesComeFromPackageManager(): Promise<void> {
+	await ask({
+		type: 'info',
+		message: t('desktop.update.packageManagerMessage', {productName: DESKTOP_APP_NAME}),
+		detail: t('desktop.update.upToDateDetail', {version: app.getVersion()}),
+		buttons: [t('desktop.update.ok')],
+		defaultId: UpdatePromptChoice.PRIMARY,
+	});
 }
 
 async function offerManualUpdate(version: string): Promise<void> {
-	const offer = resolveManualUpdateOffer();
 	const choice = await ask({
 		type: 'info',
 		message: t('desktop.update.manualMessage', {version}),
-		detail: offer.detail,
-		buttons: [offer.button, t('desktop.update.later')],
+		detail: t('desktop.update.manualDetail'),
+		buttons: [t('desktop.update.download'), t('desktop.update.later')],
 		defaultId: UpdatePromptChoice.PRIMARY,
 		cancelId: UpdatePromptChoice.SECONDARY,
 	});
 	if (choice === UpdatePromptChoice.PRIMARY) {
-		await openExternalDeduped(offer.url);
+		await openExternalDeduped(DOWNLOAD_PAGE_URL);
 	}
 }
 
@@ -133,7 +126,14 @@ async function offerDesktopUpdate(): Promise<void> {
 	}
 }
 
+export function canCheckForUpdatesFromShell(): boolean {
+	return !IS_OFFLINE_BUILD && !shouldDisableModuleUpdatesForLaunch();
+}
+
 export function checkForUpdatesFromShell(): Promise<void> {
+	if (IS_OFFLINE_BUILD) {
+		return Promise.resolve();
+	}
 	checking ??= runUpdateCheck()
 		.catch((error: unknown) => {
 			logger.error('The native update prompt failed', error);
@@ -156,6 +156,10 @@ export function startDesktopUpdateFromShell(): void {
 }
 
 export async function updateFromCommandLine(): Promise<void> {
+	if (IS_OFFLINE_BUILD) {
+		logger.info('The command line asked for an update, but this build is updated by its package manager');
+		return;
+	}
 	try {
 		const state = await checkDesktopUpdateNow({manual: true});
 		if (!state.available) {

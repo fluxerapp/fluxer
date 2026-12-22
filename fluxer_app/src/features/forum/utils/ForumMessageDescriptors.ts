@@ -38,11 +38,6 @@ export const POST_MEDIA_REQUIRED_DESCRIPTOR = msg({
 	message: 'Attach an image or a video to post in a media channel.',
 	comment: 'Error shown when the user sends a new media channel post without an image or video attachment.',
 });
-export const POST_FAVORITE_MEDIA_UNSUPPORTED_DESCRIPTOR = msg({
-	message: 'Saved media cannot start a post. Upload the file instead.',
-	comment:
-		'Error shown when the user picks a saved favourite media item while writing a new forum or media channel post.',
-});
 
 export const POST_TAG_REQUIRED_DESCRIPTOR = msg({
 	message: 'Pick at least one tag for this post.',
@@ -120,6 +115,11 @@ export const PIN_POST_DESCRIPTOR = msg({
 	message: 'Pin post',
 	comment: 'Post menu action that pins a forum post to the top of the forum.',
 });
+export const REPORT_POST_DESCRIPTOR = msg({
+	message: 'Report post',
+	comment:
+		"Action in a forum post's menu. Reports the post's opening message to the safety team. A post is a topic thread in a forum channel.",
+});
 export const UNPIN_POST_DESCRIPTOR = msg({
 	message: 'Unpin post',
 	comment: 'Post menu action that unpins a forum post.',
@@ -127,6 +127,11 @@ export const UNPIN_POST_DESCRIPTOR = msg({
 export const PINNED_DESCRIPTOR = msg({
 	message: 'Pinned',
 	comment: 'Label on a pinned forum post card.',
+});
+export const CARD_PREVIEW_AUTHOR_DESCRIPTOR = msg({
+	message: '{authorName}:',
+	comment:
+		'Name of the message author shown before a short message preview, followed by the message text. {authorName} is a display name or the translated word for You. Keep the punctuation your language uses between a name and a quoted message.',
 });
 export const NEW_BADGE_DESCRIPTOR = msg({
 	message: 'New',
@@ -139,6 +144,18 @@ export const UNREAD_MESSAGES_DESCRIPTOR = msg({
 export const HAS_UNREAD_MESSAGES_DESCRIPTOR = msg({
 	message: 'New messages',
 	comment: 'Label on a joined forum post card with unread messages when the exact number is unknown.',
+});
+export const UNREAD_MESSAGES_SHORT_DESCRIPTOR = msg({
+	message: '{count, plural, one {# new} other {# new}}',
+	context: 'forum-card-footer',
+	comment:
+		'Short label in the footer of a forum post card, meaning "# new messages". count is the number of unread messages. Keep it as short as possible. It shares one line with the message count and the time.',
+});
+export const HAS_UNREAD_MESSAGES_SHORT_DESCRIPTOR = msg({
+	message: 'New',
+	context: 'forum-card-footer',
+	comment:
+		'Short label in the footer of a forum post card, meaning "new messages", when the exact number is unknown. Keep it as short as possible. It shares one line with the message count and the time.',
 });
 export const ORIGINAL_MESSAGE_DELETED_DESCRIPTOR = msg({
 	message: 'Original message was deleted',
@@ -389,4 +406,8 @@ export const COPY_POST_LINK_DESCRIPTOR = msg({
 export const POST_LINK_COPIED_DESCRIPTOR = msg({
 	message: 'Post link copied',
 	comment: 'Toast after the forum post link was copied.',
+});
+export const JUMP_TO_ORIGINAL_POST_DESCRIPTOR = msg({
+	message: 'Jump to the original post',
+	comment: 'Button in the header of an open forum post that scrolls to the first message of the post.',
 });

@@ -2,6 +2,7 @@
 
 import {Config} from '@app/api/Config';
 import {Logger} from '@app/api/Logger';
+import type {VoiceRegionRecord, VoiceServerRecord} from '@app/api/voice/VoiceModel';
 import {VoiceRepository} from '@app/api/voice/VoiceRepository';
 import {bundledVoiceServerId} from '@app/api/voice/VoiceServerEndpoints';
 
@@ -31,30 +32,37 @@ export class VoiceDataInitializer {
 			const repository = new VoiceRepository();
 			const livekitEndpoint = resolveLivekitEndpoint(Config.voice.url, Config.endpoints.apiPublic);
 			const existingRegions = await repository.listRegions();
-			if (existingRegions.length === 0) {
-				Logger.info('[VoiceDataInitializer] Creating default voice region from config...');
-				await repository.createRegion({
-					id: defaultRegion.id,
-					name: defaultRegion.name,
-					emoji: defaultRegion.emoji,
-					latitude: defaultRegion.latitude,
-					longitude: defaultRegion.longitude,
-					isDefault: true,
-					restrictions: {
-						vipOnly: false,
-						requiredGuildFeatures: new Set(),
-						allowedGuildIds: new Set(),
-						allowedUserIds: new Set(),
-					},
-				});
-				Logger.info(`[VoiceDataInitializer] Created region: ${defaultRegion.name} (${defaultRegion.id})`);
-				if (!serverId || !livekitApiKey || !livekitApiSecret) {
+			const configuredRegion = existingRegions.find((region) => region.id === defaultRegion.id);
+			if (!serverId || !livekitApiKey || !livekitApiSecret) {
+				if (existingRegions.length === 0) {
+					await this.createDefaultRegion(repository, true);
 					Logger.info(
 						'[VoiceDataInitializer] No bundled voice server, add servers with rexctl voice join or in the admin panel',
 					);
+				} else if (configuredRegion) {
+					await this.removeBundledServer(repository, defaultRegion.id, livekitApiKey);
+				}
+				return;
+			}
+			const servers = await repository.listAllServers();
+			const configuredServer =
+				servers.find((server) => server.regionId === defaultRegion.id && server.serverId === serverId) ?? null;
+			const sameLiveKit = servers.filter(
+				(server) =>
+					server !== configuredServer &&
+					(server.apiKey === livekitApiKey || sameEndpoint(server.endpoint, livekitEndpoint)),
+			);
+			if (!configuredServer) {
+				if (sameLiveKit.length > 0) {
+					Logger.info(
+						`[VoiceDataInitializer] The bundled voice server is already registered as ${sameLiveKit.map(serverLabel).join(', ')}, not adding ${serverId}`,
+					);
 					return;
 				}
-				await repository.createServer({
+				if (!configuredRegion) {
+					await this.createDefaultRegion(repository, !existingRegions.some((region) => region.isDefault));
+				}
+				await repository.createServerIfAbsent({
 					regionId: defaultRegion.id,
 					serverId,
 					endpoint: livekitEndpoint,
@@ -71,33 +79,14 @@ export class VoiceDataInitializer {
 					pinnedSoftLimit: false,
 					publicIpv4: null,
 					publicIpv6: null,
-					restrictions: {
-						vipOnly: false,
-						requiredGuildFeatures: new Set(),
-						allowedGuildIds: new Set(),
-						allowedUserIds: new Set(),
-					},
+					restrictions: emptyRestrictions(),
 				});
-				Logger.info(`[VoiceDataInitializer] Created server: ${serverId} -> ${livekitEndpoint}`);
-				Logger.info('[VoiceDataInitializer] Successfully created default voice region');
+				Logger.info(`[VoiceDataInitializer] Registered bundled voice server ${serverId} -> ${livekitEndpoint}`);
 				return;
 			}
-			const configuredRegion = await repository.getRegion(defaultRegion.id);
-			if (!configuredRegion) {
-				Logger.info(
-					`[VoiceDataInitializer] ${existingRegions.length} voice ${existingRegions.length === 1 ? 'region' : 'regions'} already exist and configured default region (${defaultRegion.id}) is absent, skipping config sync`,
-				);
-				return;
-			}
-			if (!serverId || !livekitApiKey || !livekitApiSecret) {
-				await this.removeBundledServer(repository, defaultRegion.id, livekitApiKey);
-				return;
-			}
-			const configuredServer = await repository.getServer(defaultRegion.id, serverId);
-			if (!configuredServer) {
-				Logger.info(
-					`[VoiceDataInitializer] Region ${defaultRegion.id} exists but server ${serverId} is absent, skipping config sync`,
-				);
+			const original = sameLiveKit.find((server) => isSeededCopyOf(configuredServer, server));
+			if (original) {
+				await this.removeSeededCopy(repository, configuredServer, original, configuredRegion);
 				return;
 			}
 			const endpointChanged = configuredServer.endpoint !== livekitEndpoint;
@@ -126,6 +115,41 @@ export class VoiceDataInitializer {
 		}
 	}
 
+	private async createDefaultRegion(repository: VoiceRepository, isDefault: boolean): Promise<void> {
+		const defaultRegion = Config.voice.defaultRegion!;
+		await repository.createRegion({
+			id: defaultRegion.id,
+			name: defaultRegion.name,
+			emoji: defaultRegion.emoji,
+			latitude: defaultRegion.latitude,
+			longitude: defaultRegion.longitude,
+			isDefault,
+			hidden: false,
+			restrictions: emptyRestrictions(),
+		});
+		Logger.info(`[VoiceDataInitializer] Created region: ${defaultRegion.name} (${defaultRegion.id})`);
+	}
+
+	private async removeSeededCopy(
+		repository: VoiceRepository,
+		copy: VoiceServerRecord,
+		original: VoiceServerRecord,
+		region: VoiceRegionRecord | undefined,
+	): Promise<void> {
+		await repository.deleteServer(copy.regionId, copy.serverId);
+		Logger.warn(
+			`[VoiceDataInitializer] Removed ${serverLabel(copy)}, a copy of ${serverLabel(original)} that an earlier version added at startup`,
+		);
+		if (!region || !isSeededRegion(region, original)) {
+			return;
+		}
+		if ((await repository.listServers(region.id)).length > 0) {
+			return;
+		}
+		await repository.deleteRegion(region.id);
+		Logger.warn(`[VoiceDataInitializer] Removed the empty region ${region.id} that came with it`);
+	}
+
 	private async removeBundledServer(
 		repository: VoiceRepository,
 		regionId: string,
@@ -139,4 +163,70 @@ export class VoiceDataInitializer {
 		await repository.deleteServer(regionId, serverId);
 		Logger.info(`[VoiceDataInitializer] Removed ${serverId}, the bundled voice server is turned off`);
 	}
+}
+
+function sameEndpoint(a: string, b: string): boolean {
+	return normalizeEndpoint(a) === normalizeEndpoint(b);
+}
+
+function normalizeEndpoint(endpoint: string): string {
+	try {
+		const url = new URL(endpoint);
+		return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, '')}`;
+	} catch {
+		return endpoint;
+	}
+}
+
+function serverLabel(server: VoiceServerRecord): string {
+	return `${server.serverId} (region ${server.regionId})`;
+}
+
+function hasNoRestrictions(restrictions: VoiceRegionRecord['restrictions']): boolean {
+	return (
+		!restrictions.vipOnly &&
+		restrictions.requiredGuildFeatures.size === 0 &&
+		restrictions.allowedGuildIds.size === 0 &&
+		restrictions.allowedUserIds.size === 0
+	);
+}
+
+function isOlder(a: Date | null, b: Date | null): boolean {
+	return a !== null && b !== null && a.getTime() < b.getTime();
+}
+
+function isSeededCopyOf(copy: VoiceServerRecord, original: VoiceServerRecord): boolean {
+	return (
+		copy.apiKey === original.apiKey &&
+		copy.apiSecret === original.apiSecret &&
+		sameEndpoint(copy.endpoint, original.endpoint) &&
+		isOlder(original.createdAt, copy.createdAt) &&
+		copy.notes === null &&
+		copy.softConnectionLimit === null &&
+		copy.internalEndpoint === null &&
+		!copy.draining &&
+		hasNoRestrictions(copy.restrictions)
+	);
+}
+
+function isSeededRegion(region: VoiceRegionRecord, original: VoiceServerRecord): boolean {
+	const seeded = Config.voice.defaultRegion!;
+	return (
+		region.name === seeded.name &&
+		region.emoji === seeded.emoji &&
+		region.latitude === seeded.latitude &&
+		region.longitude === seeded.longitude &&
+		!region.hidden &&
+		hasNoRestrictions(region.restrictions) &&
+		isOlder(original.createdAt, region.createdAt)
+	);
+}
+
+function emptyRestrictions(): VoiceRegionRecord['restrictions'] {
+	return {
+		vipOnly: false,
+		requiredGuildFeatures: new Set(),
+		allowedGuildIds: new Set(),
+		allowedUserIds: new Set(),
+	};
 }

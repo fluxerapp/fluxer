@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-FROM rust:1-trixie AS builder
+FROM rust:1.100.1-trixie@sha256:df62ac7989cb1de3fe91497ed50fdb5148534baafcb75bdabef0a5f7b965f7a2 AS builder
 
 ARG TARGETARCH
 
@@ -23,15 +23,16 @@ RUN TAILWIND_OXIDE_VERSION="4.2.1" \
 
 COPY Cargo.lock Cargo.lock
 COPY fluxer_admin fluxer_admin
-COPY fluxer_common fluxer_common
-COPY packages/fonts/manifest.json packages/fonts/manifest.json
-COPY packages/fonts/NOTICE.md packages/fonts/NOTICE.md
-COPY packages/fonts/LICENSE-IBM-PLEX.txt packages/fonts/LICENSE-IBM-PLEX.txt
-COPY packages/fonts/files/FluxerSans packages/fonts/files/FluxerSans
-COPY packages/fonts/files/FluxerMono packages/fonts/files/FluxerMono
+COPY fluxer_common/rs/fluxer-common fluxer_common/rs/fluxer-common
+COPY fluxer_common/js/fluxer-markdown-parser/rust fluxer_common/js/fluxer-markdown-parser/rust
+COPY fluxer_common/js/fluxer-fonts/manifest.json fluxer_common/js/fluxer-fonts/manifest.json
+COPY fluxer_common/js/fluxer-fonts/NOTICE.md fluxer_common/js/fluxer-fonts/NOTICE.md
+COPY fluxer_common/js/fluxer-fonts/LICENSE-IBM-PLEX.txt fluxer_common/js/fluxer-fonts/LICENSE-IBM-PLEX.txt
+COPY fluxer_common/js/fluxer-fonts/files/FluxerSans fluxer_common/js/fluxer-fonts/files/FluxerSans
+COPY fluxer_common/js/fluxer-fonts/files/FluxerMono fluxer_common/js/fluxer-fonts/files/FluxerMono
 RUN printf '%s\n' \
 	'[workspace]' \
-	'members = ["fluxer_admin", "fluxer_common"]' \
+	'members = ["fluxer_admin", "fluxer_common/rs/fluxer-common", "fluxer_common/js/fluxer-markdown-parser/rust"]' \
 	'resolver = "2"' \
 	'' \
 	'[workspace.package]' \
@@ -47,11 +48,12 @@ RUN printf '%s\n' \
 RUN cargo build --release -p fluxer_admin \
 	&& cp target/release/fluxer_admin /usr/local/bin/fluxer-admin
 
-RUN test -s target/release/build/fluxer_admin-*/out/static/app.css \
-	&& echo "Tailwind CSS compiled successfully"
-
-RUN test "$(ls target/release/build/fluxer_admin-*/out/static/fonts/*.woff2 | wc -l)" -eq 16 \
-	&& ls target/release/build/fluxer_admin-*/out/static/fonts/fonts.*.css \
+RUN static="$(find target/release/build -type d -path '*fluxer_admin*/out/static')" \
+	&& test "$(printf '%s\n' "$static" | wc -l)" -eq 1 \
+	&& test -s "$static/app.css" \
+	&& echo "Tailwind CSS compiled successfully" \
+	&& test "$(ls "$static"/fonts/*.woff2 | wc -l)" -eq 16 \
+	&& ls "$static"/fonts/fonts.*.css \
 	&& echo "Latin-core fonts bundled successfully"
 
 FROM debian:trixie-slim AS runtime

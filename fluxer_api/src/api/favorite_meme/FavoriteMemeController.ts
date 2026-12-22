@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {mediaUrlForRequester} from '@app/api/attachment/AttachmentMediaAccess';
+import {signAttachmentUrl} from '@app/api/attachment/AttachmentUrls';
 import {createChannelID, createMemeID, createMessageID} from '@app/api/BrandedTypes';
 import {viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
@@ -8,6 +10,7 @@ import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
+import {MediaMetadataError} from '@fluxer/errors/src/domains/core/MediaMetadataError';
 import {ChannelIdMessageIdParam, MemeIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {
 	CreateFavoriteMemeBodySchema,
@@ -30,7 +33,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Retrieves all memes saved as favorites by the authenticated user.',
+			description: 'Lists the favorite memes of the current user.',
 		}),
 		async (ctx) => {
 			const memes = await ctx.get('favoriteMemeRequestService').listFavoriteMemes({
@@ -52,12 +55,15 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 201,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Saves a new meme to favorites from a provided URL.',
+			description: 'Saves a meme to favorites from a URL.',
 		}),
 		async (ctx) => {
+			const data = ctx.req.valid('json');
+			const mediaUrl = await mediaUrlForRequester(ctx, data.url);
+			if (mediaUrl === null) throw new MediaMetadataError('URL');
 			const meme = await ctx.get('favoriteMemeRequestService').createFromUrl({
 				user: ctx.get('user'),
-				data: ctx.req.valid('json'),
+				data: mediaUrl === undefined ? data : {...data, url: signAttachmentUrl(mediaUrl)},
 			});
 			return ctx.json(meme, 201);
 		},
@@ -76,7 +82,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 201,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Saves a message attachment as a favorite meme.',
+			description: 'Saves a message attachment to favorite memes.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -101,7 +107,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Retrieves a specific favorite meme by ID.',
+			description: 'Returns a favorite meme by ID.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -127,7 +133,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: 'Updates details of a favorite meme.',
+			description: 'Updates the details of a favorite meme.',
 		}),
 		async (ctx) => {
 			const meme = await ctx.get('favoriteMemeRequestService').updateFavoriteMeme({
@@ -151,7 +157,7 @@ export function FavoriteMemeController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Saved Media'],
-			description: "Removes a favorite meme from the authenticated user's collection.",
+			description: 'Removes a meme from the favorites of the current user.',
 		}),
 		async (ctx) => {
 			await ctx.get('favoriteMemeRequestService').deleteFavoriteMeme({

@@ -8,8 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"math"
-	"net"
+	"net/netip"
 	"os"
 	"os/exec"
 	"runtime"
@@ -23,11 +22,10 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
 
-var ErrNoFix = errors.New("checks: this check has no fix")
-
-const defaultBind = "127.0.0.1:8080"
+var errNoFix = errors.New("checks: this check has no fix")
 
 type edgeMode int
 
@@ -42,21 +40,8 @@ func (e *Env) prepare(ctx context.Context) {
 		return
 	}
 	e.prepared = true
-	if e.Instance != nil {
-		if e.Dir == "" {
-			e.Dir = e.Instance.Dir
-		}
-		if e.Domain == "" {
-			e.Domain = e.value("FLUXER_DOMAIN")
-		}
-		if e.Bind == "" {
-			e.Bind = e.value("FLUXER_EDGE_BIND")
-		}
-	}
-	if e.Bind == "" {
-		e.Bind = defaultBind
-	}
-	if e.Engine == nil && e.engineErr == nil {
+	e.fillAddress()
+	if e.Engine == nil && e.engineErr == nil && !e.Native {
 		opts := engine.ConnectOptions{AllowOld: true}
 		if st := e.state(); st != nil {
 			opts.Host, opts.ID, opts.Prefer = st.Engine.Host, st.Engine.ID, engine.Kind(st.Engine.Kind)
@@ -75,6 +60,23 @@ func (e *Env) prepare(ctx context.Context) {
 		if info, err := host.Detect(ctx, e.Dir); err == nil {
 			e.Host = info
 		}
+	}
+}
+
+func (e *Env) fillAddress() {
+	if e.Instance != nil {
+		if e.Dir == "" {
+			e.Dir = e.Instance.Dir
+		}
+		if e.Domain == "" {
+			e.Domain = e.value("FLUXER_DOMAIN")
+		}
+		if e.Bind == "" {
+			e.Bind = e.value("FLUXER_EDGE_BIND")
+		}
+	}
+	if e.Bind == "" {
+		e.Bind = settings.DefaultBind
 	}
 }
 
@@ -190,17 +192,46 @@ func (e *Env) lookup(key string) (string, bool) {
 }
 
 func (e *Env) stage(key string, value *string) {
+	e.stageSetting(key, value, false)
+}
+
+func (e *Env) stageSetting(key string, value *string, secret bool) {
 	if e.staged == nil {
 		e.staged = map[string]*string{}
 	}
+	if e.dryRun {
+		e.stageStep(key, e.settingStep(key, value, secret))
+	}
 	e.staged[key] = value
 	e.env = nil
+}
+
+func (e *Env) settingStep(key string, value *string, secret bool) host.Step {
+	set := func(v string) string {
+		if secret {
+			return "rexctl config set " + key + " -"
+		}
+		return "rexctl config set " + key + " " + instance.ShellQuote(v)
+	}
+	undo := "rexctl config unset " + key
+	if old := e.setting(key); old != "" {
+		undo = set(old)
+	}
+	if value == nil {
+		return host.Step{Do: "Removes " + key + " from your settings.", Command: "rexctl config unset " + key, Undo: undo}
+	}
+	do := "Sets " + key + " to " + *value + "."
+	if secret {
+		do = "Sets " + key + " to the value in .env."
+	}
+	return host.Step{Do: do, Command: set(*value), Undo: undo}
 }
 
 func (e *Env) stageSecret(key, value string) {
 	if e.stagedSecrets == nil {
 		e.stagedSecrets = map[string]string{}
 	}
+	e.stageStep("secret "+key, host.Step{Do: "Saves " + key + " in the secrets rexctl keeps."})
 	e.stagedSecrets[key] = value
 	e.env = nil
 }
@@ -209,8 +240,48 @@ func (e *Env) stageAdmin(key, value string) {
 	if e.stagedAdmin == nil {
 		e.stagedAdmin = map[string]string{}
 	}
+	e.stageStep("admin "+key, host.Step{Do: "Sends " + key + " from .env to your instance's admin settings."})
 	e.stagedAdmin[key] = value
 	e.env = nil
+}
+
+func (e *Env) stageEnvImport(unused []string) {
+	do := "Deletes .env from " + e.Instance.Dir + " once the settings are applied."
+	if len(unused) > 0 {
+		do += " Fluxer doesn't use " + ui.JoinAnd(unused) + "."
+	}
+	e.stageStep(".env", host.Step{Do: do})
+	e.importEnv = true
+}
+
+func (e *Env) stageStep(key string, step host.Step) {
+	if !e.dryRun {
+		return
+	}
+	if e.stageSteps == nil {
+		e.stageSteps = map[string]int{}
+	}
+	if i, ok := e.stageSteps[key]; ok {
+		step.Undo = e.steps[i].Undo
+		e.steps[i] = step
+		return
+	}
+	e.stageSteps[key] = len(e.steps)
+	e.steps = append(e.steps, step)
+}
+
+func (e *Env) run(ctx context.Context, steps ...host.Step) error {
+	if e.dryRun {
+		e.steps = append(e.steps, steps...)
+		return nil
+	}
+	return host.RunSteps(ctx, steps)
+}
+
+func (e *Env) reload(ctx context.Context) {
+	e.Project, e.loadErr = nil, nil
+	e.prepared = false
+	e.prepare(ctx)
 }
 
 func (e *Env) stagedCount() int {
@@ -229,7 +300,7 @@ func Commit(ctx context.Context, e *Env, o deploy.ApplyOptions) error {
 	if !e.Staged() {
 		return nil
 	}
-	if e.Instance == nil || e.Instance.State == nil || e.Engine == nil {
+	if e.Instance == nil || e.Instance.State == nil || (e.Engine == nil && e.ApplySettings == nil) {
 		return errNoProject
 	}
 	st := e.Instance.State
@@ -271,18 +342,19 @@ func Commit(ctx context.Context, e *Env, o deploy.ApplyOptions) error {
 		}
 	}
 	var err error
-	if len(staged) > 0 {
+	switch {
+	case e.Engine == nil:
+		err = e.ApplySettings(ctx, staged)
+	case len(staged) > 0:
 		_, err = deploy.Set(ctx, e.Instance, e.Engine, staged, o)
-	} else {
+	default:
 		_, err = deploy.Apply(ctx, e.Instance, e.Engine, o)
 	}
 	if err != nil {
 		return err
 	}
 	done = true
-	e.Project = nil
-	e.prepared = false
-	e.prepare(ctx)
+	e.reload(ctx)
 	e.reset()
 	return nil
 }
@@ -358,11 +430,14 @@ func (e *Env) containers(ctx context.Context) ([]engine.Container, error) {
 		return e.ps, e.psErr
 	}
 	e.psDone = true
-	if e.Project == nil {
+	switch {
+	case e.Native && e.Instance != nil:
+		e.ps, e.psErr = e.stack().PS(ctx)
+	case e.Project == nil:
 		e.psErr = errNoProject
-		return nil, e.psErr
+	default:
+		e.ps, e.psErr = e.Project.PS(ctx)
 	}
-	e.ps, e.psErr = e.Project.PS(ctx)
 	return e.ps, e.psErr
 }
 
@@ -407,22 +482,65 @@ func (e *Env) publicAddress(ctx context.Context) (string, error) {
 
 func privateDomain(domain string) bool {
 	d := strings.ToLower(strings.TrimSuffix(domain, "."))
+	if ip, ok := settings.DomainIP(d); ok {
+		return !publicAddress(ip)
+	}
 	if d == "" || d == "localhost" || !strings.Contains(d, ".") {
 		return true
 	}
-	if net.ParseIP(d) != nil {
-		return true
+	return hasDomainSuffix(d, privateSuffixes)
+}
+
+var nonPublicRanges = []netip.Prefix{
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("64:ff9b::/96"),
+	netip.MustParsePrefix("64:ff9b:1::/48"),
+	netip.MustParsePrefix("100::/64"),
+	netip.MustParsePrefix("2001:db8::/32"),
+	netip.MustParsePrefix("2002::/16"),
+	netip.MustParsePrefix("3fff::/20"),
+	netip.MustParsePrefix("fec0::/10"),
+}
+
+func publicAddress(ip netip.Addr) bool {
+	if !ip.IsGlobalUnicast() || ip.IsPrivate() {
+		return false
 	}
-	for _, suffix := range []string{".localhost", ".local", ".test", ".internal", ".lan", ".home.arpa", ".example", ".invalid"} {
-		if strings.HasSuffix(d, suffix) {
+	for _, p := range nonPublicRanges {
+		if p.Contains(ip) {
+			return false
+		}
+	}
+	return true
+}
+
+var (
+	privateSuffixes   = []string{".localhost", ".local", ".test", ".internal", ".lan", ".home.arpa", ".example", ".invalid"}
+	overlaySuffixes   = []string{".onion", ".i2p", ".alt", ".loki"}
+	plainHTTPSuffixes = []string{".onion", ".i2p"}
+)
+
+func overlayDomain(domain string) bool {
+	return hasDomainSuffix(strings.ToLower(strings.TrimSuffix(domain, ".")), overlaySuffixes)
+}
+
+func PlainHTTPDomain(domain string) bool {
+	return hasDomainSuffix(strings.ToLower(strings.TrimSuffix(domain, ".")), plainHTTPSuffixes)
+}
+
+func hasDomainSuffix(domain string, suffixes []string) bool {
+	for _, suffix := range suffixes {
+		if strings.HasSuffix(domain, suffix) {
 			return true
 		}
 	}
 	return false
-}
-
-func gb(bytes uint64) string {
-	return fmt.Sprintf("%d GB", int(math.Round(float64(bytes)/(1<<30))))
 }
 
 func day(t time.Time) string { return t.Local().Format("2 January") }
@@ -451,12 +569,23 @@ func fixable(r Result) Result {
 }
 
 func (e *Env) up(ctx context.Context) error {
+	if e.Native && e.Instance != nil && e.ApplySettings != nil {
+		return e.run(ctx, host.Step{
+			Do:  "Writes Fluxer's files from your settings and restarts Fluxer.",
+			Run: func(ctx context.Context) error { return e.ApplySettings(ctx, nil) },
+		})
+	}
 	if e.Instance == nil || e.Engine == nil {
 		return errNoProject
 	}
-	if e.loadErr != nil {
+	if e.loadErr != nil && !e.dryRun {
 		return e.loadErr
 	}
-	_, err := deploy.Apply(ctx, e.Instance, e.Engine, deploy.ApplyOptions{})
-	return err
+	return e.run(ctx, host.Step{
+		Do: "Writes Fluxer's files from your settings and starts any service that changed or isn't running.",
+		Run: func(ctx context.Context) error {
+			_, err := deploy.Apply(ctx, e.Instance, e.Engine, deploy.ApplyOptions{})
+			return err
+		},
+	})
 }

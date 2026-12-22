@@ -10,7 +10,7 @@ A report is one complaint against a message, an account or a guild, with the evi
 
 ## Admin report object
 
-[List reports](#list-reports) returns this object. [Get report](#get-report) returns the [Admin report detail object](#admin-report-detail-object), which extends it with message context. The guild, channel, webhook and message fields are copied when the report is filed. The account names are looked up when Fluxer builds the response. `reporter_email`, `reporter_full_legal_name` and `reporter_country_of_residence` are null unless you have `report:view:reporter_pii` as well as `report:view`.
+[List reports](#list-reports) returns this object. [Get report](#get-report) returns the [Admin report detail object](#admin-report-detail-object), which extends it with message context. The guild, channel, webhook and message fields are copied when the report is filed. The account names are looked up when Fluxer builds the response. `reporter_email`, `reporter_full_legal_name` and `reporter_country_of_residence` are null unless you have the `report:view:reporter_pii` ACL as well.
 
 ### Structure
 
@@ -79,6 +79,7 @@ A report is one complaint against a message, an account or a guild, with the evi
 | resolved_at | ?ISO8601 timestamp | When the report was resolved, or null while pending |
 | resolved_by_admin_id | ?snowflake | The admin who resolved the report, or null while pending |
 | public_comment | ?string | The comment shown to the reporter (at most 512 characters) |
+| reporter_outcome | ?string | The [outcome](#update-report) recorded when the report was resolved, or null while pending and for a duplicate of a report with no outcome yet |
 
 <sup>1</sup> Null for an anonymous Digital Services Act notice, which is filed without an account
 
@@ -88,8 +89,8 @@ A report is one complaint against a message, an account or a guild, with the evi
 
 ```json
 {
-  "report_id": "1502771904419102720",
-  "reporter_id": "1483920011884392448",
+  "report_id": "1502771900000002720",
+  "reporter_id": "1483920000000092448",
   "reporter_tag": "wren#0042",
   "reporter_email": null,
   "reported_at": "2026-03-04T18:22:10.441Z",
@@ -110,11 +111,11 @@ A report is one complaint against a message, an account or a guild, with the evi
   },
   "reporter_good_faith_confirmed": null,
   "additional_info": null,
-  "reported_user_id": "1490118377238528000",
+  "reported_user_id": "1490118300000028000",
   "reported_user_bot": false,
-  "reported_guild_id": "1471002884199612416",
-  "reported_message_id": "1502771119476146176",
-  "reported_channel_id": "1471002884199612420",
+  "reported_guild_id": "1471002800000012416",
+  "reported_message_id": "1502771100000046176",
+  "reported_channel_id": "1471002800000012420",
   "reported_channel_nsfw": false,
   "reported_guild_nsfw_level": 0,
   "resolved_at": null,
@@ -165,19 +166,19 @@ A copy of a message as it was when the report was filed. A message report captur
 | id | snowflake | The ID of the message |
 | channel_id | snowflake | The channel the message was sent in |
 | channel_nsfw | ?boolean | The current NSFW state of the channel |
-| channel_content_warning_level? | ?integer | Always null |
-| channel_content_warning_text? | ?string | Always null |
+| channel_content_warning_level? | ?integer | The current [content warning level](/http-api/channels/#content-warning-levels) of the channel |
+| channel_content_warning_text? | ?string | The current content warning text of the channel |
 | guild_id | ?snowflake | The guild the report is about or was filed from |
 | guild_nsfw_level | ?integer | The current guild [NSFW level](/http-api/guilds/#nsfw-levels) |
-| guild_nsfw? | ?boolean | Always null |
-| guild_content_warning_level? | ?integer | Always null |
-| guild_content_warning_text? | ?string | Always null |
+| guild_nsfw? | ?boolean | The current `nsfw` value of the guild |
+| guild_content_warning_level? | ?integer | The current content warning level of the guild |
+| guild_content_warning_text? | ?string | The current content warning text of the guild |
 | content | string | The message content, empty when it had none |
 | timestamp | ISO8601 timestamp | When the message was sent |
 | attachments | array[[report message attachment](#report-message-attachment-object) object] | The attachment copies |
 | author_id | snowflake | The author, or the webhook ID for a webhook message |
 | author_username | string | The author username, or the name a webhook message was sent under |
-| author_global_name | ?string | Always null |
+| author_global_name | ?string | The author's current display name |
 | author_discriminator | string | The four-digit author discriminator, `0000` for a webhook message |
 | author_avatar | ?string | The author avatar hash |
 | webhook_id? | ?snowflake | The [webhook](/http-api/webhooks/) that sent the message |
@@ -242,6 +243,7 @@ The reported profile as it was when the report was filed, with copies of its ima
 | global_name | ?string | The display name |
 | bio | ?string | The profile bio |
 | pronouns | ?string | The pronouns |
+| custom_status | ?string | The custom status text, null when none was set or it had expired |
 | avatar | ?[snapshot asset](#snapshot-asset-object) object | The avatar |
 | banner | ?[snapshot asset](#snapshot-asset-object) object | The profile banner |
 
@@ -283,7 +285,7 @@ The reported profile as it was when the report was filed, with copies of its ima
 
 ## Report flow answers object
 
-The answers a reporter gave in a [report flow](/http-api/reports/#report-flows), with English labels from the current catalog.
+The answers a reporter gave in a [report flow](/http-api/reports/#report-flows), with English labels from the current catalogue.
 
 ### Structure
 
@@ -317,7 +319,7 @@ The answers a reporter gave in a [report flow](/http-api/reports/#report-flows),
 
 ## Report reason object
 
-An entry in the [report reason](/http-api/reports/#report-reasons) catalog, as [List report reasons](#list-report-reasons) returns it.
+An entry in the [report reason](/http-api/reports/#report-reasons) catalogue, as [List report reasons](#list-report-reasons) returns it.
 
 ### Structure
 
@@ -370,7 +372,7 @@ A note is for admins only, and Fluxer never shows it to the reporter or the repo
 
 ## Report retention
 
-A pending report is kept until it is resolved. A resolved report is deleted with its notes and evidence copies 365 days after `resolved_at`, and you can change the number of days with `FLUXER_REPORT_RETENTION_DAYS` on `worker`, which runs retention once a day. Three kinds of report are kept longer.
+A pending report is kept until it is resolved. A resolved report is deleted with its notes and evidence copies 365 days after `resolved_at`, and you can change the number of days with `FLUXER_REPORT_RETENTION_DAYS` on `worker`, which runs retention once a day. Three kinds of report are kept longer:
 
 - A `child_safety` report is kept at least 365 days after it was resolved, even when `FLUXER_REPORT_RETENTION_DAYS` is lower.
 - A report linked from an [enforcement decision](/admin-api/enforcement/#enforcement-decision-object) is kept at least 365 days after the newest such decision.
@@ -378,7 +380,7 @@ A pending report is kept until it is resolved. A resolved report is deleted with
 
 Every report, pending or resolved, loses its message context, profile snapshot, additional info and evidence copies 365 days after it was filed, unless it has a legal hold. The record and its notes stay.
 
-When a report is resolved as `no_violation` and isn't one of the reports above, its message context, profile snapshot, additional info and evidence copies are deleted 184 days after it was resolved, and the rest of the record is deleted when the retention period ends.
+When a report is resolved with the outcome `no_violation` or `support_offered` and isn't one of the reports above, its message context, profile snapshot, additional info and evidence copies are deleted 184 days after it was resolved, and the rest of the record is deleted at the end of the retention period.
 
 :::caution[Deleted evidence can't be restored]
 To see what retention would delete before it deletes anything, set `FLUXER_REPORT_RETENTION_DRY_RUN` to `true` on `worker`. It then logs each report it would delete and deletes nothing.
@@ -411,9 +413,9 @@ Returns a page of [Admin report](#admin-report-object) objects. You need `report
 | limit? | integer | Maximum reports to return (1-200, default 50) |
 | offset? | integer | Reports to skip (0-10000, default 0) |
 
-<sup>1</sup> Matches `category`, `additional_info`, `reported_guild_name` and `reported_channel_name`
+<sup>1</sup> Matches `category`, `additional_info`, `reported_guild_name` and `reported_channel_name` text
 
-<sup>2</sup> Ignored when `status` is the only filter, and those results are always newest first by `reported_at`
+<sup>2</sup> Ignored when `status` is the only filter, because those results are always sorted by `reported_at` with the newest first
 
 ### Response body
 
@@ -443,13 +445,13 @@ Returns every [report reason](/http-api/reports/#report-reasons) with the catego
 
 | Field | Type | Description |
 | --- | --- | --- |
-| reasons | array[[report reason](#report-reason-object) object] | Every reason, in catalog order |
+| reasons | array[[report reason](#report-reason-object) object] | Every reason, in catalogue order |
 
 ### Response
 
 | Status | Body | Condition |
 | --- | --- | --- |
-| 200 | response body | The catalog was returned |
+| 200 | response body | The catalogue was returned |
 
 The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
 
@@ -482,7 +484,7 @@ Resolves a pending report and returns a [report resolution](#report-resolution-o
 | public_comment? | string | The comment shown to the reporter (0-512 characters) |
 | notify_reporter?<sup>1</sup> | boolean | Whether the notice to the reporter includes `public_comment` (default true) |
 | resolution | string | `actioned`, `no_violation` or `duplicate` |
-| outcome? | string | `removed`, `warned`, `restricted`, `action_taken` or `no_violation` |
+| outcome? | string | `removed`, `warned`, `restricted`, `action_taken`, `no_violation` or `support_offered` |
 | duplicate_of? | snowflake | The report this one repeats |
 
 <sup>1</sup> The reporter gets a notice either way. False leaves the comment out of the notice and off the report, and Fluxer keeps it only in the audit entry as `internal_comment`
@@ -491,9 +493,9 @@ The `resolution` decides which of the other fields you send.
 
 | resolution | outcome | duplicate_of |
 | --- | --- | --- |
-| actioned | Required, any value except `no_violation` | Not allowed |
-| no_violation | Optional, only `no_violation` | Not allowed |
-| duplicate | Not allowed, copied from the `duplicate_of` report | Required, and not this report |
+| actioned | Required, any value except `no_violation` and `support_offered` | Not allowed |
+| no_violation | Optional, `no_violation` or `support_offered`, and `support_offered` only on a message or user report that fits support offered (see below) | Not allowed |
+| duplicate | Not allowed, copied from the `duplicate_of` one | Required, and not this report |
 
 The `outcome` is one of these values.
 
@@ -504,6 +506,7 @@ The `outcome` is one of these values.
 | restricted | The reported account was restricted |
 | action_taken | Fluxer acted another way and doesn't tell the reporter how |
 | no_violation | The reported content breaks no rule |
+| support_offered | The team sent the person support resources and left the content as it is. Not allowed on a guild report, a report in the child_safety or underage_user category, or a report whose `reason_highest_priority` is true, except the reason `wellbeing_concern`. Needs `support_resources:send` and a [support message](/admin-api/support-resources/) sent to the reported account in the last day. A duplicate takes it from the report it repeats only when both are about the same account |
 
 [Schedule user deletion](/admin-api/users/#schedule-user-deletion) with [deletion reason](/admin-api/users/#deletion-reasons) 3, 4, 5, 6, 8, 11, 17, 18, 20, 21 or 22 also resolves the pending reports against that account with the outcome `restricted` and no comment, except reports in the `child_safety`, `underage_user` and `self_harm` categories. An [enforcement decision](/admin-api/enforcement/) resolves the pending reports it links.
 
@@ -513,7 +516,9 @@ The `outcome` is one of these values.
 | --- | --- | --- |
 | 200 | [report resolution](#report-resolution-object) object | The report was resolved |
 | 400 | [error response](/admin-api/#error-response) | `REPORT_ALREADY_RESOLVED` when the report is already resolved |
-| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` with `REPORT_OUTCOME_INVALID` when `outcome` or `duplicate_of` doesn't fit `resolution` |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` with `REPORT_OUTCOME_INVALID` when `outcome` or `duplicate_of` doesn't fit `resolution`, or `outcome` is `support_offered` on a report that doesn't fit it |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` with `SUPPORT_RESOURCES_NOT_SENT` when `support_offered` comes with no support message sent to the reported account in the last day, or a duplicate repeats a support offered report about another account |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` when `outcome` is `support_offered` without `support_resources:send` |
 | 404 | [error response](/admin-api/#error-response) | `UNKNOWN_REPORT` when the report or the `duplicate_of` report doesn't exist |
 
 ### Side effects

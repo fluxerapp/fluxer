@@ -3,6 +3,7 @@
 import {trackedRecipientNameKey} from '@app/features/channel/state/ChannelDisplayNameTracking';
 import {onLocaleChange} from '@app/features/i18n/utils/LocaleChangeListener';
 import {deferUntilModulesLoaded} from '@app/features/platform/utils/DeferUntilModulesLoaded';
+import Relationships from '@app/features/relationship/state/Relationships';
 import {noteText} from '@app/features/theme/fonts/ScriptFontLoader';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
@@ -29,6 +30,10 @@ interface ChannelSnapshot {
 	readonly nicks: Readonly<Record<string, string>>;
 }
 
+function friendNickname(userId: string): string | null {
+	return Relationships.getRelationship(userId)?.nickname || null;
+}
+
 class ChannelDisplayName {
 	private readonly channelSnapshots = new Map<string, ChannelSnapshot>();
 	private readonly displayNames = new Map<string, string>();
@@ -50,7 +55,7 @@ class ChannelDisplayName {
 			reaction(
 				() => {
 					if (!Users) return '';
-					return trackedRecipientNameKey(this.channelSnapshots, Users.users);
+					return trackedRecipientNameKey(this.channelSnapshots, Users.users, friendNickname);
 				},
 				() => this.recomputeAll(),
 			);
@@ -143,8 +148,7 @@ class ChannelDisplayName {
 	}
 
 	private getBaseName(user: User, snapshot: ChannelSnapshot): string {
-		const overrideNick = snapshot.nicks?.[user.id];
-		return overrideNick ?? user.displayName;
+		return snapshot.nicks?.[user.id] ?? friendNickname(user.id) ?? user.displayName;
 	}
 
 	private getUserDisplayName(snapshot: ChannelSnapshot, userId: string): string | null {
@@ -152,9 +156,7 @@ class ChannelDisplayName {
 		if (!user) {
 			return null;
 		}
-		const overrideNick = snapshot.nicks?.[user.id];
-		const baseName = overrideNick ?? user.displayName;
-		return baseName || null;
+		return this.getBaseName(user, snapshot) || null;
 	}
 }
 

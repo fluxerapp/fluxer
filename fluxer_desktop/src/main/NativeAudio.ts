@@ -28,6 +28,7 @@ import {
 	normalizeTimestampUs,
 	resolveWindowsCaptureScope,
 } from '@electron/main/NativeAudioValidation';
+import {getTabsViewLookup} from '@electron/main/TabsViewLookup';
 import {ipcMain} from 'electron';
 
 const logger = createChildLogger('NativeAudio');
@@ -88,11 +89,6 @@ interface MacBackendAvailability {
 		supported: boolean;
 		macosVersion?: string;
 	};
-	coreaudio?: {
-		supported: boolean;
-	};
-	screenPermission?: string;
-	audioPermission?: string;
 }
 
 interface MacNativeAudioModule {
@@ -102,11 +98,8 @@ interface MacNativeAudioModule {
 	ProcessLoopback: new (
 		pid: number,
 		options?: {
-			excludeSelf?: boolean;
 			includeProcessTree?: boolean;
-			backend?: 'sck' | 'coreaudio' | 'auto';
 			captureScope?: 'process' | 'system';
-			macCaptureScope?: 'process' | 'system';
 		},
 	) => NativeCaptureInstance;
 	loadError?: Error | null;
@@ -455,15 +448,14 @@ async function getNativeAudioAvailability(): Promise<NativeAudioAvailability> {
 	try {
 		const addon = loadResult.addon as MacNativeAudioModule;
 		const backendAvailability = await addon.getBackendAvailability();
-		const coreAudioSupported = backendAvailability.coreaudio?.supported === true;
 		const sckSupported = backendAvailability.sck?.supported === true;
-		const backend = sckSupported ? 'macos-sck' : 'macos-coreaudio';
+		const backend = 'macos-sck';
 		const capabilities = {
-			process: sckSupported || coreAudioSupported,
-			system: sckSupported || coreAudioSupported,
-			systemExcludesSelf: sckSupported || coreAudioSupported,
+			process: sckSupported,
+			system: sckSupported,
+			systemExcludesSelf: sckSupported,
 		};
-		if (!coreAudioSupported && !sckSupported) {
+		if (!sckSupported) {
 			return {
 				available: false,
 				backend,
@@ -666,7 +658,7 @@ function reconfigureCaptureById(
 	if (session.finalized || session.stopping) return false;
 	if (typeof session.capture.setRoutingRule !== 'function') return false;
 	try {
-		return session.capture.setRoutingRule({linuxRule});
+		return session.capture.setRoutingRule({linuxRule: normalizeLinuxRoutingRule(linuxRule)});
 	} catch (error) {
 		logger.warn('Failed to reconfigure native audio routing in place', {captureId, error});
 		return false;
@@ -781,9 +773,7 @@ async function startNativeAudioCapture(
 	} else if (loadResult.platform === 'darwin') {
 		if (!isValidTargetPid(targetPidForCapture)) throw new Error('Invalid native audio target PID');
 		capture = new (loadResult.addon as MacNativeAudioModule).ProcessLoopback(targetPidForCapture, {
-			excludeSelf: true,
 			includeProcessTree: macSystemCapture ? true : (options.includeProcessTree ?? true),
-			backend: options.macBackend ?? (macSystemCapture ? 'sck' : 'auto'),
 			captureScope: macCaptureScope,
 		});
 	} else if (loadResult.platform === 'linux') {
@@ -894,6 +884,14 @@ async function startNativeAudioCapture(
 	};
 }
 
+export function stopNativeAudioCaptureFor(contentsId: number): void {
+	for (const captureId of [...(activeSessionIdsBySenderId.get(contentsId) ?? [])]) {
+		stopCaptureById(captureId, 'stopped', 'call-ended').catch((error) =>
+			logger.warn('stopCaptureById failed while ending a call', {captureId, error}),
+		);
+	}
+}
+
 export function registerNativeAudioHandlers(): void {
 	if (handlersRegistered) return;
 	handlersRegistered = true;
@@ -906,11 +904,13 @@ export function registerNativeAudioHandlers(): void {
 		'native-audio:resolve-root-pid',
 		(_event, sourceId: unknown): Promise<number | null> => resolveAudioRootPidForSource(sourceId),
 	);
-	ipcMain.handle(
-		'native-audio:start',
-		(event, options: NativeAudioStartOptions): Promise<NativeAudioStartResult> =>
-			startNativeAudioCapture(event.sender, options),
-	);
+	ipcMain.handle('native-audio:start', (event, options: NativeAudioStartOptions): Promise<NativeAudioStartResult> => {
+		const lookup = getTabsViewLookup();
+		if (lookup !== null && !lookup.isLeaseHolder(event.sender)) {
+			return Promise.reject(new Error('Only the account in the call can capture audio'));
+		}
+		return startNativeAudioCapture(event.sender, options);
+	});
 	ipcMain.handle(
 		'native-audio:set-rule',
 		(event, captureId: unknown, linuxRule: NativeAudioStartOptions['linuxRule']): boolean => {

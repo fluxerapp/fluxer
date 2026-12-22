@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-mod resolver;
-
 #[cfg(test)]
 mod tests;
 
-use fluxer_common::public_ip::is_public_ip;
 pub use fluxer_common::public_ip::is_valid_public_hostname;
-pub use resolver::{PinnedDnsResolver, is_pinned_dns_failure};
+use fluxer_common::public_ip::{PUBLIC_WEB_PORTS, is_public_ip};
 
 use std::net::IpAddr;
 use thiserror::Error;
 use url::{Host, Url};
 
 const MAX_URL_LEN: usize = 8192;
-const ALLOWED_PUBLIC_URL_PORTS: [u16; 2] = [80, 443];
 
 #[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 pub enum Error {
@@ -22,6 +18,8 @@ pub enum Error {
     InvalidUrl,
     #[error("blocked URL")]
     BlockedUrl,
+    #[error("rejected URL")]
+    RejectedUrl,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -31,7 +29,6 @@ pub struct ParsedUrl<'a> {
     pub host: &'a str,
     pub port: Option<u16>,
     pub path_query: &'a str,
-    pub fragment: Option<&'a str>,
 }
 
 fn contains_ctl(value: &str) -> bool {
@@ -45,7 +42,7 @@ pub fn parse_url(url: &str) -> Result<ParsedUrl<'_>, Error> {
     let scheme_end = url.find("://").ok_or(Error::InvalidUrl)?;
     let scheme = &url[..scheme_end];
     if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) {
-        return Err(Error::BlockedUrl);
+        return Err(Error::RejectedUrl);
     }
     let mut rest = &url[scheme_end + 3..];
     let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
@@ -54,7 +51,7 @@ pub fn parse_url(url: &str) -> Result<ParsedUrl<'_>, Error> {
     }
     let authority = &rest[..authority_end];
     if authority.contains('@') {
-        return Err(Error::BlockedUrl);
+        return Err(Error::RejectedUrl);
     }
     rest = &rest[authority_end..];
     let mut port = None;
@@ -79,13 +76,9 @@ pub fn parse_url(url: &str) -> Result<ParsedUrl<'_>, Error> {
     if host.is_empty() {
         return Err(Error::InvalidUrl);
     }
-    let (path_query, fragment) = if rest.is_empty() {
-        ("/", None)
-    } else {
-        match rest.find('#') {
-            Some(hash) => (&rest[..hash], Some(&rest[hash + 1..])),
-            None => (rest, None),
-        }
+    let path_query = match without_fragment(rest) {
+        "" => "/",
+        path_query => path_query,
     };
     Ok(ParsedUrl {
         scheme,
@@ -93,7 +86,6 @@ pub fn parse_url(url: &str) -> Result<ParsedUrl<'_>, Error> {
         host,
         port,
         path_query,
-        fragment,
     })
 }
 
@@ -125,21 +117,22 @@ fn normalize_host(raw: &str) -> Result<String, Error> {
     Ok(without_dot.to_ascii_lowercase())
 }
 
+pub fn without_fragment(url: &str) -> &str {
+    url.split_once('#').map_or(url, |(fetchable, _)| fetchable)
+}
+
 pub fn validate_url(url: &str) -> Result<(), Error> {
     let parsed = parse_url(url)?;
-    if parsed.fragment.is_some() {
-        return Err(Error::BlockedUrl);
-    }
     let port = parsed
         .port
         .unwrap_or_else(|| default_port_for_scheme(parsed.scheme));
-    if !ALLOWED_PUBLIC_URL_PORTS.contains(&port) {
-        return Err(Error::BlockedUrl);
+    if !PUBLIC_WEB_PORTS.contains(&port) {
+        return Err(Error::RejectedUrl);
     }
     let host = normalize_host(parsed.host)?;
     let canonical = Url::parse(url).map_err(|_| Error::InvalidUrl)?;
     if canonical.port_or_known_default() != Some(port) {
-        return Err(Error::BlockedUrl);
+        return Err(Error::RejectedUrl);
     }
     let address = match canonical.host() {
         Some(Host::Ipv4(address)) => Some(IpAddr::V4(address)),
@@ -164,8 +157,7 @@ pub fn resolve_redirect(base_url: &str, location: &str) -> Result<String, Error>
     if location.is_empty() || location.len() > MAX_URL_LEN || contains_ctl(location) {
         return Err(Error::InvalidUrl);
     }
-    let fragment = location.find('#').unwrap_or(location.len());
-    let loc = location[..fragment].trim_matches([' ', '\t', '\r', '\n']);
+    let loc = without_fragment(location).trim_matches([' ', '\t', '\r', '\n']);
     if loc
         .get(..7)
         .is_some_and(|s| s.eq_ignore_ascii_case("http://"))

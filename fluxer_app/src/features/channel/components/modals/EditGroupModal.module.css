@@ -58,7 +58,7 @@
 	gap: 0.5rem;
 }
 
-@media (min-width: 640px) {
+@container app-viewport (min-width: 40rem) {
 	.iconButtonGroup {
 		flex-direction: row;
 	}

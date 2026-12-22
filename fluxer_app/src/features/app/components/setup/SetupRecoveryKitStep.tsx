@@ -3,6 +3,7 @@
 import styles from '@app/features/app/components/setup/SelfHostedSetupWizardGate.module.css';
 import {Note, StepHeader} from '@app/features/app/components/setup/SetupWizardSteps';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as RecoveryKitCommands from '@app/features/user/commands/RecoveryKitCommands';
 import {confirmNewRecoveryKit} from '@app/features/user/components/modals/tabs/account_security_tab/RecoveryKitSettings';
@@ -120,7 +121,7 @@ export const RecoveryKitStep = observer(
 				{stored && (
 					<p className={styles.success} role="status" data-flx="app.self-hosted-setup-wizard-gate.recovery-kit-saved">
 						<CheckCircleIcon
-							size={20}
+							size={remFromPx(20)}
 							weight="fill"
 							aria-hidden="true"
 							data-flx="app.setup.setup-wizard-steps.recovery-kit-step.check-circle-icon"

@@ -2,11 +2,18 @@
 
 import type {ApiContext} from '@app/api/ApiContext';
 import {buildAdminDownloadUrl} from '@app/api/admin/AdminSignedDownloads';
+import {
+	claimReportReview,
+	clearReportReview,
+	readReportReviewClaims,
+	releaseReportReview,
+} from '@app/api/admin/ReportReviewClaims';
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
 import {
 	describeReporterNotice,
 	type ReporterResolutionNotifier,
 } from '@app/api/admin/services/ReporterResolutionNotifier';
+import {supportResourcesSentKey} from '@app/api/admin/support/SupportResourcesSent';
 import {
 	type ChannelID,
 	createReportID,
@@ -22,17 +29,19 @@ import {
 	createMessageResponseDataService,
 } from '@app/api/channel/services/message/MessageResponseDataService';
 import {resolveNsfwScopeChannel} from '@app/api/channel/utils/ThreadNsfwScope';
-import type {MessageAttachment} from '@app/api/database/types/MessageTypes';
+import type {MessageAttachment, MessageEmbed} from '@app/api/database/types/MessageTypes';
 import type {IARReportNoteRow} from '@app/api/database/types/ReportTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {Logger} from '@app/api/Logger';
+import {requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import type {Guild} from '@app/api/models/Guild';
 import {describeReportFlowAnswers} from '@app/api/report/flows/ReportFlowRegistry';
 import {findReportReason, listReportReasons} from '@app/api/report/flows/ReportReasonCatalog';
-import type {IARMessageContext, IARSubmission} from '@app/api/report/ReportModels';
+import {type IARMessageContext, type IARSubmission, ReportStatus, ReportType} from '@app/api/report/ReportModels';
 import type {ReportRepository} from '@app/api/report/ReportRepository';
 import type {ReportService} from '@app/api/report/ReportService';
 import {getReportSearchService} from '@app/api/SearchFactory';
@@ -40,10 +49,12 @@ import {isHiddenPartial} from '@app/api/user/ProfileVisibility';
 import {formatUserTag} from '@app/api/user/UserTag';
 import {assertSafeByteSize} from '@app/api/utils/ByteSizeUtils';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
+import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {DELETED_USER_DISCRIMINATOR, DELETED_USER_USERNAME} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {ReportAlreadyResolvedError} from '@fluxer/errors/src/domains/moderation/ReportAlreadyResolvedError';
 import {UnknownReportError} from '@fluxer/errors/src/domains/moderation/UnknownReportError';
 import type {ReportSearchFilters} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
 import type {ReportNoteListResponse, ReportNoteResponse} from '@fluxer/schema/src/domains/admin/AdminReportNoteSchemas';
@@ -51,6 +62,7 @@ import type {
 	AdminReportReasonsResponse,
 	ReportAdminResponseSchema,
 	ReportItemOutcome,
+	ResolveReportsResponse,
 	SearchReportsRequest,
 	UpdateReportRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
@@ -74,12 +86,23 @@ interface AdminReportServiceDeps {
 
 interface StaffReportResolution {
 	adminUserId: UserID;
+	acls: ReadonlySet<string>;
 	publicComment: string | null;
 	auditLogReason: string | null;
 	notifyReporter: boolean;
 	resolution: UpdateReportRequest['resolution'];
 	outcome?: ReportItemOutcome;
 	duplicateOf?: ReportID;
+}
+
+const LEFT_UP_OUTCOMES: ReadonlySet<ReportItemOutcome> = new Set(['no_violation', 'support_offered']);
+
+const SUPPORT_OFFERED_UNFIT_CATEGORIES: ReadonlySet<string> = new Set(['child_safety', 'underage_user']);
+
+export function supportOfferedFits(report: Pick<IARSubmission, 'reportType' | 'category' | 'reason'>): boolean {
+	if (report.reportType === ReportType.GUILD || SUPPORT_OFFERED_UNFIT_CATEGORIES.has(report.category)) return false;
+	const reason = report.reason ? findReportReason(report.reason) : null;
+	return reason === null || reason.key === 'wellbeing_concern' || !reason.highestPriority;
 }
 
 function refuse(path: 'outcome' | 'duplicate_of'): never {
@@ -94,10 +117,11 @@ function staffOutcome(
 	if (resolution !== 'duplicate' && duplicateOf !== undefined) refuse('duplicate_of');
 	switch (resolution) {
 		case 'no_violation':
-			if (outcome !== undefined && outcome !== 'no_violation') refuse('outcome');
-			return 'no_violation';
+			if (outcome === undefined) return 'no_violation';
+			if (!LEFT_UP_OUTCOMES.has(outcome)) refuse('outcome');
+			return outcome;
 		case 'actioned':
-			if (outcome === undefined || outcome === 'no_violation') refuse('outcome');
+			if (outcome === undefined || LEFT_UP_OUTCOMES.has(outcome)) refuse('outcome');
 			return outcome;
 		case 'duplicate':
 			if (outcome !== undefined) refuse('outcome');
@@ -106,16 +130,23 @@ function staffOutcome(
 	}
 }
 
+interface ChannelContext {
+	nsfw: boolean | null;
+	contentWarningLevel: number;
+	contentWarningText: string | null;
+	guildId: GuildID | null;
+}
+
 interface ReportLookupCache {
-	channelNsfwByChannelId: Map<string, boolean | null>;
-	guildNsfwLevelByGuildId: Map<string, number | null>;
+	channelContextByChannelId: Map<string, ChannelContext | null>;
+	guildByGuildId: Map<string, Guild | null>;
 	reporterEmailByReporterId: Map<string, Promise<string | null>>;
 }
 
 function createReportLookupCache(): ReportLookupCache {
 	return {
-		channelNsfwByChannelId: new Map(),
-		guildNsfwLevelByGuildId: new Map(),
+		channelContextByChannelId: new Map(),
+		guildByGuildId: new Map(),
 		reporterEmailByReporterId: new Map(),
 	};
 }
@@ -192,11 +223,28 @@ export class AdminReportService {
 		const report = await reportService.getReport(reportId);
 		const requestCache = createRequestCache();
 		const reportLookupCache = createReportLookupCache();
-		const [response, notes] = await Promise.all([
+		const [response, notes, claims] = await Promise.all([
 			this.mapReportToResponse(report, true, requestCache, acls, reportLookupCache),
 			this.deps.reportRepository.listNotes(reportId),
+			readReportReviewClaims(this.deps.apiContext.services.kv, [reportId.toString()]),
 		]);
-		return {...response, notes: notes.map(toReportNoteResponse)};
+		return {...response, notes: notes.map(toReportNoteResponse), review_claim: claims.get(reportId.toString()) ?? null};
+	}
+
+	async claimReview(reportId: ReportID, adminUserId: UserID) {
+		const report = await this.deps.reportService.getReport(reportId);
+		if (report.status !== ReportStatus.PENDING) {
+			throw new ReportAlreadyResolvedError();
+		}
+		const admin = await this.deps.apiContext.services.users.findUniqueAssert(adminUserId);
+		return claimReportReview(this.deps.apiContext.services.kv, reportId.toString(), {
+			id: adminUserId.toString(),
+			tag: formatUserTag(admin),
+		});
+	}
+
+	async releaseReview(reportId: ReportID, adminUserId: UserID) {
+		await releaseReportReview(this.deps.apiContext.services.kv, reportId.toString(), adminUserId.toString());
 	}
 
 	async listNotes(reportId: ReportID): Promise<ReportNoteListResponse> {
@@ -222,6 +270,7 @@ export class AdminReportService {
 		reportId: ReportID,
 		{
 			adminUserId,
+			acls,
 			publicComment,
 			auditLogReason,
 			notifyReporter,
@@ -233,6 +282,7 @@ export class AdminReportService {
 		const {reportService, auditService, reporterResolutionNotifier} = this.deps;
 		const reporterOutcome =
 			staffOutcome(resolution, outcome, duplicateOf) ?? (await this.duplicatedOutcome(reportId, duplicateOf));
+		await this.refuseUnbackedSupportOffered([reportId], reporterOutcome, {acls, duplicateOf});
 		const sentComment = notifyReporter ? publicComment : null;
 		const internalComment = notifyReporter ? null : publicComment;
 		const resolvedReport = await reportService.resolveReport(reportId, adminUserId, sentComment, auditLogReason, {
@@ -240,6 +290,7 @@ export class AdminReportService {
 			resolvedBy: 'staff',
 			reporterOutcome,
 		});
+		await clearReportReview(this.deps.apiContext.services.kv, reportId.toString());
 		const notice = reporterOutcome
 			? await reporterResolutionNotifier.notifyReporterOfResolution(resolvedReport, sentComment, reporterOutcome)
 			: null;
@@ -270,6 +321,33 @@ export class AdminReportService {
 		};
 	}
 
+	private async refuseUnbackedSupportOffered(
+		reportIds: Array<ReportID>,
+		outcome: ReportItemOutcome | null,
+		{acls, duplicateOf}: Pick<StaffReportResolution, 'acls' | 'duplicateOf'>,
+	) {
+		if (outcome !== 'support_offered') return;
+		const original = duplicateOf === undefined ? null : await this.deps.reportService.getReport(duplicateOf);
+		if (original === null) requireGrantedAdminACLs(acls, [AdminACLs.SUPPORT_RESOURCES_SEND]);
+		const reports = (
+			await Promise.all([...new Set(reportIds)].map((reportId) => this.deps.reportRepository.getReport(reportId)))
+		).filter((report): report is IARSubmission => report !== null);
+		if (reports.some((report) => !supportOfferedFits(report))) refuse('outcome');
+		for (const report of reports) {
+			const sent = original
+				? original.reportedUserId !== null && original.reportedUserId === report.reportedUserId
+				: await this.supportSentTo(report.reportedUserId);
+			if (!sent) {
+				throw InputValidationError.fromCode('outcome', ValidationErrorCodes.SUPPORT_RESOURCES_NOT_SENT);
+			}
+		}
+	}
+
+	private async supportSentTo(userId: UserID | null): Promise<boolean> {
+		if (userId === null) return false;
+		return (await this.deps.apiContext.services.cache.get<string>(supportResourcesSentKey(userId))) !== null;
+	}
+
 	private async duplicatedOutcome(
 		reportId: ReportID,
 		duplicateOf: ReportID | undefined,
@@ -285,46 +363,11 @@ export class AdminReportService {
 		if (!reportSearchService) {
 			throw new FeatureTemporarilyDisabledError();
 		}
-		const filters: ReportSearchFilters = {};
-		if (data.reporter_id !== undefined) {
-			filters.reporterId = data.reporter_id.toString();
-		}
-		if (data.status !== undefined) {
-			filters.status = data.status;
-		}
-		if (data.report_type !== undefined) {
-			filters.reportType = data.report_type;
-		}
-		if (data.category !== undefined) {
-			filters.category = data.category;
-		}
-		if (data.reason !== undefined) {
-			filters.reason = data.reason;
-		}
-		if (data.reported_user_id !== undefined) {
-			filters.reportedUserId = data.reported_user_id.toString();
-		}
-		if (data.reported_webhook_id !== undefined) {
-			filters.reportedWebhookId = data.reported_webhook_id.toString();
-		}
-		if (data.reported_guild_id !== undefined) {
-			filters.reportedGuildId = data.reported_guild_id.toString();
-		}
-		if (data.reported_channel_id !== undefined) {
-			filters.reportedChannelId = data.reported_channel_id.toString();
-		}
-		if (data.guild_context_id !== undefined) {
-			filters.guildContextId = data.guild_context_id.toString();
-		}
-		if (data.resolved_by_admin_id !== undefined) {
-			filters.resolvedByAdminId = data.resolved_by_admin_id.toString();
-		}
-		if (data.sort_by) {
-			filters.sortBy = data.sort_by;
-		}
-		if (data.sort_order) {
-			filters.sortOrder = data.sort_order;
-		}
+		const filters: ReportSearchFilters = {
+			...toReportSearchFilters(data),
+			sortBy: data.sort_by,
+			sortOrder: data.sort_order,
+		};
 		const {hits, total} = await reportSearchService.searchReports(data.query || '', filters, {
 			limit: data.limit,
 			offset: data.offset,
@@ -341,15 +384,101 @@ export class AdminReportService {
 				'Report search index lists reports that are no longer stored, run refresh_search_index reports',
 			);
 		}
-		const reports = await Promise.all(
-			orderedReports.map((report) => this.mapReportToResponse(report, false, requestCache, acls, reportLookupCache)),
-		);
+		const [reports, claims] = await Promise.all([
+			Promise.all(
+				orderedReports.map((report) => this.mapReportToResponse(report, false, requestCache, acls, reportLookupCache)),
+			),
+			readReportReviewClaims(
+				this.deps.apiContext.services.kv,
+				orderedReports.map((report) => report.reportId.toString()),
+			),
+		]);
 		return {
-			reports,
+			reports: reports.map((report) => ({...report, review_claim: claims.get(report.report_id) ?? null})),
 			total,
 			offset: data.offset,
 			limit: data.limit,
 		};
+	}
+
+	async listReportGroups(
+		data: ReportGroupFilterRequest,
+		page: {limit: number; offset: number; sortOrder: 'asc' | 'desc'},
+		acls: ReadonlySet<string>,
+	) {
+		const reportSearchService = getReportSearchService();
+		if (!reportSearchService) {
+			throw new FeatureTemporarilyDisabledError();
+		}
+		const filters = toReportSearchFilters(data);
+		const [{groups, total}, ungrouped] = await Promise.all([
+			reportSearchService.searchReportGroups(data.query || '', filters, page),
+			reportSearchService.searchReports(data.query || '', {...filters, missingTargetKey: true}, {limit: 1}),
+		]);
+		const requestCache = createRequestCache();
+		const reportLookupCache = createReportLookupCache();
+		const samples = await this.loadReportsInSearchOrder(
+			groups.map((group) => createReportID(BigInt(group.sampleReportId))),
+		);
+		const responses = await Promise.all(
+			groups.map(async (group, index) => {
+				const sample = samples[index];
+				const [targetType, targetId] = splitTargetKey(group.targetKey);
+				return {
+					target_key: group.targetKey,
+					target_type: targetType,
+					target_id: targetId,
+					report_count: group.reportCount,
+					reporter_count: group.reporterCount,
+					oldest_reported_at: new Date(group.oldestReportedAt * 1000).toISOString(),
+					newest_reported_at: new Date(group.newestReportedAt * 1000).toISOString(),
+					categories: sortedCounts(group.categories),
+					reasons: sortedCounts(group.reasons).map((entry) => {
+						const reason = findReportReason(entry.value);
+						return {
+							...entry,
+							label: reason?.label ?? entry.value,
+							highest_priority: reason?.highestPriority ?? false,
+						};
+					}),
+					messages: sortedCounts(group.messages),
+					message_count: group.messageCount,
+					sample_report: sample
+						? await this.mapReportToResponse(sample, false, requestCache, acls, reportLookupCache)
+						: null,
+				};
+			}),
+		);
+		return {groups: responses, total, ungrouped_count: ungrouped.total, offset: page.offset, limit: page.limit};
+	}
+
+	async resolveReports(reportIds: Array<ReportID>, resolution: StaffReportResolution): Promise<ResolveReportsResponse> {
+		let outcome = staffOutcome(resolution.resolution, resolution.outcome, resolution.duplicateOf);
+		if (resolution.duplicateOf !== undefined) {
+			if (reportIds.includes(resolution.duplicateOf)) refuse('duplicate_of');
+			outcome = (await this.deps.reportService.getReport(resolution.duplicateOf)).reporterOutcome;
+		}
+		await this.refuseUnbackedSupportOffered(reportIds, outcome, resolution);
+		const results: ResolveReportsResponse['results'] = [];
+		for (const reportId of new Set(reportIds)) {
+			results.push({report_id: reportId.toString(), result: await this.resolveOneOf(reportId, resolution)});
+		}
+		return {results};
+	}
+
+	private async resolveOneOf(
+		reportId: ReportID,
+		resolution: StaffReportResolution,
+	): Promise<ResolveReportsResponse['results'][number]['result']> {
+		try {
+			await this.resolveReport(reportId, resolution);
+			return 'resolved';
+		} catch (error) {
+			if (error instanceof ReportAlreadyResolvedError) return 'already_resolved';
+			if (error instanceof UnknownReportError) return 'not_found';
+			Logger.warn({reportId: reportId.toString(), error}, 'Failed to resolve a report in a batch');
+			return 'failed';
+		}
 	}
 
 	private loadReportsInSearchOrder(reportIds: Array<ReportID>): Promise<Array<IARSubmission | null>> {
@@ -381,16 +510,17 @@ export class AdminReportService {
 		if (report.reportedGuildNsfw !== null) {
 			reportedGuildNsfwLevel = report.reportedGuildNsfw ? 3 : 0;
 		} else {
-			reportedGuildNsfwLevel = await this.getGuildNsfwLevelForContext(
-				report.reportedChannelId,
-				report.reportedGuildId ?? report.guildContextId ?? null,
+			const channel = await this.getChannelContext(report.reportedChannelId, reportLookupCache);
+			const guild = await this.getGuild(
+				report.reportedGuildId ?? report.guildContextId ?? channel?.guildId ?? null,
 				reportLookupCache,
 			);
+			reportedGuildNsfwLevel = guild?.nsfwLevel ?? null;
 		}
 		const reportedChannelNsfw =
 			report.reportedChannelEffectiveNsfw !== null
 				? report.reportedChannelEffectiveNsfw
-				: await this.getChannelNsfwState(report.reportedChannelId, reportLookupCache);
+				: ((await this.getChannelContext(report.reportedChannelId, reportLookupCache))?.nsfw ?? null);
 		const baseResponse = {
 			report_id: report.reportId.toString(),
 			reporter_id: report.reporterId?.toString() ?? null,
@@ -446,11 +576,12 @@ export class AdminReportService {
 			resolved_at: report.resolvedAt?.toISOString() ?? null,
 			resolved_by_admin_id: report.resolvedByAdminId?.toString() ?? null,
 			public_comment: report.publicComment,
+			reporter_outcome: report.reporterOutcome,
 		};
 		if (!includeContext) {
 			return baseResponse;
 		}
-		const authorBotFlags = await this.getContextAuthorBotFlags(report, requestCache);
+		const authors = await this.getContextAuthors(report, requestCache);
 		const messageContext = (
 			await Promise.all(
 				(report.messageContext ?? []).map((message) =>
@@ -459,7 +590,7 @@ export class AdminReportService {
 						report.reportedChannelId ?? null,
 						report.reportedGuildId ?? report.guildContextId ?? null,
 						reportLookupCache,
-						authorBotFlags,
+						authors,
 					),
 				),
 			)
@@ -492,21 +623,26 @@ export class AdminReportService {
 		return email;
 	}
 
-	private async getContextAuthorBotFlags(
+	private async getContextAuthors(
 		report: IARSubmission,
 		requestCache: RequestCache,
-	): Promise<Map<string, boolean | null>> {
+	): Promise<Map<string, UserPartialResponse>> {
 		const authorIds = [
-			...new Set((report.messageContext ?? []).flatMap((message) => (message.authorId ? [message.authorId] : []))),
-		];
+			...new Set(
+				(report.messageContext ?? []).flatMap((message) => [
+					...(message.authorId ? [message.authorId.toString()] : []),
+					...reportContextMentionIds(message),
+				]),
+			),
+		].map((id) => createUserID(BigInt(id)));
 		if (authorIds.length === 0) {
 			return new Map();
 		}
 		try {
 			const partials = await this.deps.userCacheService.getUserPartialResponses(authorIds, requestCache);
-			return new Map([...partials].map(([userId, partial]) => [userId.toString(), mapUserPartialBotFlag(partial)]));
+			return new Map([...partials].map(([userId, partial]) => [userId.toString(), partial]));
 		} catch (error) {
-			Logger.warn({reportId: report.reportId.toString(), error}, 'Failed to resolve author bot flags for report');
+			Logger.warn({reportId: report.reportId.toString(), error}, 'Failed to resolve context authors for report');
 			return new Map();
 		}
 	}
@@ -529,6 +665,7 @@ export class AdminReportService {
 				global_name: user.global_name,
 				bio: user.bio,
 				pronouns: user.pronouns,
+				custom_status: user.custom_status,
 				avatar: await asset(user.avatar),
 				banner: await asset(user.banner),
 			};
@@ -633,15 +770,16 @@ export class AdminReportService {
 		fallbackChannelId: ChannelID | null,
 		fallbackGuildId: GuildID | null,
 		reportLookupCache: ReportLookupCache,
-		authorBotFlags: Map<string, boolean | null>,
+		authors: Map<string, UserPartialResponse>,
 	) {
 		const channelId = message.channelId ?? fallbackChannelId;
 		if (!channelId) {
 			return null;
 		}
 		const authorId = (message.authorId ?? message.webhookId ?? 0n).toString();
-		const channelNsfw = await this.getChannelNsfwState(channelId, reportLookupCache);
-		const guildNsfwLevel = await this.getGuildNsfwLevelForContext(channelId, fallbackGuildId, reportLookupCache);
+		const channel = await this.getChannelContext(channelId, reportLookupCache);
+		const guild = await this.getGuild(fallbackGuildId ?? channel?.guildId ?? null, reportLookupCache);
+		const author = authors.get(authorId);
 		const attachments =
 			message.attachments && message.attachments.length > 0
 				? (
@@ -666,83 +804,77 @@ export class AdminReportService {
 		return {
 			id: message.messageId.toString(),
 			channel_id: channelId.toString(),
-			channel_nsfw: channelNsfw,
-			channel_content_warning_level: null,
-			channel_content_warning_text: null,
+			channel_nsfw: channel?.nsfw ?? null,
+			channel_content_warning_level: channel?.contentWarningLevel ?? null,
+			channel_content_warning_text: channel?.contentWarningText ?? null,
 			guild_id: fallbackGuildId ? fallbackGuildId.toString() : null,
-			guild_nsfw_level: guildNsfwLevel,
-			guild_nsfw: null,
-			guild_content_warning_level: null,
-			guild_content_warning_text: null,
+			guild_nsfw_level: guild?.nsfwLevel ?? null,
+			guild_nsfw: guild?.nsfw ?? null,
+			guild_content_warning_level: guild?.contentWarningLevel ?? null,
+			guild_content_warning_text: guild?.contentWarningText ?? null,
 			content: message.content ?? '',
 			timestamp: message.timestamp.toISOString(),
 			attachments,
 			author_id: authorId,
 			author_username: message.authorUsername,
-			author_global_name: null,
+			author_global_name: author?.global_name ?? null,
 			author_discriminator: message.authorDiscriminator.toString().padStart(4, '0'),
 			author_avatar: message.authorAvatarHash,
 			webhook_id: message.webhookId?.toString() ?? null,
-			author_bot: message.authorId ? (authorBotFlags.get(authorId) ?? null) : null,
+			author_bot: author ? mapUserPartialBotFlag(author) : null,
 			missing_attachments: message.missingAttachments
 				.filter((attachment) => attachment.attachment_id != null && attachment.filename)
 				.map(mapMissingAttachmentToResponse),
+			embeds: message.embeds.map(mapReportEmbedText),
+			type: message.type,
+			flags: message.flags,
+			mention_everyone: message.mentionEveryone,
+			mentions: reportContextMentionIds(message).map((id) => {
+				const user = authors.get(id);
+				return {id, username: user?.username ?? null, global_name: user?.global_name ?? null};
+			}),
+			stickers: message.stickers.map((sticker) => ({id: sticker.sticker_id.toString(), name: sticker.name})),
 		};
 	}
 
-	private async getChannelNsfwState(
+	private async getChannelContext(
 		channelId: ChannelID | null,
 		reportLookupCache: ReportLookupCache,
-	): Promise<boolean | null> {
+	): Promise<ChannelContext | null> {
 		if (!channelId) {
 			return null;
 		}
 		const channelIdString = channelId.toString();
-		if (reportLookupCache.channelNsfwByChannelId.has(channelIdString)) {
-			return reportLookupCache.channelNsfwByChannelId.get(channelIdString) ?? null;
+		if (reportLookupCache.channelContextByChannelId.has(channelIdString)) {
+			return reportLookupCache.channelContextByChannelId.get(channelIdString) ?? null;
 		}
 		const channel = await this.deps.channelRepository.channelData.findUnique(channelId);
 		const scope = channel
 			? await resolveNsfwScopeChannel(channel, (id) => this.deps.channelRepository.channelData.findUnique(id))
 			: null;
-		const channelNsfw = scope?.isNsfw ?? null;
-		reportLookupCache.channelNsfwByChannelId.set(channelIdString, channelNsfw);
-		return channelNsfw;
+		const context = channel
+			? {
+					nsfw: scope?.isNsfw ?? null,
+					contentWarningLevel: channel.contentWarningLevel,
+					contentWarningText: channel.contentWarningText,
+					guildId: channel.guildId ?? null,
+				}
+			: null;
+		reportLookupCache.channelContextByChannelId.set(channelIdString, context);
+		return context;
 	}
 
-	private async getGuildNsfwLevel(
-		guildId: GuildID | null,
-		reportLookupCache: ReportLookupCache,
-	): Promise<number | null> {
+	private async getGuild(guildId: GuildID | null, reportLookupCache: ReportLookupCache): Promise<Guild | null> {
 		if (!guildId) {
 			return null;
 		}
 		const guildIdString = guildId.toString();
-		if (reportLookupCache.guildNsfwLevelByGuildId.has(guildIdString)) {
-			return reportLookupCache.guildNsfwLevelByGuildId.get(guildIdString) ?? null;
+		if (reportLookupCache.guildByGuildId.has(guildIdString)) {
+			return reportLookupCache.guildByGuildId.get(guildIdString) ?? null;
 		}
 		const guild = await this.deps.guildRepository.findUnique(guildId);
-		const guildNsfwLevel = guild?.nsfwLevel ?? null;
-		reportLookupCache.guildNsfwLevelByGuildId.set(guildIdString, guildNsfwLevel);
-		return guildNsfwLevel;
-	}
-
-	private async getGuildNsfwLevelForContext(
-		channelId: ChannelID | null,
-		fallbackGuildId: GuildID | null,
-		reportLookupCache: ReportLookupCache,
-	): Promise<number | null> {
-		if (fallbackGuildId) {
-			return this.getGuildNsfwLevel(fallbackGuildId, reportLookupCache);
-		}
-		if (!channelId) {
-			return null;
-		}
-		const channel = await this.deps.channelRepository.channelData.findUnique(channelId);
-		if (!channel?.guildId) {
-			return null;
-		}
-		return this.getGuildNsfwLevel(channel.guildId, reportLookupCache);
+		reportLookupCache.guildByGuildId.set(guildIdString, guild);
+		return guild;
 	}
 
 	private async mapReportAttachmentToResponse(
@@ -826,6 +958,40 @@ export class AdminReportService {
 	}
 }
 
+type ReportGroupFilterRequest = Omit<SearchReportsRequest, 'limit' | 'offset' | 'sort_by' | 'sort_order'>;
+
+function toReportSearchFilters(data: ReportGroupFilterRequest): ReportSearchFilters {
+	return {
+		reporterId: data.reporter_id?.toString(),
+		status: data.status,
+		reportType: data.report_type,
+		category: data.category,
+		reason: data.reason,
+		reportedUserId: data.reported_user_id?.toString(),
+		reportedWebhookId: data.reported_webhook_id?.toString(),
+		reportedGuildId: data.reported_guild_id?.toString(),
+		reportedChannelId: data.reported_channel_id?.toString(),
+		guildContextId: data.guild_context_id?.toString(),
+		resolvedByAdminId: data.resolved_by_admin_id?.toString(),
+		targetKey: data.target_key,
+	};
+}
+
+const REPORT_TARGET_TYPES = ['user', 'webhook', 'guild', 'message', 'report'] as const;
+
+function splitTargetKey(targetKey: string): [(typeof REPORT_TARGET_TYPES)[number], string] {
+	const [type, id] = targetKey.split(':');
+	const targetType = REPORT_TARGET_TYPES.find((candidate) => candidate === type);
+	if (!targetType || !id) throw new Error(`Report search index holds an unknown target key: ${targetKey}`);
+	return [targetType, id];
+}
+
+function sortedCounts(counts: Record<string, number>): Array<{value: string; count: number}> {
+	return Object.entries(counts)
+		.map(([value, count]) => ({value, count}))
+		.sort((left, right) => right.count - left.count || left.value.localeCompare(right.value));
+}
+
 function mapWebhookCreatorFields(report: IARSubmission) {
 	const creatorDiscriminator = report.reportedWebhookCreatorDiscriminator;
 	const discriminator = creatorDiscriminator === null ? null : creatorDiscriminator.toString().padStart(4, '0');
@@ -854,4 +1020,22 @@ interface UserTagInfo {
 	global_name: string | null;
 	discriminator: string;
 	bot: boolean | null;
+}
+
+function reportContextMentionIds(message: IARMessageContext): Array<string> {
+	if (message.type !== MessageTypes.RECIPIENT_ADD && message.type !== MessageTypes.RECIPIENT_REMOVE) {
+		return [];
+	}
+	return message.mentionUsers.map((id) => id.toString());
+}
+
+function mapReportEmbedText(embed: MessageEmbed) {
+	return {
+		title: embed.title,
+		url: embed.url,
+		description: embed.description,
+		author: embed.author ? {name: embed.author.name} : null,
+		footer: embed.footer ? {text: embed.footer.text} : null,
+		fields: (embed.fields ?? []).map((field) => ({name: field.name, value: field.value, inline: field.inline})),
+	};
 }

@@ -36,6 +36,29 @@ describe('discovery fields for self-hosted clients', () => {
 		expect(discovery.community).toMatchObject({direct_messages_disabled: true, friends_disabled: true});
 	});
 
+	it('reports the release version of the server', async () => {
+		const previous = process.env.BUILD_VERSION;
+		try {
+			delete process.env.BUILD_VERSION;
+			const local = await createBuilderWithoutAuth<WellKnownFluxerResponse>(harness)
+				.get('/.well-known/fluxer')
+				.execute();
+			expect(local.version).toBe('dev');
+
+			process.env.BUILD_VERSION = '2026.1201.31153';
+			const released = await createBuilderWithoutAuth<WellKnownFluxerResponse>(harness)
+				.get('/.well-known/fluxer')
+				.execute();
+			expect(released.version).toBe('2026.1201.31153');
+		} finally {
+			if (previous === undefined) {
+				delete process.env.BUILD_VERSION;
+			} else {
+				process.env.BUILD_VERSION = previous;
+			}
+		}
+	});
+
 	it('fills friends_disabled from the direct message flag for an older server', () => {
 		const document = parseInstanceDiscoveryDocument({
 			api_code_version: 1,

@@ -70,6 +70,7 @@ function makeMessage(messageId: bigint = 2n, content: string = '', channelId: bi
 		mention_channels: null,
 		attachments: null,
 		embeds: null,
+		poll: null,
 		sticker_items: null,
 		message_reference: null,
 		message_snapshots: null,
@@ -122,6 +123,10 @@ describe('MessageResponseDataService', () => {
 
 		expect(batchSizes(connectionManager)).toEqual([1, 2]);
 		expect(responses.map((response) => response.id)).toEqual(messages.map((message) => message.id.toString()));
+		for (const {body} of connectionManager.requests) {
+			expect(Object.keys(body as object).filter((key) => /secret|key/u.test(key))).toEqual([]);
+			expect(JSON.stringify(body)).not.toContain('test-media-secret');
+		}
 	});
 
 	it('drops a message the service leaves out instead of shifting later responses', async () => {

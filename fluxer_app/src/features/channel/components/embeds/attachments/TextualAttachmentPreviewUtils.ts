@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {CsvPreview} from '@app/features/channel/components/embeds/attachments/CsvAttachmentPreviewUtils';
 import {isSupportedHighlightLanguage} from '@app/features/code_highlighting/utils/ArboriumHighlighting';
 import {getLanguageFromAttachment, TEXT_PREVIEW_MAX_BYTES} from '@app/features/messaging/utils/AttachmentPreviewUtils';
 import type {MessageAttachment} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
@@ -74,7 +75,7 @@ export interface TextualAttachmentPreviewFooterProps {
 
 export interface TextualAttachmentPreviewModalProps {
 	attachment: MessageAttachment;
-	csvRows?: Array<Array<string>> | null;
+	csvPreview?: CsvPreview | null;
 	highlightedHtml: string;
 	inferredLanguageCode: string;
 	onClose: () => void;

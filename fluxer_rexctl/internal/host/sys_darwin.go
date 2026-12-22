@@ -19,12 +19,22 @@ import (
 
 func Memory() (uint64, error) { return unix.SysctlUint64("hw.memsize") }
 
+func readOnlyDir(string) bool { return false }
+
 func FreeDisk(path string) (uint64, error) {
 	var st unix.Statfs_t
 	if err := unix.Statfs(existingParent(path), &st); err != nil {
 		return 0, err
 	}
 	return st.Bavail * uint64(st.Bsize), nil
+}
+
+func DiskSize(path string) (uint64, error) {
+	var st unix.Statfs_t
+	if err := unix.Statfs(existingParent(path), &st); err != nil {
+		return 0, err
+	}
+	return st.Blocks * uint64(st.Bsize), nil
 }
 
 func DiskID(path string) (string, error) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {EMOJIS_PER_ROW} from '@app/features/channel/components/emoji_picker/EmojiPickerConstants';
 import type {VirtualRow} from '@app/features/channel/components/emoji_picker/VirtualRow';
-import {buildPickerRows} from '@app/features/channel/components/pickers/shared/PickerRows';
+import {buildPickerRows, PINNED_DESCRIPTOR} from '@app/features/channel/components/pickers/shared/PickerRows';
 import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
@@ -9,10 +9,6 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useMemo} from 'react';
 
-const FAVORITED_DESCRIPTOR = msg({
-	message: 'Favorited',
-	comment: 'Short label in the use virtual rows hook. Keep it concise.',
-});
 const FREQUENTLY_USED_DESCRIPTOR = msg({
 	message: 'Frequently used',
 	comment: 'Short label in the use virtual rows hook. Keep it concise.',
@@ -38,7 +34,7 @@ export function useVirtualRows(
 				byGuild: customEmojisByGuildId,
 				perRow: emojisPerRow,
 				isCollapsed: (category) => EmojiPicker.isCategoryCollapsed(category),
-				favoritesLabel: i18n._(FAVORITED_DESCRIPTOR),
+				favoritesLabel: i18n._(PINNED_DESCRIPTOR),
 				frequentLabel: i18n._(FREQUENTLY_USED_DESCRIPTOR),
 				extraSections: Array.from(unicodeEmojisByCategory, ([category, items]) => ({
 					category,

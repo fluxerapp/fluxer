@@ -41,3 +41,14 @@
 	line-height: 1.25rem;
 	color: var(--text-secondary);
 }
+
+.hint {
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	color: var(--text-tertiary);
+}
+
+.action {
+	margin-top: 0.25rem;
+}

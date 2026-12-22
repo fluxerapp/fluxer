@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {DEFAULT_KV_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
+import {DEFAULT_KV_TIMEOUT_MS, KV_BULK_COMMAND_TIMEOUT_MS, KV_COMMAND_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
+
+const DEFAULT_KV_POOL_SIZE = 4;
 
 export interface IKVLogger {
 	debug(obj: object, msg?: string): void;
@@ -13,6 +15,9 @@ export interface KVClientConfig {
 	url: string;
 	mode?: KVClientMode;
 	timeoutMs?: number;
+	commandTimeoutMs?: number;
+	bulkCommandTimeoutMs?: number;
+	poolSize?: number;
 	logger?: IKVLogger;
 }
 
@@ -20,6 +25,9 @@ export interface ResolvedKVClientConfig {
 	url: string;
 	mode: KVClientMode;
 	timeoutMs: number;
+	commandTimeoutMs: number;
+	bulkCommandTimeoutMs: number;
+	poolSize: number;
 	logger: IKVLogger;
 }
 
@@ -34,8 +42,21 @@ export function resolveKVClientConfig(config: KVClientConfig | string): Resolved
 		url: normalizeUrl(options.url),
 		mode: options.mode ?? 'standalone',
 		timeoutMs: options.timeoutMs ?? DEFAULT_KV_TIMEOUT_MS,
+		commandTimeoutMs: requirePositiveInteger('commandTimeoutMs', options.commandTimeoutMs ?? KV_COMMAND_TIMEOUT_MS),
+		bulkCommandTimeoutMs: requirePositiveInteger(
+			'bulkCommandTimeoutMs',
+			options.bulkCommandTimeoutMs ?? KV_BULK_COMMAND_TIMEOUT_MS,
+		),
+		poolSize: requirePositiveInteger('poolSize', options.poolSize ?? DEFAULT_KV_POOL_SIZE),
 		logger: options.logger ?? noopLogger,
 	};
+}
+
+function requirePositiveInteger(name: string, value: number): number {
+	if (!Number.isSafeInteger(value) || value < 1) {
+		throw new Error(`KV client ${name} must be a positive integer`);
+	}
+	return value;
 }
 
 function normalizeUrl(url: string): string {

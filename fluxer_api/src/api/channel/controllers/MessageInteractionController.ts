@@ -3,9 +3,10 @@
 import {createChannelID, createMessageID, createUserID} from '@app/api/BrandedTypes';
 import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesChannelRepair';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
-import {THREAD_FEATURE_CHANNEL_TYPES, viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {THREAD_FEATURE_CHANNEL_TYPES, userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
-import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
+import {chargeRouteRateLimit, RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
+import {RequestBodyLimit} from '@app/api/middleware/RequestBodyLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import {readStateCapable} from '@app/api/read_state/ReadStateChannelMeta';
@@ -18,6 +19,7 @@ import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InvalidChannelTypeError} from '@fluxer/errors/src/domains/channel/InvalidChannelTypeError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {
+	ChannelIdMessageIdAnswerIdParam,
 	ChannelIdMessageIdEmojiParam,
 	ChannelIdMessageIdEmojiTargetIdParam,
 	ChannelIdMessageIdParam,
@@ -30,10 +32,15 @@ import {
 } from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
 import {
 	ChannelPinsResponse,
+	MessageResponseSchema,
+	PollAnswerVotersResponse,
 	ReactionUsersListResponse,
 	ReactionUsersPageResponse,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import {PollVoteRequest} from '@fluxer/schema/src/domains/message/PollSchemas';
 import type {Context} from 'hono';
+
+const POLL_VOTE_MAX_BODY_BYTES = 1024;
 
 function fetchReactionUsers(
 	ctx: Context<HonoEnv>,
@@ -61,24 +68,24 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_pinned_messages',
 			summary: 'List pinned messages',
-			description:
-				'Retrieves a paginated list of messages pinned in a channel. User must have permission to view the channel. Supports pagination via limit and before parameters. Returns pinned messages with their pin timestamps.',
+			description: 'Lists the pinned messages in a channel.',
 			responseSchema: ChannelPinsResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: 'Channels',
 		}),
 		async (ctx) => {
-			const userId = ctx.get('user').id;
+			const user = ctx.get('user');
 			const channelId = createChannelID(ctx.req.valid('param').channel_id);
-			const {limit, before} = ctx.req.valid('query');
+			const {limit, before, with_saved} = ctx.req.valid('query');
 			return ctx.json(
 				await ctx.get('channelService').interactions.getChannelPins({
 					viewer: viewerFromCtx(ctx),
-					userId,
+					userId: user.id,
 					channelId,
 					limit,
 					beforeTimestamp: before,
+					includeSaved: with_saved && !user.isBot,
 				}),
 			);
 		},
@@ -91,8 +98,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'acknowledge_pins',
 			summary: 'Acknowledge new pin notifications',
-			description:
-				'Marks all new pin notifications in a channel as acknowledged. Clears the notification badge for pinned messages. Returns 204 No Content on success.',
+			description: 'Marks the pins in a channel as seen.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -105,7 +111,7 @@ export function MessageInteractionController(app: HonoApp) {
 			const channel = await channelService.channelData.operations.getChannelSystem(channelId);
 			if (channel && THREAD_FEATURE_CHANNEL_TYPES.has(channel.type)) {
 				const viewer = viewerFromCtx(ctx);
-				if (channel.guildId === null || !viewerActive(viewer, channel.guildId)) {
+				if (channel.guildId === null || !userViewerActive(viewer)) {
 					return ctx.body(null, 204);
 				}
 				if (channel.isThreadOnly()) {
@@ -139,8 +145,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'pin_message',
 			summary: 'Pin a message',
-			description:
-				'Pins a message to the channel. Requires permission to manage pins (typically moderator or higher). Pinned messages are highlighted and searchable. Returns 204 No Content on success.',
+			description: 'Pins a message in a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -172,8 +177,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'unpin_message',
 			summary: 'Unpin a message',
-			description:
-				'Unpins a message from the channel. Requires permission to manage pins. The message remains in the channel but is no longer highlighted. Returns 204 No Content on success.',
+			description: 'Unpins a message in a channel.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -204,8 +208,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_reaction_users',
 			summary: 'List users who reacted with emoji',
-			description:
-				'Retrieves a paginated list of users who reacted to a message with a specific emoji. Supports pagination via limit and after parameters. Returns user objects for each reaction.',
+			description: 'Lists the users who reacted to a message with an emoji.',
 			responseSchema: ReactionUsersListResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -229,8 +232,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_reaction_users_v2',
 			summary: 'List users who reacted with emoji',
-			description:
-				'Retrieves a paginated list of users who reacted to a message with a specific emoji. The response body includes pagination metadata, including the next cursor, so clients do not need to infer it from returned users.',
+			description: 'Lists the users who reacted to a message with an emoji, with a pagination cursor.',
 			responseSchema: ReactionUsersPageResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -257,8 +259,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'add_reaction',
 			summary: 'Add reaction to message',
-			description:
-				'Adds an emoji reaction to a message. Each user can react once with each emoji. Outside personal notes, needs an account with a confirmed email address. Returns 204 No Content on success.',
+			description: 'Adds an emoji reaction to a message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -298,8 +299,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_own_reaction',
 			summary: 'Remove own reaction from message',
-			description:
-				"Removes your own emoji reaction from a message. Returns 204 No Content on success. Has no effect if you haven't reacted with that emoji.",
+			description: "Removes the current user's emoji reaction from a message.",
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -331,8 +331,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_reaction',
 			summary: 'Remove reaction from message',
-			description:
-				"Removes a specific user's emoji reaction from a message. Requires moderator or higher permissions to remove reactions from other users. Returns 204 No Content on success.",
+			description: "Removes another user's emoji reaction from a message.",
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -365,8 +364,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_all_reactions_for_emoji',
 			summary: 'Remove all reactions with emoji',
-			description:
-				"Removes all emoji reactions of a specific type from a message. All users' reactions with that emoji are deleted. Requires moderator or higher permissions. Returns 204 No Content on success.",
+			description: 'Removes every reaction with an emoji from a message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -391,8 +389,7 @@ export function MessageInteractionController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'remove_all_reactions',
 			summary: 'Remove all reactions from message',
-			description:
-				'Removes all emoji reactions from a message, regardless of emoji type or user. All reactions are permanently deleted. Requires moderator or higher permissions. Returns 204 No Content on success.',
+			description: 'Removes every reaction from a message.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -407,6 +404,104 @@ export function MessageInteractionController(app: HonoApp) {
 				.get('channelService')
 				.interactions.removeAllReactions({viewer: viewerFromCtx(ctx), userId, channelId, messageId});
 			return ctx.body(null, 204);
+		},
+	);
+	app.put(
+		'/channels/:channel_id/polls/:message_id/answers/@me',
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POLL_VOTES),
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POLL_MESSAGE_VOTES),
+		LoginRequired,
+		RequestBodyLimit(POLL_VOTE_MAX_BODY_BYTES),
+		Validator('param', ChannelIdMessageIdParam),
+		Validator('query', SessionIdQuerySchema),
+		Validator('json', PollVoteRequest),
+		OpenAPI({
+			operationId: 'set_poll_votes',
+			summary: 'Vote on a poll',
+			description: 'Replaces your votes on a poll. An empty list removes them.',
+			responseSchema: null,
+			statusCode: 204,
+			security: ['bearerToken', 'sessionToken'],
+			tags: ['Channels', 'Messages'],
+		}),
+		async (ctx) => {
+			const {channel_id, message_id} = ctx.req.valid('param');
+			const user = ctx.get('user');
+			const channelId = createChannelID(channel_id);
+			if (!isPersonalNotesChannelId({userId: user.id, channelId})) {
+				assertTierAllows(user, TierGatedActions.POLL_VOTE, NO_TIER_CONTEXT);
+			}
+			if (!user.isBot && user.id !== SYSTEM_USER_ID && !(user.flags & UserFlags.HAS_SESSION_STARTED)) {
+				throw InputValidationError.fromCode('answer_ids', ValidationErrorCodes.MUST_START_SESSION_BEFORE_SENDING);
+			}
+			await ctx.get('channelService').interactions.setPollVotes({
+				user,
+				viewer: viewerFromCtx(ctx),
+				sessionId: ctx.req.valid('query').session_id,
+				channelId,
+				messageId: createMessageID(message_id),
+				answerIds: ctx.req.valid('json').answer_ids,
+				chargeVoteEvents: (count) => chargeRouteRateLimit(ctx, RateLimitConfigs.CHANNEL_POLL_VOTE_EVENTS, count),
+			});
+			return ctx.body(null, 204);
+		},
+	);
+	app.get(
+		'/channels/:channel_id/polls/:message_id/answers/:answer_id',
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POLL_VOTERS),
+		LoginRequired,
+		Validator('param', ChannelIdMessageIdAnswerIdParam),
+		Validator('query', ReactionUsersQuerySchema),
+		OpenAPI({
+			operationId: 'list_poll_answer_voters',
+			summary: 'List voters for a poll answer',
+			description:
+				'Returns the users who voted for a poll answer. It fails with MISSING_PERMISSIONS while results_visibility hides the counts from you. On an anonymous poll it works only when moderators_see_votes is true and you have SEE_VOTES_ON_ANONYMOUS_POLLS in the channel, and fails with MISSING_PERMISSIONS for everyone else.',
+			responseSchema: PollAnswerVotersResponse,
+			statusCode: 200,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Channels', 'Messages'],
+		}),
+		async (ctx) => {
+			const {channel_id, message_id, answer_id} = ctx.req.valid('param');
+			const {limit, after} = ctx.req.valid('query');
+			const page = await ctx.get('channelService').interactions.getPollVoters({
+				userId: ctx.get('user').id,
+				viewer: viewerFromCtx(ctx),
+				channelId: createChannelID(channel_id),
+				messageId: createMessageID(message_id),
+				answerId: answer_id,
+				limit,
+				after: after ? createUserID(after) : undefined,
+			});
+			return ctx.json({users: page.users}, 200);
+		},
+	);
+	app.post(
+		'/channels/:channel_id/polls/:message_id/expire',
+		RateLimitMiddleware(RateLimitConfigs.CHANNEL_POLL_EXPIRE),
+		LoginRequired,
+		Validator('param', ChannelIdMessageIdParam),
+		OpenAPI({
+			operationId: 'end_poll',
+			summary: 'End a poll now',
+			description: 'Ends a poll you sent before it expires.',
+			responseSchema: MessageResponseSchema,
+			statusCode: 200,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Channels', 'Messages'],
+		}),
+		async (ctx) => {
+			const {channel_id, message_id} = ctx.req.valid('param');
+			return ctx.json(
+				await ctx.get('messageRequestService').endPoll({
+					userId: ctx.get('user').id,
+					viewer: viewerFromCtx(ctx),
+					channelId: createChannelID(channel_id),
+					messageId: createMessageID(message_id),
+					requestCache: ctx.get('requestCache'),
+				}),
+			);
 		},
 	);
 }

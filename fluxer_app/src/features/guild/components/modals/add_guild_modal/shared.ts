@@ -18,7 +18,7 @@ export const ADD_GUILD_VIEW_ORDER: ReadonlyArray<AddGuildModalView> = [
 	'import_template',
 ];
 
-export interface ModalFooterContextValue {
+interface ModalFooterContextValue {
 	setFooterContent: (content: React.ReactNode) => void;
 	onBack: () => void;
 }
@@ -47,8 +47,6 @@ export interface TemplateCreateFormInputs {
 	name: string;
 }
 
-const THE_OTHER_PLATFORM_GUILD_STAGE_VOICE_CHANNEL_TYPE = 13;
-
 export function mapTemplateChannelTypeToFluxer(channelType: number): number | null {
 	if (
 		channelType === ChannelTypes.GUILD_TEXT ||
@@ -60,7 +58,7 @@ export function mapTemplateChannelTypeToFluxer(channelType: number): number | nu
 	) {
 		return channelType;
 	}
-	if (channelType === THE_OTHER_PLATFORM_GUILD_STAGE_VOICE_CHANNEL_TYPE) {
+	if (channelType === ChannelTypes.GUILD_STAGE_VOICE) {
 		return ChannelTypes.GUILD_VOICE;
 	}
 	return null;

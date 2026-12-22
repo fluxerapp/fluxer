@@ -64,13 +64,13 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Rust toolchain (CI helpers)
-        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
 
       - name: Create token
         id: create-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         with:
           client-id: ${{ vars.FLUXER_CI_APP_ID }}
           private-key: ${{ secrets.FLUXER_CI_APP_KEY }}
@@ -112,9 +112,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Set up Rust toolchain (CI helpers)
-        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
 
       - name: Build platform matrix
         id: set-matrix
@@ -149,9 +149,9 @@ jobs:
           path: source
 
       - name: Set up Rust toolchain (renderer wasm)
-        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
 
       - name: Set workdir (Unix)
@@ -162,7 +162,7 @@ jobs:
           --step set_workdir_unix
 
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26
 
@@ -206,12 +206,6 @@ jobs:
           cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
           --step update_version
 
-      - name: Set build channel
-        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
-        run: >-
-          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
-          --step set_build_channel
-
       - name: Build shared renderer assets
         working-directory: ${{ env.WORKDIR }}/fluxer_desktop
         run: >-
@@ -223,8 +217,16 @@ jobs:
           cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
           --step prepare_shared_assets
 
+      - name: Upload renderer source maps
+        env:
+          SOURCE_MAP_UPLOAD_URL: ${{ secrets.SOURCE_MAP_UPLOAD_URL }}
+          SOURCE_MAP_UPLOAD_KEY: ${{ secrets.SOURCE_MAP_DESKTOP_UPLOAD_KEY }}
+        run: >-
+          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
+          --step upload_shared_asset_sourcemaps
+
       - name: Upload shared renderer artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: desktop-shared-${{ needs.meta.outputs.build_channel }}-${{ needs.meta.outputs.version }}-${{ needs.meta.outputs.source_sha }}
           path: source/desktop-shared-assets
@@ -243,7 +245,7 @@ jobs:
           --step pack_modules
 
       - name: Upload desktop module packages
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: desktop-modules-${{ needs.meta.outputs.build_channel }}-${{ needs.meta.outputs.version }}-${{ needs.meta.outputs.source_sha }}
           path: |
@@ -295,13 +297,13 @@ jobs:
           path: source
 
       - name: Set up Rust toolchain (CI helpers)
-        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
 
       - name: Set up Python (Windows)
         if: runner.os == 'Windows'
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.14"
 
@@ -328,7 +330,7 @@ jobs:
           --step set_workdir_unix
 
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26
 
@@ -379,9 +381,9 @@ jobs:
 
       - name: Set up Rust toolchain (Unix)
         if: matrix.platform != 'windows'
-        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
           targets: ${{ matrix.platform == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || (matrix.arch == 'arm64' && 'aarch64-unknown-linux-gnu' || 'x86_64-unknown-linux-gnu') }}
 
       - name: Install MSVC ARM64 build tools
@@ -392,7 +394,7 @@ jobs:
 
       - name: Set up MSVC env (Windows)
         if: matrix.platform == 'windows'
-        uses: TheMrMilchmann/setup-msvc-dev@368ef7d1ee4d1171b31d4a7f67f4d954f903f5a9
+        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8
         with:
           arch: ${{ matrix.arch == 'arm64' && 'amd64_arm64' || 'amd64' }}
 
@@ -416,14 +418,8 @@ jobs:
           cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
           --step update_version
 
-      - name: Set build channel
-        working-directory: ${{ env.WORKDIR }}/fluxer_desktop
-        run: >-
-          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
-          --step set_build_channel
-
       - name: Download shared renderer artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: desktop-shared-${{ needs.meta.outputs.build_channel }}-${{ needs.meta.outputs.version }}-${{ needs.meta.outputs.source_sha }}
           path: source/desktop-shared-assets
@@ -441,7 +437,7 @@ jobs:
 
       - name: Set up .NET SDK (Windows)
         if: matrix.platform == 'windows'
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: "10.0.x"
 
@@ -662,7 +658,7 @@ jobs:
           --step stage_handoff
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ${{ steps.handoff.outputs.artifact_name }}
           path: upload_staging
@@ -691,12 +687,12 @@ jobs:
           sparse-checkout: fluxer_desktop/scripts
 
       - name: Set up Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
 
       - name: Download windows arm64 build artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           path: artifacts
           pattern: fluxer-desktop-${{ needs.meta.outputs.build_channel }}-windows-arm64*
@@ -714,14 +710,91 @@ jobs:
           node fluxer_desktop/scripts/release-check.mjs --app $exe.DirectoryName --channel $env:BUILD_CHANNEL --expect-renderer $env:BUILD_VERSION --expect-source bundled --package-origin http://127.0.0.1:9 --app-arg=--disable-gpu --workdir (Join-Path $env:RUNNER_TEMP 'runs') --timeout-seconds 240
           if ($LASTEXITCODE -ne 0) { throw "The windows arm64 build fails its release check" }
 
+  linux_repos:
+    name: Build ${{ matrix.kind }} (${{ matrix.machine }})
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    needs:
+      - meta
+      - build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: flatpak
+            machine: x86_64
+            arch: x64
+            runner: ubuntu-24.04
+          - kind: flatpak
+            machine: aarch64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - kind: pacman
+            machine: all
+            arch: all
+            runner: ubuntu-24.04
+    env:
+      BUILD_VERSION: ${{ needs.meta.outputs.version }}
+      PUB_DATE: ${{ needs.meta.outputs.pub_date }}
+      KIND: ${{ matrix.kind }}
+      MACHINE: ${{ matrix.machine }}
+      ARCH: ${{ matrix.arch }}
+      FLATPAK_BUILDER_IMAGE: docker.io/library/fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5
+      PACMAN_BUILDER_IMAGE: docker.io/library/archlinux:base-devel@sha256:fa2d4ce3310ddd90a4208e5168be8ad367da5129af1245f38fd2d803bcbe3239
+    steps:
+      - name: Checkout packaging
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.meta.outputs.source_sha }}
+          sparse-checkout: fluxer_desktop/packaging
+
+      - name: Download Linux build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: artifacts
+          pattern: fluxer-desktop-${{ needs.meta.outputs.build_channel }}-linux-*
+
+      - name: Build the flatpak repository
+        if: matrix.kind == 'flatpak'
+        run: |
+          set -euo pipefail
+          tarball="$(find "artifacts/fluxer-desktop-${BUILD_CHANNEL}-linux-${ARCH}" -maxdepth 1 -type f -name '*.tar.gz' -print -quit)"
+          test -n "${tarball}"
+          fluxer_desktop/packaging/linux/flatpak-release-asset.sh \
+            "${BUILD_CHANNEL}" "${BUILD_VERSION}" "${PUB_DATE}" "${MACHINE}" "${tarball}" linux_repos
+
+      - name: Build the pacman packages
+        if: matrix.kind == 'pacman'
+        run: |
+          set -euo pipefail
+          x64="$(find "artifacts/fluxer-desktop-${BUILD_CHANNEL}-linux-x64" -maxdepth 1 -type f -name '*.tar.gz' -print -quit)"
+          arm64="$(find "artifacts/fluxer-desktop-${BUILD_CHANNEL}-linux-arm64" -maxdepth 1 -type f -name '*.tar.gz' -print -quit)"
+          test -n "${x64}" && test -n "${arm64}"
+          fluxer_desktop/packaging/arch/pacman-release-asset.sh \
+            "${BUILD_CHANNEL}" "${BUILD_VERSION}" "${PUB_DATE}" "${x64}" "${arm64}" linux_repos
+
+      - name: Upload Linux repository assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-repo-${{ needs.meta.outputs.build_channel }}-${{ matrix.kind }}-${{ matrix.machine }}
+          path: linux_repos
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
   upload:
     name: Assemble desktop release assets
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.verify_windows_arm64.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.verify_windows_arm64.result == 'success' && needs.linux_repos.result == 'success' }}
     needs:
       - meta
       - shared_assets
       - build
       - verify_windows_arm64
+      - linux_repos
     runs-on: ubuntu-24.04-arm
     environment: desktop-releases
     timeout-minutes: 180
@@ -740,15 +813,22 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Rust toolchain (CI helpers)
-        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
 
       - name: Download build artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           path: artifacts
           pattern: fluxer-desktop-${{ needs.meta.outputs.build_channel }}-*
+
+      - name: Download Linux repository assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: linux_repos
+          pattern: linux-repo-${{ needs.meta.outputs.build_channel }}-*
+          merge-multiple: true
 
       - name: Build payload layout (+ manifest.json)
         env:
@@ -758,14 +838,14 @@ jobs:
           --step build_payload
 
       - name: Download desktop module packages
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: desktop-modules-${{ needs.meta.outputs.build_channel }}-${{ needs.meta.outputs.version }}-${{ needs.meta.outputs.source_sha }}
           path: desktop-modules
 
       - name: Create token
         id: create-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         with:
           client-id: ${{ vars.FLUXER_CI_APP_ID }}
           private-key: ${{ secrets.FLUXER_CI_APP_KEY }}
@@ -792,7 +872,7 @@ jobs:
           --step prepare_release_assets
 
       - name: Upload GitHub release assets
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: fluxer-desktop-release-assets
           path: release_assets
@@ -825,19 +905,19 @@ jobs:
           ref: ${{ needs.meta.outputs.source_sha }}
 
       - name: Set up Rust toolchain (CI helpers)
-        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
         with:
-          toolchain: "1.98.1"
+          toolchain: "1.100.1"
 
       - name: Download GitHub release assets
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: fluxer-desktop-release-assets
           path: release_assets
 
       - name: Create token
         id: create-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
         with:
           client-id: ${{ vars.FLUXER_CI_APP_ID }}
           private-key: ${{ secrets.FLUXER_CI_APP_KEY }}

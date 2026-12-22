@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import path from 'node:path';
-import type {AdmittedGateway, EngineTokenPersistOutcome} from '@electron/engine/HostProtocol';
+import type {AdmittedGateway, EngineTokenPersistOutcome, EngineTrustedCertificate} from '@electron/engine/HostProtocol';
 import {
 	type AccountEngineAccountEntry,
 	parseAccountEngineEntries,
@@ -18,13 +18,14 @@ import {
 } from '@electron/main/AccountEngineHost';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
 import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
+import {getDesktopInstanceCertificates} from '@electron/main/DesktopInstanceCertificates';
 import {
 	DesktopOriginTrust,
 	getDesktopOutboundHTTP,
 	readBoundedMessage,
 	readMessageContentLength,
 } from '@electron/main/DesktopOutboundHTTP';
-import {resolveDesktopGatewayTrustedCertificates} from '@electron/main/DesktopSystemTrustVerifier';
+import {resolveDesktopGatewayTrustedCertificates} from '@electron/main/DesktopTrustedCertificates';
 import {getGatewayOriginRegistry} from '@electron/main/GatewayOriginRegistry';
 import {prefersAccountEngineWebSocketTransport} from '@electron/main/LaunchOptions';
 import {
@@ -112,23 +113,41 @@ function engineGatewayProxy(route: string): string | null {
 				return `http://${hostPort}`;
 			case 'HTTPS':
 				return `https://${hostPort}`;
+			case 'SOCKS':
+			case 'SOCKS5':
+				return `socks5://${hostPort}`;
 		}
 	}
 	throw new Error(`The gateway resolves through a proxy the account engine cannot use: ${route}`);
+}
+
+function enginePinnedCertificate(url: string, proxy: string | null): EngineTrustedCertificate | null {
+	const httpOrigin = websocketHTTPOrigin(url);
+	const trusted = httpOrigin === null ? null : getDesktopInstanceCertificates().trustedFor(httpOrigin);
+	if (trusted === null) {
+		return null;
+	}
+	if (proxy !== null) {
+		throw new Error('A gateway whose certificate is trusted only for its instance needs a direct connection');
+	}
+	return {
+		fingerprint256: trusted.certificate.fingerprint256,
+		authorityPem: trusted.authority ? trusted.pem : null,
+	};
 }
 
 async function admitEngineGateway(entry: AccountEngineAccountEntry, url: string): Promise<AdmittedGateway> {
 	await getGatewayOriginRegistry().admitAnchored({url, anchor: entry.record.apiEndpoint});
 	const proxy = engineGatewayProxy(await session.defaultSession.resolveProxy(url.replace(/^ws/u, 'http')));
 	if (new URL(url).protocol !== 'ws:') {
-		return {url, address: null, proxy};
+		return {url, address: null, proxy, pinnedCertificate: enginePinnedCertificate(url, proxy)};
 	}
 	const httpOrigin = websocketHTTPOrigin(url);
 	if (httpOrigin == null) {
 		throw new Error('The gateway has no HTTP origin');
 	}
 	const address = await getDesktopOutboundHTTP().requireCleartextTransportAddress(httpOrigin);
-	return {url, address: proxy === null ? address : null, proxy};
+	return {url, address: proxy === null ? address : null, proxy, pinnedCertificate: null};
 }
 
 async function engineHttp(
@@ -147,6 +166,7 @@ async function engineHttp(
 		headers: {
 			Authorization: entry.record.token,
 			Accept: 'application/json',
+			Origin: apiOrigin,
 			...(body === null ? {} : {'Content-Type': 'application/json'}),
 		},
 		method,
@@ -191,12 +211,14 @@ async function persistRotatedToken(
 
 function registerConnectHandler(host: AccountEngineHostController): void {
 	const owners = createPrivilegedRendererDocumentOwners('AccountEngine');
-	ipcMain.handle(ACCOUNT_ENGINE_CHANNELS.connect, (event) => {
+	ipcMain.handle(ACCOUNT_ENGINE_CHANNELS.connect, async (event) => {
 		requirePrivilegedRendererDocumentSender(event, ACCOUNT_ENGINE_CHANNELS.connect);
 		if (getMainWindow()?.webContents !== event.sender) {
 			return false;
 		}
 		const owner = owners.capture(event, ACCOUNT_ENGINE_CHANNELS.connect);
+		await host.start();
+		if (!owner.isCurrent()) return false;
 		const link: AccountEngineRendererLink = {
 			createPortPair: () => {
 				const {port1, port2} = new MessageChannelMain();
@@ -277,6 +299,46 @@ export function startAccountEngine(userDataPath: string): void {
 	registerAccountsHandler(host);
 	watchPower(host);
 	void host.start().catch((error: unknown) => log.error('[AccountEngine] Failed to start', error));
+}
+
+export function attachAccountEngineShell(onEvent: (event: unknown) => void): () => void {
+	const host = controller;
+	if (host === null) return () => undefined;
+	let current = true;
+	let port: MessagePortMain | null = null;
+	const link: AccountEngineRendererLink = {
+		createPortPair: () => {
+			const {port1, port2} = new MessageChannelMain();
+			return {engine: port1, renderer: port2};
+		},
+		deliver: (delivered) => {
+			if (!current) return false;
+			port?.close();
+			const next = delivered as MessagePortMain;
+			next.on('message', (message) => {
+				const data: unknown = message.data;
+				if (typeof data === 'object' && data !== null && (data as {kind?: unknown}).kind === 'event') {
+					onEvent((data as {event?: unknown}).event);
+				}
+			});
+			next.start();
+			port = next;
+			return true;
+		},
+		isCurrent: () => current,
+	};
+	host
+		.start()
+		.then(() => {
+			if (current) host.attachRenderer(link);
+		})
+		.catch((error: unknown) => log.warn('[AccountEngine] The shell could not listen to the engine', error));
+	return () => {
+		current = false;
+		host.detachRenderer(link);
+		port?.close();
+		port = null;
+	};
 }
 
 export async function stopAccountEngine(): Promise<void> {

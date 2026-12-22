@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {FOCUSABLE_SELECTOR} from '@app/features/accessibility/utils/FocusableElements';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {MenuSearchOptions} from '@app/features/ui/action_menu/MenuSearch';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {shouldRestoreFocusToTarget} from '@app/features/ui/utils/PointerActivationFocus';
+import type {ContextMenu as BaseContextMenu} from '@base-ui/react/context-menu';
 import {makeAutoObservable, observableRef} from 'mobx';
 import type React from 'react';
 
@@ -33,6 +36,14 @@ export function isContextMenuNodeTarget(target: ContextMenuTargetElement | null 
 	return target instanceof HTMLElement;
 }
 
+function resolveFocusReturnTarget(
+	target: ContextMenuTargetElement | null | undefined,
+): ContextMenuTargetElement | null | undefined {
+	if (!isContextMenuNodeTarget(target) || target.matches(FOCUSABLE_SELECTOR)) return target;
+	const active = target.ownerDocument.activeElement;
+	return active instanceof HTMLElement && target.contains(active) ? active : target;
+}
+
 interface ContextMenuTarget {
 	x: number;
 	y: number;
@@ -47,6 +58,10 @@ export interface ContextMenuConfig {
 	returnFocusTarget?: ContextMenuTargetElement | null;
 	align?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 	trackDynamicPosition?: boolean;
+	anchorToTarget?: boolean;
+	collisionAvoidance?: BaseContextMenu.Positioner.Props['collisionAvoidance'];
+	title?: string;
+	search?: MenuSearchOptions;
 }
 
 export interface ContextMenu {
@@ -104,7 +119,9 @@ class ContextMenuState {
 	}
 
 	private createEntry(contextMenu: ContextMenu): StackEntry {
-		const requestedTarget = contextMenu.config?.returnFocusTarget ?? contextMenu.target.target;
+		const requestedTarget = resolveFocusReturnTarget(
+			contextMenu.config?.returnFocusTarget ?? contextMenu.target.target,
+		);
 		const keyboardModeEnabled = KeyboardMode.keyboardModeEnabled;
 		const restoreFocus = isContextMenuNodeTarget(requestedTarget)
 			? shouldRestoreFocusToTarget(requestedTarget, keyboardModeEnabled)

@@ -9,8 +9,16 @@ import {
 	type GlobalShortcutAction,
 	isGlobalShortcutAction,
 } from '@electron/common/GlobalShortcutActions';
-import type {DesktopTroubleshootingSettings, DesktopWindowBehaviorSettings} from '@electron/common/Types';
-import {readInstanceProductNameReport} from '@fluxer/desktop_ipc/src/InstanceProductNameContract';
+import type {
+	DesktopTroubleshootingSettings,
+	DesktopWindowBehaviorSettings,
+	MonochromeTrayIconTone,
+} from '@electron/common/Types';
+import type {DesktopTabsFeature, DesktopTabsFeatures} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import {
+	type InstanceProductNameReport,
+	readInstanceProductNameReport,
+} from '@fluxer/desktop_ipc/src/InstanceProductNameContract';
 import {InstanceEndpointKind, normalizeInstanceEndpoint} from '@fluxer/instance_bootstrap/src/EndpointNormalization';
 import {isObjectLike as isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import log from 'electron-log';
@@ -21,6 +29,7 @@ const CONFIG_FILE_NAME = 'settings.json';
 export const THEME_FOLDERS_MAX = 20;
 const MINIMIZE_TO_TRAY_STORAGE_KEY_V2 = 'minimizeToTrayV2';
 const CLOSE_TO_TRAY_STORAGE_KEY_V2 = 'closeToTrayV2';
+const UNREAD_LAUNCHER_BADGE_STORAGE_KEY_V2 = 'unreadLauncherBadgeV2';
 
 interface DesktopConfig extends Record<string, unknown> {
 	chromiumSwitches?: ChromiumSwitchesSetting;
@@ -33,6 +42,13 @@ interface DesktopConfig extends Record<string, unknown> {
 	instance_product_names?: Array<PersistedInstanceProductName>;
 	global_shortcuts?: PersistedGlobalShortcutsSettings;
 	mac_screen_recording_requested?: boolean;
+	tabs_enabled?: boolean;
+	tabs_rail_hidden?: boolean;
+	location_tabs_enabled?: boolean;
+	navigation_bar_enabled?: boolean;
+	rail_instance_icons?: boolean;
+	global_tabs_enabled?: boolean;
+	tab_guild_icons?: boolean;
 }
 
 interface PersistedInstanceProductName {
@@ -67,7 +83,9 @@ export type ChromiumSwitchesSetting = ReadonlyArray<string> | Record<string, unk
 interface PersistedDesktopWindowBehaviorSettings {
 	showTrayIcon?: boolean;
 	coloredTrayIcon?: boolean;
+	monochromeTrayIconTone?: MonochromeTrayIconTone;
 	darkTaskbarBadge?: boolean;
+	unreadLauncherBadgeV2?: boolean;
 	useNativeTitleBar?: boolean;
 	minimizeToTrayV2?: boolean;
 	closeToTrayV2?: boolean;
@@ -81,6 +99,10 @@ interface PersistedDesktopWindowBehaviorSettings {
 interface PersistedDesktopTroubleshootingSettings {
 	disableHardwareAcceleration?: boolean;
 	disableModuleUpdates?: boolean;
+}
+
+export function isMonochromeTrayIconTone(value: unknown): value is MonochromeTrayIconTone {
+	return value === 'auto' || value === 'white' || value === 'black';
 }
 
 const INSTANCE_ENDPOINT_ARGS = ['--fluxer-instance'];
@@ -102,7 +124,9 @@ function getDefaultDesktopWindowBehaviorSettings(): DesktopWindowBehaviorSetting
 	return {
 		showTrayIcon: true,
 		coloredTrayIcon: false,
+		monochromeTrayIconTone: 'auto',
 		darkTaskbarBadge: false,
+		unreadLauncherBadge: false,
 		minimizeToTray: false,
 		closeToTray: true,
 		startMinimized: false,
@@ -131,8 +155,15 @@ function sanitizePersistedDesktopWindowBehaviorSettings(
 	if (typeof value.coloredTrayIcon === 'boolean') {
 		settings.coloredTrayIcon = value.coloredTrayIcon;
 	}
+	if (isMonochromeTrayIconTone(value.monochromeTrayIconTone)) {
+		settings.monochromeTrayIconTone = value.monochromeTrayIconTone;
+	}
 	if (typeof value.darkTaskbarBadge === 'boolean') {
 		settings.darkTaskbarBadge = value.darkTaskbarBadge;
+	}
+	const unreadLauncherBadgeV2 = value[UNREAD_LAUNCHER_BADGE_STORAGE_KEY_V2];
+	if (typeof unreadLauncherBadgeV2 === 'boolean') {
+		settings.unreadLauncherBadgeV2 = unreadLauncherBadgeV2;
 	}
 	if (typeof value.useNativeTitleBar === 'boolean') {
 		settings.useNativeTitleBar = value.useNativeTitleBar;
@@ -337,6 +368,21 @@ function sanitizeDesktopConfig(value: unknown): DesktopConfig {
 	} else {
 		delete nextConfig.mac_screen_recording_requested;
 	}
+	if (value.tabs_enabled === true) {
+		nextConfig.tabs_enabled = true;
+	} else {
+		delete nextConfig.tabs_enabled;
+	}
+	if (value.tabs_rail_hidden === true) {
+		nextConfig.tabs_rail_hidden = true;
+	} else {
+		delete nextConfig.tabs_rail_hidden;
+	}
+	if (typeof value.location_tabs_enabled !== 'boolean') delete nextConfig.location_tabs_enabled;
+	if (typeof value.navigation_bar_enabled !== 'boolean') delete nextConfig.navigation_bar_enabled;
+	if (typeof value.rail_instance_icons !== 'boolean') delete nextConfig.rail_instance_icons;
+	if (typeof value.global_tabs_enabled !== 'boolean') delete nextConfig.global_tabs_enabled;
+	if (typeof value.tab_guild_icons !== 'boolean') delete nextConfig.tab_guild_icons;
 	if (Array.isArray(value.theme_allowed_local_files)) {
 		nextConfig.theme_allowed_local_files = value.theme_allowed_local_files.filter(
 			(item): item is string => typeof item === 'string' && item.trim().length > 0,
@@ -382,7 +428,15 @@ function normalizeDesktopWindowBehaviorSettings(
 	const normalized = {
 		showTrayIcon: firstBoolean(defaults.showTrayIcon, settings?.showTrayIcon),
 		coloredTrayIcon: firstBoolean(defaults.coloredTrayIcon, settings?.coloredTrayIcon),
+		monochromeTrayIconTone: isMonochromeTrayIconTone(settings?.monochromeTrayIconTone)
+			? settings.monochromeTrayIconTone
+			: defaults.monochromeTrayIconTone,
 		darkTaskbarBadge: firstBoolean(defaults.darkTaskbarBadge, settings?.darkTaskbarBadge),
+		unreadLauncherBadge: firstBoolean(
+			defaults.unreadLauncherBadge,
+			settings?.unreadLauncherBadge,
+			settings?.unreadLauncherBadgeV2,
+		),
 		minimizeToTray: firstBoolean(defaults.minimizeToTray, settings?.minimizeToTray, settings?.minimizeToTrayV2),
 		closeToTray: firstBoolean(defaults.closeToTray, settings?.closeToTray, settings?.closeToTrayV2),
 		startMinimized: firstBoolean(defaults.startMinimized, settings?.startMinimized),
@@ -426,6 +480,7 @@ function serializeDesktopWindowBehaviorSettings(
 	return {
 		showTrayIcon: settings.showTrayIcon,
 		coloredTrayIcon: settings.coloredTrayIcon,
+		monochromeTrayIconTone: settings.monochromeTrayIconTone,
 		darkTaskbarBadge: settings.darkTaskbarBadge,
 		useNativeTitleBar: settings.useNativeTitleBar,
 		rememberWindowState: settings.rememberWindowState,
@@ -435,6 +490,7 @@ function serializeDesktopWindowBehaviorSettings(
 		startMinimized: settings.startMinimized,
 		[MINIMIZE_TO_TRAY_STORAGE_KEY_V2]: settings.minimizeToTray,
 		[CLOSE_TO_TRAY_STORAGE_KEY_V2]: settings.closeToTray,
+		[UNREAD_LAUNCHER_BADGE_STORAGE_KEY_V2]: settings.unreadLauncherBadge,
 	};
 }
 
@@ -489,6 +545,8 @@ export function loadDesktopConfig(userDataPath: string): void {
 	} catch (error) {
 		log.error('Failed to load desktop config:', error);
 	}
+	config.location_tabs_enabled ??= config.tabs_enabled === true;
+	config.navigation_bar_enabled ??= config.tabs_enabled === true;
 }
 
 export function getLegacyAppOrigin(): string {
@@ -629,20 +687,25 @@ export function getLaunchProductName(): string | null {
 	return sanitizeInstanceProductNames(config.instance_product_names)?.[0]?.product_name ?? null;
 }
 
-export function rememberInstanceProductName(report: unknown): void {
-	const accepted = readInstanceProductNameReport(report);
-	if (accepted === null) {
-		return;
-	}
+export function getInstanceProductName(instanceKey: string | null): string | null {
+	if (instanceKey === null) return null;
+	const entries = sanitizeInstanceProductNames(config.instance_product_names) ?? [];
+	return entries.find((entry) => entry.instance_key === instanceKey)?.product_name ?? null;
+}
+
+export function rememberInstanceProductName(accepted: InstanceProductNameReport, promote: boolean): void {
 	const current = sanitizeInstanceProductNames(config.instance_product_names) ?? [];
-	const latest = current[0];
-	if (latest?.instance_key === accepted.instanceKey && latest.product_name === accepted.productName) {
-		return;
+	const index = current.findIndex((entry) => entry.instance_key === accepted.instanceKey);
+	const entry = {instance_key: accepted.instanceKey, product_name: accepted.productName};
+	let next: Array<PersistedInstanceProductName>;
+	if (promote) {
+		if (index === 0 && current[0]?.product_name === accepted.productName) return;
+		next = [entry, ...current.filter((existing) => existing.instance_key !== accepted.instanceKey)];
+	} else {
+		if (index >= 0 && current[index]?.product_name === accepted.productName) return;
+		next = index >= 0 ? current.map((existing, at) => (at === index ? entry : existing)) : [...current, entry];
 	}
-	config.instance_product_names = [
-		{instance_key: accepted.instanceKey, product_name: accepted.productName},
-		...current.filter((entry) => entry.instance_key !== accepted.instanceKey),
-	].slice(0, INSTANCE_PRODUCT_NAMES_MAX_ENTRIES);
+	config.instance_product_names = next.slice(0, INSTANCE_PRODUCT_NAMES_MAX_ENTRIES);
 	saveDesktopConfig();
 }
 
@@ -655,6 +718,65 @@ export function markMacScreenRecordingRequested(): void {
 		return;
 	}
 	config.mac_screen_recording_requested = true;
+	saveDesktopConfig();
+}
+
+export function getTabsEnabledSetting(): boolean {
+	return config.tabs_enabled === true;
+}
+
+export function setTabsEnabledSetting(enabled: boolean): void {
+	if (getTabsEnabledSetting() === enabled) {
+		return;
+	}
+	if (enabled) {
+		config.tabs_enabled = true;
+	} else {
+		delete config.tabs_enabled;
+	}
+	saveDesktopConfig();
+}
+
+export function getTabsFeaturesSetting(): DesktopTabsFeatures {
+	return {
+		locationTabs: config.location_tabs_enabled === true,
+		navigationBar: config.navigation_bar_enabled === true,
+		railInstanceIcons: config.rail_instance_icons === true,
+		globalTabs: config.global_tabs_enabled === true,
+		tabGuildIcons: config.tab_guild_icons !== false,
+	};
+}
+
+const TABS_FEATURE_CONFIG_KEYS = Object.freeze({
+	locationTabs: 'location_tabs_enabled',
+	navigationBar: 'navigation_bar_enabled',
+	railInstanceIcons: 'rail_instance_icons',
+	globalTabs: 'global_tabs_enabled',
+	tabGuildIcons: 'tab_guild_icons',
+} as const satisfies Record<DesktopTabsFeature, keyof DesktopConfig>);
+
+export function setTabsFeatureSetting(feature: DesktopTabsFeature, enabled: boolean): void {
+	const key = TABS_FEATURE_CONFIG_KEYS[feature];
+	if (config[key] === enabled) {
+		return;
+	}
+	config[key] = enabled;
+	saveDesktopConfig();
+}
+
+export function getTabsRailHiddenSetting(): boolean {
+	return config.tabs_rail_hidden === true;
+}
+
+export function setTabsRailHiddenSetting(hidden: boolean): void {
+	if (getTabsRailHiddenSetting() === hidden) {
+		return;
+	}
+	if (hidden) {
+		config.tabs_rail_hidden = true;
+	} else {
+		delete config.tabs_rail_hidden;
+	}
 	saveDesktopConfig();
 }
 

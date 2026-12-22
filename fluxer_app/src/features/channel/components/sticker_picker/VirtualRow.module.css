@@ -18,29 +18,24 @@
 	align-items: center;
 	justify-content: center;
 	overflow: hidden;
-	transition:
-		border-radius 0.2s,
-		background-color 0.2s,
-		box-shadow 0.2s,
-		opacity 0.2s;
 	cursor: pointer;
 	border: none;
 	background: transparent;
 	padding: 0;
-	border-radius: 0.5rem;
+	border-radius: var(--radius-md);
 }
 
 .stickerButton:hover,
+.stickerButton[data-context-menu-open],
 .stickerButton.selected {
-	border-radius: 1rem;
-	background-color: var(--background-header-secondary);
-	box-shadow: 0 0 0 0.0625rem var(--background-modifier-hover);
+	border-radius: var(--radius-xl);
+	background-color: var(--background-modifier-selected);
 }
 
 .stickerImage {
 	height: 100%;
 	width: 100%;
-	border-radius: 0.25rem;
+	border-radius: var(--radius-sm);
 	object-fit: contain;
 }
 

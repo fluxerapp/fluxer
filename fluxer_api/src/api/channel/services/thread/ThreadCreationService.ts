@@ -48,7 +48,7 @@ import type {Message} from '@app/api/models/Message';
 import type {ThreadMember} from '@app/api/models/ThreadMember';
 import type {ThreadState} from '@app/api/models/ThreadState';
 import type {User} from '@app/api/models/User';
-import {deleteThreadSearchDocuments} from '@app/api/search/thread/ThreadSearchService';
+import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes, MessageReferenceTypes, MessageTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -106,6 +106,7 @@ interface NewThread {
 	invitable: boolean | null;
 	hasStarter: boolean;
 	appliedTags?: Array<bigint>;
+	starterAuthorId?: UserID | null;
 }
 
 export class ThreadCreationService {
@@ -139,6 +140,7 @@ export class ThreadCreationService {
 			input: params.input,
 			invitable: null,
 			hasStarter: true,
+			starterAuthorId: await this.starterAuthorToAdd(parentAuth.channel, source, params.user.id),
 		});
 		await this.recordCreateAudit(view, params.user.id, params.auditLogReason);
 		const events: Array<ThreadDispatchEvent> = [threadCreateEvent(view, {members, newlyCreated: true})];
@@ -172,6 +174,20 @@ export class ThreadCreationService {
 		}
 		await dispatchThreadEvents(this.ctx.gatewayService, view.state.guildId, events);
 		return mapThreadToResponse(view);
+	}
+
+	private async starterAuthorToAdd(parent: Channel, source: Message, creatorId: UserID): Promise<UserID | null> {
+		const authorId = source.authorId;
+		if (authorId === null || source.webhookId !== null || authorId === creatorId || parent.guildId === null) {
+			return null;
+		}
+		const canView = await this.ctx.gatewayService.checkPermission({
+			guildId: parent.guildId,
+			userId: authorId,
+			channelId: parent.id,
+			permission: Permissions.VIEW_CHANNEL,
+		});
+		return canView ? authorId : null;
 	}
 
 	private async isAmongRecentMessages(channelId: ChannelID, messageId: MessageID): Promise<boolean> {
@@ -319,12 +335,15 @@ export class ThreadCreationService {
 		await dispatchThreadEvents(this.ctx.gatewayService, view.state.guildId, [
 			threadCreateEvent(view, {members, newlyCreated: true}),
 		]);
+		let starter: Message;
 		try {
-			return await params.sendStarter(view.channel);
+			starter = await params.sendStarter(view.channel);
 		} catch (error) {
 			await this.discardThread(view, members, parent);
 			throw error;
 		}
+		if (starter.channelId !== view.channel.id) await this.discardThread(view, members, parent);
+		return starter;
 	}
 
 	private async discardThread(view: ThreadView, members: Array<ThreadMember>, parent: Channel): Promise<void> {
@@ -335,7 +354,7 @@ export class ThreadCreationService {
 			parent.lastMessageId,
 		);
 		await this.ctx.archiveQueue.remove(view.state.guildId, view.channel.id);
-		await deleteThreadSearchDocuments([view.channel.id]);
+		queueThreadSearchDocumentDeletion([view.channel.id]);
 		const reverted = await this.ctx.channelRepository.channelData.findUnique(parent.id);
 		if (reverted) {
 			await dispatchChannelEvent({
@@ -445,7 +464,8 @@ export class ThreadCreationService {
 			throw new InvalidChannelTypeError();
 		}
 		const view = await loadThreadView(this.ctx.channelRepository, channel, state, parent);
-		const members = creator.kind === 'user' ? await threads.getMembers(params.threadId, [ownerId]) : [];
+		const memberIds = params.starterAuthorId ? [ownerId, params.starterAuthorId] : [ownerId];
+		const members = creator.kind === 'user' ? await threads.getMembers(params.threadId, memberIds) : [];
 		let kind = 'standalone';
 		if (parent.isThreadOnly()) {
 			kind = 'forum_post';
@@ -493,6 +513,7 @@ export class ThreadCreationService {
 			voice_connection_limit: null,
 			rtc_region: null,
 			rtc_p2p: null,
+			moderators_see_anonymous_votes: null,
 			last_message_id: null,
 			last_pin_timestamp: null,
 			permission_overwrites: null,
@@ -517,6 +538,9 @@ export class ThreadCreationService {
 				const userId = creator.user.id;
 				const flags = creator.user.isBot ? 0 : ThreadMemberFlags.HAS_INTERACTED;
 				options.members.push({userId, flags});
+			}
+			if (params.starterAuthorId) {
+				options.members.push({userId: params.starterAuthorId, flags: 0});
 			}
 			return threads.create(options);
 		};
@@ -566,10 +590,13 @@ export class ThreadCreationService {
 		if (!starter) {
 			return null;
 		}
-		const referenced = starter.referenced_message;
-		if (referenced?.thread) {
-			const {member: _member, ...thread} = referenced.thread;
-			starter.referenced_message = {...referenced, thread};
+		if (starter.referenced_message) {
+			const {reactions: _reactions, ...referenced} = starter.referenced_message;
+			if (referenced.thread) {
+				const {member: _member, ...thread} = referenced.thread;
+				referenced.thread = thread;
+			}
+			starter.referenced_message = referenced;
 		}
 		return {event: 'MESSAGE_CREATE', data: {...starter, channel_type: view.channel.type}};
 	}
@@ -599,6 +626,7 @@ export class ThreadCreationService {
 			mention_channels: null,
 			attachments: null,
 			embeds: null,
+			poll: null,
 			sticker_items: null,
 			message_reference: {
 				channel_id: view.channel.id,

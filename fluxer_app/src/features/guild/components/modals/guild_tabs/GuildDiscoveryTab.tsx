@@ -2,9 +2,12 @@
 
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {DISCOVERY_CATEGORY_DESCRIPTORS} from '@app/features/discovery/utils/DiscoveryCategoryLabels';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
-
+import {GuildDiscoveryPausedSlate} from '@app/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate';
 import styles from '@app/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.module.css';
+import Guilds from '@app/features/guild/state/Guilds';
 import {TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -14,6 +17,7 @@ import {Form} from '@app/features/ui/components/form/Form';
 import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import {Input, Textarea} from '@app/features/ui/components/form/FormInput';
 import {Spinner} from '@app/features/ui/components/Spinner';
+import {InfoAlert} from '@app/features/ui/info_alert/InfoAlert';
 import {getSortedDiscoveryLanguages} from '@app/features/user/utils/LocaleUtils';
 import {useRemoteFormReset} from '@app/lib/forms/RemoteFormReset';
 import {
@@ -23,6 +27,7 @@ import {
 	DISCOVERY_MAX_TAGS,
 	DISCOVERY_TAG_MAX_LENGTH,
 	DiscoveryApplicationStatus,
+	DiscoveryCategories,
 	isValidDiscoveryTag,
 	normalizeDiscoveryTag,
 } from '@fluxer/constants/src/DiscoveryConstants';
@@ -32,8 +37,9 @@ import type {
 } from '@fluxer/schema/src/domains/guild/GuildDiscoverySchemas';
 import {msg} from '@lingui/core/macro';
 import {Plural, Trans, useLingui} from '@lingui/react/macro';
-import {InfoIcon, WarningIcon} from '@phosphor-icons/react';
+import {WarningIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {Controller, useForm} from 'react-hook-form';
@@ -74,44 +80,6 @@ const COULDN_T_ADD_DISCOVERY_TAG_DESCRIPTOR = msg({
 	message: "Couldn't add tag",
 	comment: 'Error modal title shown when a custom Explore tag cannot be added.',
 });
-const GAMING_DESCRIPTOR = msg({
-	message: 'Gaming',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const MUSIC_DESCRIPTOR = msg({
-	message: 'Music',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const ENTERTAINMENT_DESCRIPTOR = msg({
-	message: 'Entertainment',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const EDUCATION_DESCRIPTOR = msg({
-	message: 'Education',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const SCIENCE_TECHNOLOGY_DESCRIPTOR = msg({
-	message: 'Science & technology',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const CONTENT_CREATOR_DESCRIPTOR = msg({
-	message: 'Content creator',
-	comment:
-		'Category dropdown option in the "Explore" tab in community settings. Communities run by an individual creator.',
-});
-const ANIME_MANGA_DESCRIPTOR = msg({
-	message: 'Anime & manga',
-	comment: 'Category dropdown option in the "Explore" tab in community settings.',
-});
-const MOVIES_TV_DESCRIPTOR = msg({
-	message: 'Movies & TV',
-	comment:
-		'Category dropdown option in the "Explore" tab in community settings. "TV" is the abbreviation for television.',
-});
-const OTHER_DESCRIPTOR = msg({
-	message: 'Other',
-	comment: 'Catch-all category dropdown option in the "Explore" tab in community settings.',
-});
 const A_DESCRIPTION_IS_REQUIRED_DESCRIPTOR = msg({
 	message: 'A description is required.',
 	comment: 'Inline validation error on the form for applying to Explore when the description field is empty.',
@@ -151,7 +119,7 @@ interface FormInputs {
 function getEmptyDiscoveryFormValues(): FormInputs {
 	return {
 		description: '',
-		category_type: 0,
+		category_type: DiscoveryCategories.GAMING,
 		primary_language: DISCOVERY_DEFAULT_LANGUAGE,
 		custom_tags: [],
 	};
@@ -189,23 +157,18 @@ function StatusBadge({status}: {status: string}) {
 	);
 }
 
-const GuildDiscoveryTab: React.FC<{guildId: string}> = ({guildId}) => {
+const GuildDiscoveryTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	const {i18n} = useLingui();
+	const hiddenForMatureContent = !RuntimeConfig.isSelfHosted() && (Guilds.getGuild(guildId)?.nsfw ?? false);
 	const [status, setStatus] = useState<DiscoveryStatusResponse | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
 	const [isWithdrawing, setIsWithdrawing] = useState(false);
 	const categoryOptions: ReadonlyArray<ComboboxOption<number>> = useMemo(
-		() => [
-			{value: 0, label: i18n._(GAMING_DESCRIPTOR)},
-			{value: 1, label: i18n._(MUSIC_DESCRIPTOR)},
-			{value: 2, label: i18n._(ENTERTAINMENT_DESCRIPTOR)},
-			{value: 3, label: i18n._(EDUCATION_DESCRIPTOR)},
-			{value: 4, label: i18n._(SCIENCE_TECHNOLOGY_DESCRIPTOR)},
-			{value: 5, label: i18n._(CONTENT_CREATOR_DESCRIPTOR)},
-			{value: 6, label: i18n._(ANIME_MANGA_DESCRIPTOR)},
-			{value: 7, label: i18n._(MOVIES_TV_DESCRIPTOR)},
-			{value: 8, label: i18n._(OTHER_DESCRIPTOR)},
-		],
+		() =>
+			Object.values(DiscoveryCategories).map((value) => ({
+				value,
+				label: i18n._(DISCOVERY_CATEGORY_DESCRIPTORS[value]),
+			})),
 		[i18n.locale],
 	);
 	const languageOptions: ReadonlyArray<ComboboxOption<string>> = useMemo(
@@ -325,12 +288,21 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = ({guildId}) => {
 			</div>
 		);
 	}
+	if (RuntimeConfig.discoveryApplicationsPaused) {
+		return (
+			<div className={styles.container} data-flx="guild.guild-tabs.guild-discovery-tab.container">
+				<GuildDiscoveryPausedSlate
+					applicationStatus={hasActiveApplication ? (application?.status ?? null) : null}
+					onWithdraw={handleWithdraw}
+					withdrawing={isWithdrawing}
+					data-flx="guild.guild-tabs.guild-discovery-tab.guild-discovery-paused-slate"
+				/>
+			</div>
+		);
+	}
 	return (
 		<div className={styles.container} data-flx="guild.guild-tabs.guild-discovery-tab.container">
 			<div className={styles.header} data-flx="guild.guild-tabs.guild-discovery-tab.header">
-				<h2 className={styles.title} data-flx="guild.guild-tabs.guild-discovery-tab.title">
-					<Trans>Explore</Trans>
-				</h2>
 				<p className={styles.subtitle} data-flx="guild.guild-tabs.guild-discovery-tab.subtitle">
 					<Trans>List your community in Explore so others can find and join it.</Trans>
 				</p>
@@ -365,6 +337,46 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = ({guildId}) => {
 					</div>
 				</div>
 			)}
+			{hiddenForMatureContent && (
+				<div className={styles.warning} data-flx="guild.guild-tabs.guild-discovery-tab.mature-content-warning">
+					<div
+						className={styles.warningContent}
+						data-flx="guild.guild-tabs.guild-discovery-tab.mature-content-warning-content"
+					>
+						<div
+							className={styles.warningIcon}
+							data-flx="guild.guild-tabs.guild-discovery-tab.mature-content-warning-icon"
+						>
+							<WarningIcon
+								size={remFromPx(20)}
+								weight="fill"
+								data-flx="guild.guild-tabs.guild-discovery-tab.mature-content-warning-icon--2"
+							/>
+						</div>
+						<div
+							className={styles.warningBody}
+							data-flx="guild.guild-tabs.guild-discovery-tab.mature-content-warning-body"
+						>
+							<p
+								className={styles.warningTitle}
+								data-flx="guild.guild-tabs.guild-discovery-tab.mature-content-warning-title"
+							>
+								<Trans comment="Warning title in the Explore tab in community settings when the community has mature content turned on.">
+									Not shown in Explore
+								</Trans>
+							</p>
+							<p
+								className={styles.warningText}
+								data-flx="guild.guild-tabs.guild-discovery-tab.mature-content-warning-text"
+							>
+								<Trans comment="Warning in the Explore tab in community settings. '18+ community' is the label of the switch in the Moderation tab.">
+									"18+ community" is turned on in the Moderation tab. 18+ communities aren't shown in Explore.
+								</Trans>
+							</p>
+						</div>
+					</div>
+				</div>
+			)}
 			{application != null && (
 				<div className={styles.statusCard} data-flx="guild.guild-tabs.guild-discovery-tab.status-card">
 					<div className={styles.statusRow} data-flx="guild.guild-tabs.guild-discovery-tab.status-row">
@@ -380,42 +392,19 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = ({guildId}) => {
 					)}
 				</div>
 			)}
-			{application?.status === DiscoveryApplicationStatus.APPROVED && (
-				<div className={styles.info} data-flx="guild.guild-tabs.guild-discovery-tab.info">
-					<div className={styles.infoContent} data-flx="guild.guild-tabs.guild-discovery-tab.info-content">
-						<div className={styles.infoIcon} data-flx="guild.guild-tabs.guild-discovery-tab.info-icon">
-							<InfoIcon
-								size={remFromPx(20)}
-								weight="fill"
-								data-flx="guild.guild-tabs.guild-discovery-tab.info-icon--2"
-							/>
-						</div>
-						<p className={styles.infoText} data-flx="guild.guild-tabs.guild-discovery-tab.info-text">
-							<Trans>
-								Your community is listed in Explore. You can update your listing details below or withdraw to remove it.
-							</Trans>
-						</p>
-					</div>
-				</div>
+			{application?.status === DiscoveryApplicationStatus.APPROVED && !hiddenForMatureContent && (
+				<InfoAlert data-flx="guild.guild-tabs.guild-discovery-tab.info">
+					<Trans>
+						Your community is listed in Explore. You can update your listing details below or withdraw to remove it.
+					</Trans>
+				</InfoAlert>
 			)}
 			{application?.status === DiscoveryApplicationStatus.PENDING && (
-				<div className={styles.info} data-flx="guild.guild-tabs.guild-discovery-tab.info--2">
-					<div className={styles.infoContent} data-flx="guild.guild-tabs.guild-discovery-tab.info-content--2">
-						<div className={styles.infoIcon} data-flx="guild.guild-tabs.guild-discovery-tab.info-icon--3">
-							<InfoIcon
-								size={remFromPx(20)}
-								weight="fill"
-								data-flx="guild.guild-tabs.guild-discovery-tab.info-icon--4"
-							/>
-						</div>
-						<p className={styles.infoText} data-flx="guild.guild-tabs.guild-discovery-tab.info-text--2">
-							<Trans>
-								Your application is pending review. You can still update your listing details or withdraw the
-								application.
-							</Trans>
-						</p>
-					</div>
-				</div>
+				<InfoAlert data-flx="guild.guild-tabs.guild-discovery-tab.info--2">
+					<Trans>
+						Your application is pending review. You can still update your listing details or withdraw the application.
+					</Trans>
+				</InfoAlert>
 			)}
 			{(canApply || hasActiveApplication) && (
 				<Form form={form} onSubmit={handleSubmit} data-flx="guild.guild-tabs.guild-discovery-tab.form.submit">
@@ -647,6 +636,6 @@ const GuildDiscoveryTab: React.FC<{guildId: string}> = ({guildId}) => {
 			)}
 		</div>
 	);
-};
+});
 
 export default GuildDiscoveryTab;

@@ -5,7 +5,9 @@ use crate::{
     api::types::{
         DomainMigrationConfigUpdateRequest, EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES,
         EXPERIMENT_MAX_TARGETED_USERS, ExperimentDeliveryConfigUpdateRequest,
-        GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest,
+        GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest, PUBLIC_STATS_GRANULARITIES,
+        PublicStatsConfigUpdateRequest, STAGE_CHANNELS_LIMITS,
+        SelfAssignableRolesConfigUpdateRequest, StageChannelsConfigUpdateRequest,
         VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigUpdateRequest,
     },
     utils::{forms::MultiValueForm, snowflake::is_snowflake},
@@ -209,6 +211,75 @@ pub(super) fn build_guild_visits_update(
                 "Excluded user IDs",
             )?),
         }),
+        ..Default::default()
+    })
+}
+
+pub(super) fn build_self_assignable_roles_update(
+    form: &MultiValueForm,
+) -> Result<InstanceConfigUpdateRequest, String> {
+    Ok(InstanceConfigUpdateRequest {
+        self_assignable_roles: Some(SelfAssignableRolesConfigUpdateRequest {
+            enabled: Some(form.bool_value("self_assignable_roles_enabled")),
+            user_basis_points: parse_form_number(
+                form,
+                "self_assignable_roles_user_basis_points",
+                "Rollout basis points",
+                0,
+                EXPERIMENT_ROLLOUT_BASIS_POINTS_MAX,
+            )?,
+            user_salt: parse_experiment_rollout_salt(form, "self_assignable_roles_user_salt")?,
+            included_user_ids: Some(parse_experiment_user_ids(
+                form.first("self_assignable_roles_included_user_ids")
+                    .unwrap_or_default(),
+                "Included user IDs",
+            )?),
+            included_guild_ids: Some(parse_experiment_user_ids(
+                form.first("self_assignable_roles_included_guild_ids")
+                    .unwrap_or_default(),
+                "Included guild IDs",
+            )?),
+            excluded_user_ids: Some(parse_experiment_user_ids(
+                form.first("self_assignable_roles_excluded_user_ids")
+                    .unwrap_or_default(),
+                "Excluded user IDs",
+            )?),
+        }),
+        ..Default::default()
+    })
+}
+
+pub(super) fn build_public_stats_update(form: &MultiValueForm) -> InstanceConfigUpdateRequest {
+    let shared = form.values("public_stats_granularities");
+    InstanceConfigUpdateRequest {
+        public_stats: Some(PublicStatsConfigUpdateRequest {
+            enabled: Some(form.bool_value("public_stats_enabled")),
+            user_history: Some(form.bool_value("public_stats_user_history")),
+            signups: Some(form.bool_value("public_stats_signups")),
+            granularities: Some(
+                PUBLIC_STATS_GRANULARITIES
+                    .iter()
+                    .filter(|(value, _)| shared.iter().any(|selected| selected == value))
+                    .map(|(value, _)| (*value).to_owned())
+                    .collect(),
+            ),
+        }),
+        ..Default::default()
+    }
+}
+
+pub(super) fn build_stage_channels_update(
+    form: &MultiValueForm,
+) -> Result<InstanceConfigUpdateRequest, String> {
+    let mut limits = std::collections::BTreeMap::new();
+    for limit in STAGE_CHANNELS_LIMITS {
+        let key = format!("stage_channels_{}", limit.key);
+        if let Some(value) = parse_form_number(form, &key, limit.label, limit.min, limit.max)? {
+            limits.insert(limit.key, value);
+        }
+    }
+    Ok(InstanceConfigUpdateRequest {
+        stage_channels: Some(StageChannelsConfigUpdateRequest { limits }),
         ..Default::default()
     })
 }

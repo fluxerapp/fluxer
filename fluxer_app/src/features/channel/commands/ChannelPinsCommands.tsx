@@ -5,6 +5,8 @@ import ChannelPins from '@app/features/channel/state/ChannelPins';
 import Channels from '@app/features/channel/state/Channels';
 import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureContentAgree';
 import {PinFailedModal, type PinFailureReason} from '@app/features/messaging/components/alerts/PinFailedModal';
+import MessageReferences from '@app/features/messaging/state/MessageReferences';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {http} from '@app/features/platform/transport/RestTransport';
 import type {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -56,15 +58,24 @@ function handleBlockedPinsFetch(channelId: string): Array<Message> {
 }
 
 async function requestChannelPins(channelId: string, before?: string): Promise<ChannelPinsPayload> {
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.get<ChannelPinsPayload>(Endpoints.CHANNEL_PINS(channelId), {
-		query: before ? {limit: PIN_PAGE_SIZE, before} : {limit: PIN_PAGE_SIZE},
+		query: before
+			? {limit: PIN_PAGE_SIZE, before, ...SavedMessageState.readQuery}
+			: {limit: PIN_PAGE_SIZE, ...SavedMessageState.readQuery},
 	});
-	return response.body ?? emptyPinsPayload();
+	const payload = response.body ?? emptyPinsPayload();
+	return {
+		...payload,
+		items: payload.items.map((item) => ({...item, message: SavedMessageState.takeMessage(asOf, item.message)})),
+	};
 }
 
 function handlePinsFetchSuccess(channelId: string, payload: ChannelPinsPayload): Array<Message> {
+	const messages = pinMessages(payload);
+	MessageReferences.handleMessagesFetchSuccess(messages);
 	ChannelPins.handleChannelPinsFetchSuccess(channelId, payload.items, payload.has_more);
-	return pinMessages(payload);
+	return messages;
 }
 
 async function fetchPinsPage(channelId: string, before?: string): Promise<Array<Message>> {
@@ -132,7 +143,10 @@ export async function loadMore(channelId: string): Promise<Array<Message>> {
 
 const getFailureReason = (error: HttpError): PinFailureReason => {
 	const errorCode = getApiErrorCode(error);
-	if (errorCode === APIErrorCodes.CANNOT_SEND_MESSAGES_TO_USER) {
+	if (
+		errorCode === APIErrorCodes.CANNOT_SEND_MESSAGES_TO_USER ||
+		errorCode === APIErrorCodes.COMMUNITY_MEMBER_DMS_DISABLED
+	) {
 		return 'dm_restricted';
 	}
 	return 'generic';

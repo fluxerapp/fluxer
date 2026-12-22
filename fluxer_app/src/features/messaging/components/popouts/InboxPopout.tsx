@@ -132,7 +132,13 @@ export const InboxPopout = observer(({initialTab}: {initialTab?: InboxTab} = {})
 		{
 			key: 'bookmarks',
 			label: i18n._(BOOKMARKS_DESCRIPTOR),
-			icon: <BookmarkSimpleIcon className={styles.iconSmall} data-flx="messaging.inbox-popout.icon-small--2" />,
+			icon: (
+				<BookmarkSimpleIcon
+					weight="fill"
+					className={styles.iconSmall}
+					data-flx="messaging.inbox-popout.icon-small--2"
+				/>
+			),
 		},
 		{
 			key: 'mentions',

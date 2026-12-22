@@ -8,6 +8,7 @@ import {
 import DeveloperMode from '@app/features/devtools/state/DeveloperMode';
 import {ExpressionPickerSheet} from '@app/features/expressions/components/modals/ExpressionPickerSheet';
 import Presence from '@app/features/presence/state/Presence';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
 import {Button} from '@app/features/ui/button/Button';
 import {Input} from '@app/features/ui/components/form/FormInput';
@@ -132,7 +133,7 @@ export const CustomStatusBottomSheet = observer(({isOpen, onClose}: CustomStatus
 							>
 								{emojiPreview ?? (
 									<SmileyIcon
-										size={22}
+										size={remFromPx(22)}
 										weight="fill"
 										aria-hidden="true"
 										data-flx="user.custom-status-bottom-sheet.smiley-icon"
@@ -152,7 +153,7 @@ export const CustomStatusBottomSheet = observer(({isOpen, onClose}: CustomStatus
 									aria-label={i18n._(CLEAR_CUSTOM_STATUS_DESCRIPTOR)}
 									data-flx="user.custom-status-bottom-sheet.clear-button-icon.clear-draft"
 								>
-									<XIcon size={16} weight="bold" data-flx="user.custom-status-bottom-sheet.x-icon" />
+									<XIcon size={remFromPx(16)} weight="bold" data-flx="user.custom-status-bottom-sheet.x-icon" />
 								</button>
 							</FocusRing>
 						) : null

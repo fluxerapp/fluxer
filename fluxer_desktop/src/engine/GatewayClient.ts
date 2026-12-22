@@ -7,6 +7,7 @@ import type {
 	GatewayTransportEvent,
 	GatewayTransportFactory,
 } from '@electron/engine/GatewayTransport';
+import type {EngineTrustedCertificate} from '@electron/engine/HostProtocol';
 import {ZstdStreamCodec} from '@electron/engine/ZstdStreamCodec';
 import type {
 	AccountEngineClientConfig,
@@ -81,6 +82,7 @@ export interface GatewayClientOptions {
 	readonly gatewayUrl: string;
 	readonly address: string | null;
 	readonly proxy: string | null;
+	readonly pinnedCertificate: EngineTrustedCertificate | null;
 	readonly token: string;
 	readonly config: AccountEngineClientConfig;
 	readonly resume: GatewayResumeState | null;
@@ -165,6 +167,7 @@ export class GatewayClient {
 				url,
 				address: this.options.address,
 				proxy: this.options.proxy,
+				pinnedCertificate: this.options.pinnedCertificate,
 				onEvent: (event) => this.handleTransportEvent(event),
 			});
 		} catch (error) {

@@ -11,7 +11,7 @@
 	gap: 1rem;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.gridDouble {
 		grid-template-columns: 1fr 1fr;
 	}

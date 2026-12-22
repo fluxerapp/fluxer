@@ -14,6 +14,7 @@ import {
 	VOICE_CHANNEL_CONNECTION_LIMIT_MAX,
 	VOICE_CHANNEL_CONNECTION_LIMIT_MIN,
 } from '@fluxer/constants/src/LimitConstants';
+import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import type React from 'react';
@@ -51,7 +52,15 @@ const CONNECTION_LIMIT_VALUE_DESCRIPTOR = msg({
 interface VoiceSettingsProps {
 	form: UseFormReturn<FormInputs>;
 	maxBitrateKbps: number;
+	stage?: boolean;
 }
+
+const STAGE_BITRATE_KBPS_MIN = STAGE_LIMITS.MIN_BITRATE / 1000;
+const STAGE_BITRATE_KBPS_DEFAULT = STAGE_LIMITS.DEFAULT_BITRATE / 1000;
+const VOICE_PARTICIPANT_LIMIT_MAX = 99;
+const VOICE_PARTICIPANT_LIMIT_MARKERS = [0, 25, 50, 75, 99];
+const STAGE_PARTICIPANT_LIMIT_MARKERS = [0, 2500, 5000, 7500, STAGE_LIMITS.MAX_USER_LIMIT];
+const STAGE_PARTICIPANT_LIMIT_STEP = 50;
 
 const formatIntegerValue = (value: number): string => String(Math.round(value));
 
@@ -68,13 +77,17 @@ const formatConnectionLimitMarker = (value: number): string | null => {
 const VoiceBitrateSlider: React.FC<{
 	value: number | undefined;
 	maxBitrateKbps: number;
+	stage: boolean;
 	onChange: (value: number) => void;
-}> = ({value, maxBitrateKbps, onChange}) => {
+}> = ({value, maxBitrateKbps, stage, onChange}) => {
 	const {i18n} = useLingui();
 	const voiceQualityLabel = i18n._(VOICE_QUALITY_DESCRIPTOR);
 	const resetSliderLabel = i18n._(RESET_SLIDER_TO_DEFAULT_VALUE_DESCRIPTOR);
-	const factoryDefaultValue = Math.min(BITRATE_KBPS_DEFAULT, maxBitrateKbps);
-	const currentValue = Math.min(typeof value === 'number' ? value : BITRATE_KBPS_DEFAULT, maxBitrateKbps);
+	const minValue = stage ? STAGE_BITRATE_KBPS_MIN : BITRATE_KBPS_MIN;
+	const defaultValue = stage ? STAGE_BITRATE_KBPS_DEFAULT : BITRATE_KBPS_DEFAULT;
+	const factoryDefaultValue = Math.min(defaultValue, maxBitrateKbps);
+	const currentValue = Math.max(minValue, Math.min(typeof value === 'number' ? value : defaultValue, maxBitrateKbps));
+	const markers = stage ? [minValue, 32, maxBitrateKbps] : getBitrateKbpsMarkers(maxBitrateKbps);
 	return (
 		<SettingsControlRow
 			label={voiceQualityLabel}
@@ -89,10 +102,10 @@ const VoiceBitrateSlider: React.FC<{
 					value={currentValue}
 					defaultValue={currentValue}
 					factoryDefaultValue={factoryDefaultValue}
-					minValue={BITRATE_KBPS_MIN}
+					minValue={minValue}
 					maxValue={maxBitrateKbps}
 					step={1}
-					markers={getBitrateKbpsMarkers(maxBitrateKbps)}
+					markers={markers}
 					ariaLabel={voiceQualityLabel}
 					ariaValueText={i18n._(KBPS_DESCRIPTOR, {kilobits: Math.round(currentValue)})}
 					onMarkerRender={formatIntegerValue}
@@ -108,7 +121,7 @@ const VoiceBitrateSlider: React.FC<{
 	);
 };
 
-export const VoiceSettings: React.FC<VoiceSettingsProps> = ({form, maxBitrateKbps}) => {
+export const VoiceSettings: React.FC<VoiceSettingsProps> = ({form, maxBitrateKbps, stage = false}) => {
 	const {i18n} = useLingui();
 	const resetSliderLabel = i18n._(RESET_SLIDER_TO_DEFAULT_VALUE_DESCRIPTOR);
 	const participantLimitLabel = i18n._(PARTICIPANT_LIMIT_LABEL_DESCRIPTOR);
@@ -122,6 +135,7 @@ export const VoiceSettings: React.FC<VoiceSettingsProps> = ({form, maxBitrateKbp
 						<VoiceBitrateSlider
 							value={field.value}
 							maxBitrateKbps={maxBitrateKbps}
+							stage={stage}
 							onChange={field.onChange}
 							data-flx="channel.channel-tabs.channel-overview-tab.voice-settings.voice-bitrate-slider.change"
 						/>
@@ -150,9 +164,9 @@ export const VoiceSettings: React.FC<VoiceSettingsProps> = ({form, maxBitrateKbp
 										defaultValue={currentValue}
 										factoryDefaultValue={0}
 										minValue={0}
-										maxValue={99}
-										step={1}
-										markers={[0, 25, 50, 75, 99]}
+										maxValue={stage ? STAGE_LIMITS.MAX_USER_LIMIT : VOICE_PARTICIPANT_LIMIT_MAX}
+										step={stage ? STAGE_PARTICIPANT_LIMIT_STEP : 1}
+										markers={stage ? STAGE_PARTICIPANT_LIMIT_MARKERS : VOICE_PARTICIPANT_LIMIT_MARKERS}
 										ariaLabel={participantLimitLabel}
 										onMarkerRender={formatParticipantLimitMarker}
 										onValueRender={(value) => i18n._(PARTICIPANT_LIMIT_VALUE_DESCRIPTOR, {count: Math.round(value)})}

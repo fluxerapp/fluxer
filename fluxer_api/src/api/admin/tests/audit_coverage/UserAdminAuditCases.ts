@@ -239,6 +239,27 @@ export const UserAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 	},
 	{
 		method: 'GET',
+		route: '/admin/users/:user_id/custom-status',
+		async prepare({harness}) {
+			const target = await createTestAccount(harness);
+			await createBuilder(harness, target.token)
+				.patch('/users/@me/settings')
+				.body({custom_status: {text: 'Coverage status'}})
+				.expect(200)
+				.execute();
+			return {
+				request: {path: `/admin/users/${target.userId}/custom-status`},
+				expected: {
+					action: 'get_user_custom_status',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {has_custom_status: 'true', expired: 'false'},
+				},
+			};
+		},
+	},
+	{
+		method: 'GET',
 		route: '/admin/users/:user_id/guilds',
 		async prepare({harness}) {
 			const target = await createTestAccount(harness);
@@ -391,6 +412,23 @@ export const UserAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 					targetType: 'user',
 					targetId: '0',
 					metadata: {platform: 'ios', release_channel: 'beta', has_cursor: 'false', result_count: '0'},
+				},
+			};
+		},
+	},
+	{
+		method: 'GET',
+		route: '/admin/users/:user_id/data-packages',
+		async prepare({harness, admin}) {
+			const target = await createTestAccount(harness);
+			await createBuilder(harness, admin.token).post(`/admin/users/${target.userId}/data-packages`).execute();
+			return {
+				request: {path: `/admin/users/${target.userId}/data-packages`},
+				expected: {
+					action: 'list_user_data_packages',
+					targetType: 'user',
+					targetId: target.userId,
+					metadata: {result_count: '1'},
 				},
 			};
 		},

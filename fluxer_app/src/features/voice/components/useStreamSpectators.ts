@@ -72,11 +72,11 @@ function pushSpectatorEntry(
 
 export function useStreamSpectators(streamKey: string, streamerUserId?: string | null): StreamSpectatorsResult {
 	useMediaEngineVersion();
+	const allStates = MediaEngine.getAllVoiceStates();
 	const localConnectionId = MediaEngine.connectionId;
 	const spectatorSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
 	return useMemo(() => {
 		if (!streamKey) return EMPTY_STREAM_SPECTATORS_RESULT;
-		const allStates = MediaEngine.getAllVoiceStates();
 		const parsedStreamKey = parseStreamKey(streamKey);
 		const inferredStreamerUserId =
 			streamerUserId ?? (parsedStreamKey ? findUserIdByConnectionId(allStates, parsedStreamKey.connectionId) : null);
@@ -119,5 +119,5 @@ export function useStreamSpectators(streamKey: string, streamerUserId?: string |
 			viewerIds.push(entry.userId);
 		}
 		return {viewerIds, viewerUsers, spectatorEntries};
-	}, [localConnectionId, streamerUserId, streamKey]);
+	}, [allStates, localConnectionId, streamerUserId, streamKey]);
 }

@@ -2,7 +2,7 @@
 
 import {type DragItem, DragItemType, type DropResult} from '@app/features/app/components/layout/types/DndTypes';
 import {getVerticalDropTargetHeight, resolveVerticalDropEdge} from '@app/features/ui/dnd/DropGeometry';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 
 export interface ChannelReorderPoint {
 	x: number;
@@ -52,7 +52,7 @@ function isCategoryType(channelType: number): boolean {
 }
 
 function isVoiceType(channelType: number): boolean {
-	return channelType === ChannelTypes.GUILD_VOICE;
+	return isGuildVoiceLikeChannelType(channelType);
 }
 
 function isTextType(channelType: number): boolean {
@@ -90,7 +90,7 @@ function getChannelDropBlockedReason(item: DragItem, target: ChannelReorderTarge
 	const targetIsVoice = isVoiceType(target.channelType);
 	const targetIsText = isTextType(target.channelType);
 	if (item.type === DragItemType.CHANNEL) {
-		if (item.channelType === ChannelTypes.GUILD_VOICE) {
+		if (isGuildVoiceLikeChannelType(item.channelType)) {
 			if (!targetIsCategory && !targetIsVoice && !targetIsText) return 'incompatible-channel-kind';
 		} else if (targetIsVoice) {
 			return 'incompatible-channel-kind';

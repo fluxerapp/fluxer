@@ -22,6 +22,10 @@ import {
 	canConnectSso,
 	SsoConnectRow,
 } from '@app/features/user/components/modals/tabs/account_security_tab/SsoConnectRow';
+import {
+	isSsoLinked,
+	SsoDisconnectRow,
+} from '@app/features/user/components/modals/tabs/account_security_tab/SsoDisconnectRow';
 import type {User} from '@app/features/user/models/User';
 import {needsEmailConfirmation} from '@app/features/user/utils/AccountGates';
 import * as DateUtils from '@app/features/user/utils/DateFormatting';
@@ -171,23 +175,29 @@ export const AccountTabContent: React.FC<AccountTabProps> = observer(({user, sho
 			</AccountSecurityRow>
 		);
 	} else if (!user.hasPassword && RuntimeConfig.emailsEnabled) {
+		const verified = user.accountTier === AccountTiers.VERIFIED;
+		let passwordStatus: React.ReactNode = null;
+		if (!verified) {
+			passwordStatus = (
+				<Trans comment="Description of the password row in account settings when the account email is not confirmed yet.">
+					Confirm your email first. Then you can set a password.
+				</Trans>
+			);
+		} else if (RuntimeConfig.features.email_codes === true) {
+			passwordStatus = (
+				<Trans comment="Description of the password row in account settings when the account has a confirmed email but no password.">
+					You sign in with a code sent to your email. A password is optional.
+				</Trans>
+			);
+		}
 		passwordRow = (
 			<AccountSecurityRow
 				label={<Trans>Password</Trans>}
-				description={
-					user.accountTier === AccountTiers.VERIFIED ? (
-						<Trans comment="Description of the password row in account settings when the account has a confirmed email but no password.">
-							You sign in with a code sent to your email. A password is optional.
-						</Trans>
-					) : (
-						<Trans comment="Description of the password row in account settings when the account email is not confirmed yet.">
-							Confirm your email first. Then you can set a password.
-						</Trans>
-					)
-				}
+				description={passwordStatus ?? undefined}
+				warning={passwordStatus === null ? <Trans>No password set</Trans> : undefined}
 				data-flx="user.account-security-tab.account-tab.account-tab-content.password-row--set"
 			>
-				{user.accountTier === AccountTiers.VERIFIED && (
+				{verified && (
 					<Button
 						variant="secondary"
 						small={true}
@@ -258,8 +268,15 @@ export const AccountTabContent: React.FC<AccountTabProps> = observer(({user, sho
 						data-flx="user.account-security-tab.account-tab.account-tab-content.recovery-kit-row"
 					/>
 				)}
-				{canConnectSso(user) && (
+				{canConnectSso(user) ? (
 					<SsoConnectRow data-flx="user.account-security-tab.account-tab.account-tab-content.sso-connect-row" />
+				) : (
+					isSsoLinked(user) && (
+						<SsoDisconnectRow
+							user={user}
+							data-flx="user.account-security-tab.account-tab.account-tab-content.sso-disconnect-row"
+						/>
+					)
 				)}
 			</AccountSecurityCard>
 			{needsEmailConfirmation(user) && (

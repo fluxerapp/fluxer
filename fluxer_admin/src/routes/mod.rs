@@ -16,13 +16,13 @@ pub mod jobs;
 mod limit_config_actions;
 mod message_actions;
 pub mod messages;
-pub mod operator_pass;
-pub mod payment_disputes;
 pub mod registrations;
+mod report_queue;
 pub mod reports;
 pub mod system;
 mod system_actions;
 mod user_actions;
+mod user_support;
 mod user_tabs;
 pub mod users;
 pub mod voice;
@@ -59,17 +59,17 @@ const IMMUTABLE_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
 const PERMISSIONS_POLICY_VALUE: &str = "accelerometer=(), camera=(), geolocation=(), \
     gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()";
 
-pub fn build_router(config: AdminConfig) -> Router {
-    let state = AppState::new(config);
+pub fn build_router(config: AdminConfig) -> anyhow::Result<Router> {
+    let state = AppState::try_new(config)?;
     let protected = Router::new()
         .merge(users::router())
+        .merge(user_support::router())
         .merge(guilds::router())
         .merge(reports::router())
+        .merge(report_queue::router())
         .merge(bans::router())
         .merge(applications::router())
         .merge(codes::router())
-        .merge(operator_pass::router().route_layer(from_fn_with_state(state.clone(), hosted_only)))
-        .merge(payment_disputes::router())
         .merge(discovery::router())
         .merge(enforcement::router())
         .merge(registrations::router())
@@ -97,7 +97,7 @@ pub fn build_router(config: AdminConfig) -> Router {
             middleware::auth::require_auth,
         ));
 
-    Router::new()
+    Ok(Router::new()
         .route("/_health", get(health))
         .route("/robots.txt", get(robots_txt))
         .route("/static/app.css", get(app_css))
@@ -116,7 +116,7 @@ pub fn build_router(config: AdminConfig) -> Router {
                 .compress_when(DefaultPredicate::new().and(NotForContentType::const_new("font/"))),
         )
         .layer(TraceLayer::new_for_http())
-        .with_state(state)
+        .with_state(state))
 }
 
 async fn security_headers_middleware(
@@ -238,13 +238,6 @@ async fn dashboard(State(state): State<AppState>) -> impl IntoResponse {
         ],
         "",
     )
-}
-
-async fn hosted_only(State(state): State<AppState>, request: Request, next: Next) -> Response {
-    if state.config().self_hosted {
-        return not_found(State(state)).await.into_response();
-    }
-    next.run(request).await
 }
 
 async fn not_found(State(state): State<AppState>) -> impl IntoResponse {

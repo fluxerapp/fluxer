@@ -21,7 +21,8 @@ interface BillingSupportAlertFacts {
 	disputeId?: string | null;
 	checkoutSessionId?: string | null;
 	subscriptionId?: string | null;
-	googlePlayOrderId?: string | null;
+	storeProvider?: string | null;
+	storeOrderId?: string | null;
 	userId?: string | bigint | null;
 	documentNumber?: string | null;
 	series?: string | null;
@@ -59,7 +60,8 @@ function billingSupportAlertText({summary, facts}: Pick<BillingSupportAlert, 'su
 		['Stripe dispute', facts.disputeId],
 		['Stripe checkout session', facts.checkoutSessionId],
 		['Stripe subscription', facts.subscriptionId],
-		['Google Play order', facts.googlePlayOrderId],
+		['Store', facts.storeProvider],
+		['Store order', facts.storeOrderId],
 		['Fluxer user', facts.userId?.toString()],
 		['Document', facts.documentNumber],
 		['Series', facts.series],

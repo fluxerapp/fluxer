@@ -6,22 +6,36 @@ description: The safety blocklists, their value forms, and the operations that m
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-Fluxer has eight blocklists, and each one blocks one kind of value, such as an IP address, a link or a file hash. Each list has three [Admin ACLs](/admin-api/#acl-registry) in the form `ban:<list>:<verb>`, with hyphens in the list name written as underscores. For example, `url-domain` uses `ban:url_domain:check`. You need `check` to read a list, `add` to add or update entries and `remove` to remove them.
+Fluxer has ten blocklists. Eight of them block one kind of value, such as an IP address, a link or a file hash. The `trusted-email-domain` list works the other way and lets signed-in accounts at a domain skip the captcha, and the `ip-block-exempt-email` list lets [chosen accounts](#ip-block-exemptions) use networks that an automated list blocks.
+
+## Permissions
+
+Each list has three [Admin ACLs](/admin-api/#acl-registry) in the form `ban:<list>:<verb>`, with hyphens in the list name written as underscores. For example, `url-domain` uses `ban:url_domain:check`. The `ip-block-exempt-email` list uses the `ip` ACLs.
+
+| Verb | Lets you |
+| --- | --- |
+| check | Read the list |
+| add | Add or update entries |
+| remove | Remove entries |
+
+The `trusted-email-domain` list uses the `ban:email` ACLs.
 
 ## Blocklist types
 
-Fluxer normalizes each value when you add or check it and stores the normalized form. The `url`, `url-domain`, `file-sha` and `avatar-hash` lists are content blocklists, and each of their entries has a category and a severity.
+Fluxer normalises each value when you add or check it and stores the normalised form. The `url`, `url-domain`, `file-sha` and `avatar-hash` lists are content blocklists, and each of their entries has a category and a severity.
 
 | Value | Description |
 | --- | --- |
-| ip | IPv4 addresses, IPv6 addresses and CIDR ranges denied service |
-| email | Email addresses, or `@example.com` for a domain and its subdomains, that can't be used to sign up or be set on an account |
+| ip | IPv4 addresses, IPv6 addresses and CIDR ranges denied service. An email address whose mail server is on one can't be used to sign up or be set on an account |
+| email | Email addresses, or `@example.com` for a domain and its subdomains, that can't be used to sign up or be set on an account. An address is stored only as a keyed hash and expires one year after it was added, so you can check and remove it but it isn't listed. A domain entry also refuses every address whose mail server is at that domain |
+| trusted-email-domain | Email domains, written without the `@`, whose signed-in accounts skip the captcha. An entry matches only that exact domain, not its subdomains |
 | phrase<sup>1</sup> | Phrases blocked from content |
 | url | Absolute `http` and `https` URLs blocked from being posted |
 | url-domain | Domains or [domain patterns](#domain-patterns) blocked from being linked |
 | file-sha | SHA-256 hashes of files blocked from upload |
 | avatar-hash | 8-character avatar hashes blocked from being set, with any `a_` prefix stripped |
 | profile-substring<sup>1</sup> | Substrings blocked from one [profile field](#profile-substring-scopes) |
+| ip-block-exempt-email | Email addresses whose accounts can use networks on an automated network list, sent as `exempt_email` with an optional `duration_hours` |
 
 <sup>1</sup> Matching ignores case, Unicode look-alike forms, and whitespace, punctuation or invisible characters placed between letters
 
@@ -29,15 +43,37 @@ Fluxer normalizes each value when you add or check it and stores the normalized 
 
 A permanent suspension or an account deletion for a rule violation can block the addresses the account used in the last 30 days, through `block_networks` on [Suspend user](/admin-api/users/#suspend-user) and [Schedule user deletion](/admin-api/users/#schedule-user-deletion). Those `ip` entries belong to the [enforcement decision](/admin-api/enforcement/) and expire after 90 days unless the request sets another length.
 
-A decision takes over a plain entry that has an expiry and keeps the later of the two expiries, so ending the decision also removes that block. Add it again if you still want it. A permanent plain entry or another decision's entry is left as it is, and the request lists the address in `skipped_ips` as `already_blocked`.
+### Existing entries
 
-Ending the decision or executing the account's deletion removes its entries.
+- A decision takes over a plain entry that expires before the decision's block would, and keeps the decision's expiry. Ending the decision also removes that block, so add it again if you still want it.
+- A plain entry that lasts at least as long, a plain entry with no expiry or another decision's entry is left as it is, and the request lists the address in `skipped_ips` as `already_blocked`.
+- Ending the decision or executing the account's deletion removes its entries.
+
+## IP block exemptions
+
+An automated network list, such as the `ip` entries a service writes as a named source, blocks sign-ups, sign-ins and requests from those addresses with 403 `GLOBAL_NETWORK_NOT_ALLOWED`. An `ip-block-exempt-email` entry lifts that block for one person:
+
+- Sign-up from such a network works when the address being registered is on the list.
+- Sign-in, requests with a session token and gateway connections work when the account's verified email is on the list.
+- `ip` entries added by staff and network blocks from decisions still apply, and so do captchas, phone verification and every other check.
+- An enforcement decision against the account removes its entry, and so does the expiry from `duration_hours`.
 
 ## Domain patterns
 
-A `url-domain` value whose leftmost label has `*` is a pattern. Each `*` matches any run of characters in that one label. For example `*shop*.example.com` matches `shop.example.com` and `my-shop-2.example.com` but not `example.com`. With `match_subdomains` true, a pattern or plain domain also matches every subdomain.
+A `url-domain` value whose leftmost label has `*` is a pattern:
 
-Fluxer refuses a pattern with 400 `INVALID_FORM_BODY` when `*` is outside the leftmost label, when that label has characters other than `a-z`, `0-9`, `-` and `*`, or when it has more than 3 `*` or fewer than 3 other characters. It also refuses a pattern when the part after the leftmost label isn't a valid domain or is a public suffix such as `com` or `co.uk`.
+- Each `*` matches any run of characters in that one label.
+- `*shop*.example.com` matches `shop.example.com` and `my-shop-2.example.com`, but not `example.com`.
+- With `match_subdomains` true, a pattern or plain domain also matches every subdomain.
+
+### Refused patterns
+
+Fluxer refuses a pattern with 400 `INVALID_FORM_BODY` in these cases:
+
+- `*` is outside the leftmost label.
+- The leftmost label has characters other than `a-z`, `0-9`, `-` and `*`.
+- The leftmost label has more than 3 `*`, or fewer than 3 other characters.
+- The part after the leftmost label isn't a valid domain, or is a public suffix such as `com` or `co.uk`.
 
 ## Content blocklist categories
 
@@ -46,8 +82,6 @@ A category says where an entry came from. The values below are the ones Fluxer u
 | Value | Description |
 | --- | --- |
 | manual | Added by an Admin |
-| urlhaus | Imported from URLhaus |
-| phishtank | Imported from PhishTank |
 | google_safe_browsing | Imported from Google Safe Browsing |
 | malware_bazaar | Imported from MalwareBazaar |
 | ncmec | Imported from an NCMEC hash set |
@@ -101,11 +135,11 @@ An entry stored in a blocklist. Every field is present, and a field the list doe
 | Field | Type | Description |
 | --- | --- | --- |
 | list_type | string | The [blocklist type](#blocklist-types) |
-| value | string | The normalized value, to send as `entry_value` or `after` (1-2048 characters) |
+| value | string | The normalised value, to send as `entry_value` or `after` (1-2048 characters) |
 | scope | ?string | The [profile substring scope](#profile-substring-scopes) |
 | category | ?string | The [content blocklist category](#content-blocklist-categories) |
 | severity | ?integer | The [content blocklist severity](#content-blocklist-severities) |
-| source_url | ?string | The feed or evidence URL |
+| source_url | ?string | The list or evidence URL |
 | notes | ?string | The internal note |
 | content_type | ?string | The media type hint of a `file-sha` entry |
 | match_subdomains | ?boolean | Whether a `url-domain` entry also covers subdomains |
@@ -123,16 +157,16 @@ An entry stored in a blocklist. Every field is present, and a field the list doe
   "list_type": "url-domain",
   "value": "malicious.example.com",
   "scope": null,
-  "category": "urlhaus",
+  "category": "manual",
   "severity": 2,
-  "source_url": "https://urlhaus.example.com/entry/912",
+  "source_url": null,
   "notes": null,
   "content_type": null,
   "match_subdomains": true,
   "reason": null,
   "expires_at": null,
   "created_at": "2026-01-22T07:41:19.003Z",
-  "created_by_user_id": "1483920011884392448"
+  "created_by_user_id": "1483920000000092448"
 }
 ```
 
@@ -145,7 +179,7 @@ What [Check blocklist entry](#check-blocklist-entry) returns for one value.
 | Field | Type | Description |
 | --- | --- | --- |
 | banned | boolean | Whether the list blocks the value |
-| expires_at | ?ISO8601 timestamp | When the matching `ip` block expires, or null when it is permanent |
+| expires_at | ?ISO8601 timestamp | When the matching `ip` block or `email` address expires, or null when it is permanent |
 | decision_id | ?snowflake | The [enforcement decision](/admin-api/enforcement/) the matching `ip` block belongs to |
 
 ## Blocklist entry creation object
@@ -158,6 +192,7 @@ The body of [Add blocklist entry](#add-blocklist-entry) has the value field for 
 | --- | --- | --- |
 | ip | ip | IPv4 address, IPv6 address or CIDR range (1-45 characters) |
 | email | email | Email address or `@domain` (1-254 characters) |
+| trusted-email-domain | domain | Domain without the `@` (1-253 characters) |
 | phrase | phrase | Phrase (1-500 characters) |
 | url | url | Absolute `http` or `https` URL (1-2048 characters) |
 | url-domain | domain | Domain or [domain pattern](#domain-patterns) (1-253 characters) |
@@ -174,10 +209,10 @@ The body of [Add blocklist entry](#add-blocklist-entry) has the value field for 
 | severity?<sup>2</sup> | integer | The [content blocklist severity](#content-blocklist-severities) (0-3, default 2) |
 | match_subdomains? | boolean | Whether a `url-domain` entry also covers subdomains (default true) |
 | content_type? | string | The media type hint of a `file-sha` entry (1-128 characters) |
-| source_url?<sup>2</sup> | string | The feed or evidence URL (1-2048 characters) |
+| source_url?<sup>2</sup> | string | The list or evidence URL (1-2048 characters) |
 | reason? | string | The reason for `avatar-hash` and `profile-substring`, kept in the audit entry (1-1024 characters) |
 | notes? | string | The internal note, for every list but `ip`, `email` and `phrase` (1-1024 characters) |
-| duration_hours? | integer | Hours until an `ip` entry expires, with `0` for permanent (0-8760, default 0) |
+| duration_hours? | integer | Hours until an `ip` entry expires, with `0` for the longest ban of one year (0-8760, default 8760) |
 
 <sup>1</sup> Required for `profile-substring`
 
@@ -187,19 +222,19 @@ The body of [Add blocklist entry](#add-blocklist-entry) has the value field for 
 
 <RouteHeader method="GET" path="/v1/admin/blocklists" auditReason />
 
-Returns a [blocklist object](#blocklist-object) for each blocklist. You need the `check` permission for at least one list.
+Returns a [blocklist object](#blocklist-object) for each blocklist. You need the `check` permission on at least one of the lists.
 
 ### Response body
 
 | Field | Type | Description |
 | --- | --- | --- |
-| items | array[[blocklist](#blocklist-object) object] | All eight blocklists |
+| items | array[[blocklist](#blocklist-object) object] | All ten blocklists |
 
 ### Response
 
 | Status | Body | Condition |
 | --- | --- | --- |
-| 200 | response body | The catalog was returned |
+| 200 | response body | The catalogue was returned |
 
 The rate limit is 60 requests per minute, on the `admin:ban:operation` bucket.
 
@@ -217,7 +252,7 @@ Returns a page of [blocklist entry objects](#blocklist-entry-object) ordered by 
 | after? | string | Return entries after this value (1-2048 characters) |
 | scope?<sup>1</sup> | string | The [profile substring scope](#profile-substring-scopes) to list |
 
-<sup>1</sup> Required for `profile-substring` and refused with 400 `INVALID_FORM_BODY` on every other list
+<sup>1</sup> Required for `profile-substring`. Every other list refuses it with 400 `INVALID_FORM_BODY` as the error
 
 ### Response body
 
@@ -327,7 +362,7 @@ A value can be blocked without an entry of its own when an `ip` address is insid
 | --- | --- | --- |
 | scope?<sup>1</sup> | string | The [profile substring scope](#profile-substring-scopes) to check |
 
-<sup>1</sup> Required for `profile-substring` and refused with 400 `INVALID_FORM_BODY` on every other list
+<sup>1</sup> Required for `profile-substring`. Every other list refuses it with 400 `INVALID_FORM_BODY` as the error
 
 ### Response
 
@@ -352,7 +387,7 @@ Rewrites the fields of one entry, or creates it when it doesn't exist. You need 
 | severity? | integer | The [content blocklist severity](#content-blocklist-severities) (0-3, default 2) |
 | match_subdomains? | boolean | Whether a `url-domain` entry also covers subdomains (default true) |
 | content_type? | string | The media type hint of a `file-sha` entry (1-128 characters) |
-| source_url? | string | The feed or evidence URL (1-2048 characters) |
+| source_url? | string | The list or evidence URL (1-2048 characters) |
 | reason? | string | The reason, kept in the audit entry (1-1024 characters) |
 | notes? | string | The internal note (1-1024 characters) |
 
@@ -382,7 +417,7 @@ Removes one entry. You need the list's `remove` permission. Percent-encode `entr
 | --- | --- | --- |
 | scope?<sup>1</sup> | string | The [profile substring scope](#profile-substring-scopes) of the entry |
 
-<sup>1</sup> Required for `profile-substring` and refused with 400 `INVALID_FORM_BODY` on every other list
+<sup>1</sup> Required for `profile-substring`. Every other list refuses it with 400 `INVALID_FORM_BODY` as the error
 
 ### Response
 

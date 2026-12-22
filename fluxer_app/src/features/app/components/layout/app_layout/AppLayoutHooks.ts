@@ -32,16 +32,16 @@ import {
 	shouldShowPremiumFeatures,
 } from '@app/features/premium/utils/PremiumUtils';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
-import WindowsFont, {WINDOWS_FONT_CHANGED_AT_MS} from '@app/features/theme/state/WindowsFont';
 import ThemeSettingsState from '@app/features/theme_settings/state/ThemeSettingsState';
 import Nagbar from '@app/features/ui/state/Nagbar';
 import {isUnclaimedNagbarSnoozed} from '@app/features/ui/state/UnclaimedNagbarSnooze';
-import {hasUnavailableElectronNativeContext, isDesktop, isNativeWindows} from '@app/features/ui/utils/NativeUtils';
+import {hasUnavailableElectronNativeContext, isDesktop} from '@app/features/ui/utils/NativeUtils';
 import {isStandalonePwa} from '@app/features/ui/utils/PwaUtils';
 import StatusPage from '@app/features/user/state/StatusPage';
+import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
 import {needsEmailConfirmation} from '@app/features/user/utils/AccountGates';
-import MediaEngine, {useVoiceEngineV2Model} from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import {selectVoiceEngineV2AppConnectionWithFallback} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import CallState from '@app/features/voice/state/CallState';
 import SoftwareEncoderWarning from '@app/features/voice/state/SoftwareEncoderWarning';
@@ -88,9 +88,11 @@ export const useAppLayoutState = (): AppLayoutState => {
 	return {isStandalone};
 };
 export const useNagbarConditions = (): NagbarConditions => {
-	const voiceEngineV2Model = useVoiceEngineV2Model();
+	useVoiceRuntimeVersion();
+	const voiceEngineV2Model = VoiceRuntime.voiceEngineV2Model;
 	const user = Users.currentUser;
 	const nagbarState = Nagbar;
+	const syncedDismissalsLoaded = UserSettings.isHydrated();
 	const premiumOverrideType = DeveloperOptions.premiumTypeOverride;
 	const premiumWillCancel = user?.premiumWillCancel ?? false;
 	const isMockPremium = premiumOverrideType != null && premiumOverrideType > 0;
@@ -109,15 +111,18 @@ export const useNagbarConditions = (): NagbarConditions => {
 	const voiceSessionRestoreChannel = voiceSessionRestoreSnapshot
 		? Channels.getChannel(voiceSessionRestoreSnapshot.channelId)
 		: null;
-	const voiceConnectionContext = MediaEngine.connectionContext;
-	const voiceEngineV2Connection = selectVoiceEngineV2AppConnectionWithFallback(voiceEngineV2Model, {
-		connected: voiceConnectionContext.connected,
-		connecting: voiceConnectionContext.connecting,
-		reconnecting: voiceConnectionContext.reconnecting,
-		guildId: voiceConnectionContext.guildId,
-		channelId: voiceConnectionContext.channelId,
-		sessionId: voiceConnectionContext.connectionId,
-	});
+	const voiceConnectionContext = VoiceRuntime.connection;
+	const voiceEngineV2Connection =
+		voiceEngineV2Model === null
+			? voiceConnectionContext
+			: selectVoiceEngineV2AppConnectionWithFallback(voiceEngineV2Model, {
+					connected: voiceConnectionContext.connected,
+					connecting: voiceConnectionContext.connecting,
+					reconnecting: voiceConnectionContext.reconnecting,
+					guildId: voiceConnectionContext.guildId,
+					channelId: voiceConnectionContext.channelId,
+					sessionId: voiceConnectionContext.connectionId,
+				});
 	const shouldShowDesktopNotification = (() => {
 		if (isDesktop() || !NotificationUtils.hasNotification()) return false;
 		if (typeof Notification !== 'undefined') {
@@ -195,7 +200,13 @@ export const useNagbarConditions = (): NagbarConditions => {
 	const canShowDesktopDownload = (() => {
 		if (nagbarState.forceHideDesktopDownload) return false;
 		if (nagbarState.forceDesktopDownload) return true;
-		return isDesktopBrowser && !nagbarState.desktopDownloadDismissed;
+		return isDesktopBrowser && syncedDismissalsLoaded && !nagbarState.desktopDownloadDismissed;
+	})();
+	const canShowMobileApp = (() => {
+		if (nagbarState.forceHideMobileApp) return false;
+		if (nagbarState.forceMobileApp) return true;
+		if (hasBrokenElectronNativeContext) return false;
+		return syncedDismissalsLoaded && !nagbarState.mobileAppDismissed;
 	})();
 	const canShowVisionaryMfa = (() => {
 		if (isSelfHosted) return false;
@@ -203,14 +214,6 @@ export const useNagbarConditions = (): NagbarConditions => {
 		if (nagbarState.forceVisionaryMfa) return true;
 		if (!user) return false;
 		return user.premiumType === UserPremiumTypes.LIFETIME && !user.mfaEnabled && !nagbarState.visionaryMfaDismissed;
-	})();
-	const canShowGuildMembershipCta = (() => {
-		if (nagbarState.forceHideGuildMembershipCta) return false;
-		if (nagbarState.forceGuildMembershipCta) return true;
-		if (!user) return false;
-		if (isSelfHosted) return false;
-		if (user.accountTier !== 'verified') return false;
-		return !nagbarState.guildMembershipCtaDismissed;
 	})();
 	useInstanceNoticeRefresh();
 	const canShowInstanceNotice = useVisibleInstanceNotice() !== null;
@@ -252,7 +255,7 @@ export const useNagbarConditions = (): NagbarConditions => {
 	const canShowVoiceSessionRestore = (() => {
 		if (nagbarState.forceHideVoiceSessionRestore) return false;
 		if (nagbarState.forceVoiceSessionRestore) return true;
-		if (!GatewaySessions.foregroundConnection.socket || !Initialization.canNavigateToProtectedRoutes) return false;
+		if (!GatewaySessions.foregroundConnection.socket || !Initialization.isReady) return false;
 		if (!voiceSessionRestoreHydrated || !currentUserId) return false;
 		if (!voiceSessionRestoreSnapshot || !voiceSessionRestoreChannel) return false;
 		if (voiceEngineV2Connection.connected || voiceEngineV2Connection.connecting) return false;
@@ -270,12 +273,6 @@ export const useNagbarConditions = (): NagbarConditions => {
 	})();
 	const canShowSoftwareEncoder = SoftwareEncoderWarning.showWarning;
 	const canShowStreamerMode = StreamerMode.shouldShowNagbar;
-	const canShowWindowsFont =
-		isNativeWindows() &&
-		user != null &&
-		user.createdAt.getTime() < WINDOWS_FONT_CHANGED_AT_MS &&
-		!WindowsFont.useFluxerSans &&
-		!WindowsFont.nagbarDismissed;
 	let canShowDomainMoved: boolean;
 	if (nagbarState.forceHideDomainMoved) {
 		canShowDomainMoved = false;
@@ -353,7 +350,8 @@ export const useNagbarConditions = (): NagbarConditions => {
 	} else if (nagbarState.forceDesktopNotification) {
 		canShowDesktopNotification = true;
 	} else {
-		canShowDesktopNotification = shouldShowDesktopNotification && !nagbarState.desktopNotificationDismissed;
+		canShowDesktopNotification =
+			shouldShowDesktopNotification && syncedDismissalsLoaded && !nagbarState.desktopNotificationDismissed;
 	}
 	return {
 		canShowBuildEnvironment,
@@ -372,14 +370,13 @@ export const useNagbarConditions = (): NagbarConditions => {
 		canShowLegacyPriceOptIn,
 		canShowGiftInventory,
 		canShowDesktopDownload,
-		canShowGuildMembershipCta,
+		canShowMobileApp,
 		canShowVisionaryMfa,
 		canShowVoiceSessionRestore,
 		needsTermsAcceptance,
 		canShowSoftwareEncoder,
 		canShowStreamerMode,
 		canShowDomainMoved,
-		canShowWindowsFont,
 		canShowCustomCssOff: ThemeSettingsState.customCssOff,
 	};
 };
@@ -483,15 +480,15 @@ export const useActiveNagbars = (conditions: NagbarConditions): Array<NagbarStat
 				dismissible: true,
 			},
 			{
-				type: NagbarType.GUILD_MEMBERSHIP_CTA,
-				priority: 6,
-				visible: conditions.canShowGuildMembershipCta,
-				dismissible: true,
-			},
-			{
 				type: NagbarType.VISIONARY_MFA,
 				priority: 7,
 				visible: conditions.canShowVisionaryMfa,
+				dismissible: true,
+			},
+			{
+				type: NagbarType.MOBILE_APP,
+				priority: 7.5,
+				visible: conditions.canShowMobileApp,
 				dismissible: true,
 			},
 			{
@@ -522,12 +519,6 @@ export const useActiveNagbars = (conditions: NagbarConditions): Array<NagbarStat
 				type: NagbarType.DOMAIN_MOVED,
 				priority: 3,
 				visible: conditions.canShowDomainMoved,
-				dismissible: true,
-			},
-			{
-				type: NagbarType.WINDOWS_FONT,
-				priority: 4.5,
-				visible: conditions.canShowWindowsFont,
 				dismissible: true,
 			},
 			{

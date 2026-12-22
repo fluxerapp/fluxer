@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createHash, createHmac, randomUUID, timingSafeEqual} from 'node:crypto';
+import {isIP} from 'node:net';
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
 import {createGuildIDSet, createUserIDSet, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {VoiceJoinTokenRow} from '@app/api/database/types/VoiceTypes';
 import {Logger} from '@app/api/Logger';
 import {calculateDistance} from '@app/api/utils/GeoUtils';
+import {parseUntrustedJson} from '@app/api/utils/LosslessJsonParser';
 import type {VoiceJoinTokenRepository} from '@app/api/voice/VoiceJoinTokenRepository';
 import type {VoiceRegionRecord, VoiceServerRecord} from '@app/api/voice/VoiceModel';
-import type {VoiceRepository} from '@app/api/voice/VoiceRepository';
+import type {VoiceRepository, VoiceServerNodeFields} from '@app/api/voice/VoiceRepository';
 import {
 	bundledVoiceServerId,
 	checkLiveKitKeys,
@@ -47,6 +49,10 @@ export const VOICE_JOIN_TOKEN_PREFIX = 'fvj_';
 export function voiceJoinCommand(webApp: string, baseDomain: string, token: string): string {
 	const instance = URL.parse(webApp)?.host || baseDomain;
 	return `curl -fsSL https://fluxer.dev/install.sh | sh -s -- voice ${instance} ${token}`;
+}
+
+function suggestedVoiceHostname(regionId: string, baseDomain: string): string {
+	return isIP(baseDomain.replace(/^\[(.*)\]$/u, '$1')) ? '' : `voice-${regionId}.${baseDomain}`;
 }
 
 const VOICE_NODE_AUDIENCE = 'fluxer-voice-node';
@@ -93,7 +99,7 @@ function bodyHash(body: string): string {
 
 function decodeSegment(segment: string): Record<string, unknown> | null {
 	try {
-		const value: unknown = JSON.parse(Buffer.from(segment, 'base64url').toString('utf8'));
+		const value: unknown = parseUntrustedJson(Buffer.from(segment, 'base64url').toString('utf8'));
 		return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 	} catch {
 		return null;
@@ -216,7 +222,7 @@ export class VoiceNodeService {
 			latitude: point ? round(point.latitude) : null,
 			longitude: point ? round(point.longitude) : null,
 			hostname: row.hostname,
-			suggested_hostname: `voice-${region.id}.${Config.instance.baseDomain}`,
+			suggested_hostname: suggestedVoiceHostname(region.id, Config.instance.baseDomain),
 			soft_connection_limit: row.soft_connection_limit,
 			webhook_url: `${Config.endpoints.apiPublic}/webhooks/livekit`,
 			api_code_version: API_CODE_VERSION,
@@ -266,6 +272,7 @@ export class VoiceNodeService {
 					latitude: row.region_latitude ?? point?.latitude ?? 0,
 					longitude: row.region_longitude ?? point?.longitude ?? 0,
 					isDefault: false,
+					hidden: false,
 					restrictions: emptyRestrictions(),
 				});
 			}
@@ -371,30 +378,34 @@ export class VoiceNodeService {
 	}
 
 	async update(server: VoiceServerRecord, body: UpdateVoiceNodeRequest): Promise<VoiceNodeResponse> {
-		const updated: VoiceServerRecord = {...server, updatedAt: new Date()};
+		const fields: VoiceServerNodeFields = {};
 		if (body.endpoint !== undefined && body.endpoint !== server.endpoint) {
-			updated.endpoint = this.checkEndpoint(body.endpoint, server.pinnedHostname);
-			await verifyNodeEndpoint(updated.endpoint, server, server.internalEndpoint, true).catch((error: unknown) => {
+			fields.endpoint = this.checkEndpoint(body.endpoint, server.pinnedHostname);
+			await verifyNodeEndpoint(fields.endpoint, server, server.internalEndpoint, true).catch((error: unknown) => {
 				throw asApiError(error);
 			});
 		}
+		const current = await this.deps.voiceRepository.getServer(server.regionId, server.serverId);
+		if (!current) throw new VoiceNodeUnknownError();
 		if (
-			server.pinnedSoftLimit &&
+			current.pinnedSoftLimit &&
 			body.soft_connection_limit !== undefined &&
-			body.soft_connection_limit !== server.softConnectionLimit
+			body.soft_connection_limit !== current.softConnectionLimit
 		) {
 			throw InputValidationError.create(
 				'soft_connection_limit',
 				'The join token set the soft limit of this server. Change it in the admin panel.',
 			);
 		}
-		if (body.draining !== undefined) updated.draining = body.draining;
-		if (body.latitude !== undefined) updated.latitude = body.latitude;
-		if (body.longitude !== undefined) updated.longitude = body.longitude;
-		if (body.soft_connection_limit !== undefined) updated.softConnectionLimit = body.soft_connection_limit;
-		if (body.public_ipv4 !== undefined) updated.publicIpv4 = body.public_ipv4 || null;
-		if (body.public_ipv6 !== undefined) updated.publicIpv6 = body.public_ipv6 || null;
-		await this.deps.voiceRepository.upsertServer(updated);
+		if (body.draining !== undefined) fields.draining = body.draining;
+		if (body.latitude !== undefined) fields.latitude = body.latitude;
+		if (body.longitude !== undefined) fields.longitude = body.longitude;
+		if (body.soft_connection_limit !== undefined) fields.softConnectionLimit = body.soft_connection_limit;
+		if (body.public_ipv4 !== undefined) fields.publicIpv4 = body.public_ipv4 || null;
+		if (body.public_ipv6 !== undefined) fields.publicIpv6 = body.public_ipv6 || null;
+		const updatedAt = new Date();
+		await this.deps.voiceRepository.patchServerNodeFields(server.regionId, server.serverId, fields, updatedAt);
+		const updated: VoiceServerRecord = {...current, ...fields, updatedAt};
 		await this.deps.publish(
 			JSON.stringify({type: 'server_updated', regionId: server.regionId, serverId: server.serverId}),
 		);

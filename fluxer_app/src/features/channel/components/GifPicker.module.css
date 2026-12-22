@@ -40,7 +40,7 @@
 
 .loadingSkeletonBlob {
 	position: absolute;
-	border-radius: 0.375rem;
+	border-radius: var(--radius-md);
 	background-color: var(--background-secondary);
 	contain: layout paint;
 	will-change: opacity, transform;
@@ -55,7 +55,7 @@
 	padding-bottom: var(--spacing-3);
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.loadingSkeletonBlob {
 		border-radius: 0.25rem;
 	}
@@ -93,12 +93,6 @@
 	min-width: 0;
 }
 
-.searchBarActions {
-	display: flex;
-	align-items: center;
-	gap: 0.25rem;
-}
-
 .searchBarBackButton {
 	display: flex;
 	align-items: center;
@@ -109,9 +103,6 @@
 	border-radius: var(--radius-md);
 	flex-shrink: 0;
 	color: var(--text-primary-muted);
-	transition:
-		background-color 0.1s ease-out,
-		color 0.1s ease-out;
 }
 
 .searchBarBackButton:disabled {
@@ -126,39 +117,19 @@
 	}
 }
 
+.searchBarButtonActive,
+.searchBarButtonActive:not(:disabled):hover {
+	background-color: var(--background-modifier-selected);
+	color: var(--text-primary);
+}
+
 .searchBarTitle {
 	font-size: 1rem;
 	font-weight: 600;
 	color: var(--text-tertiary);
 }
 
-.grid {
-	display: flex;
-	flex-wrap: nowrap;
-	gap: var(--spacing-3);
-	padding: 0 0.625rem 1rem 0.625rem;
-	justify-content: flex-start;
-}
-
-.column {
-	display: flex;
-	flex-direction: column;
-	flex: 1;
-	gap: var(--spacing-3);
-	min-width: 14.1875rem;
-}
-
-@media (max-width: 768px) {
-	.grid {
-		gap: var(--spacing-2);
-		padding: 0 0.625rem 1rem 0.625rem;
-	}
-
-	.column {
-		gap: var(--spacing-2);
-		min-width: calc(50svw - 1.25rem);
-	}
-
+@container app-viewport (max-width: 48rem) {
 	.gridItem {
 		border-radius: var(--radius-sm);
 	}
@@ -173,7 +144,6 @@
 	width: 100%;
 	box-sizing: border-box;
 	border: 0.0625rem solid transparent;
-	transition: border-color 0.1s ease-out;
 	outline: none;
 	overflow: hidden;
 	isolation: isolate;
@@ -188,7 +158,6 @@
 .gridItemBackdrop {
 	position: absolute;
 	inset: 0.0625rem;
-	transition: background-color 0.1s ease-out;
 	z-index: 2;
 	background-color: var(--gif-picker-category-overlay-bg);
 	border-radius: calc(0.375rem - 0.0625rem);
@@ -333,7 +302,7 @@
 	}
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.skeletonItem {
 		border-radius: 0.25rem;
 	}
@@ -351,12 +320,11 @@
 .suggestionTag {
 	padding: 0.5rem 1rem;
 	border: none;
-	border-radius: 1rem;
+	border-radius: var(--radius-lg);
 	background-color: var(--background-tertiary);
 	color: var(--text-primary);
 	font-size: 0.875rem;
 	cursor: pointer;
-	transition: background-color 0.2s ease;
 }
 
 @media (hover: hover) {
@@ -375,12 +343,6 @@
 	--action-toolbar-border: var(--background-modifier-accent);
 	--gif-hover-action-hover-background: var(--surface-interactive-hover-bg);
 	--gif-hover-action-selected-background: var(--surface-interactive-selected-bg);
-	--gif-hover-action-danger-text: color-mix(in srgb, var(--status-danger) 78%, var(--text-primary) 22%);
-	--gif-hover-action-danger-background: color-mix(
-		in srgb,
-		var(--status-danger) 6%,
-		var(--surface-interactive-hover-bg)
-	);
 	position: absolute;
 	top: 0.5rem;
 	inset-inline-end: 0.5rem;
@@ -397,24 +359,15 @@
 
 @media (hover: hover) {
 	:global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
-		.favoriteButton:not(.favoriteButtonDanger):not(.favoriteButtonActive):hover {
+		.favoriteButton:not(.favoriteButtonActive):hover {
 		color: var(--text-primary);
 		background: var(--gif-hover-action-hover-background);
-	}
-
-	:global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
-		.favoriteButtonDanger:hover {
-		background: var(--gif-hover-action-danger-background);
 	}
 }
 
 .favoriteButtonActive {
 	color: var(--text-primary);
 	background: var(--gif-hover-action-selected-background);
-}
-
-.favoriteButtonDanger {
-	color: var(--gif-hover-action-danger-text);
 }
 
 .favoriteButtonIcon {
@@ -487,27 +440,7 @@
 	background-color: color-mix(in srgb, var(--brand-primary) 40%, transparent);
 }
 
-.favoriteButtonSpinner {
-	width: 1.125rem;
-	height: 1.125rem;
-	border-radius: 62.4375rem;
-	box-sizing: border-box;
-
-	border: 0.125rem solid color-mix(in srgb, var(--brand-primary-light) 20%, transparent);
-	border-top-color: var(--brand-primary-light);
-	border-inline-end-color: var(--brand-primary-light);
-
-	animation: gifFavoriteSpinner 600ms linear infinite;
-}
-
-@keyframes gifFavoriteSpinner {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
 .gridItemGif:focus-within .hoverActionButtons,
-.gridItemFavoritePending .hoverActionButtons,
 .gridItemFocused .hoverActionButtons {
 	opacity: 1;
 	transform: translateY(0);

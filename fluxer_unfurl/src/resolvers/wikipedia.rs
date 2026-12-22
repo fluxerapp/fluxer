@@ -67,19 +67,18 @@ impl Resolver for WikipediaResolver {
                 encoded_title
             );
 
-            let result = http_fetch::fetch_url(
+            let Some(body) = http_fetch::fetch_api_body(
                 &ctx.http_client,
                 &api_url,
                 256 * 1024,
                 Duration::from_secs(5),
             )
-            .await?;
-
-            if result.status != 200 {
+            .await?
+            else {
                 return Ok(ResolverResult { embeds: vec![] });
-            }
+            };
 
-            let summary: WikiSummary = serde_json::from_slice(&result.bytes)?;
+            let summary: WikiSummary = serde_json::from_slice(&body)?;
             let nsfw_str = MediaProxyClient::nsfw_mode_str(ctx.nsfw_mode);
             let thumbnail = match process_thumbnail(ctx, summary.thumbnail.as_ref(), nsfw_str).await
             {

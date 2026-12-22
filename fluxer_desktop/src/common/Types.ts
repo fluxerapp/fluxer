@@ -58,8 +58,11 @@ export type * from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';
 import type {BuildChannel} from '@electron/common/BuildChannel';
 import type {DesktopAccountStorageAPI} from '@fluxer/desktop_ipc/src/AccountContract';
 import type {AccountEngineRendererAPI} from '@fluxer/desktop_ipc/src/AccountEngineContract';
+import type {DesktopBootStateAPI} from '@fluxer/desktop_ipc/src/BootStateContract';
 import type {DesktopHandoffAPI} from '@fluxer/desktop_ipc/src/BrowserHandoffContract';
 import type {DesktopCapabilityManifest} from '@fluxer/desktop_ipc/src/CapabilityManifest';
+import type {DesktopTabsAPI} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
+import type {DesktopFavoritesCopiesAPI} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
 import type {NativeGatewayTransportAPI} from '@fluxer/desktop_ipc/src/GatewayTransportContract';
 import type {DesktopKnownInstanceStorageAPI} from '@fluxer/desktop_ipc/src/KnownInstanceContract';
 import type {DesktopModuleAPI, DesktopUpdateAPI} from '@fluxer/desktop_ipc/src/ModuleContract';
@@ -89,13 +92,18 @@ export interface DesktopInfo {
 	portable: boolean;
 	flatpak: boolean;
 	flatpakAppId: string | null;
+	shellUpdates: 'app' | 'download' | 'package-manager';
 	chromiumRuntime: ChromiumRuntimeInfo;
 }
+
+export type MonochromeTrayIconTone = 'auto' | 'white' | 'black';
 
 export interface DesktopWindowBehaviorSettings {
 	showTrayIcon: boolean;
 	coloredTrayIcon: boolean;
+	monochromeTrayIconTone: MonochromeTrayIconTone;
 	darkTaskbarBadge: boolean;
+	unreadLauncherBadge: boolean;
 	minimizeToTray: boolean;
 	closeToTray: boolean;
 	startMinimized: boolean;
@@ -110,6 +118,12 @@ export interface DesktopWindowBehaviorSettings {
 	activeMiddleClickAutoscroll: boolean;
 }
 
+export interface LinuxAppMenuEntryState {
+	available: boolean;
+	enabled: boolean;
+	prompt: boolean;
+}
+
 export type UpdaterContext = 'user' | 'background' | 'focus';
 
 export type UpdaterEvent =
@@ -122,6 +136,7 @@ export type UpdaterEvent =
 			context: UpdaterContext;
 			version: string | null;
 			downloadUrl?: string;
+			sha256?: string | null;
 	  }
 	| {
 			type: 'not-available';
@@ -145,6 +160,17 @@ export interface DownloadFileResult {
 	checksumMismatch?: boolean;
 	path?: string;
 	error?: string;
+}
+
+type DownloadEntryState = 'started' | 'progressing' | 'completed' | 'failed' | 'canceled';
+
+export interface DownloadEntryEvent {
+	id: string;
+	fileName: string;
+	state: DownloadEntryState;
+	receivedBytes: number;
+	totalBytes: number | null;
+	fileExists: boolean;
 }
 
 export interface DesktopSource {
@@ -278,6 +304,7 @@ export interface ElectronAPI {
 	cacheVoiceBackgroundMedia: (options: VoiceBackgroundMediaCacheRequest) => Promise<VoiceBackgroundMediaCacheResult>;
 	readVoiceBackgroundMedia: (id: string) => Promise<VoiceBackgroundMediaReadResult | null>;
 	deleteVoiceBackgroundMedia: (id: string) => Promise<void>;
+	favoritesCopies: DesktopFavoritesCopiesAPI;
 	getDesktopTroubleshootingSettings: () => Promise<DesktopTroubleshootingSettings>;
 	setDesktopDisableHardwareAcceleration: (
 		options: SetDesktopTroubleshootingDisableHardwareAccelerationOptions,
@@ -291,7 +318,15 @@ export interface ElectronAPI {
 	windowMaximize: () => void;
 	windowClose: () => void;
 	windowIsMaximized: () => Promise<boolean>;
-
+	windowIsShown: () => Promise<boolean>;
+	onWindowShownChange: (callback: (shown: boolean) => void) => () => void;
+	onDownloadsChanged: (handler: (entries: Array<DownloadEntryEvent>) => void) => () => void;
+	downloadsList: () => Promise<Array<DownloadEntryEvent>>;
+	downloadCancel: (id: string) => void;
+	downloadOpen: (id: string) => void;
+	downloadReveal: (id: string) => void;
+	downloadDismiss: (id: string) => void;
+	downloadsClear: () => void;
 	popoutSetAlwaysOnTop: (key: string, flag: boolean) => Promise<boolean>;
 	popoutFocus: (key: string) => Promise<boolean>;
 	cssEditorWindow: true;
@@ -312,6 +347,9 @@ export interface ElectronAPI {
 	autostartIsEnabled: () => Promise<boolean>;
 	autostartIsInitialized: () => Promise<boolean>;
 	autostartMarkInitialized: () => Promise<void>;
+	linuxAppMenuEntryGet: () => Promise<LinuxAppMenuEntryState>;
+	linuxAppMenuEntrySet: (enabled: boolean) => Promise<LinuxAppMenuEntryState>;
+	linuxAppMenuEntryDismissPrompt: () => Promise<void>;
 	checkMediaAccess: (type: MediaAccessType) => Promise<MediaAccessStatus>;
 	requestMediaAccess: (type: MediaAccessType) => Promise<boolean>;
 	openMediaAccessSettings: (type: MediaAccessType) => Promise<void>;
@@ -336,6 +374,7 @@ export interface ElectronAPI {
 	onJumpListNewDm: (callback: () => void) => () => void;
 	setZoomFactor: (factor: number) => void;
 	getAccessibilitySupportEnabled: () => Promise<boolean>;
+	getSystemLocale: () => Promise<string>;
 	onAccessibilitySupportChanged: (callback: (enabled: boolean) => void) => () => void;
 	getLinuxAppearance: () => Promise<LinuxAppearanceSnapshot>;
 	setPrebootTheme: (theme: string) => void;
@@ -380,6 +419,7 @@ export interface ElectronAPI {
 	spellcheckReplaceMisspelling: (replacement: string) => Promise<void>;
 	spellcheckAddWordToDictionary: (word: string) => Promise<void>;
 	passkeyIsSupported: () => Promise<boolean>;
+	passkeySupportsPhone: () => Promise<boolean>;
 	passkeyAuthenticate: (
 		options: PublicKeyCredentialRequestOptionsJSON,
 		requestContext?: {pin?: string; instanceKey?: string},
@@ -404,11 +444,13 @@ export interface ElectronAPI {
 	setDisplayMediaPortalPreference: (preference: DisplayMediaPortalSurfacePreference) => Promise<void>;
 	getAppMetrics?: () => Promise<AppMetricsSnapshot>;
 	capabilities: DesktopCapabilityManifest;
+	tabs: DesktopTabsAPI;
 	desktopModules: DesktopModuleAPI;
 	desktopUpdate: DesktopUpdateAPI;
 	reportLastRoute: (routePath: string) => void;
+	setApiAttachmentAuthorization: (apiEndpoint: string, token: string | null) => Promise<boolean>;
 	reportInstanceProductName: (instanceKey: string, productName: string) => void;
-	notifyFirstContentPainted: () => void;
+	notifyFirstContentPainted: (view?: 'restored') => void;
 	desktopAccounts: DesktopAccountStorageAPI;
 	desktopStorage: DesktopStorageAPI;
 	desktopKnownInstances: DesktopKnownInstanceStorageAPI;
@@ -416,6 +458,7 @@ export interface ElectronAPI {
 	nativeGatewayTransport: NativeGatewayTransportAPI;
 	accountEngine: AccountEngineRendererAPI;
 	otherPlatformTemplate: OtherPlatformTemplateAPI;
+	bootState?: DesktopBootStateAPI;
 }
 
 export interface GlobalShortcutsPortalStatus {

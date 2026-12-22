@@ -15,6 +15,8 @@ const KEYBIND_COMMAND_VALUES = [
 	'message_copy_text',
 	'message_mark_unread',
 	'message_focus_textarea',
+	'nav_section_prev',
+	'nav_section_next',
 	'nav_guild_prev',
 	'nav_guild_next',
 	'nav_channel_prev',
@@ -90,6 +92,7 @@ const KEYBIND_COMMAND_VALUES = [
 	'system_toggle_shortcuts_overlay',
 	'system_open_theme_studio_popout',
 	'system_toggle_custom_css',
+	'system_toggle_downloads',
 	'system_zoom_in',
 	'system_zoom_out',
 	'system_zoom_reset',
@@ -108,6 +111,25 @@ const KEYBIND_COMMAND_VALUES = [
 	'system_switch_account_slot_7',
 	'system_switch_account_slot_8',
 	'system_switch_account_slot_9',
+	'tabs_new',
+	'tabs_close',
+	'tabs_next',
+	'tabs_prev',
+	'tabs_toggle_pin',
+	'tabs_move_left',
+	'tabs_move_right',
+	'tabs_toggle_split',
+	'tabs_focus_strip',
+	'tabs_toggle_account_bar',
+	'tabs_go_to_1',
+	'tabs_go_to_2',
+	'tabs_go_to_3',
+	'tabs_go_to_4',
+	'tabs_go_to_5',
+	'tabs_go_to_6',
+	'tabs_go_to_7',
+	'tabs_go_to_8',
+	'tabs_go_to_9',
 ] as const;
 
 export type KeybindCommand = (typeof KEYBIND_COMMAND_VALUES)[number];
@@ -122,6 +144,18 @@ export const ACCOUNT_SWITCHER_SLOT_ACTIONS: ReadonlyArray<KeybindCommand> = Obje
 	'system_switch_account_slot_7',
 	'system_switch_account_slot_8',
 	'system_switch_account_slot_9',
+]);
+
+export const TAB_SLOT_ACTIONS: ReadonlyArray<KeybindCommand> = Object.freeze([
+	'tabs_go_to_1',
+	'tabs_go_to_2',
+	'tabs_go_to_3',
+	'tabs_go_to_4',
+	'tabs_go_to_5',
+	'tabs_go_to_6',
+	'tabs_go_to_7',
+	'tabs_go_to_8',
+	'tabs_go_to_9',
 ]);
 
 const ACCOUNT_KEYBIND_ACTIONS: ReadonlyArray<KeybindCommand> = Object.freeze([

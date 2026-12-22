@@ -41,6 +41,52 @@ void fluxer_vips_tune_for_server(int per_pipeline_threads) {
     vips_leak_set(FALSE);
 }
 
+static int fluxer_buffer_declares_avif_brand(const void *buf, size_t len) {
+    const uint8_t *bytes = buf;
+    if (len < 16 || memcmp(bytes + 4, "ftyp", 4) != 0) return 0;
+    size_t box_len = ((size_t)bytes[0] << 24) | ((size_t)bytes[1] << 16) |
+                     ((size_t)bytes[2] << 8) | (size_t)bytes[3];
+    if (box_len < 16 || box_len > len) return 0;
+    for (size_t offset = 8; offset + 4 <= box_len; offset += offset == 8 ? 8 : 4) {
+        if (memcmp(bytes + offset, "avif", 4) == 0 ||
+            memcmp(bytes + offset, "avis", 4) == 0 ||
+            memcmp(bytes + offset, "avio", 4) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int fluxer_vips_call_heifload_buffer(VipsBlob *blob, const char *option_string, VipsImage **out, ...) {
+    va_list optional;
+    va_start(optional, out);
+    int rc = vips_call_split_option_string("heifload_buffer", option_string, optional, blob, out);
+    va_end(optional);
+    return rc;
+}
+
+static int fluxer_vips_needs_heifload(const void *buf, size_t len) {
+    if (!fluxer_buffer_declares_avif_brand(buf, len)) return 0;
+    if (vips_foreign_find_load_buffer(buf, len) != NULL) return 0;
+    vips_error_clear();
+    return 1;
+}
+
+static VipsImage *fluxer_vips_load_buffer(const void *buf, size_t len, const char *option_string) {
+    if (!fluxer_vips_needs_heifload(buf, len)) {
+        return vips_image_new_from_buffer(buf, len, option_string, NULL);
+    }
+    VipsBlob *blob = vips_blob_new(NULL, buf, len);
+    VipsImage *out = NULL;
+    int rc = fluxer_vips_call_heifload_buffer(blob, option_string, &out, NULL);
+    vips_area_unref(VIPS_AREA(blob));
+    if (rc != 0) {
+        if (out != NULL) g_object_unref(out);
+        return NULL;
+    }
+    return out;
+}
+
 int fluxer_vips_probe_animated(const void *buf, size_t len, int *width, int *height, int *pages, int *bands, int *format) {
     if (width == NULL || height == NULL || pages == NULL || bands == NULL || format == NULL) {
         return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
@@ -51,7 +97,9 @@ int fluxer_vips_probe_animated(const void *buf, size_t len, int *width, int *hei
     *bands = 0;
     *format = VIPS_FORMAT_NOTSET;
     if (buf == NULL || len == 0) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
-    VipsImage *header = vips_image_new_from_buffer(buf, len, "n=1", NULL);
+    int status = fluxer_bmff_sample_tables_validate(buf, len);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
+    VipsImage *header = fluxer_vips_load_buffer(buf, len, "n=1");
     if (header == NULL) {
         return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
     }
@@ -93,7 +141,10 @@ int fluxer_vips_probe_animated(const void *buf, size_t len, int *width, int *hei
 
 VipsImage *fluxer_vips_image_new_from_buffer(const void *buf, size_t len, const char *option_string) {
     if (buf == NULL || len == 0 || option_string == NULL) return NULL;
-    return vips_image_new_from_buffer(buf, len, option_string, NULL);
+    if (fluxer_bmff_sample_tables_validate(buf, len) != FLUXER_NATIVE_STATUS_OK) {
+        return NULL;
+    }
+    return fluxer_vips_load_buffer(buf, len, option_string);
 }
 
 VipsImage *fluxer_vips_image_new_from_memory(const void *data, size_t size, int width, int height, int bands, int format) {
@@ -238,6 +289,26 @@ int fluxer_vips_srgb_without_alpha(VipsImage *in, VipsImage **out) {
     }
     rc = vips_extract_band(srgb, out, 0, "n", vips_image_get_bands(srgb) - 1, NULL);
     g_object_unref(srgb);
+    return fluxer_vips_operation_status(rc, out);
+}
+
+int fluxer_vips_embedded_icc_to_srgb(VipsImage *in, VipsImage **out) {
+    if (out == NULL) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    *out = NULL;
+    if (in == NULL) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    VipsBandFormat format = vips_image_get_format(in);
+    if (vips_image_get_typeof(in, VIPS_META_ICC_NAME) == 0 ||
+        (format != VIPS_FORMAT_UCHAR && format != VIPS_FORMAT_USHORT)) {
+        g_object_ref(in);
+        *out = in;
+        return FLUXER_NATIVE_STATUS_OK;
+    }
+    int rc = vips_icc_transform(
+        in, out, "srgb",
+        "embedded", TRUE,
+        "intent", VIPS_INTENT_RELATIVE,
+        "depth", 8,
+        NULL);
     return fluxer_vips_operation_status(rc, out);
 }
 
@@ -465,15 +536,24 @@ static int fluxer_vips_uncropped_thumbnail(
     assert(request != NULL);
     assert(options != NULL);
     assert(loaded != NULL);
-    g_object_unref(loaded);
     int target_width = request->width;
     int target_height = request->height;
     if (target_width == 0) target_width = VIPS_MAX_COORD;
     if (target_height == 0) target_height = VIPS_MAX_COORD;
-    int result = vips_thumbnail_buffer(
-        (void *)request->data, request->len, request->output, target_width,
-        "height", target_height, "size", VIPS_SIZE_DOWN,
-        "no_rotate", FALSE, "option_string", options, NULL);
+    int result;
+    if (fluxer_vips_needs_heifload(request->data, request->len)) {
+        result = vips_thumbnail_image(
+            loaded, request->output, target_width,
+            "height", target_height, "size", VIPS_SIZE_DOWN,
+            "no_rotate", FALSE, NULL);
+        g_object_unref(loaded);
+    } else {
+        g_object_unref(loaded);
+        result = vips_thumbnail_buffer(
+            (void *)request->data, request->len, request->output, target_width,
+            "height", target_height, "size", VIPS_SIZE_DOWN,
+            "no_rotate", FALSE, "option_string", options, NULL);
+    }
     int status = fluxer_vips_operation_status(result, request->output);
     if (status != FLUXER_NATIVE_STATUS_OK) return status;
     status = fluxer_vips_image_work_bounds_status(
@@ -631,8 +711,10 @@ int fluxer_vips_thumbnail_buffer_ex(
     };
     status = fluxer_vips_thumbnail_request_status(&request);
     if (status != FLUXER_NATIVE_STATUS_OK) return status;
+    status = fluxer_bmff_sample_tables_validate(buf, len);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
     const char *options = fluxer_vips_thumbnail_options(&request);
-    VipsImage *loaded = vips_image_new_from_buffer(buf, len, options, NULL);
+    VipsImage *loaded = fluxer_vips_load_buffer(buf, len, options);
     if (loaded == NULL) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
     status = fluxer_vips_image_work_bounds_status(
         loaded, max_pages, max_total_pixels);
@@ -918,13 +1000,16 @@ int fluxer_vips_image_to_rgba(VipsImage *in, VipsImage **out) {
     VipsImage *scaled = NULL;
     VipsImage *depth_normalized = NULL;
     if (format == VIPS_FORMAT_USHORT) {
-        if (interpretation != VIPS_INTERPRETATION_RGB16 &&
-            interpretation != VIPS_INTERPRETATION_GREY16) {
+        VipsInterpretation eight_bit_interpretation;
+        if (interpretation == VIPS_INTERPRETATION_RGB16) {
+            eight_bit_interpretation = VIPS_INTERPRETATION_sRGB;
+        } else if (interpretation == VIPS_INTERPRETATION_GREY16) {
+            eight_bit_interpretation = VIPS_INTERPRETATION_B_W;
+        } else {
             return FLUXER_NATIVE_STATUS_UNSUPPORTED;
         }
-        if (vips_cast(
-                in, &depth_normalized, VIPS_FORMAT_UCHAR,
-                "shift", TRUE, NULL) != 0 ||
+        if (vips_colourspace(
+                in, &depth_normalized, eight_bit_interpretation, NULL) != 0 ||
             depth_normalized == NULL) {
             if (depth_normalized != NULL) g_object_unref(depth_normalized);
             return FLUXER_NATIVE_STATUS_CODEC_FAILURE;

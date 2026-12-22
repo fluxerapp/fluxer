@@ -328,7 +328,10 @@ var {
 
 	--guild-members-table-row-min-height: 3rem;
 	--guild-members-table-row-border-width: 0.0625rem;
+}
 
+:root,
+.theme-dark {
 	--form-surface-background: var(--background-tertiary);
 	--message-preview-card-background: hsla(0, 0%, 100%, 0.022);
 	--message-preview-card-border: hsla(0, 0%, 100%, 0.07);
@@ -348,6 +351,7 @@ html.platform-native.platform-macos {
 }
 
 .theme-light {
+	--focus-primary: #0077c2;
 	--guilds-layout-item-bg: color-mix(in srgb, var(--guild-list-foreground) 72%, var(--background-primary) 28%);
 	--form-surface-background: var(--background-primary);
 	--message-preview-card-background: hsl(0, 0%, 100%);
@@ -363,6 +367,10 @@ html.platform-native.platform-macos {
 
 html {
 	--custom-zoom: 100;
+	container: app-viewport / size;
+	height: 100%;
+	--safe-area-inset-inline-start: env(safe-area-inset-left, 0px);
+	--safe-area-inset-inline-end: env(safe-area-inset-right, 0px);
 	background-color: var(--background-secondary);
 	color: var(--text-primary);
 	overflow: hidden;
@@ -375,6 +383,11 @@ html {
 	font-optical-sizing: auto;
 }
 
+html[dir='rtl'] {
+	--safe-area-inset-inline-start: env(safe-area-inset-right, 0px);
+	--safe-area-inset-inline-end: env(safe-area-inset-left, 0px);
+}
+
 html.allow-transparency,
 html.allow-transparency body {
 	background-color: transparent;
@@ -385,11 +398,12 @@ html.allow-transparency body {
 	top: 0;
 	inset-inline-start: 0;
 	inset-inline-end: 0;
+	--native-titlebar-unit: calc(var(--native-titlebar-height) / 32);
 	height: var(--native-titlebar-height);
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 0 0 0 calc(12px + env(safe-area-inset-left));
+	gap: calc(var(--native-titlebar-unit) * 8);
+	padding: 0 0 0 calc(var(--native-titlebar-unit) * 12 + env(safe-area-inset-left));
 	background: var(--background-secondary);
 	-webkit-app-region: drag;
 	z-index: var(--z-index-titlebar);
@@ -397,7 +411,14 @@ html.allow-transparency body {
 
 .fluxer-native-titlebar[data-platform='macos'] {
 	padding-left: calc(var(--macos-traffic-light-inset) + env(safe-area-inset-left));
-	padding-right: calc(12px + env(safe-area-inset-right));
+	padding-right: calc(var(--native-titlebar-unit) * 12 + env(safe-area-inset-right));
+}
+
+.fluxer-native-titlebar[data-platform='macos'][data-rail-visible] {
+	padding-left: calc(
+		max(calc(var(--native-titlebar-unit) * 12), var(--macos-traffic-light-inset) - 3.5rem) +
+		env(safe-area-inset-left)
+	);
 }
 
 html.platform-native:not(.window-focused) .fluxer-native-titlebar,
@@ -408,15 +429,15 @@ html.platform-native.window-focus-activation-guard .fluxer-native-titlebar {
 .fluxer-native-titlebar__left {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: calc(var(--native-titlebar-unit) * 8);
 	color: var(--text-primary-muted);
 	opacity: 0.8;
 }
 
 .fluxer-native-titlebar__wordmark {
 	display: block;
-	height: 13px;
-	font-size: 16px;
+	height: calc(var(--native-titlebar-unit) * 13);
+	font-size: calc(var(--native-titlebar-unit) * 16);
 	width: auto;
 	color: var(--text-primary-muted);
 	overflow: visible;
@@ -424,6 +445,40 @@ html.platform-native.window-focus-activation-guard .fluxer-native-titlebar {
 
 .fluxer-native-titlebar__spacer {
 	flex: 1 1 auto;
+}
+
+.fluxer-native-titlebar__action {
+	-webkit-app-region: no-drag;
+	appearance: none;
+	box-sizing: border-box;
+	flex: 0 0 auto;
+	width: calc(var(--native-titlebar-unit) * 32);
+	height: calc(var(--native-titlebar-unit) * 32);
+	padding: 0;
+	border: 0;
+	border-radius: calc(var(--native-titlebar-unit) * 8);
+	background: transparent;
+	color: var(--text-secondary);
+	display: grid;
+	place-items: center;
+	cursor: pointer;
+	transition:
+		background-color 120ms ease,
+		color 120ms ease;
+}
+
+.fluxer-native-titlebar__action svg {
+	width: calc(var(--native-titlebar-unit) * 18);
+	height: calc(var(--native-titlebar-unit) * 18);
+}
+
+.fluxer-native-titlebar__action:hover {
+	background: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.fluxer-native-titlebar__action:active {
+	background: var(--background-modifier-selected);
 }
 
 .fluxer-native-titlebar__controls {
@@ -441,7 +496,7 @@ html.platform-native.window-focus-activation-guard .fluxer-native-titlebar {
 	border: 0;
 	background: transparent;
 	color: var(--text-secondary);
-	width: 48px;
+	width: calc(var(--native-titlebar-unit) * 48);
 	height: 100%;
 	padding: 0;
 	border-radius: 0;
@@ -455,8 +510,8 @@ html.platform-native.window-focus-activation-guard .fluxer-native-titlebar {
 }
 
 .fluxer-native-titlebar__control svg {
-	width: 17px;
-	height: 17px;
+	width: calc(var(--native-titlebar-unit) * 17);
+	height: calc(var(--native-titlebar-unit) * 17);
 }
 
 .fluxer-native-titlebar__control:hover {
@@ -496,12 +551,6 @@ select,
 textarea,
 a {
 	touch-action: manipulation;
-	outline: none;
-}
-
-[role='button'],
-[tabindex] {
-	outline: none;
 }
 
 input,
@@ -768,7 +817,9 @@ html.reduced-motion *,
 html.reduced-motion *::before,
 html.reduced-motion *::after {
 	animation-duration: 0.01ms !important;
+	animation-delay: 0s !important;
 	animation-iteration-count: 1 !important;
-	transition-duration: 0.01ms !important;
+	transition-duration: 0s !important;
+	transition-delay: 0s !important;
 	scroll-behavior: auto !important;
 }

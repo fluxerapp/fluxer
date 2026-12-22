@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use fluxer_common::public_ip::{is_public_ip, is_valid_public_hostname};
-use reqwest::dns::{Addrs, Name, Resolve, Resolving};
-use std::net::{IpAddr, SocketAddr};
+use fluxer_common::public_ip::{PUBLIC_WEB_PORTS, is_public_ip, is_valid_public_hostname};
+use std::net::IpAddr;
+use std::time::Duration;
 use tokio::net::lookup_host;
+use tokio::time::timeout;
 use url::Url;
 
 const MAX_URL_LEN: usize = 8192;
+const DNS_LOOKUP_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum Error {
@@ -30,8 +32,9 @@ pub async fn validate_url(url: &Url) -> Result<(), Error> {
     if !url.username().is_empty() || url.password().is_some() {
         return Err(Error::BlockedUrl);
     }
-    if url.port() == Some(0) {
-        return Err(Error::InvalidUrl);
+    let port = url.port_or_known_default().ok_or(Error::BlockedUrl)?;
+    if !PUBLIC_WEB_PORTS.contains(&port) {
+        return Err(Error::BlockedUrl);
     }
     let host = normalize_host(url.host_str().ok_or(Error::InvalidUrl)?)?;
     if let Ok(ip) = host.parse::<IpAddr>() {
@@ -40,10 +43,10 @@ pub async fn validate_url(url: &Url) -> Result<(), Error> {
     if !is_valid_public_hostname(&host) {
         return Err(Error::BlockedUrl);
     }
-    let port = url.port_or_known_default().ok_or(Error::BlockedUrl)?;
     let mut seen = false;
-    let addrs = lookup_host((host.as_str(), port))
+    let addrs = timeout(DNS_LOOKUP_TIMEOUT, lookup_host((host.as_str(), port)))
         .await
+        .map_err(|_| Error::DnsLookupFailed)?
         .map_err(|_| Error::DnsLookupFailed)?;
     for addr in addrs {
         seen = true;
@@ -102,25 +105,6 @@ fn validate_ip(ip: IpAddr) -> Result<(), Error> {
     }
 }
 
-pub struct PinnedDnsResolver;
-
-impl Resolve for PinnedDnsResolver {
-    fn resolve(&self, name: Name) -> Resolving {
-        Box::pin(async move {
-            let host = name.as_str().to_owned();
-            let resolved: Vec<SocketAddr> = lookup_host((host.as_str(), 0)).await?.collect();
-            if resolved.is_empty() {
-                return Err(Box::new(Error::HostResolvedToNoAddress)
-                    as Box<dyn std::error::Error + Send + Sync>);
-            }
-            for addr in &resolved {
-                validate_ip(addr.ip())?;
-            }
-            Ok(Box::new(resolved.into_iter()) as Addrs)
-        })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -175,6 +159,28 @@ mod tests {
         let base = url("https://example.com/start.gif");
         let next = resolve_redirect(&base, "http://0xa9.0xfe.0xa9.0xfe/latest/meta-data/").unwrap();
         assert_eq!(validate_url(&next).await, Err(Error::BlockedUrl));
+    }
+
+    #[tokio::test]
+    async fn only_the_standard_web_ports_are_fetched() {
+        for raw in [
+            "http://93.184.216.34:6443/",
+            "https://93.184.216.34:10250/pods",
+            "http://93.184.216.34:0/",
+        ] {
+            assert_eq!(
+                validate_url(&url(raw)).await,
+                Err(Error::BlockedUrl),
+                "{raw}"
+            );
+        }
+        for raw in [
+            "http://93.184.216.34/",
+            "https://93.184.216.34/",
+            "https://93.184.216.34:80/",
+        ] {
+            assert_eq!(validate_url(&url(raw)).await, Ok(()), "{raw}");
+        }
     }
 
     #[tokio::test]

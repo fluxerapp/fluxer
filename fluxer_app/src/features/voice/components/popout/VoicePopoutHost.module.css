@@ -11,7 +11,15 @@
 
 .callContent {
 	position: relative;
+	display: flex;
 	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.callMain {
+	position: relative;
+	flex: 1 1 auto;
+	min-width: 0;
 	min-height: 0;
 }
 
@@ -22,16 +30,16 @@
 	align-items: center;
 	justify-content: center;
 	flex-direction: column;
-	gap: 16px;
+	gap: 1rem;
 	color: var(--text-primary);
 }
 
 .standaloneUserName {
-	max-width: min(80%, 480px);
+	max-width: min(80%, 30rem);
 	overflow: hidden;
-	font-size: 20px;
+	font-size: 1.25rem;
 	font-weight: 600;
-	line-height: 24px;
+	line-height: 1.5rem;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }

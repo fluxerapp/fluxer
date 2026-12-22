@@ -9,8 +9,10 @@ export type {
 	ResizeStart,
 } from '@app/features/ui/floating_pane/FloatingPaneMath';
 export {
+	clampPoint,
 	clampWidth,
 	computeResize,
+	getBoundsForSize,
 	getCornerPoint,
 	getDragBounds,
 	getPaneHeight,

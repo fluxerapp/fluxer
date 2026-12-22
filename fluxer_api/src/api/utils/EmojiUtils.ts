@@ -2,6 +2,7 @@
 
 import type {EmojiID, GuildID, UserID, WebhookID} from '@app/api/BrandedTypes';
 import {createEmojiID} from '@app/api/BrandedTypes';
+import {createMessageResponseDataService} from '@app/api/channel/services/message/MessageResponseDataService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
@@ -9,12 +10,10 @@ import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder'
 import type {GuildEmoji} from '@app/api/models/GuildEmoji';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {MESSAGE_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 
-type EmojiGuildRepository = Pick<GuildRepository, 'getEmoji' | 'getEmojiById'>;
+type EmojiGuildRepository = Pick<GuildRepository, 'getEmoji' | 'getEmojiById' | 'findUnique'>;
 type EmojiUserRepository = Pick<UserRepository, 'findUnique'>;
-
-const CUSTOM_EMOJI_MARKDOWN_REGEX = /<(a)?:([^:]+):(\d+)>/g;
-const CUSTOM_EMOJI_MARKDOWN_REGEX_GLOBAL = new RegExp(CUSTOM_EMOJI_MARKDOWN_REGEX.source, 'g');
 
 interface SanitizeCustomEmojisParams {
 	content: string;
@@ -25,28 +24,29 @@ interface SanitizeCustomEmojisParams {
 	guildRepository: EmojiGuildRepository;
 	limitConfigService: LimitConfigService;
 	hasPermission?: (permission: bigint) => Promise<boolean>;
+	parserFlags?: number;
 }
 
 interface EmojiMatch {
-	fullMatch: string;
 	name: string;
 	emojiId: EmojiID;
-	start: number;
-	end: number;
-}
-
-interface CodeBlock {
-	start: number;
-	end: number;
+	animated: boolean;
+	span: readonly [number, number] | null;
 }
 
 export async function sanitizeCustomEmojis(params: SanitizeCustomEmojisParams): Promise<string> {
-	const {content, userId, webhookId, guildId, userRepository, guildRepository, limitConfigService, hasPermission} =
-		params;
-	const escapedContexts = parseEscapedContexts(content);
-	const isInEscapedContext = (index: number): boolean =>
-		escapedContexts.some((ctx) => index >= ctx.start && index < ctx.end);
-	const emojiMatches = collectEmojiMatches(content, isInEscapedContext);
+	const {
+		content,
+		userId,
+		webhookId,
+		guildId,
+		userRepository,
+		guildRepository,
+		limitConfigService,
+		hasPermission,
+		parserFlags = MESSAGE_MARKDOWN_PARSER_FLAGS,
+	} = params;
+	const emojiMatches = await collectEmojiMatches(content, parserFlags);
 	if (emojiMatches.length === 0) {
 		return content;
 	}
@@ -73,39 +73,15 @@ export async function sanitizeCustomEmojis(params: SanitizeCustomEmojisParams): 
 	return applyReplacements(content, replacements);
 }
 
-function parseEscapedContexts(content: string): Array<CodeBlock> {
-	const contexts: Array<CodeBlock> = [];
-	const blockCodeRegex = /```[\s\S]*?```/g;
-	let match: RegExpExecArray | null;
-	while ((match = blockCodeRegex.exec(content)) !== null) {
-		contexts.push({start: match.index, end: match.index + match[0].length});
-	}
-	const inlineCodeRegex = /`[^`]+`/g;
-	while ((match = inlineCodeRegex.exec(content)) !== null) {
-		const isInsideBlock = contexts.some((ctx) => match!.index >= ctx.start && match!.index < ctx.end);
-		if (!isInsideBlock) {
-			contexts.push({start: match.index, end: match.index + match[0].length});
-		}
-	}
-	return contexts;
-}
-
-function collectEmojiMatches(content: string, isInEscapedContext: (index: number) => boolean): Array<EmojiMatch> {
-	const matches: Array<EmojiMatch> = [];
-	CUSTOM_EMOJI_MARKDOWN_REGEX_GLOBAL.lastIndex = 0;
-	let match: RegExpExecArray | null;
-	while ((match = CUSTOM_EMOJI_MARKDOWN_REGEX_GLOBAL.exec(content)) !== null) {
-		if (isInEscapedContext(match.index)) continue;
-		const [fullMatch, , name, emojiId] = match;
-		matches.push({
-			fullMatch,
-			name,
-			emojiId: createEmojiID(BigInt(emojiId)),
-			start: match.index,
-			end: match.index + fullMatch.length,
-		});
-	}
-	return matches;
+async function collectEmojiMatches(content: string, parserFlags: number): Promise<Array<EmojiMatch>> {
+	if (!content.includes('<')) return [];
+	const [refs] = await createMessageResponseDataService().analyzeContents([content], parserFlags);
+	return (refs?.custom_emoji ?? []).map((emoji) => ({
+		name: emoji.name,
+		emojiId: createEmojiID(BigInt(emoji.id)),
+		animated: emoji.animated,
+		span: emoji.span ?? null,
+	}));
 }
 
 export async function checkUserGlobalExpressions(
@@ -146,11 +122,7 @@ async function batchFetchEmojis(
 	return matches.map((match) => lookupMap.get(match.emojiId)!);
 }
 
-interface Replacement {
-	start: number;
-	end: number;
-	replacement: string;
-}
+type Replacement = {span: readonly [number, number]; replacement: string} | {token: string; replacement: string};
 
 async function determineReplacements(params: {
 	emojiMatches: Array<EmojiMatch>;
@@ -173,11 +145,12 @@ async function determineReplacements(params: {
 			canUseExternalEmojis,
 		});
 		if (shouldReplace) {
-			replacements.push({
-				start: match.start,
-				end: match.end,
-				replacement: `:${match.name}:`,
-			});
+			const replacement = `:${match.name}:`;
+			replacements.push(
+				match.span === null
+					? {token: `<${match.animated ? 'a' : ''}:${match.name}:${match.emojiId}>`, replacement}
+					: {span: match.span, replacement},
+			);
 		}
 	}
 	return replacements;
@@ -207,10 +180,13 @@ async function shouldReplaceEmoji(params: {
 
 function applyReplacements(content: string, replacements: Array<Replacement>): string {
 	if (replacements.length === 0) return content;
-	const sorted = [...replacements].sort((a, b) => b.start - a.start);
+	const spanned = replacements.flatMap((entry) => ('span' in entry ? [entry] : []));
 	let result = content;
-	for (const {start, end, replacement} of sorted) {
-		result = result.substring(0, start) + replacement + result.substring(end);
+	for (const {span, replacement} of spanned.sort((a, b) => b.span[0] - a.span[0])) {
+		result = result.substring(0, span[0]) + replacement + result.substring(span[1]);
+	}
+	for (const entry of replacements) {
+		if ('token' in entry) result = result.split(entry.token).join(entry.replacement);
 	}
 	return result;
 }

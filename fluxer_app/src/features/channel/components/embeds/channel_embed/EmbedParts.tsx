@@ -2,9 +2,11 @@
 
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import styles from '@app/features/channel/components/embeds/ChannelEmbed.module.css';
+import type {LinkComponentProps} from '@app/features/channel/components/embeds/channel_embed/ChannelEmbedShared';
 import {EmbedLink} from '@app/features/channel/components/embeds/channel_embed/EmbedLink';
 import {SafeMarkdown} from '@app/features/messaging/components/markdown';
 import {MarkdownContext} from '@app/features/messaging/components/markdown/renderers/RendererTypes';
+import {useApiAttachmentSrc} from '@app/features/messaging/hooks/useApiAttachmentSources';
 import {buildMediaProxyURL} from '@app/features/messaging/utils/MediaProxyUtils';
 import * as DateUtils from '@app/features/user/utils/DateFormatting';
 import type {EmbedAuthor, EmbedField, EmbedFooter} from '@fluxer/schema/src/domains/message/EmbedSchemas';
@@ -20,12 +22,31 @@ const resolveEmbedIconSrc = (proxyIconUrl: string | undefined, allowMotion: bool
 	return buildMediaProxyURL(proxyIconUrl, allowMotion ? {} : STILL_EMBED_ICON_OPTIONS);
 };
 
-export const EmbedProvider: FC<{provider?: EmbedAuthor}> = observer(({provider}) => {
+type LinkContext = Pick<LinkComponentProps, 'messageId' | 'channelId'>;
+
+const EmbedInlineText: FC<{text: string; linked?: boolean} & LinkContext> = ({text, linked, messageId, channelId}) => (
+	<SafeMarkdown
+		content={text}
+		options={{
+			context: MarkdownContext.RESTRICTED_INLINE_REPLY,
+			messageId,
+			channelId,
+			disableEmojiInteractions: linked,
+		}}
+		data-flx="channel.embeds.channel-embed.embed-parts.embed-inline-text.safe-markdown"
+	/>
+);
+
+export const EmbedProvider: FC<{provider?: EmbedAuthor} & LinkContext> = observer(({provider, ...context}) => {
 	if (!provider) return null;
 	return (
 		<div className={styles.embedProvider} data-flx="channel.embeds.embed.embed-provider.embed-provider">
 			{provider.url ? (
-				<EmbedLink url={provider.url} data-flx="channel.embeds.channel-embed.embed-parts.embed-provider.embed-link">
+				<EmbedLink
+					url={provider.url}
+					{...context}
+					data-flx="channel.embeds.channel-embed.embed-parts.embed-provider.embed-link"
+				>
 					{provider.name}
 				</EmbedLink>
 			) : (
@@ -34,9 +55,9 @@ export const EmbedProvider: FC<{provider?: EmbedAuthor}> = observer(({provider})
 		</div>
 	);
 });
-export const EmbedAuthorComponent: FC<{author?: EmbedAuthor}> = observer(({author}) => {
+export const EmbedAuthorComponent: FC<{author?: EmbedAuthor} & LinkContext> = observer(({author, ...context}) => {
 	const allowIconMotion = useShouldAnimate({kind: 'gif'});
-	const iconSrc = resolveEmbedIconSrc(author?.proxy_icon_url, allowIconMotion);
+	const iconSrc = useApiAttachmentSrc(resolveEmbedIconSrc(author?.proxy_icon_url, allowIconMotion) ?? '');
 	if (!author) return null;
 	return (
 		<div className={styles.embedAuthor} data-flx="channel.embeds.embed.embed-author-component.embed-author">
@@ -54,16 +75,26 @@ export const EmbedAuthorComponent: FC<{author?: EmbedAuthor}> = observer(({autho
 				<EmbedLink
 					className={clsx(styles.embedAuthorName, styles.embedAuthorNameLink)}
 					url={author.url}
+					{...context}
 					data-flx="channel.embeds.channel-embed.embed-parts.embed-author-component.embed-author-name"
 				>
-					{author.name}
+					<EmbedInlineText
+						text={author.name}
+						linked
+						{...context}
+						data-flx="channel.embeds.channel-embed.embed-parts.embed-author-component.embed-inline-text"
+					/>
 				</EmbedLink>
 			) : (
 				<span
 					className={styles.embedAuthorName}
 					data-flx="channel.embeds.embed.embed-author-component.embed-author-name--2"
 				>
-					{author.name}
+					<EmbedInlineText
+						text={author.name}
+						{...context}
+						data-flx="channel.embeds.channel-embed.embed-parts.embed-author-component.embed-inline-text--2"
+					/>
 				</span>
 			)}
 		</div>
@@ -78,15 +109,12 @@ export const EmbedTitle: FC<{
 }> = observer(({title, url, markdown, messageId, channelId}) => {
 	if (title == null || title.length === 0) return null;
 	const content = markdown ? (
-		<SafeMarkdown
-			content={title}
-			options={{
-				context: MarkdownContext.RESTRICTED_INLINE_REPLY,
-				messageId,
-				channelId,
-				disableEmojiInteractions: Boolean(url),
-			}}
-			data-flx="channel.embeds.embed.embed-title.safe-markdown"
+		<EmbedInlineText
+			text={title}
+			linked={Boolean(url)}
+			messageId={messageId}
+			channelId={channelId}
+			data-flx="channel.embeds.channel-embed.embed-parts.embed-title.embed-inline-text"
 		/>
 	) : (
 		title
@@ -94,7 +122,12 @@ export const EmbedTitle: FC<{
 	return (
 		<div className={styles.embedTitle} data-flx="channel.embeds.embed.embed-title.embed-title">
 			{url ? (
-				<EmbedLink url={url} data-flx="channel.embeds.channel-embed.embed-parts.embed-title.embed-link">
+				<EmbedLink
+					url={url}
+					messageId={messageId}
+					channelId={channelId}
+					data-flx="channel.embeds.channel-embed.embed-parts.embed-title.embed-link"
+				>
 					{content}
 				</EmbedLink>
 			) : (
@@ -169,10 +202,11 @@ export const EmbedFields: FC<{fields?: ReadonlyArray<EmbedField>; messageId?: st
 								data-flx="channel.embeds.embed.embed-fields.embed-field"
 							>
 								<div className={styles.embedFieldName} data-flx="channel.embeds.embed.embed-fields.embed-field-name">
-									<SafeMarkdown
-										content={name}
-										options={{context: MarkdownContext.RESTRICTED_INLINE_REPLY, messageId, channelId}}
-										data-flx="channel.embeds.embed.embed-fields.safe-markdown"
+									<EmbedInlineText
+										text={name}
+										messageId={messageId}
+										channelId={channelId}
+										data-flx="channel.embeds.channel-embed.embed-parts.embed-fields.embed-inline-text"
 									/>
 								</div>
 								<div className={styles.embedFieldValue} data-flx="channel.embeds.embed.embed-fields.embed-field-value">
@@ -190,14 +224,16 @@ export const EmbedFields: FC<{fields?: ReadonlyArray<EmbedField>; messageId?: st
 		);
 	},
 );
-export const EmbedFooterComponent: FC<{
-	timestamp?: Date;
-	footer?: EmbedFooter;
-}> = observer(({timestamp, footer}) => {
+export const EmbedFooterComponent: FC<
+	{
+		timestamp?: Date;
+		footer?: EmbedFooter;
+	} & LinkContext
+> = observer(({timestamp, footer, ...context}) => {
 	const {i18n} = useLingui();
 	const allowIconMotion = useShouldAnimate({kind: 'gif'});
 	const formattedTimestamp = timestamp ? DateUtils.getRelativeDateString(timestamp, i18n) : undefined;
-	const iconSrc = resolveEmbedIconSrc(footer?.proxy_icon_url, allowIconMotion);
+	const iconSrc = useApiAttachmentSrc(resolveEmbedIconSrc(footer?.proxy_icon_url, allowIconMotion) ?? '');
 	if (!(footer || formattedTimestamp)) return null;
 	return (
 		<div
@@ -215,7 +251,13 @@ export const EmbedFooterComponent: FC<{
 				/>
 			)}
 			<div className={styles.embedFooterText} data-flx="channel.embeds.embed.embed-footer-component.embed-footer-text">
-				{footer?.text}
+				{footer?.text && (
+					<EmbedInlineText
+						text={footer.text}
+						{...context}
+						data-flx="channel.embeds.channel-embed.embed-parts.embed-footer-component.embed-inline-text"
+					/>
+				)}
 				{formattedTimestamp && (
 					<>
 						{footer?.text && (

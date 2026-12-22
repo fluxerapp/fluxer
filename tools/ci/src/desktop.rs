@@ -9,8 +9,10 @@ use crate::common::{
 };
 use crate::functions::{sha256_file, write_json_pretty};
 use crate::release::{
-    DESKTOP_RELEASE_DESCRIPTOR_SCHEMA_VERSION, DesktopPublishedRelease, DesktopReleaseAsset,
-    DesktopReleaseDescriptor, DesktopReleaseKind, desktop_module_manifest_release_asset_name,
+    DESKTOP_MODULES_RELEASE_DESCRIPTOR_SCHEMA_VERSION, DESKTOP_RELEASE_DESCRIPTOR_SCHEMA_VERSION,
+    DesktopPublishedRelease, DesktopReleaseAsset, DesktopReleaseDescriptor, DesktopReleaseKind,
+    desktop_linux_repo_coordinates, desktop_linux_repo_release_asset_name,
+    desktop_linux_repo_storage_key, desktop_module_manifest_release_asset_name,
     desktop_module_manifest_storage_key, desktop_module_package_release_asset_name,
     desktop_module_package_storage_key, desktop_release_asset_name, desktop_release_coordinates,
     desktop_release_descriptor_filename, desktop_release_kind, desktop_release_product,
@@ -19,6 +21,7 @@ use crate::release::{
     resolve_commit_sha, validate_desktop_release_descriptor, validate_desktop_release_module_files,
     validate_full_sha,
 };
+use crate::source_maps::upload_sourcemaps;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use chrono::{DateTime, Utc};
 use clap::{Args, ValueEnum};
@@ -41,7 +44,7 @@ use zip::write::SimpleFileOptions;
 const PACKAGE_ORIGIN_BASE: &str = "https://pkgs.fluxer.com";
 const PACKAGE_ORIGIN_BASE_ENV: &str = "PKGS_DOWNLOAD_BASE_URL";
 const PNPM_VERSION: &str = "12.4.2";
-const RUST_TOOLCHAIN: &str = "1.98.1";
+const RUST_TOOLCHAIN: &str = "1.100.1";
 const LINUX_PIPEWIRE_VERSION: &str = "0.3.65";
 const LINUX_PIPEWIRE_HEADER_DIR: &str = "pipewire-0.3";
 const LINUX_SPA_HEADER_DIR: &str = "spa-0.2";
@@ -124,9 +127,9 @@ enum DesktopStep {
     InstallRustWindowsTargets,
     InstallDependencies,
     UpdateVersion,
-    SetBuildChannel,
     BuildSharedAssets,
     PrepareSharedAssets,
+    UploadSharedAssetSourcemaps,
     RestoreSharedAssets,
     SplitModules,
     PackModules,
@@ -237,9 +240,15 @@ pub async fn run(args: BuildDesktopArgs) -> Result<()> {
             "--no-git-tag-version",
             "--allow-same-version",
         ])),
-        DesktopStep::SetBuildChannel => set_build_channel_step(),
         DesktopStep::BuildSharedAssets => build_shared_assets_step(),
         DesktopStep::PrepareSharedAssets => prepare_shared_assets_step(),
+        DesktopStep::UploadSharedAssetSourcemaps => {
+            upload_sourcemaps(
+                &desktop_renderer_dir().join("assets"),
+                &require_env("BUILD_VERSION")?,
+            )
+            .await
+        }
         DesktopStep::RestoreSharedAssets => restore_shared_assets_step(),
         DesktopStep::SplitModules => split_modules_step(),
         DesktopStep::PackModules => pack_modules_step(),
@@ -305,70 +314,6 @@ fn set_metadata_step(channel: &str) -> Result<()> {
         ("build_channel", build_channel),
         ("source_sha", source_sha.as_str()),
     ])
-}
-
-fn set_build_channel_step() -> Result<()> {
-    let channel = env::var("BUILD_CHANNEL").unwrap_or_else(|_| "stable".to_string());
-    write_build_channel_file(&resolve_desktop_dir()?, &channel)
-}
-
-fn resolve_desktop_dir() -> Result<PathBuf> {
-    let cwd = env::current_dir().context("Failed to resolve current directory")?;
-    if cwd.file_name().and_then(|value| value.to_str()) == Some("fluxer_desktop") {
-        return Ok(cwd);
-    }
-    if cwd.join("fluxer_desktop").is_dir() {
-        return Ok(cwd.join("fluxer_desktop"));
-    }
-    Err(anyhow!(
-        "Could not resolve fluxer_desktop directory from {}",
-        cwd.display()
-    ))
-}
-
-const BUILD_CHANNELS: &[&str] = &["stable", "canary", "development"];
-
-pub(crate) fn write_build_channel_file(root: &Path, channel: &str) -> Result<()> {
-    ensure!(
-        BUILD_CHANNELS.contains(&channel),
-        "Invalid BUILD_CHANNEL: {channel}. Must be one of: {}.",
-        BUILD_CHANNELS.join(", ")
-    );
-    let path = root.join("src/common/BuildChannel.ts");
-    let content = build_channel_content(channel);
-    if path
-        .exists()
-        .then(|| fs::read_to_string(&path))
-        .transpose()
-        .with_context(|| format!("Failed to read {}", path.display()))?
-        .as_deref()
-        == Some(content.as_str())
-    {
-        println!("Build channel already set to: {channel}");
-        return Ok(());
-    }
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .with_context(|| format!("Failed to create {}", parent.display()))?;
-    }
-    fs::write(&path, content).with_context(|| format!("Failed to write {}", path.display()))?;
-    println!("Set build channel to: {channel}");
-    Ok(())
-}
-
-fn build_channel_content(channel: &str) -> String {
-    let union = BUILD_CHANNELS
-        .iter()
-        .map(|value| format!("'{value}'"))
-        .collect::<Vec<_>>()
-        .join(" | ");
-    format!(
-        "// SPDX-License-Identifier: AGPL-3.0-or-later\n\n\
-export type BuildChannel = {union};\n\n\
-export const BUILD_CHANNEL = '{channel}' as BuildChannel;\n\
-export const IS_CANARY = BUILD_CHANNEL === 'canary';\n\
-export const CHANNEL_DISPLAY_NAME = BUILD_CHANNEL;\n"
-    )
 }
 
 fn resolve_source_sha() -> Result<String> {
@@ -4690,9 +4635,17 @@ fn prepare_release_assets_step() -> Result<()> {
         }
     }
     add_desktop_module_release_assets(&mut release_builder, &payload_root)?;
-    let (mut descriptor_assets, mut descriptor_modules) = release_builder.finish();
-    descriptor_assets.sort_by(|left, right| left.storage_key.cmp(&right.storage_key));
-    descriptor_modules.sort_by(|left, right| left.storage_key.cmp(&right.storage_key));
+    add_desktop_linux_repo_release_assets(&mut release_builder, &channel, &version)?;
+    let mut staged = release_builder.finish();
+    staged
+        .assets
+        .sort_by(|left, right| left.storage_key.cmp(&right.storage_key));
+    staged
+        .modules
+        .sort_by(|left, right| left.storage_key.cmp(&right.storage_key));
+    staged
+        .linux_repos
+        .sort_by(|left, right| left.storage_key.cmp(&right.storage_key));
     let descriptor = DesktopReleaseDescriptor {
         schema_version: DESKTOP_RELEASE_DESCRIPTOR_SCHEMA_VERSION,
         kind: DesktopReleaseKind::Full,
@@ -4700,8 +4653,9 @@ fn prepare_release_assets_step() -> Result<()> {
         version: version.clone(),
         release_tag: format!("fluxer-desktop-{channel}@{version}"),
         source_sha,
-        assets: descriptor_assets,
-        modules: descriptor_modules,
+        assets: staged.assets,
+        modules: staged.modules,
+        linux_repos: staged.linux_repos,
     };
     validate_desktop_release_descriptor(&descriptor, &channel, &version, &descriptor.source_sha)?;
     validate_desktop_release_module_files(&descriptor, release_assets)?;
@@ -4793,6 +4747,7 @@ struct DesktopReleaseAssetBuilder<'a> {
     release_assets: &'a Path,
     descriptor_assets: Vec<DesktopReleaseAsset>,
     descriptor_modules: Vec<DesktopReleaseAsset>,
+    descriptor_linux_repos: Vec<DesktopReleaseAsset>,
     storage_keys: BTreeSet<String>,
     release_asset_content: BTreeMap<String, (String, u64)>,
     release_asset_names: BTreeMap<String, String>,
@@ -4807,6 +4762,7 @@ impl<'a> DesktopReleaseAssetBuilder<'a> {
             release_assets,
             descriptor_assets: Vec::new(),
             descriptor_modules: Vec::new(),
+            descriptor_linux_repos: Vec::new(),
             storage_keys: BTreeSet::new(),
             release_asset_content: BTreeMap::new(),
             release_asset_names: BTreeMap::new(),
@@ -4850,6 +4806,16 @@ impl<'a> DesktopReleaseAssetBuilder<'a> {
             source,
         )?;
         self.descriptor_modules.push(asset);
+        Ok(())
+    }
+
+    fn add_linux_repo(&mut self, kind: &str, machine: &str, source: &Path) -> Result<()> {
+        let asset = self.copy(
+            desktop_linux_repo_storage_key(self.channel, kind, machine),
+            desktop_linux_repo_release_asset_name(self.channel, self.version, kind, machine)?,
+            source,
+        )?;
+        self.descriptor_linux_repos.push(asset);
         Ok(())
     }
 
@@ -4934,9 +4900,50 @@ impl<'a> DesktopReleaseAssetBuilder<'a> {
         })
     }
 
-    fn finish(self) -> (Vec<DesktopReleaseAsset>, Vec<DesktopReleaseAsset>) {
-        (self.descriptor_assets, self.descriptor_modules)
+    fn finish(self) -> DesktopReleaseAssets {
+        DesktopReleaseAssets {
+            assets: self.descriptor_assets,
+            modules: self.descriptor_modules,
+            linux_repos: self.descriptor_linux_repos,
+        }
     }
+}
+
+struct DesktopReleaseAssets {
+    assets: Vec<DesktopReleaseAsset>,
+    modules: Vec<DesktopReleaseAsset>,
+    linux_repos: Vec<DesktopReleaseAsset>,
+}
+
+const DESKTOP_LINUX_REPO_ASSET_DIR: &str = "linux_repos";
+
+fn add_desktop_linux_repo_release_assets(
+    release_builder: &mut DesktopReleaseAssetBuilder,
+    channel: &str,
+    version: &str,
+) -> Result<()> {
+    let dir = Path::new(DESKTOP_LINUX_REPO_ASSET_DIR);
+    ensure!(
+        dir.is_dir(),
+        "Desktop Linux repository assets are missing: {}",
+        dir.display()
+    );
+    let files = collect_files(dir)?;
+    for (kind, machine) in desktop_linux_repo_coordinates() {
+        let name = desktop_linux_repo_release_asset_name(channel, version, kind, machine)?;
+        let matches = files
+            .iter()
+            .filter(|path| path.file_name().and_then(OsStr::to_str) == Some(name.as_str()))
+            .collect::<Vec<_>>();
+        ensure!(
+            matches.len() == 1,
+            "Expected one {name} in {}, found {}",
+            dir.display(),
+            matches.len()
+        );
+        release_builder.add_linux_repo(kind, machine, matches[0])?;
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -5909,6 +5916,20 @@ fn package_export_target(manifest: &Value, subpath: &str) -> Option<String> {
     })
 }
 
+fn contract_package_root(
+    read: &dyn Fn(&str) -> Result<Option<String>>,
+    package: &str,
+) -> Result<String> {
+    let package_root = format!("fluxer_common/js/fluxer-{}", package.replace('_', "-"));
+    let legacy_root = format!("packages/{package}");
+    if read(&format!("{package_root}/package.json"))?.is_none()
+        && read(&format!("{legacy_root}/package.json"))?.is_some()
+    {
+        return Ok(legacy_root);
+    }
+    Ok(package_root)
+}
+
 fn resolve_contract_specifier(
     read: &dyn Fn(&str) -> Result<Option<String>>,
     importer: &str,
@@ -5921,7 +5942,7 @@ fn resolve_contract_specifier(
         vec![format!("{DESKTOP_CONTRACT_ELECTRON_ROOT}{rest}")]
     } else if let Some(rest) = specifier.strip_prefix(DESKTOP_CONTRACT_PACKAGE_ALIAS) {
         let (package, subpath) = rest.split_once('/').unwrap_or((rest, ""));
-        let package_root = format!("packages/{package}");
+        let package_root = contract_package_root(read, package)?;
         let exported = read(&format!("{package_root}/package.json"))?
             .map(|manifest| {
                 serde_json::from_str::<Value>(&manifest)
@@ -6183,9 +6204,21 @@ impl DesktopContractWorkspace {
             .with_context(|| format!("Failed to compute the shell contract at {base}"))?;
         let head_read = |path: &str| read_worktree_file(&self.root, path);
         let mut changes = Vec::new();
-        for path in git_text(&["diff", "--name-only", base, &self.head])?.lines() {
-            if changes_shell_contract(path, &base_surface, &self.head_surface, &read, &head_read)? {
-                changes.push(path.to_string());
+        for line in git_text(&["diff", "--name-status", "-M", base, &self.head])?.lines() {
+            let mut fields = line.split('\t');
+            if fields.next() == Some("R100") {
+                continue;
+            }
+            for path in fields {
+                if changes_shell_contract(
+                    path,
+                    &base_surface,
+                    &self.head_surface,
+                    &read,
+                    &head_read,
+                )? {
+                    changes.push(path.to_string());
+                }
             }
         }
         self.changes.insert(base.to_string(), changes.clone());
@@ -6768,21 +6801,24 @@ fn prepare_modules_release_assets_step() -> Result<()> {
     let mut release_builder =
         DesktopReleaseAssetBuilder::new(&channel, &version, product, release_assets);
     add_desktop_module_release_assets(&mut release_builder, &payload_root)?;
-    let (descriptor_assets, mut descriptor_modules) = release_builder.finish();
+    let mut staged = release_builder.finish();
     ensure!(
-        descriptor_assets.is_empty(),
+        staged.assets.is_empty() && staged.linux_repos.is_empty(),
         "A modules-only release staged shell assets"
     );
-    descriptor_modules.sort_by(|left, right| left.storage_key.cmp(&right.storage_key));
+    staged
+        .modules
+        .sort_by(|left, right| left.storage_key.cmp(&right.storage_key));
     let descriptor = DesktopReleaseDescriptor {
-        schema_version: DESKTOP_RELEASE_DESCRIPTOR_SCHEMA_VERSION,
+        schema_version: DESKTOP_MODULES_RELEASE_DESCRIPTOR_SCHEMA_VERSION,
         kind: DesktopReleaseKind::Modules,
         channel: channel.clone(),
         version: version.clone(),
         release_tag: format!("fluxer-desktop-{channel}@{version}"),
         source_sha,
         assets: Vec::new(),
-        modules: descriptor_modules,
+        modules: staged.modules,
+        linux_repos: Vec::new(),
     };
     validate_desktop_release_descriptor(&descriptor, &channel, &version, &descriptor.source_sha)?;
     validate_desktop_release_module_files(&descriptor, release_assets)?;
@@ -7069,27 +7105,27 @@ mod tests {
                 "export type * from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';\n",
             ),
             (
-                "packages/desktop_ipc/src/DesktopBridgeTypes.ts",
+                "fluxer_common/js/fluxer-desktop-ipc/src/DesktopBridgeTypes.ts",
                 "export interface A {}\n",
             ),
             (
-                "packages/desktop_ipc/src/ModuleContract.ts",
+                "fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts",
                 "export interface B {}\n",
             ),
             (
-                "packages/record_utils/src/RecordGuards.ts",
+                "fluxer_common/js/fluxer-record-utils/src/RecordGuards.ts",
                 "export const isRecord = 1;\n",
             ),
             (
-                "packages/voice_engine_v2/package.json",
+                "fluxer_common/js/fluxer-voice-engine-v2/package.json",
                 r#"{"name":"@fluxer/voice_engine_v2","exports":{"./bridge":"./src/bridge/index.ts"}}"#,
             ),
             (
-                "packages/voice_engine_v2/src/bridge/index.ts",
+                "fluxer_common/js/fluxer-voice-engine-v2/src/bridge/index.ts",
                 "import type {Frame} from '@fluxer/voice_engine_v2/src/protocol/types';\n",
             ),
             (
-                "packages/voice_engine_v2/src/protocol/types.ts",
+                "fluxer_common/js/fluxer-voice-engine-v2/src/protocol/types.ts",
                 "export interface Frame {}\n",
             ),
             (
@@ -7134,16 +7170,16 @@ mod tests {
             surface.into_iter().collect::<Vec<_>>(),
             vec![
                 "fluxer_app/src/types/electron.d.ts",
+                "fluxer_common/js/fluxer-desktop-ipc/src/DesktopBridgeTypes.ts",
+                "fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts",
+                "fluxer_common/js/fluxer-record-utils/src/RecordGuards.ts",
+                "fluxer_common/js/fluxer-voice-engine-v2/src/bridge/index.ts",
+                "fluxer_common/js/fluxer-voice-engine-v2/src/protocol/types.ts",
                 "fluxer_desktop/src/common/Types.ts",
                 "fluxer_desktop/src/main/LocalAppProtocol.ts",
                 "fluxer_desktop/src/preload/Helper.ts",
                 "fluxer_desktop/src/preload/Lazy.ts",
                 "fluxer_desktop/src/preload/index.ts",
-                "packages/desktop_ipc/src/DesktopBridgeTypes.ts",
-                "packages/desktop_ipc/src/ModuleContract.ts",
-                "packages/record_utils/src/RecordGuards.ts",
-                "packages/voice_engine_v2/src/bridge/index.ts",
-                "packages/voice_engine_v2/src/protocol/types.ts",
             ]
         );
     }
@@ -7275,9 +7311,9 @@ mod tests {
             "fluxer_desktop/src/preload/index.ts",
             "fluxer_desktop/src/preload/LocalAppPreload.ts",
             "fluxer_desktop/src/common/Types.ts",
-            "packages/desktop_ipc/src/ModuleContract.ts",
-            "packages/voice_engine_v2/src/bridge/index.ts",
-            "packages/voice_engine_v2/src/protocol/types.ts",
+            "fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts",
+            "fluxer_common/js/fluxer-voice-engine-v2/src/bridge/index.ts",
+            "fluxer_common/js/fluxer-voice-engine-v2/src/protocol/types.ts",
             "fluxer_app/src/types/electron.d.ts",
         ] {
             assert!(
@@ -7555,13 +7591,13 @@ mod tests {
         ensure_live_shell_carries_contract(&live_shell, &[]).unwrap();
         let error = ensure_live_shell_carries_contract(
             &live_shell,
-            &["packages/desktop_ipc/src/ModuleContract.ts".to_string()],
+            &["fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts".to_string()],
         )
         .unwrap_err()
         .to_string();
         assert!(error.contains("ship a full desktop release"), "{error}");
         assert!(
-            error.contains("packages/desktop_ipc/src/ModuleContract.ts"),
+            error.contains("fluxer_common/js/fluxer-desktop-ipc/src/ModuleContract.ts"),
             "{error}"
         );
     }
@@ -8301,7 +8337,9 @@ mod tests {
             &release_assets,
         );
         add_desktop_module_release_assets(&mut builder, &payload_root.join("canary")).unwrap();
-        let (assets, modules) = builder.finish();
+        let DesktopReleaseAssets {
+            assets, modules, ..
+        } = builder.finish();
         assert!(assets.is_empty());
         let mut expected = desktop_release_coordinates()
             .into_iter()
@@ -8356,6 +8394,7 @@ mod tests {
             source_sha: "0".repeat(40),
             assets,
             modules,
+            linux_repos: Vec::new(),
         };
         validate_desktop_release_module_files(&descriptor, &release_assets).unwrap();
     }

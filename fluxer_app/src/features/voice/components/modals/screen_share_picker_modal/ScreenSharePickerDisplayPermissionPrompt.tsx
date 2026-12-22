@@ -66,6 +66,7 @@ export function ScreenSharePickerDisplayPermissionPrompt({
 	return (
 		<div className={styles.state} data-flx="voice.screen-share-picker-modal.screen-recording-permission.state">
 			<MonitorIcon
+				weight="bold"
 				size={remFromPx(42)}
 				className={styles.stateIcon}
 				data-flx="voice.screen-share-picker-modal.screen-share-picker-display-permission-prompt.state-icon"

@@ -5,14 +5,12 @@ import {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
 import {createUserID} from '@app/api/BrandedTypes';
 import {Config, getConfig} from '@app/api/Config';
 import {setCassandraQueryExecutorForTesting} from '@app/api/database/CassandraQueryExecution';
-import type {OperatorPassPurchaseRow, OperatorPassUnitRow} from '@app/api/database/types/OperatorPassTypes';
 import type {PaymentDisputeReviewRow} from '@app/api/database/types/PaymentDisputeTypes';
 import {getSnowflakeService} from '@app/api/middleware/ServiceRegistry';
 import {getEmailService, getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import {shouldCloseAfterPaymentDispute} from '@app/api/payment_disputes/PaymentDisputeEnforcement';
 import {PaymentDisputeRepository} from '@app/api/payment_disputes/PaymentDisputeRepository';
 import {
-	getOperatorPassDisputeSubject,
 	getPaymentDisputeReviewBlockers,
 	PaymentDisputeReviewService,
 	type PaymentDisputeSubject,
@@ -34,7 +32,7 @@ const PURCHASER_ID = createUserID(1001n);
 function review(overrides: Partial<PaymentDisputeReviewRow> = {}): PaymentDisputeReviewRow {
 	return {
 		dispute_id: 'dp_test_1',
-		product: 'plutonium',
+		product: 'premium',
 		order_id: 'cs_test_1',
 		invoice_number: 'ABCD1234-0001',
 		purchaser_id: PURCHASER_ID,
@@ -88,7 +86,7 @@ function warnedLostReview(closedAt: Date): PaymentDisputeReviewRow {
 }
 
 const SUBJECT: PaymentDisputeSubject = {
-	product: 'plutonium',
+	product: 'premium',
 	orderId: 'cs_test_1',
 	invoiceNumber: 'ABCD1234-0001',
 	purchaserId: PURCHASER_ID,
@@ -121,8 +119,10 @@ function lostDispute(): Stripe.Dispute {
 		is_charge_refundable: false,
 		livemode: false,
 		metadata: {},
+		intended_submission_method: null,
 		evidence: {
 			access_activity_log: null,
+			appeal: null,
 			billing_address: null,
 			cancellation_policy: null,
 			cancellation_policy_disclosure: null,
@@ -157,6 +157,7 @@ function lostDispute(): Stripe.Dispute {
 			has_evidence: false,
 			past_due: false,
 			submission_count: 0,
+			submission_method: 'not_submitted',
 		},
 	};
 }
@@ -193,60 +194,6 @@ describe('the closure terms effective date', () => {
 	test('blocks a dispute after the date about a payment made before it', () => {
 		Config.paymentDisputes.closureEffectiveAt = new Date(PAID_AT.getTime() + MS_PER_DAY);
 		expect(getPaymentDisputeReviewBlockers(review())).toEqual(['before_terms_effective']);
-	});
-});
-
-describe('an Operator Pass dispute after a partial refund', () => {
-	const purchase = {
-		checkout_session_id: 'cs_op_partial',
-		purchaser_id: PURCHASER_ID,
-		payment_intent_id: 'pi_op_partial',
-		amount_minor: 3000,
-		currency: 'EUR',
-		quantity: 3,
-		status: 'disputed',
-		purchased_at: PAID_AT,
-		delivered_at: PAID_AT,
-		disputed_at: DISPUTED_AT,
-		refunded_at: null,
-		withdrawn_at: null,
-	} as OperatorPassPurchaseRow;
-	const refundedAt = new Date(DISPUTED_AT.getTime() - 5 * MS_PER_DAY);
-	const unit = (index: number, ended: boolean): OperatorPassUnitRow =>
-		({
-			pass_id: `op_partial_${index}`,
-			purchase_id: purchase.checkout_session_id,
-			holder_id: PURCHASER_ID,
-			status: ended ? 'revoked' : 'held',
-			ended_at: ended ? refundedAt : null,
-			end_reason: ended ? 'refund' : null,
-		}) as OperatorPassUnitRow;
-
-	function blockersFor(units: ReadonlyArray<OperatorPassUnitRow>) {
-		const subject = getOperatorPassDisputeSubject(purchase, lostDispute(), [], units);
-		return {
-			subject,
-			blockers: getPaymentDisputeReviewBlockers(
-				review({
-					product: 'operator_pass',
-					perks_started_at: subject.perksStartedAt,
-					withdrawal_ends_at: subject.withdrawalEndsAt,
-					refunded_at: subject.refundedAt,
-				}),
-			),
-		};
-	}
-
-	test('one of three passes refunded before the dispute blocks an unjustified decision', () => {
-		const {subject, blockers} = blockersFor([unit(0, true), unit(1, false), unit(2, false)]);
-		expect(subject.refundedAt).toEqual(refundedAt);
-		expect(blockers).toEqual(['refunded_before_dispute']);
-	});
-
-	test('no refunded pass leaves the review open to a decision', () => {
-		const {subject, blockers} = blockersFor([unit(0, false), unit(1, false), unit(2, false)]);
-		expect(subject.refundedAt).toBeNull();
-		expect(blockers).toEqual([]);
 	});
 });
 
@@ -380,7 +327,7 @@ describe('payment dispute review alerts through SMTP', () => {
 					auditLogReason: 'Payment dispute opened, purchases are blocked until it closes and a person reviews it',
 					metadata: new Map([
 						['dispute_id', 'dp_test_1'],
-						['product', 'plutonium'],
+						['product', 'premium'],
 						['order_id', 'cs_test_1'],
 						['reason', 'general'],
 						['evidence_due_by', ''],
@@ -391,9 +338,9 @@ describe('payment dispute review alerts through SMTP', () => {
 			]);
 			expect(smtp.delivered).toEqual([]);
 			expect(smtp.attempts).toMatchObject([{from: '<reviews@example.com>', to: '<support@fluxer.com>'}]);
-			expect(smtp.attempts[0].body).toContain('Subject: Plutonium payment dispute dp_test_1');
+			expect(smtp.attempts[0].body).toContain('Subject: Payment dispute dp_test_1');
 			expect(smtp.attempts[0].body).toContain(
-				'A Plutonium payment dispute opened and needs a review.\r\n\r\nDispute: dp_test_1\r\nInvoice: ABCD1234-0001\r\nAccount: 1001\r\nAmount: $4.99\r\nReason: general\r\nEvidence due: not given\r\nNothing in the terms rules out finding it unjustified.\r\n\r\nReview it: https://admin.example.test/payment-disputes',
+				'A payment dispute opened and needs a review.\r\n\r\nDispute: dp_test_1\r\nProduct: premium\r\nInvoice: ABCD1234-0001\r\nAccount: 1001\r\nAmount: $4.99\r\nReason: general\r\nEvidence due: not given\r\nNothing in the terms rules out finding it unjustified.',
 			);
 
 			smtp.release();

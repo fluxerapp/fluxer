@@ -5,14 +5,14 @@ import {RenameChannelModal} from '@app/features/channel/components/modals/Rename
 import {useDeleteMyMessagesInChannel} from '@app/features/channel/hooks/useDeleteMyMessagesInChannel';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {DELETE_MY_MESSAGES_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
+import {removeFromFavoriteChannelsDescriptor} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {
 	CHANGE_NICKNAME_DESCRIPTOR,
-	CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR,
 	COPY_LINK_DESCRIPTOR,
 	LINK_COPIED_TO_CLIPBOARD_DESCRIPTOR,
 	OPEN_LINK_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
+	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 	UNCATEGORIZED_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Favorites, {type FavoriteChannel} from '@app/features/messaging/state/Favorites';
@@ -24,8 +24,8 @@ import {
 	ChangeNicknameIcon,
 	CopyLinkIcon,
 	DeleteIcon,
+	FavoriteIcon,
 	OpenInCommunityIcon,
-	RemoveFromFavoritesIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
 import {
 	ChannelNotificationSettingsMenuItem,
@@ -44,7 +44,7 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import UserSettings from '@app/features/user/state/UserSettings';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -86,7 +86,7 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 		};
 		const handleRemoveFromFavorites = () => {
 			Favorites.removeChannel(favoriteChannel.channelId);
-			ToastCommands.createToast({type: 'success', children: i18n._(CHANNEL_REMOVED_FROM_FAVORITES_DESCRIPTOR)});
+			ToastCommands.createToast({type: 'success', children: i18n._(REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR)});
 			onClose();
 		};
 		const handleMoveTo = (categoryId: string | null) => {
@@ -127,7 +127,7 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 						danger
 						data-flx="ui.action-menu.favorites-channel-context-menu.menu-item.remove-from-favorites"
 					>
-						{i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR)}
+						{i18n._(removeFromFavoriteChannelsDescriptor())}
 					</MenuItem>
 				</MenuGroup>
 			);
@@ -137,7 +137,7 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 			Permission.can(Permissions.MANAGE_CHANNELS, {channelId: channel.id, guildId: channel.guildId});
 		const canUpdateRtcRegion =
 			Boolean(channel.guildId) &&
-			channel.type === ChannelTypes.GUILD_VOICE &&
+			isGuildVoiceLikeChannelType(channel.type) &&
 			Permission.can(Permissions.UPDATE_RTC_REGION, {channelId: channel.id, guildId: channel.guildId});
 		const canEditChannel = canManageChannel || canUpdateRtcRegion;
 		const developerMode = UserSettings.developerMode;
@@ -276,14 +276,12 @@ export const FavoritesChannelContextMenu: React.FC<FavoritesChannelContextMenuPr
 				</MenuGroup>
 				<MenuGroup data-flx="ui.action-menu.favorites-channel-context-menu.menu-group--9">
 					<MenuItem
-						icon={
-							<RemoveFromFavoritesIcon data-flx="ui.action-menu.favorites-channel-context-menu.remove-from-favorites-icon" />
-						}
+						icon={<FavoriteIcon data-flx="ui.action-menu.favorites-channel-context-menu.remove-from-favorites-icon" />}
 						onClick={handleRemoveFromFavorites}
 						danger
 						data-flx="ui.action-menu.favorites-channel-context-menu.menu-item.remove-from-favorites--2"
 					>
-						{i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR)}
+						{i18n._(removeFromFavoriteChannelsDescriptor())}
 					</MenuItem>
 				</MenuGroup>
 			</>

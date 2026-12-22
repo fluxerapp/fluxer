@@ -12,13 +12,16 @@ import {
 import {relaunchStableLaunchPath} from '@electron/main/LinuxLaunchPath';
 import {moduleNetworkFetch} from '@electron/main/ModuleNetworkFetch';
 import {compareShellVersions} from '@electron/main/ModuleVersion';
+import {
+	applyStagedPortableUpdate,
+	discardPortableUpdate,
+	type PortableTarget,
+	type StagedPortableUpdate,
+	stagePortableUpdate,
+} from '@electron/main/PortableUpdate';
 import {getUpdateBaseUrl} from '@electron/main/ShellDownloadFormats';
 import type {ShellUpdateCapability, ShellUpdatePlan} from '@electron/main/ShellUpdateCapability';
-import {
-	clearVelopackApplyAttempt,
-	readVelopackApplyAttempt,
-	recordVelopackApplyAttempt,
-} from '@electron/main/UpdaterApplyState';
+import {clearShellApplyAttempt, readShellApplyAttempt, recordShellApplyAttempt} from '@electron/main/UpdaterApplyState';
 import {app, autoUpdater, net} from 'electron';
 import type {UpdateInfo, VelopackAsset} from 'velopack';
 
@@ -44,18 +47,36 @@ interface ShellSelfUpdateHooks {
 	readonly onRestarting: () => void;
 }
 
-interface SelfUpdateControl {
+type ShellStageResult =
+	| {readonly status: 'staged'}
+	| {readonly status: 'failed'; readonly failure: ShellSelfUpdateFailure};
+
+interface StageControl {
+	readonly succeed: () => void;
 	readonly settle: (failure: ShellSelfUpdateFailure) => void;
 	readonly isSettled: () => boolean;
 	readonly clearCheckDeadline: () => void;
 	readonly addCleanup: (cleanup: () => void) => void;
 }
 
+type VelopackUpdateManager = InstanceType<typeof import('velopack').UpdateManager>;
+
+type StagedShellUpdate =
+	| {
+			readonly updater: 'velopack';
+			readonly manager: VelopackUpdateManager;
+			readonly update: UpdateInfo | VelopackAsset;
+	  }
+	| {readonly updater: 'appimage'; readonly target: AppImageTarget; readonly update: StagedAppImageUpdate}
+	| {readonly updater: 'portable'; readonly target: PortableTarget; readonly update: StagedPortableUpdate}
+	| {readonly updater: 'electron'};
+
+let stagedShell: StagedShellUpdate | null = null;
+let applyingShell = false;
+
 function feedUserAgent(): string {
 	return `Fluxer/${app.getVersion()} (${process.platform}: ${process.arch})`;
 }
-
-type VelopackUpdateManager = InstanceType<typeof import('velopack').UpdateManager>;
 
 function readInstalledVelopackVersion(manager: VelopackUpdateManager): string {
 	try {
@@ -70,18 +91,18 @@ const UNLANDED_APPLY_RETRY_AFTER_MS = 30 * 60_000;
 
 type UnlandedApply = 'none' | 'recent' | 'stale';
 
-function classifyUnlandedVelopackApply(manager: VelopackUpdateManager): UnlandedApply {
-	const attempt = readVelopackApplyAttempt();
+function classifyUnlandedApply(installedVersion: string): UnlandedApply {
+	const attempt = readShellApplyAttempt();
 	if (attempt == null) return 'none';
-	if (compareShellVersions(readInstalledVelopackVersion(manager), attempt.version) >= 0) {
-		clearVelopackApplyAttempt();
+	if (compareShellVersions(installedVersion, attempt.version) >= 0) {
+		clearShellApplyAttempt();
 		return 'none';
 	}
 	if (Date.now() - attempt.attemptedAt < UNLANDED_APPLY_RETRY_AFTER_MS) {
 		return 'recent';
 	}
 	logger.warn('An earlier update never installed, retrying from the feed', {version: attempt.version});
-	clearVelopackApplyAttempt();
+	clearShellApplyAttempt();
 	return 'stale';
 }
 
@@ -121,10 +142,39 @@ function downloadVelopackUpdateOnce(
 	return settled;
 }
 
-async function runVelopackSelfUpdate(control: SelfUpdateControl, hooks: ShellSelfUpdateHooks): Promise<void> {
+function launchVelopackApply(
+	manager: VelopackUpdateManager,
+	update: UpdateInfo | VelopackAsset,
+	restartArgs: Array<string> | null,
+): void {
+	const version = getStagedVelopackVersion(update);
+	if (version != null) {
+		recordShellApplyAttempt(version);
+	}
+	manager.waitExitThenApplyUpdate(update, true, restartArgs !== null, restartArgs ?? []);
+}
+
+function armVelopackApplyOnQuit(): void {
+	app.once('will-quit', () => {
+		const staged = stagedShell;
+		if (applyingShell || staged?.updater !== 'velopack') return;
+		applyingShell = true;
+		try {
+			launchVelopackApply(staged.manager, staged.update, null);
+			logger.info('Applying the staged shell update while the app quits');
+		} catch (error) {
+			logger.warn('Failed to apply the staged shell update on quit', error);
+		}
+	});
+}
+
+async function stageVelopackUpdate(
+	control: StageControl,
+	onDownloading: (progress: number | null) => void,
+): Promise<void> {
 	const {UpdateManager} = requireModule('velopack') as typeof import('velopack');
 	const manager = new UpdateManager(getUpdateBaseUrl());
-	const unlanded = classifyUnlandedVelopackApply(manager);
+	const unlanded = classifyUnlandedApply(readInstalledVelopackVersion(manager));
 	if (unlanded === 'recent') {
 		control.settle({reason: 'install-failed', detail: 'the last downloaded update was never installed'});
 		return;
@@ -153,11 +203,11 @@ async function runVelopackSelfUpdate(control: SelfUpdateControl, hooks: ShellSel
 			return;
 		}
 		control.clearCheckDeadline();
-		hooks.onDownloading(0);
+		onDownloading(0);
 		try {
 			await downloadVelopackUpdateOnce(manager, available, (percent) => {
 				if (control.isSettled()) return;
-				hooks.onDownloading(percent);
+				onDownloading(percent);
 			});
 		} catch (error) {
 			control.settle({reason: 'download-failed', detail: errorDetail(error)});
@@ -166,22 +216,17 @@ async function runVelopackSelfUpdate(control: SelfUpdateControl, hooks: ShellSel
 		if (control.isSettled()) return;
 		staged = available;
 	}
-	control.clearCheckDeadline();
-	hooks.onRestarting();
-	const stagedVersion = getStagedVelopackVersion(staged);
-	if (stagedVersion != null) {
-		recordVelopackApplyAttempt(stagedVersion);
+	if (stagedShell == null) {
+		armVelopackApplyOnQuit();
 	}
-	try {
-		manager.waitExitThenApplyUpdate(staged, true, true);
-	} catch (error) {
-		control.settle({reason: 'install-failed', detail: errorDetail(error)});
-		return;
-	}
-	app.quit();
+	stagedShell = {updater: 'velopack', manager, update: staged};
+	control.succeed();
 }
 
-async function fetchPublishedAppImage(): Promise<{version: string; sha256: string | null}> {
+async function fetchPublishedShell(format: 'appimage' | PortableTarget['format']): Promise<{
+	version: string;
+	sha256: string | null;
+}> {
 	const response = await net.fetch(`${getUpdateBaseUrl()}/latest`, {
 		cache: 'no-store',
 		headers: {Accept: 'application/json', 'Cache-Control': 'no-cache'},
@@ -189,11 +234,14 @@ async function fetchPublishedAppImage(): Promise<{version: string; sha256: strin
 	if (!response.ok) {
 		throw new Error(`Latest version request failed: ${response.status}`);
 	}
-	const payload = (await response.json()) as {version?: unknown; files?: {appimage?: {sha256?: unknown}}};
+	const payload = (await response.json()) as {
+		version?: unknown;
+		files?: Record<string, {sha256?: unknown} | undefined>;
+	};
 	if (typeof payload.version !== 'string' || payload.version.length === 0) {
 		throw new Error('Latest version response missing version string');
 	}
-	const sha256 = payload.files?.appimage?.sha256;
+	const sha256 = payload.files?.[format]?.sha256;
 	return {version: payload.version, sha256: typeof sha256 === 'string' ? sha256 : null};
 }
 
@@ -237,14 +285,14 @@ async function stageAppImageUpdateOnce(
 	}
 }
 
-async function runAppImageSelfUpdate(
-	control: SelfUpdateControl,
-	hooks: ShellSelfUpdateHooks,
+async function stageAppImageShellUpdate(
+	control: StageControl,
+	onDownloading: (progress: number | null) => void,
 	target: AppImageTarget,
 ): Promise<void> {
 	let published: {version: string; sha256: string | null};
 	try {
-		published = await fetchPublishedAppImage();
+		published = await fetchPublishedShell('appimage');
 	} catch (error) {
 		control.settle({reason: 'check-failed', detail: errorDetail(error)});
 		return;
@@ -266,30 +314,110 @@ async function runAppImageSelfUpdate(
 		return;
 	}
 	control.clearCheckDeadline();
-	hooks.onDownloading(0);
+	onDownloading(0);
 	let staged: StagedAppImageUpdate;
 	try {
 		staged = await stageAppImageUpdateOnce(target, published.version, published.sha256, (percent) => {
 			if (control.isSettled()) return;
-			hooks.onDownloading(percent);
+			onDownloading(percent);
 		});
 	} catch (error) {
 		control.settle({reason: 'download-failed', detail: errorDetail(error)});
 		return;
 	}
-	if (control.isSettled()) {
-		return;
+	if (control.isSettled()) return;
+	stagedShell = {updater: 'appimage', target, update: staged};
+	control.succeed();
+}
+
+let portableStaging: {
+	readonly version: string;
+	readonly staged: Promise<StagedPortableUpdate>;
+	readonly observers: Set<(percent: number) => void>;
+} | null = null;
+
+async function stagePortableUpdateOnce(
+	target: PortableTarget,
+	version: string,
+	expectedSha256: string,
+	onProgress: (percent: number) => void,
+): Promise<StagedPortableUpdate> {
+	if (portableStaging == null || portableStaging.version !== version) {
+		const observers = new Set<(percent: number) => void>();
+		const staged = stagePortableUpdate({
+			target,
+			version,
+			url: `${getUpdateBaseUrl()}/${version}/${target.format}`,
+			expectedSha256,
+			fetchImpl: moduleNetworkFetch,
+			onProgress: ({transferred, total}) => {
+				if (total <= 0) return;
+				const percent = Math.min(100, (transferred / total) * 100);
+				for (const observer of Array.from(observers)) observer(percent);
+			},
+		});
+		const staging = {version, staged, observers};
+		portableStaging = staging;
+		staged.catch(() => {
+			if (portableStaging === staging) portableStaging = null;
+		});
 	}
-	hooks.onRestarting();
-	appImageStaging = null;
+	const staging = portableStaging;
+	staging.observers.add(onProgress);
 	try {
-		applyStagedAppImageUpdate(target, staged);
-	} catch (error) {
-		control.settle({reason: 'install-failed', detail: errorDetail(error)});
+		return await staging.staged;
+	} finally {
+		staging.observers.delete(onProgress);
+	}
+}
+
+async function stagePortableShellUpdate(
+	control: StageControl,
+	onDownloading: (progress: number | null) => void,
+	target: PortableTarget,
+): Promise<void> {
+	if (classifyUnlandedApply(app.getVersion()) === 'recent') {
+		control.settle({reason: 'install-failed', detail: 'the last portable update did not start and was rolled back'});
 		return;
 	}
-	relaunchStableLaunchPath();
-	app.quit();
+	let published: {version: string; sha256: string | null};
+	try {
+		published = await fetchPublishedShell(target.format);
+	} catch (error) {
+		control.settle({reason: 'check-failed', detail: errorDetail(error)});
+		return;
+	}
+	if (control.isSettled()) return;
+	let newer: boolean;
+	try {
+		newer = compareShellVersions(published.version, app.getVersion()) > 0;
+	} catch (error) {
+		control.settle({reason: 'check-failed', detail: errorDetail(error)});
+		return;
+	}
+	if (!newer) {
+		control.settle({reason: 'no-update', detail: null});
+		return;
+	}
+	if (published.sha256 == null) {
+		control.settle({reason: 'check-failed', detail: 'the published portable archive has no checksum'});
+		return;
+	}
+	control.clearCheckDeadline();
+	onDownloading(0);
+	let staged: StagedPortableUpdate;
+	try {
+		staged = await stagePortableUpdateOnce(target, published.version, published.sha256, (percent) => {
+			if (control.isSettled()) return;
+			onDownloading(percent);
+		});
+	} catch (error) {
+		control.settle({reason: 'download-failed', detail: errorDetail(error)});
+		return;
+	}
+	if (control.isSettled()) return;
+	stagedShell = {updater: 'portable', target, update: staged};
+	control.succeed();
 }
 
 const ElectronUpdatePhase = Object.freeze({
@@ -340,7 +468,8 @@ function armElectronUpdateSession(): void {
 	});
 	autoUpdater.on('update-downloaded', () => {
 		electronUpdateSession.phase = ElectronUpdatePhase.DOWNLOADED;
-		logger.info('The shell update finished downloading');
+		stagedShell = {updater: 'electron'};
+		logger.info('The shell update finished downloading and installs when the app quits');
 		publishElectronUpdateEvent({type: 'downloaded'});
 	});
 	autoUpdater.on('error', (error: Error) => {
@@ -352,28 +481,19 @@ function armElectronUpdateSession(): void {
 	});
 }
 
-function runElectronSelfUpdate(control: SelfUpdateControl, hooks: ShellSelfUpdateHooks): void {
+function stageElectronUpdate(control: StageControl, onDownloading: (progress: number | null) => void): void {
 	armElectronUpdateSession();
-	const install = (): void => {
-		control.clearCheckDeadline();
-		hooks.onRestarting();
-		try {
-			autoUpdater.quitAndInstall();
-		} catch (error) {
-			control.settle({reason: 'install-failed', detail: errorDetail(error)});
-		}
-	};
 	const observer = (event: ElectronUpdateEvent): void => {
 		switch (event.type) {
 			case 'available':
 				control.clearCheckDeadline();
-				hooks.onDownloading(null);
+				onDownloading(null);
 				return;
 			case 'not-available':
 				control.settle({reason: 'no-update', detail: null});
 				return;
 			case 'downloaded':
-				install();
+				control.succeed();
 				return;
 			case 'error':
 				control.settle({
@@ -389,16 +509,13 @@ function runElectronSelfUpdate(control: SelfUpdateControl, hooks: ShellSelfUpdat
 	});
 	switch (electronUpdateSession.phase) {
 		case ElectronUpdatePhase.DOWNLOADED:
-			logger.info('The shell update was already downloaded this session, installing it');
-			install();
+			control.succeed();
 			return;
 		case ElectronUpdatePhase.DOWNLOADING:
-			logger.info('The shell update is already downloading this session, waiting for it');
 			control.clearCheckDeadline();
-			hooks.onDownloading(null);
+			onDownloading(null);
 			return;
 		case ElectronUpdatePhase.CHECKING:
-			logger.info('The shell update check is already running this session, waiting for it');
 			return;
 		case ElectronUpdatePhase.IDLE:
 			break;
@@ -419,11 +536,14 @@ function runElectronSelfUpdate(control: SelfUpdateControl, hooks: ShellSelfUpdat
 
 type ShellSelfUpdatePlan = Extract<ShellUpdatePlan, {capability: typeof ShellUpdateCapability.SELF_UPDATE}>;
 
-export function runShellSelfUpdate(
+export function stageShellUpdate(
 	plan: ShellSelfUpdatePlan,
-	hooks: ShellSelfUpdateHooks,
-): Promise<ShellSelfUpdateFailure> {
-	return new Promise<ShellSelfUpdateFailure>((resolve) => {
+	onDownloading: (progress: number | null) => void = () => {},
+): Promise<ShellStageResult> {
+	if (stagedShell != null) {
+		return Promise.resolve({status: 'staged'});
+	}
+	return new Promise<ShellStageResult>((resolve) => {
 		const cleanups: Array<() => void> = [];
 		let settled = false;
 		let checkTimer: NodeJS.Timeout | null = null;
@@ -435,7 +555,7 @@ export function runShellSelfUpdate(
 			checkTimer = null;
 		};
 
-		const settle = (failure: ShellSelfUpdateFailure): void => {
+		const finish = (result: ShellStageResult): void => {
 			if (settled) return;
 			settled = true;
 			clearCheckDeadline();
@@ -447,15 +567,20 @@ export function runShellSelfUpdate(
 				try {
 					cleanup();
 				} catch (error) {
-					logger.error('A shell self update cleanup threw', error);
+					logger.error('A shell update staging cleanup threw', error);
 				}
 			}
-			logger.warn('The shell self update did not complete', {updater: plan.updater, ...failure});
-			resolve(failure);
+			if (result.status === 'failed') {
+				logger.warn('The shell update was not staged', {updater: plan.updater, ...result.failure});
+			} else {
+				logger.info('The shell update is staged', {updater: plan.updater});
+			}
+			resolve(result);
 		};
 
-		const control: SelfUpdateControl = {
-			settle,
+		const control: StageControl = {
+			succeed: () => finish({status: 'staged'}),
+			settle: (failure) => finish({status: 'failed', failure}),
 			isSettled: () => settled,
 			clearCheckDeadline,
 			addCleanup: (cleanup) => {
@@ -465,31 +590,109 @@ export function runShellSelfUpdate(
 
 		checkTimer = setTimeout(() => {
 			checkTimer = null;
-			settle({reason: 'timed-out', detail: 'the update check produced no answer'});
+			control.settle({reason: 'timed-out', detail: 'the update check produced no answer'});
 		}, SHELL_SELF_UPDATE_CHECK_TIMEOUT_MS);
 		checkTimer.unref();
 		totalTimer = setTimeout(() => {
 			totalTimer = null;
-			settle({reason: 'timed-out', detail: 'the update did not finish'});
+			control.settle({reason: 'timed-out', detail: 'the update did not finish downloading'});
 		}, SHELL_SELF_UPDATE_TOTAL_TIMEOUT_MS);
 		totalTimer.unref();
 
-		if (plan.updater === 'appimage') {
-			runAppImageSelfUpdate(control, hooks, plan.target).catch((error: unknown) => {
-				settle({reason: 'install-failed', detail: errorDetail(error)});
-			});
-			return;
-		}
-		if (plan.updater === 'velopack') {
-			runVelopackSelfUpdate(control, hooks).catch((error: unknown) => {
-				settle({reason: 'install-failed', detail: errorDetail(error)});
-			});
-			return;
-		}
-		try {
-			runElectronSelfUpdate(control, hooks);
-		} catch (error) {
-			settle({reason: 'check-failed', detail: errorDetail(error)});
+		const fail = (error: unknown): void => {
+			control.settle({reason: 'check-failed', detail: errorDetail(error)});
+		};
+		switch (plan.updater) {
+			case 'appimage':
+				stageAppImageShellUpdate(control, onDownloading, plan.target).catch(fail);
+				return;
+			case 'portable':
+				stagePortableShellUpdate(control, onDownloading, plan.target).catch(fail);
+				return;
+			case 'velopack':
+				stageVelopackUpdate(control, onDownloading).catch(fail);
+				return;
+			case 'electron':
+				try {
+					stageElectronUpdate(control, onDownloading);
+				} catch (error) {
+					fail(error);
+				}
+				return;
 		}
 	});
+}
+
+export function applyStagedShellUpdate(): ShellSelfUpdateFailure | null {
+	const staged = stagedShell;
+	if (staged == null) {
+		return {reason: 'no-update', detail: 'no shell update is staged'};
+	}
+	applyingShell = true;
+	try {
+		switch (staged.updater) {
+			case 'velopack':
+				launchVelopackApply(staged.manager, staged.update, []);
+				app.quit();
+				break;
+			case 'appimage':
+				appImageStaging = null;
+				applyStagedAppImageUpdate(staged.target, staged.update);
+				stagedShell = null;
+				relaunchStableLaunchPath();
+				app.quit();
+				break;
+			case 'portable':
+				portableStaging = null;
+				stagedShell = null;
+				try {
+					applyStagedPortableUpdate(staged.target, staged.update);
+				} catch (error) {
+					discardPortableUpdate(staged.target);
+					throw error;
+				}
+				recordShellApplyAttempt(staged.update.version);
+				app.quit();
+				break;
+			case 'electron':
+				autoUpdater.quitAndInstall();
+				break;
+		}
+	} catch (error) {
+		applyingShell = false;
+		return {reason: 'install-failed', detail: errorDetail(error)};
+	}
+	return null;
+}
+
+export function relaunchApp(): void {
+	const staged = stagedShell;
+	if (!applyingShell && staged?.updater === 'velopack') {
+		applyingShell = true;
+		try {
+			launchVelopackApply(staged.manager, staged.update, process.argv.slice(1));
+			logger.info('Relaunching through the staged shell update');
+			return;
+		} catch (error) {
+			logger.warn('Failed to relaunch through the staged shell update', error);
+		}
+	}
+	relaunchStableLaunchPath();
+}
+
+export async function runShellSelfUpdate(
+	plan: ShellSelfUpdatePlan,
+	hooks: ShellSelfUpdateHooks,
+): Promise<ShellSelfUpdateFailure> {
+	const staged = await stageShellUpdate(plan, hooks.onDownloading);
+	if (staged.status === 'failed') {
+		return staged.failure;
+	}
+	hooks.onRestarting();
+	const failure = applyStagedShellUpdate();
+	if (failure == null) {
+		return await new Promise<never>(() => {});
+	}
+	logger.warn('The shell self update did not complete', {updater: plan.updater, ...failure});
+	return failure;
 }

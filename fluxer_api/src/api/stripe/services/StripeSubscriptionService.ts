@@ -10,7 +10,15 @@ import {getPaymentDisputeRepository} from '@app/api/middleware/ServiceSingletons
 import {addGiftCodeDuration} from '@app/api/models/GiftCode';
 import type {User} from '@app/api/models/User';
 import {assertNoOpenPaymentDispute} from '@app/api/payment_disputes/PaymentDisputeReviews';
-import type {StoreEntitlementService} from '@app/api/store_billing/StoreEntitlementService';
+import {reapplyPremiumSources} from '@app/api/premium/PremiumSources';
+import {assertPurchaseNotHeld} from '@app/api/premium/PurchaseHold';
+import type {DistributionPriceSync} from '@app/api/stripe/DistributionPriceSync';
+import {
+	findChannelPrice,
+	resolveDistributionRule,
+	resolveListPriceId,
+	subscriptionDistributionMetadata,
+} from '@app/api/stripe/DistributionPricing';
 import type {ProductInfo, RecurringBillingCycle} from '@app/api/stripe/ProductRegistry';
 import {
 	buildGiftTrialMetadata,
@@ -20,6 +28,7 @@ import {
 } from '@app/api/stripe/StripeGiftTrialMetadata';
 import {mirrorSubscription} from '@app/api/stripe/StripeMirror';
 import {
+	getInvoiceLatestLinePeriodStart,
 	getPrimarySubscriptionItem,
 	getSubscriptionEntitlementPeriodEndUnix,
 	getSubscriptionItemPeriodEndUnix,
@@ -54,6 +63,7 @@ import type Stripe from 'stripe';
 type BillingCycleChangeEffectiveAt = 'now' | 'period_end';
 
 const CHARGEABLE_SUBSCRIPTION_STATUSES = new Set<Stripe.Subscription.Status>(['active', 'trialing']);
+const UNPAID_RENEWAL_SUBSCRIPTION_STATUSES = new Set<Stripe.Subscription.Status>(['past_due', 'unpaid']);
 
 function mapStripeIds(values: Array<string | {id: string}> | null | undefined): Array<string> | null {
 	const ids = (values ?? []).map((value) => extractId(value)).filter((id): id is string => id !== null);
@@ -135,8 +145,29 @@ export class StripeSubscriptionService {
 		},
 		private cacheService: ICacheService,
 		private gatewayService: IGatewayService,
-		private storeEntitlementService: StoreEntitlementService | null = null,
+		private distributionPriceSync: DistributionPriceSync | null = null,
 	) {}
+
+	private distributionMetadataForPriceChange(
+		currentPriceId: string,
+		targetPriceId: string,
+	): Record<string, string> | null {
+		return findChannelPrice(currentPriceId) || findChannelPrice(targetPriceId)
+			? subscriptionDistributionMetadata(targetPriceId)
+			: null;
+	}
+
+	private async resolveCycleChangeTargetPriceId(currentPriceId: string, baseTargetPriceId: string): Promise<string> {
+		const current = findChannelPrice(currentPriceId);
+		if (!current || !this.distributionPriceSync) {
+			return baseTargetPriceId;
+		}
+		const rule = resolveDistributionRule(current.id, 'plutonium_subscription');
+		if (!rule) {
+			return baseTargetPriceId;
+		}
+		return (await this.distributionPriceSync.ensureChannelPrice(rule, baseTargetPriceId)).price_id;
+	}
 
 	async cancelSubscriptionAtPeriodEnd(userId: UserID, source: BillingCancelSource): Promise<void> {
 		if (!this.stripe) {
@@ -291,7 +322,7 @@ export class StripeSubscriptionService {
 			const message = error instanceof Error ? error.message : 'Failed to cancel subscription immediately';
 			throw new StripeError(message);
 		}
-		await this.storeEntitlementService?.reapplyAfterStripeChange(userId);
+		await reapplyPremiumSources(userId);
 	}
 
 	private async clearCancelSource(subscriptionId: string): Promise<void> {
@@ -337,6 +368,7 @@ export class StripeSubscriptionService {
 		if (!user.premiumWillCancel) {
 			throw new StripeSubscriptionNotCancelingError();
 		}
+		assertPurchaseNotHeld(user);
 		await assertNoOpenPaymentDispute(getPaymentDisputeRepository(), user.id);
 		try {
 			let subscription = await this.stripe.subscriptions.retrieve(user.stripeSubscriptionId, {
@@ -460,6 +492,7 @@ export class StripeSubscriptionService {
 		if (!user.stripeSubscriptionId) {
 			throw new StripeNoActiveSubscriptionError();
 		}
+		assertPurchaseNotHeld(user);
 		await assertNoOpenPaymentDispute(getPaymentDisputeRepository(), user.id);
 		try {
 			const subscription = await this.stripe.subscriptions.retrieve(user.stripeSubscriptionId, {
@@ -483,10 +516,11 @@ export class StripeSubscriptionService {
 				);
 				return;
 			}
-			const targetPriceId = this.productRegistry.getRecurringSubscriptionPriceId(billingCycle, item.price.currency);
-			if (!targetPriceId) {
+			const baseTargetPriceId = this.productRegistry.getRecurringSubscriptionPriceId(billingCycle, item.price.currency);
+			if (!baseTargetPriceId) {
 				throw new StripeInvalidProductConfigurationError();
 			}
+			const targetPriceId = await this.resolveCycleChangeTargetPriceId(item.price.id, baseTargetPriceId);
 			const scheduledChange = await loadSubscriptionSchedule(this.stripe, subscription.schedule);
 			if (scheduledChange && this.subscriptionScheduleHasFutureTargetPrice(scheduledChange, targetPriceId)) {
 				const patch: Record<string, unknown> = {
@@ -526,8 +560,11 @@ export class StripeSubscriptionService {
 				return;
 			}
 			const clearCancellationParams = this.getClearCancellationUpdateParams(subscription) ?? {};
+			const distributionMetadata = this.distributionMetadataForPriceChange(item.price.id, targetPriceId);
+			const distributionMetadataPatch = distributionMetadata ? {metadata: distributionMetadata} : {};
 			const updatedSubscription = await this.stripe.subscriptions.update(user.stripeSubscriptionId, {
 				...clearCancellationParams,
+				...distributionMetadataPatch,
 				items: [
 					{
 						id: item.id,
@@ -596,6 +633,7 @@ export class StripeSubscriptionService {
 		if (!user.stripeSubscriptionId) {
 			throw new StripeNoActiveSubscriptionError();
 		}
+		assertPurchaseNotHeld(user);
 		await assertNoOpenPaymentDispute(getPaymentDisputeRepository(), user.id);
 		const lockKey = `list_price_switch_lock:${user.id}`;
 		const lockToken = await this.cacheService.acquireLock(
@@ -628,7 +666,8 @@ export class StripeSubscriptionService {
 				return {status: 'ineligible', reason: 'unsupported_subscription'};
 			}
 			const currency = item.price.currency.toUpperCase() as Currency;
-			const targetPriceId = this.productRegistry.getRecurringSubscriptionPriceId(billingCycle, currency);
+			const baseListPriceId = this.productRegistry.getRecurringSubscriptionPriceId(billingCycle, currency);
+			const targetPriceId = resolveListPriceId(item.price.id, baseListPriceId);
 			if (!targetPriceId) {
 				return {status: 'ineligible', reason: 'no_list_price'};
 			}
@@ -793,6 +832,10 @@ export class StripeSubscriptionService {
 				first_invoice_credit_amount_minor: String(firstInvoiceCreditAmountMinor),
 				first_invoice_credit_source: 'current_period_payment',
 			};
+		}
+		const distributionMetadata = this.distributionMetadataForPriceChange(item.price.id, targetPriceId);
+		if (distributionMetadata) {
+			targetPhase.metadata = {...targetPhase.metadata, ...distributionMetadata};
 		}
 		await this.stripe.subscriptionSchedules.update(schedule.id, {
 			end_behavior: clearCancellation ? 'release' : schedule.end_behavior,
@@ -1212,7 +1255,8 @@ export class StripeSubscriptionService {
 			return null;
 		}
 		const currency = price.currency.toUpperCase() as Currency;
-		const listPriceId = this.productRegistry.getRecurringSubscriptionPriceId(billingCycle, currency);
+		const baseListPriceId = this.productRegistry.getRecurringSubscriptionPriceId(billingCycle, currency);
+		const listPriceId = resolveListPriceId(price.id, baseListPriceId);
 		const listAmountMinor = listPriceId ? await this.getListPriceAmountMinor(listPriceId) : null;
 		const isGrandfathered = listPriceId != null && listPriceId !== price.id;
 		return {
@@ -1319,7 +1363,25 @@ export class StripeSubscriptionService {
 			const item = getPrimarySubscriptionItem(subscription);
 			const currentPeriodEnd = getSubscriptionItemPeriodEndUnix(item);
 			const nowMs = Date.now();
-			const baseUnix = isGiftTrialRunning(subscription, nowMs) ? currentTrialEnd : currentPeriodEnd;
+			const giftTrialRunning = isGiftTrialRunning(subscription, nowMs);
+			let baseUnix = giftTrialRunning ? currentTrialEnd : currentPeriodEnd;
+			const unpaidRenewal = giftTrialRunning ? null : await this.findUnpaidRenewal(subscription, item);
+			if (unpaidRenewal) {
+				const coveredUntil = addGiftCodeDuration(
+					new Date(unpaidRenewal.periodStartUnix * 1000),
+					durationType,
+					durationQuantity,
+				);
+				if (
+					coveredUntil &&
+					coveredUntil.getTime() > nowMs &&
+					!isPastStripeTrialLimit(coveredUntil.getTime(), nowMs) &&
+					(unpaidRenewal.openInvoiceId === null ||
+						(await this.voidUnpaidRenewalInvoice(user.id, unpaidRenewal.openInvoiceId, idempotencyKey)))
+				) {
+					baseUnix = unpaidRenewal.periodStartUnix;
+				}
+			}
 			Logger.debug(
 				{
 					userId: user.id,
@@ -1415,6 +1477,64 @@ export class StripeSubscriptionService {
 				},
 				'Finished Stripe gift trial extension cleanup',
 			);
+		}
+	}
+
+	private async findUnpaidRenewal(
+		subscription: Stripe.Subscription,
+		item: Stripe.SubscriptionItem | null,
+	): Promise<{periodStartUnix: number; openInvoiceId: string | null} | null> {
+		const invoiceId = extractId(subscription.latest_invoice);
+		const periodStartUnix = item?.current_period_start;
+		if (!this.stripe || !invoiceId || !periodStartUnix) {
+			return null;
+		}
+		const unpaidStatus = UNPAID_RENEWAL_SUBSCRIPTION_STATUSES.has(subscription.status);
+		if (!unpaidStatus && subscription.status !== 'active') {
+			return null;
+		}
+		const invoice = await this.stripe.invoices.retrieve(invoiceId);
+		const invoicePeriodStart = getInvoiceLatestLinePeriodStart(invoice);
+		if (
+			invoice.billing_reason !== 'subscription_cycle' ||
+			(invoicePeriodStart && invoicePeriodStart.getTime() !== periodStartUnix * 1000)
+		) {
+			return null;
+		}
+		if (invoice.status === 'open' && unpaidStatus) {
+			return {periodStartUnix, openInvoiceId: invoiceId};
+		}
+		if (invoice.status === 'void') {
+			return {periodStartUnix, openInvoiceId: null};
+		}
+		return null;
+	}
+
+	private async voidUnpaidRenewalInvoice(userId: UserID, invoiceId: string, idempotencyKey: string): Promise<boolean> {
+		if (!this.stripe) {
+			return false;
+		}
+		try {
+			await this.stripe.invoices.voidInvoice(
+				invoiceId,
+				{},
+				{idempotencyKey: `gift_void_invoice:${userId}:${idempotencyKey}`},
+			);
+			Logger.info({userId, invoiceId, idempotencyKey}, 'Voided the unpaid renewal invoice that a gift now covers');
+			return true;
+		} catch (error) {
+			const invoice = await this.stripe.invoices.retrieve(invoiceId);
+			if (invoice.status === 'void') {
+				return true;
+			}
+			if (invoice.status === 'paid') {
+				Logger.info(
+					{userId, invoiceId, idempotencyKey},
+					'Unpaid renewal invoice was paid before the gift could void it, so the gift stacks after the paid period',
+				);
+				return false;
+			}
+			throw error;
 		}
 	}
 

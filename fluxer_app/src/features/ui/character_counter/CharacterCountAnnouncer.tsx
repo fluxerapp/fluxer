@@ -8,7 +8,7 @@ import {
 import {useLingui} from '@lingui/react/macro';
 import {useEffect, useState} from 'react';
 
-const NEARING_LIMIT_THRESHOLD = 50;
+export const NEARING_LIMIT_THRESHOLD = 50;
 const ANNOUNCE_DEBOUNCE_MS = 400;
 
 function useDebouncedValue<T>(value: T, delayMs: number): T {

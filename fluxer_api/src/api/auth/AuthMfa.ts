@@ -217,13 +217,14 @@ export async function generateWebAuthnRegistrationOptions(
 	ctx: ApiContext,
 	userId: UserID,
 	origin: string | null | undefined,
+	requestedRpId?: string | null,
 ): Promise<PublicKeyCredentialCreationOptionsJSON> {
 	const existingCredentials = await ctx.services.users.listWebAuthnCredentials(userId);
 	if (visibleWebAuthnCredentials(existingCredentials).length >= 10) {
 		throw new WebAuthnCredentialLimitReachedError();
 	}
 	return createWebAuthnRegistrationOptions(ctx, userId, {
-		rpId: originRpId(ctx, origin),
+		rpId: originRpId(ctx, origin, requestedRpId),
 		context: 'registration',
 		excludeCredentials: existingCredentials,
 	});
@@ -389,6 +390,7 @@ export async function setWebAuthnTwoFactor(
 	const updatedUser = await users.patchUpsert(userId, {authenticator_types: authenticatorTypes}, user.toRow());
 	let backupCodes: Array<MfaBackupCode> | null = null;
 	if (enabled) {
+		await users.deleteAllAuthorizedIps(userId);
 		const existingBackupCodes = await users.listMfaBackupCodes(userId);
 		if (existingBackupCodes.every((backupCode) => backupCode.consumed)) {
 			backupCodes = await users.createMfaBackupCodes(userId, AuthUtility.generateBackupCodes());
@@ -397,6 +399,7 @@ export async function setWebAuthnTwoFactor(
 		await users.clearMfaBackupCodes(userId);
 	}
 	await dispatchUserUpdate(gateway, updatedUser);
+	if (enabled) await dispatchWebAuthnCredentialsUpdate(ctx, userId);
 	await botMfaMirror.syncAuthenticatorTypesForOwner(updatedUser);
 	return {user: updatedUser, backupCodes};
 }
@@ -451,8 +454,9 @@ function selectCredentialRpOrThrow(
 	ctx: ApiContext,
 	origin: string | null | undefined,
 	credentials: Array<WebAuthnCredential>,
+	requestedRpId?: string | null,
 ): CredentialRpSelection {
-	const selection = selectCredentialRp(ctx, origin, credentials);
+	const selection = selectCredentialRp(ctx, origin, credentials, requestedRpId);
 	if (selection.credentials.length === 0) {
 		throw new NoPasskeysRegisteredError();
 	}
@@ -462,9 +466,10 @@ function selectCredentialRpOrThrow(
 export async function generateWebAuthnAuthenticationOptionsDiscoverable(
 	ctx: ApiContext,
 	origin: string | null | undefined,
+	requestedRpId?: string | null,
 ): Promise<PublicKeyCredentialRequestOptionsJSON> {
 	return generateWebAuthnAuthenticationOptions(ctx, {
-		selection: {rpId: originRpId(ctx, origin), credentials: null},
+		selection: {rpId: originRpId(ctx, origin, requestedRpId), credentials: null},
 		context: 'discoverable',
 	});
 }
@@ -488,6 +493,7 @@ export async function generateWebAuthnAuthenticationOptionsForMfa(
 	ctx: ApiContext,
 	ticket: string,
 	origin: string | null | undefined,
+	requestedRpId?: string | null,
 ): Promise<PublicKeyCredentialRequestOptionsJSON> {
 	const {users, cache} = ctx.services;
 	const userIdStr = await cache.get<string>(`mfa-ticket:${ticket}`);
@@ -497,7 +503,7 @@ export async function generateWebAuthnAuthenticationOptionsForMfa(
 	const userId = createUserID(BigInt(userIdStr));
 	const credentials = await users.listWebAuthnCredentials(userId);
 	return generateWebAuthnAuthenticationOptions(ctx, {
-		selection: selectCredentialRpOrThrow(ctx, origin, credentials),
+		selection: selectCredentialRpOrThrow(ctx, origin, credentials, requestedRpId),
 		context: 'mfa',
 		userId,
 		ticket,
@@ -578,10 +584,11 @@ export async function generateWebAuthnOptionsForSudo(
 	ctx: ApiContext,
 	userId: UserID,
 	origin: string | null | undefined,
+	requestedRpId?: string | null,
 ): Promise<PublicKeyCredentialRequestOptionsJSON> {
 	const credentials = await ctx.services.users.listWebAuthnCredentials(userId);
 	return generateWebAuthnAuthenticationOptions(ctx, {
-		selection: selectCredentialRpOrThrow(ctx, origin, credentials),
+		selection: selectCredentialRpOrThrow(ctx, origin, credentials, requestedRpId),
 		context: 'sudo',
 		userId,
 	});
@@ -653,7 +660,7 @@ export async function getAvailableMfaMethods(ctx: ApiContext, userId: UserID): P
 	}
 	const credentials = await users.listWebAuthnCredentials(userId);
 	const hasPasskeyCredentials = credentials.length > 0;
-	const methods = deriveSudoMethods(user, hasPasskeyCredentials, await hasUnconsumedBackupCodes(ctx, userId), false);
+	const methods = deriveSudoMethods(user, hasPasskeyCredentials, await hasUnconsumedBackupCodes(ctx, userId), null);
 	return {
 		totp: methods.totp,
 		webauthn: methods.webauthn,
@@ -715,8 +722,8 @@ async function consumeWebAuthnChallenge(
 				challenge,
 				expectedContext,
 				userId: userId?.toString(),
-				ticket,
-				cached,
+				cachedContext: cached?.context,
+				cachedUserId: cached?.userId,
 				contextMatches: cached?.context === expectedContext,
 				userIdMatches: userId === undefined || cached?.userId === undefined || cached?.userId === userId.toString(),
 				ticketMatches: ticket === undefined || cached?.ticket === undefined || cached?.ticket === ticket,

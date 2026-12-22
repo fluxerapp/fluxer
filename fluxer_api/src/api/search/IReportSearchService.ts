@@ -6,7 +6,20 @@ import type {
 	ISearchAdapter as SchemaISearchAdapter,
 	SearchResult as SchemaSearchResult,
 } from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
-import type {ReportSearchFilters, SearchableReport} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
+import type {
+	ReportGroupSearchOptions,
+	ReportGroupSearchResult,
+	ReportSearchFilters,
+	SearchableReport,
+} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
+
+export interface IReportSearchAdapter extends SchemaISearchAdapter<ReportSearchFilters, SearchableReport> {
+	searchGroups(
+		query: string,
+		filters: ReportSearchFilters,
+		options: ReportGroupSearchOptions,
+	): Promise<ReportGroupSearchResult>;
+}
 
 export interface IReportSearchService extends SchemaISearchAdapter<ReportSearchFilters, SearchableReport> {
 	indexReport(report: IARSubmission): Promise<void>;
@@ -21,4 +34,9 @@ export interface IReportSearchService extends SchemaISearchAdapter<ReportSearchF
 			offset?: number;
 		},
 	): Promise<SchemaSearchResult<SearchableReport>>;
+	searchReportGroups(
+		query: string,
+		filters: ReportSearchFilters,
+		options: ReportGroupSearchOptions,
+	): Promise<ReportGroupSearchResult>;
 }

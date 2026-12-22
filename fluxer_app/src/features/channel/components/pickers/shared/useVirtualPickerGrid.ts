@@ -2,7 +2,7 @@
 import {getRowWindow} from '@app/features/channel/components/pickers/shared/PickerRowLayout';
 import type {ScrollerHandle} from '@app/features/ui/components/Scroller';
 import type {RefObject} from 'react';
-import {useCallback, useEffect, useLayoutEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 interface PickerListMetrics {
 	origin: number;
@@ -40,8 +40,7 @@ export function useVirtualPickerGrid<T, R extends {type: string; index: number; 
 	rowHeightPx,
 	listMetrics,
 	leadRows,
-	zoomLevel,
-	renderedCount,
+	defaultSelectionKey,
 }: {
 	rows: ReadonlyArray<R>;
 	getItems: (row: R) => ReadonlyArray<T> | null;
@@ -51,8 +50,7 @@ export function useVirtualPickerGrid<T, R extends {type: string; index: number; 
 	rowHeightPx: number;
 	listMetrics: PickerListMetrics;
 	leadRows: number;
-	zoomLevel: number;
-	renderedCount: number;
+	defaultSelectionKey?: string;
 }) {
 	const [hovered, setHovered] = useState<T | null>(null),
 		[selectedRow, setSelectedRow] = useState(-1),
@@ -75,10 +73,10 @@ export function useVirtualPickerGrid<T, R extends {type: string; index: number; 
 			} else if (row.category != null) categoryRowIndexes.set(row.category, index);
 		}
 		return {itemRows, sections, rowIndexes, rowStarts, categoryRowIndexes};
-	}, [rows, getItems, zoomLevel]);
+	}, [rows, getItems]);
 	const rowWindow = useMemo(
 		() => getRowWindow(rowOffsets, scrollTop - listMetrics.origin, listMetrics.viewportHeight, leadRows),
-		[rowOffsets, scrollTop, listMetrics, leadRows, zoomLevel],
+		[rowOffsets, scrollTop, listMetrics, leadRows],
 	);
 	const handleCategoryClick = useCallback(
 		(category: string) => {
@@ -110,9 +108,17 @@ export function useVirtualPickerGrid<T, R extends {type: string; index: number; 
 		},
 		[handleSelectionChange],
 	);
+	const appliedDefaultSelectionKeyRef = useRef<string | null>(null);
 	useEffect(() => {
-		if (renderedCount > 0 && selectedRow === 0 && selectedColumn === 0 && !hovered) handleSelectionChange(0, 0, false);
-	}, [renderedCount, selectedRow, selectedColumn, hovered, handleSelectionChange]);
+		if (defaultSelectionKey === undefined) return;
+		if (itemRows.length === 0) {
+			appliedDefaultSelectionKeyRef.current = null;
+			return;
+		}
+		if (appliedDefaultSelectionKeyRef.current === defaultSelectionKey) return;
+		appliedDefaultSelectionKeyRef.current = defaultSelectionKey;
+		handleSelectionChange(0, 0, true);
+	}, [defaultSelectionKey, itemRows, handleSelectionChange]);
 	useEffect(() => {
 		if (!shouldScrollOnSelection || selectedRow < 0) return;
 		const index = rowStarts[selectedRow];
@@ -130,7 +136,7 @@ export function useVirtualPickerGrid<T, R extends {type: string; index: number; 
 		contentHeight: rowOffsets[rowOffsets.length - 1]!,
 		selectedRow,
 		selectedColumn,
-		hovered,
+		hovered: hovered ?? selectAt(selectedRow, selectedColumn) ?? null,
 		shouldScrollOnSelection,
 		setSelectedRow,
 		setSelectedColumn,

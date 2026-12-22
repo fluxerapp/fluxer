@@ -43,6 +43,7 @@ export function getSsoRequestUrlPolicy(): RequestUrlPolicy {
 }
 const DOMAIN_LABEL_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const SsoAllowedDomainsSchema = InstanceConfigResponse.shape.sso.shape.allowed_domains;
+const RegistrationAllowedEmailDomainsSchema = InstanceConfigResponse.shape.registration.shape.allowed_email_domains;
 const TrustedDomainsSchema = InstanceConfigResponse.shape.app_public.shape.branding.shape.trusted_domains;
 
 function normalizeOptionalSsoString(value: string | null): string | null {
@@ -57,17 +58,28 @@ const SSO_BUTTON_LABEL_FORBIDDEN_REGEX = /[\p{Cc}\u2028\u2029\u202A-\u202E\u2066
 const SSO_BUTTON_LABEL_INVISIBLE_REGEX = /[\p{Default_Ignorable_Code_Point}\u2800\s]/gu;
 
 export function normalizeSsoButtonLabel(value: string | null): string | null {
+	return normalizeDisplayableText(value, 'button_label');
+}
+
+export function normalizePendingApprovalMessage(value: string | null): string | null {
+	return normalizeDisplayableText(value, 'pending_approval_message');
+}
+
+function normalizeDisplayableText(value: string | null, field: string): string | null {
 	const normalized = normalizeOptionalSsoString(value);
 	if (normalized === null) {
 		return null;
 	}
-	if (
-		SSO_BUTTON_LABEL_FORBIDDEN_REGEX.test(normalized) ||
-		normalized.replace(SSO_BUTTON_LABEL_INVISIBLE_REGEX, '').length === 0
-	) {
-		throw InputValidationError.fromCode('button_label', ValidationErrorCodes.INVALID_FORMAT);
+	if (!isDisplayableLabel(normalized)) {
+		throw InputValidationError.fromCode(field, ValidationErrorCodes.INVALID_FORMAT);
 	}
 	return normalized;
+}
+
+export function isDisplayableLabel(value: string): boolean {
+	return (
+		!SSO_BUTTON_LABEL_FORBIDDEN_REGEX.test(value) && value.replace(SSO_BUTTON_LABEL_INVISIBLE_REGEX, '').length > 0
+	);
 }
 
 function throwInvalidDomain(field: string, domain: string): never {
@@ -99,6 +111,10 @@ export function normalizeAllowedEmailDomains(domains: unknown, field = 'allowed_
 	return normalizeDomainList(SsoAllowedDomainsSchema, domains, field, false);
 }
 
+export function normalizeRegistrationAllowedEmailDomains(domains: unknown, field: string): Array<string> {
+	return normalizeDomainList(RegistrationAllowedEmailDomainsSchema, domains, field, false);
+}
+
 export function normalizeTrustedDomains(domains: unknown, field: string): Array<string> {
 	return normalizeDomainList(TrustedDomainsSchema, domains, field, true);
 }
@@ -110,7 +126,15 @@ function normalizeDomainList(
 	allowWildcard: boolean,
 ): Array<string> {
 	const result = schema.safeParse(domains);
-	if (!result.success) throw InputValidationError.fromCode(field, ValidationErrorCodes.INVALID_FORMAT);
+	if (!result.success) {
+		const tooBig = result.error.issues.find((issue) => issue.code === 'too_big' && issue.path.length === 0);
+		if (tooBig?.code === 'too_big') {
+			throw InputValidationError.fromCode(field, ValidationErrorCodes.TOO_MANY_ALLOWED_DOMAINS, {
+				max: Number(tooBig.maximum),
+			});
+		}
+		throw InputValidationError.fromCode(field, ValidationErrorCodes.INVALID_FORMAT);
+	}
 	const normalized = new Set<string>();
 	for (const rawDomain of result.data) {
 		const entry = rawDomain.trim();
@@ -149,7 +173,7 @@ export function isHttpsSsoUrl(rawUrl: string): boolean {
 	return url?.protocol === 'https:' && !url.username && !url.password && !url.hash;
 }
 
-async function validateSsoPublicOutboundUrl(rawUrl: string, fieldName: string): Promise<string> {
+export async function validateSsoPublicOutboundUrl(rawUrl: string, fieldName: string): Promise<string> {
 	let parsedUrl: URL;
 	try {
 		parsedUrl = new URL(rawUrl);
@@ -174,9 +198,6 @@ async function validateSsoPublicOutboundUrl(rawUrl: string, fieldName: string): 
 			unresolvable ? ValidationErrorCodes.URL_HOSTNAME_NOT_RESOLVABLE : ValidationErrorCodes.URL_NOT_PUBLICLY_ROUTABLE,
 		);
 	}
-	// Return the caller's exact input rather than parsedUrl.toString(), which would normalize
-	// the URL (e.g. appending a trailing slash) and break exact-match comparisons such as the
-	// OIDC issuer check in jwtVerify. Invalid URLs have already thrown above.
 	return rawUrl;
 }
 

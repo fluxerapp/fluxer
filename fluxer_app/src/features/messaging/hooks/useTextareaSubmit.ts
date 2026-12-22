@@ -3,6 +3,7 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {accountOwnsActiveView} from '@app/features/auth/state/AccountViewOwnership';
 import * as ChannelStickerCommands from '@app/features/channel/commands/ChannelStickerCommands';
+import {getMessageEditBlockText, getMessagePermissions} from '@app/features/channel/components/MessageActionUtils';
 import ChannelSticker from '@app/features/channel/state/ChannelSticker';
 import Channels from '@app/features/channel/state/Channels';
 import * as CommandUtils from '@app/features/devtools/utils/CommandUtils';
@@ -31,6 +32,7 @@ import {
 	isAttachmentOnlyMessage,
 } from '@app/features/messaging/utils/MessageEditContentUtils';
 import {canSubmitMessage, hasVisibleMessageContent} from '@app/features/messaging/utils/MessageRequestUtils';
+import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import {
 	getReactionShorthandTargetId,
 	parseReactionShorthand,
@@ -41,7 +43,9 @@ import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import Presence from '@app/features/presence/state/Presence';
 import RollingTypingSender from '@app/features/typing/rolling/RollingTypingSender';
+import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as FormUtils from '@app/lib/forms';
+import {detectAuthTokenKind} from '@fluxer/constants/src/AuthTokenPatterns';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
@@ -49,7 +53,7 @@ import type {MessageStickerItem} from '@fluxer/schema/src/domains/message/Messag
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import type React from 'react';
-import {useCallback} from 'react';
+import {useCallback, useRef} from 'react';
 
 const COULDN_T_RUN_THAT_COMMAND_DESCRIPTOR = msg({
 	message: "Couldn't run that command: {detail}",
@@ -58,8 +62,6 @@ const COULDN_T_RUN_THAT_COMMAND_DESCRIPTOR = msg({
 const logger = new Logger('useTextareaSubmit');
 const MENTION_EVERYONE_THRESHOLD = import.meta.env.DEV ? 0 : 50;
 const MENTION_COUNT_LOAD_TIMEOUT_MS = 1500;
-const ROLE_MENTION_PATTERN = /<@&(\d+)>/g;
-const CUSTOM_EMOJI_MARKDOWN_PATTERN = /<a?:[a-zA-Z0-9_+-]{2,}:([0-9]+)>/g;
 
 const mentionTypePriority: Record<MentionType, number> = {
 	'@everyone': 3,
@@ -86,8 +88,7 @@ interface UseTextareaSubmitOptions {
 		content: string,
 		hasAttachments: boolean,
 		stickersOrTts?: Array<MessageStickerItem> | boolean,
-		favoriteMemeIdOrStickers?: string | Array<MessageStickerItem>,
-		maybeFavoriteMemeId?: string,
+		ttsStickers?: Array<MessageStickerItem>,
 	) => boolean;
 	onMentionConfirmationNeeded?: (info: MentionConfirmationInfo) => void;
 	commandsEnabled?: boolean;
@@ -212,14 +213,14 @@ function getResolvedMentionCount({
 	return fallbackCount;
 }
 
-function shouldBlockSubmissionForSlowmode(
+export function shouldBlockSubmissionForSlowmode(
 	isSlowmodeActive: boolean,
-	editingMessage: Message | null,
+	isEditing: boolean,
 	parsedCommand: CommandUtils.ParsedCommand | null,
 	lexicalCommand: LexicalMessageCommandResolution | null,
 	hasReplaceCommand: boolean,
 ): boolean {
-	if (!isSlowmodeActive || editingMessage !== null) {
+	if (!isSlowmodeActive || isEditing) {
 		return false;
 	}
 	if (hasReplaceCommand) {
@@ -270,8 +271,9 @@ export const useTextareaSubmit = ({
 			}
 			const channel = Channels.getChannel(channelId);
 			const canMentionEveryone = Boolean(channel && Permission.can(Permissions.MENTION_EVERYONE, channel));
-			const includesEveryoneMention = content.includes('@everyone');
-			const includesHereMention = content.includes('@here');
+			const mentions = parseMessageMarkdownRefs(content).mentions;
+			const includesEveryoneMention = mentions.some((mention) => mention.kind === 'Everyone');
+			const includesHereMention = mentions.some((mention) => mention.kind === 'Here');
 			if (canMentionEveryone && (includesEveryoneMention || includesHereMention)) {
 				await ensureMentionCountsLoaded(guildId, channelId);
 			}
@@ -337,11 +339,9 @@ export const useTextareaSubmit = ({
 			}
 			const guild = Guilds.getGuild(guildId);
 			if (guild) {
-				ROLE_MENTION_PATTERN.lastIndex = 0;
 				const mentionedRoles = new Set<string>();
-				let match: RegExpExecArray | null = null;
-				while ((match = ROLE_MENTION_PATTERN.exec(content))) {
-					mentionedRoles.add(match[1]);
+				for (const mention of mentions) {
+					if (mention.kind === 'Role') mentionedRoles.add(mention.id);
 				}
 				if (mentionedRoles.size > 0) {
 					for (const roleId of mentionedRoles) {
@@ -397,6 +397,7 @@ export const useTextareaSubmit = ({
 				resolvedMemberCount = highestImpact.memberCount;
 			}
 			onMentionConfirmationNeeded({
+				kind: 'mention',
 				mentionType: highestImpact.mentionType,
 				memberCount: resolvedMemberCount,
 				content,
@@ -409,16 +410,43 @@ export const useTextareaSubmit = ({
 		},
 		[channelId, guildId, onMentionConfirmationNeeded],
 	);
+	const acknowledgedTokenSourceRef = useRef<string | null>(null);
+	const checkTokenConfirmation = useCallback(
+		(content: string, sourceContent: string, tts?: boolean): boolean => {
+			if (!onMentionConfirmationNeeded) {
+				return false;
+			}
+			if (acknowledgedTokenSourceRef.current === sourceContent) {
+				return false;
+			}
+			if (Channels.getChannel(channelId)?.isPersonalNotes()) {
+				return false;
+			}
+			const tokenKind = detectAuthTokenKind(content);
+			if (tokenKind === null) {
+				return false;
+			}
+			onMentionConfirmationNeeded({kind: 'token', tokenKind, content, sourceContent, tts});
+			return true;
+		},
+		[channelId, onMentionConfirmationNeeded],
+	);
+	const checkSendConfirmation = useCallback(
+		async (content: string, sourceContent: string, tts?: boolean): Promise<boolean> =>
+			checkTokenConfirmation(content, sourceContent, tts) ||
+			(await checkMentionConfirmation(content, sourceContent, tts)),
+		[checkTokenConfirmation, checkMentionConfirmation],
+	);
 	const ttsCommandEnabled = Accessibility.enableTTSCommand;
 	const checkCustomEmojiAvailability = useCallback(
 		(content: string): boolean => {
 			const storedChannel = Channels.getChannel(channelId);
 			const channel = storedChannel === undefined ? null : storedChannel;
-			CUSTOM_EMOJI_MARKDOWN_PATTERN.lastIndex = 0;
-			let match: RegExpExecArray | null = null;
-			while ((match = CUSTOM_EMOJI_MARKDOWN_PATTERN.exec(content))) {
-				const emojiId = match[1];
-				const emoji = Emoji.getEmojiById(emojiId);
+			for (const kind of parseMessageMarkdownRefs(content).emojis) {
+				if (kind.kind !== 'Custom') {
+					continue;
+				}
+				const emoji = Emoji.getEmojiById(kind.id);
 				if (!emoji) {
 					continue;
 				}
@@ -458,13 +486,14 @@ export const useTextareaSubmit = ({
 			composerHandle = composerHandleRef.current;
 		}
 		let lexicalCommand: LexicalMessageCommandResolution | null = null;
-		let actualContent = displayToActual(value).trim();
+		let untrimmedContent = displayToActual(value);
 		if (composerHandle !== null) {
 			if (commandsEnabled) {
 				lexicalCommand = LexicalMessageCommandResolver.resolve(composerHandle);
 			}
-			actualContent = dropTrailingEmptyBlockquoteLines(composerHandle.getWireValue()).trim();
+			untrimmedContent = dropTrailingEmptyBlockquoteLines(composerHandle.getWireValue());
 		}
+		const actualContent = untrimmedContent.trim();
 		const resolvedContent = resolveTypedEmojiContent(actualContent);
 		let parsedCommand: CommandUtils.ParsedCommand | null = null;
 		if (lexicalCommand === null) {
@@ -473,7 +502,7 @@ export const useTextareaSubmit = ({
 		} else if (lexicalCommand.status === LexicalMessageCommandResolutionStatus.VALID_COMMAND) {
 			parsedCommand = lexicalCommand.command;
 		}
-		const replaceCommand = commandsEnabled ? ReplaceCommandUtils.parseReplaceCommand(actualContent) : null;
+		const replaceCommand = commandsEnabled ? ReplaceCommandUtils.parseReplaceCommand(untrimmedContent) : null;
 		const reactionShorthand =
 			commandsEnabled && editingMessage === null && uploadAttachmentsLength === 0 && !hasPendingSticker
 				? parseReactionShorthand(actualContent, Channels.getChannel(channelId) ?? null, guildId, i18n)
@@ -491,7 +520,7 @@ export const useTextareaSubmit = ({
 		if (
 			shouldBlockSubmissionForSlowmode(
 				isSlowmodeActive,
-				editingMessage,
+				editingMessage !== null,
 				parsedCommand,
 				lexicalCommand,
 				replaceCommand !== null,
@@ -537,6 +566,9 @@ export const useTextareaSubmit = ({
 			if (checkCustomEmojiAvailability(resolvedContent)) {
 				return;
 			}
+			if (checkTokenConfirmation(resolvedContent, actualContent)) {
+				return;
+			}
 			MessageCommands.confirmPublishedMessageEdit(i18n, editingMessage, () => {
 				finishMobileEdit();
 				void MessageCommands.edit(
@@ -554,7 +586,10 @@ export const useTextareaSubmit = ({
 		}
 		if (replaceCommand) {
 			const lastMessage = Messages.getLastEditableMessage(channelId);
-			if (lastMessage) {
+			const permissions = lastMessage ? getMessagePermissions(lastMessage) : null;
+			if (permissions?.editBlock) {
+				ToastCommands.error(getMessageEditBlockText(i18n, permissions.channel, permissions.editBlock));
+			} else if (lastMessage && permissions?.canEditMessage) {
 				const newContent = ReplaceCommandUtils.executeReplaceCommand(lastMessage.content, replaceCommand);
 				if (newContent !== lastMessage.content) {
 					MessageCommands.confirmPublishedMessageEdit(i18n, lastMessage, () => {
@@ -604,7 +639,7 @@ export const useTextareaSubmit = ({
 					if (checkCustomEmojiAvailability(transformedContent)) {
 						return;
 					}
-					if (!(await checkMentionConfirmation(transformedContent, actualContent))) {
+					if (!(await checkSendConfirmation(transformedContent, actualContent))) {
 						sendWithPendingSticker(transformedContent, false);
 						return;
 					}
@@ -613,7 +648,7 @@ export const useTextareaSubmit = ({
 					if (checkCustomEmojiAvailability(ttsContent)) {
 						return;
 					}
-					if (!(await checkMentionConfirmation(ttsContent, actualContent, true))) {
+					if (!(await checkSendConfirmation(ttsContent, actualContent, true))) {
 						sendWithPendingSticker(ttsContent, false, true);
 						return;
 					}
@@ -648,7 +683,7 @@ export const useTextareaSubmit = ({
 		if (checkCustomEmojiAvailability(resolvedContent)) {
 			return;
 		}
-		if (!(await checkMentionConfirmation(resolvedContent, actualContent))) {
+		if (!(await checkSendConfirmation(resolvedContent, actualContent))) {
 			sendWithPendingSticker(resolvedContent, false);
 		}
 	}, [
@@ -668,10 +703,20 @@ export const useTextareaSubmit = ({
 		hasPendingSticker,
 		setValue,
 		checkCustomEmojiAvailability,
-		checkMentionConfirmation,
+		checkSendConfirmation,
+		checkTokenConfirmation,
 		resolveTypedEmojiContent,
 		ttsCommandEnabled,
 		commandsEnabled,
 	]);
-	return {onSubmit};
+	const submitAfterTokenWarning = useCallback(
+		(sourceContent: string) => {
+			acknowledgedTokenSourceRef.current = sourceContent;
+			void onSubmit().finally(() => {
+				acknowledgedTokenSourceRef.current = null;
+			});
+		},
+		[onSubmit],
+	);
+	return {onSubmit, submitAfterTokenWarning};
 };

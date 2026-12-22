@@ -3,31 +3,84 @@
 import type {GuildID, RoleID, UserID} from '@app/api/BrandedTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {getGuildAuth} from '@app/api/guild/services/GuildMfaEnforcement';
+import {
+	type GuildMemberRoleWriteLocks,
+	withGuildMemberRoleWriteLock,
+} from '@app/api/guild/services/member/GuildMemberRoleWriteLock';
 import type {GuildMemberValidationService} from '@app/api/guild/services/member/GuildMemberValidationService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
-import type {GuildMember} from '@app/api/models/GuildMember';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {evaluateSelfAssignableRolePick} from '@fluxer/constants/src/SelfAssignableRoleRules';
+import {ManagedRoleAssignmentError} from '@fluxer/errors/src/domains/guild/ManagedRoleAssignmentError';
+import {MaxSelfAssignedRolesError} from '@fluxer/errors/src/domains/guild/MaxSelfAssignedRolesError';
 import {UnknownGuildMemberError} from '@fluxer/errors/src/domains/guild/UnknownGuildMemberError';
+
+export interface PickedRoleSection {
+	readonly roleIds: ReadonlyArray<RoleID>;
+	readonly maxRoles: number | null;
+}
+
+interface MemberRoleAddOptions {
+	readonly keepTemporary?: boolean;
+	readonly section?: PickedRoleSection;
+	readonly allowManaged?: boolean;
+}
 
 export class GuildMemberRoleService {
 	private async applyAddMemberRole(
-		targetMember: GuildMember,
 		guildId: GuildID,
 		targetId: UserID,
 		roleId: RoleID,
+		options: MemberRoleAddOptions = {},
 	): Promise<void> {
-		if (targetMember.roleIds.has(roleId)) return;
-		const updatedRoleIds = new Set(targetMember.roleIds);
-		updatedRoleIds.add(roleId);
-		const updatedMemberData = {
-			...targetMember.toRow(),
-			role_ids: updatedRoleIds,
-			temporary: false,
-		};
-		await this.guildRepository.upsertMember(updatedMemberData);
-		if (targetMember.isTemporary) {
+		if (options.allowManaged !== true) await this.ensureNotManaged(guildId, roleId);
+		const keepTemporary = options.keepTemporary === true;
+		const endedTemporary = await withGuildMemberRoleWriteLock(this.cacheService, guildId, targetId, async () => {
+			const currentMember = await this.guildRepository.getMember(guildId, targetId);
+			if (!currentMember) throw new UnknownGuildMemberError();
+			const pick = options.section
+				? evaluateSelfAssignableRolePick({
+						sectionRoleIds: options.section.roleIds,
+						maxRoles: options.section.maxRoles,
+						roleId,
+						hasRole: (id) => currentMember.roleIds.has(id),
+					})
+				: null;
+			if (pick && !pick.allowed) throw new MaxSelfAssignedRolesError(pick.maxRoles);
+			const replaced = pick?.replacedRoleIds ?? [];
+			const endsTemporary = !keepTemporary && currentMember.isTemporary;
+			if (currentMember.roleIds.has(roleId) && replaced.length === 0 && !endsTemporary) return false;
+			const updatedRoleIds = new Set(currentMember.roleIds);
+			for (const id of replaced) updatedRoleIds.delete(id);
+			updatedRoleIds.add(roleId);
+			const previousRow = currentMember.toRow();
+			await this.guildRepository.upsertMember(
+				{...previousRow, role_ids: updatedRoleIds, temporary: keepTemporary ? previousRow.temporary : false},
+				previousRow,
+			);
+			return endsTemporary;
+		});
+		if (endedTemporary) {
 			await this.gatewayService.removeTemporaryGuild({userId: targetId, guildId});
 		}
+	}
+
+	private async applyRemoveMemberRole(guildId: GuildID, targetId: UserID, roleId: RoleID): Promise<void> {
+		await this.ensureNotManaged(guildId, roleId);
+		await withGuildMemberRoleWriteLock(this.cacheService, guildId, targetId, async () => {
+			const currentMember = await this.guildRepository.getMember(guildId, targetId);
+			if (!currentMember) throw new UnknownGuildMemberError();
+			if (!currentMember.roleIds.has(roleId)) return;
+			const updatedRoleIds = new Set(currentMember.roleIds);
+			updatedRoleIds.delete(roleId);
+			const previousRow = currentMember.toRow();
+			await this.guildRepository.upsertMember({...previousRow, role_ids: updatedRoleIds}, previousRow);
+		});
+	}
+
+	private async ensureNotManaged(guildId: GuildID, roleId: RoleID): Promise<void> {
+		const role = await this.guildRepository.getRole(roleId, guildId);
+		if (role?.isManaged) throw new ManagedRoleAssignmentError();
 	}
 
 	constructor(
@@ -35,23 +88,18 @@ export class GuildMemberRoleService {
 		private readonly gatewayService: IGatewayService,
 		private readonly userRepository: UserRepository,
 		private readonly validationService: GuildMemberValidationService,
+		private readonly cacheService: GuildMemberRoleWriteLocks,
 	) {}
 
-	async systemAddMemberRole(params: {targetId: UserID; guildId: GuildID; roleId: RoleID}): Promise<void> {
-		const {targetId, guildId, roleId} = params;
-		const targetMember = await this.guildRepository.getMember(guildId, targetId);
-		if (!targetMember) throw new UnknownGuildMemberError();
-		await this.applyAddMemberRole(targetMember, guildId, targetId, roleId);
+	async systemAddMemberRole(
+		params: {targetId: UserID; guildId: GuildID; roleId: RoleID},
+		options: MemberRoleAddOptions = {},
+	): Promise<void> {
+		await this.applyAddMemberRole(params.guildId, params.targetId, params.roleId, options);
 	}
 
 	async systemRemoveMemberRole(params: {targetId: UserID; guildId: GuildID; roleId: RoleID}): Promise<void> {
-		const {targetId, guildId, roleId} = params;
-		const targetMember = await this.guildRepository.getMember(guildId, targetId);
-		if (!targetMember) throw new UnknownGuildMemberError();
-		if (!targetMember.roleIds.has(roleId)) return;
-		const updatedRoleIds = new Set(targetMember.roleIds);
-		updatedRoleIds.delete(roleId);
-		await this.guildRepository.upsertMember({...targetMember.toRow(), role_ids: updatedRoleIds});
+		await this.applyRemoveMemberRole(params.guildId, params.targetId, params.roleId);
 	}
 
 	async addMemberRole(params: {userId: UserID; targetId: UserID; guildId: GuildID; roleId: RoleID}): Promise<void> {
@@ -71,7 +119,7 @@ export class GuildMemberRoleService {
 			hasPermission,
 			canManageRoles,
 		});
-		await this.applyAddMemberRole(targetMember, guildId, targetId, roleId);
+		await this.applyAddMemberRole(guildId, targetId, roleId);
 	}
 
 	async removeMemberRole(params: {userId: UserID; targetId: UserID; guildId: GuildID; roleId: RoleID}): Promise<void> {
@@ -91,10 +139,6 @@ export class GuildMemberRoleService {
 			hasPermission,
 			canManageRoles,
 		});
-		if (!targetMember.roleIds.has(roleId)) return;
-		const updatedRoleIds = new Set(targetMember.roleIds);
-		updatedRoleIds.delete(roleId);
-		const updatedMemberData = {...targetMember.toRow(), role_ids: updatedRoleIds};
-		await this.guildRepository.upsertMember(updatedMemberData);
+		await this.applyRemoveMemberRole(guildId, targetId, roleId);
 	}
 }

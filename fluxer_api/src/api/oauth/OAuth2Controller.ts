@@ -9,7 +9,7 @@ import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {SudoModeMiddleware} from '@app/api/middleware/SudoModeMiddleware';
 import {parseOAuth2Scope} from '@app/api/oauth/OAuth2ScopeUtils';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
-import type {HonoApp} from '@app/api/types/HonoEnv';
+import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {SudoVerificationSchema} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {
@@ -34,6 +34,13 @@ import {
 	RevokeRequestForm,
 	TokenRequest,
 } from '@fluxer/schema/src/domains/oauth/OAuthSchemas';
+import type {Context} from 'hono';
+
+function sessionUserFromCtx(ctx: Context<HonoEnv>) {
+	if (ctx.get('authTokenType') !== 'session') return null;
+	const user = ctx.get('user');
+	return user && !user.isBot ? user : null;
+}
 
 export function OAuth2Controller(app: HonoApp) {
 	app.get(
@@ -43,7 +50,7 @@ export function OAuth2Controller(app: HonoApp) {
 		async (ctx) => {
 			const q = ctx.req.valid('query');
 			if (q.prompt === 'none') {
-				const user = ctx.get('user');
+				const user = sessionUserFromCtx(ctx);
 				const errorRedirectBase = await ctx
 					.get('oauth2Service')
 					.resolveErrorRedirectBase(q.client_id.toString(), q.redirect_uri ?? undefined);
@@ -53,11 +60,10 @@ export function OAuth2Controller(app: HonoApp) {
 					errorUrl.searchParams.set('error', 'login_required');
 					return ctx.redirect(errorUrl.toString(), 302);
 				}
-				const requestedScopes = new Set(parseOAuth2Scope(q.scope));
-				const nonBotScopes = [...requestedScopes].filter((s) => s !== 'bot');
-				if (nonBotScopes.length > 0) {
+				const requestedScopes = parseOAuth2Scope(q.scope);
+				const authorizedScopes = new Set<string>();
+				if (!requestedScopes.includes('bot')) {
 					const refreshTokens = await ctx.get('oauth2TokenRepository').listRefreshTokensForUser(user.id);
-					const authorizedScopes = new Set<string>();
 					for (const token of refreshTokens) {
 						if (token.applicationId.toString() === q.client_id.toString()) {
 							for (const scope of token.scope) {
@@ -65,10 +71,10 @@ export function OAuth2Controller(app: HonoApp) {
 							}
 						}
 					}
-					if (!nonBotScopes.every((s) => authorizedScopes.has(s))) {
-						errorUrl.searchParams.set('error', 'consent_required');
-						return ctx.redirect(errorUrl.toString(), 302);
-					}
+				}
+				if (!requestedScopes.every((s) => authorizedScopes.has(s))) {
+					errorUrl.searchParams.set('error', 'consent_required');
+					return ctx.redirect(errorUrl.toString(), 302);
 				}
 				try {
 					const {redirectTo} = await ctx.get('oauth2Service').authorizeAndConsent({
@@ -77,7 +83,7 @@ export function OAuth2Controller(app: HonoApp) {
 						scope: q.scope,
 						state: q.state ?? undefined,
 						codeChallenge: q.code_challenge,
-						codeChallengeMethod: q.code_challenge_method as 'S256' | 'plain' | undefined,
+						codeChallengeMethod: q.code_challenge_method,
 						userId: user.id,
 					});
 					return ctx.redirect(redirectTo, 302);
@@ -115,8 +121,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'User grants permission for an OAuth2 application to access authorized scopes. Used in authorization code flow to complete the authorization process after user review.',
+			description: 'Grants an OAuth2 application access to the requested scopes.',
 		}),
 		async (ctx) => {
 			const body: AuthorizeConsentRequest = ctx.req.valid('json');
@@ -143,8 +148,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['OAuth2'],
-			description:
-				'Exchanges authorization code or other grant type for access tokens. Supports authorization code, refresh token, and client credentials flows. Client authentication via authorization header or client credentials.',
+			description: 'Exchanges an authorization code, refresh token or client credentials for an access token.',
 		}),
 		async (ctx) => {
 			const form = ctx.req.valid('form');
@@ -166,8 +170,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken'],
 			tags: ['OAuth2'],
-			description:
-				'Retrieves authenticated user information using a valid access token. Requires identify scope and supports email scope for email fields.',
+			description: 'Returns the user behind an access token. Requires the identify scope.',
 		}),
 		async (ctx) => {
 			return ctx.json(await ctx.get('oauth2RequestService').userInfo(ctx.req.header('authorization') ?? undefined));
@@ -184,8 +187,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['OAuth2'],
-			description:
-				'Revokes an access or refresh token, immediately invalidating it. Client authentication required via authorization header or client credentials. Returns 200 on success.',
+			description: 'Revokes an access or refresh token. Requires client authentication.',
 		}),
 		async (ctx) => {
 			await ctx.get('oauth2RequestService').revoke({
@@ -206,8 +208,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['OAuth2'],
-			description:
-				'Verifies token validity and retrieves metadata. Returns active status, scope, expiration, and user information. Client authentication via authorization header or client credentials.',
+			description: 'Returns whether a token is active along with its metadata. Requires client authentication.',
 		}),
 		async (ctx) => {
 			const result = await ctx.get('oauth2RequestService').introspect({
@@ -230,8 +231,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken'],
 			tags: ['OAuth2'],
-			description:
-				'Retrieves current authorization details for a valid OAuth2 bearer token. Includes OAuth2 metadata and user details when identify is present.',
+			description: 'Returns the authorization details of the current OAuth2 bearer token.',
 		}),
 		async (ctx) => {
 			const response = await ctx.get('oauth2RequestService').getMe(ctx.req.header('authorization') ?? undefined);
@@ -249,12 +249,11 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: [],
 			tags: ['OAuth2'],
-			description:
-				'Retrieves public information about an OAuth2 application without authentication. Allows clients to discover application metadata before initiating authorization.',
+			description: 'Returns the public details of an OAuth2 application.',
 		}),
 		async (ctx) => {
 			const appId = ctx.req.valid('param').id;
-			const user = ctx.get('user');
+			const user = sessionUserFromCtx(ctx);
 			const response = await ctx.get('oauth2RequestService').getApplicationPublic(appId, user?.id);
 			return ctx.json(response);
 		},
@@ -269,8 +268,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken'],
 			tags: ['OAuth2'],
-			description:
-				'Retrieves the application associated with the authenticated bot, including its owner and bot profile. Requires a valid bot token.',
+			description: 'Returns the application of the authenticated bot.',
 		}),
 		async (ctx) => {
 			const response = await ctx
@@ -294,8 +292,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Rotates the bot token for an OAuth2 application. Requires sudo mode authentication. Invalidates all previously issued bot tokens. Used for security rotation and compromise mitigation.',
+			description: 'Generates a new bot token and invalidates the old one. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -325,8 +322,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Rotates the client secret for an OAuth2 application. Requires sudo mode authentication. Essential security operation for protecting client credentials. Existing access tokens remain valid.',
+			description: 'Generates a new client secret for an OAuth2 application. Requires sudo mode.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -353,8 +349,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Lists all third-party applications the user has authorized. Shows granted scopes and authorization metadata. Allows user to review and manage delegated access.',
+			description: 'Lists the applications the current user has authorized.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -363,7 +358,7 @@ export function OAuth2Controller(app: HonoApp) {
 		},
 	);
 	app.delete(
-		'/oauth2/@me/authorizations/:applicationId',
+		'/oauth2/@me/authorizations/:application_id',
 		RateLimitMiddleware(RateLimitConfigs.OAUTH_INTROSPECT),
 		LoginRequired,
 		DefaultUserOnly,
@@ -375,12 +370,11 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Revokes user authorization for a third-party application. Immediately invalidates all tokens issued to that application. User regains control of delegated access.',
+			description: "Revokes an application's access to the current user's account.",
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
-			const applicationId = ctx.req.valid('param').applicationId;
+			const applicationId = ctx.req.valid('param').application_id;
 			await ctx.get('oauth2RequestService').deleteAuthorization(user.id, applicationId);
 			return ctx.body(null, 204);
 		},
@@ -398,8 +392,7 @@ export function OAuth2Controller(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['OAuth2'],
-			description:
-				'Revokes user authorizations for multiple third-party applications. Immediately invalidates all tokens issued to those applications.',
+			description: "Revokes the access of several applications to the current user's account.",
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');

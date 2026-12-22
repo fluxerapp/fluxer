@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-export type PlutoniumPlan = 'monthly' | 'yearly' | 'gift_1_month' | 'gift_1_year';
+export type PlutoniumPlan = 'monthly' | 'yearly' | 'gift_1_month' | 'gift_6_month' | 'gift_1_year' | 'gift_bundle';
 
 export type BillingPaymentProblem = 'declined' | 'action_required';
 
@@ -13,6 +13,8 @@ type BillingPaymentMethodKind = 'card' | 'plain_card' | 'named' | 'none';
 interface SellerVariables {
 	sellerAddress: string;
 	sellerEmail: string;
+	sellerLine: string;
+	sellerDetails: string;
 }
 
 interface PaymentMethodVariables {
@@ -49,12 +51,25 @@ interface CancellationVariables extends SellerVariables {
 
 export type ReportReceivedTargetKind = 'message' | 'user' | 'guild';
 
-export type ReporterOutcome = 'removed' | 'restricted' | 'action_taken' | 'no_violation';
+export type ReporterOutcome = 'removed' | 'restricted' | 'action_taken' | 'no_violation' | 'support_offered';
 
 export type ReportReferenceTarget = 'message_community' | 'message_dm' | 'message' | 'user' | 'community' | 'other';
 
+export type ReportConcern = 'self_harm' | 'other';
+
+export type SupportResourcesTopic =
+	| 'suicide_self_harm'
+	| 'mental_health'
+	| 'eating_disorders'
+	| 'abuse'
+	| 'child_exploitation'
+	| 'substance_use';
+
+export type SupportResourcesReason = 'concern' | 'check_in';
+
 export interface ReportReference {
 	target: ReportReferenceTarget;
+	concern: ReportConcern;
 	reportedAt: Date;
 	username: string;
 	communityName: string;
@@ -70,10 +85,12 @@ export type EnforcementNoticeKindLabel =
 	| 'content_removal'
 	| 'profile_reset'
 	| 'community_removal'
-	| 'bot';
+	| 'bot'
+	| 'updated';
 
 export interface EmailTemplateVariables {
 	account_deletion_cancelled: Record<string, never>;
+	account_deletion_completed: Record<string, never>;
 	account_deletion_scheduled_inactivity: {
 		deletion_date: string;
 	};
@@ -83,36 +100,6 @@ export interface EmailTemplateVariables {
 	bulk_message_deletion_completed: {
 		message_count: number;
 		channel_count: number;
-	};
-	donation_confirmation: {
-		amount: string;
-		interval: string;
-		paidAt: Date;
-		documentNumber: string;
-	};
-	donation_magic_link: {
-		minutes: number;
-	};
-	donation_cancellation_confirmation: CancellationVariables;
-	donation_card_expiring: CardExpiringVariables;
-	donation_payment_failed: {
-		reason: BillingPaymentProblem;
-		attemptedAt: Date;
-		amountFormatted: string;
-	};
-	donation_receipt: {
-		interval: 'month' | 'year';
-		paidAt: Date;
-		periodStart: Date;
-		periodEnd: Date;
-		amountFormatted: string;
-		document: YesNo;
-		documentNumber: string;
-	};
-	donation_renewal_notice: UpcomingChargeVariables;
-	donation_refund_receipt: {
-		refundedAt: Date;
-		amountFormatted: string;
 	};
 	dsa_report_resolved: ReportReference & {
 		outcome: ReporterOutcome;
@@ -171,96 +158,6 @@ export interface EmailTemplateVariables {
 	mfa_backup_codes_view: {
 		minutes: number;
 	};
-	operator_pass_offer_accepted: {
-		recipientName: string;
-		remainingCount: number;
-		visionary: 'yes' | 'no';
-	};
-	operator_pass_offer_ended: {
-		otherName: string;
-		ended: 'withdrawn' | 'declined' | 'cancelled' | 'unavailable';
-	};
-	operator_pass_offer_received: {
-		senderName: string;
-	};
-	operator_pass_perks_removed: {
-		scope: 'permanent' | 'temporary';
-		until: Date;
-		automated: 'yes' | 'no';
-		visionary: 'yes' | 'no';
-		cause: 'dispute' | 'other';
-		disputeId: string;
-		deadline: Date;
-	};
-	operator_pass_purchase_confirmation: {
-		termsVersion: string;
-		orderDate: Date;
-		quantity: number;
-		priceFormatted: string;
-		taxFormatted: string;
-		business: YesNo;
-		document: YesNo;
-		documentNumber: string;
-		withdrawalEndsOn: string;
-		consentAt: Date;
-		labs_name: string;
-		wallName: string;
-		wallOptOut: 'yes' | 'no';
-		sellerAddress: string;
-		sellerPhone: string;
-		sellerEmail: string;
-	};
-	operator_pass_refund_receipt: {
-		orderDate: Date;
-		refundedAt: Date;
-		amountFormatted: string;
-		delivered: YesNo;
-		passCount: number;
-		lastPass: YesNo;
-		visionary: YesNo;
-	};
-	operator_pass_removal_notice: {
-		replyDays: number;
-		visionary: 'yes' | 'no';
-	};
-	operator_pass_revoked: {
-		cause: 'refund' | 'dispute' | 'withdrawal' | 'visionary';
-		lastPass: 'yes' | 'no';
-		visionary: 'yes' | 'no';
-	};
-	operator_pass_purchase_refused: Record<string, never>;
-	operator_pass_wall_hidden: {
-		reason: 'guidelines' | 'impersonation' | 'rights' | 'age_suitability';
-	};
-	operator_pass_wall_name_replaced: {
-		target: 'name' | 'avatar' | 'both';
-		shown: 'previous' | 'username' | 'operator';
-		reason: 'guidelines' | 'impersonation' | 'rights' | 'age_suitability';
-	};
-	operator_pass_visionary_turned_on: {
-		badge: YesNo;
-		wallName: string;
-		wallOptOut: YesNo;
-		member: YesNo;
-		termsVersion: string;
-	};
-	operator_pass_welcome: {
-		founderName: string;
-		deliveredAt: Date;
-		wallName: string;
-		wallOptOut: 'yes' | 'no';
-		labs: 'visionary' | 'member' | 'none';
-	};
-	operator_pass_withdrawal_receipt: {
-		receivedAt: Date;
-		orderDate: Date;
-		amountFormatted: string;
-		delivered: 'yes' | 'no';
-		passCount: number;
-		lastPass: 'yes' | 'no';
-		visionary: 'yes' | 'no';
-		refund: 'started' | 'dispute' | 'already';
-	};
 	password_change_verification: {
 		minutes: number;
 	};
@@ -268,7 +165,7 @@ export interface EmailTemplateVariables {
 	payment_dispute_warning: {
 		appeals_email: string | null;
 		privacy_email: string | null;
-		product: 'operator_pass' | 'plutonium';
+		premiumName: string;
 		orderDate: Date;
 		warningDate: Date;
 	};
@@ -322,6 +219,9 @@ export interface EmailTemplateVariables {
 		invoiceNumber: string;
 		sellerAddress: string;
 		sellerEmail: string;
+		sellerLine: string;
+		sellerDetails: string;
+		giftCount: number;
 	};
 	plutonium_refund_receipt: {
 		premiumName: string;
@@ -333,15 +233,6 @@ export interface EmailTemplateVariables {
 		partial: YesNo;
 		requestedFormatted: string;
 		reference: string;
-	};
-	plutonium_withdrawal_receipt: {
-		premiumName: string;
-		receivedAt: Date;
-		purchasedAt: Date;
-		gift: YesNo;
-		amountFormatted: string;
-		refund: 'started' | 'manual';
-		brazil: YesNo;
 	};
 	plutonium_renewal_notice: UpcomingChargeVariables & {
 		premiumName: string;
@@ -371,5 +262,21 @@ export interface EmailTemplateVariables {
 	};
 	sign_up_code: {
 		minutes: number;
+	};
+	support_resources_dm: {
+		topic: SupportResourcesTopic;
+		reason: SupportResourcesReason;
+		username: string;
+		name: string;
+		phone: string | null;
+		sms: string | null;
+		keyword: string | null;
+		open: 'always' | 'scheduled' | null;
+		hours: string | null;
+		first: string;
+		second: string;
+		time: string;
+		url: string;
+		emergency: string | null;
 	};
 }

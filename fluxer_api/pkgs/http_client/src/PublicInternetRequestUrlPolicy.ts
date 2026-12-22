@@ -13,7 +13,7 @@ import type {
 	RequestUrlValidationContext,
 } from '@pkgs/http_client/src/HttpClientTypes';
 import {HttpError, type HttpErrorType} from '@pkgs/http_client/src/HttpError';
-import {Agent, Dispatcher1Wrapper} from 'undici';
+import {Dispatcher1Wrapper, EnvHttpProxyAgent} from 'undici';
 
 const DEFAULT_DNS_CACHE_TTL_MS = 60000;
 const DNS_CACHE_MAX_ENTRIES = 10000;
@@ -59,6 +59,7 @@ const BLOCKED_IPV6_SUBNETS: Array<BlockedSubnet> = [
 	{address: '2001:db8::', prefixLength: 32, family: 'ipv6'},
 	{address: 'fc00::', prefixLength: 7, family: 'ipv6'},
 	{address: 'fe80::', prefixLength: 10, family: 'ipv6'},
+	{address: 'fec0::', prefixLength: 10, family: 'ipv6'},
 	{address: 'ff00::', prefixLength: 8, family: 'ipv6'},
 ];
 const blockedIpv4List = createBlockList(BLOCKED_IPV4_SUBNETS);
@@ -185,7 +186,7 @@ function createBlocklistDispatcher(allowPrivateAddresses: boolean): FetchDispatc
 		});
 	};
 	return new Dispatcher1Wrapper(
-		new Agent({
+		new EnvHttpProxyAgent({
 			allowH2: false,
 			connect: {
 				lookup,

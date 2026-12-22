@@ -9,7 +9,7 @@ import {
 	type ComposerSelectionOffsets,
 } from '@app/features/lexical/composer/composerOffsets';
 import styles from '@app/features/lexical/composer/SelectionFormattingToolbar.module.css';
-import {useTooltipPortalRoot} from '@app/features/ui/tooltip/Tooltip';
+import {Tooltip, useTooltipPortalRoot} from '@app/features/ui/tooltip/Tooltip';
 import {flxElementClassName} from '@app/lib/react';
 import type {ReferenceElement} from '@floating-ui/react';
 import {FloatingPortal} from '@floating-ui/react';
@@ -410,29 +410,33 @@ function SelectionToolbarSurface({
 					const label = i18n._(format.label);
 					const isActive = active[format.id] == null ? false : active[format.id];
 					return (
-						<button
+						<Tooltip
 							key={format.id}
-							type="button"
-							className={clsx(styles.button, isActive && styles.buttonActive)}
-							aria-pressed={isActive}
-							aria-label={label}
-							title={label}
-							tabIndex={focusIndex === index ? 0 : -1}
-							data-format-index={index}
-							onFocus={() => setFocusIndex(index)}
-							onPointerDown={(event) => {
-								setFocusIndex(index);
-								event.preventDefault();
-							}}
-							onClick={() => apply(format.wrapper)}
-							data-flx="lexical.composer.selection-formatting-toolbar.selection-toolbar-surface.button.apply"
+							text={label}
+							data-flx="lexical.composer.selection-formatting-toolbar.selection-toolbar-surface.tooltip"
 						>
-							<format.icon
-								weight="bold"
-								className={styles.icon}
-								data-flx="lexical.composer.selection-formatting-toolbar.selection-toolbar-surface.icon"
-							/>
-						</button>
+							<button
+								type="button"
+								className={clsx(styles.button, isActive && styles.buttonActive)}
+								aria-pressed={isActive}
+								aria-label={label}
+								tabIndex={focusIndex === index ? 0 : -1}
+								data-format-index={index}
+								onFocus={() => setFocusIndex(index)}
+								onPointerDown={(event) => {
+									setFocusIndex(index);
+									event.preventDefault();
+								}}
+								onClick={() => apply(format.wrapper)}
+								data-flx="lexical.composer.selection-formatting-toolbar.selection-toolbar-surface.button.apply"
+							>
+								<format.icon
+									weight="bold"
+									className={styles.icon}
+									data-flx="lexical.composer.selection-formatting-toolbar.selection-toolbar-surface.icon"
+								/>
+							</button>
+						</Tooltip>
 					);
 				})}
 			</flx-lexical-selection-formatting-toolbar>

@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {AdminRepository} from '@app/api/admin/AdminRepository';
-import {BLOCKLIST_S3_KEYS, readLinesFromS3} from '@app/api/blocklist/BlocklistS3';
-import {Config} from '@app/api/Config';
 import {BANNED_URL_DOMAINS_REFRESH_CHANNEL, BANNED_URLS_REFRESH_CHANNEL} from '@app/api/constants/ContentModeration';
-import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
 import {RefreshedCache} from '@app/api/utils/RefreshedCache';
 import {UrlHostRuleSet} from '@app/api/utils/UrlHostRules';
@@ -18,18 +15,13 @@ class UrlBlocklistCache extends RefreshedCache {
 	private exactUrls: Set<string> = new Set();
 	private hostRules = new UrlHostRuleSet();
 	private adminRepository = new AdminRepository();
-	private storageService: IStorageService | null = null;
-	setStorageService(storageService: IStorageService | null): void {
-		this.storageService = storageService;
-	}
 
 	protected async load(): Promise<void> {
-		const [manualUrls, domains, feedUrls] = await Promise.all([
+		const [manualUrls, domains] = await Promise.all([
 			this.adminRepository.loadAllBannedUrls(),
 			this.adminRepository.loadAllBannedUrlDomains(),
-			this.loadFeedUrls(),
 		]);
-		const nextUrls = feedUrls;
+		const nextUrls = new Set<string>();
 		for (const row of manualUrls) {
 			if (row.url_canonical) nextUrls.add(row.url_canonical.toLowerCase());
 		}
@@ -40,16 +32,7 @@ class UrlBlocklistCache extends RefreshedCache {
 		this.exactUrls = nextUrls;
 		this.hostRules = nextHostRules;
 
-		Logger.debug(
-			{urls: nextUrls.size, ...nextHostRules.size, feedUrls: feedUrls.size},
-			'URL blocklist cache refreshed',
-		);
-	}
-
-	private async loadFeedUrls(): Promise<Set<string>> {
-		if (!this.storageService || !Config.blocklistFeeds.enabled) return new Set();
-		const lines = await readLinesFromS3(this.storageService, BLOCKLIST_S3_KEYS.feedUrls);
-		return new Set(lines);
+		Logger.debug({urls: nextUrls.size, ...nextHostRules.size}, 'URL blocklist cache refreshed');
 	}
 
 	isUrlBanned(rawUrl: string): boolean {
@@ -116,8 +99,6 @@ class UrlBlocklistCache extends RefreshedCache {
 		this.resetRefreshState();
 		this.exactUrls = new Set();
 		this.hostRules = new UrlHostRuleSet();
-
-		this.storageService = null;
 	}
 }
 

@@ -62,7 +62,7 @@ class SelectedChannel {
 	private setupNavigationReaction(): void {
 		this.navigationDisposer?.();
 		this.navigationDisposer = reaction(
-			() => [Navigation.guildId, Navigation.channelId],
+			() => [this.navigatedGuildId, Navigation.channelId],
 			([guildId, channelId]) => {
 				if (!guildId || !channelId) {
 					return;
@@ -79,11 +79,17 @@ class SelectedChannel {
 		if (event !== null && event.previousScope !== UNAUTHENTICATED_APP_STORAGE_SCOPE) {
 			return;
 		}
-		const {guildId, channelId} = Navigation;
+		const guildId = this.navigatedGuildId;
+		const {channelId} = Navigation;
 		if (!guildId || !channelId) {
 			return;
 		}
 		this.selectChannel(guildId, channelId);
+	}
+
+	private get navigatedGuildId(): string | null {
+		if (Navigation.guildId) return Navigation.guildId;
+		return Navigation.pathname.startsWith(`/channels/${FAVORITES_GUILD_ID}/`) ? FAVORITES_GUILD_ID : null;
 	}
 
 	private normalizeGuildId(guildId: string | null | undefined): string | null {

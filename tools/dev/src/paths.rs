@@ -25,6 +25,7 @@ pub static DEV_ENV_FILE: LazyLock<PathBuf> =
 pub static DEV_LOCAL_ENV_FILE: LazyLock<PathBuf> =
     LazyLock::new(|| ROOT.join("config/env/local.env"));
 pub static ROOT_LOCAL_ENV_FILE: LazyLock<PathBuf> = LazyLock::new(|| ROOT.join(".env.local"));
+pub static ENVRC_FILE: LazyLock<PathBuf> = LazyLock::new(|| ROOT.join(".envrc"));
 pub static TARGET_DIR: LazyLock<PathBuf> = LazyLock::new(|| ROOT.join("target"));
 pub static DESKTOP_DIR: LazyLock<PathBuf> = LazyLock::new(|| ROOT.join("fluxer_desktop"));
 pub static GATEWAY_CONFIG_DIR: LazyLock<PathBuf> =
@@ -42,6 +43,14 @@ pub fn ensure_state_dirs() -> Result<()> {
             .with_context(|| format!("failed to create {}", path.display()))?;
     }
     Ok(())
+}
+
+pub fn ensure_envrc() -> Result<()> {
+    if ENVRC_FILE.exists() {
+        return Ok(());
+    }
+    std::fs::write(ENVRC_FILE.as_path(), "source_env config/env/envrc\n")
+        .with_context(|| format!("failed to write {}", ENVRC_FILE.display()))
 }
 
 pub fn ensure_writable_dev_paths() -> Result<()> {
@@ -64,6 +73,26 @@ pub fn ensure_writable_dev_paths() -> Result<()> {
             bail!("sudo chown failed for {}", path.display());
         }
     }
+    Ok(())
+}
+
+pub fn write_private_file(path: &Path, contents: &str) -> Result<()> {
+    use std::io::Write;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let mut file = options
+        .open(path)
+        .with_context(|| format!("failed to write {}", path.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))
+            .with_context(|| format!("failed to set permissions on {}", path.display()))?;
+    }
+    file.write_all(contents.as_bytes())
+        .with_context(|| format!("failed to write {}", path.display()))?;
     Ok(())
 }
 

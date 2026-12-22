@@ -11,10 +11,10 @@ import {MediaContainer} from '@app/features/channel/components/embeds/media/Medi
 import {MediaActionBottomSheet} from '@app/features/channel/components/MediaActionBottomSheet';
 import {getMosaicTileBox} from '@app/features/channel/components/MessageAttachmentUtils';
 import {useMaybeMessageViewContext} from '@app/features/channel/components/MessageViewContext';
-import * as FavoriteMemeCommands from '@app/features/expressions/commands/FavoriteMemeCommands';
-import {AddFavoriteMemeModal} from '@app/features/expressions/components/modals/AddFavoriteMemeModal';
-import FavoriteMemes from '@app/features/expressions/state/FavoriteMemes';
 import * as FavoriteMemeUtils from '@app/features/expressions/utils/FavoriteMemeUtils';
+import {useFavoriteToggle} from '@app/features/favorites/hooks/useFavoriteToggle';
+import {autoFavoriteName, kindOfContentType} from '@app/features/favorites/utils/FavoriteAutofill';
+import {attachmentFavoriteTarget} from '@app/features/favorites/utils/FavoriteTargets';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import {useDeleteAttachment} from '@app/features/messaging/hooks/useDeleteAttachment';
 import {useMatureMedia} from '@app/features/messaging/hooks/useMatureMedia';
@@ -45,8 +45,6 @@ import type {MediaType} from '@app/features/ui/action_menu/items/MediaMenuData';
 import {MediaContextMenu} from '@app/features/ui/action_menu/MediaContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as MediaViewerCommands from '@app/features/ui/commands/MediaViewerCommands';
-import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
-import {modal} from '@app/features/ui/commands/ModalCommands';
 import {snapMediaProxyImageSize} from '@app/features/user/utils/AvatarUtils';
 import {MessageAttachmentFlags} from '@fluxer/constants/src/ChannelConstants';
 import type {MessageAttachment} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
@@ -63,19 +61,19 @@ const OPEN_AUDIO_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open audio in full view',
 	comment: 'Button or menu action label in the channel and chat attachment grid item. Keep it concise.',
 });
-const OPEN_VIDEO_IN_FULL_VIEW_DESCRIPTOR = msg({
+export const OPEN_VIDEO_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open video in full view',
 	comment: 'Button or menu action label in the channel and chat attachment grid item. Keep it concise.',
 });
-const OPEN_ANIMATED_GIF_VIDEO_IN_FULL_VIEW_DESCRIPTOR = msg({
+export const OPEN_ANIMATED_GIF_VIDEO_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open animated GIF video in full view',
 	comment: 'Button or menu action label in the channel and chat attachment grid item. Keep it concise.',
 });
-const OPEN_ANIMATED_GIF_IN_FULL_VIEW_DESCRIPTOR = msg({
+export const OPEN_ANIMATED_GIF_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open animated GIF in full view',
 	comment: 'Button or menu action label in the channel and chat attachment grid item. Keep it concise.',
 });
-const OPEN_IMAGE_IN_FULL_VIEW_DESCRIPTOR = msg({
+export const OPEN_IMAGE_IN_FULL_VIEW_DESCRIPTOR = msg({
 	message: 'Open image in full view',
 	comment: 'Button or menu action label in the channel and chat attachment grid item. Keep it concise.',
 });
@@ -102,10 +100,11 @@ export interface AttachmentGridItemProps {
 	isPreview?: boolean;
 	snapshotIndex?: number;
 	targetAspectRatio?: string;
+	overflowCount?: number;
 }
 
 export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
-	({attachment, style, message, mediaAttachments, isPreview, snapshotIndex, targetAspectRatio}) => {
+	({attachment, style, message, mediaAttachments, isPreview, snapshotIndex, targetAspectRatio, overflowCount = 0}) => {
 		const {i18n} = useLingui();
 		const messageViewContext = useMaybeMessageViewContext();
 		const attachmentMediaType = determineMediaType(attachment);
@@ -171,6 +170,7 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 		const {ref: visibilityRef, isNearViewport} = useNearViewport<HTMLDivElement>({rememberKey: thumbnailSrc});
 		const shouldLoadMedia = isNearViewport && !shouldBlur && !spoilerHidden;
 		const {
+			src: displaySrc,
 			loaded,
 			error,
 			thumbHashURL,
@@ -180,10 +180,29 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 		} = useMediaLoading(thumbnailSrc, attachment.placeholder, {
 			enabled: shouldLoadMedia && !isAudio,
 		});
-		const memes = FavoriteMemes.memes;
-		const isFavorited = attachment.content_hash
-			? memes.some((meme) => meme.contentHash === attachment.content_hash)
-			: false;
+		const defaultName = useMemo(
+			() => FavoriteMemeUtils.deriveDefaultNameFromAttachment(i18n, attachment),
+			[i18n.locale, attachment],
+		);
+		const favoriteTarget = useMemo(
+			() =>
+				attachmentFavoriteTarget(attachment, {
+					channelId: message?.channelId,
+					messageId: message?.id,
+					isGifv,
+					...autoFavoriteName(i18n, {
+						kind: isGifv ? 'gif' : kindOfContentType(attachment.content_type),
+						attachmentTitle: attachment.title,
+						description: attachment.description,
+						filename: attachment.filename,
+						authorName: message?.author?.displayName ?? null,
+					}),
+					altText: attachment.description ?? null,
+					forwarded: snapshotIndex !== undefined,
+				}),
+			[attachment, message?.channelId, message?.id, message?.author, isGifv, snapshotIndex, i18n],
+		);
+		const {toggle: toggleFavoriteItem, isFavorited} = useFavoriteToggle(favoriteTarget);
 		const viewerWarmItem = useMemo(() => attachmentToViewerItem(attachment), [attachment]);
 		const {scheduleViewerWarm, cancelViewerWarm} = useMediaViewerHoverWarm(viewerWarmItem, {
 			allowAnimated: shouldAnimateGif,
@@ -217,30 +236,11 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 		);
 		const openInBrowser = useOpenInBrowserOnMiddleClick(attachment.url ?? attachment.proxy_url ?? '', !shouldBlur);
 		const handleFavoriteClick = useCallback(
-			async (e: MouseEvent) => {
+			(e: MouseEvent) => {
 				e.stopPropagation();
-				if (!message?.channelId || !message?.id) return;
-				if (isFavorited && attachment.content_hash) {
-					const meme = memes.find((m) => m.contentHash === attachment.content_hash);
-					if (!meme) return;
-					await FavoriteMemeCommands.deleteFavoriteMeme(i18n, meme.id);
-				} else {
-					const defaultName = FavoriteMemeUtils.deriveDefaultNameFromAttachment(i18n, attachment);
-					ModalCommands.push(
-						modal(() => (
-							<AddFavoriteMemeModal
-								channelId={message.channelId}
-								messageId={message.id}
-								attachmentId={attachment.id}
-								defaultName={defaultName}
-								defaultAltText={attachment.filename}
-								data-flx="channel.embeds.attachments.attachment-grid-item.handle-favorite-click.add-favorite-meme-modal"
-							/>
-						)),
-					);
-				}
+				toggleFavoriteItem();
 			},
-			[message, attachment, isFavorited, memes, i18n],
+			[toggleFavoriteItem],
 		);
 		const handleDownloadClick = useCallback(
 			(e: MouseEvent) => {
@@ -280,7 +280,6 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 						originalSrc={attachment.url ?? ''}
 						proxyURL={attachment.proxy_url ?? attachment.url ?? ''}
 						type={mediaType}
-						contentHash={attachment.content_hash}
 						attachmentId={attachment.id}
 						defaultName={defaultName}
 						defaultAltText={attachment.filename}
@@ -340,10 +339,6 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 			...style,
 			...(targetAspectRatio ? {aspectRatio: targetAspectRatio} : {}),
 		};
-		const defaultName = useMemo(
-			() => FavoriteMemeUtils.deriveDefaultNameFromAttachment(i18n, attachment),
-			[i18n.locale, attachment],
-		);
 		return wrapSpoiler(
 			<>
 				<MediaContainer
@@ -389,8 +384,8 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 								data-flx="channel.embeds.attachments.attachment-grid-item.media-container"
 							>
 								<div
-									className={styles.loadingOverlay}
-									data-flx="channel.embeds.attachments.attachment-grid-item.loading-overlay"
+									className={styles.mediaFrame}
+									data-flx="channel.embeds.attachments.attachment-grid-item.media-frame"
 								>
 									{isAnimatedGif && (
 										<div
@@ -401,7 +396,7 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 										</div>
 									)}
 									<img
-										src={shouldLoadMedia ? thumbnailSrc : undefined}
+										src={shouldLoadMedia ? displaySrc : undefined}
 										ref={mediaRef}
 										alt={attachment.filename}
 										loading="eager"
@@ -466,6 +461,15 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 								</div>
 							</div>
 						)}
+						{overflowCount > 0 && (
+							<div
+								className={styles.overflowOverlay}
+								aria-hidden="true"
+								data-flx="channel.embeds.attachments.attachment-grid-item.overflow-overlay"
+							>
+								+{overflowCount}
+							</div>
+						)}
 					</div>
 				</MediaContainer>
 				{message && (
@@ -476,7 +480,6 @@ export const AttachmentGridItem: FC<AttachmentGridItemProps> = observer(
 						originalSrc={attachment.url ?? ''}
 						proxyURL={attachment.proxy_url ?? attachment.url ?? ''}
 						type={mediaType}
-						contentHash={attachment.content_hash}
 						attachmentId={attachment.id}
 						defaultName={defaultName}
 						defaultAltText={attachment.filename}

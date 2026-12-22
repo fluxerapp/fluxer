@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Config} from '@app/api/Config';
 import {getCachedAccountsConfig, setCachedAccountsConfig} from '@app/api/instance/AccountsConfigCache';
-import {calculateAge, canUserAccessNsfwContent, parseDateOfBirth} from '@app/api/utils/AgeUtils';
+import {
+	calculateAge,
+	canUserAccessNsfwContent,
+	isMatureContentUnlocked,
+	parseDateOfBirth,
+} from '@app/api/utils/AgeUtils';
 import {DateOfBirthPolicies, type DateOfBirthPolicy} from '@fluxer/constants/src/AccountConfigConstants';
+import {AttestedAgeFloors} from '@fluxer/constants/src/AgeRangeConstants';
+import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 function setDateOfBirthPolicy(dateOfBirth: DateOfBirthPolicy): void {
@@ -22,32 +30,56 @@ describe('canUserAccessNsfwContent', () => {
 
 	it('allows a bot whatever the instance collects', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS);
-		expect(canUserAccessNsfwContent({isBot: true, dateOfBirth: null})).toBe(true);
+		expect(canUserAccessNsfwContent({isBot: true, dateOfBirth: null, traits: new Set()})).toBe(true);
 	});
 
 	it('allows an adult when the instance collects a date of birth', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: ADULT_DATE_OF_BIRTH})).toBe(true);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: ADULT_DATE_OF_BIRTH, traits: new Set()})).toBe(true);
 	});
 
 	it('blocks a minor when the instance collects a date of birth', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: MINOR_DATE_OF_BIRTH})).toBe(false);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: MINOR_DATE_OF_BIRTH, traits: new Set()})).toBe(false);
 	});
 
 	it('blocks a missing date of birth when the instance collects one', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: null})).toBe(false);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: null, traits: new Set()})).toBe(false);
 	});
 
 	it('allows a missing date of birth when the instance collects none', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.OFF);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: null})).toBe(true);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: null, traits: new Set()})).toBe(true);
 	});
 
-	it('allows an account with a minor date of birth when the instance collects none', () => {
+	it('blocks an account with a minor date of birth when the instance collects none', () => {
 		setDateOfBirthPolicy(DateOfBirthPolicies.OFF);
-		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: MINOR_DATE_OF_BIRTH})).toBe(true);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: MINOR_DATE_OF_BIRTH, traits: new Set()})).toBe(false);
+	});
+
+	it('allows an account with an adult date of birth when the instance collects none', () => {
+		setDateOfBirthPolicy(DateOfBirthPolicies.OFF);
+		expect(canUserAccessNsfwContent({isBot: false, dateOfBirth: ADULT_DATE_OF_BIRTH, traits: new Set()})).toBe(true);
+	});
+});
+
+describe('isMatureContentUnlocked', () => {
+	afterEach(() => {
+		Config.instance.selfHosted = false;
+	});
+
+	it('counts only an adult age range or the staff flag', () => {
+		expect(isMatureContentUnlocked({flags: 0n, attestedAgeFloor: AttestedAgeFloors.ADULT})).toBe(true);
+		expect(isMatureContentUnlocked({flags: 0n, attestedAgeFloor: AttestedAgeFloors.MINOR})).toBe(false);
+		expect(isMatureContentUnlocked({flags: 0n, attestedAgeFloor: null})).toBe(false);
+		expect(isMatureContentUnlocked({flags: UserFlags.MATURE_CONTENT_UNLOCKED, attestedAgeFloor: null})).toBe(true);
+	});
+
+	it('ignores a stored age range on a self-hosted instance', () => {
+		Config.instance.selfHosted = true;
+		expect(isMatureContentUnlocked({flags: 0n, attestedAgeFloor: AttestedAgeFloors.ADULT})).toBe(false);
+		expect(isMatureContentUnlocked({flags: UserFlags.MATURE_CONTENT_UNLOCKED, attestedAgeFloor: null})).toBe(true);
 	});
 });
 
@@ -70,7 +102,7 @@ describe('parseDateOfBirth', () => {
 		refuses('2001-02-29', '2026-10-10');
 		refuses('2000-13-01', '2026-10-10');
 		refuses('2000-1-01', '2026-10-10');
-		accepts('2026-10-09', '2026-10-10');
+		refuses('2026-10-09', '2026-10-10');
 	});
 
 	it('handles leap-day birthdays and leap-day boundaries', () => {

@@ -1,24 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
-import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import {
-	openOAuthAuthorizeModalFromUrl,
-	parseOAuthAuthorizeModalUrl,
-} from '@app/features/auth/commands/OAuthAuthorizeModalCommands';
-import * as ChannelGateCommands from '@app/features/channel/commands/ChannelGateCommands';
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import {getDMDisplayName, getIcon, getName} from '@app/features/channel/utils/ChannelUtils';
-import DeveloperMode from '@app/features/devtools/state/DeveloperMode';
+import {getDMDisplayName, getName} from '@app/features/channel/utils/ChannelUtils';
+import {openInLocationTabFromEvent} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {joinDiscoveryGuild} from '@app/features/discovery/commands/DiscoveryJoinCommands';
 import DiscoveryChannelPreviews from '@app/features/discovery/state/DiscoveryChannelPreviews';
+import {favoriteLinkFilename} from '@app/features/favorites/utils/FavoriteLink';
 import {GuildAcronym} from '@app/features/guild/components/GuildAcronym';
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
 import {COPY_LINK_DESCRIPTOR, OPEN_LINK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import * as InviteCommands from '@app/features/invite/commands/InviteCommands';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import {LinkDestinationTooltip} from '@app/features/messaging/components/LinkDestinationTooltip';
 import jumpLinkStyles from '@app/features/messaging/components/markdown/renderers/MessageJumpLink.module.css';
@@ -31,8 +25,15 @@ import {ExternalLinkWarningModal} from '@app/features/messaging/components/modal
 import {useOpenInBrowserOnMiddleClick} from '@app/features/messaging/hooks/useOpenInBrowserOnMiddleClick';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import {MIDDLE_MOUSE_BUTTON} from '@app/features/messaging/utils/ExternalLinkUtils';
+import {
+	getInAppLinkAction,
+	getInAppLinkRoute,
+	promptForJumpGate,
+	showChannelAccessDeniedModal,
+} from '@app/features/messaging/utils/InAppLinkUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import type {LinkNode} from '@app/features/messaging/utils/markdown/parser/Nodes';
+import {decodeNonAsciiForDisplay} from '@app/features/messaging/utils/markdown/parser/UrlUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {
 	type AppPageId,
@@ -43,20 +44,14 @@ import {
 } from '@app/features/navigation/utils/AppPageLinks';
 import {
 	handleDeepLinkUrl,
-	isInternalChannelHost,
-	navigateToLinkedUserProfile,
 	parseChannelJumpLink,
-	parseChannelUrl,
 	parseMessageJumpLink,
-	parseUserProfileUrl,
 	parseUserSettingsDeepLink,
 } from '@app/features/navigation/utils/DeepLinkUtils';
-import {currentInstanceTarget} from '@app/features/platform/transport/InstanceHTTP';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
-import * as ThemeCommands from '@app/features/theme/commands/ThemeCommands';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
-import * as ThemeUtils from '@app/features/theme/utils/ThemeUtils';
+import {loadThreadsForMessages} from '@app/features/threads/commands/ThreadCommands';
 import TrustedDomain from '@app/features/trusted_domain/state/TrustedDomain';
 import {CopyLinkIcon, OpenLinkIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
@@ -67,12 +62,14 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {CaretRightIcon} from '@app/features/ui/icons/DirectionalIcons';
-import {APP_PROTOCOL_PREFIX, APP_PROTOCOL_SCHEME, isAppProtocolUrl} from '@app/features/ui/utils/AppProtocol';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {isAppProtocolUrl} from '@app/features/ui/utils/AppProtocol';
 import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
 import {
 	getUserSettingsSectionLabel,
 	getUserSettingsTabIconDescriptor,
 	getUserSettingsTabLabel,
+	USER_SETTINGS_LABEL_DESCRIPTOR,
 } from '@app/features/user/components/settings_utils/SettingsConstants';
 import type {UserSettingsDeepLinkTarget} from '@app/features/user/components/settings_utils/UserSettingsDeepLinks';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
@@ -81,7 +78,7 @@ import {isProbablyAValidSnowflake} from '@fluxer/snowflake/src/SnowflakeUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react';
-import {ChatTeardropIcon, LockIcon} from '@phosphor-icons/react';
+import {ChatTeardropIcon, GearIcon, LockIcon, StarIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -134,33 +131,19 @@ const SETTINGS_LINK_DESCRIPTOR = msg({
 	message: 'settings link',
 	comment: 'Type chip suffix in tooltips for inline rendered fluxer://settings/user deep links. Lowercase.',
 });
-const CHANNEL_ACCESS_DENIED_DESCRIPTOR = msg({
-	message: 'Channel access denied',
-	comment: 'Title of the alert shown when clicking a message link the user does not have permission to view.',
+const OPEN_FAVORITE_LINK_DESCRIPTOR = msg({
+	message: 'Open {filename}',
+	comment:
+		'Accessible label for an inline pill that shows a link to saved media sent from the favorites picker. filename is the media file name.',
 });
-const YOU_DO_NOT_HAVE_ACCESS_TO_THE_CHANNEL_DESCRIPTOR = msg({
-	message: 'You do not have access to the channel where this message was sent.',
-	comment: 'Body of the access-denied alert for clicked message links.',
+const FAVORITE_LINK_DESCRIPTOR = msg({
+	message: 'favorite link',
+	comment:
+		'Role description announced for an inline pill that shows a link to saved media sent from the favorites picker. Lowercase.',
 });
 const NO_ACCESS_DESCRIPTOR = msg({
 	message: 'No access',
 	comment: 'Inline text shown inside a custom message link pill when the linked message cannot be accessed.',
-});
-const DEVELOPER_TOOLS_DESCRIPTOR = msg({
-	message: 'Developer tools',
-	comment: 'Title of the info alert shown when clicking an internal developer-tools deep link.',
-});
-const DEVELOPER_TOOLS_ARE_AVAILABLE_FROM_THE_STAFF_BADGE_DESCRIPTOR = msg({
-	message: 'Developer tools are available from the staff badge in the channel header.',
-	comment: 'Body of the developer-tools info alert. Refers to the staff badge button in the channel header.',
-});
-const LINK_UNAVAILABLE_DESCRIPTOR = msg({
-	message: 'Link unavailable',
-	comment: 'Title of the alert shown when clicking an internal link that is not available to the current account.',
-});
-const THIS_LINK_IS_NOT_AVAILABLE_FOR_YOUR_ACCOUNT_DESCRIPTOR = msg({
-	message: 'This link is not available for your account.',
-	comment: 'Body of the link-unavailable alert.',
 });
 const INVITE_LINK_MASKED_DESCRIPTOR = msg({
 	message: 'Invite link masked while sharing',
@@ -168,38 +151,12 @@ const INVITE_LINK_MASKED_DESCRIPTOR = msg({
 });
 const logger = new Logger('LinkRenderer');
 
-function showChannelAccessDeniedModal(i18n: I18n): void {
-	ModalCommands.push(
-		modal(() => (
-			<ConfirmModal
-				title={i18n._(CHANNEL_ACCESS_DENIED_DESCRIPTOR)}
-				description={i18n._(YOU_DO_NOT_HAVE_ACCESS_TO_THE_CHANNEL_DESCRIPTOR)}
-				data-flx="messaging.markdown.renderers.link-renderer.show-channel-access-denied-modal.confirm-modal"
-			/>
-		)),
-	);
-}
-
-function getJumpGateGuildId(channel: Channel, scope?: string | null): string | null {
-	if (channel.guildId) return channel.guildId;
-	if (scope && scope !== ME) return scope;
-	return null;
-}
-
-function promptForJumpGate(channel: Channel, scope: string | null | undefined, onConfirm: () => void): boolean {
-	return ChannelGateCommands.promptForChannelGate({
-		channel,
-		channelId: channel.id,
-		guildId: getJumpGateGuildId(channel, scope),
-		onConfirm,
-	});
-}
-
 function useJumpLinkAuxClick(url: string, interactive: boolean) {
 	return useCallback(
 		(event: React.MouseEvent<HTMLButtonElement | HTMLSpanElement>) => {
 			if (!interactive) return;
 			if (event.button !== MIDDLE_MOUSE_BUTTON) return;
+			if (openInLocationTabFromEvent(event, getInAppLinkRoute(url))) return;
 			event.preventDefault();
 			event.stopPropagation();
 			if (url) void openExternalUrl(url);
@@ -332,6 +289,7 @@ const JumpLinkMention = observer(function JumpLinkMention({
 	const handleClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement | HTMLSpanElement>) => {
 			if (!interactive) return;
+			if (openInLocationTabFromEvent(event, getInAppLinkRoute(url))) return;
 			event.preventDefault();
 			event.stopPropagation();
 			if (promptForJumpGate(channel, guild?.id ?? null, navigateToJumpTarget)) {
@@ -390,7 +348,11 @@ const JumpLinkMention = observer(function JumpLinkMention({
 				className={jumpLinkStyles.part}
 				data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.part--dm"
 			>
-				{getIcon(channel, {className: jumpLinkStyles.icon})}
+				<ChannelIcon
+					channel={channel}
+					className={jumpLinkStyles.icon}
+					data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.channel-icon"
+				/>
 				<span
 					className={jumpLinkStyles.name}
 					data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.dm-name"
@@ -446,7 +408,11 @@ const JumpLinkMention = observer(function JumpLinkMention({
 								className={jumpLinkStyles.part}
 								data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.part--channel"
 							>
-								{getIcon(channel, {className: jumpLinkStyles.icon})}
+								<ChannelIcon
+									channel={channel}
+									className={jumpLinkStyles.icon}
+									data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.channel-icon--2"
+								/>
 								<span
 									className={jumpLinkStyles.name}
 									data-flx="messaging.markdown.renderers.link-renderer.jump-link-mention.channel-name"
@@ -611,7 +577,11 @@ const DiscoverableJumpLinkMention = observer(function DiscoverableJumpLinkMentio
 					className={jumpLinkStyles.part}
 					data-flx="messaging.markdown.renderers.link-renderer.discoverable-jump-link-mention.part--channel"
 				>
-					{getIcon({type: channel.type}, {className: jumpLinkStyles.icon})}
+					<ChannelIcon
+						channel={channel}
+						className={jumpLinkStyles.icon}
+						data-flx="messaging.markdown.renderers.link-renderer.discoverable-jump-link-mention.channel-icon"
+					/>
 					<span
 						className={jumpLinkStyles.name}
 						data-flx="messaging.markdown.renderers.link-renderer.discoverable-jump-link-mention.channel-name"
@@ -666,9 +636,9 @@ function SettingsJumpLinkMention({target, url, i18n, interactive = true}: Settin
 	);
 	const handleAuxClick = useJumpLinkAuxClick(url, interactive);
 	const handleContextMenu = useLinkContextMenu(SettingsLinkContextMenu, url, interactive, i18n);
-	const tabLabel = getUserSettingsTabLabel(i18n, target.tab);
+	const tabLabel = target.tab ? getUserSettingsTabLabel(i18n, target.tab) : i18n._(USER_SETTINGS_LABEL_DESCRIPTOR);
 	const sectionLabel = target.section ? getUserSettingsSectionLabel(i18n, target.section, target.tab) : '';
-	const tabIcon = getUserSettingsTabIconDescriptor(target.tab);
+	const tabIcon = target.tab ? getUserSettingsTabIconDescriptor(target.tab) : {icon: GearIcon};
 	const TabIcon = tabIcon?.icon;
 	const tabIconWeight = tabIcon?.iconWeight ?? 'fill';
 	const ariaLabelText = sectionLabel ? `${tabLabel} > ${sectionLabel}` : tabLabel;
@@ -792,10 +762,7 @@ export const LinkRenderer = observer(function LinkRenderer({
 	const i18n = options.i18n!;
 	const {url, text} = node;
 	const openInBrowser = useOpenInBrowserOnMiddleClick(url);
-	const content = text ? renderChildren([text], LINK_CONTENT_OPTION_OVERRIDES) : url;
-	const inviteCode = InviteUtils.findInvite(url);
-	const themeCode = ThemeUtils.findTheme(url);
-	const userProfileId = parseUserProfileUrl(url);
+	const content = text ? renderChildren([text], LINK_CONTENT_OPTION_OVERRIDES) : decodeNonAsciiForDisplay(url);
 	const messageJumpTarget = parseMessageJumpLink(url);
 	const channelJumpTarget = messageJumpTarget ? null : parseChannelJumpLink(url);
 	const jumpTarget = messageJumpTarget ?? channelJumpTarget;
@@ -809,11 +776,17 @@ export const LinkRenderer = observer(function LinkRenderer({
 		!Guilds.getGuild(jumpTarget.scope)
 			? jumpTarget.scope
 			: null;
+	const uncachedGuildId = jumpTarget && !jumpChannel && jumpTarget.scope !== ME ? jumpTarget.scope : null;
+	const uncachedChannelId = uncachedGuildId ? (jumpTarget?.channelId ?? null) : null;
+	useEffect(() => {
+		if (!uncachedGuildId || !uncachedChannelId) return;
+		void loadThreadsForMessages([{channel_id: uncachedChannelId, guild_id: uncachedGuildId}]);
+	}, [uncachedGuildId, uncachedChannelId]);
 	const settingsTarget = isAppProtocolUrl(url) ? parseUserSettingsDeepLink(url) : null;
 	const appPage = settingsTarget ? null : parseAppPageLink(url);
 	const isInlineReplyContext = isRestrictedInlineContext(options.context);
 	const shouldDisableInteractions = options.disableInteractions === true;
-	if (inviteCode && StreamerMode.shouldHideInviteLinks) {
+	if (StreamerMode.shouldHideInviteLinks && InviteUtils.findInvite(url)) {
 		return (
 			<span key={id} className={markupStyles.link} data-flx="messaging.markdown.renderers.link-renderer.invite-masked">
 				{i18n._(INVITE_LINK_MASKED_DESCRIPTOR)}
@@ -906,171 +879,60 @@ export const LinkRenderer = observer(function LinkRenderer({
 			</FocusRing>
 		);
 	}
+	const favoriteFilename = text ? null : favoriteLinkFilename(url);
+	const favoritePill = favoriteFilename && (
+		<>
+			<StarIcon
+				className={jumpLinkStyles.icon}
+				weight="fill"
+				aria-hidden="true"
+				data-flx="messaging.markdown.renderers.link-renderer.favorite-star-icon"
+			/>
+			<span className={jumpLinkStyles.name} data-flx="messaging.markdown.renderers.link-renderer.favorite-name">
+				{favoriteFilename}
+			</span>
+		</>
+	);
 	if (shouldDisableInteractions) {
-		return (
+		return favoritePill ? (
+			<span
+				key={id}
+				className={clsx(markupStyles.mention, jumpLinkStyles.jumpLinkButton)}
+				data-flx="messaging.markdown.renderers.link-renderer.span--favorite"
+			>
+				{favoritePill}
+			</span>
+		) : (
 			<span key={id} className={markupStyles.link} data-flx="messaging.markdown.renderers.link-renderer.span">
 				{content}
 			</span>
 		);
 	}
-	const shouldShowAccessDeniedModal = Boolean(jumpTarget && !jumpChannel);
-	let isInternal = false;
+	const openInApp = getInAppLinkAction(url, {
+		i18n,
+		guildId: options.guildId,
+		returnToMessageId: options.messageId,
+		returnChannelId: options.channelId,
+	});
+	const isInternal = openInApp !== null;
+	const tabRoute = isInternal ? getInAppLinkRoute(url) : null;
 	let handleClick: ((e: React.MouseEvent) => void) | undefined;
 	let isUntrustedExternalDestination = false;
-	if (userProfileId) {
-		handleClick = (event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			navigateToLinkedUserProfile(userProfileId);
-		};
-		isInternal = true;
-	} else if (shouldShowAccessDeniedModal) {
-		handleClick = (event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			showChannelAccessDeniedModal(i18n);
-		};
-		isInternal = true;
-	} else if (url === `${APP_PROTOCOL_PREFIX}dev` || url === `${APP_PROTOCOL_SCHEME}dev`) {
-		handleClick = (e) => {
-			e.preventDefault();
-			if (DeveloperMode.isDeveloper) {
-				ModalCommands.push(
-					modal(() => (
-						<ConfirmModal
-							title={i18n._(DEVELOPER_TOOLS_DESCRIPTOR)}
-							description={i18n._(DEVELOPER_TOOLS_ARE_AVAILABLE_FROM_THE_STAFF_BADGE_DESCRIPTOR)}
-							data-flx="messaging.markdown.renderers.link-renderer.handle-click.confirm-modal--2"
-						/>
-					)),
-				);
-			} else {
-				ModalCommands.push(
-					modal(() => (
-						<ConfirmModal
-							title={i18n._(LINK_UNAVAILABLE_DESCRIPTOR)}
-							description={i18n._(THIS_LINK_IS_NOT_AVAILABLE_FOR_YOUR_ACCOUNT_DESCRIPTOR)}
-							data-flx="messaging.markdown.renderers.link-renderer.handle-click.confirm-modal--3"
-						/>
-					)),
-				);
-			}
-		};
-		isInternal = true;
-	} else if (appPage) {
-		handleClick = (event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			navigateToAppPage(appPage);
-		};
-		isInternal = true;
-	} else if (isAppProtocolUrl(url)) {
-		handleClick = (event) => {
-			event.preventDefault();
-			event.stopPropagation();
-			if (handleDeepLinkUrl(url)) return;
-			ModalCommands.push(
-				modal(() => (
-					<ConfirmModal
-						title={i18n._(LINK_UNAVAILABLE_DESCRIPTOR)}
-						description={i18n._(THIS_LINK_IS_NOT_AVAILABLE_FOR_YOUR_ACCOUNT_DESCRIPTOR)}
-						data-flx="messaging.markdown.renderers.link-renderer.handle-click.confirm-modal--4"
-					/>
-				)),
-			);
-		};
-		isInternal = true;
-	} else {
+	if (!isInternal) {
 		try {
-			const oauthAuthorizeUrl = parseOAuthAuthorizeModalUrl(url);
-			const parsed = oauthAuthorizeUrl ?? new URL(url);
-			if (oauthAuthorizeUrl) {
+			isUntrustedExternalDestination = !TrustedDomain.isTrustedDomain(new URL(url).hostname);
+			if (isUntrustedExternalDestination) {
 				handleClick = (e) => {
 					e.preventDefault();
-					e.stopPropagation();
-					if (!openOAuthAuthorizeModalFromUrl(url)) {
-						void openExternalUrl(url);
-					}
+					ModalCommands.push(
+						modal(() => (
+							<ExternalLinkWarningModal
+								url={url}
+								data-flx="messaging.markdown.renderers.link-renderer.handle-click.external-link-warning-modal"
+							/>
+						)),
+					);
 				};
-				isInternal = true;
-			} else {
-				isInternal = isInternalChannelHost(parsed.host) && parsed.pathname.startsWith('/channels/');
-			}
-			if (!handleClick && inviteCode) {
-				handleClick = (e) => {
-					e.preventDefault();
-					void InviteCommands.openAcceptModal(inviteCode, currentInstanceTarget());
-				};
-				isInternal = true;
-			} else if (!handleClick && themeCode) {
-				handleClick = (e) => {
-					e.preventDefault();
-					ThemeCommands.openAcceptModal(themeCode, i18n, RuntimeConfig.getSnapshot());
-				};
-				isInternal = true;
-			} else if (!handleClick && isInternal) {
-				const channelJump = channelJumpTarget;
-				if (messageJumpTarget && jumpChannel) {
-					const targetChannelId = messageJumpTarget.channelId;
-					const targetMessageId = messageJumpTarget.messageId;
-					handleClick = (e) => {
-						e.preventDefault();
-						const navigateToTarget = () => {
-							if (LinkChannelCommands.openLinkChannel(jumpChannel, {skipGate: true})) {
-								return;
-							}
-							goToMessage(targetChannelId, targetMessageId, {
-								returnToMessageId: options.messageId,
-								returnChannelId: options.channelId,
-							});
-						};
-						if (promptForJumpGate(jumpChannel, messageJumpTarget.scope, navigateToTarget)) {
-							return;
-						}
-						navigateToTarget();
-					};
-				} else if (channelJump) {
-					handleClick = (e) => {
-						e.preventDefault();
-						const navigateToTarget = () => {
-							if (jumpChannel && LinkChannelCommands.openLinkChannel(jumpChannel, {skipGate: true})) {
-								return;
-							}
-							NavigationCommands.selectChannel(
-								channelJump.scope === ME ? undefined : channelJump.scope,
-								channelJump.channelId,
-							);
-						};
-						if (jumpChannel && promptForJumpGate(jumpChannel, channelJump.scope, navigateToTarget)) {
-							return;
-						}
-						navigateToTarget();
-					};
-				} else if (parseChannelUrl(url)) {
-					handleClick = (e) => {
-						e.preventDefault();
-						NavigationCommands.deselectGuild();
-					};
-				} else {
-					isInternal = false;
-				}
-			}
-			if (!isInternal && !inviteCode) {
-				const isTrusted = TrustedDomain.isTrustedDomain(parsed.hostname);
-				isUntrustedExternalDestination = !isTrusted;
-				if (!isTrusted) {
-					handleClick = (e) => {
-						e.preventDefault();
-						ModalCommands.push(
-							modal(() => (
-								<ExternalLinkWarningModal
-									url={url}
-									data-flx="messaging.markdown.renderers.link-renderer.handle-click.external-link-warning-modal"
-								/>
-							)),
-						);
-					};
-				}
 			}
 		} catch (_error) {
 			logger.warn('Invalid URL in link:', url);
@@ -1089,6 +951,12 @@ export const LinkRenderer = observer(function LinkRenderer({
 				onFocus={warmAttachmentUrl}
 				onClick={(e) => {
 					e.stopPropagation();
+					if (openInLocationTabFromEvent(e, tabRoute)) return;
+					if (openInApp) {
+						e.preventDefault();
+						openInApp();
+						return;
+					}
 					if (handleClick) {
 						handleClick(e);
 						return;
@@ -1098,14 +966,35 @@ export const LinkRenderer = observer(function LinkRenderer({
 						void openExternalUrl(url);
 					}
 				}}
-				onAuxClick={isInternal ? undefined : openInBrowser.onAuxClick}
-				className={markupStyles.link}
+				onAuxClick={isInternal ? (e) => openInLocationTabFromEvent(e, tabRoute) : openInBrowser.onAuxClick}
+				className={
+					favoritePill
+						? clsx(markupStyles.mention, markupStyles.interactive, jumpLinkStyles.jumpLinkButton)
+						: markupStyles.link
+				}
+				{...(favoriteFilename
+					? {
+							'aria-label': i18n._(OPEN_FAVORITE_LINK_DESCRIPTOR, {filename: favoriteFilename}),
+							'aria-roledescription': i18n._(FAVORITE_LINK_DESCRIPTOR),
+						}
+					: {})}
 				data-flx="messaging.markdown.renderers.link-renderer.a"
 			>
-				{content}
+				{favoritePill || content}
 			</a>
 		</FocusRing>
 	);
+	if (favoriteFilename) {
+		return (
+			<Tooltip
+				text={favoriteFilename}
+				position="top"
+				data-flx="messaging.markdown.renderers.link-renderer.tooltip--favorite"
+			>
+				{linkElement}
+			</Tooltip>
+		);
+	}
 	if (!showDestinationTooltip) {
 		return linkElement;
 	}

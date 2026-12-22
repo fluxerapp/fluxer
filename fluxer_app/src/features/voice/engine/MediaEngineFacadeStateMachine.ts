@@ -89,7 +89,7 @@ export type MediaEngineFacadeGatewayErrorDecision =
 			unavailableChannelId: string | null;
 			showUnavailableToast: boolean;
 			disconnectReason: 'server' | null;
-			toast: 'timed-out' | 'connection-limit' | 'unclaimed-account' | null;
+			toast: MediaEngineFacadeGatewayErrorToast | null;
 			p2pRefusal: MediaEngineFacadeP2pRefusal | null;
 	  };
 
@@ -392,7 +392,19 @@ export function selectMediaEngineConnectPreflightDecision(
 	return {type: 'proceed'};
 }
 
+export type MediaEngineFacadeGatewayErrorToast =
+	| 'timed-out'
+	| 'connection-limit'
+	| 'unclaimed-account'
+	| 'e2ee-required'
+	| 'stage-full'
+	| 'stage-client-unsupported'
+	| 'stage-unavailable';
+
 const voiceGatewayErrorCodes = new Set<GatewayErrorCode>([
+	GatewayErrorCodes.STAGE_CLIENT_UNSUPPORTED,
+	GatewayErrorCodes.STAGE_FULL,
+	GatewayErrorCodes.STAGE_CHANNELS_UNAVAILABLE,
 	GatewayErrorCodes.VOICE_CONNECTION_NOT_FOUND,
 	GatewayErrorCodes.VOICE_CHANNEL_NOT_FOUND,
 	GatewayErrorCodes.VOICE_INVALID_CHANNEL_TYPE,
@@ -409,6 +421,7 @@ const voiceGatewayErrorCodes = new Set<GatewayErrorCode>([
 	GatewayErrorCodes.VOICE_P2P_CONSENT_REQUIRED,
 	GatewayErrorCodes.VOICE_P2P_UNAVAILABLE,
 	GatewayErrorCodes.VOICE_ACCOUNT_VERIFICATION_REQUIRED,
+	GatewayErrorCodes.VOICE_E2EE_REQUIRED,
 ]);
 
 const unavailableGatewayErrorCodes = new Set<GatewayErrorCode>([
@@ -423,6 +436,9 @@ const connectingAbortGatewayErrorCodes = new Set<GatewayErrorCode>([
 ]);
 
 const preConnectAbortGatewayErrorCodes = new Set<GatewayErrorCode>([
+	GatewayErrorCodes.STAGE_CLIENT_UNSUPPORTED,
+	GatewayErrorCodes.STAGE_FULL,
+	GatewayErrorCodes.STAGE_CHANNELS_UNAVAILABLE,
 	GatewayErrorCodes.VOICE_PERMISSION_DENIED,
 	GatewayErrorCodes.VOICE_CHANNEL_FULL,
 	GatewayErrorCodes.VOICE_CONNECTION_LIMIT_REACHED,
@@ -431,6 +447,7 @@ const preConnectAbortGatewayErrorCodes = new Set<GatewayErrorCode>([
 	GatewayErrorCodes.VOICE_P2P_CONSENT_REQUIRED,
 	GatewayErrorCodes.VOICE_P2P_UNAVAILABLE,
 	GatewayErrorCodes.VOICE_ACCOUNT_VERIFICATION_REQUIRED,
+	GatewayErrorCodes.VOICE_E2EE_REQUIRED,
 ]);
 
 const p2pRefusalsByGatewayErrorCode = new Map<GatewayErrorCode, MediaEngineFacadeP2pRefusal>([
@@ -471,11 +488,19 @@ export function selectMediaEngineGatewayErrorDecision(
 		}
 	}
 
-	let toast: 'timed-out' | 'connection-limit' | 'unclaimed-account' | null = null;
+	let toast: MediaEngineFacadeGatewayErrorToast | null = null;
 	if (input.code === GatewayErrorCodes.VOICE_MEMBER_TIMED_OUT) {
 		toast = 'timed-out';
 	} else if (input.code === GatewayErrorCodes.VOICE_CONNECTION_LIMIT_REACHED) {
 		toast = 'connection-limit';
+	} else if (input.code === GatewayErrorCodes.VOICE_E2EE_REQUIRED) {
+		toast = 'e2ee-required';
+	} else if (input.code === GatewayErrorCodes.STAGE_FULL) {
+		toast = 'stage-full';
+	} else if (input.code === GatewayErrorCodes.STAGE_CLIENT_UNSUPPORTED) {
+		toast = 'stage-client-unsupported';
+	} else if (input.code === GatewayErrorCodes.STAGE_CHANNELS_UNAVAILABLE) {
+		toast = 'stage-unavailable';
 	} else if (
 		input.code === GatewayErrorCodes.VOICE_UNCLAIMED_ACCOUNT ||
 		input.code === GatewayErrorCodes.VOICE_ACCOUNT_VERIFICATION_REQUIRED

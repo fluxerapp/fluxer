@@ -145,7 +145,6 @@ describe('instance config billing on a self-hosted instance', () => {
 			country_currencies: {GB: 'GBP'},
 			legacy_prices: {monthly_GBP: ['price_oldmonthlygbp']},
 			billing_active: true,
-			catalog_mode: 'operator',
 		});
 		expect(updated.billing.webhook_url).toMatch(/\/stripe\/webhook$/);
 		const {text} = await createBuilder(context.harness, admin.token).get('/admin/instance/config').executeRaw();
@@ -176,7 +175,7 @@ describe('instance config billing on a self-hosted instance', () => {
 		const admin = await createAdmin(context.harness);
 		await patchConfig(context.harness, admin, {billing: OPERATOR_BILLING, policy: {premium_mode: 'mirror'}}).execute();
 		const kept = await patchConfig(context.harness, admin, {billing: {default_currency: 'GBP'}}).execute();
-		expect(kept.billing.prices).toEqual(OPERATOR_BILLING.prices);
+		expect(kept.billing.prices).toEqual({GBP: {...OPERATOR_BILLING.prices.GBP, gift_6_month: null}});
 		const cleared = await patchConfig(context.harness, admin, {
 			billing: {enabled: true, stripe_webhook_secret: null, prices: null, legacy_prices: null},
 		}).execute();
@@ -184,7 +183,6 @@ describe('instance config billing on a self-hosted instance', () => {
 			enabled: true,
 			prices: null,
 			legacy_prices: null,
-			catalog_mode: 'env',
 			stripe_secret_key_set: true,
 		});
 	});
@@ -208,7 +206,7 @@ describe('instance config billing on a self-hosted instance', () => {
 		const admin = await createAdmin(context.harness);
 		await patchConfig(context.harness, admin, {billing: OPERATOR_BILLING, policy: {premium_mode: 'mirror'}}).execute();
 		const envCatalog = await patchConfig(context.harness, admin, {billing: {prices: null}}).execute();
-		expect(envCatalog.billing).toMatchObject({prices: null, catalog_mode: 'env', enabled: true});
+		expect(envCatalog.billing).toMatchObject({prices: null, enabled: true});
 		const followsEnv = await patchConfig(context.harness, admin, {billing: {enabled: null}}).execute();
 		expect(followsEnv.billing).toMatchObject({enabled: null, effective_enabled: getConfig().stripe.enabled});
 	});
@@ -288,32 +286,8 @@ describe('instance config billing on a hosted instance', () => {
 			.get('/admin/instance/config')
 			.execute();
 		expect(current.app_public.branding.premium_product_name).toBe('Plutonium');
-		expect(current.billing).toMatchObject({enabled: null, catalog_mode: 'env', stripe_secret_key_set: true});
+		expect(current.billing).toMatchObject({enabled: null, stripe_secret_key_set: true});
 		const updated = await patchConfig(context.harness, admin, {policy: {premium_mode: 'everyone'}}).execute();
 		expect(updated.policy.premium_mode).toBe('everyone');
-	});
-
-	it('rejects the billing section and the premium branding fields', async () => {
-		const admin = await createAdmin(context.harness);
-		for (const body of [
-			{billing: {enabled: true}},
-			{billing: {enabled: null}},
-			{billing: {prices: null}},
-			{billing: OPERATOR_BILLING},
-			{app_public: {branding: {premium_product_name: 'Gold'}}},
-			{app_public: {branding: {premium_info_url: 'https://example.com/gold'}}},
-			{app_public: {branding: {premium_product_name: null, premium_info_url: null}}},
-			{app_public: {branding: {product_name: 'Fluxer', premium_product_name: 'Gold'}}},
-		]) {
-			await patchConfig(context.harness, admin, body)
-				.expect(HTTP_STATUS.BAD_REQUEST, APIErrorCodes.INVALID_FORM_BODY)
-				.execute();
-		}
-		const current = await createBuilder<InstanceConfigResponse>(context.harness, admin.token)
-			.get('/admin/instance/config')
-			.execute();
-		expect(current.billing).toMatchObject({enabled: null, catalog_mode: 'env', prices: null});
-		expect(current.app_public.branding).toMatchObject({premium_product_name: 'Plutonium', premium_info_url: null});
-		expect(getStoredBillingConfig()?.prices ?? null).toBeNull();
 	});
 });

@@ -5,7 +5,7 @@ import type {EnforcementDecisionRow} from '@app/api/database/types/EnforcementTy
 import {isDecisionExpired} from '@app/api/enforcement/DecisionStatus';
 import type {EnforcementDecisionRepository} from '@app/api/enforcement/EnforcementDecisionRepository';
 import type {SuspensionStateDeps} from '@app/api/enforcement/SuspensionState';
-import {emitAdminAction} from '@app/api/infrastructure/activity/AccountChangeEvents';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {User} from '@app/api/models/User';
 import {clearNewConversationLimit} from '@app/api/user/NewConversationLimit';
 import {propagateUserUpdate} from '@app/api/user/services/PartialUserChangePropagation';
@@ -27,7 +27,7 @@ export async function listActiveFeatureLimits(
 	subjectId: UserID,
 	limit: EnforcementLimit,
 ): Promise<Array<EnforcementDecisionRow>> {
-	const decisions = await repository.listBySubject('user', subjectId);
+	const decisions = await repository.listAllBySubject('user', subjectId);
 	return decisions.filter(
 		(decision) => decision.kind === 'feature_limit' && decision.status === 'active' && decision.feature_limit === limit,
 	);
@@ -72,7 +72,7 @@ export async function setFeatureLimit(
 		await clearNewConversationLimit(user.id, {cache});
 	}
 	if (userFlag !== undefined) {
-		await emitAdminAction(actorId, user.id, 'update_flags');
+		emitAdminAction(actorId, user.id, 'update_flags');
 	}
 	return updated;
 }

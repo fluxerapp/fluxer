@@ -20,11 +20,13 @@ import (
 	"time"
 
 	"github.com/docker/cli/cli/command"
+	"github.com/docker/cli/cli/context/docker"
 	"github.com/docker/cli/cli/flags"
 	"github.com/docker/compose/v5/pkg/api"
 	"github.com/docker/compose/v5/pkg/compose"
 	"github.com/moby/moby/client"
 	"github.com/sirupsen/logrus"
+	"github.com/spf13/pflag"
 )
 
 const probeTimeout = 5 * time.Second
@@ -103,22 +105,22 @@ func Connect(ctx context.Context, opts ConnectOptions) (*Engine, error) {
 		if err == nil {
 			if opts.ID != "" && e.ID != opts.ID {
 				c.close()
-				return nil, &Error{Op: "connect", Class: ClassEngineChanged, Other: e.DisplayName(), Replaced: true, Err: fmt.Errorf("%s answers as engine %s, not the engine %s this instance uses", opts.Host, e.ID, opts.ID)}
+				return nil, &Error{Op: "connect", Class: ClassEngineChanged, Other: e.DisplayName(), Replaced: true, Err: fmt.Errorf("%s responds as engine %s, not the engine %s this instance uses", opts.Host, e.ID, opts.ID)}
 			}
 			return finish(e, c, opts)
 		}
 		if opts.ID == "" {
 			return nil, err
 		}
-		detailf("engine: %s did not answer, looking for engine %s elsewhere", opts.Host, opts.ID)
+		detailf("engine: %s did not respond, looking for engine %s elsewhere", opts.Host, opts.ID)
 		e, c, found, other := findByID(ctx, opts)
 		if found {
 			return finish(e, c, opts)
 		}
 		if other != nil {
-			return nil, &Error{Op: "connect", Class: ClassEngineChanged, Other: other.DisplayName(), Err: fmt.Errorf("the engine %s at %s does not answer, and %s at %s is another engine", opts.ID, opts.Host, other.ID, other.Host)}
+			return nil, &Error{Op: "connect", Class: ClassEngineChanged, Other: other.DisplayName(), Err: fmt.Errorf("the engine %s at %s does not respond, and %s at %s is another engine", opts.ID, opts.Host, other.ID, other.Host)}
 		}
-		return nil, &Error{Op: "connect", Class: classOrUnreachable(err), Err: fmt.Errorf("the engine %s at %s does not answer: %w", opts.ID, opts.Host, err)}
+		return nil, &Error{Op: "connect", Class: classOrUnreachable(err), Err: fmt.Errorf("the engine %s at %s does not respond: %w", opts.ID, opts.Host, err)}
 	}
 	var firstErr error
 	for _, host := range candidates(opts.Prefer) {
@@ -135,7 +137,7 @@ func Connect(ctx context.Context, opts ConnectOptions) (*Engine, error) {
 		}
 	}
 	if firstErr == nil {
-		firstErr = &Error{Op: "connect", Class: ClassUnreachable, Err: errors.New("no engine answers")}
+		firstErr = &Error{Op: "connect", Class: ClassUnreachable, Err: errors.New("no engine responds")}
 	}
 	return nil, firstErr
 }
@@ -256,14 +258,14 @@ func socketPath(host string) (string, bool) {
 func dial(ctx context.Context, host string) (*Engine, *conn, error) {
 	if p, ok := socketPath(host); ok {
 		if _, err := os.Stat(p); errors.Is(err, os.ErrNotExist) {
-			return nil, nil, &Error{Op: "connect", Class: ClassUnreachable, Err: fmt.Errorf("nothing answers at %s", host)}
+			return nil, nil, &Error{Op: "connect", Class: ClassUnreachable, Err: fmt.Errorf("nothing responds at %s", host)}
 		}
 	}
 	cli, err := command.NewDockerCli(command.WithOutputStream(io.Discard), command.WithErrorStream(io.Discard))
 	if err != nil {
 		return nil, nil, &Error{Op: "connect", Class: ClassUnreachable, Err: err}
 	}
-	if err := cli.Initialize(&flags.ClientOptions{Hosts: []string{host}}); err != nil {
+	if err := cli.Initialize(clientOptions(host)); err != nil {
 		return nil, nil, &Error{Op: "connect", Class: ClassUnreachable, Err: err}
 	}
 	c := &conn{cli: cli}
@@ -293,6 +295,7 @@ func dial(ctx context.Context, host string) (*Engine, *conn, error) {
 		APIVersion: api.ClientVersion(),
 		OSType:     info.Info.OSType,
 		Desktop:    desktopName(info.Info.OperatingSystem),
+		Platform:   platform(info.Info.Architecture),
 	}
 	for _, comp := range ver.Components {
 		if comp.Name == "Podman Engine" {
@@ -307,12 +310,78 @@ func dial(ctx context.Context, host string) (*Engine, *conn, error) {
 	}
 	if _, local := socketPath(host); local && runtime.GOOS == "linux" && e.Desktop == "" {
 		e.DataRoot = info.Info.DockerRootDir
+		e.ImageRoot = e.DataRoot
+		if e.Kind == Docker && e.DataRoot != "" && containerdStore(info.Info.DriverStatus) {
+			var address string
+			if info.Info.Containerd != nil {
+				address = info.Info.Containerd.Address
+			}
+			conf, _ := os.ReadFile(ContainerdConfig)
+			e.ImageRoot = containerdImageRoot(e.DataRoot, address, conf, exists)
+		}
 	}
 	if e.Kind == Podman {
 		sum := sha256.Sum256([]byte(info.Info.Name + "\n" + info.Info.DockerRootDir))
 		e.ID = "podman:" + hex.EncodeToString(sum[:12])
 	}
 	return e, c, nil
+}
+
+func clientOptions(host string) *flags.ClientOptions {
+	if !strings.HasPrefix(host, "tcp://") {
+		return &flags.ClientOptions{Hosts: []string{host}}
+	}
+	if name := contextFor(host); name != "" {
+		return &flags.ClientOptions{Context: name}
+	}
+	env := flags.NewClientOptions()
+	fs := pflag.NewFlagSet("docker", pflag.ContinueOnError)
+	env.InstallFlags(fs)
+	env.SetDefaultOptions(fs)
+	return &flags.ClientOptions{Hosts: []string{host}, TLS: env.TLS, TLSVerify: env.TLSVerify, TLSOptions: env.TLSOptions}
+}
+
+func contextFor(host string) string {
+	if os.Getenv("DOCKER_HOST") == host {
+		return ""
+	}
+	cli, err := command.NewDockerCli(command.WithOutputStream(io.Discard), command.WithErrorStream(io.Discard))
+	if err != nil {
+		return ""
+	}
+	if err := cli.Initialize(flags.NewClientOptions()); err != nil {
+		return ""
+	}
+	s := cli.ContextStore()
+	names := []string{cli.CurrentContext()}
+	if list, err := s.List(); err == nil {
+		for _, m := range list {
+			names = append(names, m.Name)
+		}
+	}
+	for _, name := range names {
+		if name == command.DefaultContextName {
+			continue
+		}
+		meta, err := s.GetMetadata(name)
+		if err != nil {
+			continue
+		}
+		if ep, err := docker.EndpointFromContext(meta); err == nil && ep.Host == host {
+			return name
+		}
+	}
+	return ""
+}
+
+func platform(arch string) string {
+	switch strings.ToLower(arch) {
+	case "x86_64", "amd64":
+		return "linux/amd64"
+	case "aarch64", "arm64":
+		return "linux/arm64"
+	}
+	return ""
 }
 
 func dialError(host string, err error) error {

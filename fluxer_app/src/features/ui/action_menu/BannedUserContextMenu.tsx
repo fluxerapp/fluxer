@@ -3,6 +3,7 @@
 import type {GuildBan} from '@app/features/guild/commands/GuildCommands';
 import {BanDetailsModal} from '@app/features/moderation/components/modals/BanDetailsModal';
 import {RevokeBanIcon, ViewDetailsIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
+import {CopyUserIdMenuItem} from '@app/features/ui/action_menu/items/CopyMenuItems';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -54,6 +55,13 @@ export const BannedUserContextMenu: React.FC<BannedUserContextMenuProps> = obser
 				>
 					<Trans>Revoke ban</Trans>
 				</MenuItem>
+			</MenuGroup>
+			<MenuGroup data-flx="ui.action-menu.banned-user-context-menu.menu-group--3">
+				<CopyUserIdMenuItem
+					user={ban.user}
+					onClose={onClose}
+					data-flx="ui.action-menu.banned-user-context-menu.copy-user-id-menu-item"
+				/>
 			</MenuGroup>
 		</>
 	);

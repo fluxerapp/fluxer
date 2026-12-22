@@ -88,6 +88,7 @@ export const DataMenuItemsRenderer: React.FC<DataMenuItemsRendererProps> = obser
 						<CheckboxItem
 							key={key}
 							checked={item.checked}
+							disabled={item.disabled}
 							onCheckedChange={item.onChange}
 							data-flx="ui.action-menu.data-menu-renderer.checkbox-item"
 						>

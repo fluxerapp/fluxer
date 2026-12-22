@@ -42,19 +42,19 @@ describe('AdminRepository IP ban canonicalization', () => {
 	}
 
 	it('stores new IPv6 bans under the canonical key', async () => {
-		await repository.banIp('[2001:DB8::1]');
+		await repository.banIp('[2001:DB8::1]', 3600);
 
 		expect(await storedIps()).toEqual(['2001:0db8:0000:0000:0000:0000:0000:0001']);
 	});
 
 	it('stores new IPv4-mapped IPv6 bans using the IPv4 canonical key', async () => {
-		await repository.banIp('::ffff:192.0.2.1');
+		await repository.banIp('::ffff:192.0.2.1', 3600);
 
 		expect(await storedIps()).toEqual(['192.0.2.1']);
 	});
 
 	it('stores new CIDR bans under their normalized network key', async () => {
-		await repository.banIp('192.168.1.100/24');
+		await repository.banIp('192.168.1.100/24', 3600);
 
 		expect(await storedIps()).toEqual(['192.168.1.0/24']);
 	});

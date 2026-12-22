@@ -2,8 +2,8 @@
 
 use crate::config::{ApnsConfig, FcmConfig, ProviderEnvironment};
 use crate::metrics::Metrics;
-use crate::resolver::{BLOCKED_ADDRESS_ERROR, PublicOnlyResolver};
 use crate::tokens::{TokenCache, TokenError};
+use fluxer_common::public_dns::{PublicDnsError, public_dns_failure, restrict_to_public};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
 use reqwest::redirect::Policy;
 use serde_json::Value;
@@ -25,23 +25,31 @@ const INVALID_ARGUMENT: &str = "INVALID_ARGUMENT";
 pub fn http_client() -> reqwest::Result<reqwest::Client> {
     reqwest::Client::builder()
         .redirect(Policy::none())
+        .no_gzip()
+        .no_brotli()
+        .no_deflate()
         .connect_timeout(CONNECT_TIMEOUT)
         .timeout(HTTP_TIMEOUT)
         .build()
 }
 
 pub fn web_push_http_client(private_hosts: &[String]) -> reqwest::Result<reqwest::Client> {
-    reqwest::Client::builder()
+    let builder = reqwest::Client::builder()
         .redirect(Policy::none())
-        .dns_resolver(PublicOnlyResolver::new(private_hosts))
+        .no_gzip()
+        .no_brotli()
+        .no_deflate()
         .connect_timeout(CONNECT_TIMEOUT)
-        .timeout(HTTP_TIMEOUT)
-        .build()
+        .timeout(HTTP_TIMEOUT);
+    restrict_to_public(builder, private_hosts).build()
 }
 
 pub fn apns_http_client() -> reqwest::Result<reqwest::Client> {
     reqwest::Client::builder()
         .redirect(Policy::none())
+        .no_gzip()
+        .no_brotli()
+        .no_deflate()
         .http2_prior_knowledge()
         .connect_timeout(CONNECT_TIMEOUT)
         .timeout(APNS_TIMEOUT)
@@ -84,7 +92,7 @@ impl Unreachable {
     }
 
     pub fn of(error: &reqwest::Error) -> Self {
-        if source_mentions(error, BLOCKED_ADDRESS_ERROR) {
+        if public_dns_failure(error) == Some(PublicDnsError::BlockedAddress) {
             Self::BlockedAddress
         } else if source_mentions(error, DNS_ERROR_MARKER) {
             Self::Dns

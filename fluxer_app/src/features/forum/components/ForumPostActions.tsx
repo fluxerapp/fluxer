@@ -49,6 +49,7 @@ export const ForumPostActions = observer(({post, messageId}: {post: Channel; mes
 					render={({onClose}) => (
 						<EmojiPickerPopout
 							channelId={post.id}
+							usageHistory="reaction"
 							handleSelect={(emoji) => {
 								ReactionCommands.addReaction(i18n, post.id, messageId, toReactionEmoji(emoji as UnicodeEmoji));
 								onClose();

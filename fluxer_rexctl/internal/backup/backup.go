@@ -11,18 +11,21 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 )
 
 const (
-	FormatVersion = 2
+	formatVersion = 3
+	formatLinked  = 2
 	formatFull    = 1
-	Extension     = ".tar.zst"
-	ManifestName  = "manifest.json"
-	SumsName      = "SHA256SUMS"
-	PartialSuffix = ".partial"
-	DumpName      = "postgres/fluxer.dump"
-	FilesPrefix   = "files/"
-	VolumesPrefix = "volumes/"
+	extension     = ".tar.zst"
+	manifestName  = "manifest.json"
+	sumsName      = "SHA256SUMS"
+	partialSuffix = ".partial"
+	dumpName      = "postgres/fluxer.dump"
+	filesPrefix   = "files/"
+	volumesPrefix = "volumes/"
 )
 
 const (
@@ -45,7 +48,6 @@ const (
 const (
 	ScopeFull           = "full"
 	ScopeWithoutUploads = "without-uploads"
-	UploadsVolume       = "seaweedfs-data"
 )
 
 var (
@@ -70,12 +72,15 @@ type Manifest struct {
 	Database  string      `json:"database"`
 	Volumes   []string    `json:"volumes"`
 	Skipped   []string    `json:"skipped,omitempty"`
+	Omitted   []string    `json:"omitted,omitempty"`
+	Left      []string    `json:"left,omitempty"`
 	Scope     string      `json:"scope,omitempty"`
 	Uploads   *UploadsRef `json:"uploads,omitempty"`
 	Entries   []Entry     `json:"entries"`
 }
 
 type UploadsRef struct {
+	Short      string `json:"short,omitempty"`
 	Volume     string `json:"volume,omitempty"`
 	CreatedAt  string `json:"created_at,omitempty"`
 	Bind       string `json:"bind,omitempty"`
@@ -86,6 +91,17 @@ type UploadsRef struct {
 
 func (m *Manifest) WithoutUploads() bool {
 	return m.Scope == ScopeWithoutUploads
+}
+
+func (u *UploadsRef) VolumeShort() string {
+	if u == nil || u.Short == "" {
+		return stack.SeaweedFSVolume
+	}
+	return u.Short
+}
+
+func uploadsVolume(short string) bool {
+	return short == stack.SeaweedFSVolume || short == stack.ObjectsVolume
 }
 
 func (m *Manifest) HasSkipped(what string) bool {
@@ -99,6 +115,7 @@ type Info struct {
 	Release   string    `json:"release"`
 	Reason    string    `json:"reason,omitempty"`
 	Scope     string    `json:"scope,omitempty"`
+	Omitted   []string  `json:"omitted,omitempty"`
 	SizeBytes int64     `json:"size_bytes"`
 	Domain    string    `json:"-"`
 	Project   string    `json:"-"`
@@ -121,7 +138,7 @@ func Stat(path string) (*Info, error) {
 }
 
 func infoFor(path string, m *Manifest, size int64) *Info {
-	return &Info{File: filepath.Base(path), Path: path, CreatedAt: m.CreatedAt, Release: m.Release, Reason: m.Reason, Scope: m.Scope, SizeBytes: size, Domain: m.Domain, Project: m.Project}
+	return &Info{File: filepath.Base(path), Path: path, CreatedAt: m.CreatedAt, Release: m.Release, Reason: m.Reason, Scope: m.Scope, Omitted: m.Omitted, SizeBytes: size, Domain: m.Domain, Project: m.Project}
 }
 
 func List(dir string) ([]Info, error) {
@@ -135,7 +152,7 @@ func List(dir string) ([]Info, error) {
 	out := []Info{}
 	for _, e := range ents {
 		name := e.Name()
-		if e.IsDir() || !strings.HasSuffix(name, Extension) {
+		if e.IsDir() || !strings.HasSuffix(name, extension) {
 			continue
 		}
 		path := filepath.Join(dir, name)
@@ -157,7 +174,7 @@ func NewestOf(list []Info, release string) *Info {
 	var best *Info
 	for i := range list {
 		b := &list[i]
-		if b.Release != release {
+		if b.Release != release || b.Lacks(PartDatabase) {
 			continue
 		}
 		if best == nil || b.CreatedAt.After(best.CreatedAt) {
@@ -168,10 +185,14 @@ func NewestOf(list []Info, release string) *Info {
 }
 
 func NewestWithUploads(list []Info) *Info {
+	return NewestWith(list, PartUploads)
+}
+
+func NewestWith(list []Info, part string) *Info {
 	var best *Info
 	for i := range list {
 		b := &list[i]
-		if b.WithoutUploads() {
+		if b.Lacks(part) {
 			continue
 		}
 		if best == nil || b.CreatedAt.After(best.CreatedAt) {
@@ -227,9 +248,9 @@ func fileName(domain string, at time.Time, n int) string {
 	}
 	stamp := at.UTC().Format("20060102-150405")
 	if n > 0 {
-		return fmt.Sprintf("fluxer-%s-%s-%d%s", d, stamp, n, Extension)
+		return fmt.Sprintf("fluxer-%s-%s-%d%s", d, stamp, n, extension)
 	}
-	return fmt.Sprintf("fluxer-%s-%s%s", d, stamp, Extension)
+	return fmt.Sprintf("fluxer-%s-%s%s", d, stamp, extension)
 }
 
 func newPath(dir, domain string, at time.Time) (string, error) {
@@ -237,7 +258,7 @@ func newPath(dir, domain string, at time.Time) (string, error) {
 		p := filepath.Join(dir, fileName(domain, at, n))
 		_, err := os.Lstat(p)
 		if errors.Is(err, os.ErrNotExist) {
-			_, err = os.Lstat(p + PartialSuffix)
+			_, err = os.Lstat(p + partialSuffix)
 			if errors.Is(err, os.ErrNotExist) {
 				return p, nil
 			}
@@ -255,7 +276,7 @@ func removePartials(dir string) {
 		return
 	}
 	for _, e := range ents {
-		if strings.HasSuffix(e.Name(), PartialSuffix) {
+		if strings.HasSuffix(e.Name(), partialSuffix) {
 			os.Remove(filepath.Join(dir, e.Name()))
 		}
 	}

@@ -10,10 +10,8 @@ const API_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = join(API_ROOT, 'dist');
 const WORKSPACE_PREFIXES = ['@app/', '@pkgs/', '@fluxer/'];
 const BUNDLED_LOCALES_DIR = './locales/';
-const BUNDLED_FONTS_DIR = './fonts/';
-const CERTIFICATE_FONTS = join(API_ROOT, 'pkgs/email/src/operator_pass_certificate/fonts');
 const LOCALE_CATALOGS = {
-	errors: join(API_ROOT, '../packages/errors/src/i18n/weblate/locales'),
+	errors: join(API_ROOT, '../fluxer_common/js/fluxer-errors/src/i18n/weblate/locales'),
 	email: join(API_ROOT, 'pkgs/email/src/email_i18n/weblate/locales'),
 	content: join(API_ROOT, 'src/api/content_i18n/weblate/locales'),
 };
@@ -47,7 +45,11 @@ const workspacePlugin = {
 rmSync(OUT_DIR, {recursive: true, force: true});
 
 await build({
-	entryPoints: [join(API_ROOT, 'src/AppEntrypoint.ts'), join(API_ROOT, 'src/WorkerEntrypoint.ts')],
+	entryPoints: [
+		join(API_ROOT, 'src/AppEntrypoint.ts'),
+		join(API_ROOT, 'src/WorkerEntrypoint.ts'),
+		join(API_ROOT, 'src/MigrateEntrypoint.ts'),
+	],
 	outdir: OUT_DIR,
 	bundle: true,
 	platform: 'node',
@@ -61,7 +63,6 @@ await build({
 	banner: {js: '// SPDX-License-Identifier: AGPL-3.0-or-later'},
 	define: {
 		FLUXER_BUNDLED_LOCALES_DIR: JSON.stringify(BUNDLED_LOCALES_DIR),
-		FLUXER_BUNDLED_FONTS_DIR: JSON.stringify(BUNDLED_FONTS_DIR),
 	},
 	plugins: [workspacePlugin],
 });
@@ -69,8 +70,6 @@ await build({
 for (const [catalog, directory] of Object.entries(LOCALE_CATALOGS)) {
 	cpSync(directory, join(OUT_DIR, BUNDLED_LOCALES_DIR, catalog), {recursive: true});
 }
-
-cpSync(CERTIFICATE_FONTS, join(OUT_DIR, BUNDLED_FONTS_DIR), {recursive: true});
 
 for (const file of readdirSync(OUT_DIR).filter((name) => name.endsWith('.js'))) {
 	const source = readFileSync(join(OUT_DIR, file), 'utf-8');
@@ -89,6 +88,6 @@ if (undeclaredDependencies.size > 0) {
 	const names = [...undeclaredDependencies].sort().join(', ');
 	throw new Error(
 		`The bundle imports packages that fluxer_api does not declare as dependencies: ${names}. ` +
-			'Workspace packages keep their own node_modules, so the bundle cannot reach them from fluxer_api.',
+			'Workspace packages keep their own node_modules, so the bundle cannot resolve them from fluxer_api.',
 	);
 }

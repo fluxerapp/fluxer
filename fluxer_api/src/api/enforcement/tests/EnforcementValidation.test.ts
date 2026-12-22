@@ -13,6 +13,7 @@ import {
 	decisionBody,
 	getDecision,
 	INTERNAL_NOTE,
+	limitFeatures,
 	listDecisions,
 	loadUser,
 	suspend,
@@ -134,7 +135,6 @@ describe('Enforcement decision validation', () => {
 		for (const decision of [
 			{reason_code: DeletionReasons.SPAM, automation: 'none', statement: 'x'},
 			{reason_code: DeletionReasons.SPAM, source: 'own_review', statement: 'x'},
-			decisionBody({automation: 'automated' as never}),
 			decisionBody({reason_code: DeletionReasons.OTHER as never}),
 			decisionBody({reason_code: DeletionReasons.USER_REQUESTED as never}),
 		]) {
@@ -159,6 +159,18 @@ describe('Enforcement decision validation', () => {
 		const user = await loadUser(bot);
 		await getUserRepository().patchUpsert(user.id, {bot: true}, user.toRow());
 		expect(await refusedWarning(bot, decisionBody())).toBe(ValidationErrorCodes.ENFORCEMENT_KIND_NOT_ALLOWED);
+	});
+
+	test('automated tools can decide only closures and feature limits', async () => {
+		const target = await createTestAccount(harness);
+		const automated = decisionBody({automation: 'automated'});
+		expect(await refusedSuspension(target, automated)).toMatchObject({
+			path: 'decision.automation',
+			code: ValidationErrorCodes.ENFORCEMENT_AUTOMATION_NOT_ALLOWED,
+		});
+		expect(await refusedWarning(target, automated)).toBe(ValidationErrorCodes.ENFORCEMENT_AUTOMATION_NOT_ALLOWED);
+		const limitId = await limitFeatures(harness, staff, target.userId, 'direct_messages', automated);
+		expect(await getDecision(harness, staff, limitId)).toMatchObject({kind: 'feature_limit', automation: 'automated'});
 	});
 
 	test('a report source needs reports about this subject', async () => {

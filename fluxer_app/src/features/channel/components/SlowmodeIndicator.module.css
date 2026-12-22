@@ -7,6 +7,7 @@
 	height: var(--slowmode-indicator-height, 1.125rem);
 	max-width: 100%;
 	min-width: 0;
+	position: relative;
 	color: var(--text-primary-muted);
 	font-size: 0.75rem;
 	line-height: 1;
@@ -30,4 +31,51 @@
 
 .icon {
 	flex: 0 0 auto;
+}
+
+.srOnly {
+	position: absolute;
+	width: 0.0625rem;
+	height: 0.0625rem;
+	padding: 0;
+	margin: -0.0625rem;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.measureClip {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.measure {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	width: max-content;
+	visibility: hidden;
+}
+
+.fullWidthProbe,
+.maxWidthProbe {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	height: 0;
+	visibility: hidden;
+}
+
+.fullWidthProbe {
+	width: var(--slowmode-indicator-full-label-max-width, var(--slowmode-indicator-max-width, 14rem));
+}
+
+.maxWidthProbe {
+	width: var(--slowmode-indicator-max-width, 14rem);
 }

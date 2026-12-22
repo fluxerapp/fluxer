@@ -49,7 +49,7 @@ export function EntranceSoundController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_entrance_sounds',
 			summary: "List the user's entrance sound library",
-			description: 'Returns the saved entrance sounds owned by the user plus the per-scope active selections.',
+			description: 'Lists the saved entrance sounds of the current user and their selections.',
 			responseSchema: EntranceSoundLibraryResponse,
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
@@ -77,8 +77,7 @@ export function EntranceSoundController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'upload_entrance_sound',
 			summary: 'Upload an entrance sound',
-			description:
-				"Uploads a short audio clip to the user's entrance sound library. Validates format, duration, and size server-side.",
+			description: 'Uploads a short audio clip as an entrance sound.',
 			requestSchema: EntranceSoundUploadRequest,
 			responseSchema: EntranceSoundResponse,
 			statusCode: 201,
@@ -104,7 +103,7 @@ export function EntranceSoundController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'rename_entrance_sound',
 			summary: 'Rename an entrance sound',
-			description: "Updates the display label for a sound in the user's library. Audio bytes are unchanged.",
+			description: 'Renames an entrance sound.',
 			requestSchema: EntranceSoundRenameRequest,
 			responseSchema: EntranceSoundResponse,
 			statusCode: 200,
@@ -129,7 +128,7 @@ export function EntranceSoundController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_entrance_sound',
 			summary: 'Delete an entrance sound',
-			description: 'Removes the sound from the library and clears any per-scope selections that pointed at it.',
+			description: 'Deletes an entrance sound and clears any selections using it.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
@@ -152,8 +151,7 @@ export function EntranceSoundController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'set_entrance_sound_selection',
 			summary: 'Set the active entrance sound for a scope',
-			description:
-				"Assigns one of the user's library sounds to a scope (global, guilds, dms, or guild:<id>). Pass sound_id null to clear.",
+			description: 'Sets or clears the entrance sound for one scope.',
 			requestSchema: EntranceSoundSelectionRequest,
 			responseSchema: null,
 			statusCode: 204,

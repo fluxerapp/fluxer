@@ -198,6 +198,11 @@ export function mergeIncomingSyncedPreferences(args: {
 	recentlyAckedFields: Iterable<SyncedPreferencesField>;
 	inFlight: SyncedPreferences | null;
 	syncInFlight: boolean;
+	mergeSettled?: (
+		field: SyncedPreferencesField,
+		local: SyncedPreferences,
+		incoming: SyncedPreferences,
+	) => SyncedPreferences | null;
 }): {
 	merged: SyncedPreferences;
 	wire: SyncedPreferences;
@@ -226,8 +231,18 @@ export function mergeIncomingSyncedPreferences(args: {
 			continue;
 		}
 		if (ackedSet.has(field) && !chunksEqual(incomingFields.get(field), localFields.get(field))) {
-			merged = replaceField(merged, localBytes, field);
-			wire = replaceField(wire, localBytes, field);
+			const name = fieldName(field);
+			const settled = name == null ? null : (args.mergeSettled?.(name, args.local, args.incoming) ?? null);
+			const settledFields =
+				settled == null ? null : indexFieldChunks(parseTopLevelFieldChunks(preferencesToBytes(settled)));
+			if (settled == null || settledFields == null || chunksEqual(settledFields.get(field), localFields.get(field))) {
+				merged = replaceField(merged, localBytes, field);
+				wire = replaceField(wire, localBytes, field);
+				continue;
+			}
+			if (chunksEqual(settledFields.get(field), incomingFields.get(field))) continue;
+			merged = replaceField(merged, preferencesToBytes(settled), field);
+			dirtyFieldNumbers.push(field);
 			continue;
 		}
 		if (

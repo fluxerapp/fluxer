@@ -93,7 +93,7 @@ const PickerCardPreview: FC<PickerCardPreviewProps> = ({
 			>
 				<PlaceholderIcon
 					className={styles.previewIcon}
-					weight="fill"
+					weight="bold"
 					data-flx="voice.screen-share-picker-modal.preview-icon"
 				/>
 			</div>
@@ -143,7 +143,7 @@ const PickerCardBody: FC<PickerCardBodyProps> = ({card}) => {
 						data-flx="voice.screen-share-picker-modal.card-source-icon-image"
 					/>
 				) : (
-					<PlaceholderIcon weight="fill" data-flx="voice.screen-share-picker-modal.card-source-icon" />
+					<PlaceholderIcon weight="bold" data-flx="voice.screen-share-picker-modal.card-source-icon" />
 				)}
 			</span>
 			<div className={styles.cardTitle} data-flx="voice.screen-share-picker-modal.card-title">

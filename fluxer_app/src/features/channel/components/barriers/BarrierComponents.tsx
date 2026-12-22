@@ -3,9 +3,12 @@
 import {getActiveInstanceProductName} from '@app/features/app/state/ActiveInstanceProductName';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/channel/components/barriers/BarrierComponents.module.css';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {openChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
+import {TypingAnnouncer, TypingUsers} from '@app/features/channel/components/TypingUsers';
 import wrapperStyles from '@app/features/channel/components/textarea/InputWrapper.module.css';
 import textareaStyles from '@app/features/channel/components/textarea/TextareaInput.module.css';
+import type {Channel} from '@app/features/channel/models/Channel';
 import {FOLLOW_DESCRIPTOR} from '@app/features/channel/utils/ChannelFollowUtils';
 import {getCachedNumberFormat} from '@app/features/i18n/utils/IntlCache';
 import {unblockUser} from '@app/features/relationship/utils/RelationshipActionUtils';
@@ -14,24 +17,19 @@ import {Button} from '@app/features/ui/button/Button';
 import {openMessagingPausedHelpModal} from '@app/features/user/components/modals/MessagingPausedHelpModal';
 import {
 	type AccountGate,
+	AccountGateButton,
 	getAccountGatePresentation,
-	useAccountGateAction,
 } from '@app/features/user/utils/AccountGatePresentation';
 import {ACCOUNT_LIMITED_NOTICE_DESCRIPTOR} from '@app/features/user/utils/AccountLimitUtils';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {TEXT_DID_NOT_GO_THROUGH_DESCRIPTOR} from '@app/features/user/utils/MessagingPausedHelpEmail';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {
-	ClockIcon,
-	InfoIcon,
-	MegaphoneSimpleIcon,
-	ProhibitIcon,
-	TimerIcon,
-	WarningCircleIcon,
-} from '@phosphor-icons/react';
+import {ClockIcon, InfoIcon, ProhibitIcon, TimerIcon, WarningCircleIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 interface BarrierProps {
 	onAction?: () => void;
@@ -45,14 +43,16 @@ interface BarrierBaseProps {
 	message: React.ReactNode;
 	action?: React.ReactNode;
 	icon: React.ReactElement;
+	channel?: Channel;
 }
 
 const SYSTEM_ANNOUNCEMENTS_FROM_STAFF_DESCRIPTOR = msg({
 	message: "System announcements from {productName} staff. You can't reply here.",
 	comment: 'Read-only system DM barrier message. productName is the Fluxer product name.',
 });
-export const BarrierBase = observer(({message, action, icon}: BarrierBaseProps) => {
+export const BarrierBase = observer(({message, action, icon, channel}: BarrierBaseProps) => {
 	const hasAction = Boolean(action);
+	const typingStatusRailLeftRef = useRef<HTMLDivElement>(null);
 	return (
 		<div
 			className={clsx(
@@ -64,6 +64,33 @@ export const BarrierBase = observer(({message, action, icon}: BarrierBaseProps) 
 			)}
 			data-flx="channel.barriers.barrier-components.barrier-base.div"
 		>
+			{channel && (
+				<div
+					className={wrapperStyles.statusRail}
+					data-flx="channel.barriers.barrier-components.barrier-base.status-rail"
+				>
+					<div
+						ref={typingStatusRailLeftRef}
+						className={wrapperStyles.statusRailLeft}
+						data-flx="channel.barriers.barrier-components.barrier-base.status-rail-left"
+					>
+						<div
+							className={wrapperStyles.statusTypingSlot}
+							data-flx="channel.barriers.barrier-components.barrier-base.typing-slot"
+						>
+							<TypingUsers
+								channel={channel}
+								overflowContainerRef={typingStatusRailLeftRef}
+								data-flx="channel.barriers.barrier-components.barrier-base.typing-users"
+							/>
+						</div>
+						<TypingAnnouncer
+							channel={channel}
+							data-flx="channel.barriers.barrier-components.barrier-base.typing-announcer"
+						/>
+					</div>
+				</div>
+			)}
 			<div
 				className={clsx(styles.barrierLayout, !hasAction && styles.barrierLayoutNoAction)}
 				data-flx="channel.barriers.barrier-components.barrier-base.barrier-layout"
@@ -100,8 +127,7 @@ export const BarrierBase = observer(({message, action, icon}: BarrierBaseProps) 
 		</div>
 	);
 });
-const CountdownTimer = observer(({initialTime}: {initialTime: number}) => {
-	const {i18n} = useLingui();
+export const CountdownTimer = observer(({initialTime}: {initialTime: number}) => {
 	const [timeRemaining, setTimeRemaining] = useState<number>(initialTime);
 	useEffect(() => {
 		if (timeRemaining <= 0) return;
@@ -120,8 +146,8 @@ const CountdownTimer = observer(({initialTime}: {initialTime: number}) => {
 		const totalSeconds = Math.ceil(ms / 1000);
 		const minutes = Math.floor(totalSeconds / 60);
 		const seconds = totalSeconds % 60;
-		const minutesLabel = getCachedNumberFormat(i18n.locale, {useGrouping: false}).format(minutes);
-		const secondsLabel = getCachedNumberFormat(i18n.locale, {
+		const minutesLabel = getCachedNumberFormat(getFormattingLocale(), {useGrouping: false}).format(minutes);
+		const secondsLabel = getCachedNumberFormat(getFormattingLocale(), {
 			minimumIntegerDigits: 2,
 			useGrouping: false,
 		}).format(seconds);
@@ -139,7 +165,6 @@ const CountdownTimer = observer(({initialTime}: {initialTime: number}) => {
 export const AccountGateBarrier = observer(({gate}: {gate: AccountGate}) => {
 	const {i18n} = useLingui();
 	const presentation = getAccountGatePresentation(i18n, gate);
-	const action = useAccountGateAction(gate);
 	return (
 		<BarrierBase
 			message={presentation.description}
@@ -151,15 +176,10 @@ export const AccountGateBarrier = observer(({gate}: {gate: AccountGate}) => {
 				/>
 			}
 			action={
-				<Button
-					small={true}
-					onClick={action.onClick}
-					disabled={action.submitting}
-					submitting={action.submitting}
-					data-flx="channel.barriers.barrier-components.account-gate-barrier.button.action"
-				>
-					{action.text}
-				</Button>
+				<AccountGateButton
+					gate={gate}
+					data-flx="channel.barriers.barrier-components.account-gate-barrier.account-gate-button"
+				/>
 			}
 			data-flx="channel.barriers.barrier-components.account-gate-barrier.barrier-base"
 		/>
@@ -277,7 +297,7 @@ export const TimeoutBarrier = observer(({initialTimeRemaining = 0}: TimedBarrier
 		/>
 	);
 });
-export const AnnouncementFollowBarrier = observer(({channelId}: {channelId: string}) => {
+export const AnnouncementFollowBarrier = observer(({channel}: {channel: Channel}) => {
 	const {i18n} = useLingui();
 	return (
 		<BarrierBase
@@ -287,9 +307,9 @@ export const AnnouncementFollowBarrier = observer(({channelId}: {channelId: stri
 				</Trans>
 			}
 			icon={
-				<MegaphoneSimpleIcon
+				<ChannelIcon
+					channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 					size={remFromPx(18)}
-					weight="fill"
 					data-flx="channel.barriers.barrier-components.announcement-follow-barrier.megaphone-simple-icon"
 				/>
 			}
@@ -297,12 +317,13 @@ export const AnnouncementFollowBarrier = observer(({channelId}: {channelId: stri
 				<Button
 					variant="secondary"
 					small={true}
-					onClick={() => openChannelFollowModal(channelId)}
+					onClick={() => openChannelFollowModal(channel.id)}
 					data-flx="channel.barriers.barrier-components.announcement-follow-barrier.button.follow"
 				>
 					{i18n._(FOLLOW_DESCRIPTOR)}
 				</Button>
 			}
+			channel={channel}
 			data-flx="channel.barriers.barrier-components.announcement-follow-barrier.barrier-base"
 		/>
 	);

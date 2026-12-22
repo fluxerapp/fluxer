@@ -33,15 +33,21 @@
 			"label": "Fluxer app proxy"
 		}
 	},
-	"postCreateCommand": "bash /workspaces/fluxer/.devcontainer/fix-docker-socket.sh && bash /workspaces/fluxer/.devcontainer/fix-workspace-permissions.sh && cargo run -p fluxer-dev -- bootstrap",
-	"postStartCommand": "bash /workspaces/fluxer/.devcontainer/fix-docker-socket.sh && bash /workspaces/fluxer/.devcontainer/fix-workspace-permissions.sh && cargo run -p fluxer-dev -- post-start",
+	"postCreateCommand": "bash /workspaces/fluxer/.devcontainer/fix-docker-socket.sh && bash /workspaces/fluxer/.devcontainer/fix-workspace-permissions.sh && bash /workspaces/fluxer/.devcontainer/direnv-allow.sh && cargo run -p fluxer-dev -- bootstrap",
+	"postStartCommand": "bash /workspaces/fluxer/.devcontainer/fix-docker-socket.sh && bash /workspaces/fluxer/.devcontainer/fix-workspace-permissions.sh && bash /workspaces/fluxer/.devcontainer/direnv-allow.sh && cargo run -p fluxer-dev -- post-start",
 	"customizations": {
 		"vscode": {
 			"settings": {
 				"editor.defaultFormatter": "biomejs.biome",
-				"erlang.includePaths": ["."],
 				"search.exclude": {
-					"**/_build/default/lib/fluxer_gateway": true
+					"fluxer_gateway/build": true,
+					"fluxer_gateway/bouncer/build": true,
+					"fluxer_gateway/bouncer_proto/build": true
+				},
+				"json.schemaDownload.trustedDomains": {
+					"http://json-schema.org/draft-07/schema#": true,
+					"https://unpkg.com/knip%406/schema.json": true,
+					"https://json.schemastore.org/tsconfig": true
 				}
 			},
 			"extensions": [
@@ -50,9 +56,10 @@
 				"tamasfe.even-better-toml",
 				"TypeScriptTeam.native-preview",
 				"unifiedjs.vscode-mdx",
-				"pgourlain.erlang",
+				"gleam.gleam",
 				"clinyong.vscode-css-modules",
-				"EditorConfig.EditorConfig"
+				"EditorConfig.EditorConfig",
+				"mkhl.direnv"
 			]
 		}
 	}

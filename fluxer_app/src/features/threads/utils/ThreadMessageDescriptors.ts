@@ -134,6 +134,26 @@ export const THREAD_LOCKED_NOTICE_DESCRIPTOR = msg({
 	message: 'This thread is locked. Only moderators can send messages.',
 	comment: 'Barrier shown instead of the composer in a locked thread.',
 });
+export const THREAD_CLOSED_EDIT_BLOCKED_DESCRIPTOR = msg({
+	message: 'This thread is closed. Reopen it to edit messages.',
+	comment:
+		'Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.',
+});
+export const POST_CLOSED_EDIT_BLOCKED_DESCRIPTOR = msg({
+	message: 'This post is closed. Reopen it to edit messages.',
+	comment:
+		'Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed forum post. A post is a topic thread in a forum channel.',
+});
+export const THREAD_LOCKED_EDIT_BLOCKED_DESCRIPTOR = msg({
+	message: 'This thread is locked.',
+	comment:
+		'Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a thread that moderators locked.',
+});
+export const POST_LOCKED_EDIT_BLOCKED_DESCRIPTOR = msg({
+	message: 'This post is locked.',
+	comment:
+		'Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a forum post that moderators locked. A post is a topic thread in a forum channel.',
+});
 export const THREAD_JOIN_NOTICE_DESCRIPTOR = msg({
 	message: 'Join this thread to follow it in your channel list and get notifications.',
 	comment: 'Notice above the composer when the user is not a member of the thread.',

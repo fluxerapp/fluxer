@@ -9,6 +9,7 @@ const MODULE_MANIFEST_VERSION = 1;
 const MODULE_PACKAGE_MAX_BYTES = 2 * 1024 * 1024 * 1024;
 const SHA256_PATTERN = /^[0-9a-f]{64}$/u;
 const MODULE_BUILD_VERSION_PATTERN = /^\d+\.\d+\.\d+$/u;
+const MODULE_ROLLOUT_MAX_WINDOW_SECONDS = 7 * 24 * 60 * 60;
 
 export type DesktopModuleArchitecture = 'arm64' | 'x64';
 
@@ -24,6 +25,11 @@ export interface DesktopModuleManifestEntry {
 	readonly url: string;
 	readonly minimumShellVersion: ModuleVersion | null;
 	readonly maximumShellVersion: ModuleVersion | null;
+}
+
+interface DesktopModuleRollout {
+	readonly startMs: number;
+	readonly windowMs: number;
 }
 
 interface DesktopModuleShellRequirement {
@@ -42,6 +48,7 @@ export interface DesktopModuleUpdateManifest {
 	readonly shell: DesktopModuleShellRequirement;
 	readonly modules: Readonly<Record<string, DesktopModuleManifestEntry>>;
 	readonly requiredModules: ReadonlyArray<string>;
+	readonly rollout: DesktopModuleRollout | null;
 }
 
 class ModuleManifestMalformedError extends Error {
@@ -120,6 +127,19 @@ function parseShellRequirement(value: unknown): DesktopModuleShellRequirement {
 	return Object.freeze({
 		latestVersion: requireVersion(value, 'latest_version', 'manifest shell.latest_version'),
 		minimumVersion: requireVersion(value, 'minimum_version', 'manifest shell.minimum_version'),
+	});
+}
+
+function parseRollout(value: unknown): DesktopModuleRollout | null {
+	if (value === null || value === undefined) {
+		return null;
+	}
+	if (!isRecord(value)) {
+		throw new ModuleManifestMalformedError('manifest field rollout must be an object or null');
+	}
+	return Object.freeze({
+		startMs: requireInteger(value, 'start', 0, Math.floor(Number.MAX_SAFE_INTEGER / 1000)) * 1000,
+		windowMs: requireInteger(value, 'window_seconds', 0, MODULE_ROLLOUT_MAX_WINDOW_SECONDS) * 1000,
 	});
 }
 
@@ -228,5 +248,6 @@ export function parseModuleUpdateManifest(
 		shell,
 		modules: Object.freeze(modules),
 		requiredModules: Object.freeze(requiredModules),
+		rollout: parseRollout(parsed['rollout']),
 	});
 }

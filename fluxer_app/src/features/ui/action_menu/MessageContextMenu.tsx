@@ -4,51 +4,46 @@ import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {messageActionMenuItemIds, useMessageActionMenuData} from '@app/features/channel/components/MessageActionMenu';
 import {getEffectiveContent, triggerAddReaction} from '@app/features/channel/components/MessageActionUtils';
 import {
+	QuickReactionEmoji,
 	REACT_WITH_EMOJI_DESCRIPTOR,
-	renderQuickReactionEmoji,
+	useReactionMenuEmojiSrc,
 	useReactionMenuImagePreload,
-	useReactionSubmenuEmojiSrc,
 } from '@app/features/channel/components/QuickReactionsRow';
 import type {Channel} from '@app/features/channel/models/Channel';
-import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
+import {messageDebugRecordJson} from '@app/features/devtools/components/debug/MessageDebugModal';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
-import {
-	COPY_LINK_DESCRIPTOR,
-	COPY_TEXT_DESCRIPTOR,
-	OPEN_LINK_DESCRIPTOR,
-} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {FavoriteToggleMenuItem} from '@app/features/favorites/components/FavoriteItemMenu';
+import {autoFavoriteName} from '@app/features/favorites/utils/FavoriteAutofill';
+import {embedFavoriteTarget} from '@app/features/favorites/utils/FavoriteTargets';
+import {COPY_TEXT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getCachedNumberFormat} from '@app/features/i18n/utils/IntlCache';
 import * as ReactionCommands from '@app/features/messaging/commands/ReactionCommands';
 import {MessageReactionsModal} from '@app/features/messaging/components/modals/MessageReactionsModal';
 import {ReactionImage} from '@app/features/messaging/components/ReactionImage';
 import {useMessageReactions as useMessageReactionsSnapshot} from '@app/features/messaging/hooks/useMessageReactionStore';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import MessagesState from '@app/features/messaging/state/MessagingMessages';
-import {refreshAttachmentUrlsInText} from '@app/features/messaging/utils/MessageCopyTextUtils';
 import {buildMessagePlaintextCopyText} from '@app/features/messaging/utils/MessagePlaintextCopyUtils';
 import {
 	buildMessageSelectionCopyTextForRange,
 	getMessageSelectionRoot,
 } from '@app/features/messaging/utils/MessageSelectionCopyUtils';
 import {getEmojiNameWithColons, toReactionEmoji, useEmojiURL} from '@app/features/messaging/utils/ReactionUtils';
-import {isApplePlatform as isMacPlatform} from '@app/features/platform/utils/PlatformHelpers';
 import {SubMenu as MenuItemSubmenu, useContextMenuClose} from '@app/features/ui/action_menu/ContextMenu';
 import contextMenuStyles from '@app/features/ui/action_menu/ContextMenu.module.css';
-import {CopyIdIcon, CopyLinkIcon, CopyTextIcon, OpenLinkIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
+import {CopyIdIcon, CopyLinkIcon, OpenLinkIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
+import {LinkMenuItems} from '@app/features/ui/action_menu/items/LinkMenuItems';
 import type {MediaMenuHandlers} from '@app/features/ui/action_menu/items/MediaMenuData';
+import {SelectedTextMenuItems} from '@app/features/ui/action_menu/items/SelectedTextMenuItems';
 import {TranslateMenuItems} from '@app/features/ui/action_menu/items/TranslateMenuItems';
-import {WebSearchMenuItems} from '@app/features/ui/action_menu/items/WebSearchMenuItems';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
-
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
-import {CTRL_DESCRIPTOR} from '@app/features/ui/keybind_hint/KeybindHint';
 import type {MenuGroupType, MenuItemType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {ContextMenu as BaseContextMenu} from '@base-ui/react/context-menu';
 import type {MessageReaction} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {msg} from '@lingui/core/macro';
@@ -72,10 +67,6 @@ const MORE_MEDIA_ACTIONS_DESCRIPTOR = msg({
 const COPY_ATTACHMENT_ID_DESCRIPTOR = msg({
 	message: 'Copy attachment ID',
 	comment: 'Developer-mode action that copies the attachment ID to the clipboard.',
-});
-const COPY_DESCRIPTOR = msg({
-	message: 'Copy',
-	comment: 'Action label that copies the selected content to the clipboard.',
 });
 const PRESS_SHORTCUT_TO_REACT_DESCRIPTOR = msg({
 	message: 'Press {shortcut} to react',
@@ -120,6 +111,7 @@ interface MessageContextMenuProps {
 	attachmentExtraContent?: React.ReactNode;
 	inlineMediaItems?: React.ReactNode;
 	inlineStickerOrEmojiItems?: React.ReactNode;
+	hideReply?: boolean;
 }
 
 interface RemoveReactionsSubmenuProps {
@@ -163,7 +155,7 @@ const RemoveReactionsSubmenuItem = observer(
 				icon={renderEmojiPreview()}
 				onClick={handleSelect}
 				closeOnSelect={false}
-				hint={getCachedNumberFormat(i18n.locale).format(reaction.count)}
+				hint={getCachedNumberFormat(getFormattingLocale()).format(reaction.count)}
 				data-flx="ui.action-menu.message-context-menu.remove-reactions-submenu-item.menu-item.select"
 			>
 				{label}
@@ -196,7 +188,7 @@ RemoveReactionsSubmenu.displayName = 'RemoveReactionsSubmenu';
 const AddReactionSubmenuItem = observer(
 	({emoji, onSelect}: {emoji: FlatEmoji; onSelect: (emoji: FlatEmoji) => void}) => {
 		const reactionEmoji = useMemo(() => toReactionEmoji(emoji), [emoji]);
-		const emojiUrl = useReactionSubmenuEmojiSrc(emoji);
+		const emojiUrl = useReactionMenuEmojiSrc(emoji);
 		const label = getEmojiNameWithColons(reactionEmoji);
 		const renderEmojiPreview = () => {
 			if (emojiUrl) {
@@ -270,7 +262,10 @@ const QuickReactionContextMenuItem = observer(
 					data-menu-shortcut={shortcut}
 					data-flx="ui.action-menu.message-context-menu.quick-reaction-context-menu-item.aria-menu-item"
 				>
-					{renderQuickReactionEmoji(emoji)}
+					<QuickReactionEmoji
+						emoji={emoji}
+						data-flx="ui.action-menu.message-context-menu.quick-reaction-context-menu-item.quick-reaction-emoji"
+					/>
 					{shouldShowShortcut && (
 						<span
 							className={contextMenuStyles.quickReactionShortcut}
@@ -303,6 +298,7 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 		attachmentExtraContent,
 		inlineMediaItems,
 		inlineStickerOrEmojiItems,
+		hideReply,
 	}) => {
 		const {i18n} = useLingui();
 		const closeMenu = useContextMenuClose();
@@ -384,24 +380,6 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 			document.addEventListener('selectionchange', handleSelectionChange);
 			return () => document.removeEventListener('selectionchange', handleSelectionChange);
 		}, [restoreSelection, normalizeSelectionText]);
-		const copyShortcut = useMemo(() => {
-			return isMacPlatform() ? '⌘C' : `${i18n._(CTRL_DESCRIPTOR)}+C`;
-		}, [i18n.locale]);
-		const handleCopySelection = useCallback(async () => {
-			if (!selectionText) return;
-			await TextCopyCommands.copy(i18n, await refreshAttachmentUrlsInText(selectionText), true);
-			onClose();
-		}, [selectionText, onClose, i18n]);
-		const handleCopyLink = useCallback(async () => {
-			if (!linkUrl) return;
-			await TextCopyCommands.copy(i18n, await AttachmentUrlRefresher.refresh(linkUrl), true);
-			onClose();
-		}, [linkUrl, onClose, i18n]);
-		const handleOpenLink = useCallback(() => {
-			if (!linkUrl) return;
-			void openExternalUrl(linkUrl);
-			onClose();
-		}, [linkUrl, onClose]);
 		const reactions = useMessageReactionsSnapshot(message.id);
 		const handleOpenReactionsModal = useCallback(() => {
 			if (reactions.length === 0) return;
@@ -431,11 +409,11 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 				onOpenEmojiPicker: handleOpenEmojiPickerAction,
 				quickReactionCount: 4,
 				submenuReactionCount: 16,
+				hideReply,
 			});
 		useReactionMenuImagePreload(quickReactionEmojis, submenuReactionEmojis);
 		const handleQuickReact = useCallback(
 			(emoji: FlatEmoji) => {
-				EmojiPicker.trackEmoji(emoji);
 				handlers.handleEmojiSelect(emoji);
 				closeMenu();
 			},
@@ -456,6 +434,29 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 		const renderDataMenuItem = useCallback(
 			(menuItem: MenuItemType | undefined, key?: React.Key, labelOverride?: string) => {
 				if (!menuItem) return null;
+				if (menuItem.disabled && menuItem.subtext) {
+					return (
+						<Tooltip
+							key={key ?? menuItem.id ?? menuItem.label}
+							text={menuItem.subtext}
+							maxWidth="xl"
+							data-flx="ui.action-menu.message-context-menu.render-data-menu-item.tooltip"
+						>
+							<div data-flx="ui.action-menu.message-context-menu.render-data-menu-item.div">
+								<MenuItem
+									icon={menuItem.icon}
+									onClick={menuItem.onClick}
+									disabled={true}
+									shortcut={menuItem.shortcut}
+									closeOnSelect={false}
+									data-flx="ui.action-menu.message-context-menu.render-data-menu-item.menu-item.disabled"
+								>
+									{labelOverride ?? menuItem.label}
+								</MenuItem>
+							</div>
+						</Tooltip>
+					);
+				}
 				return (
 					<MenuItem
 						key={key ?? menuItem.id ?? menuItem.label}
@@ -497,6 +498,7 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 		const viewReactionsItem = itemById.get(ids.viewReactions);
 		const removeAllReactionsItem = itemById.get(ids.removeAllReactions);
 		const editItem = itemById.get(ids.edit);
+		const endPollItem = itemById.get(ids.endPoll);
 		const replyItem = itemById.get(ids.reply);
 		const forwardItem = itemById.get(ids.forward);
 		const createThreadItem = itemById.get(ids.createThread);
@@ -583,10 +585,11 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 			);
 		};
 		const renderInteractionGroup = () => {
-			if (!editItem && !replyItem && !forwardItem && !createThreadItem && !crosspostItem) return null;
+			if (!editItem && !endPollItem && !replyItem && !forwardItem && !createThreadItem && !crosspostItem) return null;
 			return (
 				<MenuGroup data-flx="ui.action-menu.message-context-menu.render-interaction-group.menu-group">
 					{editItem && renderDataMenuItem(editItem, 'edit')}
+					{endPollItem && renderDataMenuItem(endPollItem, 'end-poll')}
 					{replyItem && renderDataMenuItem(replyItem, 'reply')}
 					{forwardItem && renderDataMenuItem(forwardItem, 'forward')}
 					{createThreadItem && renderDataMenuItem(createThreadItem, 'create-thread')}
@@ -667,7 +670,28 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 							{copyMessageIdItem.label}
 						</MenuItem>
 					)}
-					{debugMessageItem && renderDataMenuItem(debugMessageItem, 'debug-message')}
+					{debugMessageItem && (
+						<MenuItem
+							key="debug-message"
+							icon={debugMessageItem.icon}
+							danger={debugMessageItem.danger}
+							disabled={debugMessageItem.disabled}
+							hint={debugMessageItem.hint}
+							shortcut={debugMessageItem.shortcut}
+							closeOnSelect={debugMessageItem.closeOnSelect}
+							onClick={(event) => {
+								if (event.shiftKey) {
+									void TextCopyCommands.copy(i18n, messageDebugRecordJson(message));
+									onClose();
+									return;
+								}
+								debugMessageItem.onClick?.(event);
+							}}
+							data-flx="ui.action-menu.message-context-menu.render-id-group.menu-item.debug-message"
+						>
+							{debugMessageItem.label}
+						</MenuItem>
+					)}
 				</MenuGroup>
 			);
 		};
@@ -724,85 +748,80 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 			if (!inlineMediaItems && !mediaHandlers) return null;
 			const moreActions = renderMoreMediaActionsSubmenu();
 			return (
-				<>
-					{inlineMediaItems && (
-						<MenuGroup data-flx="ui.action-menu.message-context-menu.render-media-inline-groups.menu-group">
-							{inlineMediaItems}
-						</MenuGroup>
-					)}
+				<MenuGroup data-flx="ui.action-menu.message-context-menu.render-media-inline-groups.media-group">
+					{inlineMediaItems}
 					{mediaHandlers && (
-						<MenuGroup data-flx="ui.action-menu.message-context-menu.render-media-inline-groups.menu-group--2">
+						<>
 							<MenuItem
+								icon={
+									<CopyLinkIcon size={20} data-flx="ui.action-menu.message-context-menu.media-group.copy-link-icon" />
+								}
 								onClick={() => {
 									void mediaHandlers.handleCopyLink();
 								}}
-								data-flx="ui.action-menu.message-context-menu.render-media-inline-groups.menu-item"
+								data-flx="ui.action-menu.message-context-menu.media-group.copy-link"
 							>
 								{mediaHandlers.copyLinkLabel}
 							</MenuItem>
 							<MenuItem
+								icon={
+									<OpenLinkIcon size={20} data-flx="ui.action-menu.message-context-menu.media-group.open-link-icon" />
+								}
 								onClick={mediaHandlers.handleOpenLink}
-								data-flx="ui.action-menu.message-context-menu.render-media-inline-groups.menu-item.open-link"
+								data-flx="ui.action-menu.message-context-menu.media-group.open-link"
 							>
 								{mediaHandlers.openLinkLabel}
 							</MenuItem>
 							{moreActions}
-						</MenuGroup>
+						</>
 					)}
-				</>
+				</MenuGroup>
 			);
 		};
 		const renderEmbeddedLinkGroup = () => {
 			if (excludeMediaActions || !linkUrl) return null;
+			const linkEmbed = message.embeds.find((embed) => embed.url === linkUrl);
+			const linkTarget = embedFavoriteTarget({
+				channelId: message.channelId,
+				messageId: message.id,
+				kind: 'link',
+				kindHint: 'link',
+				url: linkUrl,
+				proxyUrl: linkEmbed?.thumbnail?.proxy_url ?? linkEmbed?.image?.proxy_url ?? undefined,
+				...autoFavoriteName(i18n, {
+					kind: 'link',
+					embedTitle: linkEmbed?.title,
+					authorName: message.author?.displayName ?? null,
+				}),
+				isGifv: false,
+				altText: linkEmbed?.description ? linkEmbed.description.slice(0, 500) : null,
+			});
 			return (
-				<MenuGroup data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.menu-group">
-					<MenuItem
-						icon={
-							<OpenLinkIcon
-								size={20}
-								data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.open-link-icon"
-							/>
-						}
-						onClick={handleOpenLink}
-						data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.menu-item.open-link"
-					>
-						{i18n._(OPEN_LINK_DESCRIPTOR)}
-					</MenuItem>
-					<MenuItem
-						icon={
-							<CopyLinkIcon
-								size={20}
-								data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.copy-link-icon"
-							/>
-						}
-						onClick={handleCopyLink}
-						data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.menu-item.copy-link"
-					>
-						{i18n._(COPY_LINK_DESCRIPTOR)}
-					</MenuItem>
-				</MenuGroup>
+				<LinkMenuItems
+					url={linkUrl}
+					onClose={onClose}
+					data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.link-menu-items"
+				>
+					{linkTarget && (
+						<FavoriteToggleMenuItem
+							target={linkTarget}
+							onClose={onClose}
+							data-flx="ui.action-menu.message-context-menu.render-embedded-link-group.favorite"
+						/>
+					)}
+				</LinkMenuItems>
 			);
 		};
 		return (
 			<>
 				{!hasSelectionGroup && renderReactionsHeader()}
+				{renderMediaInlineGroups()}
+				{inlineStickerOrEmojiItems}
 				{hasSelectionGroup && (
-					<MenuGroup data-flx="ui.action-menu.message-context-menu.menu-group--2">
-						<MenuItem
-							icon={<CopyTextIcon size={20} data-flx="ui.action-menu.message-context-menu.copy-text-icon" />}
-							onClick={handleCopySelection}
-							shortcut={copyShortcut}
-							data-flx="ui.action-menu.message-context-menu.menu-item.copy-selection"
-						>
-							{i18n._(COPY_DESCRIPTOR)}
-						</MenuItem>
-					</MenuGroup>
-				)}
-				{hasSelectionGroup && (
-					<WebSearchMenuItems
+					<SelectedTextMenuItems
 						selectionText={selectionText}
 						onClose={onClose}
-						data-flx="ui.action-menu.message-context-menu.web-search-menu-items"
+						data-flx="ui.action-menu.message-context-menu.selected-text-menu-items"
 					/>
 				)}
 				{translateText && (
@@ -813,11 +832,9 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = observer(
 					/>
 				)}
 				{renderInteractionGroup()}
-				{renderMediaInlineGroups()}
 				{renderEmbeddedLinkGroup()}
 				{renderUtilityGroup()}
 				{renderDangerGroup()}
-				{inlineStickerOrEmojiItems}
 				{renderIdGroup()}
 			</>
 		);

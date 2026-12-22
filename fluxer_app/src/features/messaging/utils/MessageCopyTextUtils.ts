@@ -6,6 +6,7 @@ import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import {attachmentUrlMayNeedRefresh} from '@app/features/messaging/utils/AttachmentCdnUrl';
 import {getParserFlagsForContext} from '@app/features/messaging/utils/markdown/MarkdownParserFlags';
+import {parseMessageMarkdownRefs} from '@app/features/messaging/utils/markdown/MarkdownRefs';
 import {
 	normaliseUrlForComparison,
 	type PlaintextRenderOptions,
@@ -15,6 +16,7 @@ import {
 import type {Node} from '@app/features/messaging/utils/markdown/parser/Nodes';
 import * as DateUtils from '@app/features/user/utils/DateFormatting';
 import {MessageEmbedTypes} from '@fluxer/constants/src/ChannelConstants';
+import {POLL_RESULT_EMBED_TYPE} from '@fluxer/constants/src/PollConstants';
 import type {MessageEmbed} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import type {
 	ChannelMention,
@@ -81,22 +83,13 @@ function trimUrlCandidate(value: string): string {
 	return value.replace(/[),.;:!?]+$/u, '');
 }
 
-function extractNormalisedUrls(value?: string | null): Set<string> {
+function buildOmittedEmbedUrls(content?: string | null): Set<string> {
 	const urls = new Set<string>();
-	const matches = value?.matchAll(COPY_URL_PATTERN) ?? [];
-	for (const match of matches) {
-		const normalisedUrl = normaliseUrlForComparison(trimUrlCandidate(match[0]));
+	for (const link of parseMessageMarkdownRefs(content).links) {
+		const normalisedUrl = normaliseUrlForComparison(link.url);
 		if (normalisedUrl) {
 			urls.add(normalisedUrl);
 		}
-	}
-	return urls;
-}
-
-function buildOmittedEmbedUrls(content?: string | null, renderedContent?: string | null): Set<string> {
-	const urls = extractNormalisedUrls(content);
-	for (const url of extractNormalisedUrls(renderedContent)) {
-		urls.add(url);
 	}
 	return urls;
 }
@@ -205,12 +198,15 @@ function shouldOmitEmbedForMessageContent(embed: MessageEmbed, omittedUrls?: Rea
 }
 
 export function buildMessageEmbedCopyText(embed: MessageEmbed, options: EmbedCopyTextOptions): string {
+	if (embed.type === POLL_RESULT_EMBED_TYPE) {
+		return '';
+	}
 	if (isMediaOnlyEmbed(embed)) {
 		return buildMediaOnlyEmbedCopyText(embed, options);
 	}
 	const blocks: Array<string> = [];
 	appendCopyBlock(blocks, embed.provider?.name);
-	appendCopyBlock(blocks, embed.author?.name);
+	appendCopyBlock(blocks, renderMarkdownCopyText(embed.author?.name, EMBED_INLINE_COPY_PARSER_FLAGS, options));
 	if (embedAllowsMarkdown(embed)) {
 		appendCopyBlock(blocks, renderMarkdownCopyText(embed.title, EMBED_INLINE_COPY_PARSER_FLAGS, options));
 		appendCopyBlock(blocks, renderMarkdownCopyText(embed.description, EMBED_DESCRIPTION_COPY_PARSER_FLAGS, options));
@@ -225,7 +221,7 @@ export function buildMessageEmbedCopyText(embed: MessageEmbed, options: EmbedCop
 			appendCopyBlock(blocks, joinCopyBlocks([fieldName, fieldValue]));
 		}
 	}
-	appendCopyBlock(blocks, embed.footer?.text);
+	appendCopyBlock(blocks, renderMarkdownCopyText(embed.footer?.text, EMBED_INLINE_COPY_PARSER_FLAGS, options));
 	appendCopyBlock(blocks, getFormattedEmbedTimestamp(embed.timestamp));
 	appendCopyBlock(blocks, embed.image?.description);
 	appendCopyBlock(blocks, embed.thumbnail?.description);
@@ -248,11 +244,10 @@ export function buildMessageSnapshotCopyText(snapshot: MessageSnapshot, options:
 		...options,
 		mentionChannels: snapshot.mention_channels ?? options.mentionChannels,
 	};
-	const renderedContent = renderMarkdownCopyText(snapshot.content, MESSAGE_COPY_PARSER_FLAGS, snapshotOptions);
-	appendCopyBlock(blocks, renderedContent);
+	appendCopyBlock(blocks, renderMarkdownCopyText(snapshot.content, MESSAGE_COPY_PARSER_FLAGS, snapshotOptions));
 	const embedOptions: EmbedCopyTextOptions = {
 		...snapshotOptions,
-		omittedUrls: buildOmittedEmbedUrls(snapshot.content, renderedContent),
+		omittedUrls: buildOmittedEmbedUrls(snapshot.content),
 	};
 	for (const attachment of snapshot.attachments ?? []) {
 		appendCopyBlock(blocks, buildAttachmentCopyText(attachment));
@@ -277,11 +272,10 @@ export function buildUserMessageCopyText(message: Message, options: MessageCopyT
 		...options,
 		mentionChannels: message.mentionChannels,
 	};
-	const renderedContent = renderMarkdownCopyText(message.content, MESSAGE_COPY_PARSER_FLAGS, messageOptions);
-	appendCopyBlock(blocks, renderedContent);
+	appendCopyBlock(blocks, renderMarkdownCopyText(message.content, MESSAGE_COPY_PARSER_FLAGS, messageOptions));
 	const embedOptions: EmbedCopyTextOptions = {
 		...messageOptions,
-		omittedUrls: buildOmittedEmbedUrls(message.content, renderedContent),
+		omittedUrls: buildOmittedEmbedUrls(message.content),
 	};
 	for (const snapshot of message.messageSnapshots ?? []) {
 		appendCopyBlock(blocks, buildMessageSnapshotCopyText(snapshot, messageOptions));

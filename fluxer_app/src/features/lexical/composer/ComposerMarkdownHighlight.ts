@@ -6,10 +6,12 @@ import {
 	$snapSelectionOutOfBlockquoteMarker,
 	$splitComposerLines,
 	$syncComposerBlockquoteLines,
+	type ComposerLine,
 } from '@app/features/lexical/composer/ComposerBlockquote';
 import {$captureSelectionOffsets, $selectComposerRange} from '@app/features/lexical/composer/composerOffsets';
 import {
-	computeMarkdownHighlightSpans,
+	analyzeComposerMarkdown,
+	isCoveredByCode,
 	MarkdownHl,
 	type MarkdownHlFormat,
 	type MarkdownSpan,
@@ -115,16 +117,49 @@ type Desired =
 
 type BuildableDesired = Exclude<Desired, {role: 'keep'}>;
 
+function $readParagraphSource(paragraph: ParagraphNode): {
+	lines: Array<ComposerLine>;
+	lineSources: Array<string>;
+	source: string;
+} {
+	const lines = $splitComposerLines(paragraph);
+	const lineSources = lines.map((line) => line.nodes.map($nodeWireText).join(''));
+	return {lines, lineSources, source: lineSources.join('\n')};
+}
+
+interface ParagraphSourcePosition {
+	source: string;
+	offset: number;
+}
+
+export function $paragraphSourcePosition(node: LexicalNode): ParagraphSourcePosition | null {
+	const paragraph = node.getTopLevelElement();
+	if (!(paragraph instanceof ParagraphNode)) {
+		return null;
+	}
+	const {lines, source} = $readParagraphSource(paragraph);
+	let offset = 0;
+	for (const line of lines) {
+		for (const lineNode of line.nodes) {
+			if (lineNode.is(node)) {
+				return {source, offset};
+			}
+			offset += $nodeWireText(lineNode).length;
+		}
+		offset += 1;
+	}
+	return null;
+}
+
 function $reconcileParagraph(
 	paragraph: ParagraphNode,
 	parserFlags?: number,
 	silentMessagePrefix = false,
 	maxWireLength?: number,
 ): void {
-	const lines = $splitComposerLines(paragraph);
-	const lineSources = lines.map((line) => line.nodes.map($nodeWireText).join(''));
-	const source = lineSources.join('\n');
-	const markdownSpans = computeMarkdownHighlightSpans(source, parserFlags);
+	const {lines, lineSources, source} = $readParagraphSource(paragraph);
+	const analysis = analyzeComposerMarkdown(source, parserFlags);
+	const markdownSpans = analysis.spans;
 	const {markerEnds: quoteMarkerEnds, multiline} = findBlockquoteMarkers(
 		source,
 		markdownSpans,
@@ -136,11 +171,20 @@ function $reconcileParagraph(
 	}
 	const spans = silentMessagePrefix ? markSilentMessagePrefix(markdownSpans, source) : markdownSpans;
 	const lineSpans = splitSpansByLine(spans, lineSources);
+	let lineStart = 0;
 	for (let index = 0; index < lines.length; index += 1) {
 		const nodes = lines[index]!.nodes;
 		if (nodes.length > 0) {
-			$reconcileLine(nodes, parserFlags, lineSources[index]!, lineSpans[index]!, quoteMarkerEnds[index]);
+			const offset = lineStart;
+			$reconcileLine(
+				nodes,
+				lineSources[index]!,
+				lineSpans[index]!,
+				(lineOffset) => analysis.escapes.has(offset + lineOffset - 1),
+				quoteMarkerEnds[index],
+			);
 		}
+		lineStart += lineSources[index]!.length + 1;
 	}
 	$syncComposerBlockquoteLines(
 		paragraph,
@@ -151,40 +195,20 @@ function $reconcileParagraph(
 	}
 }
 
-function $isEscapedAtOffset(source: string, offset: number): boolean {
-	let backslashes = 0;
-	let cursor = offset - 1;
-	while (cursor >= 0 && source[cursor] === '\\') {
-		backslashes += 1;
-		cursor -= 1;
-	}
-	return backslashes % 2 === 1;
-}
-
 function $reconcileLine(
 	line: Array<LexicalNode>,
-	parserFlags?: number,
-	precomputedSource?: string,
-	precomputedSpans?: Array<MarkdownSpan>,
+	source: string,
+	spans: Array<MarkdownSpan>,
+	isEscapedAt: (lineOffset: number) => boolean,
 	quoteMarkerEnd = 0,
 ): void {
 	const desired: Array<Desired> = [];
-	const source = precomputedSource == null ? line.map($nodeWireText).join('') : precomputedSource;
-	const spans = precomputedSpans == null ? computeMarkdownHighlightSpans(source, parserFlags) : precomputedSpans;
 	let sourceOffset = 0;
 	for (const node of line) {
 		const nodeText = $nodeWireText(node);
 		const nodeEnd = sourceOffset + nodeText.length;
 		if ($isComposerMentionNode(node) || $isComposerCustomEmojiNode(node) || $isComposerStandardEmojiNode(node)) {
-			const literal =
-				$isEscapedAtOffset(source, sourceOffset) ||
-				spans.some(
-					(span) =>
-						span.role === 'content' &&
-						(span.format & MarkdownHl.code) !== 0 &&
-						span.start <= sourceOffset &&
-						span.end >= nodeEnd,
-				);
+			const literal = isEscapedAt(sourceOffset) || isCoveredByCode(spans, sourceOffset, nodeEnd);
 			if (node.isLiteral() !== literal) {
 				node.setLiteral(literal);
 			}

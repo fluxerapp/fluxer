@@ -12,6 +12,7 @@ import {
 	type ScrollIndicatorTargetMeasurement,
 } from '@app/features/app/components/layout/ScrollIndicatorStateMachine';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	cancelOwnedAnimationFrame,
 	type OwnedAnimationFrame,
@@ -37,9 +38,10 @@ function scrollIndicatorNodeIntoVisibleViewport(
 	const nodeRect = node.getBoundingClientRect();
 	const nodeTop = container.scrollTop + nodeRect.top - containerRect.top;
 	const nodeBottom = container.scrollTop + nodeRect.bottom - containerRect.top;
-	let top = nodeTop - SCROLL_TARGET_PADDING_PX;
+	const padding = appZoomPx(SCROLL_TARGET_PADDING_PX, container.ownerDocument);
+	let top = nodeTop - padding;
 	if (direction === 'bottom') {
-		top = nodeBottom + SCROLL_TARGET_PADDING_PX - resolveVisibleScrollViewportHeight(container);
+		top = nodeBottom + padding - resolveVisibleScrollViewportHeight(container);
 	}
 	const maximumScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
 	container.scrollTo({top: Math.min(maximumScrollTop, Math.max(0, top)), behavior});

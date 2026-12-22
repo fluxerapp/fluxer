@@ -6,18 +6,18 @@ import {
 	type AccountIdentityMode,
 	AccountIdentityModes,
 	DEFAULT_ACCOUNT_IDENTITY_MODE,
-	normalizeAccountIdentity,
 	type TagStyle,
 	TagStyles,
 } from '@fluxer/constants/src/AccountIdentityConstants';
 
 let cachedStored: AccountIdentity | null = null;
+let cachedTagStyleMigrating = false;
 
 export function resolveAccountIdentity(stored: AccountIdentity | null): AccountIdentity {
 	if (!Config.instance.selfHosted || !stored) {
 		return {mode: DEFAULT_ACCOUNT_IDENTITY_MODE, tagStyle: TagStyles.RANDOM};
 	}
-	return normalizeAccountIdentity(stored.mode, stored.tagStyle);
+	return stored;
 }
 
 function getCachedAccountIdentity(): AccountIdentity {
@@ -42,4 +42,12 @@ export function usesUniqueUsernames(): boolean {
 
 export function setCachedAccountIdentity(stored: AccountIdentity | null): void {
 	cachedStored = stored;
+}
+
+export function isTagStyleMigrating(): boolean {
+	return Config.instance.selfHosted && cachedTagStyleMigrating;
+}
+
+export function setCachedTagStyleMigrating(migrating: boolean): void {
+	cachedTagStyleMigrating = migrating;
 }

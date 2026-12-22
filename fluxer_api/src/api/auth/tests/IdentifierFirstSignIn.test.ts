@@ -350,7 +350,7 @@ describe('Identifier-first sign-in', () => {
 		const me = await createBuilder<{verified: boolean}>(harness, signedIn.token!).get('/users/@me').execute();
 		expect(me.verified).toBe(true);
 		const user = await repository.findUniqueAssert(createUserID(BigInt(account.userId)));
-		expect((await repository.getAuthorizedIps(user.id)).map((entry) => entry.ip)).toEqual([STRANGER_IP]);
+		expect(await repository.checkIpAuthorized(user.id, STRANGER_IP)).toBe(true);
 	});
 
 	it('leaves a passwordless squatter no session or window to enroll a factor after the owner proves the inbox', async () => {
@@ -426,33 +426,6 @@ describe('Identifier-first sign-in', () => {
 			.body({email, password: squatterPassword})
 			.expect(HTTP_STATUS.BAD_REQUEST)
 			.execute();
-	});
-
-	it('authorizes the network that passes the factor after a code', async () => {
-		const account = await createTestAccount(harness);
-		const secret = createTotpSecret();
-		await createBuilder(harness, account.token)
-			.post('/users/@me/mfa/totp/enable')
-			.body({secret, code: generateTotpCode(secret), password: account.password})
-			.execute();
-		await dropPassword(account);
-		const ip = '198.51.100.88';
-		const {ticket} = await identify(account.email, ip);
-		await sendCode(ticket, ip);
-		const code = lastCode(account.email, 'sign_in_code', await listTestEmails(harness, {recipient: account.email}));
-		const challenge = await createBuilderWithoutAuth<SignInBody>(harness)
-			.post('/auth/email-code/verify')
-			.header('x-forwarded-for', ip)
-			.body({ticket, code})
-			.execute();
-		const user = await getUserRepository().findUniqueAssert(createUserID(BigInt(account.userId)));
-		expect(await getUserRepository().checkIpAuthorized(user.id, ip)).toBe(false);
-		await createBuilderWithoutAuth(harness)
-			.post('/auth/login/mfa/totp')
-			.header('x-forwarded-for', ip)
-			.body({ticket: challenge.ticket, code: generateTotpCode(secret)})
-			.execute();
-		expect(await getUserRepository().checkIpAuthorized(user.id, ip)).toBe(true);
 	});
 
 	it('asks an unconfirmed owner with a second factor for it after the code', async () => {

@@ -7,7 +7,7 @@ import {SsoIdentityLinkService, ssoProviderIdOf} from '@app/api/auth/services/Ss
 import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
 import {createUserID} from '@app/api/BrandedTypes';
 import type {UserSsoIdentityRow} from '@app/api/database/types/AuthTypes';
-import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
+import {requireAdminACL, requireGrantedTargetACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
@@ -76,8 +76,7 @@ export function SsoIdentityAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'List the single sign-on provider subjects bound to a user, with the provider each belongs to and when it was bound. Requires USER_LOOKUP permission.',
+			description: 'Lists the single sign-on identities bound to a user. Requires the USER_LOOKUP permission.',
 		}),
 		async (ctx) => {
 			const userId = createUserID(ctx.req.valid('param').user_id);
@@ -104,8 +103,7 @@ export function SsoIdentityAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description:
-				'Find the user a single sign-on provider subject is bound to. Returns null when no account holds the subject. Requires USER_LOOKUP permission.',
+			description: 'Finds the user bound to a single sign-on subject. Requires the USER_LOOKUP permission.',
 		}),
 		async (ctx) => {
 			const {provider_id: providerId, subject} = ctx.req.valid('query');
@@ -133,11 +131,12 @@ export function SsoIdentityAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Bind a provider subject under the provider in use to the account, replacing every subject bound to it before. Use it when the provider started sending another subject for the same person. Refused with SSO_IDENTITY_LINKED_TO_ANOTHER_ACCOUNT when another account that is not deleted holds the subject. Creates audit log entry. Requires USER_UPDATE_EMAIL permission.',
+				'Binds a single sign-on subject to a user, replacing any bound before. Requires the USER_UPDATE_EMAIL permission.',
 		}),
 		async (ctx) => {
 			const userId = createUserID(ctx.req.valid('param').user_id);
 			const user = await ctx.get('userRepository').findUniqueAssert(userId);
+			requireGrantedTargetACLs(ctx.get('adminUserAcls'), user.acls);
 			const providerId = await currentProviderId();
 			const identities = await new SsoIdentityLinkService(ctx.get('userRepository')).link(
 				user,
@@ -168,11 +167,12 @@ export function SsoIdentityAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Release every provider subject bound to the account and sign it out on every device. On an instance that stores email addresses, the next single sign-on with the same verified email binds the account again. A released subject of a deleted account can sign in to a new account. Creates audit log entry. Requires USER_UPDATE_EMAIL permission.',
+				'Unbinds every single sign-on subject from a user and signs them out. Requires the USER_UPDATE_EMAIL permission.',
 		}),
 		async (ctx) => {
 			const userId = createUserID(ctx.req.valid('param').user_id);
 			const user = await ctx.get('userRepository').findUniqueAssert(userId);
+			requireGrantedTargetACLs(ctx.get('adminUserAcls'), user.acls);
 			const before = await ssoIdentityRepository.listForUser(userId);
 			const identities = await new SsoIdentityLinkService(ctx.get('userRepository')).unlink(
 				user,
@@ -203,7 +203,7 @@ export function SsoIdentityAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Move every subject bound under from_provider_id to the provider in use, keeping each on its account. Use it after the issuer changed while the provider still sends the same subjects, so people keep their accounts. A subject that another account already holds under the provider in use is left where it was and counted in skipped_count. Reads every subject of the old provider, so run it once after the change. Creates audit log entry. Requires INSTANCE_CONFIG_UPDATE permission.',
+				'Moves single sign-on subjects from an old provider to the provider in use. Requires the INSTANCE_CONFIG_UPDATE permission.',
 		}),
 		async (ctx) => {
 			const fromProviderId = ctx.req.valid('json').from_provider_id;

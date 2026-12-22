@@ -58,6 +58,7 @@ int fluxer_vips_read_delays_ms(VipsImage *image, int n_pages, int **out_delays, 
 int fluxer_vips_autorot(
     VipsImage *in, long long deadline_monotonic_ms, VipsImage **out);
 int fluxer_vips_srgb_without_alpha(VipsImage *in, VipsImage **out);
+int fluxer_vips_embedded_icc_to_srgb(VipsImage *in, VipsImage **out);
 int fluxer_vips_extract_area(VipsImage *in, VipsImage **out, int left, int top, int width, int height);
 int fluxer_vips_resize(VipsImage *in, VipsImage **out, double scale);
 int fluxer_vips_join_animation_pages(
@@ -84,6 +85,7 @@ void fluxer_free_int_array(int *values);
 
 int fluxer_heif_validate(
     const void *buf, size_t len, long long deadline_monotonic_ms);
+int fluxer_bmff_sample_tables_validate(const void *buf, size_t len);
 
 struct fluxer_heif_primary_still_decode_facts {
     int hdr_tone_mapped;
@@ -165,6 +167,9 @@ int fluxer_av_metadata(
     struct fluxer_av_metadata_out *out
 );
 
+typedef int (*fluxer_av_picture_strip_cb)(
+    void *user_data, const void *data, size_t len,
+    const void **out_data, size_t *out_len, int *out_width, int *out_height);
 int fluxer_av_strip_metadata(
     const void *media_data,
     size_t media_len,
@@ -172,7 +177,9 @@ int fluxer_av_strip_metadata(
     const char *muxer,
     int faststart,
     const char *output_path,
-    long long deadline_monotonic_ms
+    long long deadline_monotonic_ms,
+    fluxer_av_picture_strip_cb strip_picture,
+    void *user_data
 );
 
 struct fluxer_av_audio_duration_out {

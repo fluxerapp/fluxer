@@ -6,8 +6,10 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,13 +26,54 @@ const LibexecBinary = "/usr/local/libexec/rexctl/rexctl"
 
 const userWaitNetwork = "podman-user-wait-network-online.service"
 
+const StandaloneNativeUnit = "fluxerd.service"
+
+const (
+	nativeRuntimeRoot = "rexctl"
+	fhsRuntimeRoot    = "fluxerd"
+)
+
+const (
+	noNamespacesDropIn = "no-namespaces.conf"
+	exitNamespace      = 226
+)
+
+var NoNamespacesOff = []string{"PrivateTmp", "ProtectSystem"}
+
+func NativeRuntimeDir(project string, fhs bool) string {
+	return filepath.Join("/run", runtimeDirName(project, fhs))
+}
+
+func runtimeDirName(project string, fhs bool) string {
+	if fhs {
+		return fhsRuntimeRoot + "/" + project
+	}
+	return nativeRuntimeRoot + "/" + project
+}
+
+var (
+	errNativeRootless   = errors.New("host: the native runtime needs a system unit")
+	ErrStandaloneNative = errors.New("host: fluxerd.service runs or is enabled on this machine")
+)
+
 type BootUnit struct {
 	Project   string
+	Unit      string
 	Dir       string
 	Binary    string
 	Podman    bool
 	Rootless  bool
 	StopGrace time.Duration
+	Native    bool
+	FHS       bool
+	User      string
+	Fluxerd   string
+	EnvFile   string
+	DataDir   string
+	CaddyDir  string
+	CertsDir  string
+	Stopped   string
+	Voice     bool
 }
 
 type BootUnitState struct {
@@ -41,21 +84,62 @@ type BootUnitState struct {
 	CopyStale bool
 	Disabled  bool
 	NoLinger  bool
+	OtherDir  string
 }
 
 func (s BootUnitState) Needed() bool {
 	return s.Supported && (s.Missing || s.Stale || s.CopyStale || s.Disabled || s.NoLinger)
 }
 
-func BootUnitSupported() bool {
-	if runtime.GOOS != "linux" || !has("systemctl") {
-		return false
+var (
+	systemUnitDir     = "/etc/systemd/system"
+	bootUnitSupported = func() bool {
+		if runtime.GOOS != "linux" || !has("systemctl") {
+			return false
+		}
+		_, err := os.Stat("/run/systemd/system")
+		return err == nil
 	}
-	_, err := os.Stat("/run/systemd/system")
-	return err == nil
+	systemUnitsReadOnly = func() bool { return BootUnitSupported() && readOnlyDir(systemUnitDir) }
+)
+
+var ErrReadOnlyUnits = errors.New("host: the systemd unit folder is read-only")
+
+func BootUnitSupported() bool { return bootUnitSupported() }
+
+func SystemUnitDir() string { return systemUnitDir }
+
+func SystemUnitsReadOnly() bool { return systemUnitsReadOnly() }
+
+func unitsReadOnly(rootless bool) bool { return !rootless && systemUnitsReadOnly() }
+
+func RemoveFile(path string) error {
+	err := os.Remove(path)
+	if err == nil || errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if _, lerr := os.Lstat(path); errors.Is(lerr, fs.ErrNotExist) {
+		return nil
+	}
+	return err
 }
 
-func (u BootUnit) Name() string { return u.Project + ".service" }
+func present(paths []string) []string {
+	var out []string
+	for _, p := range paths {
+		if _, err := os.Lstat(p); !errors.Is(err, fs.ErrNotExist) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (u BootUnit) Name() string {
+	if u.Unit != "" {
+		return u.Unit
+	}
+	return u.Project + ".service"
+}
 
 func (u BootUnit) Path() (string, error) {
 	dir, err := unitDir(u.Rootless)
@@ -67,7 +151,7 @@ func (u BootUnit) Path() (string, error) {
 
 func unitDir(rootless bool) (string, error) {
 	if !rootless {
-		return "/etc/systemd/system", nil
+		return systemUnitDir, nil
 	}
 	dir := os.Getenv("XDG_CONFIG_HOME")
 	if dir == "" {
@@ -80,6 +164,76 @@ func unitDir(rootless bool) (string, error) {
 	return filepath.Join(dir, "systemd", "user"), nil
 }
 
+func (u BootUnit) NoNamespacesPath() string {
+	return filepath.Join(systemUnitDir, u.Name()+".d", noNamespacesDropIn)
+}
+
+func namespacesFail(ctx context.Context, dataDir string) bool {
+	if !has("systemd-run") {
+		return false
+	}
+	err := exec.CommandContext(ctx, "systemd-run", "--quiet", "--wait", "--collect", "--service-type=exec",
+		"-p", "PrivateTmp=yes", "-p", "ProtectSystem=strict", "-p", "ReadWritePaths="+dataDir, "/bin/true").Run()
+	var ee *exec.ExitError
+	return errors.As(err, &ee) && ee.ExitCode() == exitNamespace
+}
+
+func noNamespacesContent() []byte {
+	var b strings.Builder
+	b.WriteString("[Service]\n")
+	for _, k := range NoNamespacesOff {
+		fmt.Fprintf(&b, "%s=no\n", k)
+	}
+	b.WriteString("ReadWritePaths=\n")
+	return []byte(b.String())
+}
+
+func (u BootUnit) namespaceStep(ctx context.Context) (Step, bool) {
+	path := u.NoNamespacesPath()
+	_, err := os.Stat(path)
+	have := err == nil
+	if namespacesFail(ctx, u.DataDir) == have {
+		return Step{}, false
+	}
+	off := strings.Join(NoNamespacesOff, " and ")
+	if have {
+		return Step{
+			Do:      "Deletes " + path + ", because this machine can give Fluxer's service its own mount namespace again, so " + off + " are back on.",
+			Command: rootCmd("rm -f " + path),
+			Run: func(ctx context.Context) error {
+				if err := removeHostFiles(ctx, false, path); err != nil {
+					return err
+				}
+				return systemctlRun(ctx, false, "daemon-reload")
+			},
+		}, true
+	}
+	return Step{
+		Do: "Writes " + path + ", which turns off " + off + ", because this machine can't give Fluxer's service its own mount namespace.",
+		Run: func(ctx context.Context) error {
+			if _, err := writeHostFile(ctx, false, path, noNamespacesContent()); err != nil {
+				return err
+			}
+			return systemctlRun(ctx, false, "daemon-reload")
+		},
+	}, true
+}
+
+func (u BootUnit) copiesBinary() bool {
+	return !u.Rootless && u.Binary != "" && (u.Native || u.runAs() == "")
+}
+
+func RunningBinary() (string, error) {
+	bin, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if real, err := filepath.EvalSymlinks(bin); err == nil {
+		bin = real
+	}
+	return filepath.Abs(bin)
+}
+
 func (u BootUnit) execPath() string {
 	if u.Rootless {
 		return u.Binary
@@ -87,12 +241,70 @@ func (u BootUnit) execPath() string {
 	return LibexecBinary
 }
 
-func BootStopTimeout(grace time.Duration) time.Duration {
+func bootStopTimeout(grace time.Duration) time.Duration {
 	t := grace + time.Minute
 	if t < 3*time.Minute {
 		t = 3 * time.Minute
 	}
 	return t
+}
+
+func (u BootUnit) stopCondition() string {
+	if u.Stopped == "" {
+		return ""
+	}
+	return fmt.Sprintf("ConditionPathExists=!%s\n", strings.ReplaceAll(u.Stopped, "%", "%%"))
+}
+
+func (u BootUnit) KeepsStopped() bool {
+	path, err := u.Path()
+	if err != nil {
+		return false
+	}
+	data, err := os.ReadFile(path)
+	return err == nil && u.Stopped != "" && strings.Contains(string(data), u.stopCondition())
+}
+
+func (u BootUnit) renderNative() string {
+	var b strings.Builder
+	b.WriteString("[Unit]\n")
+	what := "Fluxer"
+	if u.Voice {
+		what = "Fluxer voice servers"
+	}
+	fmt.Fprintf(&b, "Description=%s in %s\n", what, strings.ReplaceAll(u.Dir, "%", "%%"))
+	b.WriteString("After=network-online.target\n")
+	b.WriteString("Wants=network-online.target\n")
+	b.WriteString(u.stopCondition())
+	b.WriteString("\n[Service]\n")
+	b.WriteString("Type=notify\n")
+	b.WriteString("NotifyAccess=main\n")
+	if u.User != "" {
+		fmt.Fprintf(&b, "User=%s\n", u.User)
+		fmt.Fprintf(&b, "Group=%s\n", u.User)
+	}
+	fmt.Fprintf(&b, "Environment=%s\n", systemdQuote("FLUXER_DATA_DIR="+u.DataDir))
+	if !u.Voice {
+		fmt.Fprintf(&b, "ExecStartPre=-+%s upgrade --settle --dir %s\n", LibexecBinary, systemdQuote(u.Dir))
+	}
+	fmt.Fprintf(&b, "ExecStart=%s run --config %s --caddy-dir %s --certs-dir %s\n", systemdQuote(u.Fluxerd), systemdQuote(u.EnvFile), systemdQuote(u.CaddyDir), systemdQuote(u.CertsDir))
+	b.WriteString("ExecReload=/bin/kill -HUP $MAINPID\n")
+	b.WriteString("Restart=on-failure\n")
+	b.WriteString("RestartSec=5\n")
+	b.WriteString("TimeoutStartSec=15min\n")
+	b.WriteString("TimeoutStopSec=130\n")
+	b.WriteString("KillMode=mixed\n")
+	fmt.Fprintf(&b, "RuntimeDirectory=%s\n", runtimeDirName(u.Project, u.FHS))
+	b.WriteString("RuntimeDirectoryMode=0750\n")
+	b.WriteString("AmbientCapabilities=CAP_NET_BIND_SERVICE\n")
+	b.WriteString("LimitNOFILE=65536\n")
+	b.WriteString("NoNewPrivileges=yes\n")
+	b.WriteString("ProtectSystem=strict\n")
+	fmt.Fprintf(&b, "ReadWritePaths=%s\n", systemdQuote(u.DataDir))
+	b.WriteString("PrivateTmp=yes\n")
+	b.WriteString("\n[Install]\n")
+	b.WriteString("WantedBy=multi-user.target\n")
+	return b.String()
 }
 
 func (u BootUnit) render(waitNetwork bool, runAs string) string {
@@ -124,6 +336,10 @@ func (u BootUnit) render(waitNetwork bool, runAs string) string {
 	}
 	bin := systemdQuote(u.execPath())
 	dir := systemdQuote(u.Dir)
+	refresh := ""
+	if runAs != "" {
+		refresh = fmt.Sprintf("-+/usr/bin/install -D -m 0755 %s %s\n", systemdQuote(u.Binary), LibexecBinary)
+	}
 	var b strings.Builder
 	b.WriteString("[Unit]\n")
 	fmt.Fprintf(&b, "Description=Fluxer in %s\n", strings.ReplaceAll(u.Dir, "%", "%%"))
@@ -140,10 +356,16 @@ func (u BootUnit) render(waitNetwork bool, runAs string) string {
 	if runAs != "" {
 		fmt.Fprintf(&b, "User=%s\n", runAs)
 	}
+	if refresh != "" {
+		b.WriteString("ExecStartPre=" + refresh)
+	}
 	fmt.Fprintf(&b, "ExecStart=%s start --boot --dir %s\n", bin, dir)
+	if refresh != "" {
+		b.WriteString("ExecStop=" + refresh)
+	}
 	fmt.Fprintf(&b, "ExecStop=%s stop --boot --dir %s\n", bin, dir)
 	b.WriteString("TimeoutStartSec=15min\n")
-	fmt.Fprintf(&b, "TimeoutStopSec=%d\n", int(BootStopTimeout(u.StopGrace).Seconds()))
+	fmt.Fprintf(&b, "TimeoutStopSec=%d\n", int(bootStopTimeout(u.StopGrace).Seconds()))
 	b.WriteString("\n[Install]\n")
 	fmt.Fprintf(&b, "WantedBy=%s\n", target)
 	return b.String()
@@ -160,44 +382,46 @@ func systemdQuote(s string) string {
 	return `"` + s + `"`
 }
 
-func (u BootUnit) content(ctx context.Context) string {
-	runAs := ""
-	if !u.Rootless && !u.Podman {
-		runAs = dirOwner(u.Dir)
+func (u BootUnit) runAs() string {
+	if u.Native {
+		return u.User
 	}
-	return u.render(u.Rootless && unitExists(ctx, true, userWaitNetwork), runAs)
+	if u.Rootless || u.Podman {
+		return ""
+	}
+	return dirOwner(u.Dir)
 }
 
-func unitExists(ctx context.Context, rootless bool, name string) bool {
-	args := []string{"list-unit-files", "--no-legend", name}
+func (u BootUnit) content(ctx context.Context) string {
+	if u.Native {
+		return u.renderNative()
+	}
+	return u.render(u.Rootless && unitExists(ctx, true, userWaitNetwork), u.runAs())
+}
+
+func systemctlOutput(ctx context.Context, rootless bool, args ...string) ([]byte, error) {
 	if rootless {
 		args = append([]string{"--user"}, args...)
 	}
-	out, err := exec.CommandContext(ctx, "systemctl", args...).Output()
+	return exec.CommandContext(ctx, "systemctl", args...).Output()
+}
+
+func unitExists(ctx context.Context, rootless bool, name string) bool {
+	out, err := systemctlOutput(ctx, rootless, "list-unit-files", "--no-legend", name)
 	return err == nil && strings.Contains(string(out), name)
 }
 
 func unitIs(ctx context.Context, rootless bool, name, state string) bool {
-	args := []string{"is-" + state, name}
-	if rootless {
-		args = append([]string{"--user"}, args...)
-	}
-	out, _ := exec.CommandContext(ctx, "systemctl", args...).Output()
+	out, _ := systemctlOutput(ctx, rootless, "is-"+state, name)
 	return strings.TrimSpace(string(out)) == state
 }
 
-func BootUnitStarting(ctx context.Context, project string) bool {
+func BootUnitStarting(ctx context.Context, name string) bool {
 	if !BootUnitSupported() {
 		return false
 	}
-	name := project + ".service"
 	for _, user := range []bool{false, true} {
-		args := []string{"is-active", name}
-		if user {
-			args = append([]string{"--user"}, args...)
-		}
-		out, _ := exec.CommandContext(ctx, "systemctl", args...).Output()
-		if strings.TrimSpace(string(out)) == "activating" {
+		if out, _ := systemctlOutput(ctx, user, "is-active", name); strings.TrimSpace(string(out)) == "activating" {
 			return true
 		}
 	}
@@ -221,9 +445,10 @@ func CheckBootUnit(ctx context.Context, u BootUnit) (BootUnitState, error) {
 		return s, err
 	default:
 		s.Stale = string(data) != u.content(ctx)
+		s.OtherDir = otherDir(data, u.Dir)
 		s.Disabled = !unitIs(ctx, u.Rootless, u.Name(), "enabled")
 	}
-	if !u.Rootless {
+	if u.copiesBinary() {
 		s.CopyStale = !sameFile(u.Binary, LibexecBinary)
 	}
 	if u.Rootless {
@@ -232,94 +457,205 @@ func CheckBootUnit(ctx context.Context, u BootUnit) (BootUnitState, error) {
 	return s, nil
 }
 
-func InstallBootUnit(ctx context.Context, u BootUnit) error {
+func (u BootUnit) systemctl(args string) string {
+	if u.Rootless {
+		return "systemctl --user " + args
+	}
+	return rootCmd("systemctl " + args)
+}
+
+func (u BootUnit) InstallSteps(ctx context.Context) ([]Step, error) {
 	if !BootUnitSupported() {
-		return nil
+		return nil, nil
 	}
-	if err := writeBootUnit(ctx, u); err != nil {
-		return err
+	steps, path, err := u.writeSteps(ctx)
+	if err != nil {
+		return nil, err
 	}
-	if err := systemctlRun(ctx, u.Rootless, "enable", u.Name()); err != nil {
-		return err
+	if !unitIs(ctx, u.Rootless, u.Name(), "enabled") {
+		steps = append(steps, Step{
+			Do:      "Starts " + u.Name() + " with the machine from now on.",
+			Command: u.systemctl("enable " + u.Name()),
+			Undo:    u.removeSteps(path, true)[0].Command,
+			Run:     func(ctx context.Context) error { return systemctlRun(ctx, u.Rootless, "enable", u.Name()) },
+		})
 	}
 	if u.Rootless && !lingering(ctx) {
-		if err := enableLinger(ctx); err != nil {
-			return err
+		if step, ok := lingerStep(); ok {
+			steps = append(steps, step)
 		}
 	}
 	if !unitIs(ctx, u.Rootless, u.Name(), "active") {
-		return systemctlRun(ctx, u.Rootless, "start", "--no-block", u.Name())
+		steps = append(steps, Step{
+			Do:      "Starts " + u.Name() + " now.",
+			Command: u.systemctl("start --no-block " + u.Name()),
+			Run:     func(ctx context.Context) error { return systemctlRun(ctx, u.Rootless, "start", "--no-block", u.Name()) },
+		})
 	}
-	return nil
+	return steps, nil
 }
 
-func RefreshBootUnit(ctx context.Context, u BootUnit) error {
+func (u BootUnit) RefreshSteps(ctx context.Context) ([]Step, error) {
 	if !BootUnitSupported() {
-		return nil
+		return nil, nil
 	}
 	path, err := u.Path()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return nil
+	if _, err := os.Stat(path); os.IsNotExist(err) || unitsReadOnly(u.Rootless) {
+		return nil, nil
 	}
-	return writeBootUnit(ctx, u)
+	steps, _, err := u.writeSteps(ctx)
+	return steps, err
 }
 
-func RemoveBootUnit(ctx context.Context, u BootUnit) error {
+func (u BootUnit) RemoveSteps(ctx context.Context) ([]Step, error) {
 	if !BootUnitSupported() {
-		return nil
+		return nil, nil
 	}
 	path, err := u.Path()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		return nil
+		return nil, nil
 	}
-	if unitIs(ctx, u.Rootless, u.Name(), "enabled") {
-		if err := systemctlRun(ctx, u.Rootless, "disable", u.Name()); err != nil {
-			return err
-		}
+	if unitsReadOnly(u.Rootless) {
+		return nil, ErrReadOnlyUnits
 	}
-	if err := removeHostFiles(ctx, u.Rootless, path); err != nil {
-		return err
+	return u.removeSteps(path, unitIs(ctx, u.Rootless, u.Name(), "enabled")), nil
+}
+
+func (u BootUnit) removeSteps(path string, enabled bool) []Step {
+	rm := "rm -f " + path
+	if !u.Rootless {
+		rm = rootCmd(rm)
 	}
-	return systemctlRun(ctx, u.Rootless, "daemon-reload")
+	steps := []Step{
+		{
+			Do:      "Stops starting " + u.Name() + " with the machine.",
+			Command: u.systemctl("disable " + u.Name()),
+			Run:     func(ctx context.Context) error { return systemctlRun(ctx, u.Rootless, "disable", u.Name()) },
+		},
+		{
+			Do:      "Deletes " + path + ".",
+			Command: rm,
+			Run: func(ctx context.Context) error {
+				if u.Native {
+					return removeHostFiles(ctx, false, path, u.NoNamespacesPath())
+				}
+				return removeHostFiles(ctx, u.Rootless, path)
+			},
+		},
+		{
+			Do:      "Tells systemd that " + u.Name() + " is gone.",
+			Command: u.systemctl("daemon-reload"),
+			Run:     func(ctx context.Context) error { return systemctlRun(ctx, u.Rootless, "daemon-reload") },
+		},
+	}
+	if !enabled {
+		return steps[1:]
+	}
+	return steps
 }
 
 func removeHostFiles(ctx context.Context, user bool, paths ...string) error {
+	paths = present(paths)
+	if len(paths) == 0 {
+		return nil
+	}
 	if !user {
 		_, err := output(ctx, false, "rm", append([]string{"-f"}, paths...)...)
+		if err != nil && len(present(paths)) == 0 {
+			return nil
+		}
 		return err
 	}
 	for _, p := range paths {
-		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		if err := RemoveFile(p); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func writeBootUnit(ctx context.Context, u BootUnit) error {
-	if !filepath.IsAbs(u.Binary) || !filepath.IsAbs(u.Dir) {
-		return fmt.Errorf("host: boot unit needs absolute paths, got %q and %q", u.Binary, u.Dir)
+func (u BootUnit) writeSteps(ctx context.Context) ([]Step, string, error) {
+	if u.Native {
+		if err := u.nativeAllowed(ctx); err != nil {
+			return nil, "", err
+		}
+	} else if !filepath.IsAbs(u.Binary) || !filepath.IsAbs(u.Dir) {
+		return nil, "", fmt.Errorf("host: boot unit needs absolute paths, got %q and %q", u.Binary, u.Dir)
+	}
+	if unitsReadOnly(u.Rootless) {
+		return nil, "", ErrReadOnlyUnits
 	}
 	path, err := u.Path()
 	if err != nil {
-		return err
+		return nil, "", err
 	}
-	if !u.Rootless {
-		if err := installBinary(ctx, true, u.Binary, LibexecBinary); err != nil {
-			return err
+	content := []byte(u.content(ctx))
+	old, readErr := os.ReadFile(path)
+	write := readErr != nil || !bytes.Equal(old, content)
+	var steps []Step
+	if (write || u.copiesBinary()) && !u.Rootless && u.Binary != "" && !sameFile(u.Binary, LibexecBinary) {
+		steps = append(steps, Step{
+			Do:      "Copies this rexctl to " + LibexecBinary + " for the service to use.",
+			Command: rootCmd("install " + strings.Join(installArgs(u.Binary, LibexecBinary), " ")),
+			Run:     func(ctx context.Context) error { return installBinary(ctx, true, u.Binary, LibexecBinary) },
+		})
+	}
+	if write {
+		undo := ""
+		if os.IsNotExist(readErr) {
+			undo = joinCommands(u.removeSteps(path, false))
+		}
+		steps = append(steps, Step{
+			Do:   "Writes " + path + ", which starts Fluxer with the machine.",
+			Undo: undo,
+			Run: func(ctx context.Context) error {
+				changed, err := writeHostFile(ctx, u.Rootless, path, content)
+				if err != nil || !changed {
+					return err
+				}
+				return systemctlRun(ctx, u.Rootless, "daemon-reload")
+			},
+		})
+	}
+	if u.Native {
+		if step, ok := u.namespaceStep(ctx); ok {
+			steps = append(steps, step)
 		}
 	}
-	changed, err := writeHostFile(ctx, u.Rootless, path, []byte(u.content(ctx)))
-	if err != nil || !changed {
-		return err
+	return steps, path, nil
+}
+
+func (u BootUnit) nativeAllowed(ctx context.Context) error {
+	if u.Rootless {
+		return errNativeRootless
 	}
-	return systemctlRun(ctx, u.Rootless, "daemon-reload")
+	for _, p := range []string{u.Dir, u.Fluxerd, u.EnvFile, u.DataDir, u.CaddyDir, u.CertsDir} {
+		if !filepath.IsAbs(p) {
+			return fmt.Errorf("host: the native unit needs absolute paths, got %q", p)
+		}
+	}
+	if StandaloneNativeInUse(ctx) {
+		return ErrStandaloneNative
+	}
+	return nil
+}
+
+func StandaloneNativeInUse(ctx context.Context) bool {
+	if unitIs(ctx, false, StandaloneNativeUnit, "enabled") {
+		return true
+	}
+	out, _ := systemctlOutput(ctx, false, "show", "-p", "ActiveState", "--value", StandaloneNativeUnit)
+	switch strings.TrimSpace(string(out)) {
+	case "active", "activating", "reloading", "deactivating":
+		return true
+	}
+	return false
 }
 
 func installBinary(ctx context.Context, system bool, src, dst string) error {
@@ -343,22 +679,20 @@ func installBinary(ctx context.Context, system bool, src, dst string) error {
 
 func installArgs(src, dst string) []string {
 	args := []string{"-D", "-m", "0755"}
-	if uid, gid, ok := fileOwner(dst); ok {
+	if uid, gid, ok := FileOwner(dst); ok {
 		args = append(args, "-o", strconv.Itoa(uid), "-g", strconv.Itoa(gid))
 	}
 	return append(args, src, dst)
 }
 
-var asRoot = isRoot
-
 func unitFiles(project string) (map[string]bool, error) {
 	boot, upgrade := BootUnit{Project: project}.Name(), AutoUpgrade{Project: project}.ServiceName()
 	units := map[string]bool{
-		filepath.Join("/etc/systemd/system", boot):    true,
-		filepath.Join("/etc/systemd/system", upgrade): true,
-		filepath.Join(cronDir, project+"-upgrade"):    true,
+		filepath.Join(systemUnitDir, boot):         true,
+		filepath.Join(systemUnitDir, upgrade):      true,
+		filepath.Join(cronDir, project+"-upgrade"): true,
 	}
-	if asRoot() {
+	if isRoot() {
 		return units, nil
 	}
 	userDir, err := unitDir(true)
@@ -370,29 +704,56 @@ func unitFiles(project string) (map[string]bool, error) {
 	return units, nil
 }
 
-func RefreshUnitBinaries(ctx context.Context, project, bin string) error {
+func RefreshUnitBinarySteps(project, bin string) ([]Step, error) {
 	if runtime.GOOS != "linux" {
-		return nil
+		return nil, nil
 	}
 	units, err := unitFiles(project)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	for path, system := range units {
+	return unitBinarySteps(units, bin)
+}
+
+func unitBinarySteps(units map[string]bool, bin string) ([]Step, error) {
+	paths := make([]string, 0, len(units))
+	for path := range units {
+		paths = append(paths, path)
+	}
+	slices.Sort(paths)
+	var steps []Step
+	seen := map[string]bool{}
+	for _, path := range paths {
 		data, err := os.ReadFile(path)
 		if os.IsNotExist(err) {
 			continue
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
-		for _, b := range unitBinaries(data) {
-			if err := installBinary(ctx, system, bin, b); err != nil {
-				return err
+		if bytes.Contains(data, []byte("\nType=notify\n")) {
+			continue
+		}
+		system := units[path]
+		for _, dst := range unitBinaries(data) {
+			if seen[dst] || sameFile(bin, dst) {
+				continue
 			}
+			seen[dst] = true
+			command := "install " + strings.Join(installArgs(bin, dst), " ")
+			if system {
+				command = rootCmd(command)
+			}
+			steps = append(steps, Step{
+				Do:      "Updates " + dst + ", the copy of rexctl that " + path + " runs.",
+				Command: command,
+				Run: func(ctx context.Context) error {
+					return installBinary(ctx, system, bin, dst)
+				},
+			})
 		}
 	}
-	return nil
+	return steps, nil
 }
 
 func unitBinaries(data []byte) []string {
@@ -515,4 +876,47 @@ func fileHash(path string) ([]byte, error) {
 		return nil, err
 	}
 	return h.Sum(nil), nil
+}
+
+func LibexecRemoveSteps(ctx context.Context, u BootUnit) []Step {
+	if u.Rootless {
+		return nil
+	}
+	if _, err := os.Stat(LibexecBinary); err != nil {
+		return nil
+	}
+	own, err := u.Path()
+	if err != nil || libexecReferenced(systemUnitDir, own) {
+		return nil
+	}
+	dir := filepath.Dir(LibexecBinary)
+	return []Step{{
+		Do:      "Deletes the copy of rexctl in " + LibexecBinary + ", which nothing else uses.",
+		Command: rootCmd("rm -f " + LibexecBinary),
+		Run: func(ctx context.Context) error {
+			if err := removeHostFiles(ctx, false, LibexecBinary); err != nil {
+				return err
+			}
+			_, _ = output(ctx, false, "rmdir", "--ignore-fail-on-non-empty", dir)
+			return nil
+		},
+	}}
+}
+
+func libexecReferenced(unitDir, except string) bool {
+	entries, err := os.ReadDir(unitDir)
+	if err != nil {
+		return true
+	}
+	for _, entry := range entries {
+		path := filepath.Join(unitDir, entry.Name())
+		if path == except || entry.IsDir() {
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err == nil && bytes.Contains(data, []byte(LibexecBinary)) {
+			return true
+		}
+	}
+	return false
 }

@@ -1,0 +1,13 @@
+diff --git a/dist/components/Search.astro b/dist/components/Search.astro
+index 3da3012fa2359160143fa670a136e8429b367bd9..499e5545e35d5cd37110efd6f58a5e3c0252f8d5 100644
+--- a/dist/components/Search.astro
++++ b/dist/components/Search.astro
+@@ -24,7 +24,7 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
+ 	>
+ 		<Icon name="magnifier" />
+ 		<span class="sl-hidden md:sl-block" aria-hidden="true">{Astro.locals.t('search.label')}</span>
+-		<kbd class="sl-hidden md:sl-flex" style="display: none">
++		<kbd class="sl-hidden md:sl-flex" style="display: none" aria-hidden="true">
+ 			<kbd>{Astro.locals.t('search.ctrlKey')}</kbd><kbd>K</kbd>
+ 		</kbd>
+ 	</button>

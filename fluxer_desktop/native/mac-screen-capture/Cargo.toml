@@ -5,15 +5,12 @@ edition = "2024"
 license = "AGPL-3.0-or-later"
 publish = false
 
-[workspace]
-resolver = "2"
-
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-napi = {version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8", "async"]}
-napi-derive = "3.7.0"
+napi = {version = "3.17.0", default-features = false, features = ["dyn-symbols", "napi8", "async"]}
+napi-derive = "3.8.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
@@ -22,4 +19,4 @@ objc2-screen-capture-kit = {version = "0.3", features = ["SCShareableContent", "
 block2 = "0.6"
 
 [build-dependencies]
-napi-build = "2.6.0"
+napi-build = "2.7.0"

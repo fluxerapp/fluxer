@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.illustration {
+	--rex-z: #b9b7ff;
+	--rex-z-top: #dcdbff;
+	--rex-z-side: #8a87f0;
+	display: block;
+	height: auto;
+	color: hsla(258, 20%, 2%, 0.6);
+}
+
+:global(.theme-light) .illustration:not(:global(.theme-dark) *) {
+	--rex-z: #8f8bf5;
+	--rex-z-top: #b3b0fa;
+	--rex-z-side: #6a66ee;
+	color: hsla(240, 30%, 30%, 0.14);
+}
+
+.shadow {
+	fill: currentColor;
+}
+
+.z {
+	fill: var(--rex-z);
+}
+
+.zTop {
+	fill: var(--rex-z-top);
+	stroke: var(--rex-z-top);
+}
+
+.zSide {
+	fill: var(--rex-z-side);
+	stroke: var(--rex-z-side);
+}
+
+.edge {
+	stroke-width: 0.6;
+	stroke-linejoin: round;
+}

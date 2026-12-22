@@ -6,8 +6,8 @@ license.
 
 | Component | Source | License |
 | --- | --- | --- |
-| libwebp 1.6.0 | Vendored by the `libwebp-sys` 0.14.4 crate | BSD-3-Clause, see `LICENSE-LIBWEBP.txt`, with the additional patent grant in `PATENTS-LIBWEBP.txt` |
-| `libwebp-sys` 0.14.4 | Rust bindings and build script | MIT, see `LICENSE-LIBWEBP-SYS.txt` |
+| libwebp 1.6.0 | Vendored by the `libwebp-sys` 0.14.5 crate | BSD-3-Clause, see `LICENSE-LIBWEBP.txt`, with the additional patent grant in `PATENTS-LIBWEBP.txt` |
+| `libwebp-sys` 0.14.5 | Rust bindings and build script | MIT, see `LICENSE-LIBWEBP-SYS.txt` |
 | `simd/xmmintrin.h`, `simd/emmintrin.h` | Emscripten 4.0.15 SSE compatibility headers | MIT or University of Illinois/NCSA, see `simd/LICENSE` |
 
 The SIMD build compiles libwebp's SSE2 code paths through the Emscripten

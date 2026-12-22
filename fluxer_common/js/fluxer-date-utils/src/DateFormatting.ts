@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {isSameDay} from '@fluxer/date_utils/src/DateComparison';
+import {DEFAULT_LOCALE} from '@fluxer/date_utils/src/DateConstants';
+import {getDateFormatter} from '@fluxer/date_utils/src/DateFormatterCache';
+import {getHourOption, localeUses12Hour} from '@fluxer/date_utils/src/DateHourCycle';
+import {parseDate} from '@fluxer/date_utils/src/DateParsing';
+import type {DateInput} from '@fluxer/date_utils/src/DateTypes';
+
+function resolveHour12(locale: string, hour12?: boolean): boolean {
+	return hour12 ?? localeUses12Hour(locale);
+}
+
+export function getFormattedDateTime(timestamp: DateInput, locale: string = DEFAULT_LOCALE, hour12?: boolean): string {
+	const date = parseDate(timestamp);
+	const use12Hour = resolveHour12(locale, hour12);
+	return getDateFormatter(locale, {
+		month: 'numeric',
+		day: 'numeric',
+		year: 'numeric',
+		hour: getHourOption(use12Hour),
+		minute: '2-digit',
+		hour12: use12Hour,
+	}).format(date);
+}
+
+export function getFormattedShortDate(timestamp: DateInput, locale: string = DEFAULT_LOCALE): string {
+	return getDateFormatter(locale, {month: 'short', day: 'numeric', year: 'numeric'}).format(parseDate(timestamp));
+}
+
+export function getFormattedLongDate(timestamp: DateInput, locale: string = DEFAULT_LOCALE): string {
+	return getDateFormatter(locale, {month: 'long', day: 'numeric', year: 'numeric'}).format(parseDate(timestamp));
+}
+
+export function getFormattedTime(timestamp: DateInput, locale: string = DEFAULT_LOCALE, hour12?: boolean): string {
+	const use12Hour = resolveHour12(locale, hour12);
+	return getDateFormatter(locale, {
+		hour: getHourOption(use12Hour),
+		minute: '2-digit',
+		hour12: use12Hour,
+	}).format(parseDate(timestamp));
+}
+
+export function getFormattedCompactDateTime(
+	timestamp: DateInput,
+	locale: string = DEFAULT_LOCALE,
+	hour12?: boolean,
+): string {
+	const date = parseDate(timestamp);
+	const use12Hour = resolveHour12(locale, hour12);
+	const datePart = getDateFormatter(locale, {month: 'numeric', day: 'numeric', year: '2-digit'}).format(date);
+	const timePart = getDateFormatter(locale, {
+		hour: getHourOption(use12Hour),
+		minute: '2-digit',
+		hour12: use12Hour,
+	}).format(date);
+	return `${datePart}, ${timePart}`;
+}
+
+export function getFormattedFullDate(timestamp: DateInput, locale: string = DEFAULT_LOCALE): string {
+	return getDateFormatter(locale, {
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric',
+		year: 'numeric',
+	}).format(parseDate(timestamp));
+}
+
+export function getFormattedDateTimeWithSeconds(
+	timestamp: DateInput,
+	locale: string = DEFAULT_LOCALE,
+	hour12?: boolean,
+): string {
+	const date = parseDate(timestamp);
+	const use12Hour = resolveHour12(locale, hour12);
+	const datePart = getDateFormatter(locale, {
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric',
+		year: 'numeric',
+	}).format(date);
+	const timePart = getDateFormatter(locale, {
+		hour: getHourOption(use12Hour),
+		minute: '2-digit',
+		second: '2-digit',
+		hour12: use12Hour,
+	}).format(date);
+	return `${datePart} ${timePart}`;
+}
+
+export function getRelativeDateString(
+	timestamp: DateInput,
+	locale: string = DEFAULT_LOCALE,
+	hour12?: boolean,
+	now?: Date,
+): string {
+	const date = parseDate(timestamp);
+	const nowDate = now ?? new Date();
+	const use12Hour = resolveHour12(locale, hour12);
+	const timeString = getDateFormatter(locale, {
+		hour: getHourOption(use12Hour),
+		minute: '2-digit',
+		hour12: use12Hour,
+	}).format(date);
+	if (isSameDay(date, nowDate)) {
+		return `Today at ${timeString}`;
+	}
+	const yesterday = new Date(nowDate);
+	yesterday.setDate(yesterday.getDate() - 1);
+	if (isSameDay(date, yesterday)) {
+		return `Yesterday at ${timeString}`;
+	}
+	return getDateFormatter(locale, {
+		month: 'numeric',
+		day: 'numeric',
+		year: 'numeric',
+		hour: getHourOption(use12Hour),
+		minute: '2-digit',
+		hour12: use12Hour,
+	}).format(date);
+}

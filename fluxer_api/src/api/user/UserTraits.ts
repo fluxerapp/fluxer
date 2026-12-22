@@ -6,6 +6,7 @@ import {UserTraits} from '@fluxer/constants/src/UserTraitConstants';
 export {UserTraits};
 
 export const DOB_DEFERRED_TRAIT = UserTraits.DOB_DEFERRED;
+export const DOB_SKIPPED_TRAIT = UserTraits.DOB_SKIPPED;
 export const BELOW_MINIMUM_AGE_TRAIT = UserTraits.BELOW_MINIMUM_AGE;
 
 const DERIVED_TRAITS = new Set(['premium']);
@@ -16,6 +17,7 @@ const SERVER_MANAGED_TRAITS = new Set<string>([
 	'registration_pending_approval',
 	'registration_rejected',
 	UserTraits.DOB_DEFERRED,
+	UserTraits.DOB_SKIPPED,
 	UserTraits.BELOW_MINIMUM_AGE,
 ]);
 

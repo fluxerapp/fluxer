@@ -2,6 +2,7 @@
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {Endpoints} from '@app/features/app/constants/Endpoints';
+import {readPasskeyMigrationRpId} from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {SudoSsoReauth} from '@app/features/auth/components/modals/SudoSsoReauth';
 import styles from '@app/features/auth/components/modals/SudoVerificationModal.module.css';
@@ -39,7 +40,6 @@ import * as AccountTierCommands from '@app/features/user/commands/AccountTierCom
 import Users from '@app/features/user/state/Users';
 import WebAuthnCredentials from '@app/features/user/state/WebAuthnCredentials';
 import * as FormUtils from '@app/lib/forms';
-import {PASSKEY_MIGRATION_RP_ID} from '@fluxer/constants/src/PasskeyConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -126,8 +126,8 @@ const isMacAppIdentifierError = (error: unknown): boolean => {
 };
 const holdsPasskeyFor = (matches: (rpId: string) => boolean): boolean =>
 	WebAuthnCredentials.credentials.some((credential) => matches(credential.rp_id));
-const holdsMigratedPasskey = (): boolean => holdsPasskeyFor((rpId) => rpId === PASSKEY_MIGRATION_RP_ID);
-const holdsLegacyPasskey = (): boolean => holdsPasskeyFor((rpId) => rpId !== PASSKEY_MIGRATION_RP_ID);
+const holdsMigratedPasskey = (): boolean => holdsPasskeyFor((rpId) => rpId === readPasskeyMigrationRpId());
+const holdsLegacyPasskey = (): boolean => holdsPasskeyFor((rpId) => rpId !== readPasskeyMigrationRpId());
 const SudoVerificationModal: React.FC = observer(() => {
 	const {i18n} = useLingui();
 	const {availableMethods, isVerifying, verificationFailed, rawError, lastUsedMfaMethod} = SudoPrompt;

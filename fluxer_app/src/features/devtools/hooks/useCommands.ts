@@ -49,9 +49,9 @@ const SEND_A_DIRECT_MESSAGE_TO_A_USER_DESCRIPTOR = msg({
 	message: 'Send a direct message to a user.',
 	comment: 'Slash-command description for /dm. Sends a direct message to a user.',
 });
-const SEND_A_SAVED_MEDIA_ITEM_DESCRIPTOR = msg({
-	message: 'Send a saved media item.',
-	comment: 'Slash-command description for /favorites. Sends a saved / favorited media item.',
+const SEND_A_FAVORITE_DESCRIPTOR = msg({
+	message: 'Send a favorite.',
+	comment: 'Slash-command description for /favorites. Sends an image, GIF, video, sticker or link from Favorites.',
 });
 const SEND_A_STICKER_DESCRIPTOR = msg({
 	message: 'Send a sticker.',
@@ -281,8 +281,8 @@ export function useCommands(): Array<Command> {
 			},
 			{
 				type: 'action',
-				name: '/saved',
-				description: i18n._(SEND_A_SAVED_MEDIA_ITEM_DESCRIPTOR),
+				name: '/favorites',
+				description: i18n._(SEND_A_FAVORITE_DESCRIPTOR),
 				options: [
 					{
 						name: 'query',

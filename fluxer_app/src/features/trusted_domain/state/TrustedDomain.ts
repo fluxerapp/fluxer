@@ -2,28 +2,16 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import UserSettings from '@app/features/user/state/UserSettings';
+import {OFFICIAL_TRUSTED_DOMAINS} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {makeAutoObservable} from 'mobx';
 
-const BUILT_IN_TRUST_PATTERNS = [
-	'fluxer.app',
-	'*.fluxer.app',
-	'fluxer.com',
-	'*.fluxer.com',
-	'fluxer.dev',
-	'*.fluxer.dev',
-	'fluxerstatus.com',
-	'*.fluxerstatus.com',
-	'fluxer.gg',
-	'fluxer.gift',
-] as const;
 const TRUST_EVERYTHING_PATTERN = '*';
-type DomainPattern = (typeof BUILT_IN_TRUST_PATTERNS)[number] | string;
 
 function toComparableHost(hostname: string): string {
 	return hostname.trim().toLowerCase().replace(/\.$/, '');
 }
 
-function coversHost(pattern: DomainPattern, hostname: string): boolean {
+function coversHost(pattern: string, hostname: string): boolean {
 	const normalizedPattern = toComparableHost(pattern);
 	if (normalizedPattern === TRUST_EVERYTHING_PATTERN) return true;
 	if (!normalizedPattern.startsWith('*.')) return hostname === normalizedPattern;
@@ -99,7 +87,7 @@ class TrustedDomainState {
 		const normalizedHostname = toComparableHost(hostname);
 		const currentHostname = toComparableHost(globalThis.location?.hostname ?? '');
 		if (currentHostname !== '' && normalizedHostname === currentHostname) return true;
-		const patterns = [...BUILT_IN_TRUST_PATTERNS, ...configuredTrustedDomainPatterns(), ...this.trustedDomains];
+		const patterns = [...OFFICIAL_TRUSTED_DOMAINS, ...configuredTrustedDomainPatterns(), ...this.trustedDomains];
 		return patterns.some((pattern) => coversHost(pattern, normalizedHostname));
 	}
 

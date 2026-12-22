@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{
+    config::StoreSide,
     http_client, http_headers,
     server::{
         relay::body::{
-            RelayBodyProgress, RelayBodyStream, RelayBodyStreamRequest, buffer_relay_body,
-            relay_body_chunks, relay_etag, validate_completed_relay_body,
+            RelayBodyProgress, RelayBodyStream, RelayBodyStreamRequest, RetainedRelayBody,
+            relay_body_chunks, relay_etag, retain_relay_body, validate_completed_relay_body,
         },
         response::error::text,
         state::AppState,
     },
     spool::{SpoolError, spool_to_temp},
-    storage::{RelayBody, RelayPutOptions},
+    storage::{RelayBody, RelayPutOptions, StorageError, Store},
     upload_relay::{BufferReservation, RelayError, target, token},
 };
 use axum::{
@@ -23,7 +24,7 @@ use axum::{
 use std::{
     collections::HashMap,
     sync::{Arc, OnceLock},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tracing::warn;
 
@@ -75,10 +76,14 @@ pub(in crate::server) async fn relay_put(
         Err(err) => return relay_error(err),
     };
     let content_length = http_headers::parse_content_length(&headers);
+    let Some(side) = app.cfg.storage.relay_side(token.s.as_deref(), &token.b) else {
+        return relay_error(RelayError::WrongBucket);
+    };
+    let accepted_buckets = accepted_uploads_buckets(&app);
     if let Err(err) = target::validate_relay_request(
         &token,
         target::RelayRequest {
-            uploads_bucket: &app.cfg.storage.bucket_uploads,
+            uploads_buckets: &accepted_buckets,
             request_key: &key,
             request_method: request.method(),
             query_upload_id: params.get("uploadId").map(String::as_str),
@@ -90,7 +95,9 @@ pub(in crate::server) async fn relay_put(
         return relay_error(err);
     }
     let timeout_ms = relay_upstream_timeout_ms(&app, content_length);
-    let (body, body_length, streamed, _buffer_reservation) = match content_length {
+    let received_at = Instant::now();
+    let mut retained: Option<RetainedRelayBody> = None;
+    let (body, body_length, streamed, _buffered_budget, _spooled_budget) = match content_length {
         Some(declared) => {
             let Some(deadline) =
                 tokio::time::Instant::now().checked_add(Duration::from_millis(timeout_ms))
@@ -107,23 +114,18 @@ pub(in crate::server) async fn relay_put(
             let progress = stream.progress();
             match buffer_reservation(&app, declared) {
                 Some(reservation) => {
-                    let Ok(buffered) = buffer_relay_body(relay_body_chunks(stream), declared).await
-                    else {
-                        return relay_error(
-                            failure
-                                .get()
-                                .copied()
-                                .unwrap_or(RelayError::ClientUploadFailed),
-                        );
-                    };
-                    if let Err(err) = validate_completed_relay_body(&failure, &progress, declared) {
-                        return relay_error(err);
-                    }
+                    let relay_metrics = app.metrics.relay();
+                    let (forwarded, body) =
+                        retain_relay_body(relay_body_chunks(stream), declared, move || {
+                            relay_metrics.observe_body_received(received_at);
+                        });
+                    retained = Some(body);
                     (
-                        RelayBody::Buffered(buffered),
+                        RelayBody::Streamed(forwarded),
                         declared,
-                        None,
+                        Some(StreamedRelayBody { failure, progress }),
                         Some(reservation),
+                        None,
                     )
                 }
                 None => (
@@ -131,21 +133,29 @@ pub(in crate::server) async fn relay_put(
                     declared,
                     Some(StreamedRelayBody { failure, progress }),
                     None,
+                    None,
                 ),
             }
         }
         None => {
             let body_length_limit = token.mb.min(app.cfg.upload_relay.max_body_bytes);
-            let spooled = match spool_to_temp(
+            let Some(deadline) = tokio::time::Instant::now().checked_add(Duration::from_millis(
+                relay_upstream_timeout_ms(&app, Some(body_length_limit)),
+            )) else {
+                return relay_error(RelayError::InternalError);
+            };
+            let spool = spool_to_temp(
                 request.into_body(),
                 content_length,
                 body_length_limit,
                 &app.cfg.upload_relay.spool_dir,
                 app.cfg.upload_relay.spool_chunk_bytes,
                 app.cfg.upload_relay.spool_max_total_bytes,
-            )
-            .await
-            {
+            );
+            let Ok(spooled) = tokio::time::timeout_at(deadline, spool).await else {
+                return relay_error(RelayError::ClientUploadFailed);
+            };
+            let spooled = match spooled {
                 Ok(spooled) => spooled,
                 Err(SpoolError::PayloadTooLarge) => {
                     return relay_error(RelayError::PayloadTooLarge);
@@ -162,8 +172,14 @@ pub(in crate::server) async fn relay_put(
                     return relay_error(RelayError::InternalError);
                 }
             };
-            let (file, spooled_length) = spooled.into_parts();
-            (RelayBody::Spooled(file), spooled_length, None, None)
+            let (file, spooled_length, spool_reservation) = spooled.into_parts();
+            (
+                RelayBody::Spooled(file),
+                spooled_length,
+                None,
+                None,
+                Some(spool_reservation),
+            )
         }
     };
     let content_type = resolve_relay_content_type(
@@ -181,21 +197,50 @@ pub(in crate::server) async fn relay_put(
         part_number,
         timeout_ms,
     };
-    let (body, replay) = with_replay(body).await;
-    let mut outcome = app
-        .store
-        .relay_put_object(&app.cfg.storage.bucket_uploads, &key, relay_options(body))
-        .await;
-    let retry_body = match &outcome {
-        Err(err) if http_client::is_dropped_connection(err) => replay,
-        _ => None,
-    };
-    if let Some(body) = retry_body {
-        app.metrics.relay().relay_upstream_retries.inc();
-        outcome = app
-            .store
-            .relay_put_object(&app.cfg.storage.bucket_uploads, &key, relay_options(body))
+    let (store, bucket) = relay_target(&app, side);
+    let (body, mut replay) = with_replay(body).await;
+    let mut outcome = timed_relay_put(&app, store, &bucket, &key, relay_options(body)).await;
+    if matches!(&outcome, Err(err) if retries_upstream_put(err, retained.is_some())) {
+        if replay.is_none()
+            && let Some(body) = retained.take()
+        {
+            replay = body.finish().await.map(RelayBody::Buffered);
+        }
+        if let Some(body) = replay.take() {
+            app.metrics.relay().relay_upstream_retries.inc();
+            let (body, next_replay) = with_replay(body).await;
+            replay = next_replay;
+            outcome = timed_relay_put(&app, store, &bucket, &key, relay_options(body)).await;
+        }
+    }
+    if matches!(outcome, Err(StorageError::NoSuchUpload))
+        && replay.is_none()
+        && let Some(body) = retained.take()
+    {
+        replay = body.finish().await.map(RelayBody::Buffered);
+    }
+    if matches!(outcome, Err(StorageError::NoSuchUpload))
+        && let Some(other) = other_side(&app, side)
+        && let Some(body) = replay
+    {
+        let (other_store, other_bucket) = relay_target(&app, other);
+        outcome = other_store
+            .relay_put_object(&other_bucket, &key, relay_options(body))
             .await;
+    }
+    if outcome.is_ok()
+        && let Some(body) = retained.take()
+        && body.finish().await.is_none()
+    {
+        return relay_error(
+            streamed
+                .as_ref()
+                .and_then(|streamed| streamed.failure.get().copied())
+                .unwrap_or(RelayError::ClientUploadFailed),
+        );
+    }
+    if let Some(body) = retained.take() {
+        body.abort();
     }
     match outcome {
         Ok(etag) => match relay_success_etag(etag, streamed.as_ref(), body_length) {
@@ -212,10 +257,36 @@ pub(in crate::server) async fn relay_put(
             {
                 return relay_error(*client_err);
             }
+            if matches!(err, StorageError::NoSuchUpload) {
+                return relay_error(RelayError::UploadIdMismatch);
+            }
             warn!(error = %err, "upload relay upstream S3 PUT failed");
             app.metrics.relay().relay_upstream_failures_hard.inc();
             relay_error(RelayError::UpstreamS3Error)
         }
+    }
+}
+
+async fn timed_relay_put(
+    app: &AppState,
+    store: &Store,
+    bucket: &str,
+    key: &str,
+    options: RelayPutOptions,
+) -> Result<Option<String>, StorageError> {
+    let started_at = Instant::now();
+    let outcome = store.relay_put_object(bucket, key, options).await;
+    app.metrics
+        .relay()
+        .observe_upstream_put(started_at, outcome.is_ok());
+    outcome
+}
+
+fn retries_upstream_put(err: &StorageError, retained: bool) -> bool {
+    match err {
+        StorageError::NoSuchUpload => false,
+        err if http_client::is_dropped_connection(err) => true,
+        _ => retained,
     }
 }
 
@@ -227,6 +298,34 @@ fn buffer_reservation(app: &AppState, declared_length: u64) -> Option<BufferRese
         declared_length,
         app.cfg.upload_relay.buffered_retry_total_bytes,
     )
+}
+
+fn other_side(app: &AppState, side: StoreSide) -> Option<StoreSide> {
+    app.cfg.storage.dual_store.as_ref()?;
+    match side {
+        StoreSide::Primary => Some(StoreSide::Fallback),
+        StoreSide::Fallback => Some(StoreSide::Primary),
+    }
+}
+
+fn accepted_uploads_buckets(app: &AppState) -> Vec<&str> {
+    let storage = &app.cfg.storage;
+    let mut buckets = vec![storage.bucket_uploads.as_str()];
+    if let Some(dual) = storage.dual_store.as_ref() {
+        buckets.push(dual.bucket_uploads.as_str());
+    }
+    buckets
+}
+
+fn relay_target(app: &AppState, side: StoreSide) -> (&Store, String) {
+    match (
+        side,
+        app.store.side(side),
+        app.cfg.storage.dual_store.as_ref(),
+    ) {
+        (StoreSide::Fallback, Some(store), Some(dual)) => (store, dual.bucket_uploads.clone()),
+        _ => (&app.store, app.cfg.storage.bucket_uploads.clone()),
+    }
 }
 
 async fn with_replay(body: RelayBody) -> (RelayBody, Option<RelayBody>) {
@@ -262,9 +361,6 @@ fn relay_success_etag(
     if let Some(streamed) = streamed {
         validate_completed_relay_body(&streamed.failure, &streamed.progress, body_length)?;
     }
-    // Only the store's own entity tag goes back to the client, because that is the value S3 wants
-    // when the client completes a multipart upload. A tag invented here would be rejected there,
-    // so a store that returns none leaves the response without an ETag.
     Ok(upstream_etag.as_deref().map(relay_etag))
 }
 

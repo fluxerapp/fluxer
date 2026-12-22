@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {REM_BASE_PX} from '@app/features/theme/layout/RemFromPx';
+
 const ACCOUNT_SWITCHER_TYPE_AHEAD_RESET_MS = 700;
 export const ACCOUNT_SWITCHER_SEARCH_THRESHOLD = 13;
 
@@ -247,18 +249,18 @@ export function initialFocusKey({
 const AVATAR_MEDIA_SIZES = [160, 240, 320, 480] as const;
 export type SwitcherAvatarMediaSize = (typeof AVATAR_MEDIA_SIZES)[number];
 
-const ROOT_FONT_SIZE_PX = 16;
-const PHONE_BREAKPOINT_PX = 42 * ROOT_FONT_SIZE_PX;
+const PHONE_BREAKPOINT_PX = 42 * REM_BASE_PX;
 
 function clamp(min: number, value: number, max: number): number {
 	return Math.min(max, Math.max(min, value));
 }
 
-export function switcherTileSizePx(viewportWidth: number): number {
+export function switcherTileSizePx(viewportWidth: number, remScale: number): number {
+	const remPx = REM_BASE_PX * remScale;
 	if (viewportWidth < PHONE_BREAKPOINT_PX) {
-		return clamp(5.75 * ROOT_FONT_SIZE_PX, viewportWidth * 0.26, 7.5 * ROOT_FONT_SIZE_PX);
+		return clamp(5.75 * remPx, viewportWidth * 0.26, 7.5 * remPx);
 	}
-	return clamp(6.5 * ROOT_FONT_SIZE_PX, 4.75 * ROOT_FONT_SIZE_PX + viewportWidth * 0.05, 9.75 * ROOT_FONT_SIZE_PX);
+	return clamp(6.5 * remPx, 4.75 * remPx + viewportWidth * 0.05, 9.75 * remPx);
 }
 
 export function switcherAvatarMediaSize(tileSizePx: number, devicePixelRatio: number): SwitcherAvatarMediaSize {

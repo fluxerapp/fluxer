@@ -124,7 +124,7 @@
 	align-items: end;
 }
 
-@media (max-width: 720px) {
+@container app-viewport (max-width: 45rem) {
 	.customRowMain {
 		grid-template-columns: 1fr;
 	}

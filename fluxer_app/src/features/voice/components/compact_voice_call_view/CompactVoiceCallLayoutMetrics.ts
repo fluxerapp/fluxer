@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+
 const DEFAULT_COMPACT_CALL_HEIGHT = 320;
 const CONTROL_BUTTON_SIZE = 56;
 const CONTROL_PADDING_BOTTOM = 12;
@@ -15,8 +17,12 @@ function clamp(min: number, value: number, max: number): number {
 	return Math.min(max, Math.max(min, value));
 }
 
-function roundPx(value: number): string {
-	return `${Math.round(value)}px`;
+function toDesignPx(value: number | undefined, remScale: number): number | undefined {
+	return value === undefined ? undefined : value / remScale;
+}
+
+function roundRem(designPx: number): string {
+	return remFromPx(Math.round(designPx));
 }
 
 export interface CompactAudioAvatarLayoutMetricsInput {
@@ -24,6 +30,7 @@ export interface CompactAudioAvatarLayoutMetricsInput {
 	controlBarHeight?: number;
 	hasControlBar: boolean;
 	safeAreaBottom?: number;
+	remScale: number;
 }
 
 export interface CompactAudioAvatarLayoutMetrics {
@@ -61,12 +68,14 @@ function resolveCompactEdgeGradientExtension(callHeight: number, hasControlBar: 
 export function resolveCompactAudioAvatarLayoutMetrics(
 	input: CompactAudioAvatarLayoutMetricsInput,
 ): CompactAudioAvatarLayoutMetrics {
-	const callHeight = finitePositiveOr(input.callHeight, DEFAULT_COMPACT_CALL_HEIGHT);
-	const safeAreaBottom = Math.max(0, finitePositiveOr(input.safeAreaBottom, 0));
+	const remScale = finitePositiveOr(input.remScale, 1);
+	const callHeight = finitePositiveOr(toDesignPx(input.callHeight, remScale), DEFAULT_COMPACT_CALL_HEIGHT);
+	const safeAreaBottom = Math.max(0, finitePositiveOr(toDesignPx(input.safeAreaBottom, remScale), 0));
+	const controlBarHeight = toDesignPx(input.controlBarHeight, remScale);
 	const edgePadding = resolveCompactCallEdgePadding(callHeight);
 	const fallbackControlHeight =
 		CONTROL_BUTTON_SIZE + resolveCompactControlPaddingTop(callHeight) + CONTROL_PADDING_BOTTOM + safeAreaBottom;
-	const controlHeight = input.hasControlBar ? finitePositiveOr(input.controlBarHeight, fallbackControlHeight) : 0;
+	const controlHeight = input.hasControlBar ? finitePositiveOr(controlBarHeight, fallbackControlHeight) : 0;
 	const controlGap = input.hasControlBar ? resolveCompactControlGap(callHeight) : 0;
 	const gradientExtension = resolveCompactEdgeGradientExtension(callHeight, input.hasControlBar);
 	const noControlPadding = clamp(48, callHeight * 0.12, 68);
@@ -90,8 +99,8 @@ export function getCompactAudioAvatarLayoutStyle(
 	metrics: CompactAudioAvatarLayoutMetrics,
 ): CompactAudioAvatarLayoutStyleVars {
 	return {
-		'--compact-call-audio-avatar-padding-top': roundPx(metrics.topPadding),
-		'--compact-call-audio-avatar-padding-bottom': roundPx(metrics.bottomPadding),
-		'--compact-call-edge-gradient-extension': roundPx(metrics.gradientExtension),
+		'--compact-call-audio-avatar-padding-top': roundRem(metrics.topPadding),
+		'--compact-call-audio-avatar-padding-bottom': roundRem(metrics.bottomPadding),
+		'--compact-call-edge-gradient-extension': roundRem(metrics.gradientExtension),
 	};
 }

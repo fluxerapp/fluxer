@@ -13,6 +13,7 @@ import {
 	parseTimestamp,
 	snowflakeTimestamp,
 } from '@app/features/read_state/state/read_states/shared';
+import {isQuietStageMessage} from '@app/features/read_state/utils/QuietStageMessage';
 import Relationships from '@app/features/relationship/state/Relationships';
 import ThreadMemberships from '@app/features/threads/state/ThreadMemberships';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
@@ -213,7 +214,7 @@ export class ReadStateEntry {
 		if (currentUser == null) {
 			return;
 		}
-		const messages = Messages.getMessages(this.channelId);
+		const messages = Messages.getMessagesIncludingDeferred(this.channelId) ?? Messages.getMessages(this.channelId);
 		const isPrivate = this.isPrivate;
 		const userId = currentUser.id;
 		const guildId = this.guildId;
@@ -234,6 +235,7 @@ export class ReadStateEntry {
 				this.storedOldestUnreadMessageId = message.id;
 			}
 			if (this.isNewerThanAck(message.id)) {
+				if (isQuietStageMessage(message.type, message.mentionEveryone)) return;
 				loadedUnreadCount++;
 				if (recomputeMentions && !Relationships.isBlocked(message.author.id)) {
 					const mentions = message.mentions;
@@ -276,7 +278,7 @@ export class ReadStateEntry {
 		if (!this.isPrivate) {
 			return null;
 		}
-		const messages = Messages.getMessages(this.channelId);
+		const messages = Messages.getMessagesIncludingDeferred(this.channelId) ?? Messages.getMessages(this.channelId);
 		if (!messages.hasNewestMessages()) {
 			return null;
 		}
@@ -341,7 +343,7 @@ export class ReadStateEntry {
 		if (ackTimestamp === 0 || Number.isNaN(ackTimestamp)) {
 			return 0;
 		}
-		const messages = Messages.getMessages(this.channelId);
+		const messages = Messages.getMessagesIncludingDeferred(this.channelId) ?? Messages.getMessages(this.channelId);
 		const isPrivate = this.isPrivate;
 		let mentionCount = 0;
 		messages.forEachBuffered((message) => {

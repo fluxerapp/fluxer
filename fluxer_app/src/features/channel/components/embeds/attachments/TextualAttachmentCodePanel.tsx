@@ -7,6 +7,7 @@ import {
 	type TextualAttachmentCodePanelProps,
 } from '@app/features/channel/components/embeds/attachments/TextualAttachmentPreviewUtils';
 import {COPY_TEXT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {CopyButton} from '@app/features/ui/components/CopyButton';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {msg} from '@lingui/core/macro';
@@ -51,7 +52,6 @@ export function TextualAttachmentCodePanel({
 			<div
 				className={clsx(styles.previewSurface, wrapperClassName)}
 				style={panelStyle}
-				aria-live="polite"
 				data-flx="channel.embeds.attachments.textual-attachment-code-panel.preview-surface"
 			>
 				<div
@@ -59,7 +59,7 @@ export function TextualAttachmentCodePanel({
 					data-flx="channel.embeds.attachments.textual-attachment-code-panel.preview-error"
 				>
 					<WarningCircleIcon
-						size={16}
+						size={remFromPx(16)}
 						weight="bold"
 						data-flx="channel.embeds.attachments.textual-attachment-code-panel.warning-circle-icon"
 					/>
@@ -77,7 +77,6 @@ export function TextualAttachmentCodePanel({
 			<div
 				className={clsx(styles.previewSurface, wrapperClassName)}
 				style={panelStyle}
-				aria-live="polite"
 				data-flx="channel.embeds.attachments.textual-attachment-code-panel.preview-surface--2"
 			>
 				<div
@@ -93,7 +92,6 @@ export function TextualAttachmentCodePanel({
 		<div
 			className={clsx(styles.previewSurface, wrapperClassName)}
 			style={panelStyle}
-			aria-live="polite"
 			data-flx="channel.embeds.attachments.textual-attachment-code-panel.preview-surface--3"
 		>
 			<CopyButton

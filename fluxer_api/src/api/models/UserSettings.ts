@@ -5,6 +5,7 @@ import {Config} from '@app/api/Config';
 import type {UserSettingsRow} from '@app/api/database/types/UserTypes';
 import {UserCustomStatus} from '@app/api/models/UserCustomStatus';
 import {UserGuildFolder} from '@app/api/models/UserGuildFolder';
+import {create} from '@bufbuild/protobuf';
 import type {LocaleCode} from '@fluxer/constants/src/Locales';
 import {
 	DEFAULT_GUILD_FOLDER_ICON,
@@ -22,10 +23,16 @@ import {
 	type ThemeType,
 	ThemeTypes,
 	type TimeFormatType,
+	type TimestampFormatType,
 	UNCATEGORIZED_FOLDER_ID,
 	UserExplicitContentFilterTypes,
 } from '@fluxer/constants/src/UserConstants';
-import {decodeSyncedPreferences} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
+import {
+	decodeSyncedPreferences,
+	encodeSyncedPreferences,
+	type SyncedPreferences,
+} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
+import {NagbarDismissalsSchema} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/preferences_pb';
 
 export class UserSettings {
 	readonly userId: UserID;
@@ -57,13 +64,14 @@ export class UserSettings {
 	readonly guildFolders: Array<UserGuildFolder>;
 	readonly afkTimeout: number;
 	readonly timeFormat: TimeFormatType;
+	readonly regionalFormat: string | null;
+	readonly timestampFormat: TimestampFormatType;
 	readonly trustedDomains: Set<string>;
 	readonly defaultHideMutedChannels: boolean;
 	readonly sensitiveContentFriendDmFilter: SensitiveMediaFilterLevelValue;
 	readonly sensitiveContentNonFriendDmFilter: SensitiveMediaFilterLevelValue;
 	readonly sensitiveContentGuildFilter: SensitiveMediaFilterLevelValue;
-	readonly suppressUnprivilegedSelfMentions: boolean;
-	readonly suppressUnprivilegedSelfMentionBypassUserIds: Set<UserID>;
+	readonly allowMatureContentOnIos: boolean;
 	readonly staffDmAccessUserIds: Set<UserID>;
 	readonly syncedPreferences: string;
 	readonly profilePrivacy: ProfilePrivacyLevel;
@@ -102,6 +110,8 @@ export class UserSettings {
 		this.guildFolders = (row.guild_folders ?? []).map((folder) => new UserGuildFolder(folder));
 		this.afkTimeout = row.afk_timeout ?? 600;
 		this.timeFormat = (row.time_format ?? 0) as TimeFormatType;
+		this.regionalFormat = row.regional_format ?? null;
+		this.timestampFormat = (row.timestamp_format ?? 0) as TimestampFormatType;
 		this.trustedDomains = row.trusted_domains ?? new Set();
 		this.defaultHideMutedChannels = row.default_hide_muted_channels ?? false;
 		this.sensitiveContentFriendDmFilter = (row.sensitive_content_friend_dm_filter ??
@@ -110,9 +120,7 @@ export class UserSettings {
 			SensitiveMediaFilterLevel.SHOW) as SensitiveMediaFilterLevelValue;
 		this.sensitiveContentGuildFilter = (row.sensitive_content_guild_filter ??
 			SensitiveMediaFilterLevel.SHOW) as SensitiveMediaFilterLevelValue;
-		this.suppressUnprivilegedSelfMentions = row.suppress_unprivileged_self_mentions ?? false;
-		this.suppressUnprivilegedSelfMentionBypassUserIds =
-			row.suppress_unprivileged_self_mentions_bypass_user_ids ?? new Set<UserID>();
+		this.allowMatureContentOnIos = row.allow_mature_content_on_ios ?? false;
 		this.staffDmAccessUserIds = row.staff_dm_access_user_ids ?? new Set<UserID>();
 		this.syncedPreferences = normalizeStoredSyncedPreferences(row.synced_preferences);
 		this.profilePrivacy = (row.profile_privacy ?? ProfilePrivacyLevels.ALL_GUILDS) as ProfilePrivacyLevel;
@@ -153,16 +161,14 @@ export class UserSettings {
 			guild_folders: this.guildFolders.length > 0 ? this.guildFolders.map((folder) => folder.toGuildFolder()) : null,
 			afk_timeout: this.afkTimeout,
 			time_format: this.timeFormat,
+			regional_format: this.regionalFormat,
+			timestamp_format: this.timestampFormat,
 			trusted_domains: this.trustedDomains.size > 0 ? this.trustedDomains : null,
 			default_hide_muted_channels: this.defaultHideMutedChannels,
 			sensitive_content_friend_dm_filter: this.sensitiveContentFriendDmFilter,
 			sensitive_content_non_friend_dm_filter: this.sensitiveContentNonFriendDmFilter,
 			sensitive_content_guild_filter: this.sensitiveContentGuildFilter,
-			suppress_unprivileged_self_mentions: this.suppressUnprivilegedSelfMentions,
-			suppress_unprivileged_self_mentions_bypass_user_ids:
-				this.suppressUnprivilegedSelfMentionBypassUserIds.size > 0
-					? this.suppressUnprivilegedSelfMentionBypassUserIds
-					: null,
+			allow_mature_content_on_ios: this.allowMatureContentOnIos,
 			staff_dm_access_user_ids: this.staffDmAccessUserIds.size > 0 ? this.staffDmAccessUserIds : null,
 			synced_preferences: this.syncedPreferences === '' ? null : this.syncedPreferences,
 			profile_privacy: this.profilePrivacy,
@@ -214,7 +220,7 @@ export class UserSettings {
 			friend_source_flags: friendSourceFlags,
 			incoming_call_flags: IncomingCallFlags.FRIENDS_ONLY,
 			group_dm_add_permission_flags: GroupDmAddPermissionFlags.FRIENDS_ONLY,
-			default_guilds_restricted: false,
+			default_guilds_restricted: !isAdult,
 			bot_default_guilds_restricted: false,
 			restricted_guilds: new Set(),
 			bot_restricted_guilds: new Set(),
@@ -231,13 +237,14 @@ export class UserSettings {
 			],
 			afk_timeout: 600,
 			time_format: 0,
+			regional_format: null,
+			timestamp_format: 0,
 			trusted_domains: new Set(),
 			default_hide_muted_channels: false,
 			sensitive_content_friend_dm_filter: isAdult ? SensitiveMediaFilterLevel.SHOW : SensitiveMediaFilterLevel.BLUR,
 			sensitive_content_non_friend_dm_filter: SensitiveMediaFilterLevel.BLOCK,
 			sensitive_content_guild_filter: SensitiveMediaFilterLevel.BLUR,
-			suppress_unprivileged_self_mentions: false,
-			suppress_unprivileged_self_mentions_bypass_user_ids: null,
+			allow_mature_content_on_ios: false,
 			staff_dm_access_user_ids: null,
 			synced_preferences: null,
 			profile_privacy: ProfilePrivacyLevels.ALL_GUILDS,
@@ -250,11 +257,18 @@ export class UserSettings {
 }
 
 function normalizeStoredSyncedPreferences(raw: string | null | undefined): string {
-	if (!raw) return '';
+	let preferences: SyncedPreferences;
 	try {
-		decodeSyncedPreferences(raw);
+		preferences = decodeSyncedPreferences(raw);
 	} catch {
-		return raw;
+		return raw ?? '';
 	}
-	return raw;
+	if (raw && preferences.nagbars?.guildMembershipCta) return raw;
+	return encodeSyncedPreferences(withRetiredNagbarsDismissed(preferences));
+}
+
+export function withRetiredNagbarsDismissed(preferences: SyncedPreferences): SyncedPreferences {
+	preferences.nagbars = preferences.nagbars ?? create(NagbarDismissalsSchema);
+	preferences.nagbars.guildMembershipCta = true;
+	return preferences;
 }

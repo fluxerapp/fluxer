@@ -14,25 +14,25 @@ import Stripe from 'stripe';
 import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'vitest';
 
 const MOCK_PRICES = {
-	monthlyUsd: 'price_state_pricing_monthly_usd',
-	yearlyUsd: 'price_state_pricing_yearly_usd',
-	monthlyBrl: 'price_state_pricing_monthly_brl',
-	yearlyBrl: 'price_state_pricing_yearly_brl',
-	gift1MonthUsd: 'price_state_pricing_gift_1_month_usd',
-	gift1YearUsd: 'price_state_pricing_gift_1_year_usd',
-	gift1MonthBrl: 'price_state_pricing_gift_1_month_brl',
-	gift1YearBrl: 'price_state_pricing_gift_1_year_brl',
+	monthly_usd: 'price_state_pricing_monthly_usd',
+	yearly_usd: 'price_state_pricing_yearly_usd',
+	monthly_brl: 'price_state_pricing_monthly_brl',
+	yearly_brl: 'price_state_pricing_yearly_brl',
+	gift_1_month_usd: 'price_state_pricing_gift_1_month_usd',
+	gift_1_year_usd: 'price_state_pricing_gift_1_year_usd',
+	gift_1_month_brl: 'price_state_pricing_gift_1_month_brl',
+	gift_1_year_brl: 'price_state_pricing_gift_1_year_brl',
 };
 
 const MOCK_PRICE_SEEDS = {
-	[MOCK_PRICES.monthlyUsd]: {unit_amount: 499, currency: 'usd', interval: 'month' as const},
-	[MOCK_PRICES.yearlyUsd]: {unit_amount: 4999, currency: 'usd', interval: 'year' as const},
-	[MOCK_PRICES.monthlyBrl]: {unit_amount: 1890, currency: 'brl', interval: 'month' as const},
-	[MOCK_PRICES.yearlyBrl]: {unit_amount: 18900, currency: 'brl', interval: 'year' as const},
-	[MOCK_PRICES.gift1MonthUsd]: {unit_amount: 499, currency: 'usd', interval: 'month' as const},
-	[MOCK_PRICES.gift1YearUsd]: {unit_amount: 4999, currency: 'usd', interval: 'year' as const},
-	[MOCK_PRICES.gift1MonthBrl]: {unit_amount: 1890, currency: 'brl', interval: 'month' as const},
-	[MOCK_PRICES.gift1YearBrl]: {unit_amount: 18900, currency: 'brl', interval: 'year' as const},
+	[MOCK_PRICES.monthly_usd]: {unit_amount: 499, currency: 'usd', interval: 'month' as const},
+	[MOCK_PRICES.yearly_usd]: {unit_amount: 4999, currency: 'usd', interval: 'year' as const},
+	[MOCK_PRICES.monthly_brl]: {unit_amount: 1890, currency: 'brl', interval: 'month' as const},
+	[MOCK_PRICES.yearly_brl]: {unit_amount: 18900, currency: 'brl', interval: 'year' as const},
+	[MOCK_PRICES.gift_1_month_usd]: {unit_amount: 499, currency: 'usd', interval: 'month' as const},
+	[MOCK_PRICES.gift_1_year_usd]: {unit_amount: 4999, currency: 'usd', interval: 'year' as const},
+	[MOCK_PRICES.gift_1_month_brl]: {unit_amount: 1890, currency: 'brl', interval: 'month' as const},
+	[MOCK_PRICES.gift_1_year_brl]: {unit_amount: 18900, currency: 'brl', interval: 'year' as const},
 };
 
 describe('PremiumStatePricing', () => {
@@ -78,8 +78,8 @@ describe('PremiumStatePricing', () => {
 		expect(state.pricing.localized?.currency).toBe('BRL');
 		expect(state.pricing.localized?.monthly_amount_minor).toBe(1890);
 		expect(state.pricing.localized?.yearly_amount_minor).toBe(18900);
-		expect(state.pricing.localized?.monthly).toBe(MOCK_PRICES.monthlyBrl);
-		expect(state.pricing.localized?.yearly).toBe(MOCK_PRICES.yearlyBrl);
+		expect(state.pricing.localized?.monthly).toBe(MOCK_PRICES.monthly_brl);
+		expect(state.pricing.localized?.yearly).toBe(MOCK_PRICES.yearly_brl);
 	});
 
 	test('resolves the USD catalog when the request declares no country', async () => {

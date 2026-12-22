@@ -12,12 +12,14 @@ import {getAuthErrorMessage} from '@app/features/auth/hooks/useAuthForm';
 import {type LoginSuccessPayload, startSsoLogin} from '@app/features/auth/state/AuthFlow';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
 import {Button} from '@app/features/ui/button/Button';
+import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isDesktop, navigateToExternalURL} from '@app/features/ui/utils/NativeUtils';
 import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
-import {type ReactNode, useCallback, useState} from 'react';
+import {type ReactNode, useCallback, useRef, useState} from 'react';
 
 const ORGANIZATION_SSO_PROVIDER_DESCRIPTOR = msg({
 	message: "Sign in with your organization's single sign-on provider.",
@@ -64,10 +66,14 @@ function resolveSsoButtonLabel(ssoConfig: InstanceSsoConfig | null, i18n: I18n):
 export function SsoButtonLabel({ssoConfig, 'data-flx': dataFlx}: SsoButtonLabelProps) {
 	const {i18n} = useLingui();
 	const label = resolveSsoButtonLabel(ssoConfig, i18n);
+	const labelRef = useRef<HTMLElement>(null);
+	const isLabelOverflowing = useTextOverflow(labelRef, {content: label, checkVertical: true});
 	return (
-		<bdi className={styles.ssoButtonLabel} title={label ?? undefined} data-flx={dataFlx}>
-			{label ?? i18n._(CONTINUE_WITH_SSO_DESCRIPTOR)}
-		</bdi>
+		<Tooltip text={isLabelOverflowing && label ? label : ''} data-flx={`${dataFlx}.tooltip`}>
+			<bdi ref={labelRef} className={styles.ssoButtonLabel} data-flx={dataFlx}>
+				{label ?? i18n._(CONTINUE_WITH_SSO_DESCRIPTOR)}
+			</bdi>
+		</Tooltip>
 	);
 }
 

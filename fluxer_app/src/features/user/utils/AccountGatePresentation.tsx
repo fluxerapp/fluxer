@@ -4,6 +4,7 @@ import {StatusSlate} from '@app/features/app/components/dialogs/shared/StatusSla
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {openBouncedEmailChange, useVerifyEmailAction} from '@app/features/auth/hooks/useVerifyEmailAction';
 import {ADD_EMAIL_DESCRIPTOR, CLAIM_ACCOUNT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {Button} from '@app/features/ui/button/Button';
 import Users from '@app/features/user/state/Users';
 import {EmailDeliveryStates} from '@fluxer/constants/src/AccountConfigConstants';
 import {
@@ -60,6 +61,10 @@ const ADD_EMAIL_REASONS: Readonly<Record<AccountGateAction, MessageDescriptor>> 
 	[AccountGateActions.REACTION]: msg({
 		message: 'Add an email to add reactions.',
 		comment: 'Reason shown when someone without an email tries to react to a message.',
+	}),
+	[AccountGateActions.POLL_VOTE]: msg({
+		message: 'Add an email to vote in polls.',
+		comment: 'Reason shown when someone without an email tries to vote in a poll.',
 	}),
 	[AccountGateActions.DIRECT_MESSAGE]: msg({
 		message: 'Add an email to send direct messages.',
@@ -163,6 +168,11 @@ const ADD_EMAIL_NO_DELIVERY_REASONS: Readonly<Record<AccountGateAction, MessageD
 		message: 'Add an email and a password to add reactions.',
 		comment:
 			'Reason shown on an instance that cannot send email, when someone without an email tries to react to a message.',
+	}),
+	[AccountGateActions.POLL_VOTE]: msg({
+		message: 'Add an email and a password to vote in polls.',
+		comment:
+			'Reason shown on an instance that cannot send email, when someone without an email tries to vote in a poll.',
 	}),
 	[AccountGateActions.DIRECT_MESSAGE]: msg({
 		message: 'Add an email and a password to send direct messages.',
@@ -283,6 +293,10 @@ const CONFIRM_EMAIL_REASONS: Readonly<Record<AccountGateAction, MessageDescripto
 		message: 'Confirm your email to add reactions.',
 		comment: 'Reason shown when someone with an unconfirmed email tries to react to a message.',
 	}),
+	[AccountGateActions.POLL_VOTE]: msg({
+		message: 'Confirm your email to vote in polls.',
+		comment: 'Reason shown when someone with an unconfirmed email tries to vote in a poll.',
+	}),
 	[AccountGateActions.DIRECT_MESSAGE]: msg({
 		message: 'Confirm your email to send direct messages.',
 		comment: 'Reason shown when someone with an unconfirmed email tries to send a direct message.',
@@ -384,6 +398,10 @@ const SET_PASSWORD_REASONS: Readonly<Record<AccountGateAction, MessageDescriptor
 	[AccountGateActions.REACTION]: msg({
 		message: 'Set a password to add reactions.',
 		comment: 'Reason shown when someone whose account has no password or passkey yet tries to react to a message.',
+	}),
+	[AccountGateActions.POLL_VOTE]: msg({
+		message: 'Set a password to vote in polls.',
+		comment: 'Reason shown when someone whose account has no password or passkey yet tries to vote in a poll.',
 	}),
 	[AccountGateActions.DIRECT_MESSAGE]: msg({
 		message: 'Set a password to send direct messages.',
@@ -660,6 +678,23 @@ export function useAccountGateAction(gate: AccountGate, onComplete?: () => void)
 	const presentation = getAccountGatePresentation(i18n, gate, onComplete);
 	return {text: presentation.actionLabel, onClick: presentation.onAction, submitting: false};
 }
+
+export const AccountGateButton: React.FC<{readonly gate: AccountGate; readonly onComplete?: () => void}> = observer(
+	({gate, onComplete}) => {
+		const action = useAccountGateAction(gate, onComplete);
+		return (
+			<Button
+				small={true}
+				onClick={action.onClick}
+				disabled={action.submitting}
+				submitting={action.submitting}
+				data-flx="user.account-gate-presentation.account-gate-button.button.click"
+			>
+				{action.text}
+			</Button>
+		);
+	},
+);
 
 interface AccountGateSlateProps {
 	readonly gate: AccountGate;

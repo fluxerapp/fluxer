@@ -10,8 +10,7 @@ export class GuildBan {
 	readonly bannedAt: Date;
 	readonly expiresAt: Date | null;
 	readonly reason: string | null;
-	readonly ipAddress: string | null;
-	readonly email: string | null;
+	readonly emailHash: string | null;
 
 	constructor(row: GuildBanRow) {
 		this.guildId = row.guild_id;
@@ -20,8 +19,7 @@ export class GuildBan {
 		this.bannedAt = row.banned_at;
 		this.expiresAt = row.expires_at ?? null;
 		this.reason = row.reason ?? null;
-		this.ipAddress = row.ip ?? null;
-		this.email = row.email ?? null;
+		this.emailHash = row.email_hash ?? null;
 	}
 
 	toRow(): GuildBanRow {
@@ -32,8 +30,7 @@ export class GuildBan {
 			banned_at: this.bannedAt,
 			expires_at: this.expiresAt,
 			reason: this.reason,
-			ip: this.ipAddress,
-			email: this.email,
+			email_hash: this.emailHash,
 		};
 	}
 }

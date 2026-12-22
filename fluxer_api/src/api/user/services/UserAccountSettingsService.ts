@@ -10,16 +10,24 @@ import {
 	type UserID,
 } from '@app/api/BrandedTypes';
 import type {ChannelOverride, UserGuildSettingsRow} from '@app/api/database/types/UserTypes';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {diffGifEntries, favoriteGifEntries} from '@app/api/favorites/FavoritesGifSync';
+import {enqueueFavoritesGifSync} from '@app/api/favorites/FavoritesJobs';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
+import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
+import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
+import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {GuildChannelOverride} from '@app/api/models/GuildChannelOverride';
 import type {User} from '@app/api/models/User';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
-import type {UserSettings} from '@app/api/models/UserSettings';
+import {type UserSettings, withRetiredNagbarsDismissed} from '@app/api/models/UserSettings';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {CustomStatusValidator} from '@app/api/user/services/CustomStatusValidator';
 import type {UserAccountUpdatePropagator} from '@app/api/user/services/UserAccountUpdatePropagator';
@@ -41,9 +49,12 @@ import {
 } from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {MaxGuildsError} from '@fluxer/errors/src/domains/guild/MaxGuildsError';
+import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
 import {SyncedPreferencesConflictError} from '@fluxer/errors/src/domains/user/SyncedPreferencesConflictError';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
 import {ValidationError} from '@fluxer/errors/src/ValidationError';
+import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import {
 	decodeSyncedPreferences,
 	encodedSyncedPreferencesByteLength,
@@ -55,6 +66,9 @@ import type {
 	UserGuildSettingsUpdateRequest,
 	UserSettingsUpdateRequest,
 } from '@fluxer/schema/src/domains/user/UserRequestSchemas';
+import type {ICacheService} from '@pkgs/cache/src/ICacheService';
+
+const VOICE_ACTIVITY_SHARING_LOCK_TTL_SECONDS = 60;
 
 interface UserAccountSettingsServiceDeps {
 	userAccountRepository: UserRepository;
@@ -64,6 +78,7 @@ interface UserAccountSettingsServiceDeps {
 	userCacheService: UserCacheService;
 	guildRepository: GuildRepository;
 	limitConfigService: LimitConfigService;
+	cacheService: ICacheService;
 }
 
 export class UserAccountSettingsService {
@@ -77,6 +92,27 @@ export class UserAccountSettingsService {
 		);
 	}
 
+	private async assertGuildListsWithinLimit(user: User, data: UserSettingsUpdateRequest): Promise<void> {
+		const folders = data.guild_folders ?? [];
+		const folderGuildCount = new Set(folders.flatMap((folder) => folder.guild_ids)).size;
+		const largestList = Math.max(
+			data.guild_positions?.length ?? 0,
+			data.restricted_guilds?.length ?? 0,
+			data.bot_restricted_guilds?.length ?? 0,
+			folderGuildCount,
+			folders.length - 1,
+		);
+		const maxGuilds = resolveLimitSafe(
+			this.deps.limitConfigService.getConfigSnapshot(),
+			createLimitMatchContext({user}),
+			'max_guilds',
+			DEFAULT_STOCK_LIMITS.max_guilds,
+		);
+		if (largestList <= maxGuilds) return;
+		const joinedGuildCount = await this.deps.guildRepository.countUserGuilds(user.id);
+		if (largestList > Math.max(maxGuilds, joinedGuildCount)) throw new MaxGuildsError(maxGuilds);
+	}
+
 	async findSettings(userId: UserID): Promise<UserSettings> {
 		const userSettings = await this.deps.userAccountRepository.findSettings(userId);
 		if (!userSettings) throw new UnknownUserError();
@@ -86,14 +122,15 @@ export class UserAccountSettingsService {
 	async updateSettings(params: {
 		userId: UserID;
 		data: UserSettingsUpdateRequest;
-		dateOfBirth?: string | null;
+		user: User;
 		flags?: bigint;
 	}): Promise<UserSettings> {
-		const {userId, data, dateOfBirth, flags = 0n} = params;
+		const {userId, data, user, flags = 0n} = params;
 		const currentSettings = await this.deps.userAccountRepository.findSettings(userId);
 		if (!currentSettings) {
 			throw new UnknownUserError();
 		}
+		await this.assertGuildListsWithinLimit(user, data);
 		const updatedRowData = {...currentSettings.toRow(), user_id: userId};
 		const localeChanged = data.locale !== undefined && data.locale !== currentSettings.locale;
 		const isStaffUser = (flags & UserFlags.STAFF) === UserFlags.STAFF;
@@ -191,6 +228,8 @@ export class UserAccountSettingsService {
 		}
 		if (data.afk_timeout !== undefined) updatedRowData.afk_timeout = data.afk_timeout;
 		if (data.time_format !== undefined) updatedRowData.time_format = data.time_format;
+		if (data.timestamp_format !== undefined) updatedRowData.timestamp_format = data.timestamp_format;
+		if (data.regional_format !== undefined) updatedRowData.regional_format = data.regional_format;
 		if (data.developer_mode !== undefined) updatedRowData.developer_mode = data.developer_mode;
 		if (data.trusted_domains !== undefined) {
 			const domainsSet = new Set(data.trusted_domains);
@@ -206,7 +245,11 @@ export class UserAccountSettingsService {
 		if (data.default_hide_muted_channels !== undefined) {
 			updatedRowData.default_hide_muted_channels = data.default_hide_muted_channels;
 		}
-		const userIsAdult = canUserAccessNsfwContent({isBot: false, dateOfBirth});
+		const userIsAdult = canUserAccessNsfwContent({
+			isBot: false,
+			dateOfBirth: user.dateOfBirth,
+			traits: user.traits,
+		});
 		if (userIsAdult) {
 			if (data.sensitive_content_friend_dm_filter !== undefined) {
 				updatedRowData.sensitive_content_friend_dm_filter = data.sensitive_content_friend_dm_filter;
@@ -216,6 +259,9 @@ export class UserAccountSettingsService {
 			}
 			if (data.sensitive_content_guild_filter !== undefined) {
 				updatedRowData.sensitive_content_guild_filter = data.sensitive_content_guild_filter;
+			}
+			if (data.allow_mature_content_on_ios !== undefined) {
+				updatedRowData.allow_mature_content_on_ios = data.allow_mature_content_on_ios;
 			}
 		} else {
 			if (data.sensitive_content_friend_dm_filter !== undefined) {
@@ -251,22 +297,22 @@ export class UserAccountSettingsService {
 					'Non-adult users cannot modify the guild content filter',
 				);
 			}
-		}
-		if (isStaffUser) {
-			if (data.suppress_unprivileged_self_mentions !== undefined) {
-				updatedRowData.suppress_unprivileged_self_mentions = data.suppress_unprivileged_self_mentions;
-			}
-			if (data.suppress_unprivileged_self_mentions_bypass_user_ids !== undefined) {
-				updatedRowData.suppress_unprivileged_self_mentions_bypass_user_ids = this.normalizeUserIdSet(
-					data.suppress_unprivileged_self_mentions_bypass_user_ids,
+			if (data.allow_mature_content_on_ios === true) {
+				throw ValidationError.fromPath(
+					'allow_mature_content_on_ios',
+					'AGE_RESTRICTED',
+					'Non-adult users cannot allow 18+ content on iOS',
 				);
 			}
+			if (data.allow_mature_content_on_ios === false) {
+				updatedRowData.allow_mature_content_on_ios = false;
+			}
+		}
+		if (isStaffUser) {
 			if (data.staff_dm_access_user_ids !== undefined) {
 				updatedRowData.staff_dm_access_user_ids = this.normalizeUserIdSet(data.staff_dm_access_user_ids);
 			}
 		} else {
-			updatedRowData.suppress_unprivileged_self_mentions = false;
-			updatedRowData.suppress_unprivileged_self_mentions_bypass_user_ids = null;
 			updatedRowData.staff_dm_access_user_ids = null;
 		}
 		if (data.synced_preferences !== undefined) {
@@ -283,6 +329,17 @@ export class UserAccountSettingsService {
 			currentSettings.toRow(),
 		);
 		await this.deps.updatePropagator.dispatchUserSettingsUpdate({userId, settings: updatedSettings});
+		if (data.synced_preferences !== undefined) {
+			await this.applyFavoriteGifChanges(
+				userId,
+				currentSettings.syncedPreferences,
+				updatedSettings.syncedPreferences,
+				data.synced_preferences_base_hash !== undefined,
+			);
+		}
+		if (updatedSettings.profilePrivacy !== currentSettings.profilePrivacy) {
+			emitProductEvent('user.preferences.changed', {user_id: userId.toString(), fields: ['profile_privacy']});
+		}
 		if (localeChanged) {
 			const user = await this.deps.userAccountRepository.findUnique(userId);
 			if (user) {
@@ -297,6 +354,29 @@ export class UserAccountSettingsService {
 		return updatedSettings;
 	}
 
+	private async applyFavoriteGifChanges(
+		userId: UserID,
+		stored: string,
+		next: string,
+		allowRemovals: boolean,
+	): Promise<void> {
+		if (stored === next) return;
+		const diff = diffGifEntries(favoriteGifEntries(stored), favoriteGifEntries(next), allowRemovals);
+		const changes = diff.added.length + diff.removed.length;
+		if (changes === 0) return;
+		if (changes > INLINE_GIF_CHANGES) {
+			await enqueueFavoritesGifSync(userId, allowRemovals);
+			return;
+		}
+		const user = await this.deps.userAccountRepository.findUnique(userId);
+		if (!user) return;
+		await getFavorites()
+			.gifSync.applyDiff(user, diff)
+			.catch((error) =>
+				Logger.warn({error, userId: userId.toString()}, 'Failed to apply favourite GIF changes to Favorites'),
+			);
+	}
+
 	async updateGuildSettings(params: {
 		userId: UserID;
 		guildId: GuildID | null;
@@ -305,6 +385,10 @@ export class UserAccountSettingsService {
 	}): Promise<UserGuildSettings> {
 		const {userId, guildId, data} = params;
 		const currentSettings = await this.deps.userAccountRepository.findGuildSettings(userId, guildId);
+		if (guildId !== null && !currentSettings) {
+			if (!(await this.canCreateGuildSettings(userId, guildId))) throw new UnknownGuildError();
+			await this.deleteGuildSettingsOutsideCurrentGuilds(userId, guildId);
+		}
 		const resolvedGuildId = guildId ?? createGuildID(0n);
 		const baseRow: UserGuildSettingsRow = currentSettings
 			? {
@@ -343,7 +427,7 @@ export class UserAccountSettingsService {
 		if (data.hide_muted_channels !== undefined) updatedRowData.hide_muted_channels = data.hide_muted_channels;
 		if (data.unread_badges !== undefined) updatedRowData.unread_badges = data.unread_badges ?? null;
 		if (data.channel_overrides !== undefined) {
-			const flagsWritable = guildId !== null && params.viewer !== undefined && viewerActive(params.viewer, guildId);
+			const flagsWritable = guildId !== null && params.viewer !== undefined && userViewerActive(params.viewer);
 			const previousOverrides = currentSettings?.channelOverrides ?? new Map<ChannelID, GuildChannelOverride>();
 			const channelOverrides = new Map<ChannelID, ChannelOverride>();
 			for (const [channelIdStr, override] of Object.entries(data.channel_overrides ?? {})) {
@@ -377,6 +461,25 @@ export class UserAccountSettingsService {
 		const updatedSettings = await this.deps.userAccountRepository.upsertGuildSettings(updatedRowData);
 		await this.deps.updatePropagator.dispatchUserGuildSettingsUpdate({userId, settings: updatedSettings});
 		return updatedSettings;
+	}
+
+	private async canCreateGuildSettings(userId: UserID, guildId: GuildID): Promise<boolean> {
+		if (await this.deps.guildRepository.getMember(guildId, userId)) return true;
+		return (await guildVisitRepository().get(userId, guildId)) !== null;
+	}
+
+	private async deleteGuildSettingsOutsideCurrentGuilds(userId: UserID, guildId: GuildID): Promise<void> {
+		const [rows, memberGuildIds, visits] = await Promise.all([
+			this.deps.userAccountRepository.findAllGuildSettings(userId),
+			this.deps.userAccountRepository.getUserGuildIds(userId),
+			guildVisitRepository().list(userId),
+		]);
+		const keep = new Set<GuildID>([createGuildID(0n), guildId, ...memberGuildIds, ...visits.map((v) => v.guild_id)]);
+		await Promise.all(
+			rows
+				.filter((row) => !keep.has(row.guildId))
+				.map((row) => this.deps.userAccountRepository.deleteGuildSettings(userId, row.guildId)),
+		);
 	}
 
 	private normalizeIncomingCallFlags(flags: number): number {
@@ -417,6 +520,27 @@ export class UserAccountSettingsService {
 	}
 
 	async updateVoiceActivitySharingDefault(params: {
+		userId: UserID;
+		shareVoiceActivity: boolean;
+		requestCache: RequestCache;
+	}): Promise<User> {
+		const lockKey = `voice_activity_sharing_change:${params.userId}`;
+		const token = await this.deps.cacheService.acquireLock(lockKey, VOICE_ACTIVITY_SHARING_LOCK_TTL_SECONDS);
+		if (!token) {
+			throw InputValidationError.fromCode(
+				'share_voice_activity',
+				ValidationErrorCodes.VOICE_ACTIVITY_SHARING_ON_COOLDOWN,
+				{retry_after: VOICE_ACTIVITY_SHARING_LOCK_TTL_SECONDS},
+			);
+		}
+		try {
+			return await this.applyVoiceActivitySharingDefault(params);
+		} finally {
+			await this.deps.cacheService.releaseLock(lockKey, token);
+		}
+	}
+
+	private async applyVoiceActivitySharingDefault(params: {
 		userId: UserID;
 		shareVoiceActivity: boolean;
 		requestCache: RequestCache;
@@ -515,6 +639,8 @@ export class UserAccountSettingsService {
 	}
 }
 
+const INLINE_GIF_CHANGES = 50;
+
 function hashSyncedPreferencesSnapshot(stored: string): string {
 	return createHash('sha256').update(Buffer.from(stored, 'base64')).digest('hex');
 }
@@ -538,6 +664,5 @@ function normalizeSyncedPreferencesSnapshot(value: string | null | undefined): s
 			error instanceof Error ? error.message : 'invalid synced_preferences encoding',
 		);
 	}
-	const canonical = encodeSyncedPreferences(decoded);
-	return canonical === '' ? null : canonical;
+	return encodeSyncedPreferences(withRetiredNagbarsDismissed(decoded));
 }

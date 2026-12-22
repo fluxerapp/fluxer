@@ -16,7 +16,13 @@ import {observer} from 'mobx-react-lite';
 
 const NETWORK_BLOCKED_MODAL_KEY = 'network-blocked';
 
-const NetworkBlockedModal = observer(function NetworkBlockedModal({block}: {block: NetworkBlock}) {
+const NetworkBlockedModal = observer(function NetworkBlockedModal({
+	block,
+	listed,
+}: {
+	block: NetworkBlock;
+	listed: boolean;
+}) {
 	const {i18n} = useLingui();
 	const dir = getLocaleDirection(i18n.locale);
 	return (
@@ -25,7 +31,11 @@ const NetworkBlockedModal = observer(function NetworkBlockedModal({block}: {bloc
 				<Modal.Header title={i18n._(NETWORK_BLOCKED_DESCRIPTOR)} data-flx="auth.network-blocked-handler.modal-header" />
 				<Modal.Content dir={dir} data-flx="auth.network-blocked-handler.modal-content">
 					<div className={styles.dialogBody} data-flx="auth.network-blocked-handler.dialog-body">
-						<NetworkBlockDetails block={block} data-flx="auth.network-blocked-handler.network-block-details" />
+						<NetworkBlockDetails
+							block={block}
+							listed={listed}
+							data-flx="auth.network-blocked-handler.network-block-details"
+						/>
 					</div>
 				</Modal.Content>
 				<Modal.Footer data-flx="auth.network-blocked-handler.footer">
@@ -38,12 +48,18 @@ const NetworkBlockedModal = observer(function NetworkBlockedModal({block}: {bloc
 	);
 });
 
-export function showNetworkBlockedModal(block: NetworkBlock): void {
+export function showNetworkBlockedModal(block: NetworkBlock, listed: boolean): void {
 	if (ModalState.hasModal(NETWORK_BLOCKED_MODAL_KEY)) {
 		return;
 	}
 	ModalCommands.pushWithKey(
-		modal(() => <NetworkBlockedModal block={block} data-flx="auth.network-blocked-handler.network-blocked-modal" />),
+		modal(() => (
+			<NetworkBlockedModal
+				block={block}
+				listed={listed}
+				data-flx="auth.network-blocked-handler.network-blocked-modal"
+			/>
+		)),
 		NETWORK_BLOCKED_MODAL_KEY,
 	);
 }

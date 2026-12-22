@@ -22,7 +22,7 @@ export function FeedHiddenOverlay({message, buttonLabel, onReveal}: FeedHiddenOv
 				variant="secondary"
 				fitContent
 				leftIcon={
-					<MonitorPlayIcon size={remFromPx(18)} weight="fill" data-flx="voice.feed-hidden-overlay.monitor-play-icon" />
+					<MonitorPlayIcon size={remFromPx(18)} weight="bold" data-flx="voice.feed-hidden-overlay.monitor-play-icon" />
 				}
 				onClick={onReveal}
 				className={styles.feedHiddenButton}

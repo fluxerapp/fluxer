@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {
 	EXPIRES_DESCRIPTOR,
 	NEVER_DESCRIPTOR,
@@ -22,7 +22,7 @@ import {formatShortRelativeTime} from '@app/features/ui/utils/ShortRelativeTimeL
 import Users from '@app/features/user/state/Users';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import * as DateUtils from '@app/features/user/utils/DateFormatting';
-import {getCurrentLocale} from '@app/features/user/utils/LocaleUtils';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {Invite} from '@fluxer/schema/src/domains/invite/InviteSchemas';
@@ -107,7 +107,7 @@ export const InviteListItem: React.FC<{
 	const channel = showChannel ? channelFromState : null;
 	const category = showChannel && channelFromState?.parentId ? categoryFromState : null;
 	const usesText = useMemo(() => {
-		const locale = getCurrentLocale();
+		const locale = getFormattingLocale();
 		if (!guildInvite) {
 			return formatNumber(0, locale);
 		}
@@ -191,7 +191,12 @@ export const InviteListItem: React.FC<{
 					<span className={styles.label} data-flx="invite.invite-list-item.label--2">
 						<Trans>Channel:</Trans>
 					</span>
-					{ChannelUtils.getIcon(channel, {size: 20, className: styles.channelIcon})}
+					<ChannelIcon
+						channel={channel}
+						size="md"
+						className={styles.channelIcon}
+						data-flx="invite.invite-list-item.channel-icon"
+					/>
 					<div className={styles.channelInfo} data-flx="invite.invite-list-item.channel-info">
 						<span className={styles.channelName} data-flx="invite.invite-list-item.channel-name">
 							{channel.name}

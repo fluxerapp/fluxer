@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createAPIApp} from '@app/api/App';
-import {resetSsoProviderCachesForTests} from '@app/api/auth/services/SsoService';
+import {resetAdminSsoCachesForTests} from '@app/api/admin/AdminSsoSignIn';
+import {resetOidcClientCachesForTests} from '@app/api/auth/services/OidcClient';
 import {Config} from '@app/api/Config';
 import {resetApiServicesForTesting} from '@app/api/CreateApiContext';
 import {
@@ -9,7 +10,6 @@ import {
 	setCassandraQueryExecutorForTesting,
 } from '@app/api/database/CassandraQueryExecution';
 import {resetGuildVisitorCachesForTesting} from '@app/api/guild/visits/GuildVisitorAccess';
-import {resetSharedListsForTests} from '@app/api/infrastructure/activity/SharedLists';
 import {SearchProvider} from '@app/api/infrastructure/SearchProvider';
 import {ipBanCache} from '@app/api/middleware/IpBanMiddleware';
 import {
@@ -33,7 +33,6 @@ import {MockStorageService} from '@app/api/test/mocks/MockStorageService';
 import {NoopLogger} from '@app/api/test/mocks/NoopLogger';
 import {NoopUnfurlerService} from '@app/api/test/mocks/NoopUnfurlerService';
 import {NoopGatewayService} from '@app/api/test/NoopGatewayService';
-import {NoopOperatorPassWallPublisher} from '@app/api/test/NoopOperatorPassWallPublisher';
 import {NoopWorkerService} from '@app/api/test/NoopWorkerService';
 import {resetServiceStateForTesting} from '@app/api/test/ResetServiceState';
 import {InMemorySearchProvider} from '@app/api/test/search/InMemorySearchProvider';
@@ -94,7 +93,6 @@ export async function createApiTestHarness(options: CreateApiTestHarnessOptions 
 	} = await createAPIApp({
 		config: Config,
 		logger: harnessLogger,
-		operatorPassWallPublisher: new NoopOperatorPassWallPublisher(),
 		registerRoutes: options.registerRoutes,
 	});
 	try {
@@ -110,8 +108,8 @@ export async function createApiTestHarness(options: CreateApiTestHarnessOptions 
 		getInstanceConfigRepository().clearCacheForTesting();
 		kvProvider.reset();
 		setInjectedUnfurlerService(undefined);
-		resetSharedListsForTests();
-		resetSsoProviderCachesForTests();
+		resetOidcClientCachesForTests();
+		resetAdminSsoCachesForTests();
 	}
 	async function resetData(): Promise<void> {
 		resetGuildVisitorCachesForTesting();
@@ -139,7 +137,6 @@ export async function createApiTestHarness(options: CreateApiTestHarnessOptions 
 		setInjectedGatewayService(new NoopGatewayService());
 		setInjectedKVProvider(new MockKVProvider());
 		setInjectedUnfurlerService(undefined);
-		resetSharedListsForTests();
 		const fallbackStorageService = new MockStorageService();
 		setInjectedStorageService(fallbackStorageService);
 		setInjectedMediaService(new TestMediaService(fallbackStorageService));
@@ -185,5 +182,4 @@ export async function createApiTestHarness(options: CreateApiTestHarnessOptions 
 
 async function clearBannedIpsState(): Promise<void> {
 	ipBanCache.resetCaches();
-	resetSharedListsForTests();
 }

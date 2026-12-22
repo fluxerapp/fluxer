@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {posix} from 'node:path';
+import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
 
-export const PKGS_BASE_URL = 'https://pkgs.fluxer.com';
+export const PKGS_BASE_URL =
+	readOptionalEnv('FLUXER_DOWNLOADS_BASE_URL')?.trim().replace(/\/+$/u, '') || 'https://pkgs.fluxer.com';
 export const DOWNLOAD_PREFIX = '/dl';
 export const DESKTOP_REDIRECT_PREFIX = `${DOWNLOAD_PREFIX}/desktop`;
 

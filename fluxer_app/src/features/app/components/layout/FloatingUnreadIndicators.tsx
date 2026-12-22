@@ -14,6 +14,7 @@ import {Edge, type VerticalEdge} from '@app/features/ui/AxisOrientation';
 import type {ScrollerHandle} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {AnimeButton, AnimePresence} from '@app/features/ui/motion/AnimeElement';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	cancelOwnedAnimationFrame,
 	type OwnedAnimationFrame,
@@ -214,9 +215,10 @@ function alignMountedTarget({animate, direction, scroller, targetNode}: AlignMou
 	const targetRect = targetNode.getBoundingClientRect();
 	const targetTop = container.scrollTop + targetRect.top - containerRect.top;
 	const targetBottom = container.scrollTop + targetRect.bottom - containerRect.top;
-	let to = targetBottom + SCROLL_TARGET_PADDING_PX - resolveVisibleScrollViewportHeight(container);
+	const padding = appZoomPx(SCROLL_TARGET_PADDING_PX, container.ownerDocument);
+	let to = targetBottom + padding - resolveVisibleScrollViewportHeight(container);
 	if (direction === Edge.TOP) {
-		to = targetTop - SCROLL_TARGET_PADDING_PX;
+		to = targetTop - padding;
 	}
 	scroller.scrollTo({to, animate});
 	return true;
@@ -234,6 +236,7 @@ export const FloatingUnreadIndicators = observer(
 		scrollToTarget,
 	}: FloatingUnreadIndicatorsProps) => {
 		const [edges, setEdges] = useState<FloatingUnreadEdges>(FloatingUnreadEdgeLayout.EMPTY_EDGES);
+		const [measured, setMeasured] = useState(false);
 		const targetsSignature = useMemo(() => buildFloatingUnreadTargetsSignature(targets), [targets]);
 		const targetsRef = useRef(targets);
 		const getTargetNodeRef = useRef(getTargetNode);
@@ -338,6 +341,7 @@ export const FloatingUnreadIndicators = observer(
 				targetIndex: targetIndexRef.current,
 			});
 			setEdges((current) => FloatingUnreadEdgeLayout.preserveStableEdges({current, next}));
+			setMeasured(true);
 		}, [refreshTargetIndex, scrollerRef]);
 		refreshNowRef.current = refreshNow;
 		const scheduleRefresh = useCallback(
@@ -496,9 +500,11 @@ export const FloatingUnreadIndicators = observer(
 				className={flxElementClassName(styles.layer)}
 				data-flx="app.floating-unread-indicators.layer"
 			>
-				<AnimePresence enterOnMount={false} data-flx="app.floating-unread-indicators.anime-presence">
-					{visibleEdges.map(renderVisibleEdge)}
-				</AnimePresence>
+				{measured && (
+					<AnimePresence enterOnMount={false} data-flx="app.floating-unread-indicators.anime-presence">
+						{visibleEdges.map(renderVisibleEdge)}
+					</AnimePresence>
+				)}
 			</flx-app-floating-unread-indicators-layer>
 		);
 	},

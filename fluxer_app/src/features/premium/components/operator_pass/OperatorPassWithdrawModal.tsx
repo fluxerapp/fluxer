@@ -20,6 +20,7 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Input} from '@app/features/ui/components/form/FormInput';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import {getCurrentLocale} from '@app/features/user/utils/LocaleUtils';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
@@ -317,13 +318,14 @@ const OperatorPassWithdrawModal = observer(function OperatorPassWithdrawModal({
 					<Modal.ContentLayout data-flx="premium.operator-pass-withdraw-modal.content-layout">
 						<Modal.Description data-flx="premium.operator-pass-withdraw-modal.body">{body}</Modal.Description>
 						{endsOn && (
-							<p
-								className={styles.note}
-								title={endsAt ? formatOperatorPassDateTime(endsAt) : undefined}
-								data-flx="premium.operator-pass-withdraw-modal.open-until"
+							<Tooltip
+								text={endsAt ? formatOperatorPassDateTime(endsAt) : ''}
+								data-flx="premium.operator-pass-withdraw-modal.open-until-tooltip"
 							>
-								{i18n._(WITHDRAW_OPEN_UNTIL_DESCRIPTOR, {date: formatOperatorPassCalendarDay(endsOn)})}
-							</p>
+								<p className={styles.note} data-flx="premium.operator-pass-withdraw-modal.open-until">
+									{i18n._(WITHDRAW_OPEN_UNTIL_DESCRIPTOR, {date: formatOperatorPassCalendarDay(endsOn)})}
+								</p>
+							</Tooltip>
 						)}
 						{plutonium && (
 							<p className={styles.note} data-flx="premium.operator-pass-withdraw-modal.contract">

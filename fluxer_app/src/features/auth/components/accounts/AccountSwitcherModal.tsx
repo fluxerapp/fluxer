@@ -61,23 +61,25 @@ import {
 	mostRecentOtherAccount,
 	saveSwitcherOrder,
 } from '@app/features/auth/state/AccountSwitcherAccounts';
-import {moveKey} from '@app/features/auth/state/AccountSwitcherOrder';
 import Accounts from '@app/features/auth/state/Accounts';
 import {AuthRegisterDraftContext, useAuthRegisterDraft} from '@app/features/auth/state/AuthRegisterDraftContext';
 import {useAccountSwitcherLogic} from '@app/features/auth/utils/AccountSwitcherModalUtils';
 import {DONE_DESCRIPTOR, SIGN_OUT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {Account} from '@app/features/platform/state/AuthSession';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedMotion';
 import {ArrowLeftIcon} from '@app/features/ui/icons/DirectionalIcons';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {ModalStackContext} from '@app/features/ui/utils/ModalStackContext';
 import Window from '@app/features/window/state/Window';
+import {moveKey} from '@app/lib/list/MoveKey';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -256,10 +258,10 @@ const AccountSwitcherModal = observer(
 			!isBusy && pendingKey == null && query.trim().length === 0 && visibleAccounts.length > 1 && authPurpose == null;
 
 		const effectiveActiveKey = activeKey != null && tileKeys.includes(activeKey) ? activeKey : tileKeys[0];
-		const mediaSize = switcherAvatarMediaSize(
-			switcherTileSizePx(Window.windowSize.width),
-			globalThis.window?.devicePixelRatio ?? 1,
-		);
+		const remScale = useAppRemScale();
+		const windowWidth = Window.windowSize.width;
+		const tileSizePx = useMemo(() => switcherTileSizePx(windowWidth, remScale), [windowWidth, remScale]);
+		const mediaSize = switcherAvatarMediaSize(tileSizePx, globalThis.window?.devicePixelRatio ?? 1);
 		const expiredOthers = useMemo(
 			() => accounts.filter((account) => account.isValid === false && getAccountKey(account) !== currentAccountKey),
 			[accounts, currentAccountKey],
@@ -707,7 +709,7 @@ const AccountSwitcherModal = observer(
 								data-flx="auth.accounts.account-switcher-modal.auth-card.button.back"
 							>
 								<ArrowLeftIcon
-									size={20}
+									size={remFromPx(20)}
 									weight="bold"
 									data-flx="auth.accounts.account-switcher-modal.auth-card.back-icon"
 								/>

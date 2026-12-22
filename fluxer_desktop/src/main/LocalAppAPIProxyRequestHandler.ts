@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createChildLogger} from '@electron/common/Logger';
-import {
-	type DesktopLocalAppProxyClient,
-	emitLocalAppUploadFailure,
-	LOCAL_APP_PROXY_ACCEPT_ENCODING,
-} from '@electron/main/LocalAppProxyClient';
+import {type DesktopLocalAppProxyClient, LOCAL_APP_PROXY_ACCEPT_ENCODING} from '@electron/main/LocalAppProxyClient';
 import {
 	buildAPIRequestHeaders,
 	buildAPITargetURL,
@@ -76,7 +72,7 @@ export class DesktopLocalAppAPIProxyRequestHandler {
 	private async forward({request, plan, localPathPrefix, signal}: ForwardAPIProxyRequest): Promise<Response> {
 		const uploadId = readLocalAppUploadId(request.headers);
 		const targetURL = buildAPITargetURL({
-			apiEndpoint: plan.endpoints.apiEndpoint,
+			apiEndpoint: plan.endpoints.apiTransportEndpoint ?? plan.endpoints.apiEndpoint,
 			requestURL: request.url,
 			localPathPrefix,
 		});
@@ -98,7 +94,7 @@ export class DesktopLocalAppAPIProxyRequestHandler {
 			});
 			return await this.buildResponse(request, response);
 		} catch (error) {
-			emitLocalAppUploadFailure(uploadId);
+			this.proxyClient.emitUploadFailure(uploadId);
 			return await this.failureResponse(response, error);
 		}
 	}

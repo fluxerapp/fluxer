@@ -7,6 +7,7 @@ import {makeAutoObservable} from 'mobx';
 
 class DismissedUpsell {
 	pickerPremiumUpsellDismissed = false;
+	favoritesIntroSeen = false;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -17,16 +18,21 @@ class DismissedUpsell {
 		await makeSyncedField(this, {
 			field: 'dismissedUpsells',
 			schema: DismissedUpsellsSchema,
-			persist: ['pickerPremiumUpsellDismissed'],
-			toMessage: (s) => ({pickerPremium: s.pickerPremiumUpsellDismissed}),
+			persist: ['pickerPremiumUpsellDismissed', 'favoritesIntroSeen'],
+			toMessage: (s) => ({pickerPremium: s.pickerPremiumUpsellDismissed, favoritesIntro: s.favoritesIntroSeen}),
 			applyMessage: (s, m) => {
 				s.pickerPremiumUpsellDismissed = m.pickerPremium;
+				s.favoritesIntroSeen = m.favoritesIntro;
 			},
 		});
 	}
 
 	dismissPickerPremiumUpsell(): void {
 		this.pickerPremiumUpsellDismissed = true;
+	}
+
+	markFavoritesIntroSeen(): void {
+		this.favoritesIntroSeen = true;
 	}
 }
 

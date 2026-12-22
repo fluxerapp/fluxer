@@ -8,9 +8,8 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import Permission from '@app/features/permissions/state/Permission';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import ThreadMemberships from '@app/features/threads/state/ThreadMemberships';
-import Users from '@app/features/user/state/Users';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
-import {GuildMFALevel} from '@fluxer/constants/src/GuildConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {
 	canCreateThread,
@@ -24,8 +23,8 @@ import {
 	type ThreadActor,
 	type ThreadActorContext,
 	type ThreadCreateKind,
+	type ThreadDenial,
 	type ThreadPatch,
-	ThreadPermissionFlags,
 	type ThreadWriteAction,
 	threadPatchRequirement,
 	threadWriteBlock,
@@ -37,12 +36,8 @@ function actorFor(guildId: string | undefined, permissions: bigint): ThreadActor
 	const guild = guildId ? Guilds.getGuild(guildId) : null;
 	const member = guildId && userId ? GuildMembers.getMember(guildId, userId) : null;
 	const isOwner = guild != null && userId != null && guild.ownerId === userId;
-	let resolved = withImplicitThreadBits(permissions);
-	if (!isOwner && guild?.mfaLevel === GuildMFALevel.ELEVATED && !Users.getCurrentUser()?.mfaEnabled) {
-		resolved &= ~ThreadPermissionFlags.MANAGE_THREADS;
-	}
 	return {
-		permissions: resolved,
+		permissions: withImplicitThreadBits(permissions),
 		isOwner,
 		timedOut: member?.isTimedOut() ?? false,
 	};
@@ -99,9 +94,13 @@ export function canStartThreadIn(parent: Channel): boolean {
 	);
 }
 
-export function canWriteInThread(thread: Channel, action: ThreadWriteAction): boolean {
+export function threadWriteDenial(thread: Channel, action: ThreadWriteAction): ThreadDenial | null {
 	const ctx = getThreadActorContext(thread);
-	return ctx != null && threadWriteBlock(action, ctx) === null;
+	return ctx == null ? APIErrorCodes.MISSING_ACCESS : threadWriteBlock(action, ctx);
+}
+
+export function canWriteInThread(thread: Channel, action: ThreadWriteAction): boolean {
+	return threadWriteDenial(thread, action) === null;
 }
 
 export function canPatchThread(thread: Channel, patch: ThreadPatch): boolean {

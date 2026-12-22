@@ -2,11 +2,11 @@
 
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {Logger} from '@app/api/Logger';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
 import {getGuildMemberSearchService} from '@app/api/SearchFactory';
 import type {IGuildMemberSearchService} from '@app/api/search/IGuildMemberSearchService';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 
 interface GuildMemberSearchIndexOptions {
 	includeDefault?: boolean;
@@ -18,74 +18,66 @@ function getGuildMemberIndexService(options: GuildMemberSearchIndexOptions = {})
 	return includeDefault ? service : null;
 }
 
+function memberKey(guildId: GuildID, userId: UserID): string {
+	return `member:${guildId}_${userId}`;
+}
+
 export class GuildMemberSearchIndexService {
-	async updateUserMembers(user: User, guildIds: Array<GuildID>, guildRepository: GuildRepository): Promise<void> {
-		if (guildIds.length === 0) return;
+	private async findIndexedMembers(
+		user: User,
+		guildIds: Array<GuildID>,
+		guildRepository: GuildRepository,
+	): Promise<Array<GuildMember>> {
+		if (guildIds.length === 0) return [];
 		const guilds = await guildRepository.listGuilds(guildIds);
 		const indexedGuilds = guilds.filter((guild) => guild.membersIndexedAt != null);
-		if (indexedGuilds.length === 0) return;
+		if (indexedGuilds.length === 0) return [];
 		const members = await Promise.all(indexedGuilds.map((guild) => guildRepository.getMember(guild.id, user.id)));
-		for (const member of members) {
-			if (member) {
-				void this.updateMember(member, user);
-			}
+		return members.filter((member): member is GuildMember => member !== null);
+	}
+
+	async updateUserMembers(user: User, guildIds: Array<GuildID>, guildRepository: GuildRepository): Promise<void> {
+		for (const member of await this.findIndexedMembers(user, guildIds, guildRepository)) {
+			this.updateMember(member, user);
 		}
 	}
 
-	async indexMember(member: GuildMember, user: User, options?: GuildMemberSearchIndexOptions): Promise<void> {
-		try {
-			const searchService = getGuildMemberIndexService(options);
-			if (!searchService) {
-				return;
-			}
-			await searchService.indexMember(member, user);
-		} catch (error) {
-			Logger.error(
-				{
-					guildId: member.guildId.toString(),
-					userId: member.userId.toString(),
-					error,
-				},
-				'Failed to index guild member in search',
-			);
-		}
-	}
-
-	async updateMember(member: GuildMember, user: User, options?: GuildMemberSearchIndexOptions): Promise<void> {
-		try {
-			const searchService = getGuildMemberIndexService(options);
-			if (!searchService) {
-				return;
-			}
+	async updateUserMembersNow(user: User, guildIds: Array<GuildID>, guildRepository: GuildRepository): Promise<void> {
+		const searchService = getGuildMemberIndexService();
+		if (!searchService) return;
+		for (const member of await this.findIndexedMembers(user, guildIds, guildRepository)) {
 			await searchService.updateMember(member, user);
-		} catch (error) {
-			Logger.error(
-				{
-					guildId: member.guildId.toString(),
-					userId: member.userId.toString(),
-					error,
-				},
-				'Failed to update guild member in search index',
-			);
 		}
 	}
 
-	async deleteMember(guildId: GuildID, userId: UserID, options?: GuildMemberSearchIndexOptions): Promise<void> {
-		try {
-			const searchService = getGuildMemberIndexService(options);
-			if (!searchService) {
-				return;
-			}
-			await searchService.deleteMember(guildId, userId);
-		} catch (error) {
-			Logger.error(
-				{
-					guildId: guildId.toString(),
-					userId: userId.toString(),
-					error,
-				},
-				'Failed to delete guild member from search index',
-			);
-		}
+	indexMember(member: GuildMember, user: User, options?: GuildMemberSearchIndexOptions): void {
+		const searchService = getGuildMemberIndexService(options);
+		if (!searchService) return;
+		runSearchWrite('Failed to index guild member in search', () => searchService.indexMember(member, user), {
+			key: memberKey(member.guildId, member.userId),
+			context: {guildId: member.guildId.toString(), userId: member.userId.toString()},
+		});
+	}
+
+	updateMember(member: GuildMember, user: User, options?: GuildMemberSearchIndexOptions): void {
+		const searchService = getGuildMemberIndexService(options);
+		if (!searchService) return;
+		runSearchWrite('Failed to update guild member in search index', () => searchService.updateMember(member, user), {
+			key: memberKey(member.guildId, member.userId),
+			context: {guildId: member.guildId.toString(), userId: member.userId.toString()},
+		});
+	}
+
+	deleteMember(guildId: GuildID, userId: UserID, options?: GuildMemberSearchIndexOptions): void {
+		const searchService = getGuildMemberIndexService(options);
+		if (!searchService) return;
+		runSearchWrite(
+			'Failed to delete guild member from search index',
+			() => searchService.deleteMember(guildId, userId),
+			{
+				key: memberKey(guildId, userId),
+				context: {guildId: guildId.toString(), userId: userId.toString()},
+			},
+		);
 	}
 }

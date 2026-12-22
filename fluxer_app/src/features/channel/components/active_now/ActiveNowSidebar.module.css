@@ -10,7 +10,7 @@
 	background-color: var(--background-secondary-lighter);
 }
 
-@media (max-width: 1100px) {
+@container app-viewport (max-width: 68.75rem) {
 	.sidebar {
 		display: none;
 	}

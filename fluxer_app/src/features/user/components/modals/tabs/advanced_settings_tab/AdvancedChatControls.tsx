@@ -4,7 +4,6 @@ import * as AccessibilityCommands from '@app/features/accessibility/commands/Acc
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import * as Modal from '@app/features/app/components/dialogs/Modal';
-import FavoriteGif from '@app/features/expressions/state/FavoriteGif';
 import Guilds from '@app/features/guild/state/Guilds';
 import Inbox from '@app/features/inbox/state/Inbox';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
@@ -36,7 +35,6 @@ import {
 	AUTOMATICALLY_SEND_GIFS_WHEN_SELECTED_DESCRIPTOR,
 	CONFIGURE_DESCRIPTOR,
 	HIDE_MUTED_CHANNELS_BY_DEFAULT_DESCRIPTOR,
-	SAVE_GIF_FAVORITES_AS_SAVED_MEDIA_DESCRIPTOR,
 	SCROLL_TO_BOTTOM_WHEN_SENDING_A_MESSAGE_DESCRIPTOR,
 	SEQUENTIAL_FILE_SEND_DESCRIPTOR as SEND_FILES_IN_SEQUENTIAL_ORDER_DESCRIPTOR,
 	SKIP_MARK_ALL_AS_READ_CONFIRMATION_DESCRIPTOR,
@@ -77,8 +75,8 @@ const SHOW_DELETE_BUTTON_DESCRIPTOR = msg({
 	comment: 'Short label for an advanced media button preference.',
 });
 const SHOW_FAVORITE_BUTTON_DESCRIPTOR = msg({
-	message: 'Show favorite button',
-	comment: 'Short label for an advanced media button preference.',
+	message: 'Show Add to Favorites button on media',
+	comment: 'Toggle label for showing the Add to Favorites button on images, GIFs and videos in messages.',
 });
 const SHOW_SUPPRESS_EMBEDS_BUTTON_DESCRIPTOR = msg({
 	message: 'Show suppress embeds button',
@@ -96,19 +94,10 @@ const SHOW_STICKERS_IN_EXPRESSION_AUTOCOMPLETE_DESCRIPTOR = msg({
 	message: 'Show stickers in expression autocomplete',
 	comment: 'Short label for an advanced message input preference.',
 });
-const SHOW_SAVED_MEDIA_IN_EXPRESSION_AUTOCOMPLETE_DESCRIPTOR = msg({
-	message: 'Show saved media in expression autocomplete',
-	comment: 'Short label for an advanced message input preference.',
-});
 const SHOW_GIFS_BUTTON_DESCRIPTOR = msg({
 	message: 'Show GIFs button',
 	comment: 'Short label for an advanced message input preference.',
 });
-const SHOW_MEDIA_BUTTON_DESCRIPTOR = msg({
-	message: 'Show media button',
-	comment: 'Short label for an advanced message input preference.',
-});
-
 const SHOW_STICKERS_BUTTON_DESCRIPTOR = msg({
 	message: 'Show stickers button',
 	comment: 'Short label for an advanced message input preference.',
@@ -158,19 +147,6 @@ export const AutoSendGifsControl = observer(() => {
 			onChange={(value) => AccessibilityCommands.update({autoSendKlipyGifs: value})}
 			compact
 			data-flx="user.advanced-settings-tab.switch.auto-send-gifs"
-		/>
-	);
-});
-
-export const SaveGifFavoritesControl = observer(() => {
-	const {i18n} = useLingui();
-	return (
-		<Switch
-			ariaLabel={i18n._(SAVE_GIF_FAVORITES_AS_SAVED_MEDIA_DESCRIPTOR)}
-			value={FavoriteGif.saveGifFavoritesAsSavedMedia}
-			onChange={(value) => FavoriteGif.setSaveGifFavoritesAsSavedMedia(value)}
-			compact
-			data-flx="user.advanced-settings-tab.switch.save-gif-favorites"
 		/>
 	);
 });
@@ -402,12 +378,6 @@ const ExpressionAutocompleteContent = observer(() => {
 				onChange={(value) => AccessibilityCommands.update({showStickersInExpressionAutocomplete: value})}
 				data-flx="user.advanced-settings-tab.switch-group-item.stickers"
 			/>
-			<SwitchGroupItem
-				label={i18n._(SHOW_SAVED_MEDIA_IN_EXPRESSION_AUTOCOMPLETE_DESCRIPTOR)}
-				value={Accessibility.showMemesInExpressionAutocomplete}
-				onChange={(value) => AccessibilityCommands.update({showMemesInExpressionAutocomplete: value})}
-				data-flx="user.advanced-settings-tab.switch-group-item.saved-media"
-			/>
 		</SwitchGroup>
 	);
 });
@@ -421,12 +391,6 @@ const InputButtonsContent = observer(() => {
 				value={Accessibility.showGifButton}
 				onChange={(value) => AccessibilityCommands.update({showGifButton: value})}
 				data-flx="user.advanced-settings-tab.switch-group-item.gif-button"
-			/>
-			<SwitchGroupItem
-				label={i18n._(SHOW_MEDIA_BUTTON_DESCRIPTOR)}
-				value={Accessibility.showMemesButton}
-				onChange={(value) => AccessibilityCommands.update({showMemesButton: value})}
-				data-flx="user.advanced-settings-tab.switch-group-item.media-button"
 			/>
 			<SwitchGroupItem
 				label={i18n._(SHOW_STICKERS_BUTTON_DESCRIPTOR)}

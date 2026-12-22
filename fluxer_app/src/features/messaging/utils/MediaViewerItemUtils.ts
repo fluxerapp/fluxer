@@ -123,8 +123,10 @@ function buildViewerStaticImageURL(item: MediaViewerItem): string {
 		return item.src;
 	}
 	const baseProxyURL = getBaseProxyURL(item.src);
+	const format = resolveViewerStaticImageFormat(item.contentType, baseProxyURL);
 	return buildMediaProxyURL(baseProxyURL, {
-		format: resolveViewerStaticImageFormat(item.contentType, baseProxyURL),
+		format,
+		quality: format ? 'high' : undefined,
 	});
 }
 

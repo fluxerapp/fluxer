@@ -54,7 +54,7 @@
 	color: var(--text-primary-muted);
 }
 
-@media (max-width: 480px) {
+@container app-viewport (max-width: 30rem) {
 	.cards {
 		grid-template-columns: 1fr;
 	}

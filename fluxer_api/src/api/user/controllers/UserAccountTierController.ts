@@ -9,7 +9,7 @@ import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {claimAccount, confirmEmailVerification, sendEmailVerificationCode} from '@app/api/user/AccountClaim';
 import {tierContextFrom} from '@app/api/user/AccountTier';
-import {setDateOfBirth} from '@app/api/user/DateOfBirth';
+import {setDateOfBirth, skipDateOfBirth} from '@app/api/user/DateOfBirth';
 import {requireRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {Validator} from '@app/api/Validator';
 import {EmailCodesUnavailableError} from '@fluxer/errors/src/domains/auth/EmailCodesUnavailableError';
@@ -39,8 +39,7 @@ export function UserAccountTierController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Sets the date of birth once, for accounts that do not have one yet. It cannot be changed afterwards. The minimum age depends on the country the request comes from. Below it, the account is closed and deleted after 72 hours. Returns the updated account and the community to open next, when an invite was used at sign-up.',
+			description: "Sets the current user's date of birth once.",
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -63,6 +62,39 @@ export function UserAccountTierController(app: HonoApp) {
 		},
 	);
 	app.post(
+		'/users/@me/date-of-birth/skip',
+		RateLimitMiddleware(RateLimitConfigs.USER_DATE_OF_BIRTH),
+		LoginRequired,
+		DefaultUserOnly,
+		OpenAPI({
+			operationId: 'skip_user_date_of_birth',
+			summary: 'Skip the date of birth',
+			responseSchema: DateOfBirthUpdateResponse,
+			statusCode: 200,
+			security: ['bearerToken', 'sessionToken'],
+			tags: ['Users'],
+			description: 'Skips the date of birth step when the instance allows it.',
+		}),
+		async (ctx) => {
+			return ctx.json(
+				await skipDateOfBirth(
+					ctx.get('apiContext'),
+					{
+						inviteService: ctx.get('inviteService'),
+						singleCommunityService: ctx.get('singleCommunityService'),
+						guildVisitService: ctx.get('guildVisitService'),
+					},
+					{
+						user: ctx.get('user'),
+						clientIp: requireRequestClientIp(ctx),
+						tierContext: tierContextFrom(ctx),
+						requestCache: ctx.get('requestCache'),
+					},
+				),
+			);
+		},
+	);
+	app.post(
 		'/users/@me/claim',
 		RateLimitMiddleware(RateLimitConfigs.USER_CLAIM),
 		LoginRequired,
@@ -75,8 +107,7 @@ export function UserAccountTierController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Users'],
-			description:
-				'Claims an account created without credentials. On email instances it adds an email address, and optionally a password. When the instance sends email, the address is stored at once and waits for confirmation with the emailed code, and next_step is confirm_email. When it does not, the account needs a password or an existing passkey, and next_step is none. An address stored on another account, confirmed or not, answers EMAIL_ALREADY_IN_USE. On username instances it sets a password, and next_step is none.',
+			description: 'Adds an email address or password to an account created without credentials.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -103,7 +134,7 @@ export function UserAccountTierController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Users'],
-			description: 'Emails a 6-digit code to confirm the email address on the account.',
+			description: 'Emails a code to confirm the email address on the account.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -128,7 +159,7 @@ export function UserAccountTierController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Users'],
-			description: 'Confirms the email address with the emailed code.',
+			description: 'Confirms the email address on the account with the emailed code.',
 		}),
 		async (ctx) => {
 			return ctx.json(
@@ -152,8 +183,7 @@ export function UserAccountTierController(app: HonoApp) {
 			statusCode: 200,
 			security: ['sessionToken'],
 			tags: ['Users'],
-			description:
-				'Emails a 6-digit code to the confirmed address, for accounts without two-factor authentication. Accounts with two-factor authentication get 400 SUDO_SECOND_FACTOR_REQUIRED and confirm with that factor instead. Send it back with mfa_method email_code, email_code_ticket and email_code to enter sudo mode.',
+			description: 'Emails a code to confirm the current user before a sensitive action.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');

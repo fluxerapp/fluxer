@@ -9,28 +9,35 @@ import * as AuthSession from '@app/api/auth/AuthSession';
 import * as AuthUtility from '@app/api/auth/AuthUtility';
 import {assertEmailNotBlocklisted, isEmailBlocklisted} from '@app/api/auth/EmailBlocklist';
 import {
+	discoveredHttpsUrl,
+	exchangeAuthorizationCode,
+	fetchUserInfo,
+	ProviderExchangeError,
+	type ProviderTokens,
+	resolveOidcDiscovery,
+	verifyIdToken,
+} from '@app/api/auth/services/OidcClient';
+import {
 	isLinkedToSsoProvider,
+	SsoIdentityLinkService,
 	ssoIdentityTrait,
 	ssoIdentityTraits,
 	ssoProviderIdOf,
+	ssoProviderTrait,
 } from '@app/api/auth/services/SsoIdentityLinks';
 import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
-import {
-	acceptedIssuers,
-	type DiscoveredOidcProviderMetadata,
-	parseTokenEndpointResponse,
-	sanitizeSsoRedirectTo,
-	tryDiscoverOidcProviderMetadata,
-} from '@app/api/auth/services/SsoUtils';
+import {extractInviteCodeFromRedirect, sanitizeSsoRedirectTo} from '@app/api/auth/services/SsoUtils';
 import {userHasMfa} from '@app/api/auth/services/SudoMethods';
 import {resolveWebAuthnSecondFactor} from '@app/api/auth/services/WebAuthnSecondFactor';
 import {createRoleID, type UserID} from '@app/api/BrandedTypes';
 import {EMPTY_USER_ROW, type UserRow} from '@app/api/database/types/UserTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {GuildMemberService} from '@app/api/guild/services/GuildMemberService';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
+import {isTagStyleMigrating} from '@app/api/instance/AccountIdentityModeCache';
+import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
 import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
 import {
 	type InstanceConfigRepository,
@@ -38,12 +45,7 @@ import {
 	REGISTRATION_PENDING_APPROVAL_TRAIT,
 } from '@app/api/instance/InstanceConfigRepository';
 import {canJoinSingleCommunity, type SingleCommunityService} from '@app/api/instance/SingleCommunityService';
-import {
-	deriveSsoRedirectUri,
-	getSsoRequestUrlPolicy,
-	isHttpsSsoUrl,
-	isTestSsoProvider,
-} from '@app/api/instance/SsoConfigValidation';
+import {deriveSsoRedirectUri, isTestSsoProvider} from '@app/api/instance/SsoConfigValidation';
 import type {InviteService} from '@app/api/invite/InviteService';
 import {Logger} from '@app/api/Logger';
 import {profileSubstringBlocklistCache} from '@app/api/middleware/ProfileSubstringBlocklistCache';
@@ -58,14 +60,17 @@ import {
 	reserveUsername,
 	type UsernameReservation,
 } from '@app/api/user/UniqueUsernames';
-import {isEnforcementDeletion, isProfileSubstringExempt, isSignInRefused} from '@app/api/user/UserHelpers';
+import {
+	isEnforcementDeletion,
+	isProfileSubstringExempt,
+	isSignInRefused,
+	isSsoLinkedUser,
+} from '@app/api/user/UserHelpers';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {renameUser} from '@app/api/user/UserRename';
 import {USERNAME_MODE_DISCRIMINATOR} from '@app/api/user/UserTag';
 import {DOB_DEFERRED_TRAIT} from '@app/api/user/UserTraits';
-import {EXTERNAL_RESPONSE_LIMITS} from '@app/api/utils/ExternalResponseLimits';
-import * as FetchUtils from '@app/api/utils/FetchUtils';
-import {isJsonRecord, parseJsonRecord, parseJsonWithGuard} from '@app/api/utils/JsonBoundaryUtils';
+import {parseJsonRecord} from '@app/api/utils/JsonBoundaryUtils';
 import {randomBase64Url} from '@app/api/utils/SecretHash';
 import {generateRandomUsername} from '@app/api/utils/UsernameGenerator';
 import {deriveUsernameFromDisplayName} from '@app/api/utils/UsernameSuggestionUtils';
@@ -81,20 +86,8 @@ import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/F
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {LoggerInterface} from '@fluxer/logger/src/LoggerInterface';
 import {EmailType} from '@fluxer/schema/src/primitives/UserValidators';
-import {formatUrlForDiagnostics} from '@pkgs/http_client/src/HttpClientDiagnostics';
-import type {StreamResponse} from '@pkgs/http_client/src/HttpClientTypes';
-import {HttpError, type HttpErrorType} from '@pkgs/http_client/src/HttpError';
 import {ms, seconds} from 'itty-time';
-import {
-	type CryptoKey,
-	createLocalJWKSet,
-	type FlattenedJWSInput,
-	errors as JoseErrors,
-	type JSONWebKeySet,
-	type JWSHeaderParameters,
-	type JWTPayload,
-	jwtVerify,
-} from 'jose';
+import type {JWTPayload} from 'jose';
 
 interface SsoStatePayload {
 	codeVerifier: string;
@@ -119,13 +112,6 @@ interface PendingSsoLink {
 	claims: ResolvedSsoClaims;
 }
 
-interface LegacyPendingSsoLink {
-	userId: string;
-	providerId: string;
-	subject: string;
-	groups: Array<string> | null;
-}
-
 interface SsoSignIn {
 	token: string;
 	user_id: string;
@@ -141,6 +127,7 @@ interface PublicSsoStatus {
 	display_name: string | null;
 	button_label: string | null;
 	redirect_uri: string;
+	provider_trait: string;
 }
 
 interface ResolvedSsoConfig extends InstanceSsoConfig {
@@ -164,64 +151,14 @@ interface ResolvedSsoClaims {
 	groupsOverage: boolean;
 }
 
-interface RemoteJwkSetResolver {
-	(protectedHeader?: JWSHeaderParameters, token?: FlattenedJWSInput): Promise<CryptoKey>;
-	coolingDown: boolean;
-	fresh: boolean;
-	reloading: boolean;
-	reload: () => Promise<void>;
-	jwks: () => JSONWebKeySet | undefined;
-}
-
-interface DiscoveryCacheEntry {
-	metadata: DiscoveredOidcProviderMetadata | null;
-	fetchedAt: number;
-	failed: boolean;
-}
-
-interface JwksCacheEntry {
-	jwks: RemoteJwkSetResolver;
-	cachedAt: number;
-}
-
-type ClientAuthMethod = 'client_secret_basic' | 'client_secret_post';
-
-interface TokenEndpointError {
-	error: string | null;
-	description: string | null;
-}
-
-type TokenAttempt =
-	| {ok: true; tokens: {id_token?: string; access_token?: string}}
-	| {ok: false; status: number; error: TokenEndpointError};
-
 const CODE_VERIFIER_BYTE_LENGTH = 32;
 const STATE_BYTE_LENGTH = 16;
 const CLIENT_BINDING_BYTE_LENGTH = 32;
 const MOBILE_REQUIRES_CLIENT_BINDING = false;
 const MOBILE_REQUIRES_SSO_SECOND_FACTOR = false;
 const NONCE_BYTE_LENGTH = 16;
-const DISCOVERY_CACHE_TTL_SECONDS = seconds('30 days');
-const DISCOVERY_FRESH_MS = ms('1 hour');
-const DISCOVERY_FAILURE_FRESH_MS = ms('1 minute');
-
-const TOKEN_ERROR_BODY_MAX_BYTES = 4 * 1024;
-const PROVIDER_ERROR_TEXT_MAX_LENGTH = 300;
-const MISCONFIGURED_CLIENT_ERRORS = new Set(['invalid_client', 'unauthorized_client']);
-const PROVIDER_UNAVAILABLE_ERROR_TYPES = new Set<HttpErrorType>(['aborted', 'network_error', 'unresolvable_host']);
-
-const discoveryRefreshes = new Map<string, Promise<DiscoveredOidcProviderMetadata | null>>();
-const jwksCache = new Map<string, JwksCacheEntry>();
-const jwksCreations = new Map<string, Promise<RemoteJwkSetResolver>>();
-const workingClientAuthMethods = new Map<string, ClientAuthMethod>();
 const MISSING_ISSUER_WARNING_INTERVAL_MS = ms('1 hour');
 let missingIssuerWarnedAt = 0;
-
-export function resetSsoProviderCachesForTests(): void {
-	jwksCache.clear();
-	jwksCreations.clear();
-	workingClientAuthMethods.clear();
-}
 
 let ssoLogger: LoggerInterface | undefined;
 
@@ -248,67 +185,6 @@ function buildLinkStateCacheKey(state: string): string {
 
 function pendingSsoLinkKey(ticket: string): string {
 	return `sso:pending-link:${ticket}`;
-}
-
-function issuerCacheId(issuer: string): string {
-	return createHash('sha256').update(issuer).digest('hex').slice(0, 32);
-}
-
-export function ssoDiscoveryCacheKey(issuer: string): string {
-	return `sso:oidc-discovery:v2:${issuerCacheId(issuer)}`;
-}
-
-export function legacySsoDiscoveryCacheKey(issuer: string): string {
-	return `sso:oidc-discovery:${issuerCacheId(issuer)}`;
-}
-
-function isDiscoveryFresh(entry: DiscoveryCacheEntry): boolean {
-	return Date.now() - entry.fetchedAt < (entry.failed ? DISCOVERY_FAILURE_FRESH_MS : DISCOVERY_FRESH_MS);
-}
-
-function clientAuthMethodsToTry(tokenUrl: string, supported: Array<string> | null): Array<ClientAuthMethod> {
-	const basicFirst =
-		!supported?.length || (supported.includes('client_secret_basic') && !supported.includes('client_secret_post'));
-	const first = workingClientAuthMethods.get(tokenUrl) ?? (basicFirst ? 'client_secret_basic' : 'client_secret_post');
-	return [first, first === 'client_secret_post' ? 'client_secret_basic' : 'client_secret_post'];
-}
-
-async function sendProviderRequest(
-	request: Parameters<typeof FetchUtils.sendRequest>[0],
-): Promise<Awaited<ReturnType<typeof FetchUtils.sendRequest>>> {
-	try {
-		return await FetchUtils.sendRequest(request, {requestUrlPolicy: getSsoRequestUrlPolicy(), maxRedirects: 0});
-	} catch (error) {
-		getLogger().warn({url: formatUrlForDiagnostics(request.url), error}, 'SSO provider request failed');
-		if (error instanceof HttpError && error.errorType && PROVIDER_UNAVAILABLE_ERROR_TYPES.has(error.errorType)) {
-			throw new SsoProviderUnavailableError();
-		}
-		throw InputValidationError.fromCode('sso', ValidationErrorCodes.SSO_MISCONFIGURED);
-	}
-}
-
-function formEncode(value: string): string {
-	return new URLSearchParams({v: value}).toString().slice(2);
-}
-
-function basicAuthorization(clientId: string, clientSecret: string): string {
-	return `Basic ${Buffer.from(`${formEncode(clientId)}:${formEncode(clientSecret)}`).toString('base64')}`;
-}
-
-function providerErrorText(value: unknown): string | null {
-	return typeof value === 'string' ? value.slice(0, PROVIDER_ERROR_TEXT_MAX_LENGTH) : null;
-}
-
-function wwwAuthenticateError(header: string | null): string | null {
-	return providerErrorText(header?.match(/error="([^"]*)"/)?.[1]);
-}
-
-function isRefusedClient(attempt: TokenAttempt): boolean {
-	return !attempt.ok && (attempt.status === 400 || attempt.status === 401) && attempt.error.error !== 'invalid_grant';
-}
-
-function discoveredHttpsUrl(url: string | undefined): string | null {
-	return url && isHttpsSsoUrl(url) ? url : null;
 }
 
 function hashClientBinding(clientBinding: string): string {
@@ -511,31 +387,24 @@ function isEntraVerifiedDomainEmail(value: unknown): boolean {
 	return value === 1 || value === '1' || coerceEmailVerified(value) === true;
 }
 
-async function readTokenError(resp: StreamResponse, url: string): Promise<TokenEndpointError> {
-	try {
-		const rawBody = await FetchUtils.streamToStringWithLimit(resp.stream, {
-			maxBytes: TOKEN_ERROR_BODY_MAX_BYTES,
-			headers: resp.headers,
-			url,
-			description: 'SSO token error response',
-		});
-		const parsed = parseJsonRecord(rawBody);
-		return {error: providerErrorText(parsed?.['error']), description: providerErrorText(parsed?.['error_description'])};
-	} catch {
-		return {error: null, description: null};
+function rethrowAsSsoError(error: unknown): never {
+	if (!(error instanceof ProviderExchangeError)) throw error;
+	switch (error.stage) {
+		case 'token_unavailable':
+			throw new SsoProviderUnavailableError();
+		case 'token_client_refused':
+			throw InputValidationError.fromCode('sso', ValidationErrorCodes.SSO_MISCONFIGURED);
+		case 'token_rejected':
+			throw InputValidationError.fromCode('code', ValidationErrorCodes.INVALID_SSO_AUTHORIZATION_CODE);
+		case 'id_token_invalid':
+			throw InputValidationError.fromCode('id_token', ValidationErrorCodes.INVALID_SSO_TOKEN);
+		case 'userinfo_failed':
+			throw InputValidationError.fromCode('access_token', ValidationErrorCodes.FAILED_TO_FETCH_SSO_USER_INFO);
+		case 'userinfo_signed':
+			throw InputValidationError.fromCode('sso', ValidationErrorCodes.SSO_USER_INFO_SIGNED_RESPONSE_UNSUPPORTED);
+		case 'userinfo_unparseable':
+			throw InputValidationError.fromCode('access_token', ValidationErrorCodes.FAILED_TO_PARSE_SSO_USER_INFO);
 	}
-}
-
-function claimsFromLegacyPendingLink(pending: LegacyPendingSsoLink): ResolvedSsoClaims {
-	return {
-		email: null,
-		emailVerified: false,
-		preferredUsername: null,
-		name: null,
-		sub: pending.subject,
-		groups: pending.groups,
-		groupsOverage: false,
-	};
 }
 
 function warnAboutMissingIssuer(): void {
@@ -547,15 +416,8 @@ function warnAboutMissingIssuer(): void {
 	);
 }
 
-function isJsonWebKeySet(value: unknown): value is JSONWebKeySet {
-	if (!isJsonRecord(value)) return false;
-	const keys = value['keys'];
-	return Array.isArray(keys) && keys.every(isJsonRecord);
-}
-
 export class SsoService {
 	private static readonly STATE_TTL_SECONDS = seconds('10 minutes');
-	private static readonly JWKS_CACHE_TTL_MS = ms('1 hour');
 	private readonly ssoIdentityRepository = new SsoIdentityRepository();
 
 	constructor(
@@ -579,6 +441,7 @@ export class SsoService {
 			display_name: config.displayName ?? null,
 			button_label: config.buttonLabel,
 			redirect_uri: config.redirectUri,
+			provider_trait: ssoProviderTrait(config.providerId),
 		};
 	}
 
@@ -707,7 +570,14 @@ export class SsoService {
 			return {linked: true, redirect_to: redirectTo};
 		}
 		const linkedNeedsSecondFactor = !state.startsWith(SSO_MOBILE_STATE_PREFIX) || MOBILE_REQUIRES_SSO_SECOND_FACTOR;
-		const resolved = await this.resolveUserFromClaims(claims, config, requestCache, clientIp, linkedNeedsSecondFactor);
+		const resolved = await this.resolveUserFromClaims(
+			claims,
+			config,
+			requestCache,
+			clientIp,
+			linkedNeedsSecondFactor,
+			redirectTo,
+		);
 		if (resolved.secondFactorRequired) {
 			return {...(await this.challengeSecondFactor(resolved.user, claims, config)), redirect_to: redirectTo};
 		}
@@ -728,7 +598,7 @@ export class SsoService {
 
 	async completePendingLink(user: User, ticket: string): Promise<{user: User; authMethod?: 'sso'}> {
 		const {cache} = this.apiContext.services;
-		const pending = await cache.getAndDelete<PendingSsoLink | LegacyPendingSsoLink>(pendingSsoLinkKey(ticket));
+		const pending = await cache.getAndDelete<PendingSsoLink>(pendingSsoLinkKey(ticket));
 		if (!pending) {
 			return {user};
 		}
@@ -737,10 +607,10 @@ export class SsoService {
 			if (pending.userId !== user.id.toString() || pending.providerId !== config.providerId) {
 				throw InputValidationError.fromCode('ticket', ValidationErrorCodes.SESSION_TIMEOUT);
 			}
-			const claims = 'claims' in pending ? pending.claims : claimsFromLegacyPendingLink(pending);
+			const {claims} = pending;
 			const linkedUser = await this.bindSsoIdentity(user, claims.sub, config);
 			await this.joinCommunityAndSyncRoles(linkedUser, claims, config, createRequestCache());
-			if ('claims' in pending && !isSignInRefused(linkedUser)) {
+			if (!isSignInRefused(linkedUser)) {
 				await this.syncFromProvider(linkedUser, claims, config);
 			}
 			return {user: linkedUser, authMethod: 'sso'};
@@ -771,6 +641,17 @@ export class SsoService {
 		const linkedUser = await this.bindSsoIdentity(user, claims.sub, config);
 		await dispatchUserUpdate(gateway, linkedUser);
 		getLogger().info({user_id: user.id.toString()}, 'Connected an SSO identity from account settings');
+	}
+
+	async unlinkSignedInUser(user: User): Promise<void> {
+		if (!isSsoLinkedUser(user)) {
+			return;
+		}
+		const {users, gateway} = this.apiContext.services;
+		const providerId = ssoProviderIdOf(await this.instanceConfigRepository.getSsoConfig());
+		await new SsoIdentityLinkService(users).unlink(user, providerId);
+		await dispatchUserUpdate(gateway, await users.findUniqueAssert(user.id));
+		getLogger().info({user_id: user.id.toString()}, 'Disconnected an SSO identity from account settings');
 	}
 
 	private async challengeSecondFactor(
@@ -821,6 +702,7 @@ export class SsoService {
 		requestCache: RequestCache,
 		clientIp: string,
 		linkedNeedsSecondFactor: boolean,
+		redirectTo?: string,
 	): Promise<{user: User; secondFactorRequired: boolean}> {
 		const accountIdentity = await this.instanceConfigRepository.getAccountIdentity();
 		const usernameMode = accountIdentity.mode === AccountIdentityModes.USERNAME;
@@ -857,7 +739,12 @@ export class SsoService {
 			await assertEmailNotBlocklisted(email, 'email');
 		}
 		const pendingApproval = registrationConfig.mode === 'approval';
-		const autoJoinInviteCode = this.apiContext.services.config.instance.autoJoinInviteCode?.trim() || null;
+		const autoJoinInviteCode =
+			parseInviteCodeList(
+				[extractInviteCodeFromRedirect(redirectTo), this.apiContext.services.config.instance.autoJoinInviteCode]
+					.filter(Boolean)
+					.join(','),
+			).join(',') || null;
 		const user = await this.provisionUserFromClaims({...claims, email}, config, {
 			usernameMode,
 			uniqueUsernames: accountIdentity.tagStyle === TagStyles.NONE,
@@ -871,6 +758,7 @@ export class SsoService {
 			userId: user.id,
 			inviteCode: autoJoinInviteCode,
 			requestCache,
+			ip: clientIp,
 		});
 		return {user, secondFactorRequired: false};
 	}
@@ -903,6 +791,7 @@ export class SsoService {
 						.filter(({group}) => memberOf.has(group))
 						.map(({roleId}) => createRoleID(BigInt(roleId))),
 				),
+				recordAudit: true,
 				requestCache,
 			});
 		} catch (error) {
@@ -976,7 +865,7 @@ export class SsoService {
 			getLogger().info({user_id: userId}, 'SSO provider sent no usable username; keeping the current username');
 			return;
 		}
-		if (username === user.username) {
+		if (username === user.username || isTagStyleMigrating()) {
 			return;
 		}
 		if (
@@ -1039,16 +928,13 @@ export class SsoService {
 	}
 
 	private async bindSsoIdentity(user: User, sub: string, config: ResolvedSsoConfig): Promise<User> {
-		const identityTrait = ssoIdentityTrait(config.providerId, sub);
-		const traits = user.traits;
 		this.assertLinkable(user, sub, config);
 		await this.claimSsoIdentity(user.id, sub, config);
-		if (traits.has(identityTrait)) {
+		const missing = ssoIdentityTraits(config.providerId, sub).filter((trait) => !user.traits.has(trait));
+		if (missing.length === 0) {
 			return user;
 		}
-		for (const trait of ssoIdentityTraits(config.providerId, sub)) {
-			traits.add(trait);
-		}
+		const traits = new Set([...user.traits, ...missing]);
 		const {users} = this.apiContext.services;
 		return users.patchUpsert(user.id, {traits}, user.toRow());
 	}
@@ -1146,25 +1032,10 @@ export class SsoService {
 			void this.kvActivityTracker.updateActivity(user.id, now).catch((error: unknown) => {
 				getLogger().warn({error, userId: user.id}, 'Failed to update real-time user activity');
 			});
-			await emitActivity(
-				'registration',
-				user.id.toString(),
-				{
-					user_id: user.id.toString(),
-					method: 'oauth',
-					source: 'app',
-					email: user.email,
-					username: user.username,
-					username_user_chosen: false,
-					global_name: user.globalName,
-					locale: user.locale,
-					timezone: null,
-					invite_code: null,
-					flags: user.flags.toString(),
-					date_of_birth: user.dateOfBirth,
-				},
-				null,
-				user.id.toString(),
+			emitProductEvent(
+				'user.registered',
+				{user_id: user.id.toString(), method: 'oauth', invite_code: null, username_user_chosen: false},
+				{naturalId: user.id.toString()},
 			);
 			return user;
 		} catch (error) {
@@ -1214,7 +1085,7 @@ export class SsoService {
 		}
 		let userInfo: Record<string, unknown> | null = null;
 		if (config.userInfoUrl && tokenResponse.access_token) {
-			userInfo = await this.fetchUserInfo(config.userInfoUrl, tokenResponse.access_token);
+			userInfo = await fetchUserInfo(config.userInfoUrl, tokenResponse.access_token).catch(rethrowAsSsoError);
 		}
 		const idTokenSub = claims ? readStringClaim(claims, 'sub') : undefined;
 		const userInfoSub = userInfo ? readStringClaim(userInfo, 'sub') : undefined;
@@ -1267,191 +1138,17 @@ export class SsoService {
 	}
 
 	private async verifyIdToken(idToken: string, config: ResolvedSsoConfig, expectedNonce: string): Promise<JWTPayload> {
-		try {
-			if (!config.jwksUrl || !config.issuerForVerification) {
-				throw new Error('id_token cannot be verified without a JWKS URL and an issuer');
-			}
-			const jwks = await this.getOrCreateJwks(config.jwksUrl);
-			const {payload} = await jwtVerify(idToken, jwks, {
-				issuer: acceptedIssuers(config.issuerForVerification),
-				audience: config.clientId ?? undefined,
-				clockTolerance: 10,
-			});
-			const nonce = payload['nonce'];
-			if (nonce === undefined) {
-				getLogger().warn('SSO id_token missing required nonce claim');
-				throw new Error('nonce missing');
-			}
-			if (typeof nonce !== 'string' || nonce.length === 0 || nonce !== expectedNonce) {
-				throw new Error('nonce mismatch');
-			}
-			return payload;
-		} catch (error) {
-			if (error instanceof SsoProviderUnavailableError) throw error;
-			getLogger().error({error}, 'Failed to verify SSO id_token');
+		if (!config.jwksUrl || !config.issuerForVerification) {
+			getLogger().error('SSO id_token cannot be verified without a JWKS URL and an issuer');
 			throw InputValidationError.fromCode('id_token', ValidationErrorCodes.INVALID_SSO_TOKEN);
 		}
-	}
-
-	private async getOrCreateJwks(jwksUrl: string): Promise<RemoteJwkSetResolver> {
-		const cached = jwksCache.get(jwksUrl);
-		if (cached && Date.now() - cached.cachedAt < SsoService.JWKS_CACHE_TTL_MS) {
-			return cached.jwks;
-		}
-		let creation = jwksCreations.get(jwksUrl);
-		if (!creation) {
-			creation = this.createJwks(jwksUrl).finally(() => jwksCreations.delete(jwksUrl));
-			jwksCreations.set(jwksUrl, creation);
-		}
-		return creation;
-	}
-
-	private async createJwks(jwksUrl: string): Promise<RemoteJwkSetResolver> {
-		const now = Date.now();
-		const fetchJwks = async (): Promise<JSONWebKeySet> => {
-			const response = await sendProviderRequest({
-				url: jwksUrl,
-				method: 'GET',
-				headers: {Accept: 'application/json'},
-				timeout: ms('15 seconds'),
-				serviceName: 'sso_jwks',
-			});
-			if (response.status < 200 || response.status >= 300) {
-				FetchUtils.discardResponseBody(response.stream, response.status);
-				if (response.status >= 500) {
-					getLogger().warn({status: response.status, url: formatUrlForDiagnostics(jwksUrl)}, 'SSO keys request failed');
-					throw new SsoProviderUnavailableError();
-				}
-				throw new Error(`Failed to fetch JWKS: HTTP ${response.status}`);
-			}
-			const rawBody = await FetchUtils.streamToStringWithLimit(response.stream, {
-				maxBytes: EXTERNAL_RESPONSE_LIMITS.ssoJwksBytes,
-				headers: response.headers,
-				url: jwksUrl,
-				description: 'SSO JWKS response',
-			});
-			const parsed = parseJsonWithGuard(rawBody, isJsonWebKeySet);
-			if (!parsed) {
-				throw new Error('SSO JWKS response was not a JSON Web Key Set');
-			}
-			return parsed;
-		};
-		let currentJwks = await fetchJwks();
-		let currentResolver = createLocalJWKSet(currentJwks);
-		let fetchedAt = now;
-		let pendingReload: Promise<void> | null = null;
-		let jwks!: RemoteJwkSetResolver;
-		const reload = async (): Promise<void> => {
-			pendingReload ??= (async () => {
-				currentJwks = await fetchJwks();
-				currentResolver = createLocalJWKSet(currentJwks);
-				fetchedAt = Date.now();
-				jwksCache.set(jwksUrl, {jwks, cachedAt: fetchedAt});
-			})().finally(() => {
-				pendingReload = null;
-			});
-			await pendingReload;
-		};
-		jwks = (async (protectedHeader?: JWSHeaderParameters, token?: FlattenedJWSInput) => {
-			if (Date.now() - fetchedAt >= SsoService.JWKS_CACHE_TTL_MS) {
-				await reload();
-			}
-			try {
-				return await currentResolver(protectedHeader, token);
-			} catch (error) {
-				if (error instanceof JoseErrors.JWKSNoMatchingKey) {
-					await reload();
-					return currentResolver(protectedHeader, token);
-				}
-				throw error;
-			}
-		}) as RemoteJwkSetResolver;
-		Object.defineProperties(jwks, {
-			coolingDown: {
-				get: () => false,
-				enumerable: true,
-				configurable: false,
-			},
-			fresh: {
-				get: () => Date.now() - fetchedAt < SsoService.JWKS_CACHE_TTL_MS,
-				enumerable: true,
-				configurable: false,
-			},
-			reloading: {
-				get: () => pendingReload != null,
-				enumerable: true,
-				configurable: false,
-			},
-			reload: {
-				value: reload,
-				enumerable: true,
-				configurable: false,
-				writable: false,
-			},
-			jwks: {
-				value: () => currentJwks,
-				enumerable: true,
-				configurable: false,
-				writable: false,
-			},
-		});
-		jwksCache.set(jwksUrl, {jwks, cachedAt: now});
-		if (jwksCache.size > 10) {
-			for (const [url, entry] of jwksCache.entries()) {
-				if (now - entry.cachedAt >= SsoService.JWKS_CACHE_TTL_MS) {
-					jwksCache.delete(url);
-				}
-			}
-		}
-		return jwks;
-	}
-
-	private async fetchUserInfo(userInfoUrl: string, accessToken: string): Promise<Record<string, unknown>> {
-		const resp = await sendProviderRequest({
-			url: userInfoUrl,
-			method: 'GET',
-			headers: {
-				Authorization: `Bearer ${accessToken}`,
-				Accept: 'application/json',
-			},
-			timeout: ms('15 seconds'),
-			serviceName: 'sso_user_info',
-		});
-		if (resp.status < 200 || resp.status >= 300) {
-			FetchUtils.discardResponseBody(resp.stream, resp.status);
-			getLogger().warn(
-				{
-					status: resp.status,
-					userinfo_url: formatUrlForDiagnostics(userInfoUrl),
-					error: wwwAuthenticateError(resp.headers.get('www-authenticate')),
-				},
-				'SSO userinfo request failed',
-			);
-			throw InputValidationError.fromCode('access_token', ValidationErrorCodes.FAILED_TO_FETCH_SSO_USER_INFO);
-		}
-		if (resp.headers.get('content-type')?.toLowerCase().includes('application/jwt')) {
-			FetchUtils.discardResponseBody(resp.stream, resp.status);
-			getLogger().warn(
-				{userinfo_url: formatUrlForDiagnostics(userInfoUrl)},
-				'SSO provider sent a signed userinfo response, which Fluxer does not support. Turn off userinfo signing for this client at the provider.',
-			);
-			throw InputValidationError.fromCode('sso', ValidationErrorCodes.SSO_USER_INFO_SIGNED_RESPONSE_UNSUPPORTED);
-		}
-		try {
-			const rawBody = await FetchUtils.streamToStringWithLimit(resp.stream, {
-				maxBytes: EXTERNAL_RESPONSE_LIMITS.ssoUserInfoBytes,
-				headers: resp.headers,
-				url: userInfoUrl,
-				description: 'SSO user info response',
-			});
-			const parsed = parseJsonRecord(rawBody);
-			if (!parsed) {
-				throw new Error('SSO user info response was not a JSON object');
-			}
-			return parsed;
-		} catch {
-			throw InputValidationError.fromCode('access_token', ValidationErrorCodes.FAILED_TO_PARSE_SSO_USER_INFO);
-		}
+		return verifyIdToken({
+			idToken,
+			jwksUrl: config.jwksUrl,
+			issuer: config.issuerForVerification,
+			clientId: config.clientId ?? '',
+			nonce: expectedNonce,
+		}).catch(rethrowAsSsoError);
 	}
 
 	private async exchangeCode({
@@ -1464,88 +1161,19 @@ export class SsoService {
 		codeVerifier: string;
 		redirectUri: string;
 		config: ResolvedSsoConfig;
-	}): Promise<{
-		id_token?: string;
-		access_token?: string;
-	}> {
+	}): Promise<ProviderTokens> {
 		if (config.isTestProvider) {
 			return {id_token: code};
 		}
-		const tokenUrl = config.tokenUrl ?? '';
-		const params = {
-			grant_type: 'authorization_code',
-			code,
-			redirect_uri: redirectUri,
-			client_id: config.clientId ?? '',
-			code_verifier: codeVerifier,
-		};
-		const methods: Array<ClientAuthMethod | null> = config.clientSecret
-			? clientAuthMethodsToTry(tokenUrl, config.tokenEndpointAuthMethods)
-			: [null];
-		let method = methods[0] ?? null;
-		let attempt = await this.requestTokens(tokenUrl, params, method, config);
-		if (methods.length > 1 && isRefusedClient(attempt)) {
-			method = methods[1] ?? null;
-			attempt = await this.requestTokens(tokenUrl, params, method, config);
-		}
-		if (!attempt.ok) {
-			getLogger().warn(
-				{
-					status: attempt.status,
-					token_url: formatUrlForDiagnostics(tokenUrl),
-					error: attempt.error.error,
-					error_description: attempt.error.description,
-				},
-				'SSO token request failed',
-			);
-			if (attempt.status >= 500) {
-				throw new SsoProviderUnavailableError();
-			}
-			if (attempt.status === 401 || (attempt.error.error && MISCONFIGURED_CLIENT_ERRORS.has(attempt.error.error))) {
-				throw InputValidationError.fromCode('sso', ValidationErrorCodes.SSO_MISCONFIGURED);
-			}
-			throw InputValidationError.fromCode('code', ValidationErrorCodes.INVALID_SSO_AUTHORIZATION_CODE);
-		}
-		if (method && methods.length > 1) {
-			workingClientAuthMethods.set(tokenUrl, method);
-		}
-		return attempt.tokens;
-	}
-
-	private async requestTokens(
-		tokenUrl: string,
-		params: Record<string, string>,
-		method: ClientAuthMethod | null,
-		config: ResolvedSsoConfig,
-	): Promise<TokenAttempt> {
-		const body = new URLSearchParams(params);
-		const headers: Record<string, string> = {
-			Accept: 'application/json',
-			'Content-Type': 'application/x-www-form-urlencoded',
-		};
-		if (method === 'client_secret_basic') {
-			headers['Authorization'] = basicAuthorization(config.clientId ?? '', config.clientSecret ?? '');
-		} else if (method === 'client_secret_post') {
-			body.set('client_secret', config.clientSecret ?? '');
-		}
-		const resp = await sendProviderRequest({
-			url: tokenUrl,
-			method: 'POST',
-			headers,
-			body,
-			timeout: ms('15 seconds'),
-			serviceName: 'sso_token_exchange',
-		});
-		if (resp.status < 200 || resp.status >= 300) {
-			return {ok: false, status: resp.status, error: await readTokenError(resp, tokenUrl)};
-		}
-		const rawBody = await FetchUtils.streamToStringWithLimit(resp.stream, {
-			maxBytes: EXTERNAL_RESPONSE_LIMITS.ssoTokenBytes,
-			headers: resp.headers,
-			url: tokenUrl,
-			description: 'SSO token response',
-		});
-		return {ok: true, tokens: parseTokenEndpointResponse(resp.headers.get('content-type'), rawBody)};
+		return exchangeAuthorizationCode(
+			{
+				tokenUrl: config.tokenUrl ?? '',
+				clientId: config.clientId ?? '',
+				clientSecret: config.clientSecret ?? null,
+				authMethods: config.tokenEndpointAuthMethods,
+			},
+			{code, codeVerifier, redirectUri},
+		).catch(rethrowAsSsoError);
 	}
 
 	private async getResolvedConfig(): Promise<ResolvedSsoConfig> {
@@ -1571,7 +1199,10 @@ export class SsoService {
 			return resolved;
 		}
 		const needsDiscovery = !stored.authorizationUrl || !stored.tokenUrl || !stored.jwksUrl || !stored.userInfoUrl;
-		const discovered = stored.issuer && needsDiscovery ? await this.discoverProvider(stored.issuer) : null;
+		const discovered =
+			stored.issuer && needsDiscovery
+				? await resolveOidcDiscovery(this.apiContext.services.cache, stored.issuer)
+				: null;
 		resolved.discoveryFailed = needsDiscovery && !discovered;
 		if (discovered) {
 			resolved.authorizationUrl ??= discoveredHttpsUrl(discovered.authorization_endpoint);
@@ -1589,39 +1220,6 @@ export class SsoService {
 			Boolean(stored.clientId) &&
 			canResolveClaims;
 		return resolved;
-	}
-
-	private async discoverProvider(issuer: string): Promise<DiscoveredOidcProviderMetadata | null> {
-		const cacheKey = ssoDiscoveryCacheKey(issuer);
-		const cached = await this.apiContext.services.cache.get<DiscoveryCacheEntry>(cacheKey);
-		if (cached && isDiscoveryFresh(cached)) {
-			return cached.metadata;
-		}
-		let refresh = discoveryRefreshes.get(cacheKey);
-		if (!refresh) {
-			refresh = this.refreshDiscovery(issuer, cacheKey, cached?.metadata ?? null).finally(() =>
-				discoveryRefreshes.delete(cacheKey),
-			);
-			discoveryRefreshes.set(cacheKey, refresh);
-		}
-		return refresh;
-	}
-
-	private async refreshDiscovery(
-		issuer: string,
-		cacheKey: string,
-		lastGood: DiscoveredOidcProviderMetadata | null,
-	): Promise<DiscoveredOidcProviderMetadata | null> {
-		const metadata = await tryDiscoverOidcProviderMetadata(issuer);
-		if (!metadata && lastGood) {
-			getLogger().warn(
-				{issuer: formatUrlForDiagnostics(issuer)},
-				'SSO provider discovery failed and the last discovered endpoints stay in use',
-			);
-		}
-		const entry: DiscoveryCacheEntry = {metadata: metadata ?? lastGood, fetchedAt: Date.now(), failed: !metadata};
-		await this.apiContext.services.cache.set(cacheKey, entry, DISCOVERY_CACHE_TTL_SECONDS);
-		return entry.metadata;
 	}
 
 	private async requireReadyConfig(): Promise<ResolvedSsoConfig> {

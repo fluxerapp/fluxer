@@ -26,6 +26,15 @@ func (e *Engine) Named(name, dir string) *Project {
 }
 
 func (e *Engine) Load(ctx context.Context, s Spec) (*Project, error) {
+	p, err := Load(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	p.Engine = e
+	return p, nil
+}
+
+func Load(ctx context.Context, s Spec) (*Project, error) {
 	files := absFiles(s)
 	for _, f := range files {
 		if err := refuseUnsupported(f); err != nil {
@@ -41,8 +50,48 @@ func (e *Engine) Load(ctx context.Context, s Spec) (*Project, error) {
 			return nil, &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("service %s has a build section, which rexctl can't run", name)}
 		}
 		if len(svc.EnvFiles) > 0 {
-			return nil, &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("service %s reads an env_file, which rexctl doesn't support", name)}
+			return nil, &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("service %s uses env_file, and rexctl keeps the settings of an instance it runs in its own record, not in other files", name)}
 		}
+	}
+	return labelled(s, model), nil
+}
+
+func LoadResolved(ctx context.Context, s Spec) (*Project, error) {
+	model, err := loadModel(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	for name, svc := range model.Services {
+		if svc.Build != nil {
+			return nil, &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("service %s has a build section, and rexctl runs only the images of a release", name)}
+		}
+	}
+	return labelled(s, model), nil
+}
+
+func LoadRoot(ctx context.Context, s Spec) (*Project, error) {
+	model, err := loadModel(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	return &Project{Name: model.Name, Dir: s.Dir, Model: model}, nil
+}
+
+func (e *Engine) LoadPublished(ctx context.Context, s Spec) (*Project, error) {
+	model, err := loadModel(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	if model, err = model.WithServicesEnvironmentResolved(true); err != nil {
+		return nil, &Error{Op: "load", Class: ClassInvalidConfig, Err: err}
+	}
+	p := labelled(s, model)
+	p.Engine = e
+	return p, nil
+}
+
+func labelled(s Spec, model *types.Project) *Project {
+	for name, svc := range model.Services {
 		svc.CustomLabels = map[string]string{
 			api.ProjectLabel:     model.Name,
 			api.ServiceLabel:     name,
@@ -54,7 +103,7 @@ func (e *Engine) Load(ctx context.Context, s Spec) (*Project, error) {
 		model.Services[name] = svc
 	}
 	model = model.WithoutUnnecessaryResources()
-	return &Project{Engine: e, Name: model.Name, Dir: s.Dir, Model: model}, nil
+	return &Project{Name: model.Name, Dir: s.Dir, Model: model}
 }
 
 func absFiles(s Spec) []string {
@@ -128,16 +177,16 @@ func refuseUnsupported(path string) error {
 	}
 	name := filepath.Base(path)
 	if raw.Include != nil {
-		return &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("%s uses include, which rexctl doesn't support", name)}
+		return &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("%s uses include, and rexctl keeps your changes only in that file itself, where backups, restores and moves find them", name)}
 	}
 	for svc, s := range raw.Services {
 		switch {
 		case s.Build != nil:
 			return &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("%s: service %s has a build section, which rexctl can't run", name, svc)}
 		case s.EnvFile != nil:
-			return &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("%s: service %s reads an env_file, which rexctl doesn't support", name, svc)}
+			return &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("%s: service %s uses env_file, and rexctl keeps the settings of an instance it runs in its own record, not in other files", name, svc)}
 		case extendsFile(s.Extends):
-			return &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("%s: service %s extends another file, which rexctl doesn't support", name, svc)}
+			return &Error{Op: "load", Class: ClassInvalidConfig, Err: fmt.Errorf("%s: service %s extends another file, and rexctl keeps your changes only in that file itself, where backups, restores and moves find them", name, svc)}
 		}
 	}
 	return nil
@@ -213,7 +262,7 @@ func (p *Project) HelperFor(service string) HelperOptions {
 	}
 	for _, v := range svc.Volumes {
 		if v.Type == types.VolumeTypeBind && v.Source != "" {
-			o.Mounts = append(o.Mounts, Mount{Bind: v.Source, Target: v.Target, ReadOnly: v.ReadOnly})
+			o.Mounts = append(o.Mounts, Mount{Bind: v.Source, Target: v.Target, ReadOnly: v.ReadOnly, SELinux: bindSELinux(v)})
 		}
 	}
 	return o
@@ -245,5 +294,6 @@ func copyModel(m *types.Project) *types.Project {
 	for k, v := range m.Networks {
 		c.Networks[k] = v
 	}
+	c.Volumes = maps.Clone(m.Volumes)
 	return &c
 }

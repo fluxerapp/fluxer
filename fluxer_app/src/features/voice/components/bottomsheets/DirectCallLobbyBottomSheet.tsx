@@ -31,8 +31,8 @@ import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {
 	INCOMING_CALL_ACCEPT_ACTION_DESCRIPTOR,
+	INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR,
 	INCOMING_CALL_IGNORE_ACTION_DESCRIPTOR,
-	INCOMING_CALL_REJECT_ACTION_DESCRIPTOR,
 	VOICE_CALL_DESCRIPTOR,
 	VOICE_DEAFEN_DESCRIPTOR,
 	VOICE_UNDEAFEN_DESCRIPTOR,
@@ -267,7 +267,7 @@ export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBotto
 								className={styles.fullWidth}
 								data-flx="voice.direct-call-lobby-bottom-sheet.full-width.reject-incoming-call"
 							>
-								{i18n._(INCOMING_CALL_REJECT_ACTION_DESCRIPTOR)}
+								{i18n._(INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR)}
 							</Button>
 							<Button
 								variant="secondary"

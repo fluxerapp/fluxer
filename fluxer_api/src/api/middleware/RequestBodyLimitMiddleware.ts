@@ -3,6 +3,7 @@
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {ASSET_FORMAT_POLICY, type AssetKind} from '@fluxer/constants/src/AssetFormatPolicy';
 import {RequestBodyTooLargeError} from '@fluxer/errors/src/domains/core/RequestBodyTooLargeError';
+import {setRequestMetricsClass} from '@fluxer/hono/src/middleware/Metrics';
 import type {Context, MiddlewareHandler} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
 import {createMiddleware} from 'hono/factory';
@@ -28,6 +29,8 @@ const largestJsonAssetKind = (Object.keys(ASSET_FORMAT_POLICY) as Array<AssetKin
 export const DEFAULT_REQUEST_BODY_LIMIT = jsonAssetBodyLimit({[largestJsonAssetKind]: 1});
 
 const routeBodyLimits = new WeakMap<object, number>();
+const multipartUploadRoutes = new WeakSet<object>();
+const rawUploadRoutes = new WeakSet<object>();
 const limiters = new Map<number, MiddlewareHandler>();
 
 export function RequestBodyLimit(maxBytes: number): MiddlewareHandler<HonoEnv> {
@@ -38,13 +41,50 @@ export function RequestBodyLimit(maxBytes: number): MiddlewareHandler<HonoEnv> {
 	return marker;
 }
 
-function resolveRouteBodyLimit(ctx: Context<HonoEnv>): number {
-	for (const route of matchedRoutes(ctx)) {
+export function MultipartUploadRoute(): MiddlewareHandler<HonoEnv> {
+	const marker: MiddlewareHandler<HonoEnv> = async (_ctx, next) => {
+		await next();
+	};
+	multipartUploadRoutes.add(marker);
+	return marker;
+}
+
+export function RawUploadRoute(): MiddlewareHandler<HonoEnv> {
+	const marker: MiddlewareHandler<HonoEnv> = async (_ctx, next) => {
+		await next();
+	};
+	rawUploadRoutes.add(marker);
+	return marker;
+}
+
+export function isMultipartFormData(contentType: string | undefined): boolean {
+	return (contentType ?? '').split(';')[0]!.trim().toLowerCase() === 'multipart/form-data';
+}
+
+function matchedRouteHandlers(ctx: Context<HonoEnv>): Array<object> {
+	return matchedRoutes(ctx).map((route) => {
 		const handler = route.handler as MiddlewareHandler & {[COMPOSED_HANDLER]?: MiddlewareHandler};
-		const limit = routeBodyLimits.get(handler[COMPOSED_HANDLER] ?? handler);
+		return handler[COMPOSED_HANDLER] ?? handler;
+	});
+}
+
+function resolveRouteBodyLimit(ctx: Context<HonoEnv>): number {
+	for (const handler of matchedRouteHandlers(ctx)) {
+		const limit = routeBodyLimits.get(handler);
 		if (limit !== undefined) return limit;
 	}
 	return DEFAULT_REQUEST_BODY_LIMIT;
+}
+
+export function isMultipartUploadRequest(ctx: Context<HonoEnv>): boolean {
+	return (
+		isMultipartFormData(ctx.req.header('content-type')) &&
+		matchedRouteHandlers(ctx).some((handler) => multipartUploadRoutes.has(handler))
+	);
+}
+
+export function isRawUploadRequest(ctx: Context<HonoEnv>): boolean {
+	return matchedRouteHandlers(ctx).some((handler) => rawUploadRoutes.has(handler));
 }
 
 function limiterFor(maxSize: number): MiddlewareHandler {
@@ -68,12 +108,17 @@ export const RequestBodyLimitMiddleware = createMiddleware<HonoEnv>(async (ctx, 
 		await next();
 		return;
 	}
-	if ((ctx.req.header('content-type') ?? '').includes('multipart/form-data')) {
+	if (isMultipartUploadRequest(ctx) || isRawUploadRequest(ctx)) {
+		setRequestMetricsClass(ctx, 'upload');
 		await next();
 		return;
 	}
 	limitedRequests.add(ctx.req.raw);
-	await limiterFor(resolveRouteBodyLimit(ctx))(ctx, async () => {
+	const maxBytes = resolveRouteBodyLimit(ctx);
+	if (maxBytes > DEFAULT_REQUEST_BODY_LIMIT) {
+		setRequestMetricsClass(ctx, 'upload');
+	}
+	await limiterFor(maxBytes)(ctx, async () => {
 		limitedRequests.add(ctx.req.raw);
 		await next();
 	});

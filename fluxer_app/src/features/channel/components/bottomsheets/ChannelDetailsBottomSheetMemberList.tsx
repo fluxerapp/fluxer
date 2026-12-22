@@ -6,7 +6,10 @@ import styles from '@app/features/channel/components/bottomsheets/ChannelDetails
 import {UserTag} from '@app/features/channel/components/ChannelUserTag';
 import {CompactMemberCustomStatus} from '@app/features/channel/components/CompactMemberCustomStatus';
 import {PreloadableUserPopout} from '@app/features/channel/components/PreloadableUserPopout';
-import {MemberListUnavailableFallback} from '@app/features/channel/components/shared/MemberListUnavailableFallback';
+import {
+	MemberListHiddenFallback,
+	MemberListUnavailableFallback,
+} from '@app/features/channel/components/shared/MemberListUnavailableFallback';
 import type {Channel} from '@app/features/channel/models/Channel';
 import type {Guild} from '@app/features/guild/models/Guild';
 import {OFFLINE_DESCRIPTOR, ONLINE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -26,6 +29,7 @@ import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtil
 import RollingTypingStore from '@app/features/typing/rolling/RollingTypingStore';
 import {OwnerCrownIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
+import {useAppZoomPx} from '@app/features/ui/hooks/useAppRemScale';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -317,11 +321,13 @@ const LazyGuildMemberList = observer(
 		guild,
 		channel,
 		onMemberLongPress,
+		onClose,
 		enabled = true,
 	}: {
 		guild: Guild;
 		channel: Channel;
 		onMemberLongPress?: (member: GuildMember) => void;
+		onClose: () => void;
 		enabled?: boolean;
 	}) => {
 		const subscribedRangesRef = useRef<Array<[number, number]>>([INITIAL_MEMBER_RANGE]);
@@ -348,12 +354,13 @@ const LazyGuildMemberList = observer(
 			}
 			return totalMembers;
 		}, [layouts, totalMembers]);
+		const memberRowHeight = useAppZoomPx(MEMBER_ITEM_HEIGHT);
 		const updateSubscribedRange = useCallback(
 			(scrollTop: number, clientHeight: number) => {
 				const nextRanges = buildMemberListRangeWindow({
 					scrollTop,
 					clientHeight,
-					rowHeight: MEMBER_ITEM_HEIGHT,
+					rowHeight: memberRowHeight,
 					bufferRows: SCROLL_BUFFER_ROWS,
 					overscanPages: SUBSCRIPTION_OVERSCAN_PAGES,
 					totalRows: totalRows > 0 ? totalRows : undefined,
@@ -361,7 +368,7 @@ const LazyGuildMemberList = observer(
 				subscribedRangesRef.current = nextRanges;
 				subscribe(nextRanges);
 			},
-			[subscribe, totalRows],
+			[subscribe, totalRows, memberRowHeight],
 		);
 		useEffect(() => {
 			if (!enabled || memberListUpdatesDisabled || lacksMemberViewPermission) {
@@ -411,10 +418,11 @@ const LazyGuildMemberList = observer(
 					className={styles.memberListFallbackContainer}
 					data-flx="channel.channel-details-bottom-sheet-member-list.lazy-guild-member-list.member-list-fallback-container"
 				>
-					<MemberListUnavailableFallback
+					<MemberListHiddenFallback
 						className={styles.memberListFallback}
-						variant="permission_denied"
-						data-flx="channel.channel-details-bottom-sheet-member-list.lazy-guild-member-list.member-list-fallback"
+						channel={channel}
+						onClose={onClose}
+						data-flx="channel.channel-details-bottom-sheet-member-list.lazy-guild-member-list.member-list-hidden-fallback"
 					/>
 				</div>
 			);
@@ -537,11 +545,13 @@ export const GuildMemberList = observer(
 		guild,
 		channel,
 		onMemberLongPress,
+		onClose,
 		enabled = true,
 	}: {
 		guild: Guild;
 		channel: Channel;
 		onMemberLongPress?: (member: GuildMember) => void;
+		onClose: () => void;
 		enabled?: boolean;
 	}) => {
 		return (
@@ -549,6 +559,7 @@ export const GuildMemberList = observer(
 				guild={guild}
 				channel={channel}
 				onMemberLongPress={onMemberLongPress}
+				onClose={onClose}
 				enabled={enabled}
 				data-flx="channel.channel-details-bottom-sheet-member-list.guild-member-list.lazy-guild-member-list"
 			/>

@@ -18,6 +18,7 @@ export interface UnicodeEmoji {
 	uniqueName: string;
 	name: string;
 	names: ReadonlyArray<string>;
+	displayName: string;
 	keywords?: ReadonlyArray<string>;
 	allNamesString: string;
 	url?: string;

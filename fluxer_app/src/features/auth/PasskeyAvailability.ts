@@ -2,9 +2,7 @@
 
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfig';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
-import {isOfficialInstanceHost} from '@fluxer/instance_bootstrap/src/OfficialInstance';
-
-const DESKTOP_PASSKEY_RELYING_PARTIES: ReadonlyArray<string> = Object.freeze(['fluxer.app', 'fluxer.com']);
+import {OFFICIAL_DESKTOP_PASSKEY_RP_IDS} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
 function hostFromEndpoint(endpoint: string | undefined): string | null {
 	if (endpoint == null || endpoint.length === 0) {
@@ -17,12 +15,20 @@ function hostFromEndpoint(endpoint: string | undefined): string | null {
 	}
 }
 
+export function isIPAddressHost(host: string): boolean {
+	return host.includes(':') || /^\d+(\.\d+){3}$/.test(host);
+}
+
+export function isPageOnIPAddress(): boolean {
+	return globalThis.window != null && isIPAddressHost(window.location.hostname);
+}
+
 function resolvePasskeyRelyingPartyId(snapshot: RuntimeConfigSnapshot | null | undefined): string | null {
 	const host = hostFromEndpoint(snapshot?.webAppEndpoint);
 	if (host == null) {
 		return null;
 	}
-	if (host.includes(':') || /^\d+(\.\d+){3}$/.test(host)) {
+	if (isIPAddressHost(host)) {
 		return null;
 	}
 	const labels = host.split('.');
@@ -38,6 +44,46 @@ function isRelyingPartyAssertableFromHost(relyingPartyId: string, host: string):
 	return origin === rp || origin.endsWith(`.${rp}`);
 }
 
+function hostOfOrigin(origin: string): string | null {
+	try {
+		return new URL(origin).hostname.toLowerCase();
+	} catch {
+		return null;
+	}
+}
+
+function isMovedHostForRelyingParty(
+	snapshot: RuntimeConfigSnapshot | null | undefined,
+	relyingPartyId: string,
+	host: string,
+): boolean {
+	const currentHost = host.toLowerCase();
+	return (snapshot?.domainMigration?.moved_web_origins ?? []).some(({source, target}) => {
+		const hosts = [hostOfOrigin(source), hostOfOrigin(target)];
+		return (
+			hosts.includes(currentHost) &&
+			hosts.some((pairHost) => pairHost !== null && isRelyingPartyAssertableFromHost(relyingPartyId, pairHost))
+		);
+	});
+}
+
+export interface PasskeyMoveRelyingParties {
+	readonly migrationRpId: string;
+	readonly legacyRpId: string;
+}
+
+export function resolvePasskeyMoveRelyingParties(
+	snapshot: RuntimeConfigSnapshot | null | undefined,
+): PasskeyMoveRelyingParties | null {
+	const migration = snapshot?.domainMigration;
+	if (migration == null || migration.moved_web_origins.length === 0) {
+		return null;
+	}
+	const migrationRpId = migration.passkey_migration_rp_id.toLowerCase();
+	const legacyRpId = migration.passkey_legacy_rp_id.toLowerCase();
+	return migrationRpId === legacyRpId ? null : {migrationRpId, legacyRpId};
+}
+
 interface PasskeyAvailabilityRequest {
 	readonly snapshot: RuntimeConfigSnapshot | null | undefined;
 	readonly currentHost: string;
@@ -50,11 +96,11 @@ function isPasskeyAvailableForInstance({snapshot, currentHost, desktop}: Passkey
 		return false;
 	}
 	if (desktop) {
-		return DESKTOP_PASSKEY_RELYING_PARTIES.includes(relyingPartyId);
+		return OFFICIAL_DESKTOP_PASSKEY_RP_IDS.includes(relyingPartyId);
 	}
 	return (
-		(isOfficialInstanceHost(currentHost) && isOfficialInstanceHost(relyingPartyId)) ||
-		isRelyingPartyAssertableFromHost(relyingPartyId, currentHost)
+		isRelyingPartyAssertableFromHost(relyingPartyId, currentHost) ||
+		isMovedHostForRelyingParty(snapshot, relyingPartyId, currentHost)
 	);
 }
 

@@ -12,6 +12,7 @@ import {getEmojiDisplayDataWithSkinTone} from '@app/features/expressions/utils/S
 import UnicodeEmojis, {EMOJI_SPRITES} from '@app/features/expressions/utils/UnicodeEmojis';
 import Guilds from '@app/features/guild/state/Guilds';
 import {getEmojiRenderUrl} from '@app/features/messaging/utils/markdown/EmojiDetector';
+import {PresetSrcImage} from '@app/features/ui/components/PresetSrcImage';
 import {isFirefoxBrowser} from '@app/features/ui/utils/NativeUtils';
 import {Trans} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -71,9 +72,9 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 		if (!emojiDisplay || !hoveredEmoji) return null;
 		if (emojiDisplay.useImg) {
 			return (
-				<img
+				<PresetSrcImage
 					src={emojiDisplay.url ?? ''}
-					alt={hoveredEmoji.name}
+					alt={hoveredEmoji.displayName ?? hoveredEmoji.name}
 					className={styles.inspectorEmoji}
 					data-flx="channel.emoji-picker.emoji-picker-inspector.render-emoji.inspector-emoji"
 				/>
@@ -100,8 +101,16 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 							className={styles.inspectorText}
 							data-flx="channel.emoji-picker.emoji-picker-inspector.inspector-text"
 						>
-							{hoveredEmoji.allNamesString}
+							{hoveredEmoji.displayName ?? hoveredEmoji.allNamesString}
 						</span>
+						{hoveredEmoji.displayName && (
+							<span
+								className={styles.inspectorSourceText}
+								data-flx="channel.emoji-picker.emoji-picker-inspector.inspector-shortcodes"
+							>
+								{hoveredEmoji.allNamesString}
+							</span>
+						)}
 						{sourceGuild && (
 							<span
 								className={styles.inspectorSourceText}

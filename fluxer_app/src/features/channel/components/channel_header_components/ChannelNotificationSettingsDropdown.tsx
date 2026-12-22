@@ -7,10 +7,12 @@ import {
 	UNMUTE_CHANNEL_DESCRIPTOR,
 } from '@app/features/channel/utils/ChannelMessageDescriptors';
 import {
+	CATEGORY_DEFAULT_DESCRIPTOR,
 	COMMUNITY_DEFAULT_DESCRIPTOR,
 	NOTIFICATION_LEVEL_ALL_MESSAGES_DESCRIPTOR,
 	NOTIFICATION_LEVEL_NOTHING_DESCRIPTOR,
 	NOTIFICATION_LEVEL_ONLY_MENTIONS_DESCRIPTOR,
+	UNREAD_BADGES_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {ContextMenuCloseProvider, SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
 import {MuteIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
@@ -25,20 +27,10 @@ import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import {getMutedText, getNotificationSettingsLabel} from '@app/lib/overlay/OverlayContextMenu';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
-import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useMemo} from 'react';
-
-const USE_CATEGORY_DEFAULT_DESCRIPTOR = msg({
-	message: 'Category default',
-	comment: 'Short label in the channel notification settings dropdown. Keep it concise.',
-});
-const UNREAD_BADGES_DESCRIPTOR = msg({
-	message: 'Unread badges',
-	comment: 'Short label in the channel notification settings dropdown. Keep it concise.',
-});
 
 interface Props {
 	channel: Channel;
@@ -117,7 +109,7 @@ export const ChannelNotificationSettingsDropdown: React.FC<Props> = observer(({c
 	);
 	const defaultLabelParts = useMemo(
 		() => ({
-			main: hasCategory ? i18n._(USE_CATEGORY_DEFAULT_DESCRIPTOR) : i18n._(COMMUNITY_DEFAULT_DESCRIPTOR),
+			main: hasCategory ? i18n._(CATEGORY_DEFAULT_DESCRIPTOR) : i18n._(COMMUNITY_DEFAULT_DESCRIPTOR),
 			sub: getNotificationSettingsLabel(effectiveDefaultLevel) ?? null,
 		}),
 		[effectiveDefaultLevel, hasCategory, i18n.locale],
@@ -222,7 +214,7 @@ export const ChannelNotificationSettingsDropdown: React.FC<Props> = observer(({c
 										onSelect={() => handleUnreadBadgesChange(MessageNotifications.INHERIT)}
 										data-flx="channel.channel-header-components.channel-notification-settings-dropdown.menu-item-radio.unread-badges-change"
 									>
-										{hasCategory ? i18n._(USE_CATEGORY_DEFAULT_DESCRIPTOR) : i18n._(COMMUNITY_DEFAULT_DESCRIPTOR)}
+										{hasCategory ? i18n._(CATEGORY_DEFAULT_DESCRIPTOR) : i18n._(COMMUNITY_DEFAULT_DESCRIPTOR)}
 									</MenuItemRadio>
 								)}
 								<MenuItemRadio

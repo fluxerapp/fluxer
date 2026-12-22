@@ -2,7 +2,8 @@
 
 import {createHash} from 'node:crypto';
 import type {ApiContext} from '@app/api/ApiContext';
-import type {ApplicationID, UserID} from '@app/api/BrandedTypes';
+import {adminAuthorizationCodeRefused} from '@app/api/admin/AdminAccessGate';
+import {type ApplicationID, createApplicationID, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {
 	OAuth2AccessTokenRow,
@@ -11,14 +12,16 @@ import type {
 } from '@app/api/database/types/OAuth2Types';
 import {Logger} from '@app/api/Logger';
 import type {Application} from '@app/api/models/Application';
+import type {OAuth2AuthorizationCode} from '@app/api/models/OAuth2AuthorizationCode';
 import {filterOAuth2ScopeSet, isOAuth2Scope, parseOAuth2Scope, sortOAuth2Scopes} from '@app/api/oauth/OAuth2ScopeUtils';
-import {ACCESS_TOKEN_TTL_SECONDS} from '@app/api/oauth/OAuth2TokenConstants';
+import {accessTokenTtlSeconds} from '@app/api/oauth/OAuth2TokenConstants';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {isSignInRefused} from '@app/api/user/UserHelpers';
 import {mapUserToOAuthResponse} from '@app/api/user/UserMappers';
-import {verifyPassword} from '@app/api/utils/PasswordUtils';
 import {randomBase64Url} from '@app/api/utils/SecretHash';
+import type {StoredSecretVerifier} from '@app/api/utils/StoredSecret';
+import {ADMIN_OAUTH2_APPLICATION_ID} from '@fluxer/constants/src/Core';
 import {InvalidRequestError} from '@fluxer/errors/src/domains/core/InvalidRequestError';
 import {InvalidTokenError} from '@fluxer/errors/src/domains/core/InvalidTokenError';
 import {BotIsPrivateError} from '@fluxer/errors/src/domains/oauth/BotIsPrivateError';
@@ -30,14 +33,42 @@ import {InvalidScopeError} from '@fluxer/errors/src/domains/oauth/InvalidScopeEr
 import {MissingClientSecretError} from '@fluxer/errors/src/domains/oauth/MissingClientSecretError';
 import {MissingRedirectUriError} from '@fluxer/errors/src/domains/oauth/MissingRedirectUriError';
 
+const ADMIN_SSO_TOKEN_SCOPES = ['identify', 'email'];
+const ADMIN_APPLICATION_ID = createApplicationID(ADMIN_OAUTH2_APPLICATION_ID);
+const S256_CODE_CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
+
+function normalizeRedirectUri(value: string | null | undefined): string | null {
+	if (!value) return null;
+	try {
+		return new URL(value).toString();
+	} catch {
+		return null;
+	}
+}
+
+function validateCodeChallenge(challenge: string | undefined, method: 'S256' | undefined): void {
+	if (challenge === undefined && method === undefined) return;
+	if (method !== 'S256' || challenge === undefined || !S256_CODE_CHALLENGE.test(challenge)) {
+		throw new InvalidRequestError();
+	}
+}
+
+function codeVerifierMatches(authCode: OAuth2AuthorizationCode, verifier: string | undefined): boolean {
+	if (!authCode.codeChallenge) return true;
+	if (authCode.codeChallengeMethod !== 'S256' || !verifier) return false;
+	return createHash('sha256').update(verifier).digest('base64url') === authCode.codeChallenge;
+}
+
 interface OAuth2ServiceDeps {
 	applicationRepository: ApplicationRepository;
 	oauth2TokenRepository: OAuth2TokenRepository;
+	storedSecrets: StoredSecretVerifier;
 }
 
 export class OAuth2Service {
 	private applications: ApplicationRepository;
 	private tokens: OAuth2TokenRepository;
+	private storedSecrets: StoredSecretVerifier;
 
 	constructor(
 		private readonly apiContext: ApiContext,
@@ -45,6 +76,16 @@ export class OAuth2Service {
 	) {
 		this.applications = deps.applicationRepository;
 		this.tokens = deps.oauth2TokenRepository;
+		this.storedSecrets = deps.storedSecrets;
+	}
+
+	async clientSecretMatches(application: Application, clientSecret: string): Promise<boolean> {
+		if (!application.clientSecretHash) return true;
+		return this.storedSecrets.matches(
+			`client_secret:${application.applicationId}`,
+			clientSecret,
+			application.clientSecretHash,
+		);
 	}
 
 	private async findActiveUser(userId: UserID) {
@@ -82,7 +123,7 @@ export class OAuth2Service {
 		scope: string;
 		state?: string;
 		codeChallenge?: string;
-		codeChallengeMethod?: 'S256' | 'plain';
+		codeChallengeMethod?: 'S256';
 		userId: UserID;
 	}): Promise<{
 		redirectTo: string;
@@ -97,6 +138,10 @@ export class OAuth2Service {
 		if (!application) {
 			throw new InvalidClientError();
 		}
+		if (application.applicationId === ADMIN_APPLICATION_ID && adminAuthorizationCodeRefused(params.userId, 'consent')) {
+			throw new InvalidClientError();
+		}
+		validateCodeChallenge(params.codeChallenge, params.codeChallengeMethod);
 		const scopeSet = new Set<string>(parseOAuth2Scope(params.scope));
 		for (const s of scopeSet) {
 			if (!isOAuth2Scope(s)) {
@@ -165,7 +210,7 @@ export class OAuth2Service {
 
 	private async issueTokens(args: {application: Application; userId: UserID; scope: Set<string>}): Promise<{
 		accessToken: OAuth2AccessTokenRow;
-		refreshToken: OAuth2RefreshTokenRow;
+		refreshToken: OAuth2RefreshTokenRow | null;
 		token_type: 'Bearer';
 		expires_in: number;
 		scope?: string;
@@ -179,21 +224,84 @@ export class OAuth2Service {
 			created_at: new Date(),
 		};
 		const createdAccess = await this.tokens.createAccessToken(accessToken);
-		const row: OAuth2RefreshTokenRow = {
-			token_: randomBase64Url(32),
-			application_id: args.application.applicationId,
-			user_id: args.userId,
-			scope,
-			created_at: new Date(),
-		};
-		const created = await this.tokens.createRefreshToken(row);
-		const refreshToken = created.toRow();
 		return {
 			accessToken: createdAccess.toRow(),
-			refreshToken,
+			refreshToken: await this.issueRefreshToken(args.application, args.userId, scope),
 			token_type: 'Bearer',
-			expires_in: ACCESS_TOKEN_TTL_SECONDS,
+			expires_in: accessTokenTtlSeconds(args.application.applicationId),
 			scope: sortOAuth2Scopes(scope).join(' '),
+		};
+	}
+
+	private async issueRefreshToken(
+		application: Application,
+		userId: UserID,
+		scope: Set<string>,
+	): Promise<OAuth2RefreshTokenRow | null> {
+		if (application.applicationId === ADMIN_APPLICATION_ID) {
+			return null;
+		}
+		const created = await this.tokens.createRefreshToken({
+			token_: randomBase64Url(32),
+			application_id: application.applicationId,
+			user_id: userId,
+			scope,
+			created_at: new Date(),
+		});
+		return created.toRow();
+	}
+
+	async authenticateClient(args: {
+		authorizationHeader?: string;
+		clientId?: string;
+		clientSecret?: string;
+	}): Promise<Application> {
+		const basic = this.basicAuth(args.authorizationHeader);
+		const clientId = args.clientId ?? basic?.clientId ?? '';
+		const clientSecret = args.clientSecret ?? basic?.clientSecret;
+		let parsedClientId: ApplicationID;
+		try {
+			parsedClientId = BigInt(clientId) as ApplicationID;
+		} catch {
+			throw new InvalidClientError();
+		}
+		const application = await this.applications.getApplication(parsedClientId);
+		if (!application) {
+			Logger.debug({client_id_len: clientId.length}, 'OAuth2 client authentication: unknown application');
+			throw new InvalidClientError();
+		}
+		if (!clientSecret) {
+			Logger.debug(
+				{application_id: application.applicationId.toString()},
+				'OAuth2 client authentication: missing client_secret',
+			);
+			throw new MissingClientSecretError();
+		}
+		if (!(await this.clientSecretMatches(application, clientSecret))) {
+			Logger.debug(
+				{application_id: application.applicationId.toString()},
+				'OAuth2 client authentication: client_secret verification failed',
+			);
+			throw new InvalidClientSecretError();
+		}
+		return application;
+	}
+
+	async issueAdminSsoTokens(
+		application: Application,
+		userId: UserID,
+	): Promise<{
+		access_token: string;
+		token_type: 'Bearer';
+		expires_in: number;
+		scope: string;
+	}> {
+		const res = await this.issueTokens({application, userId, scope: new Set(ADMIN_SSO_TOKEN_SCOPES)});
+		return {
+			access_token: res.accessToken.token_,
+			token_type: 'Bearer',
+			expires_in: res.expires_in,
+			scope: res.scope ?? '',
 		};
 	}
 
@@ -211,7 +319,7 @@ export class OAuth2Service {
 		token_type: 'Bearer';
 		expires_in: number;
 		scope?: string;
-		refresh_token: string;
+		refresh_token?: string;
 	}> {
 		Logger.debug(
 			{
@@ -224,37 +332,11 @@ export class OAuth2Service {
 			},
 			'OAuth2 tokenExchange start',
 		);
-		const basic = this.basicAuth(params.headersAuthorization);
-		const clientId = params.clientId ?? basic?.clientId ?? '';
-		const clientSecret = params.clientSecret ?? basic?.clientSecret;
-		let parsedClientId: ApplicationID;
-		try {
-			parsedClientId = BigInt(clientId) as ApplicationID;
-		} catch {
-			throw new InvalidClientError();
-		}
-		const application = await this.applications.getApplication(parsedClientId);
-		if (!application) {
-			Logger.debug({client_id_len: clientId.length}, 'OAuth2 tokenExchange: unknown application');
-			throw new InvalidClientError();
-		}
-		if (!clientSecret) {
-			Logger.debug(
-				{application_id: application.applicationId.toString()},
-				'OAuth2 tokenExchange: missing client_secret',
-			);
-			throw new MissingClientSecretError();
-		}
-		if (application.clientSecretHash) {
-			const ok = await verifyPassword({password: clientSecret, passwordHash: application.clientSecretHash});
-			if (!ok) {
-				Logger.debug(
-					{application_id: application.applicationId.toString()},
-					'OAuth2 tokenExchange: client_secret verification failed',
-				);
-				throw new InvalidClientSecretError();
-			}
-		}
+		const application = await this.authenticateClient({
+			authorizationHeader: params.headersAuthorization,
+			clientId: params.clientId,
+			clientSecret: params.clientSecret,
+		});
 		if (params.grantType === 'authorization_code') {
 			const code = params.code!;
 			const authCode = await this.tokens.getAuthorizationCode(code);
@@ -269,70 +351,103 @@ export class OAuth2Service {
 				);
 				throw new InvalidGrantError();
 			}
-			const expectedRedirectUri = authCode.redirectUri ?? '';
-			const providedRedirectUri = params.redirectUri ?? '';
-			if (expectedRedirectUri !== providedRedirectUri) {
+			if (!(await this.tokens.consumeAuthorizationCode(code, authCode.applicationId))) {
+				Logger.debug({code_len: code.length}, 'OAuth2 tokenExchange: authorization code already redeemed');
+				throw new InvalidGrantError();
+			}
+			const expectedRedirectUri = normalizeRedirectUri(authCode.redirectUri);
+			const providedRedirectUri = normalizeRedirectUri(params.redirectUri);
+			if (expectedRedirectUri === null || expectedRedirectUri !== providedRedirectUri) {
 				Logger.debug(
 					{expected: expectedRedirectUri, got: providedRedirectUri},
 					'OAuth2 tokenExchange: redirect_uri mismatch',
 				);
 				throw new InvalidGrantError();
 			}
-			if (authCode.codeChallenge) {
-				const verifier = params.codeVerifier;
-				if (!verifier) {
-					throw new InvalidGrantError();
-				}
-				const method = authCode.codeChallengeMethod ?? 'plain';
-				const expected = method === 'S256' ? createHash('sha256').update(verifier).digest('base64url') : verifier;
-				if (expected !== authCode.codeChallenge) {
-					throw new InvalidGrantError();
-				}
-			}
-			if (!(await this.findActiveUser(authCode.userId))) {
+			if (!codeVerifierMatches(authCode, params.codeVerifier)) {
+				Logger.debug({code_len: code.length}, 'OAuth2 tokenExchange: code_verifier mismatch');
 				throw new InvalidGrantError();
 			}
-			if (!(await this.tokens.consumeAuthorizationCode(code, authCode.applicationId))) {
-				Logger.debug({code_len: code.length}, 'OAuth2 tokenExchange: authorization code already redeemed');
+			if (!(await this.findUserForGrant(authCode.userId, authCode.createdAt))) {
 				throw new InvalidGrantError();
 			}
-			const res = await this.issueTokens({
-				application,
-				userId: authCode.userId,
-				scope: authCode.scope,
-			});
-			return {
-				access_token: res.accessToken.token_,
-				token_type: 'Bearer',
-				expires_in: res.expires_in,
-				scope: res.scope,
-				refresh_token: res.refreshToken.token_,
-			};
+			if (
+				authCode.applicationId === ADMIN_APPLICATION_ID &&
+				adminAuthorizationCodeRefused(authCode.userId, 'exchange')
+			) {
+				throw new InvalidGrantError();
+			}
+			return this.tokenResponse(
+				await this.issueTokensForGrant({
+					application,
+					userId: authCode.userId,
+					scope: authCode.scope,
+					grantCreatedAt: authCode.createdAt,
+				}),
+			);
 		}
 		const refresh = await this.tokens.getRefreshToken(params.refreshToken!);
 		if (!refresh) {
 			throw new InvalidGrantError();
 		}
-		if (refresh.applicationId !== application.applicationId) {
+		if (refresh.applicationId !== application.applicationId || refresh.applicationId === ADMIN_APPLICATION_ID) {
 			throw new InvalidGrantError();
 		}
-		if (!(await this.findActiveUser(refresh.userId))) {
+		if (!(await this.findUserForGrant(refresh.userId, refresh.createdAt))) {
 			throw new InvalidGrantError();
 		}
 		if (!(await this.tokens.consumeRefreshToken(params.refreshToken!, refresh.applicationId, refresh.userId))) {
 			throw new InvalidGrantError();
 		}
-		const res = await this.issueTokens({
-			application,
-			userId: refresh.userId,
-			scope: refresh.scope,
-		});
+		return this.tokenResponse(
+			await this.issueTokensForGrant({
+				application,
+				userId: refresh.userId,
+				scope: refresh.scope,
+				grantCreatedAt: refresh.createdAt,
+			}),
+		);
+	}
+
+	private async findUserForGrant(userId: UserID, grantCreatedAt: Date) {
+		const user = await this.findActiveUser(userId);
+		if (!user) return null;
+		if (user.passwordLastChangedAt !== null && grantCreatedAt.getTime() < user.passwordLastChangedAt.getTime()) {
+			return null;
+		}
+		return user;
+	}
+
+	private async issueTokensForGrant(args: {
+		application: Application;
+		userId: UserID;
+		scope: Set<string>;
+		grantCreatedAt: Date;
+	}): Promise<Awaited<ReturnType<OAuth2Service['issueTokens']>>> {
+		const res = await this.issueTokens(args);
+		if (await this.findUserForGrant(args.userId, args.grantCreatedAt)) {
+			return res;
+		}
+		await this.tokens.deleteAccessToken(res.accessToken.token_, args.userId);
+		if (res.refreshToken) {
+			await this.tokens.consumeRefreshToken(res.refreshToken.token_, res.refreshToken.application_id, args.userId);
+		}
+		throw new InvalidGrantError();
+	}
+
+	private tokenResponse(res: Awaited<ReturnType<OAuth2Service['issueTokens']>>): {
+		access_token: string;
+		token_type: 'Bearer';
+		expires_in: number;
+		scope?: string;
+		refresh_token?: string;
+	} {
 		return {
 			access_token: res.accessToken.token_,
 			token_type: 'Bearer',
 			expires_in: res.expires_in,
 			scope: res.scope,
-			refresh_token: res.refreshToken.token_,
+			...(res.refreshToken ? {refresh_token: res.refreshToken.token_} : {}),
 		};
 	}
 
@@ -376,7 +491,9 @@ export class OAuth2Service {
 				sub: accessToken.userId.toString(),
 				scope: sortOAuth2Scopes(filterOAuth2ScopeSet(accessToken.scope)).join(' '),
 				token_type: 'Bearer',
-				exp: Math.floor((accessToken.createdAt.getTime() + ACCESS_TOKEN_TTL_SECONDS * 1000) / 1000),
+				exp: Math.floor(
+					(accessToken.createdAt.getTime() + accessTokenTtlSeconds(accessToken.applicationId) * 1000) / 1000,
+				),
 				iat: Math.floor(accessToken.createdAt.getTime() / 1000),
 			};
 		}
@@ -409,23 +526,19 @@ export class OAuth2Service {
 		if (!application) {
 			throw new InvalidClientError();
 		}
-		if (application.clientSecretHash) {
-			const valid = await verifyPassword({password: auth.clientSecret, passwordHash: application.clientSecretHash});
-			if (!valid) {
-				throw new InvalidClientSecretError();
-			}
+		if (!(await this.clientSecretMatches(application, auth.clientSecret))) {
+			throw new InvalidClientSecretError();
 		}
+		const lookups = [() => this.tokens.getAccessToken(tokenStr), () => this.tokens.getRefreshToken(tokenStr)];
 		if (tokenTypeHint === 'refresh_token') {
-			const refresh = await this.tokens.getRefreshToken(tokenStr);
-			if (refresh && refresh.applicationId === application.applicationId) {
-				await this.tokens.deleteAllTokensForUserAndApplication(refresh.userId, application.applicationId);
+			lookups.reverse();
+		}
+		for (const lookup of lookups) {
+			const token = await lookup();
+			if (token && token.applicationId === application.applicationId) {
+				await this.tokens.deleteAllTokensForUserAndApplication(token.userId, application.applicationId);
 				return;
 			}
-		}
-		const access = await this.tokens.getAccessToken(tokenStr);
-		if (access && access.applicationId === application.applicationId) {
-			await this.tokens.deleteAllTokensForUserAndApplication(access.userId, application.applicationId);
-			return;
 		}
 	}
 }

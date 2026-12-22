@@ -9,6 +9,13 @@
 }
 
 .username {
+	display: inline-block;
+	max-width: 16rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: top;
+	unicode-bidi: plaintext;
 	font-weight: 600;
 }
 
@@ -20,6 +27,45 @@
 	min-width: 0;
 	color: var(--text-primary-muted);
 	pointer-events: auto;
+}
+
+.avatarSlot {
+	position: relative;
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	--typing-avatar-overflow-width: 1.375rem;
+}
+
+.avatarSlotLeaving {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	pointer-events: none;
+}
+
+.avatarOverflow {
+	position: relative;
+	z-index: 1;
+	box-sizing: border-box;
+	width: var(--typing-avatar-overflow-width);
+	height: var(--typing-avatar-size);
+	margin-inline-start: calc(var(--typing-avatar-overlap) - var(--typing-avatar-outline));
+	border-radius: 999px;
+	box-shadow: 0 0 0 var(--typing-avatar-outline) var(--avatar-stack-outline-color, var(--background-tertiary));
+	background-color: color-mix(
+		in srgb,
+		var(--text-primary) 18%,
+		var(--avatar-stack-outline-color, var(--background-tertiary))
+	);
+	color: var(--text-primary);
+	font-size: 0.5625rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: var(--typing-avatar-size);
+	text-align: center;
+	white-space: nowrap;
+	unicode-bidi: isolate;
 }
 
 .srOnly {
@@ -34,9 +80,23 @@
 	border: 0;
 }
 
+.measureClip {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
 .measure {
 	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	width: max-content;
 	visibility: hidden;
 	white-space: nowrap;
-	pointer-events: none;
+}
+
+.probe {
+	max-width: none;
 }

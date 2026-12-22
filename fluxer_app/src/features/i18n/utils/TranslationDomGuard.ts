@@ -14,7 +14,7 @@ const MICROSOFT_TRANSLATOR_ATTRIBUTES = ['_msttexthash', '_msthash'];
 
 type GuardedMethod = 'insertBefore' | 'removeChild';
 
-export interface TranslationDomGuardStats {
+interface TranslationDomGuardStats {
 	installed: boolean;
 	insertBefore: number;
 	removeChild: number;
@@ -168,7 +168,7 @@ export function installTranslationDomGuard(): void {
 		(disabled) => {
 			if (disabled) {
 				unpatchPrototypes();
-				logger.info('Translation DOM guard disabled by developer option.');
+				logger.debug('Translation DOM guard disabled by developer option.');
 			} else {
 				patchPrototypes();
 			}

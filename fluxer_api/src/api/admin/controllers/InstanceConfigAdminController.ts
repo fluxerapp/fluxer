@@ -6,14 +6,20 @@ import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecord
 import {migrateSsoIdentities} from '@app/api/admin/controllers/SsoIdentityAdminController';
 import {startAttachmentDecayReconcile} from '@app/api/attachment/AttachmentDecayReconcileRun';
 import {maybeAutoJoinInvite} from '@app/api/auth/AuthRegistration';
+import {ssoDiscoveryCacheKey} from '@app/api/auth/services/OidcClient';
 import {ssoProviderIdOf} from '@app/api/auth/services/SsoIdentityLinks';
 import {SsoIdentityRepository} from '@app/api/auth/services/SsoIdentityRepository';
-import {legacySsoDiscoveryCacheKey, ssoDiscoveryCacheKey} from '@app/api/auth/services/SsoService';
 import {tryDiscoverOidcProviderMetadata} from '@app/api/auth/services/SsoUtils';
 import {createGuildID, createInviteCode, createUserID} from '@app/api/BrandedTypes';
 import {loadSigningKey} from '@app/api/bluesky/BlueskyOAuthService';
 import {Config} from '@app/api/Config';
+import {connectionCallbackUrl, type StoredConnectionProvider} from '@app/api/connection/ConnectionProviders';
 import {enqueueEndUnassignedGuildVisits} from '@app/api/guild/visits/GuildVisitLifecycle';
+import {
+	mergeConnectionProviderSecrets,
+	type ValidatedConnectionProvider,
+	validateConnectionProviders,
+} from '@app/api/instance/ConnectionProviderValidation';
 import {resolveEffectiveSmtpConfig, type StoredEmailSmtpConfig} from '@app/api/instance/EmailDelivery';
 import {assetStorageKey, resolveBrandingAsset} from '@app/api/instance/InstanceAssetReferences';
 import {
@@ -33,7 +39,8 @@ import {
 	normalizeSsoButtonLabel,
 	normalizeTrustedDomains,
 } from '@app/api/instance/SsoConfigValidation';
-import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
+import {startTagStyleChange} from '@app/api/instance/TagStyleChange';
+import {requireAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getKVClient, getWorkerService} from '@app/api/middleware/ServiceRegistry';
@@ -45,7 +52,9 @@ import {
 	getNatsConfigPublisher,
 } from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
+import {publicStatsAvailable} from '@app/api/public_stats/PublicStatsStore';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
+import {mergeDistributionRules} from '@app/api/stripe/DistributionPricing';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import {noticeEmailAddress} from '@app/api/user/services/SystemDmMessage';
@@ -70,6 +79,7 @@ import {NotFoundError} from '@fluxer/errors/src/domains/core/NotFoundError';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
 import {
 	BrandingAssetUploadRequest,
+	type ConnectionProviderConfigResponse,
 	CreateRegistrationUrlRequest,
 	CreateRegistrationUrlResponse,
 	InstanceConfigResponse,
@@ -79,6 +89,8 @@ import {
 	PendingRegistrationActionRequest,
 	PendingRegistrationListResponse,
 	RegistrationUrlIdParam,
+	TagStyleChangeRequest,
+	TagStyleChangeResponse,
 	UpdateRegistrationUrlRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {
@@ -233,6 +245,9 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		authConfig,
 		accountsConfig,
 		guildVisitsConfig,
+		selfAssignableRolesConfig,
+		stageChannelsConfig,
+		publicStatsConfig,
 	] = await Promise.all([
 		instanceConfigRepository.getSsoConfig(),
 		instanceConfigRepository.getGatewayRolloutConfig(),
@@ -246,6 +261,9 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getAuthConfig(),
 		instanceConfigRepository.getAccountsConfig(),
 		instanceConfigRepository.getGuildVisitsConfig(),
+		instanceConfigRepository.getSelfAssignableRolesConfig(),
+		instanceConfigRepository.getStageChannelsConfig(),
+		instanceConfigRepository.getPublicStatsConfig(),
 	]);
 	const [
 		appPublic,
@@ -256,8 +274,11 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		billing,
 		accountIdentity,
 		accountIdentityLockReason,
+		tagStyleState,
 		instantAccountAvailability,
 		notice,
+		distributionPricing,
+		connectionProviders,
 	] = await Promise.all([
 		instanceConfigRepository.getAppPublicConfig(),
 		instanceConfigRepository.getInstancePolicyConfig(),
@@ -267,8 +288,11 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getInstanceBillingAdminConfig(),
 		instanceConfigRepository.getAccountIdentity(),
 		instanceConfigRepository.getAccountIdentityLockReason(),
+		instanceConfigRepository.getTagStyleState(),
 		instanceConfigRepository.getInstantAccountAvailability(),
 		instanceConfigRepository.getInstanceNotice(),
+		instanceConfigRepository.getDistributionPricingConfig(),
+		instanceConfigRepository.getConnectionProviders(),
 	]);
 	return {
 		sso: {
@@ -290,6 +314,8 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 			redirect_uri: deriveSsoRedirectUri(Config.endpoints.webApp),
 			groups_claim: ssoConfig.groupsClaim,
 			group_role_mappings: ssoConfig.groupRoleMappings.map(({group, roleId}) => ({group, role_id: roleId})),
+			session_lifetime_mode: ssoConfig.sessionLifetimeMode,
+			session_lifetime_days: ssoConfig.sessionLifetimeDays,
 		},
 		gateway_rollout: gatewayRollout,
 		push_relay: pushRelay,
@@ -299,6 +325,9 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		auth: {...authConfig, instant_account_availability: instantAccountAvailability},
 		accounts: accountsConfig,
 		guild_visits: guildVisitsConfig,
+		self_assignable_roles: selfAssignableRolesConfig,
+		stage_channels: stageChannelsConfig,
+		public_stats: {...publicStatsConfig, available: publicStatsAvailable()},
 		experiment_delivery: experimentDelivery,
 		registration: {
 			...registrationConfig,
@@ -310,6 +339,11 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 			locked: accountIdentityLockReason !== null,
 			tag_style: accountIdentity.tagStyle,
 			lock_reason: accountIdentityLockReason,
+			tag_style_migration: tagStyleState.migration && {
+				job_id: tagStyleState.migration.job_id,
+				to: tagStyleState.migration.to,
+				started_at: tagStyleState.migration.started_at,
+			},
 		},
 		app_public: appPublic,
 		policy: {
@@ -333,12 +367,34 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 				bluesky: integrations.bluesky.effective_enabled,
 			},
 		},
-		integrations,
+		integrations: {...integrations, connection_providers: connectionProviders.map(toConnectionProviderConfigResponse)},
 		media,
 		billing,
+		distribution_pricing: distributionPricing,
 		notice,
 		warnings,
 	};
+}
+
+function toConnectionProviderConfigResponse({
+	client_secret,
+	...provider
+}: StoredConnectionProvider): ConnectionProviderConfigResponse {
+	return {...provider, client_secret_set: Boolean(client_secret), callback_url: connectionCallbackUrl(provider.id)};
+}
+
+async function prepareConnectionProviders(
+	data: InstanceConfigUpdateRequest,
+): Promise<Array<ValidatedConnectionProvider> | null> {
+	const providers = data.integrations?.connection_providers;
+	if (providers === undefined) return null;
+	if (!Config.instance.selfHosted && providers.length > 0) {
+		throw InputValidationError.create(
+			'integrations.connection_providers',
+			'Connection providers are only available on self-hosted instances',
+		);
+	}
+	return validateConnectionProviders(providers, await getInstanceConfigRepository().getConnectionProviders());
 }
 
 function buildAdminIssuedRegistrationUrl(code: string): string {
@@ -372,13 +428,11 @@ function assertSelfHostedBillingSections(data: InstanceConfigUpdateRequest): voi
 		return;
 	}
 	for (const field of [
-		'premium_product_name',
-		'premium_info_url',
 		'sign_in_backdrop_url',
+		'premium_page_color',
 		'favicon_dark_url',
 		'custom_css',
 		'upload_limit_message',
-		'trusted_domains',
 	] as const) {
 		if (readOptionalField(branding, field) !== undefined) {
 			throw InputValidationError.create(
@@ -389,11 +443,20 @@ function assertSelfHostedBillingSections(data: InstanceConfigUpdateRequest): voi
 	}
 }
 
+function assertPublicStatsAvailable(data: InstanceConfigUpdateRequest): void {
+	if (data.public_stats && !publicStatsAvailable()) {
+		throw InputValidationError.create(
+			'public_stats',
+			'Public statistics are only available on self-hosted instances that use the Postgres database',
+		);
+	}
+}
+
 async function assertBillingCompatibleWithStoredPremiumMode(
 	billing: NonNullable<InstanceConfigUpdateRequest['billing']>,
 ): Promise<void> {
 	const requestedEnabled = readOptionalField(billing, 'enabled');
-	if (requestedEnabled !== true) {
+	if (requestedEnabled !== true || !Config.instance.selfHosted) {
 		return;
 	}
 	const policy = await getInstanceConfigRepository().readStoredInstancePolicyConfig();
@@ -618,6 +681,7 @@ interface InstanceConfigUpdateContext {
 	readonly data: InstanceConfigUpdateRequest;
 	readonly instanceConfigRepository: InstanceConfigRepository;
 	readonly integrationsPatch: InstanceIntegrationsConfigPatch | null;
+	readonly connectionProviders: Array<ValidatedConnectionProvider> | null;
 	readonly warnings: Array<string>;
 }
 
@@ -666,6 +730,14 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			);
 		},
 	),
+	distribution_pricing: createInstanceConfigSectionApplier(
+		({data}) => data.distribution_pricing,
+		async (update, {instanceConfigRepository}) => {
+			await instanceConfigRepository.updateDistributionPricingConfig((current) =>
+				mergeDistributionRules(current, update.rules),
+			);
+		},
+	),
 	voice_p2p: createInstanceConfigSectionApplier(
 		({data}) => nonEmptyPatch(data.voice_p2p),
 		async (patch, {instanceConfigRepository}) => {
@@ -698,6 +770,25 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		async (guildVisits, {instanceConfigRepository}) => {
 			await instanceConfigRepository.updateGuildVisitsConfig(guildVisits);
 			await enqueueEndUnassignedGuildVisits();
+		},
+	),
+	self_assignable_roles: createInstanceConfigSectionApplier(
+		({data}) => data.self_assignable_roles,
+		async (selfAssignableRoles, {instanceConfigRepository}) => {
+			await instanceConfigRepository.updateSelfAssignableRolesConfig(selfAssignableRoles);
+		},
+	),
+	stage_channels: createInstanceConfigSectionApplier(
+		({data}) => nonEmptyPatch(data.stage_channels),
+		async (patch, {instanceConfigRepository}) => {
+			const landed = await instanceConfigRepository.updateStageChannelsConfig(patch);
+			await getNatsConfigPublisher().publish('config.stage.channels', 'stage_channels_config', landed);
+		},
+	),
+	public_stats: createInstanceConfigSectionApplier(
+		({data}) => nonEmptyPatch(data.public_stats),
+		async (patch, {instanceConfigRepository}) => {
+			await instanceConfigRepository.updatePublicStatsConfig(patch);
 		},
 	),
 	experiment_delivery: createInstanceConfigSectionApplier(
@@ -756,6 +847,8 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 				usernameFromProvider: readOptionalField(sso, 'username_from_provider'),
 				groupsClaim: readOptionalField(sso, 'groups_claim'),
 				groupRoleMappings: await validateSsoGroupRoleMappings(readOptionalField(sso, 'group_role_mappings')),
+				sessionLifetimeMode: readOptionalField(sso, 'session_lifetime_mode'),
+				sessionLifetimeDays: readOptionalField(sso, 'session_lifetime_days'),
 			});
 			if (moveIdentities) {
 				await migrateSsoIdentities(ctx, ssoProviderIdOf(current), ssoProviderIdOf(validated));
@@ -763,7 +856,6 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			for (const issuer of new Set([current.issuer, validated.issuer])) {
 				if (!issuer) continue;
 				await ctx.get('cacheService').delete(ssoDiscoveryCacheKey(issuer));
-				await ctx.get('cacheService').delete(legacySsoDiscoveryCacheKey(issuer));
 			}
 			if (validated.providerUnreachable) {
 				warnings.push(
@@ -778,6 +870,7 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			await instanceConfigRepository.setRegistrationConfig({
 				mode: registration.mode,
 				admin_registration_urls_enabled: registration.admin_registration_urls_enabled,
+				pending_approval_message: registration.pending_approval_message,
 				allowed_email_domains: registration.allowed_email_domains,
 			});
 		},
@@ -804,6 +897,7 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 							premium_product_name: readOptionalField(appPublic.branding, 'premium_product_name'),
 							premium_info_url: readOptionalField(appPublic.branding, 'premium_info_url'),
 							sign_in_backdrop_url: readOptionalField(appPublic.branding, 'sign_in_backdrop_url'),
+							premium_page_color: readOptionalField(appPublic.branding, 'premium_page_color'),
 							custom_css: readOptionalField(appPublic.branding, 'custom_css'),
 							upload_limit_message: readOptionalField(appPublic.branding, 'upload_limit_message'),
 							trusted_domains: readTrustedDomains(appPublic.branding),
@@ -832,6 +926,14 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 			await instanceConfigRepository.setInstanceIntegrationsConfig(integrationsPatch);
 		},
 	),
+	connection_providers: createInstanceConfigSectionApplier(
+		({connectionProviders}) => connectionProviders,
+		async (connectionProviders, {instanceConfigRepository}) => {
+			await instanceConfigRepository.setConnectionProviders((current) =>
+				mergeConnectionProviderSecrets(connectionProviders, current),
+			);
+		},
+	),
 	media: createInstanceConfigSectionApplier(
 		({data}) => data.media,
 		async (media, {instanceConfigRepository}) => {
@@ -850,6 +952,9 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 							renew_window_days: readOptionalField(media.attachment_decay, 'renew_window_days'),
 						})
 					: undefined,
+				...omitUndefinedFields({
+					proxy_attachments_through_api: readOptionalField(media, 'proxy_attachments_through_api'),
+				}),
 			});
 			const attachmentDecay = await instanceConfigRepository.getEffectiveAttachmentDecayConfig();
 			if (attachmentDecay.enabled && attachmentExpiryRulesChanged(previousAttachmentDecay, attachmentDecay)) {
@@ -884,6 +989,12 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 					tax_id_collection: readOptionalField(billing, 'tax_id_collection'),
 					terms_consent_required: readOptionalField(billing, 'terms_consent_required'),
 					billing_emails: readOptionalField(billing, 'billing_emails'),
+					gift_max_quantity: readOptionalField(billing, 'gift_max_quantity'),
+					payment_methods: readOptionalField(billing, 'payment_methods'),
+					checkout_notices: readOptionalField(billing, 'checkout_notices'),
+					adaptive_pricing: readOptionalField(billing, 'adaptive_pricing'),
+					seller_line: readOptionalField(billing, 'seller_line'),
+					lifetime_gift_codes: readOptionalField(billing, 'lifetime_gift_codes'),
 				}),
 			);
 		},
@@ -908,6 +1019,9 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		({data}) => data.app_public?.setup,
 		async (setup, {instanceConfigRepository}) => {
 			const configured = readOptionalField(setup, 'configured');
+			if (configured === false && (await instanceConfigRepository.getAppPublicConfig()).setup.configured) {
+				await instanceConfigRepository.claimAdminBootstrap();
+			}
 			await instanceConfigRepository.setAppPublicConfig({
 				setup: omitUndefinedFields({configured}),
 			});
@@ -928,8 +1042,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_admin_instance_config',
 			summary: 'Get instance configuration',
-			description:
-				'Retrieves instance-wide configuration including webhooks and SSO configuration. Requires INSTANCE_CONFIG_VIEW permission.',
+			description: 'Returns the instance-wide configuration. Requires the INSTANCE_CONFIG_VIEW permission.',
 			responseSchema: InstanceConfigResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -954,8 +1067,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_admin_instance_config',
 			summary: 'Update instance configuration',
-			description:
-				'Updates instance configuration settings including webhook URLs and SSO parameters. Changes apply immediately. Requires INSTANCE_CONFIG_UPDATE permission.',
+			description: 'Updates the instance-wide configuration. Requires the INSTANCE_CONFIG_UPDATE permission.',
 			responseSchema: InstanceConfigResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -964,12 +1076,14 @@ export function InstanceConfigAdminController(app: HonoApp) {
 		async (ctx) => {
 			const data = ctx.req.valid('json');
 			assertSelfHostedBillingSections(data);
+			assertPublicStatsAvailable(data);
 			await assertBillingCompatibleWithPremiumMode(data);
 			const integrationsPatch = toIntegrationsPatch(data.integrations, await readSavedSmtpConfig());
 			await assertConsistentInstanceConfig(data, integrationsPatch);
 			await assertValidBlueskyKeys(integrationsPatch);
+			const connectionProviders = await prepareConnectionProviders(data);
 			const warnings: Array<string> = [];
-			const updateContext = {ctx, data, instanceConfigRepository, integrationsPatch, warnings};
+			const updateContext = {ctx, data, instanceConfigRepository, integrationsPatch, connectionProviders, warnings};
 			for (const applySection of Object.values(INSTANCE_CONFIG_SECTION_APPLIERS)) {
 				const pendingUpdate = applySection(updateContext);
 				if (pendingUpdate) await pendingUpdate;
@@ -993,8 +1107,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'create_admin_instance_branding_asset',
 			summary: 'Upload an instance branding asset',
-			description:
-				'Uploads a branding image served by the media proxy and stores its URL, or clears it when no image is provided. Requires INSTANCE_CONFIG_UPDATE permission.',
+			description: 'Uploads or clears an instance branding image. Requires the INSTANCE_CONFIG_UPDATE permission.',
 			responseSchema: InstanceConfigResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -1002,7 +1115,8 @@ export function InstanceConfigAdminController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const {kind, image} = ctx.req.valid('json');
-			const isBackdrop = kind === 'sign_in_backdrop';
+			const isPremiumShowcase = kind.startsWith('premium_showcase_');
+			const isBackdrop = kind === 'sign_in_backdrop' || isPremiumShowcase;
 			if ((isBackdrop || kind === 'favicon_dark') && !Config.instance.selfHosted) {
 				throw InputValidationError.create('kind', 'This setting is only available on self-hosted instances');
 			}
@@ -1013,6 +1127,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 				previousHash: null,
 				base64Image: image ?? null,
 				errorPath: 'image',
+				enforceDimensions: isPremiumShowcase,
 			});
 			const brandingPatch: Partial<InstanceBranding> = {[`${kind}_url`]: prepared.newCdnUrl};
 			const {releasedBrandingAssets} = await instanceConfigRepository.writeAppPublicConfig({branding: brandingPatch});
@@ -1027,6 +1142,49 @@ export function InstanceConfigAdminController(app: HonoApp) {
 		},
 	);
 	app.post(
+		'/admin/instance/tag-style',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
+		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
+		Validator('json', TagStyleChangeRequest),
+		OpenAPI({
+			operationId: 'change_admin_instance_tag_style',
+			summary: 'Change the tag style',
+			description:
+				'Previews or starts moving every account to a tag style. Requires the INSTANCE_CONFIG_UPDATE and USER_UPDATE_USERNAME permissions.',
+			responseSchema: TagStyleChangeResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			requireGrantedAdminACLs(ctx.get('adminUserAcls'), [AdminACLs.USER_UPDATE_USERNAME]);
+			const data = ctx.req.valid('json');
+			const jobId = await startTagStyleChange(
+				{
+					repository: instanceConfigRepository,
+					worker: getWorkerService(),
+					getJob: async (id) => (await ctx.get('adminService').jobAdminService.getJob(id))?.job ?? null,
+					recordAudit: async ({from, migrationId, jobId}) => {
+						await recordAdminWrite(ctx, {
+							targetType: 'instance_config',
+							targetId: 0n,
+							action: data.dry_run ? 'preview_tag_style_change' : 'change_tag_style',
+							metadata: {from, to: data.tag_style, migration_id: migrationId, job_id: jobId},
+						});
+					},
+				},
+				{
+					to: data.tag_style,
+					dryRun: data.dry_run,
+					previewJobId: data.preview_job_id,
+					adminUserId: ctx.get('adminUserId'),
+					auditLogReason: ctx.get('auditLogReason'),
+				},
+			);
+			return ctx.json({job_id: jobId.toString()});
+		},
+	);
+	app.post(
 		'/admin/instance/config/smtp-tests',
 		RateLimitMiddleware(RateLimitConfigs.ADMIN_USER_MODIFY),
 		requireAdminACL(AdminACLs.INSTANCE_CONFIG_UPDATE),
@@ -1035,7 +1193,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 			operationId: 'create_admin_instance_smtp_test',
 			summary: 'Run an SMTP configuration test',
 			description:
-				'Validates that an SMTP configuration can authenticate and accept a connection. Fields left out of the body come from the saved configuration, and the saved password is reused only for the saved host and username. An empty body tests what outgoing email uses and fails when email is off or incomplete. With send_to, it also sends a short test message from the configured from address and returns what the server answered, or the error it gave. Requires INSTANCE_CONFIG_UPDATE permission.',
+				'Tests an SMTP configuration and can send a test message. Requires the INSTANCE_CONFIG_UPDATE permission.',
 			responseSchema: InstanceEmailSmtpTestResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -1091,7 +1249,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 			operationId: 'create_admin_registration_url',
 			summary: 'Create an admin-issued registration URL',
 			description:
-				'Creates a one-time-display registration URL that can be sent manually by an administrator. Requires INSTANCE_CONFIG_UPDATE permission.',
+				'Creates a registration URL that an administrator shares by hand. Requires the INSTANCE_CONFIG_UPDATE permission.',
 			responseSchema: CreateRegistrationUrlResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -1137,7 +1295,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 			operationId: 'revoke_admin_registration_url',
 			summary: 'Revoke or remove an admin-issued registration URL',
 			description:
-				'Revokes an admin-issued registration URL so it can no longer be used. Calling it again on a revoked URL removes it from the list. Requires INSTANCE_CONFIG_UPDATE permission.',
+				'Revokes an admin-issued registration URL, or removes it once revoked. Requires the INSTANCE_CONFIG_UPDATE permission.',
 			responseSchema: InstanceConfigResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -1165,7 +1323,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 			operationId: 'update_admin_registration_url',
 			summary: 'Rename an admin-issued registration URL',
 			description:
-				'Changes the label of an admin-issued registration URL. Returns 404 when no URL has this ID. Requires INSTANCE_CONFIG_UPDATE permission.',
+				'Changes the label of an admin-issued registration URL. Requires the INSTANCE_CONFIG_UPDATE permission.',
 			responseSchema: InstanceConfigResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -1194,8 +1352,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_pending_registrations',
 			summary: 'List pending registrations',
-			description:
-				'Lists every registration waiting for manual review, oldest first. Requires REGISTRATION_REVIEW permission.',
+			description: 'Lists registrations waiting for manual review. Requires the REGISTRATION_REVIEW permission.',
 			responseSchema: PendingRegistrationListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -1222,7 +1379,7 @@ export function InstanceConfigAdminController(app: HonoApp) {
 			operationId: 'update_admin_pending_registration',
 			summary: 'Approve or reject a pending registration',
 			description:
-				'Decides a registration waiting for manual review and returns the registrations still waiting. Approving removes its pending registration trait and joins the account to the community it was invited to and the single community. Rejecting stops the account from signing in and queues it for deletion right away without sending a notice, unless a deletion is already scheduled. Once the account is deleted, its email address can register again. Requires REGISTRATION_REVIEW permission.',
+				'Approves or rejects a registration waiting for manual review. Requires the REGISTRATION_REVIEW permission.',
 			responseSchema: PendingRegistrationListResponse,
 			statusCode: 200,
 			security: 'adminApiKey',

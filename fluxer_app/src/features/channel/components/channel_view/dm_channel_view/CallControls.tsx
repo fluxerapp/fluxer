@@ -10,8 +10,8 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {
 	INCOMING_CALL_ACCEPT_ACTION_DESCRIPTOR,
+	INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR,
 	INCOMING_CALL_IGNORE_ACTION_DESCRIPTOR,
-	INCOMING_CALL_REJECT_ACTION_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {useLingui} from '@lingui/react/macro';
 import {BellSlashIcon, PhoneIcon, XIcon} from '@phosphor-icons/react';
@@ -85,7 +85,7 @@ export const CallControls: React.FC<CallControlsProps> = ({
 						data-flx="channel.channel-view.dm-channel-view.call-controls.call-control-button.join-call"
 					/>
 					<CallControlButton
-						label={i18n._(INCOMING_CALL_REJECT_ACTION_DESCRIPTOR)}
+						label={i18n._(INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR)}
 						icon={
 							<XIcon
 								size={remFromPx(18)}
@@ -140,7 +140,7 @@ export const CallControls: React.FC<CallControlsProps> = ({
 					onClick={onRejectIncomingCall}
 					data-flx="channel.channel-view.dm-channel-view.render-call-controls.button.reject-incoming-call"
 				>
-					{i18n._(INCOMING_CALL_REJECT_ACTION_DESCRIPTOR)}
+					{i18n._(INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR)}
 				</Button>
 				<Button
 					variant="secondary"

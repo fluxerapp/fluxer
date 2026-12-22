@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import {useSplitPane} from '@app/features/desktop_tabs/components/SplitPaneContext';
+import {isOverFavoritesDropZone} from '@app/features/favorites/hooks/useFavoritesDrop';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import {AttachmentPermissionDeniedModal} from '@app/features/messaging/components/alerts/AttachmentPermissionDeniedModal';
 import {FileSizeTooLargeModal} from '@app/features/messaging/components/alerts/FileSizeTooLargeModal';
@@ -41,6 +43,7 @@ export const UploadManager = observer(({channel, canAttachFiles, canSendMessages
 	const [dragCounter, setDragCounter] = useState(0);
 	const [isShiftHeld, setIsShiftHeld] = useState(false);
 	const {isSlowmodeActive} = useSlowmode(channel);
+	const {focused: paneFocused} = useSplitPane();
 	const pendingFileCountRef = useRef(0);
 	const wasDraggingRef = useRef(false);
 	const resetDragState = useCallback(() => {
@@ -193,8 +196,13 @@ export const UploadManager = observer(({channel, canAttachFiles, canSendMessages
 		[canSendMessages, onDrop],
 	);
 	useEffect(() => {
+		if (!paneFocused) return;
 		const handleDragEnter = (event: DragEvent) => {
 			if (!hasFileTransfer(event)) {
+				return;
+			}
+			if (isOverFavoritesDropZone(event)) {
+				resetDragState();
 				return;
 			}
 			if (!canSendMessages) {
@@ -218,6 +226,10 @@ export const UploadManager = observer(({channel, canAttachFiles, canSendMessages
 			if (!hasFileTransfer(event)) {
 				return;
 			}
+			if (isOverFavoritesDropZone(event)) {
+				resetDragState();
+				return;
+			}
 			if (!canSendMessages) {
 				event.preventDefault();
 				resetDragState();
@@ -228,6 +240,10 @@ export const UploadManager = observer(({channel, canAttachFiles, canSendMessages
 				return;
 			}
 			event.preventDefault();
+			if (!isDragging && !(Modal.hasModalOpen() && !Modal.hasModal(UPLOAD_DROP_MODAL_KEY))) {
+				setDragCounter((prev) => Math.max(prev, 1));
+				setIsDragging(true);
+			}
 			setIsShiftHeld(isSlowmodeActive ? false : event.shiftKey);
 		};
 		const handleDragLeave = (event: DragEvent) => {
@@ -251,6 +267,10 @@ export const UploadManager = observer(({channel, canAttachFiles, canSendMessages
 		};
 		const handleDrop = (event: DragEvent) => {
 			if (!hasFileTransfer(event)) {
+				return;
+			}
+			if (isOverFavoritesDropZone(event)) {
+				resetDragState();
 				return;
 			}
 			event.preventDefault();
@@ -288,12 +308,12 @@ export const UploadManager = observer(({channel, canAttachFiles, canSendMessages
 			window.removeEventListener('paste', handlePaste);
 			window.removeEventListener('keydown', handleKeyDown);
 		};
-	}, [onDrop, handlePaste, isDragging, isSlowmodeActive, resetDragState, canAttachFiles, canSendMessages]);
+	}, [onDrop, handlePaste, isDragging, isSlowmodeActive, resetDragState, canAttachFiles, canSendMessages, paneFocused]);
 	useEffect(() => {
-		if (isDragging && (!canSendMessages || !canAttachFiles)) {
+		if (isDragging && (!canSendMessages || !canAttachFiles || !paneFocused)) {
 			resetDragState();
 		}
-	}, [canAttachFiles, canSendMessages, isDragging, resetDragState]);
+	}, [canAttachFiles, canSendMessages, isDragging, resetDragState, paneFocused]);
 	useEffect(() => {
 		if (dragCounter === 0) {
 			setIsDragging(false);

@@ -11,13 +11,6 @@
 	flex-direction: column;
 }
 
-.title {
-	margin-bottom: 0.5rem;
-	font-weight: 600;
-	font-size: 1.25rem;
-	line-height: 1.75rem;
-}
-
 .subtitle {
 	font-size: 0.875rem;
 	line-height: 1.25rem;
@@ -85,7 +78,5 @@
 .followedGroupTitle {
 	font-weight: 600;
 	font-size: 0.75rem;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
 	color: var(--text-primary-muted);
 }

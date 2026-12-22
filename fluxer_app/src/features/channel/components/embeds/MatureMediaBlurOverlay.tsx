@@ -34,9 +34,7 @@ interface MatureMediaBlurOverlayProps {
 export const MatureMediaBlurOverlay: FC<MatureMediaBlurOverlayProps> = observer(
 	({reason, canReveal = false, onReveal}) => {
 		const {i18n} = useLingui();
-		const isGateReason =
-			reason === MatureContentGateReason.GEO_RESTRICTED ||
-			reason === MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED;
+		const isGateReason = reason === MatureContentGateReason.MATURE_CONTENT_CHECK_REQUIRED;
 		const handleOpenDetails = useCallback(
 			(event: MouseEvent<HTMLButtonElement>) => {
 				event.preventDefault();
@@ -46,14 +44,11 @@ export const MatureMediaBlurOverlay: FC<MatureMediaBlurOverlayProps> = observer(
 				}
 				ModalCommands.push(
 					modal(() => (
-						<MatureMediaGateDetailsModal
-							reason={reason}
-							data-flx="channel.embeds.mature-media-blur-overlay.handle-open-details.mature-media-gate-details-modal"
-						/>
+						<MatureMediaGateDetailsModal data-flx="channel.embeds.mature-media-blur-overlay.handle-open-details.mature-media-gate-details-modal" />
 					)),
 				);
 			},
-			[isGateReason, reason],
+			[isGateReason],
 		);
 		if (isGateReason) {
 			return (

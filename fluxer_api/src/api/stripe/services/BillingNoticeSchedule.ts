@@ -13,7 +13,7 @@ export type BillingNotice = (typeof BILLING_NOTICES)[number];
 
 type ChargeNotice = Exclude<BillingNotice, 'card_expiring'>;
 
-export type BillingNoticeProduct = 'plutonium' | 'donation';
+type BillingNoticeProduct = 'plutonium';
 
 export const PAYMENT_CONFIRMATION_REMINDERS = [
 	{reminder: 1, delaySeconds: seconds('3 days')},

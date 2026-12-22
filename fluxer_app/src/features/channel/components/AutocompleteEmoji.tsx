@@ -5,15 +5,16 @@ import styles from '@app/features/channel/components/AutocompleteEmoji.module.cs
 import {AutocompleteItem} from '@app/features/channel/components/AutocompleteItem';
 import {AutocompleteMemePreview} from '@app/features/channel/components/AutocompleteMemePreview';
 import type {AutocompleteListProps} from '@app/features/channel/components/AutocompleteTypes';
-import {type AutocompleteOption, isEmoji, isMeme, isSticker} from '@app/features/channel/components/AutocompleteTypes';
+import {isEmoji, isMeme, isSticker} from '@app/features/channel/components/AutocompleteTypes';
 import {useStickerAnimation} from '@app/features/emoji/hooks/useStickerAnimation';
-import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import {getEmojiDisplayData} from '@app/features/expressions/utils/SkinToneUtils';
+import {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
 	EMOJIS_DESCRIPTOR,
+	FAVORITES_DESCRIPTOR,
 	MEDIA_DESCRIPTOR,
 	STICKERS_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -96,10 +97,6 @@ export const AutocompleteEmoji = observer(
 		const emojis = options.filter(isEmoji);
 		const stickers = options.filter(isSticker);
 		const memes = options.filter(isMeme);
-		const handleEmojiSelect = (option: AutocompleteOption) => {
-			if (isEmoji(option)) EmojiPicker.trackEmoji(option.emoji);
-			onSelect(option);
-		};
 		return (
 			<>
 				{emojis.length > 0 && (
@@ -126,7 +123,7 @@ export const AutocompleteEmoji = observer(
 									}
 									isKeyboardSelected={index === keyboardFocusIndex}
 									isHovered={index === hoverIndex}
-									onSelect={() => handleEmojiSelect(option)}
+									onSelect={() => onSelect(option)}
 									onMouseEnter={() => onMouseEnter(index)}
 									onMouseLeave={onMouseLeave}
 									innerRef={
@@ -193,7 +190,7 @@ export const AutocompleteEmoji = observer(
 				{memes.length > 0 && (
 					<>
 						<SectionHeading data-flx="channel.autocomplete-emoji.section-heading--3">
-							{i18n._(MEDIA_DESCRIPTOR)}
+							{i18n._(memes[0]?.meme instanceof FavoriteItem ? FAVORITES_DESCRIPTOR : MEDIA_DESCRIPTOR)}
 						</SectionHeading>
 						{memes.map((option, index) => {
 							const currentIndex = emojis.length + stickers.length + index;

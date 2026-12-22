@@ -72,9 +72,6 @@
 #define FLUXER_MAX_VIDEO_THUMBNAIL_PACKETS 512
 #define FLUXER_ANIMATION_PACKETS_PER_FRAME_LIMIT 4
 #define FLUXER_MIN_ANIMATION_FRAME_DELAY_MS 20
-/* A frame that declares no delay at all is not a "very fast" frame: GIF authoring tools emit 0
- * and every browser renders it at 100 ms. Clamping it to the 20 ms minimum instead would play
- * the animation five times too fast. */
 #define FLUXER_DEFAULT_ANIMATION_FRAME_DELAY_MS 100
 #define FLUXER_MAX_AV_STREAMS 32u
 #define FLUXER_MAX_GIF_STRUCTURE_BLOCKS 262144u

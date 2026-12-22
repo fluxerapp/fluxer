@@ -42,7 +42,7 @@ export function WatchStreamOverlay({
 					leftIcon={
 						<MonitorPlayIcon
 							size={remFromPx(18)}
-							weight="fill"
+							weight="bold"
 							data-flx="voice.voice-participant-tile.watch-stream-overlay.monitor-play-icon"
 						/>
 					}

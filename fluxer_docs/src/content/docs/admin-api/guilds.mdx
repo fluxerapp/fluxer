@@ -27,7 +27,7 @@ The short form of a guild, returned by [List guilds](#list-guilds) and [List use
 | banner | ?string | The banner hash |
 | member_count | integer | The number of members |
 | nsfw_level? | integer | The [NSFW level](/http-api/guilds/#nsfw-levels) |
-| nsfw | boolean | Whether the guild is age restricted |
+| nsfw | boolean | Whether the guild is marked 18+ |
 | content_warning_level | integer | The [guild content warning level](/http-api/guilds/#guild-content-warning-levels) |
 | content_warning_text | ?string | The custom content warning text |
 | approximate_member_count?<sup>2</sup> | integer | The member count the Gateway reports |
@@ -41,10 +41,10 @@ The short form of a guild, returned by [List guilds](#list-guilds) and [List use
 
 ```json
 {
-  "id": "1471002884199612416",
+  "id": "1471002800000012416",
   "name": "Tidepool",
   "features": ["DISCOVERABLE", "VANITY_URL"],
-  "owner_id": "1483920011884392448",
+  "owner_id": "1483920000000092448",
   "owner_username": null,
   "owner_global_name": null,
   "owner_discriminator": null,
@@ -60,7 +60,7 @@ The short form of a guild, returned by [List guilds](#list-guilds) and [List use
 
 ## Admin guild detail object
 
-The full guild with every channel and role, returned by [Get guild](#get-guild). Use [List guild threads](/admin-api/threads/#list-guild-threads) for threads.
+The full guild with every channel and role, returned by [Get guild](#get-guild). Use [List guild threads](/admin-api/threads/#list-guild-threads) to get its threads.
 
 The owner fields are null when the owner account doesn't exist.
 
@@ -84,7 +84,7 @@ The owner fields are null when the owner account doesn't exist.
 | verification_level | integer | The [verification level](/http-api/guilds/#verification-levels) |
 | mfa_level | integer | The [MFA level](/http-api/guilds/#mfa-levels) moderators need |
 | nsfw_level | integer | The [NSFW level](/http-api/guilds/#nsfw-levels) |
-| nsfw | boolean | Whether the guild is age restricted |
+| nsfw | boolean | Whether the guild is marked 18+ |
 | content_warning_level | integer | The [guild content warning level](/http-api/guilds/#guild-content-warning-levels) |
 | content_warning_text | ?string | The custom content warning text |
 | explicit_content_filter | integer | The [explicit content filter level](/http-api/guilds/#guild-explicit-content-filter-levels) |
@@ -96,6 +96,7 @@ The owner fields are null when the owner account doesn't exist.
 | rules_channel_id | ?snowflake | The rules channel |
 | disabled_operations | integer | The [disabled guild operations](/http-api/guilds/#disabled-guild-operations) bitfield |
 | member_count | integer | The number of members |
+| planned_join_waves_until | ?ISO8601 timestamp | When `PLANNED_JOIN_WAVES` ends, or null when it has no end or is off |
 | channels | array[[Admin guild channel](#admin-guild-channel-object) object] | Every channel in the guild except threads |
 | roles | array[[Admin guild role](#admin-guild-role-object) object] | Every role in the guild |
 
@@ -110,8 +111,8 @@ The owner fields are null when the owner account doesn't exist.
 | type | integer | The [channel type](/http-api/channels/#channel-types) |
 | position | integer | The sort position in the guild |
 | parent_id | ?snowflake | The parent category ID |
-| nsfw | ?boolean | Whether the channel itself is age restricted, false when it inherits |
-| nsfw_override | ?boolean | The channel's own age restriction, or null when it inherits from its category or guild |
+| nsfw | ?boolean | Whether the channel itself is marked 18+, false when it inherits |
+| nsfw_override | ?boolean | The channel's own 18+ marking, or null when it inherits from its category or guild |
 | content_warning_level | integer | The [content warning level](/http-api/guilds/#guild-content-warning-levels) set on the channel |
 | content_warning_text | ?string | The content warning text set on the channel |
 | url | ?string | The URL of a link channel (1-2048 characters), or null for other types |
@@ -124,7 +125,7 @@ The owner fields are null when the owner account doesn't exist.
 | --- | --- | --- |
 | id | snowflake | The ID of the role |
 | name | string | The role name (1-100 characters) |
-| color | integer | The RGB color |
+| color | integer | The RGB colour |
 | position | integer | The sort position in the guild |
 | permissions | string | The [permission](/http-api/permissions/) bitfield as a decimal string |
 | hoist | boolean | Whether the role shows separately in the member list |
@@ -167,11 +168,11 @@ A custom emoji or sticker of a guild.
 
 ```json
 {
-  "id": "1496613881730531328",
+  "id": "1496613800000031328",
   "name": "party_parrot",
   "animated": true,
-  "creator_id": "1483920011884392448",
-  "media_url": "https://media.example.com/emojis/1496613881730531328.webp?size=160&animated=true"
+  "creator_id": "1483920000000092448",
+  "media_url": "https://media.example.com/emojis/1496613800000031328.webp?size=160&animated=true"
 }
 ```
 
@@ -270,7 +271,7 @@ Changes a guild, including its owner, and returns the [Admin guild update](#admi
 | --- | --- |
 | `guild:update:name` | Renaming the guild (`name`) |
 | `guild:update:settings` | Clearing images and changing settings (`fields` and every field from `verification_level` to `disabled_operations`) |
-| `guild:update:features` | Adding and removing features (`add_features`, `remove_features`) |
+| `guild:update:features` | Adding and removing features (`add_features`, `remove_features`, `planned_join_waves_until`) |
 | `guild:update:badges` | Replacing the [custom badges](/admin-api/badges/) (`badge_ids`) |
 | `guild:update:vanity` | Changing the custom invite code (`vanity_url_code`) |
 | `guild:transfer_ownership` | Transferring ownership (`new_owner_id`) |
@@ -286,12 +287,13 @@ To change `afk_channel_id`, `system_channel_id` or `afk_timeout`, use [Modify gu
 | new_owner_id?<sup>2</sup> | snowflake | The new owner |
 | add_features?<sup>3</sup> | array[string] | [Guild features](/http-api/guilds/#guild-features) to add (at most 100) |
 | remove_features?<sup>3</sup> | array[string] | [Guild features](/http-api/guilds/#guild-features) to remove (at most 100) |
+| planned_join_waves_until?<sup>5</sup> | ?ISO8601 timestamp | When `PLANNED_JOIN_WAVES` ends, or null to keep it on with no end |
 | badge_ids?<sup>4</sup> | array[snowflake] | The guild badges to give, replacing the current ones |
 | fields? | array[string] | Images to clear, each `icon`, `banner`, `splash` or `embed_splash` (at most 10) |
 | verification_level? | integer | The new [verification level](/http-api/guilds/#verification-levels) |
 | mfa_level? | integer | The new [MFA level](/http-api/guilds/#mfa-levels) |
 | nsfw_level? | integer | The new [NSFW level](/http-api/guilds/#nsfw-levels) |
-| nsfw? | boolean | Whether the guild is age restricted |
+| nsfw? | boolean | Whether the guild is marked 18+ |
 | content_warning_level? | integer | The new [guild content warning level](/http-api/guilds/#guild-content-warning-levels) |
 | content_warning_text? | ?string | The new content warning text (at most 200 characters), or null to clear it |
 | explicit_content_filter? | integer | The new [explicit content filter level](/http-api/guilds/#guild-explicit-content-filter-levels) |
@@ -304,7 +306,9 @@ To change `afk_channel_id`, `system_channel_id` or `afk_timeout`, use [Modify gu
 
 <sup>3</sup> A feature in both lists ends up removed. Adding `DISCOVERABLE` approves the guild's [discovery](/admin-api/discovery/) application, and removing it takes the guild out of discovery
 
-<sup>4</sup> A list that adds a badge can hold up to `max_per_guild` of the [badge settings](/admin-api/badges/#badge-settings-object), which is at most 200. A list that only removes badges always works
+<sup>4</sup> A list that adds a badge can have up to `max_per_guild` of the [badge settings](/admin-api/badges/#badge-settings-object), which is at most 200. A list that only removes badges always works
+
+<sup>5</sup> Only accepted while the guild has `PLANNED_JOIN_WAVES` or this request adds it, and the time must be in the future. Sending the current end again, to the minute, changes nothing even if it has just passed. Leaving it out keeps the current end. When the time passes, Fluxer removes the feature. Removing the feature also clears its end
 
 ### Response body
 
@@ -318,7 +322,7 @@ To change `afk_channel_id`, `system_channel_id` or `afk_timeout`, use [Modify gu
 | --- | --- | --- |
 | 200 | response body | The changes were applied |
 | 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when the custom invite code is invalid or `THIS_VANITY_URL_IS_ALREADY_TAKEN` |
-| 400 | [error response](/admin-api/#error-response) | `MAX_BADGES` when `badge_ids` adds a badge and holds more than `max_per_guild` of the [badge settings](/admin-api/badges/#badge-settings-object) |
+| 400 | [error response](/admin-api/#error-response) | `MAX_BADGES` when `badge_ids` adds a badge and has more than `max_per_guild` of the [badge settings](/admin-api/badges/#badge-settings-object) |
 | 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` when you lack an ACL a field needs |
 | 404 | [error response](/admin-api/#error-response) | `UNKNOWN_GUILD` when the guild doesn't exist, or `UNKNOWN_BADGE` when an ID in `badge_ids` isn't a guild badge |
 
@@ -493,6 +497,21 @@ Clears the image and Unicode emoji of a [role icon](/http-api/permissions/#role-
 
 The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
 
+## Delete invite
+
+<RouteHeader method="DELETE" path="/v1/admin/invites/{invite_code}" auditReason />
+
+Deletes one guild or group direct message invite by its code, whoever created it. You need `invite:delete`. Sends [Invite Delete](/gateway/events/#invite-delete), and a guild invite also records an [INVITE_DELETE audit action](/http-api/guild-audit-logs/#audit-actions) that shows the Fluxer system user (ID `0`) as the moderator.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | The invite was deleted |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_INVITE` when the code is unknown or is the guild's custom invite URL |
+
+The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
+
 ## List guild emojis
 
 <RouteHeader method="GET" path="/v1/admin/guilds/{guild_id}/emojis" auditReason />
@@ -578,7 +597,7 @@ Returns a page of the guild's own audit log, the same as the public [List guild 
 | user_id? | snowflake | Return only entries by this user |
 | action_type?<sup>2</sup> | integer | Return only entries with this [audit action](/http-api/guild-audit-logs/#audit-actions) |
 
-<sup>1</sup> Sending both fails with `INVALID_FORM_BODY` and `CANNOT_SPECIFY_BOTH_BEFORE_AND_AFTER`
+<sup>1</sup> Sending both fails with `CANNOT_SPECIFY_BOTH_BEFORE_AND_AFTER` in an `INVALID_FORM_BODY` error response
 
 <sup>2</sup> The thread actions 110, 111 and 112 fail with `INVALID_FORM_BODY`
 

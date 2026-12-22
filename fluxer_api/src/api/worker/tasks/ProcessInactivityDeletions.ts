@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {revokeAllAuthSessions} from '@app/api/auth/AuthSessionRevocation';
+import {clearIdleSessionIps, isSessionIpRetentionEnabled} from '@app/api/auth/SessionIpRetention';
 import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
@@ -11,10 +12,11 @@ import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAcco
 import type {KVActivityTracker} from '@app/api/infrastructure/KVActivityTracker';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
-import {followOperatorPassWallStanding} from '@app/api/operator_pass/OperatorPassWallStanding';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import {hasWayBackIn} from '@app/api/user/AccountTier';
 import {isDateOfBirthMissing} from '@app/api/user/DateOfBirth';
+import {clearExpiredLastActiveIp} from '@app/api/user/LastActiveIpRetention';
+import {AuthSessionRepository} from '@app/api/user/repositories/auth/AuthSessionRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {
 	type PartialUserChangePropagationDeps,
@@ -42,6 +44,8 @@ import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {ms} from 'itty-time';
 
 const BATCH_SIZE = 100;
+const IDLE_SESSION_IP_PASS_KEY = 'session_ip_retention:pass';
+const IDLE_SESSION_IP_PASS_SECONDS = 23 * 60 * 60;
 const USER_PROCESSING_CONCURRENCY = 8;
 
 interface InactivityCheckResult {
@@ -60,7 +64,7 @@ async function scheduleDeletion(
 ): Promise<void> {
 	const gracePeriodMs = Config.deletionGracePeriodHours * ms('1 hour');
 	const pendingDeletionAt = new Date(Date.now() + gracePeriodMs);
-	const updated = await userRepository.updateDeletionSchedule(user, {
+	await userRepository.updateDeletionSchedule(user, {
 		flags: user.flags | UserFlags.SELF_DELETED,
 		pending_deletion_at: pendingDeletionAt,
 		deletion_reason_code: DeletionReasons.INACTIVITY,
@@ -75,7 +79,6 @@ async function scheduleDeletion(
 		deletionQueue: deletionQueueService,
 	});
 	await revokeAllAuthSessions({users: userRepository, gateway: gatewayService}, userId);
-	await followOperatorPassWallStanding(user, updated);
 	Logger.debug({userId, pendingDeletionAt, reason: 'INACTIVITY'}, 'Scheduled inactive user for deletion');
 }
 
@@ -150,7 +153,11 @@ async function processUser(
 		deletionEligibilityService,
 	} = deps;
 	if (isDeletionComplete(listedUser)) return;
-	const user = await clearSuspensionIfExpired(listedUser, deps, result);
+	const user = await clearExpiredLastActiveIp(
+		await clearSuspensionIfExpired(listedUser, deps, result),
+		userRepository,
+		new Date(),
+	);
 	const userId = user.id;
 	if (user.pendingDeletionAt) {
 		Logger.debug({userId}, 'User already pending deletion, skipping');
@@ -233,10 +240,10 @@ async function processUser(
 		if (sent) {
 			await deletionEligibilityService.markWarningSent(userId);
 			result.warningsSent++;
-			Logger.debug({userId, email: user.email}, 'Sent inactivity warning email');
+			Logger.debug({userId}, 'Sent inactivity warning email');
 		}
 	} catch (emailError) {
-		Logger.error({error: emailError, userId, email: user.email}, 'Failed to send inactivity warning email');
+		Logger.error({error: emailError, userId}, 'Failed to send inactivity warning email');
 		result.errors++;
 	}
 }
@@ -385,6 +392,14 @@ const processInactivityDeletions: WorkerTaskHandler = async (_payload, helpers) 
 		deletionEligibilityService,
 		userUpdateDeps: {userCacheService, gatewayService, userRepository, guildRepository},
 	});
+	if (!isSessionIpRetentionEnabled()) return;
+	if (!(await kvClient.setnx(IDLE_SESSION_IP_PASS_KEY, '1', IDLE_SESSION_IP_PASS_SECONDS))) return;
+	try {
+		await clearIdleSessionIps({sessions: new AuthSessionRepository(), users: userRepository}, new Date());
+	} catch (error) {
+		await kvClient.del(IDLE_SESSION_IP_PASS_KEY);
+		Logger.error({error}, 'Idle session IP pass failed, retrying on the next run');
+	}
 };
 
 export default processInactivityDeletions;

@@ -8,6 +8,7 @@ import type {
 	GuildID,
 	MemeID,
 	MessageID,
+	SavedMessageItemID,
 	UserID,
 } from '@app/api/BrandedTypes';
 import type {LocalDate} from '@app/api/database/LocalDate';
@@ -87,6 +88,13 @@ export interface UserRow {
 	premium_onboarding_dismissed_at: Date | null;
 	mention_flags?: MentionReplyPreference | null;
 	last_voice_activity_sharing_change_at: Date | null;
+	attested_age_floor?: string | null;
+	age_attested_at?: Date | null;
+	email_bounced_reason?: string | null;
+	email_bounced_at?: Date | null;
+	email_bounced_provider?: string | null;
+	email_bounced_details?: string | null;
+	email_delivered_after_bounce_at?: Date | null;
 	version: number;
 }
 
@@ -155,6 +163,13 @@ export const USER_COLUMNS = [
 	'premium_onboarding_dismissed_at',
 	'mention_flags',
 	'last_voice_activity_sharing_change_at',
+	'attested_age_floor',
+	'age_attested_at',
+	'email_bounced_reason',
+	'email_bounced_at',
+	'email_bounced_provider',
+	'email_bounced_details',
+	'email_delivered_after_bounce_at',
 	'version',
 ] as const satisfies ReadonlyArray<keyof UserRow>;
 export const EMPTY_USER_ROW: UserRow = {
@@ -222,6 +237,13 @@ export const EMPTY_USER_ROW: UserRow = {
 	premium_onboarding_dismissed_at: null,
 	mention_flags: null,
 	last_voice_activity_sharing_change_at: null,
+	attested_age_floor: null,
+	age_attested_at: null,
+	email_bounced_reason: null,
+	email_bounced_at: null,
+	email_bounced_provider: null,
+	email_bounced_details: null,
+	email_delivered_after_bounce_at: null,
 	version: 1,
 };
 
@@ -272,13 +294,14 @@ export interface UserSettingsRow {
 	guild_folders: Array<GuildFolder> | null;
 	afk_timeout: number | null;
 	time_format: number | null;
+	regional_format: string | null;
+	timestamp_format: number | null;
 	trusted_domains: Set<string> | null;
 	default_hide_muted_channels: boolean | null;
 	sensitive_content_friend_dm_filter: number | null;
 	sensitive_content_non_friend_dm_filter: number | null;
 	sensitive_content_guild_filter: number | null;
-	suppress_unprivileged_self_mentions: boolean | null;
-	suppress_unprivileged_self_mentions_bypass_user_ids: Set<UserID> | null;
+	allow_mature_content_on_ios: boolean | null;
 	staff_dm_access_user_ids: Set<UserID> | null;
 	synced_preferences: string | null;
 	profile_privacy: number | null;
@@ -339,6 +362,7 @@ export interface SavedMessageRow {
 	channel_id: ChannelID;
 	message_id: MessageID;
 	saved_at: Date;
+	item_id?: SavedMessageItemID | null;
 }
 
 export const SAVED_MESSAGE_COLUMNS = [
@@ -346,6 +370,7 @@ export const SAVED_MESSAGE_COLUMNS = [
 	'channel_id',
 	'message_id',
 	'saved_at',
+	'item_id',
 ] as const satisfies ReadonlyArray<keyof SavedMessageRow>;
 
 export interface FavoriteMemeRow {
@@ -367,6 +392,7 @@ export interface FavoriteMemeRow {
 	tenor_id_str: string | null;
 	media_formats: string | null;
 	placeholder: string | null;
+	nsfw: boolean | null;
 	version: number;
 }
 
@@ -389,6 +415,7 @@ export const FAVORITE_MEME_COLUMNS = [
 	'tenor_id_str',
 	'media_formats',
 	'placeholder',
+	'nsfw',
 	'version',
 ] as const satisfies ReadonlyArray<keyof FavoriteMemeRow>;
 
@@ -513,13 +540,14 @@ export const USER_SETTINGS_COLUMNS = [
 	'guild_folders',
 	'afk_timeout',
 	'time_format',
+	'regional_format',
+	'timestamp_format',
 	'trusted_domains',
 	'default_hide_muted_channels',
 	'sensitive_content_friend_dm_filter',
 	'sensitive_content_non_friend_dm_filter',
 	'sensitive_content_guild_filter',
-	'suppress_unprivileged_self_mentions',
-	'suppress_unprivileged_self_mentions_bypass_user_ids',
+	'allow_mature_content_on_ios',
 	'staff_dm_access_user_ids',
 	'synced_preferences',
 	'profile_privacy',

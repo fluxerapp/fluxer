@@ -38,15 +38,8 @@ import {listActiveFeatureLimits} from '@app/api/enforcement/FeatureLimitState';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {channelToVisitorInput} from '@app/api/guild/visits/GuildVisitorAccess';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {
-	ReporterTier,
-	ReportOutcome,
-	ReportTarget,
-	ResolvedBy,
-} from '@app/api/infrastructure/activity/Contract.generated';
-import {emitReportResolved} from '@app/api/infrastructure/activity/ModerationEvents';
 import type {EmailDnsValidationService} from '@app/api/infrastructure/EmailDnsValidationService';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -70,7 +63,10 @@ import {
 	ReportType,
 } from '@app/api/report/ReportModels';
 import type {ReportRepository} from '@app/api/report/ReportRepository';
+import {snapshotContextRow} from '@app/api/saved_messages/SavedMessageEvidence';
+import type {SavedMessageSnapshot} from '@app/api/saved_messages/SavedMessageSnapshot';
 import type {IReportSearchService} from '@app/api/search/IReportSearchService';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {findPersonByLoginHandle, type ParsedLoginHandle, parseLoginHandle} from '@app/api/user/UniqueUsernames';
 import {isAccountClosed} from '@app/api/user/UserHelpers';
@@ -105,7 +101,7 @@ import {InvalidDsaVerificationCodeError} from '@fluxer/errors/src/domains/modera
 import {ReportBannedError} from '@fluxer/errors/src/domains/moderation/ReportBannedError';
 import {UnknownReportError} from '@fluxer/errors/src/domains/moderation/UnknownReportError';
 import {UnknownUserError} from '@fluxer/errors/src/domains/user/UnknownUserError';
-import type {ReportItemOutcome} from '@fluxer/schema/src/domains/admin/AdminSchemas';
+import type {ReportItemOutcome, UpdateReportRequest} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import type {ReportFlowSurface} from '@fluxer/schema/src/domains/report/ReportFlowSchemas';
 import {
 	type ReportProfileAssetSnapshot,
@@ -126,7 +122,7 @@ interface ReporterMetadata {
 	email: string | null;
 	fullLegalName: string | null;
 	countryOfResidence: string | null;
-	tier?: ReporterTier;
+	urgent?: boolean;
 }
 
 export interface ReportFlowRecord {
@@ -242,11 +238,11 @@ function messageAuthor(message: Message): ReportedAuthor | null {
 	return null;
 }
 
-const REPORT_RATE_LIMIT_WINDOW = ms('1 hour');
-const REPORT_RATE_LIMIT_MAX = 5;
-const MESSAGE_REPORT_USER_GUILD_RATE_LIMIT_MAX = 4;
-const MESSAGE_REPORT_USER_CHANNEL_RATE_LIMIT_MAX = 3;
-const MESSAGE_REPORT_TARGET_MESSAGE_RATE_LIMIT_MAX = 20;
+export const REPORT_RATE_LIMIT_WINDOW = ms('1 hour');
+export const REPORT_RATE_LIMIT_MAX = 100;
+export const MESSAGE_REPORT_USER_GUILD_RATE_LIMIT_MAX = 50;
+export const MESSAGE_REPORT_USER_CHANNEL_RATE_LIMIT_MAX = 30;
+export const MESSAGE_REPORT_TARGET_MESSAGE_RATE_LIMIT_MAX = 20;
 const MESSAGE_CONTEXT_WINDOW = 25;
 const DSA_CODE_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const DSA_CODE_SEGMENT_LENGTH = 4;
@@ -257,31 +253,6 @@ const DSA_EMAIL_SEND_RECIPIENT_WINDOW = ms('1 hour');
 const DSA_EMAIL_RESEND_COOLDOWN = ms('1 minute');
 const DSA_EMAIL_VERIFY_ADDRESS_MAX = 5;
 const DSA_EMAIL_VERIFY_ADDRESS_WINDOW = ms('10 minutes');
-
-async function emitReportFiled(
-	row: IARSubmissionRow,
-	target: ReportTarget,
-	reporterTier: ReporterTier = 'verified',
-): Promise<void> {
-	const key = row.reported_user_id ?? row.reporter_id ?? 0n;
-	await emitActivity(
-		'report_filed',
-		key.toString(),
-		{
-			report_id: row.report_id.toString(),
-			reporter_id: (row.reporter_id ?? 0n).toString(),
-			reporter_tier: reporterTier,
-			category: row.category,
-			target_type: target,
-			reported_user_id: row.reported_user_id?.toString() ?? null,
-			guild_id: row.reported_guild_id?.toString() ?? null,
-			message_id: row.reported_message_id?.toString() ?? null,
-			channel_id: row.reported_channel_id?.toString() ?? null,
-		},
-		null,
-		row.report_id.toString(),
-	);
-}
 
 export class ReportService {
 	private readonly messageChannelAuthService: MessageChannelAuthService;
@@ -309,6 +280,19 @@ export class ReportService {
 		);
 	}
 
+	private writeReportToSearch(
+		failureMessage: string,
+		report: IARSubmission,
+		operation: 'indexReport' | 'updateReport',
+	): void {
+		const reportSearchService = this.reportSearchService;
+		if (!reportSearchService) return;
+		runSearchWrite(failureMessage, () => reportSearchService[operation](report), {
+			key: `report:${report.reportId}`,
+			context: {reportId: report.reportId},
+		});
+	}
+
 	async reportMessage(
 		reporter: ReporterMetadata,
 		viewer: ThreadViewer,
@@ -318,8 +302,7 @@ export class ReportService {
 		flow: ReportFlowRecord | null = null,
 	): Promise<IARSubmission> {
 		await this.checkReportBan(reporter.id);
-		const reporterKey = this.getReporterRateLimitKey(reporter);
-		await this.ensureReportRateLimit(this.createReportRateLimitIdentifier(reporterKey), REPORT_RATE_LIMIT_MAX, false);
+		await this.ensureReporterAllowance(reporter, false);
 		const {authChannel, channel, message} = await this.getReportableMessageForReporter({
 			reporterId: reporter.id,
 			viewer,
@@ -384,6 +367,14 @@ export class ReportService {
 				reported_at: reportData.reported_at,
 			};
 			if (!(await this.reportRepository.reserveMessageReportByReporter(reservation))) {
+				const existing = reporter.urgent
+					? await this.reportRepository.findMessageReportByReporter({
+							reporter_id: reporter.id,
+							channel_id: channelId,
+							message_id: messageId,
+						})
+					: null;
+				if (existing) return existing;
 				throw new ConflictError({code: APIErrorCodes.CONFLICT});
 			}
 		}
@@ -394,15 +385,100 @@ export class ReportService {
 				memberGuildId: channel.guildId,
 			});
 			const report = await this.reportRepository.createReport(reportData);
-			await emitReportFiled(reportData, 'message', reporter.tier);
-			await this.reportSearchService?.indexReport(report).catch((error) => {
-				Logger.error({error, reportId: report.reportId}, 'Failed to index message report in search');
-			});
+			emitProductEvent(
+				'report.created',
+				{report_id: reportData.report_id.toString()},
+				{naturalId: reportData.report_id.toString()},
+			);
+			this.writeReportToSearch('Failed to index message report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
 			if (reservation) {
 				await this.reportRepository.releaseMessageReportByReporter(reservation).catch((cleanupError) => {
 					Logger.error({error: cleanupError, reportId}, 'Failed to clean up message report duplicate reservation');
+				});
+			}
+			throw error;
+		}
+	}
+
+	async reportSavedMessage(
+		reporter: ReporterMetadata,
+		snapshot: SavedMessageSnapshot,
+		source: {guildId: GuildID | null; channelId: ChannelID; messageId: MessageID},
+		category: string,
+		flow: ReportFlowRecord | null,
+	): Promise<IARSubmission> {
+		await this.checkReportBan(reporter.id);
+		await this.ensureReporterAllowance(reporter, false);
+		const context = snapshotContextRow(snapshot);
+		const authorId = createUserID(BigInt(snapshot.message.author.id));
+		if (reporter.id && authorId === reporter.id) {
+			throw new CannotReportOwnMessageError();
+		}
+		const [reportedUser, guild, channel] = await Promise.all([
+			this.userRepository.findUnique(authorId),
+			source.guildId ? this.guildRepository.findUnique(source.guildId) : null,
+			this.channelRepository.channelData.findUnique(source.channelId),
+		]);
+		const contentWarningSnapshot = await this.buildContentWarningSnapshot(guild, channel);
+		const reportId = createReportID(await this.snowflakeService.generate());
+		const reportData: IARSubmissionRow = {
+			report_id: reportId,
+			reporter_id: reporter.id,
+			reporter_email: null,
+			reporter_full_legal_name: reporter.fullLegalName,
+			reporter_country_of_residence: reporter.countryOfResidence,
+			reported_at: new Date(),
+			status: ReportStatus.PENDING,
+			report_type: ReportType.MESSAGE,
+			category,
+			additional_info: null,
+			reported_user_id: reportedUser ? authorId : null,
+			reported_user_avatar_hash: reportedUser?.avatarHash || null,
+			reported_guild_id: source.guildId,
+			reported_guild_name: snapshot.origin.guild?.name ?? null,
+			reported_guild_icon_hash: null,
+			reported_message_id: source.messageId,
+			reported_channel_id: source.channelId,
+			reported_channel_name: snapshot.origin.channel.name,
+			message_context: [context],
+			guild_context_id: source.guildId,
+			resolved_at: null,
+			resolved_by_admin_id: null,
+			public_comment: null,
+			audit_log_reason: null,
+			reported_guild_invite_code: null,
+			...contentWarningSnapshot,
+			...buildReportFlowColumns(flow),
+			...buildReportedWebhookColumns(null),
+		};
+		const reservation: MessageReportSubmissionByReporterRow | null = reporter.id
+			? {
+					reporter_id: reporter.id,
+					channel_id: source.channelId,
+					message_id: source.messageId,
+					report_id: reportId,
+					reported_at: reportData.reported_at,
+				}
+			: null;
+		if (reservation && !(await this.reportRepository.reserveMessageReportByReporter(reservation))) {
+			throw new ConflictError({code: APIErrorCodes.CONFLICT});
+		}
+		try {
+			await this.ensureReporterAllowance(reporter, true);
+			const report = await this.reportRepository.createReport(reportData);
+			emitProductEvent(
+				'report.created',
+				{report_id: reportData.report_id.toString()},
+				{naturalId: reportData.report_id.toString()},
+			);
+			this.writeReportToSearch('Failed to index saved message report in search', report, 'indexReport');
+			return report;
+		} catch (error) {
+			if (reservation) {
+				await this.reportRepository.releaseMessageReportByReporter(reservation).catch((cleanupError) => {
+					Logger.error({error: cleanupError, reportId}, 'Failed to clean up saved message report reservation');
 				});
 			}
 			throw error;
@@ -417,8 +493,7 @@ export class ReportService {
 		flow: ReportFlowRecord | null = null,
 	): Promise<IARSubmission> {
 		await this.checkReportBan(reporter.id);
-		const rateLimitIdentifier = this.createReportRateLimitIdentifier(this.getReporterRateLimitKey(reporter));
-		await this.ensureReportRateLimit(rateLimitIdentifier, REPORT_RATE_LIMIT_MAX, false);
+		await this.ensureReporterAllowance(reporter, false);
 		if (reporter.id && reportedUserId === reporter.id) {
 			throw new CannotReportYourselfError();
 		}
@@ -470,20 +545,29 @@ export class ReportService {
 				reported_at: reportData.reported_at,
 			};
 			if (!(await this.reportRepository.reserveUserReportByReporter(reservation))) {
+				const existing = reporter.urgent
+					? await this.reportRepository.findUserReportByReporter({
+							reporter_id: reporter.id,
+							reported_user_id: reportedUserId,
+						})
+					: null;
+				if (existing) return existing;
 				throw new ConflictError({code: APIErrorCodes.CONFLICT});
 			}
 		}
 		try {
-			await this.ensureReportRateLimit(rateLimitIdentifier, REPORT_RATE_LIMIT_MAX, true);
+			await this.ensureReporterAllowance(reporter, true);
 			reportData.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, {
 				user: reportedUser,
 				memberGuildId: guildId,
 			});
 			const report = await this.reportRepository.createReport(reportData);
-			await emitReportFiled(reportData, 'user', reporter.tier);
-			await this.reportSearchService?.indexReport(report).catch((error) => {
-				Logger.error({error, reportId: report.reportId}, 'Failed to index user report in search');
-			});
+			emitProductEvent(
+				'report.created',
+				{report_id: reportData.report_id.toString()},
+				{naturalId: reportData.report_id.toString()},
+			);
+			this.writeReportToSearch('Failed to index user report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
 			if (reservation) {
@@ -500,10 +584,10 @@ export class ReportService {
 		guildId: GuildID,
 		category: string,
 		inviteCode?: InviteCode,
+		flow: ReportFlowRecord | null = null,
 	): Promise<IARSubmission> {
 		await this.checkReportBan(reporter.id);
-		const rateLimitIdentifier = this.createReportRateLimitIdentifier(this.getReporterRateLimitKey(reporter));
-		await this.ensureReportRateLimit(rateLimitIdentifier, REPORT_RATE_LIMIT_MAX, false);
+		await this.ensureReporterAllowance(reporter, false);
 		const guild = await this.guildRepository.findUnique(guildId);
 		if (!guild) {
 			throw new UnknownGuildError();
@@ -542,7 +626,7 @@ export class ReportService {
 			audit_log_reason: null,
 			reported_guild_invite_code: reportedInviteCode,
 			...contentWarningSnapshot,
-			...buildReportFlowColumns(null),
+			...buildReportFlowColumns(flow),
 			...buildReportedWebhookColumns(null),
 		};
 		let reservation: GuildReportSubmissionByReporterRow | null = null;
@@ -554,17 +638,26 @@ export class ReportService {
 				reported_at: reportData.reported_at,
 			};
 			if (!(await this.reportRepository.reserveGuildReportByReporter(reservation))) {
+				const existing = reporter.urgent
+					? await this.reportRepository.findGuildReportByReporter({
+							reporter_id: reporter.id,
+							reported_guild_id: guildId,
+						})
+					: null;
+				if (existing) return existing;
 				throw new ConflictError({code: APIErrorCodes.CONFLICT});
 			}
 		}
 		try {
-			await this.ensureReportRateLimit(rateLimitIdentifier, REPORT_RATE_LIMIT_MAX, true);
+			await this.ensureReporterAllowance(reporter, true);
 			reportData.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, {guild});
 			const report = await this.reportRepository.createReport(reportData);
-			await emitReportFiled(reportData, 'guild', reporter.tier);
-			await this.reportSearchService?.indexReport(report).catch((error) => {
-				Logger.error({error, reportId: report.reportId}, 'Failed to index guild report in search');
-			});
+			emitProductEvent(
+				'report.created',
+				{report_id: reportData.report_id.toString()},
+				{naturalId: reportData.report_id.toString()},
+			);
+			this.writeReportToSearch('Failed to index guild report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
 			if (reservation) {
@@ -717,8 +810,7 @@ export class ReportService {
 			fullLegalName: report.reporter_full_legal_name ?? null,
 			countryOfResidence: report.reporter_country_of_residence,
 		};
-		const reporterKey = this.getReporterRateLimitKey(reporterMeta);
-		await this.ensureReportRateLimit(this.createReportRateLimitIdentifier(reporterKey), REPORT_RATE_LIMIT_MAX, false);
+		await this.ensureReporterAllowance(reporterMeta, false);
 		const reportId = createReportID(await this.snowflakeService.generate());
 		const {row: reportRow, profileSubject} = await this.buildDsaReportRow(
 			reportId,
@@ -726,17 +818,19 @@ export class ReportService {
 			reporterMeta,
 			classification,
 		);
-		await this.ensureReportRateLimit(this.createReportRateLimitIdentifier(reporterKey), REPORT_RATE_LIMIT_MAX, true);
+		await this.ensureReporterAllowance(reporterMeta, true);
 		const claimed = await this.reportRepository.consumeDsaTicket(report.ticket, ticket.email_lower);
 		if (!claimed) {
 			throw new InvalidDsaTicketError();
 		}
 		reportRow.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, profileSubject);
 		const createdReport = await this.reportRepository.createReport(reportRow);
-		await emitReportFiled(reportRow, 'dsa');
-		await this.reportSearchService?.indexReport(createdReport).catch((error) => {
-			Logger.error({error, reportId: createdReport.reportId}, 'Failed to index DSA report in search');
-		});
+		emitProductEvent(
+			'report.created',
+			{report_id: reportRow.report_id.toString()},
+			{naturalId: reportRow.report_id.toString()},
+		);
+		this.writeReportToSearch('Failed to index DSA report in search', createdReport, 'indexReport');
 		await this.sendDsaReportReceipt(
 			ticket.email_lower,
 			createdReport.reportId,
@@ -1310,7 +1404,11 @@ export class ReportService {
 		adminUserId: UserID,
 		publicComment: string | null,
 		auditLogReason: string | null,
-		resolution: {outcome: ReportOutcome; resolvedBy: ResolvedBy; reporterOutcome: ReportItemOutcome | null},
+		resolution: {
+			outcome: UpdateReportRequest['resolution'];
+			resolvedBy: 'staff' | 'system';
+			reporterOutcome: ReportItemOutcome | null;
+		},
 	): Promise<IARSubmission> {
 		const report = await this.reportRepository.resolveReport(
 			reportId,
@@ -1319,10 +1417,12 @@ export class ReportService {
 			auditLogReason,
 			resolution.reporterOutcome,
 		);
-		await this.reportSearchService?.updateReport(report).catch((error) => {
-			Logger.error({error, reportId: report.reportId}, 'Failed to update report in search index');
-		});
-		await emitReportResolved(report, resolution.outcome, resolution.resolvedBy);
+		this.writeReportToSearch('Failed to update report in search index', report, 'updateReport');
+		emitProductEvent(
+			'report.resolved',
+			{report_id: report.reportId.toString(), outcome: resolution.outcome, resolved_by: resolution.resolvedBy},
+			{naturalId: report.reportId.toString()},
+		);
 		return report;
 	}
 
@@ -1406,6 +1506,7 @@ export class ReportService {
 				embeds: message.embeds.length > 0 ? message.embeds.map((embed) => embed.toMessageEmbed()) : null,
 				sticker_items:
 					message.stickers.length > 0 ? message.stickers.map((sticker) => sticker.toMessageStickerItem()) : null,
+				poll: message.poll,
 			});
 		}
 		return context;
@@ -1553,10 +1654,12 @@ export class ReportService {
 				global_name: null,
 				bio: null,
 				pronouns: null,
+				custom_status: null,
 				avatar: null,
 				banner: null,
 			};
 		}
+		const customStatus = (await this.userRepository.findSettings(user.id))?.customStatus ?? null;
 		return {
 			id,
 			username: user.username,
@@ -1564,6 +1667,7 @@ export class ReportService {
 			global_name: user.globalName,
 			bio: user.bio,
 			pronouns: user.pronouns,
+			custom_status: customStatus && !customStatus.isExpired() ? customStatus.text : null,
 			avatar: await this.cloneProfileAssetForReport(reportId, 'user_avatar', 'avatars', id, user.avatarHash),
 			banner: await this.cloneProfileAssetForReport(reportId, 'user_banner', 'banners', id, user.bannerHash),
 		};
@@ -1660,22 +1764,22 @@ export class ReportService {
 		channel: Channel;
 		message: Message;
 	}): Promise<void> {
+		if (reporter.urgent) {
+			return;
+		}
 		const reporterKey = this.getReporterRateLimitKey(reporter);
 		const checks: Array<{
 			identifier: string;
 			maxAttempts: number;
 		}> = [
 			{
-				identifier: this.createReportRateLimitIdentifier(reporterKey),
-				maxAttempts: REPORT_RATE_LIMIT_MAX,
+				identifier: `report:message:target:${message.id.toString()}`,
+				maxAttempts: MESSAGE_REPORT_TARGET_MESSAGE_RATE_LIMIT_MAX,
 			},
+			{identifier: this.createReportRateLimitIdentifier(reporterKey), maxAttempts: REPORT_RATE_LIMIT_MAX},
 			{
 				identifier: `report:message:channel:${reporterKey}:${channel.id.toString()}`,
 				maxAttempts: MESSAGE_REPORT_USER_CHANNEL_RATE_LIMIT_MAX,
-			},
-			{
-				identifier: `report:message:target:${message.id.toString()}`,
-				maxAttempts: MESSAGE_REPORT_TARGET_MESSAGE_RATE_LIMIT_MAX,
 			},
 		];
 		if (channel.guildId) {
@@ -1690,6 +1794,14 @@ export class ReportService {
 		for (const check of checks) {
 			await this.ensureReportRateLimit(check.identifier, check.maxAttempts, true);
 		}
+	}
+
+	private async ensureReporterAllowance(reporter: ReporterMetadata, consume: boolean): Promise<void> {
+		if (reporter.urgent) {
+			return;
+		}
+		const identifier = this.createReportRateLimitIdentifier(this.getReporterRateLimitKey(reporter));
+		await this.ensureReportRateLimit(identifier, REPORT_RATE_LIMIT_MAX, consume);
 	}
 
 	private async ensureReportRateLimit(identifier: string, maxAttempts: number, consume: boolean): Promise<void> {

@@ -14,8 +14,9 @@ import type {
 const logger = new Logger('ReportFlow');
 
 export type ReportFlowSubmissionTarget =
-	| {type: 'message'; channelId: string; messageId: string}
-	| {type: 'user'; userId: string; guildId?: string};
+	| {type: 'message'; channelId: string; messageId: string; savedItemId?: string}
+	| {type: 'user'; userId: string; guildId?: string}
+	| {type: 'guild'; guildId: string; inviteCode?: string};
 
 export async function fetchReportFlow(
 	targetType: ReportFlowTargetType,
@@ -31,9 +32,15 @@ export async function fetchReportFlow(
 function buildTargetFields(target: ReportFlowSubmissionTarget): Record<string, string> {
 	switch (target.type) {
 		case 'message':
-			return {channel_id: target.channelId, message_id: target.messageId};
+			return target.savedItemId
+				? {channel_id: target.channelId, message_id: target.messageId, saved_item_id: target.savedItemId}
+				: {channel_id: target.channelId, message_id: target.messageId};
 		case 'user':
 			return target.guildId ? {user_id: target.userId, guild_id: target.guildId} : {user_id: target.userId};
+		case 'guild':
+			return target.inviteCode
+				? {guild_id: target.guildId, invite_code: target.inviteCode}
+				: {guild_id: target.guildId};
 	}
 }
 
@@ -43,7 +50,7 @@ export async function submitReportFlow(
 	steps: ReadonlyArray<ReportFlowStep>,
 ): Promise<void> {
 	if (DeveloperOptions.noOpInAppReports) {
-		logger.info('No-op in-app reports is enabled; skipping network call.');
+		logger.debug('No-op in-app reports is enabled; skipping network call.');
 		return;
 	}
 	try {

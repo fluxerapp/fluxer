@@ -43,7 +43,12 @@ export async function decodeValidatedImage(
 	}
 	const imageBuffer = new Uint8Array(Buffer.from(base64Data, 'base64'));
 	const metadata = requireAllowedMetadata({
-		metadata: await mediaService.getMetadata({type: 'base64', base64: base64Data, version: 2, nsfw: 'allow'}),
+		metadata: await mediaService.getMetadata({
+			type: 'base64',
+			base64: base64Data,
+			version: 2,
+			nsfw: 'allow',
+		}),
 		kind,
 		errorPath,
 	});
@@ -61,16 +66,10 @@ function requireAllowedMetadata(params: {
 	}
 	const animated = metadata.animated ?? false;
 	if (!animated) return metadata;
-	if (getPolicy(kind).animated === 'never' || isAnimatedAvif(metadata)) {
+	if (getPolicy(kind).animated === 'never') {
 		throwInvalidImageFormat(errorPath, kind);
 	}
 	return metadata;
-}
-
-function isAnimatedAvif(metadata: MediaProxyMetadataResponse): boolean {
-	const format = metadata.format.toLowerCase();
-	const contentType = metadata.content_type.toLowerCase();
-	return format === 'avif' || contentType === 'image/avif' || contentType === 'image/avif-sequence';
 }
 
 function throwInvalidImageFormat(errorPath: string, kind: AssetKind): never {

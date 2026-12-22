@@ -2,6 +2,7 @@
 
 import {BUILD_CHANNEL} from '@electron/common/BuildChannel';
 import {DOWNLOAD_PAGE_URLS} from '@electron/common/Constants';
+import {isPortableMode} from '@electron/common/UserDataPath';
 import {getUpdateBaseUrl, type ManualDesktopFormat} from '@electron/main/ShellDownloadFormats';
 
 export const UPDATE_BASE_URL = getUpdateBaseUrl();
@@ -20,17 +21,17 @@ function getManualDownloadFormatPreference(): Array<ManualDesktopFormat> {
 		return ['dmg', 'zip'];
 	}
 	if (process.platform === 'win32') {
-		return ['setup'];
+		return isPortableMode() ? ['portable', 'setup'] : ['setup'];
 	}
 	return [];
 }
 
-export function getManualDownloadUrl(info: ManualLatestInfo): string {
+export function getManualDownloadFile(info: ManualLatestInfo): ManualLatestFile {
 	for (const format of getManualDownloadFormatPreference()) {
-		const url = info.files[format]?.url;
-		if (url) {
-			return url;
+		const file = info.files[format];
+		if (file?.url) {
+			return file;
 		}
 	}
-	return DOWNLOAD_PAGE_URL;
+	return {url: DOWNLOAD_PAGE_URL, sha256: null};
 }

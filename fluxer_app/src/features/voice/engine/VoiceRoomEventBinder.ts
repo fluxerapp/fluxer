@@ -14,6 +14,7 @@ import {
 	cancelDeferredStopWatchingStreamKey,
 	deferStopWatchingStreamKey,
 	getStreamKeyForParticipantIdentity,
+	reconcileWatchedStreamSubscriptions,
 } from '@app/features/voice/engine/VoiceStreamWatchState';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
@@ -30,9 +31,15 @@ import type {
 	RemoteTrackPublication,
 	Room,
 } from 'livekit-client';
-import {ConnectionState, ParticipantEvent, RoomEvent, Track} from 'livekit-client';
+import {ConnectionState, DisconnectReason, ParticipantEvent, RoomEvent, Track} from 'livekit-client';
 
 const logger = new Logger('VoiceRoomEventBinder');
+
+function resolveRoomDisconnectReason(reason: DisconnectReason | undefined): 'error' | 'server' {
+	return reason === DisconnectReason.PARTICIPANT_REMOVED || reason === DisconnectReason.ROOM_DELETED
+		? 'server'
+		: 'error';
+}
 
 export interface RoomEventCallbacks {
 	onConnected: () => Promise<void>;
@@ -52,18 +59,20 @@ export interface RoomEventDependencies {
 		isDisconnecting: () => boolean;
 		isUserMovePending: () => boolean;
 		markConnected: () => void;
-		markDisconnected: (reason: 'error') => void;
+		markDisconnected: (reason: 'error' | 'server') => void;
 		markReconnecting: () => void;
 		markReconnected: () => void;
 	};
 	media: {
 		applyAllLocalAudioPreferences: (room: Room | null) => void;
+		disableCamera: () => Promise<void>;
 		ensureMicrophone: (room: Room, channelId: string) => Promise<void>;
 		playEntranceSound: () => Promise<void>;
 		resetStreamTracking: () => void;
 	};
 	mediaState: {
 		handleLocalTrackStateChange: (source: unknown, isPublished: boolean) => boolean;
+		isLocalCameraOn: () => boolean;
 		resetLocalMediaState: (reason: 'room_disconnect') => void;
 	};
 	participants: {
@@ -344,7 +353,7 @@ export function bindRoomEvents(
 	);
 	room.on(
 		RoomEvent.Disconnected,
-		guard(attemptId, () => {
+		guard(attemptId, (reason?: DisconnectReason) => {
 			roomReconnecting = false;
 			screenSharePublicationAwaitingReconnect = null;
 			participantSpeakingDisposers.forEach(({dispose}) => dispose());
@@ -362,7 +371,7 @@ export function bindRoomEvents(
 			}
 			callbacks.onDisconnected();
 			dependencies.participants.clear();
-			dependencies.connection.markDisconnected('error');
+			dependencies.connection.markDisconnected(resolveRoomDisconnectReason(reason));
 		}),
 	);
 	room.on(
@@ -394,6 +403,7 @@ export function bindRoomEvents(
 		guard(attemptId, (p: Participant) => {
 			bindParticipantSpeakingEvents(p);
 			dependencies.participants.upsertParticipant(p);
+			reconcileWatchedStreamSubscriptions();
 			if (!p.identity.startsWith('user_')) {
 				SoundCommands.playSound(SoundType.ViewerJoin);
 			}
@@ -507,6 +517,12 @@ export function bindRoomEvents(
 			if (!p.isLocal && pub.source === Track.Source.Microphone) {
 				dependencies.remoteSpeaking.detachIfTrackMatches(p, pub as RemoteTrackPublication);
 			}
+			if (p.isLocal && pub.source === Track.Source.Camera && dependencies.mediaState.isLocalCameraOn()) {
+				logger.info('Local camera capture ended, turning the camera off');
+				void dependencies.media.disableCamera().catch((error) => {
+					logger.warn('Failed to turn the camera off after its capture ended', {error});
+				});
+			}
 			dependencies.participants.upsertParticipant(p);
 		}),
 	);
@@ -611,6 +627,7 @@ export function bindRoomEvents(
 					pub.setSubscribed(true);
 				}
 				if (pub.source === Track.Source.ScreenShare && !participant.isLocal) {
+					reconcileWatchedStreamSubscriptions();
 					observeRemoteScreenSharePublication(participant, pub);
 					dependencies.subscriptions.reattachScreenShareAfterPublish(participant.identity, pub);
 					dependencies.subscriptions.reconcileSubscriptions();

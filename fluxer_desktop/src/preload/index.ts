@@ -2,7 +2,12 @@ import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {BUILD_CHANNEL} from '@electron/common/BuildChannel';
-import {DESKTOP_PREBOOT_THEME_CHANNEL, LOCAL_DEVELOPMENT_INSTANCE_URL} from '@electron/common/Constants';
+import {
+	DESKTOP_PREBOOT_THEME_CHANNEL,
+	LOCAL_DEVELOPMENT_INSTANCE_URL,
+	RELEASE_RENDERER_MEMORY_CHANNEL,
+	WINDOW_SHOWN_CHANGE_CHANNEL,
+} from '@electron/common/Constants';
 import {IS_OFFLINE_BUILD} from '@electron/common/OfflineBuild';
 import {readExactPlainRecord} from '@electron/common/PlainRecord';
 import type {
@@ -16,6 +21,7 @@ import type {
 	DesktopWindowBehaviorSettings,
 	DisplayMediaPortalSurfacePreference,
 	DisplayMediaRequestInfo,
+	DownloadEntryEvent,
 	DownloadFileResult,
 	ElectronAPI,
 	GetDesktopSourcesOptions,
@@ -30,6 +36,7 @@ import type {
 	GpuInfo,
 	InputMonitoringPermissionStatus,
 	LinuxAppearanceSnapshot,
+	LinuxAppMenuEntryState,
 	MediaAccessStatus,
 	MediaAccessType,
 	NativeAudioApplication,
@@ -62,16 +69,22 @@ import type {
 	VirtmicNode,
 } from '@electron/common/Types';
 import {createAccountEnginePreloadAPI} from '@electron/preload/AccountEnginePreload';
+import {installBootFrame} from '@electron/preload/BootFramePreload';
+import {createBootStatePreloadAPI} from '@electron/preload/BootStatePreload';
 import {createBrowserHandoffPreloadAPI} from '@electron/preload/BrowserHandoffPreload';
 import {createDesktopStoragePreloadAPI} from '@electron/preload/DesktopStoragePreload';
+import {createDesktopTabsPreloadAPI} from '@electron/preload/DesktopTabsPreload';
 import {createFirstContentPaintSignal} from '@electron/preload/FirstContentPaint';
 import {applyLegacyRawLocalStorage} from '@electron/preload/LegacyRawStorageSeed';
 import {createLocalAppPreloadAPI} from '@electron/preload/LocalAppPreload';
 import {createNativeGatewayPreloadAPI} from '@electron/preload/NativeGatewayPreload';
 import {createOtherPlatformTemplatePreloadAPI} from '@electron/preload/OtherPlatformTemplatePreload';
+import {DESKTOP_API_ATTACHMENT_AUTHORIZATION_CHANNEL} from '@fluxer/desktop_ipc/src/ApiAttachmentAuthorizationContract';
 import type {DesktopCapabilityManifest} from '@fluxer/desktop_ipc/src/CapabilityManifest';
 import {DESKTOP_CAPABILITY_MANIFEST_CHANNEL} from '@fluxer/desktop_ipc/src/CapabilityManifest';
+import {DESKTOP_TABS_CHANNELS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {DESKTOP_DIRECT_MESSAGES_AVAILABLE_CHANNEL} from '@fluxer/desktop_ipc/src/DirectMessagesContract';
+import {FAVORITES_COPIES_CHANNELS, type FavoritesCopiesStatus} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
 import {
 	DESKTOP_INSTANCE_PRODUCT_NAME_CHANNEL,
 	readInstanceProductName,
@@ -104,7 +117,12 @@ const CUSTOM_TITLEBAR_HEIGHT = '32px';
 const NATIVE_TITLEBAR_HEIGHT = '0px';
 const STARTUP_NATIVE_TITLEBAR_ID = 'fluxer-startup-native-titlebar';
 const SERVED_PRODUCT_NAME_SELECTOR = 'meta[name="apple-mobile-web-app-title"]:not([data-fluxer-branding])';
-const DESKTOP_CAPABILITY_MANIFEST_KEYS = Object.freeze(['appStore', 'gatewaySocket'] as const);
+const DESKTOP_CAPABILITY_MANIFEST_KEYS = Object.freeze([
+	'appStore',
+	'gatewaySocket',
+	'youtubeNoCookie',
+	'tabs',
+] as const);
 
 class DesktopCapabilityManifestContractError extends TypeError {
 	public constructor(reason: string, options?: ErrorOptions) {
@@ -130,6 +148,34 @@ const NATIVE_SCREEN_CAPTURE_LIFECYCLE_SOURCES: ReadonlySet<NativeScreenCaptureLi
 	'delegate',
 	'programmatic',
 ]);
+
+const PENDING_NOTIFICATION_CLICKS_MAX = 8;
+
+type NotificationClickListener = (id: string, url: string | null, accountKey: string | null) => void;
+
+interface PendingNotificationClick {
+	readonly id: string;
+	readonly url: string | null;
+	readonly accountKey: string | null;
+}
+
+const notificationClickListeners = new Set<NotificationClickListener>();
+const pendingNotificationClicks: Array<PendingNotificationClick> = [];
+
+ipcRenderer.on('notification-click', (_event, id: unknown, url: unknown, accountKey: unknown) => {
+	if (typeof id !== 'string') return;
+	const click: PendingNotificationClick = {
+		id,
+		url: typeof url === 'string' ? url : null,
+		accountKey: typeof accountKey === 'string' ? accountKey : null,
+	};
+	if (notificationClickListeners.size === 0) {
+		pendingNotificationClicks.push(click);
+		if (pendingNotificationClicks.length > PENDING_NOTIFICATION_CLICKS_MAX) pendingNotificationClicks.shift();
+		return;
+	}
+	for (const listener of notificationClickListeners) listener(click.id, click.url, click.accountKey);
+});
 
 const NATIVE_SCREEN_CAPTURE_LIFECYCLE_MAX_MESSAGE_LENGTH = 4096;
 const NATIVE_SCREEN_CAPTURE_LIFECYCLE_MAX_CAPTURE_ID_LENGTH = 256;
@@ -324,8 +370,14 @@ function installStartupNativeTitlebar(activeUseNativeTitleBar: boolean): void {
 	document.addEventListener('DOMContentLoaded', install, {once: true});
 }
 
+function startsUnderGlobalStrip(): boolean {
+	const mode: unknown = ipcRenderer.sendSync(DESKTOP_TABS_CHANNELS.getMode);
+	return isRecord(mode) && mode.enabled === true && mode.globalStrip === true;
+}
+
 function applyStartupDesktopWindowClasses(): void {
 	const activeUseNativeTitleBar = process.argv.includes(ACTIVE_USE_NATIVE_TITLEBAR_RENDERER_ARG);
+	const globalStrip = startsUnderGlobalStrip();
 	withDocumentElement((root) => {
 		root.classList.remove(
 			'platform-web',
@@ -340,10 +392,10 @@ function applyStartupDesktopWindowClasses(): void {
 		root.classList.toggle('native-system-titlebar', activeUseNativeTitleBar);
 		root.style.setProperty(
 			'--native-titlebar-height',
-			activeUseNativeTitleBar ? NATIVE_TITLEBAR_HEIGHT : CUSTOM_TITLEBAR_HEIGHT,
+			activeUseNativeTitleBar || globalStrip ? NATIVE_TITLEBAR_HEIGHT : CUSTOM_TITLEBAR_HEIGHT,
 		);
 	});
-	installStartupNativeTitlebar(activeUseNativeTitleBar);
+	if (!globalStrip) installStartupNativeTitlebar(activeUseNativeTitleBar);
 }
 
 function applyStartupAccessibilitySettings(): void {
@@ -365,7 +417,7 @@ function readDesktopCapabilityManifest(): DesktopCapabilityManifest {
 	const manifest = readExactPlainRecord({value, expectedKeys: DESKTOP_CAPABILITY_MANIFEST_KEYS});
 	if (manifest === null) {
 		throw new DesktopCapabilityManifestContractError(
-			'the main process response must be a plain object with exactly appStore and gatewaySocket',
+			'the main process response must be a plain object with exactly appStore, gatewaySocket, youtubeNoCookie and tabs',
 		);
 	}
 	if (typeof manifest.appStore !== 'boolean') {
@@ -374,7 +426,18 @@ function readDesktopCapabilityManifest(): DesktopCapabilityManifest {
 	if (typeof manifest.gatewaySocket !== 'boolean') {
 		throw new DesktopCapabilityManifestContractError('gatewaySocket must be a boolean');
 	}
-	return {appStore: manifest.appStore, gatewaySocket: manifest.gatewaySocket};
+	if (typeof manifest.youtubeNoCookie !== 'boolean') {
+		throw new DesktopCapabilityManifestContractError('youtubeNoCookie must be a boolean');
+	}
+	if (typeof manifest.tabs !== 'boolean') {
+		throw new DesktopCapabilityManifestContractError('tabs must be a boolean');
+	}
+	return {
+		appStore: manifest.appStore,
+		gatewaySocket: manifest.gatewaySocket,
+		youtubeNoCookie: manifest.youtubeNoCookie,
+		tabs: manifest.tabs,
+	};
 }
 
 function reportPrebootTheme(renderer: typeof ipcRenderer): void {
@@ -388,6 +451,8 @@ function reportPrebootTheme(renderer: typeof ipcRenderer): void {
 		renderer.send(DESKTOP_PREBOOT_THEME_CHANNEL, theme);
 	}
 }
+
+const releaseBootFrame = installBootFrame(ipcRenderer, (callback) => window.requestAnimationFrame(callback));
 
 applyStartupDesktopWindowClasses();
 
@@ -415,14 +480,20 @@ const api: ElectronAPI = {
 	...createNativeGatewayPreloadAPI(ipcRenderer),
 	...createAccountEnginePreloadAPI(ipcRenderer),
 	...createOtherPlatformTemplatePreloadAPI(ipcRenderer),
+	...createBootStatePreloadAPI(ipcRenderer),
+	...createDesktopTabsPreloadAPI(ipcRenderer),
 	reportLastRoute: (routePath: string): void => {
 		ipcRenderer.send(DESKTOP_LAST_ROUTE_CHANNEL, routePath);
 	},
+	setApiAttachmentAuthorization: (apiEndpoint: string, token: string | null): Promise<boolean> =>
+		ipcRenderer.invoke(DESKTOP_API_ATTACHMENT_AUTHORIZATION_CHANNEL, {apiEndpoint, token}) as Promise<boolean>,
 	reportInstanceProductName: (instanceKey: string, productName: string): void => {
 		ipcRenderer.send(DESKTOP_INSTANCE_PRODUCT_NAME_CHANNEL, {instanceKey, productName});
 	},
-	notifyFirstContentPainted: createFirstContentPaintSignal(ipcRenderer, (callback) =>
-		window.requestAnimationFrame(callback),
+	notifyFirstContentPainted: createFirstContentPaintSignal(
+		ipcRenderer,
+		(callback) => window.requestAnimationFrame(callback),
+		releaseBootFrame,
 	),
 	getDesktopInfo: (): Promise<DesktopInfo> => ipcRenderer.invoke('get-desktop-info'),
 	getGpuInfo: (): Promise<GpuInfo> => ipcRenderer.invoke('get-gpu-info'),
@@ -459,6 +530,22 @@ const api: ElectronAPI = {
 	cacheVoiceBackgroundMedia: (options) => ipcRenderer.invoke('voice-background-media-cache:write', options),
 	readVoiceBackgroundMedia: (id) => ipcRenderer.invoke('voice-background-media-cache:read', id),
 	deleteVoiceBackgroundMedia: (id) => ipcRenderer.invoke('voice-background-media-cache:delete', id),
+	favoritesCopies: {
+		configure: (config) => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.configure, config),
+		sync: (items) => ipcRenderer.send(FAVORITES_COPIES_CHANNELS.sync, items),
+		retry: () => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.retry),
+		setOnline: (online) => ipcRenderer.send(FAVORITES_COPIES_CHANNELS.online, online),
+		chooseFolder: () => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.chooseFolder),
+		openFolder: () => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.openFolder),
+		reveal: (id) => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.reveal, id),
+		readFile: (id) => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.readFile, id),
+		defaultFolder: (accountId) => ipcRenderer.invoke(FAVORITES_COPIES_CHANNELS.defaultFolder, accountId),
+		onStatus: (callback) => {
+			const handler = (_event: Electron.IpcRendererEvent, status: FavoritesCopiesStatus) => callback(status);
+			ipcRenderer.on(FAVORITES_COPIES_CHANNELS.status, handler);
+			return () => ipcRenderer.removeListener(FAVORITES_COPIES_CHANNELS.status, handler);
+		},
+	},
 	getDesktopTroubleshootingSettings: (): Promise<DesktopTroubleshootingSettings> =>
 		ipcRenderer.invoke('desktop-troubleshooting-get'),
 	setDesktopDisableHardwareAcceleration: (
@@ -485,7 +572,39 @@ const api: ElectronAPI = {
 		ipcRenderer.send('window-close');
 	},
 	windowIsMaximized: (): Promise<boolean> => ipcRenderer.invoke('window-is-maximized'),
-
+	windowIsShown: (): Promise<boolean> => ipcRenderer.invoke('window-is-shown'),
+	onWindowShownChange: (callback: (shown: boolean) => void): (() => void) => {
+		const handler = (_event: Electron.IpcRendererEvent, shown: boolean): void => {
+			callback(shown);
+		};
+		ipcRenderer.on(WINDOW_SHOWN_CHANGE_CHANNEL, handler);
+		return () => {
+			ipcRenderer.removeListener(WINDOW_SHOWN_CHANGE_CHANNEL, handler);
+		};
+	},
+	onDownloadsChanged: (handler: (entries: Array<DownloadEntryEvent>) => void): (() => void) => {
+		const listener = (_event: Electron.IpcRendererEvent, entries: Array<DownloadEntryEvent>): void => handler(entries);
+		ipcRenderer.on('downloads-changed', listener);
+		return () => {
+			ipcRenderer.off('downloads-changed', listener);
+		};
+	},
+	downloadsList: (): Promise<Array<DownloadEntryEvent>> => ipcRenderer.invoke('downloads-list'),
+	downloadCancel: (id: string): void => {
+		ipcRenderer.send('download-cancel', id);
+	},
+	downloadOpen: (id: string): void => {
+		ipcRenderer.send('download-open', id);
+	},
+	downloadReveal: (id: string): void => {
+		ipcRenderer.send('download-reveal', id);
+	},
+	downloadDismiss: (id: string): void => {
+		ipcRenderer.send('download-dismiss', id);
+	},
+	downloadsClear: (): void => {
+		ipcRenderer.send('downloads-clear');
+	},
 	popoutSetAlwaysOnTop: (key: string, flag: boolean): Promise<boolean> =>
 		ipcRenderer.invoke('popout:set-always-on-top', key, flag),
 	popoutFocus: (key: string): Promise<boolean> => ipcRenderer.invoke('popout:focus', key),
@@ -537,6 +656,10 @@ const api: ElectronAPI = {
 	autostartIsEnabled: (): Promise<boolean> => ipcRenderer.invoke('autostart-is-enabled'),
 	autostartIsInitialized: (): Promise<boolean> => ipcRenderer.invoke('autostart-is-initialized'),
 	autostartMarkInitialized: (): Promise<void> => ipcRenderer.invoke('autostart-mark-initialized'),
+	linuxAppMenuEntryGet: (): Promise<LinuxAppMenuEntryState> => ipcRenderer.invoke('linux-app-menu-entry-get'),
+	linuxAppMenuEntrySet: (enabled: boolean): Promise<LinuxAppMenuEntryState> =>
+		ipcRenderer.invoke('linux-app-menu-entry-set', enabled),
+	linuxAppMenuEntryDismissPrompt: (): Promise<void> => ipcRenderer.invoke('linux-app-menu-entry-dismiss-prompt'),
 	checkMediaAccess: (type: MediaAccessType): Promise<MediaAccessStatus> =>
 		ipcRenderer.invoke('check-media-access', type),
 	requestMediaAccess: (type: MediaAccessType): Promise<boolean> => ipcRenderer.invoke('request-media-access', type),
@@ -554,6 +677,7 @@ const api: ElectronAPI = {
 	downloadFile: (url: string, defaultPath: string, sha256?: string | null): Promise<DownloadFileResult> =>
 		ipcRenderer.invoke('download-file', {url, defaultPath, sha256}),
 	passkeyIsSupported: (): Promise<boolean> => ipcRenderer.invoke('passkey-is-supported'),
+	passkeySupportsPhone: (): Promise<boolean> => ipcRenderer.invoke('passkey-supports-phone'),
 	passkeyAuthenticate: (
 		options: PublicKeyCredentialRequestOptionsJSON,
 		requestContext?: {pin?: string; instanceKey?: string},
@@ -601,16 +725,13 @@ const api: ElectronAPI = {
 	closeNotifications: (ids: Array<string>): void => {
 		ipcRenderer.send('close-notifications', ids);
 	},
-	onNotificationClick: (
-		callback: (id: string, url: string | null, accountKey: string | null) => void,
-	): (() => void) => {
-		const handler = (_event: Electron.IpcRendererEvent, id: unknown, url: unknown, accountKey: unknown): void => {
-			if (typeof id !== 'string') return;
-			callback(id, typeof url === 'string' ? url : null, typeof accountKey === 'string' ? accountKey : null);
-		};
-		ipcRenderer.on('notification-click', handler);
+	onNotificationClick: (callback: NotificationClickListener): (() => void) => {
+		notificationClickListeners.add(callback);
+		for (const click of pendingNotificationClicks.splice(0)) {
+			callback(click.id, click.url, click.accountKey);
+		}
 		return () => {
-			ipcRenderer.removeListener('notification-click', handler);
+			notificationClickListeners.delete(callback);
 		};
 	},
 	setBadgeCount: (count: number): void => {
@@ -640,6 +761,7 @@ const api: ElectronAPI = {
 		ipcRenderer.send('set-zoom-factor', factor);
 	},
 	getAccessibilitySupportEnabled: (): Promise<boolean> => ipcRenderer.invoke('get-accessibility-support-enabled'),
+	getSystemLocale: (): Promise<string> => ipcRenderer.invoke('system-locale-get'),
 	onAccessibilitySupportChanged: (callback: (enabled: boolean) => void): (() => void) => {
 		const handler = (_event: Electron.IpcRendererEvent, enabled: boolean): void => callback(enabled);
 		ipcRenderer.on('accessibility-support-changed', handler);
@@ -937,6 +1059,10 @@ ipcRenderer.on('spellcheck-engine-resolved', (_event, info: SpellcheckResolvedEn
 	if (info?.mode === 'hunspell') {
 		installSpellcheckProvider();
 	}
+});
+
+ipcRenderer.on(RELEASE_RENDERER_MEMORY_CHANNEL, () => {
+	webFrame.clearCache();
 });
 
 contextBridge.exposeInMainWorld('electron', api);

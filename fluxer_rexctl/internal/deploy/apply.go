@@ -44,6 +44,7 @@ func Apply(ctx context.Context, inst *instance.Instance, e *engine.Engine, o App
 	if err != nil {
 		return nil, err
 	}
+	p.KeepVolumes = o.KeepVolumes
 	if o.Pull {
 		if err := p.Pull(ctx, o.OnEvent); err != nil {
 			return nil, err
@@ -82,6 +83,9 @@ func Apply(ctx context.Context, inst *instance.Instance, e *engine.Engine, o App
 }
 
 func up(ctx context.Context, p *engine.Project, wait bool, onEvent func(engine.Event)) error {
+	if err := checkCaddyfile(p); err != nil {
+		return err
+	}
 	return p.Up(context.WithoutCancel(ctx), engine.UpOptions{
 		Recreate:      engine.RecreateChanged,
 		RemoveOrphans: true,

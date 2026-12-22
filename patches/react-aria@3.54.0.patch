@@ -1,0 +1,60 @@
+diff --git a/dist/private/utils/domHelpers.cjs b/dist/private/utils/domHelpers.cjs
+index 9460c71f52919315113f40f26be2cd7c4c5b78f0..eb865b659e5ea97d5a5021c41965956560d81b39 100644
+--- a/dist/private/utils/domHelpers.cjs
++++ b/dist/private/utils/domHelpers.cjs
+@@ -33,12 +33,12 @@ const $49582955cc364b1c$export$f21a1ffae260145a = (target)=>{
+ };
+ function $49582955cc364b1c$export$f531f92e2a15358f(target, event, listener, options) {
+     if (listener == null || target == null) return ()=>{};
+-    let eventTargets = Array.isArray(target) ? target : [
++    let eventTargets = (Array.isArray(target) ? target : [
+         target
+-    ];
++    ]).filter((eventTarget)=>typeof eventTarget?.addEventListener === 'function');
+     for (let eventTarget of eventTargets)eventTarget.addEventListener(event, listener, options);
+     return ()=>{
+-        for (let eventTarget of eventTargets)eventTarget.removeEventListener(event, listener, options);
++        for (let eventTarget of eventTargets)if (typeof eventTarget.removeEventListener === 'function') eventTarget.removeEventListener(event, listener, options);
+     };
+ }
+ function $49582955cc364b1c$export$37a5fde709c1db82(target, property, value, priority) {
+diff --git a/dist/private/utils/domHelpers.js b/dist/private/utils/domHelpers.js
+index e5d8235887dfbe15de87c6aa2add62e828f3e1a6..699a4d55e3ac6814785fceebd2cbe2f41388f664 100644
+--- a/dist/private/utils/domHelpers.js
++++ b/dist/private/utils/domHelpers.js
+@@ -26,12 +26,12 @@ const $cc3c3666b64debad$export$f21a1ffae260145a = (target)=>{
+ };
+ function $cc3c3666b64debad$export$f531f92e2a15358f(target, event, listener, options) {
+     if (listener == null || target == null) return ()=>{};
+-    let eventTargets = Array.isArray(target) ? target : [
++    let eventTargets = (Array.isArray(target) ? target : [
+         target
+-    ];
++    ]).filter((eventTarget)=>typeof eventTarget?.addEventListener === 'function');
+     for (let eventTarget of eventTargets)eventTarget.addEventListener(event, listener, options);
+     return ()=>{
+-        for (let eventTarget of eventTargets)eventTarget.removeEventListener(event, listener, options);
++        for (let eventTarget of eventTargets)if (typeof eventTarget.removeEventListener === 'function') eventTarget.removeEventListener(event, listener, options);
+     };
+ }
+ function $cc3c3666b64debad$export$37a5fde709c1db82(target, property, value, priority) {
+diff --git a/dist/private/utils/domHelpers.mjs b/dist/private/utils/domHelpers.mjs
+index 7e1916fcb235c7845c26f7b1c4fa3861f8883e6d..c983f6fa71b8639c8ff9a3ca4b06a2b48b6cbaf8 100644
+--- a/dist/private/utils/domHelpers.mjs
++++ b/dist/private/utils/domHelpers.mjs
+@@ -24,12 +24,12 @@ const $d447af545b77c9f1$export$f21a1ffae260145a = (target)=>{
+ };
+ function $d447af545b77c9f1$export$f531f92e2a15358f(target, event, listener, options) {
+     if (listener == null || target == null) return ()=>{};
+-    let eventTargets = Array.isArray(target) ? target : [
++    let eventTargets = (Array.isArray(target) ? target : [
+         target
+-    ];
++    ]).filter((eventTarget)=>typeof eventTarget?.addEventListener === 'function');
+     for (let eventTarget of eventTargets)eventTarget.addEventListener(event, listener, options);
+     return ()=>{
+-        for (let eventTarget of eventTargets)eventTarget.removeEventListener(event, listener, options);
++        for (let eventTarget of eventTargets)if (typeof eventTarget.removeEventListener === 'function') eventTarget.removeEventListener(event, listener, options);
+     };
+ }
+ function $d447af545b77c9f1$export$37a5fde709c1db82(target, property, value, priority) {

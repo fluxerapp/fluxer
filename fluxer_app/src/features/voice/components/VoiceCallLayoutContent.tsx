@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -12,7 +13,7 @@ import {
 	type VoiceCallLayoutPresentationInput,
 } from '@app/features/voice/components/VoiceCallLayoutPresentationStateMachine';
 import styles from '@app/features/voice/components/VoiceCallView.module.css';
-import {VoiceGridLayout} from '@app/features/voice/components/VoiceGridLayout';
+import {type VoiceGridCapacityInfo, VoiceGridLayout} from '@app/features/voice/components/VoiceGridLayout';
 import type {VoiceGridEntry} from '@app/features/voice/components/VoiceParticipantConsolidation';
 import {VoiceParticipantTile} from '@app/features/voice/components/VoiceParticipantTile';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
@@ -72,7 +73,7 @@ interface VoiceCallLayoutContentProps {
 	pinnedParticipantIdentity: string | null;
 	compact?: boolean;
 	isVoiceCallAppFullscreen?: boolean;
-	onGridCapacityChange?: (info: {visibleTileCount: number; totalTileCount: number; overflow: boolean}) => void;
+	onGridCapacityChange?: (info: VoiceGridCapacityInfo) => void;
 	onExpandUser: (userId: string) => void;
 }
 
@@ -89,7 +90,7 @@ interface FocusMainStyle extends React.CSSProperties {
 
 const COMPACT_FOCUS_STYLE: FocusLayoutStyle = {
 	'--content-padding': '0.5rem',
-	'--focus-mini-tile-max-width': '212px',
+	'--focus-mini-tile-max-width': '13.25rem',
 	'--focus-mini-grid-gap': '0.5rem',
 };
 const DEFAULT_FOCUS_MAIN_ASPECT_RATIO = 16 / 9;
@@ -112,7 +113,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 	const focusLayoutStyle = useMemo<FocusLayoutStyle | undefined>(() => {
 		if (compact) return COMPACT_FOCUS_STYLE;
 		if (membersRowHeight == null) return undefined;
-		return {'--voice-focus-members-row-user-height': `${membersRowHeight}px`};
+		return {'--voice-focus-members-row-user-height': remFromPx(membersRowHeight)};
 	}, [compact, membersRowHeight]);
 	const membersRowRef = useRef<HTMLDivElement | null>(null);
 	const focusMainAspectRatio = DEFAULT_FOCUS_MAIN_ASPECT_RATIO;
@@ -349,7 +350,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 												>
 													{compact ? (
 														<UsersIcon
-															weight="bold"
+															weight="fill"
 															className={styles.iconMedium}
 															data-flx="voice.voice-call-layout-content.focus-layout-node.icon-medium"
 														/>
@@ -477,7 +478,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 											>
 												{compact ? (
 													<UsersIcon
-														weight="bold"
+														weight="fill"
 														className={styles.iconMedium}
 														data-flx="voice.voice-call-layout-content.focus-layout-node.icon-medium--4"
 													/>
@@ -536,7 +537,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 									data-flx="voice.voice-call-layout-content.focus-layout-node.members-toggle-button"
 								>
 									<UsersIcon
-										weight="bold"
+										weight="fill"
 										className={styles.focusMembersToggleIcon}
 										data-flx="voice.voice-call-layout-content.focus-layout-node.members-toggle-users-icon"
 									/>

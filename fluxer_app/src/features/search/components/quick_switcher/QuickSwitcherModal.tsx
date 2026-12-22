@@ -24,6 +24,7 @@ import {
 	useQuickSwitcherInputFocus,
 	useQuickSwitcherKeyboardHandling,
 } from '@app/features/search/utils/QuickSwitcherModalUtils';
+import {SearchIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {MentionBadge} from '@app/features/ui/components/MentionBadge';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
@@ -31,6 +32,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import LayerManager from '@app/features/ui/state/LayerManager';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {QuickSwitcherResultTypes} from '@fluxer/constants/src/QuickSwitcherConstants';
 import {msg, ph} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -64,6 +66,10 @@ const SEARCHING_PEOPLE_DESCRIPTOR = msg({
 	message: 'Searching for people...',
 	comment:
 		'Loading state in the desktop quick switcher while fetching people results. Trailing ellipsis is intentional.',
+});
+const RECENT_CHANNELS_SHOW_UP_HERE_DESCRIPTOR = msg({
+	message: 'Your recent channels show up here',
+	comment: 'Empty state title in the quick switcher before typing, when there are no recent channels to list yet.',
 });
 const NO_MATCHES_FOUND_DESCRIPTOR = msg({
 	message: 'No matches found',
@@ -143,7 +149,7 @@ const ResultRow = observer(
 		index: number;
 		isKeyboardSelected: boolean;
 		onHover: (index: number) => void;
-		onConfirm: (result: QuickSwitcherExecutableResult) => void;
+		onConfirm: (result: QuickSwitcherExecutableResult, inNewTab: boolean) => void;
 		optionId: string;
 		positionInSet: number;
 		setSize: number;
@@ -176,14 +182,19 @@ const ResultRow = observer(
 		const handleMouseEnter = () => onHover(index);
 		const handleClick = (event: React.MouseEvent) => {
 			event.preventDefault();
-			onConfirm(executableResult);
+			onConfirm(executableResult, event.metaKey || event.ctrlKey);
+		};
+		const handleAuxClick = (event: React.MouseEvent) => {
+			if (event.button !== 1) return;
+			event.preventDefault();
+			onConfirm(executableResult, true);
 		};
 		const handleOptionKeyDown = (event: React.KeyboardEvent) => {
 			if (!isKeyboardActivationKey(event.key)) {
 				return;
 			}
 			event.preventDefault();
-			onConfirm(executableResult);
+			onConfirm(executableResult, event.metaKey || event.ctrlKey);
 		};
 		const iconRendered = renderIcon(
 			executableResult,
@@ -218,9 +229,10 @@ const ResultRow = observer(
 					className={clsx(quickStyles.option, isActive && quickStyles.optionActive)}
 					onMouseEnter={handleMouseEnter}
 					onMouseDown={(event) => {
-						if (event.button === 0) event.preventDefault();
+						if (event.button === 0 || event.button === 1) event.preventDefault();
 					}}
 					onClick={handleClick}
+					onAuxClick={handleAuxClick}
 					onKeyDown={handleOptionKeyDown}
 					onContextMenu={(event) => handleContextMenu(event, executableResult)}
 					key={key}
@@ -335,7 +347,8 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 				break;
 			case 'Enter':
 				event.preventDefault();
-				await QuickSwitcherCommands.confirmSelection();
+				if (event.metaKey || event.ctrlKey) await QuickSwitcherCommands.confirmSelectionInNewTab();
+				else await QuickSwitcherCommands.confirmSelection();
 				break;
 			default:
 				break;
@@ -359,8 +372,8 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 		},
 		[isKeyboardNavigating],
 	);
-	const handleConfirm = useCallback((result: QuickSwitcherExecutableResult) => {
-		void QuickSwitcherCommands.switchTo(result);
+	const handleConfirm = useCallback((result: QuickSwitcherExecutableResult, inNewTab: boolean) => {
+		void (inNewTab ? QuickSwitcherCommands.switchToInNewTab(result) : QuickSwitcherCommands.switchTo(result));
 	}, []);
 	useEffect(() => {
 		const scroller = scrollerRef.current;
@@ -377,7 +390,7 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 		}
 		const node = document.getElementById(getQuickSwitcherOptionId(listboxId, selectedIndex));
 		if (node) {
-			scroller.revealElement({node, padding: SELECTED_ROW_SCROLL_PADDING});
+			scroller.revealElement({node, padding: appZoomPx(SELECTED_ROW_SCROLL_PADDING, node.ownerDocument)});
 		}
 	}, [isKeyboardNavigating, listboxId, query, results, selectedIndex]);
 	const sections = useMemo(() => createSections(results), [results]);
@@ -417,6 +430,10 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 			? i18n._(AUTOCOMPLETE_SUGGESTION_OF_DESCRIPTOR, {label, selectedOptionPosition, resultCount})
 			: i18n._(AUTOCOMPLETE_SUGGESTION_DESCRIPTOR, {label});
 	}, [hasSearchIntent, i18n.locale, query, resultCount, results, selectedIndex, selectedOptionPosition]);
+	let emptyStateTitle = NO_MATCHES_FOUND_DESCRIPTOR;
+	if (!hasSearchIntent) {
+		emptyStateTitle = isOtherAccountsScope ? NO_OTHER_ACCOUNTS_DESCRIPTOR : RECENT_CHANNELS_SHOW_UP_HERE_DESCRIPTOR;
+	}
 	let resultStatus = '';
 	if (QuickSwitcher.isLoadingMemberResults) {
 		resultStatus = i18n._(SEARCHING_PEOPLE_DESCRIPTOR);
@@ -518,7 +535,34 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 					>
 						{activeSuggestionStatus}
 					</div>
-					{results.length === 0 && !hasSearchIntent && !isOtherAccountsScope ? null : (
+					{results.length === 0 ? (
+						<div
+							className={quickStyles.emptyState}
+							role="status"
+							aria-live="polite"
+							data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.status--3"
+						>
+							<SearchIcon
+								size={24}
+								className={quickStyles.emptyStateIcon}
+								data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.search-icon"
+							/>
+							<div
+								className={quickStyles.emptyStateTitle}
+								data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.div--5"
+							>
+								{i18n._(emptyStateTitle)}
+							</div>
+							{hasSearchIntent && !isOtherAccountsScope && (
+								<div
+									className={quickStyles.emptyStateHint}
+									data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.div--6"
+								>
+									{i18n._(TRY_A_DIFFERENT_NAME_OR_USE_PREFIXES_TO_DESCRIPTOR)}
+								</div>
+							)}
+						</div>
+					) : (
 						<Scroller
 							ref={scrollerRef}
 							className={quickStyles.scrollerContainer}
@@ -526,82 +570,54 @@ const QuickSwitcherModalComponent: React.FC = observer(() => {
 							key="quick_switcher-desktop-scroller"
 							data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.scroller"
 						>
-							{results.length === 0 ? (
-								<div
-									className={quickStyles.emptyState}
-									role="status"
-									aria-live="polite"
-									data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.status--3"
-								>
-									<div
-										className={quickStyles.emptyStateTitle}
-										data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.div--5"
-									>
-										{i18n._(
-											isOtherAccountsScope && !hasSearchIntent
-												? NO_OTHER_ACCOUNTS_DESCRIPTOR
-												: NO_MATCHES_FOUND_DESCRIPTOR,
-										)}
-									</div>
-									{!isOtherAccountsScope && (
+							<div
+								id={listboxId}
+								role="listbox"
+								aria-label={i18n._(QUICK_SWITCHER_RESULTS_DESCRIPTOR)}
+								data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.listbox"
+							>
+								{sections.map((section: QuickSwitcherSection) => {
+									const sectionHeaderId = section.header ? `${listboxId}-${section.key}` : undefined;
+									const sectionAriaProps = sectionHeaderId
+										? ({role: 'group', 'aria-labelledby': sectionHeaderId} as const)
+										: ({role: 'presentation'} as const);
+									return (
 										<div
-											className={quickStyles.emptyStateHint}
-											data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.div--6"
+											key={section.key}
+											className={quickStyles.section}
+											data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.div--7"
+											{...sectionAriaProps}
 										>
-											{i18n._(TRY_A_DIFFERENT_NAME_OR_USE_PREFIXES_TO_DESCRIPTOR)}
+											{section.header && (
+												<div
+													id={sectionHeaderId}
+													className={clsx(
+														quickStyles.sectionHeader,
+														section.header.accountKey != null && quickStyles.sectionHeaderAccount,
+													)}
+													data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.div--8"
+												>
+													{renderSectionHeaderContent(section.header, quickStyles.sectionHeaderAccountName)}
+												</div>
+											)}
+											{section.rows.map(({result, index}: {result: QuickSwitcherExecutableResult; index: number}) => (
+												<ResultRow
+													key={getResultKey(result)}
+													result={result}
+													index={index}
+													isKeyboardSelected={index === selectedIndex}
+													onHover={handleHover}
+													onConfirm={handleConfirm}
+													optionId={getQuickSwitcherOptionId(listboxId, index)}
+													positionInSet={selectableIndices.indexOf(index) + 1}
+													setSize={resultCount}
+													data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.result-row"
+												/>
+											))}
 										</div>
-									)}
-								</div>
-							) : (
-								<div
-									id={listboxId}
-									role="listbox"
-									aria-label={i18n._(QUICK_SWITCHER_RESULTS_DESCRIPTOR)}
-									data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.listbox"
-								>
-									{sections.map((section: QuickSwitcherSection) => {
-										const sectionHeaderId = section.header ? `${listboxId}-${section.key}` : undefined;
-										const sectionAriaProps = sectionHeaderId
-											? ({role: 'group', 'aria-labelledby': sectionHeaderId} as const)
-											: ({role: 'presentation'} as const);
-										return (
-											<div
-												key={section.key}
-												className={quickStyles.section}
-												data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.div--7"
-												{...sectionAriaProps}
-											>
-												{section.header && (
-													<div
-														id={sectionHeaderId}
-														className={clsx(
-															quickStyles.sectionHeader,
-															section.header.accountKey != null && quickStyles.sectionHeaderAccount,
-														)}
-														data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.div--8"
-													>
-														{renderSectionHeaderContent(section.header, quickStyles.sectionHeaderAccountName)}
-													</div>
-												)}
-												{section.rows.map(({result, index}: {result: QuickSwitcherExecutableResult; index: number}) => (
-													<ResultRow
-														key={getResultKey(result)}
-														result={result}
-														index={index}
-														isKeyboardSelected={index === selectedIndex}
-														onHover={handleHover}
-														onConfirm={handleConfirm}
-														optionId={getQuickSwitcherOptionId(listboxId, index)}
-														positionInSet={selectableIndices.indexOf(index) + 1}
-														setSize={resultCount}
-														data-flx="search.quick-switcher.quick-switcher-modal.quick-switcher-modal-component.result-row"
-													/>
-												))}
-											</div>
-										);
-									})}
-								</div>
-							)}
+									);
+								})}
+							</div>
 						</Scroller>
 					)}
 				</div>

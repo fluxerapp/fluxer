@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {MESSAGE_COUNT_DESCRIPTOR as D_MESSAGE_COUNT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import {buildMessageNotificationBody} from '@app/features/notification/utils/MessageNotificationPreview';
-import {openThreadFromEvent} from '@app/features/threads/commands/ThreadNavigation';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {openThreadFromEvent, preventShiftSelection, threadRoute} from '@app/features/threads/commands/ThreadNavigation';
 import styles from '@app/features/threads/components/MessageThreadChip.module.css';
 import {ThreadContextMenu} from '@app/features/threads/components/ThreadContextMenu';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
@@ -34,7 +36,9 @@ export const MessageThreadChip = observer(({message}: {message: Message}) => {
 			<button
 				type="button"
 				className={styles.chip}
+				onMouseDown={preventShiftSelection}
 				onClick={(event) => openThreadFromEvent(thread, event)}
+				{...locationTabLinkProps(threadRoute(thread))}
 				onContextMenu={(event) =>
 					ContextMenuCommands.openFromEvent(event, ({onClose}) => (
 						<ThreadContextMenu
@@ -54,7 +58,7 @@ export const MessageThreadChip = observer(({message}: {message: Message}) => {
 						<span data-flx="threads.message-thread-chip.count-label">
 							{i18n._(D_MESSAGE_COUNT_DESCRIPTOR, {count: thread.messageCount})}
 						</span>
-						<CaretRightIcon size={12} weight="bold" data-flx="threads.message-thread-chip.caret" />
+						<CaretRightIcon size={remFromPx(12)} weight="bold" data-flx="threads.message-thread-chip.caret" />
 					</span>
 				</span>
 				{preview && (

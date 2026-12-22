@@ -91,9 +91,25 @@ export const INCOMING_CALL_ACCEPT_ACTION_DESCRIPTOR = msg({
 	comment:
 		'Button label for accepting an incoming direct call. Means answering a ringing call, not approving a request.',
 });
-export const INCOMING_CALL_REJECT_ACTION_DESCRIPTOR = msg({
-	message: 'Reject',
-	comment: 'Button label for rejecting an incoming direct call.',
+export const INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR = msg({
+	message: 'Decline',
+	context: 'incoming-call-action',
+	comment:
+		'Button label for declining an incoming direct call. The caller stops ringing you and the call goes on without you.',
+});
+export const INCOMING_VIDEO_CALL_DESCRIPTOR = msg({
+	message: 'Incoming video call',
+	comment: 'Status line under the caller name while a DM or group DM video call is ringing for you.',
+});
+export const INCOMING_CALL_FROM_DESCRIPTOR = msg({
+	message: 'Incoming call from {name}',
+	comment:
+		'Screen reader announcement and dialog label when a call starts ringing for you. {name} is the person or group calling.',
+});
+export const INCOMING_VIDEO_CALL_FROM_DESCRIPTOR = msg({
+	message: 'Incoming video call from {name}',
+	comment:
+		'Screen reader announcement and dialog label when a video call starts ringing for you. {name} is the person or group calling.',
 });
 export const INCOMING_CALL_IGNORE_ACTION_DESCRIPTOR = msg({
 	message: 'Ignore',
@@ -356,9 +372,10 @@ export const VOICE_P2P_LOWER_LATENCY_DESCRIPTOR = msg({
 	comment: 'Bullet point in the P2P call dialog. A benefit of peer-to-peer mode.',
 });
 export const VOICE_P2P_STREAM_QUALITY_DESCRIPTOR = msg({
-	message: 'Everyone in the call gets Plutonium stream quality for free, with up to 4K source resolution and 60 fps.',
+	message:
+		'Everyone in the call gets {premiumProductName} stream quality for free, with up to 4K source resolution and 60 fps.',
 	comment:
-		'Bullet point in the P2P call dialog. Plutonium is the name of the paid subscription and must not be translated. 4K and fps are video terms.',
+		'Bullet point in the P2P call dialog. Preserve {premiumProductName}; it is inserted by code. 4K and fps are video terms.',
 });
 export const VOICE_P2P_IP_ADDRESS_DESCRIPTOR = msg({
 	message: 'Other participants can see your IP address.',
@@ -396,7 +413,7 @@ export const VOICE_P2P_ALWAYS_AGREE_DESCRIPTOR = msg({
 export const VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTOR = msg({
 	message: 'Join P2P calls without asking',
 	comment:
-		'Switch label in the keyboard accessibility settings. When on, joining a peer-to-peer call skips the confirmation dialog.',
+		'Switch label and settings search entry. When on, joining a peer-to-peer call skips the confirmation dialog.',
 });
 export const VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTION_DESCRIPTOR = msg({
 	message: 'Other participants in a P2P call can see your IP address.',

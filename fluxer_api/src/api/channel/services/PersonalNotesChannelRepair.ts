@@ -10,7 +10,7 @@ import {PersonalNotesDisabledError} from '@fluxer/errors/src/domains/channel/Per
 
 interface PersonalNotesChannelRepository {
 	findUnique(channelId: ChannelID): Promise<Channel | null>;
-	upsert(data: ChannelRow): Promise<Channel>;
+	create(data: ChannelRow): Promise<Channel>;
 }
 
 export function isPersonalNotesChannelId({userId, channelId}: {userId: UserID; channelId: ChannelID}): boolean {
@@ -47,6 +47,7 @@ function buildPersonalNotesChannelRow(userId: UserID): ChannelRow {
 		voice_connection_limit: null,
 		rtc_region: null,
 		rtc_p2p: null,
+		moderators_see_anonymous_votes: null,
 		last_message_id: null,
 		last_pin_timestamp: null,
 		permission_overwrites: null,
@@ -69,5 +70,5 @@ export async function ensurePersonalNotesChannelExists({
 	if (existingChannel) {
 		return existingChannel;
 	}
-	return channelRepository.upsert(buildPersonalNotesChannelRow(userId));
+	return channelRepository.create(buildPersonalNotesChannelRow(userId));
 }

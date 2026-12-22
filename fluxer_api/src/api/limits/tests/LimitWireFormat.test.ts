@@ -64,7 +64,9 @@ describe('Limit Wire Format', () => {
 			return;
 		}
 		expect(defaultRule.overrides).toBeDefined();
-		expect(new Set(Object.keys(defaultRule.overrides) as Array<LimitKey>)).toEqual(WIRE_COMPATIBILITY_LIMIT_KEYS);
+		expect(new Set(Object.keys(defaultRule.overrides))).toEqual(
+			new Set([...WIRE_COMPATIBILITY_LIMIT_KEYS, 'max_bookmarks', 'max_favorite_memes']),
+		);
 		for (const key of WIRE_COMPATIBILITY_LIMIT_KEYS) {
 			expect(defaultRule.overrides[key]).toBe(DEFAULT_RESTRICTED_LIMITS[key]);
 		}

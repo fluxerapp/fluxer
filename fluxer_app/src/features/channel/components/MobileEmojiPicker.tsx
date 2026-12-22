@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useSearchInputAutofocus} from '@app/features/app/hooks/useSearchInputAutofocus';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import {EmojiPickerCategoryList} from '@app/features/channel/components/emoji_picker/EmojiPickerCategoryList';
@@ -24,7 +23,7 @@ import {
 	useVirtualPickerGrid,
 } from '@app/features/channel/components/pickers/shared/useVirtualPickerGrid';
 import Channels from '@app/features/channel/state/Channels';
-import Emoji, {normalizeEmojiSearchQuery} from '@app/features/emoji/state/Emoji';
+import Emoji, {type EmojiUsageHistory, normalizeEmojiSearchQuery} from '@app/features/emoji/state/Emoji';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {
 	ExpressionPickerHeaderPortal,
@@ -34,13 +33,13 @@ import {
 	checkEmojiAvailability,
 	shouldShowEmojiPremiumUpsell,
 } from '@app/features/expressions/utils/ExpressionPermissionUtils';
-
+import {EMOJIS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {usePremiumUpsellData} from '@app/features/premium/hooks/usePremiumUpsellData';
 import {getPremiumProductName, shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
-import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {useAppRemScale} from '@app/features/ui/hooks/useAppRemScale';
 import {Plural, Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 
@@ -59,11 +58,13 @@ export const MobileEmojiPicker = observer(
 		handleSelect,
 		externalSearchTerm,
 		externalSetSearchTerm,
+		usageHistory = 'general',
 	}: {
 		channelId?: string;
 		handleSelect: (emoji: FlatEmoji, shiftKey?: boolean) => void;
 		externalSearchTerm?: string;
 		externalSetSearchTerm?: (term: string) => void;
+		usageHistory?: EmojiUsageHistory;
 	}) => {
 		const PREMIUM_PRODUCT_NAME = getPremiumProductName();
 		const headerPortalContext = useExpressionPickerHeaderPortal();
@@ -113,8 +114,8 @@ export const MobileEmojiPicker = observer(
 			};
 		}, []);
 		const searchItems = useMemo(
-			() => Emoji.search(channel, normalizedSearchTerm).slice(),
-			[channel, normalizedSearchTerm, emojiDataVersion],
+			() => Emoji.search(channel, normalizedSearchTerm, 0, {history: usageHistory}).slice(),
+			[channel, normalizedSearchTerm, emojiDataVersion, usageHistory],
 		);
 		const searchUpsell = usePremiumUpsellData({
 			items: searchItems,
@@ -138,9 +139,10 @@ export const MobileEmojiPicker = observer(
 		const {customEmojisByGuildId, unicodeEmojisByCategory, favoriteEmojis, frequentlyUsedEmojis} = useEmojiCategories(
 			allUpsell.accessibleItems,
 			renderedEmojis,
+			usageHistory,
 		);
 		const showFrequentlyUsedButton = frequentlyUsedEmojis.length > 0 && !normalizedSearchTerm;
-		const zoomLevel = Accessibility.zoomLevel;
+		const remScale = useAppRemScale();
 		const effectiveViewportWidth = useMemo(() => {
 			const candidateWidths = [viewportSize.width, visibleViewportWidth].filter((width) => width > 0);
 			if (candidateWidths.length === 0) {
@@ -149,15 +151,15 @@ export const MobileEmojiPicker = observer(
 			return Math.min(...candidateWidths);
 		}, [viewportSize.width, visibleViewportWidth]);
 		const gridColumns = useMemo(
-			() => getMobileEmojiGridColumns(effectiveViewportWidth),
-			[effectiveViewportWidth, zoomLevel],
+			() => getMobileEmojiGridColumns(effectiveViewportWidth, remScale),
+			[effectiveViewportWidth, remScale],
 		);
 		const gridWidth = useMemo(() => {
 			if (effectiveViewportWidth <= 0) {
 				return undefined;
 			}
-			return Math.max(0, effectiveViewportWidth - 24);
-		}, [effectiveViewportWidth]);
+			return Math.max(0, effectiveViewportWidth - 24 * remScale);
+		}, [effectiveViewportWidth, remScale]);
 		const pickerRows = useVirtualRows(
 			normalizedSearchTerm,
 			renderedEmojis,
@@ -195,7 +197,6 @@ export const MobileEmojiPicker = observer(
 			!normalizedSearchTerm &&
 			lockedEmojiCount > 0;
 
-		const remScale = getAppRemScale();
 		const rowOffsets = useMemo(() => {
 			const rowKinds = pickerRows.map((row): EmojiRowKind => row.type);
 			return buildRowOffsets(rowKinds, {
@@ -203,7 +204,7 @@ export const MobileEmojiPicker = observer(
 				rowHeightPx: EMOJI_ROW_HEIGHT * remScale,
 				sectionGap: 0,
 			});
-		}, [pickerRows, remScale, zoomLevel]);
+		}, [pickerRows, remScale]);
 		const {
 			rowWindow,
 			contentHeight,
@@ -219,8 +220,6 @@ export const MobileEmojiPicker = observer(
 			rowHeightPx: EMOJI_ROW_HEIGHT * remScale,
 			listMetrics,
 			leadRows: 0,
-			zoomLevel,
-			renderedCount: renderedEmojis.length,
 		});
 
 		const searchBar = (
@@ -265,6 +264,8 @@ export const MobileEmojiPicker = observer(
 								)}
 								<div
 									ref={rowListRef}
+									role="grid"
+									aria-label={i18n._(EMOJIS_DESCRIPTOR)}
 									style={{position: 'relative', flexShrink: 0, height: `${contentHeight}px`}}
 									data-flx="channel.mobile-emoji-picker.row-list"
 								>

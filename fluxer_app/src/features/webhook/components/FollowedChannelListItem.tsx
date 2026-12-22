@@ -2,6 +2,7 @@
 
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
+import {renderChannelOption} from '@app/features/channel/components/ChannelOptionLabel';
 import {getFollowerWebhookTargetChannels} from '@app/features/channel/utils/ChannelFollowUtils';
 import {UNKNOWN_CHANNEL_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
 import {SOMETHING_WENT_WRONG_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -201,6 +202,7 @@ export const FollowedChannelListItem: React.FC<FollowedChannelListItemProps> = o
 										label={i18n._(POST_TO_DESCRIPTOR)}
 										value={selectedChannelId}
 										options={availableChannels.map((option) => ({value: option.id, label: option.label}))}
+										renderOption={renderChannelOption}
 										onChange={handleChannelChange}
 										data-flx="webhook.followed-channel-list-item.select.channel"
 									/>

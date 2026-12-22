@@ -8,7 +8,7 @@
 	padding-inline-end: var(--chat-mobile-horizontal-padding);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.container {
 		margin-inline-start: calc(-1 * var(--chat-horizontal-padding));
 		margin-inline-end: calc(-1 * var(--chat-horizontal-padding));

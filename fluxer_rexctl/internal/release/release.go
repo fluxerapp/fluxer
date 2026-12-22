@@ -29,16 +29,20 @@ const (
 	PhasePulled      = "pulled"
 	PhaseBackedUp    = "backed-up"
 	PhaseMigrated    = "migrated"
+	PhaseSwitching   = "switching"
 	PhaseRecreated   = "recreated"
+	PhaseRestoring   = "restoring"
 	PhaseVerified    = "verified"
+	PhaseGoingBack   = "going-back"
 )
 
-var Phases = []string{PhaseResolved, PhaseSelfUpdated, PhasePulled, PhaseBackedUp, PhaseMigrated, PhaseRecreated, PhaseVerified}
+var Phases = []string{PhaseResolved, PhaseSelfUpdated, PhasePulled, PhaseBackedUp, PhaseMigrated, PhaseSwitching, PhaseRecreated, PhaseRestoring, PhaseVerified}
 
 var (
-	ErrTooOld         = errors.New("release: current version is older than min_from")
+	errTooOld         = errors.New("release: current version is older than min_from")
 	ErrUnknownVersion = errors.New("release: no such version")
 	ErrBadResponse    = errors.New("release: the resolver sent an unexpected response")
+	ErrNoNativeBuild  = errors.New("release: no native build for this machine")
 )
 
 type Asset struct {
@@ -49,13 +53,16 @@ type Asset struct {
 }
 
 type Release struct {
-	Version       string  `json:"version"`
-	MinFrom       string  `json:"min_from"`
-	SchemaChanged bool    `json:"schema_changed"`
-	MinPodman     string  `json:"min_podman,omitempty"`
-	MinDocker     string  `json:"min_docker,omitempty"`
-	StateSchema   int     `json:"state_schema,omitempty"`
-	Assets        []Asset `json:"assets"`
+	Version        string  `json:"version"`
+	MinFrom        string  `json:"min_from"`
+	SchemaChanged  bool    `json:"schema_changed"`
+	UploadsChanged bool    `json:"uploads_changed,omitempty"`
+	MinPodman      string  `json:"min_podman,omitempty"`
+	MinDocker      string  `json:"min_docker,omitempty"`
+	StateSchema    int     `json:"state_schema,omitempty"`
+	ComposeLast    string  `json:"compose_last,omitempty"`
+	Assets         []Asset `json:"assets"`
+	Dist           []Asset `json:"dist,omitempty"`
 }
 
 type TooOldError struct {
@@ -70,7 +77,18 @@ func (e *TooOldError) Error() string {
 
 func (e *TooOldError) Command() string { return "rexctl upgrade --to " + e.MinFrom }
 
-func (e *TooOldError) Is(target error) bool { return target == ErrTooOld }
+func (e *TooOldError) Is(target error) bool { return target == errTooOld }
+
+type NoNativeBuildError struct {
+	Version string
+	Arch    string
+}
+
+func (e *NoNativeBuildError) Error() string {
+	return fmt.Sprintf("Fluxer %s has no native build for linux/%s yet.", e.Version, e.Arch)
+}
+
+func (e *NoNativeBuildError) Is(target error) bool { return target == ErrNoNativeBuild }
 
 var httpClient = &http.Client{Timeout: 60 * time.Second}
 
@@ -178,14 +196,6 @@ func Compare(a, b string) int {
 	return 0
 }
 
-func Short(v string) string {
-	p, ok := parse(v)
-	if !ok {
-		return v
-	}
-	return fmt.Sprintf("%d.%d", p[0], p[1])
-}
-
 func CheckPath(from string, to *Release) error {
 	if to == nil || to.MinFrom == "" || !Valid(from) {
 		return nil
@@ -203,4 +213,13 @@ func (r *Release) AssetFor(goos, goarch string) (Asset, error) {
 		}
 	}
 	return Asset{}, errors.New("release: no build for " + goos + "/" + goarch)
+}
+
+func (r *Release) DistFor(goarch string) (Asset, error) {
+	for _, a := range r.Dist {
+		if a.OS == "linux" && a.Arch == goarch {
+			return a, nil
+		}
+	}
+	return Asset{}, &NoNativeBuildError{Version: r.Version, Arch: goarch}
 }

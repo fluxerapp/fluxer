@@ -15,7 +15,7 @@ import (
 )
 
 func init() {
-	Register(Check{ID: "engine", Phases: Preinstall | Installed | Voice, Run: runEngine, Fix: fixEngine, SafeFix: true})
+	Register(Check{ID: "engine", Phases: Preinstall | Installed | Voice, Run: byRuntime(runEngine, runNativePackages), Fix: byRuntime(fixEngine, fixNativePackages)})
 }
 
 func runEngine(ctx context.Context, e *Env) Result {
@@ -66,9 +66,13 @@ func runEngine(ctx context.Context, e *Env) Result {
 }
 
 func podmanSocketResult(ctx context.Context, e *Env) Result {
-	s := host.CheckPodman(ctx, os.Geteuid() != 0, true)
+	rootless := os.Geteuid() != 0
+	s := host.CheckPodman(ctx, rootless, true)
 	if !s.Systemd {
 		return fail("Podman's API socket isn't running.", "Start podman.socket, then run rexctl doctor.")
+	}
+	if r, ok := podmanServiceRow(host.PodmanServiceFailed(ctx, rootless), true); ok {
+		return r
 	}
 	fix := "Run rexctl doctor --fix or rexctl install to start it."
 	if e.installed() {
@@ -85,9 +89,17 @@ func fixEngine(ctx context.Context, e *Env) error {
 	if !e.podmanSocketOff() {
 		return nil
 	}
-	if err := host.FixPodman(ctx, host.CheckPodman(ctx, os.Geteuid() != 0, true)); err != nil {
-		return err
+	steps := host.CheckPodman(ctx, os.Geteuid() != 0, true).Steps()
+	if len(steps) == 0 {
+		return nil
 	}
-	e.reconnect(ctx)
-	return nil
+	last := steps[len(steps)-1].Run
+	steps[len(steps)-1].Run = func(ctx context.Context) error {
+		if err := last(ctx); err != nil {
+			return err
+		}
+		e.reconnect(ctx)
+		return nil
+	}
+	return e.run(ctx, steps...)
 }

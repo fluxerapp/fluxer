@@ -14,8 +14,9 @@ function applyFocusSideEffects(focused: boolean): void {
 }
 
 export function focused(focused: boolean): void {
-	Window.setFocused(focused);
-	applyFocusSideEffects(focused);
+	const effective = focused && Window.desktopShown;
+	Window.setFocused(effective);
+	applyFocusSideEffects(effective);
 }
 
 export function resized(): void {
@@ -24,4 +25,10 @@ export function resized(): void {
 
 export function visibilityChanged(visible: boolean): void {
 	Window.setVisible(visible);
+}
+
+export function desktopShownChanged(shown: boolean): void {
+	if (Window.desktopShown === shown) return;
+	Window.setDesktopShown(shown);
+	focused(document.hasFocus());
 }

@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isCountryCode} from '@fluxer/constants/src/CountryCodes';
+import {Locales} from '@fluxer/constants/src/Locales';
+import {getRegionDisplayName} from '@fluxer/geo_utils/src/RegionFormatting';
 import type {PremiumStateResponse} from '@fluxer/schema/src/domains/premium/PremiumSchemas';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
 const PRICE_ANNOUNCEMENT_MESSAGE_DESCRIPTOR = msg({
 	message:
-		'We lowered the price of {premiumProductName} in Brazil. It is now {monthlyPrice} a month or {yearlyPrice} a year.',
+		'We lowered the price of {premiumProductName} in {country}. It is now {monthlyPrice} a month or {yearlyPrice} a year.',
 	comment:
-		'Nagbar body announcing a price cut to people in Brazil who do not have a paid subscription. {premiumProductName} is the short paid product name. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code; never write an amount into the translation. Keep the tone calm and plain.',
+		"Nagbar body announcing a price cut to people in one country who do not have a paid subscription. {premiumProductName} is the short paid product name. {country} is a country name already localized by code in the reader's language, so never translate it or write a country into the translation. The name comes in its basic form, so if your language changes country names after a word like in, phrase the sentence so the name can stay as it is. {monthlyPrice} and {yearlyPrice} are currency amounts already formatted and localized by code, so never write an amount into the translation. Keep the tone calm and plain.",
 });
 const LEGACY_PRICE_OPT_IN_MONTHLY_MESSAGE_DESCRIPTOR = msg({
 	message:
@@ -25,27 +28,15 @@ const LEGACY_PRICE_OPT_IN_YEARLY_MESSAGE_DESCRIPTOR = msg({
 
 interface PriceAnnouncementCampaign {
 	readonly id: string;
-	readonly currency: 'BRL';
-	readonly monthlyCeilingMinor: number;
-	readonly yearlyCeilingMinor: number;
 	readonly announcementMessage: MessageDescriptor;
 	readonly optInMonthlyMessage: MessageDescriptor;
 	readonly optInYearlyMessage: MessageDescriptor;
 }
 
-const BRAZIL_PRICE_CUT_CAMPAIGN: PriceAnnouncementCampaign = {
-	id: 'brl-price-cut',
-	currency: 'BRL',
-	monthlyCeilingMinor: 1890,
-	yearlyCeilingMinor: 18900,
-	announcementMessage: PRICE_ANNOUNCEMENT_MESSAGE_DESCRIPTOR,
-	optInMonthlyMessage: LEGACY_PRICE_OPT_IN_MONTHLY_MESSAGE_DESCRIPTOR,
-	optInYearlyMessage: LEGACY_PRICE_OPT_IN_YEARLY_MESSAGE_DESCRIPTOR,
-};
-
 export interface ResolvedPriceAnnouncementCampaign {
 	readonly campaign: PriceAnnouncementCampaign;
-	readonly currency: 'BRL';
+	readonly country: string;
+	readonly currency: string;
 	readonly monthlyAmountMinor: number;
 	readonly yearlyAmountMinor: number;
 }
@@ -55,12 +46,52 @@ export function resolvePriceAnnouncementCampaign(
 ): ResolvedPriceAnnouncementCampaign | null {
 	if (premiumState == null) return null;
 	if (premiumState.effective.self_hosted || premiumState.effective.premium_purchase_disabled) return null;
-	const campaign = BRAZIL_PRICE_CUT_CAMPAIGN;
+	const announcement = premiumState.pricing.announcement;
+	if (
+		announcement == null ||
+		!isCountryCode(announcement.country) ||
+		premiumState.pricing.country_code !== announcement.country
+	) {
+		return null;
+	}
+	const campaign: PriceAnnouncementCampaign = {
+		id: announcement.id,
+		announcementMessage: PRICE_ANNOUNCEMENT_MESSAGE_DESCRIPTOR,
+		optInMonthlyMessage: LEGACY_PRICE_OPT_IN_MONTHLY_MESSAGE_DESCRIPTOR,
+		optInYearlyMessage: LEGACY_PRICE_OPT_IN_YEARLY_MESSAGE_DESCRIPTOR,
+	};
 	const localized = premiumState.pricing.localized;
-	if (localized == null || localized.currency !== campaign.currency) return null;
+	if (localized == null || localized.currency !== announcement.currency) return null;
 	const monthlyAmountMinor = localized.monthly_amount_minor;
 	const yearlyAmountMinor = localized.yearly_amount_minor;
 	if (monthlyAmountMinor == null || yearlyAmountMinor == null) return null;
-	if (monthlyAmountMinor > campaign.monthlyCeilingMinor || yearlyAmountMinor > campaign.yearlyCeilingMinor) return null;
-	return {campaign, currency: campaign.currency, monthlyAmountMinor, yearlyAmountMinor};
+	if (
+		monthlyAmountMinor > announcement.monthly_ceiling_minor ||
+		yearlyAmountMinor > announcement.yearly_ceiling_minor
+	) {
+		return null;
+	}
+	return {
+		campaign,
+		country: announcement.country,
+		currency: announcement.currency,
+		monthlyAmountMinor,
+		yearlyAmountMinor,
+	};
+}
+
+const LOCALES_SHOWING_ENGLISH_TEXT: ReadonlySet<string> = new Set([Locales.TOK]);
+
+export function resolvePriceAnnouncementLocale(locale: string): string {
+	if (LOCALES_SHOWING_ENGLISH_TEXT.has(locale)) return Locales.EN_US;
+	try {
+		return Intl.DisplayNames.supportedLocalesOf(Intl.NumberFormat.supportedLocalesOf(locale))[0] ?? Locales.EN_US;
+	} catch (error) {
+		if (error instanceof RangeError) return Locales.EN_US;
+		throw error;
+	}
+}
+
+export function formatPriceAnnouncementCountry(country: string, locale: string): string | null {
+	return getRegionDisplayName(country, {locale}) ?? null;
 }

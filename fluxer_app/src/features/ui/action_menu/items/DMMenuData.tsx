@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {showDmActionErrorModal} from '@app/features/app/components/alerts/DmActionErrorModal';
 import {showGenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModalCommands';
@@ -23,18 +24,22 @@ import {
 	UNPIN_DM_DESCRIPTOR,
 	UNPIN_GROUP_DM_DESCRIPTOR,
 } from '@app/features/channel/utils/ChannelMessageDescriptors';
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {
 	CHANNEL_RECORD_DESCRIPTOR,
 	RecordDebugModal,
 	USER_RECORD_DESCRIPTOR,
 } from '@app/features/devtools/components/debug/RecordDebugModal';
 
+import {
+	addToFavoriteChannelsDescriptor,
+	removeFromFavoriteChannelsDescriptor,
+} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import {useLeaveGroup} from '@app/features/guild/hooks/useLeaveGroup';
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
 	ADD_NOTE_DESCRIPTOR,
-	ADD_TO_FAVORITES_DESCRIPTOR,
 	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
 	CHANGE_FRIEND_NICKNAME_DESCRIPTOR,
 	CHANNEL_DEBUG_DESCRIPTOR,
@@ -45,8 +50,8 @@ import {
 	EDIT_GROUP_DESCRIPTOR,
 	INVITES_DESCRIPTOR,
 	MARK_AS_READ_DESCRIPTOR,
+	OPEN_IN_ADMIN_PANEL_DESCRIPTOR,
 	PINNED_DM_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 	SOMETHING_WENT_WRONG_DESCRIPTOR,
 	UNPINNED_DM_DESCRIPTOR,
@@ -88,6 +93,7 @@ import {
 	LeaveIcon,
 	MarkAsReadIcon,
 	MuteIcon,
+	OpenLinkIcon,
 	PinIcon,
 	RemoveFriendIcon,
 	SendFriendRequestIcon,
@@ -95,6 +101,7 @@ import {
 	ViewProfileIcon,
 	VoiceCallIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {canOpenUsersInAdminPanel, openUserInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {
 	CHANNEL_ID_COPIED_DESCRIPTOR,
 	FAILED_TO_PIN_DM_DESCRIPTOR,
@@ -111,6 +118,7 @@ import {
 	getInviteToCommunityGuardKey,
 	scheduleInviteToCommunityGuardRelease,
 } from '@app/features/ui/action_menu/items/InviteToCommunityGuard';
+import {openInNewTabMenuItem} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -438,6 +446,11 @@ export function useDMMenuData(
 		});
 		onClose();
 	}, [recipient, i18n, onClose]);
+	const handleOpenUserInAdminPanel = useCallback(() => {
+		if (!recipient) return;
+		onClose();
+		openUserInAdminPanel(recipient.id);
+	}, [recipient, onClose]);
 	const handleDebugUser = useCallback(() => {
 		if (!recipient) return;
 		ModalCommands.pushAfterBottomSheetClose(
@@ -465,31 +478,28 @@ export function useDMMenuData(
 			)),
 		);
 	}, [channel, onClose]);
+	const newTabRoute = isLocationTabsActive() ? Routes.dmChannel(channel.id) : null;
 	const groups = useMemo(() => {
 		const menuGroups: Array<MenuGroupType> = [];
+		const openItems: Array<MenuItemType> = [];
 		if (showMarkAsReadItem) {
-			menuGroups.push({
-				items: [
-					{
-						icon: <MarkAsReadIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.mark-as-read-icon" />,
-						label: i18n._(MARK_AS_READ_DESCRIPTOR),
-						onClick: handleMarkAsRead,
-					},
-				],
+			openItems.push({
+				icon: <MarkAsReadIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.mark-as-read-icon" />,
+				label: i18n._(MARK_AS_READ_DESCRIPTOR),
+				onClick: handleMarkAsRead,
 			});
 		}
+		const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
+		if (newTabItem !== null) openItems.push(newTabItem);
+		if (openItems.length > 0) menuGroups.push({items: openItems});
 		if (Accessibility.showFavorites) {
 			menuGroups.push({
 				items: [
 					{
-						icon: (
-							<FavoriteIcon
-								size={20}
-								filled={isFavorited}
-								data-flx="ui.action-menu.items.dm-menu-data.groups.favorite-icon"
-							/>
-						),
-						label: isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR),
+						icon: <FavoriteIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.favorite-icon" />,
+						label: isFavorited
+							? i18n._(removeFromFavoriteChannelsDescriptor())
+							: i18n._(addToFavoriteChannelsDescriptor()),
 						onClick: handleToggleFavorite,
 					},
 				],
@@ -692,6 +702,13 @@ export function useDMMenuData(
 				label: i18n._(COPY_USER_ID_DESCRIPTOR),
 				onClick: handleCopyUserId,
 			});
+			if (canOpenUsersInAdminPanel()) {
+				copyItems.push({
+					icon: <OpenLinkIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.open-link-icon" />,
+					label: i18n._(OPEN_IN_ADMIN_PANEL_DESCRIPTOR),
+					onClick: handleOpenUserInAdminPanel,
+				});
+			}
 		}
 		copyItems.push({
 			icon: <CopyIdIcon size={20} data-flx="ui.action-menu.items.dm-menu-data.groups.copy-id-icon--2" />,
@@ -701,6 +718,7 @@ export function useDMMenuData(
 		menuGroups.push({items: copyItems});
 		return menuGroups;
 	}, [
+		newTabRoute,
 		showMarkAsReadItem,
 		isFavorited,
 		recipient,
@@ -741,6 +759,7 @@ export function useDMMenuData(
 		handleDebugUser,
 		handleDebugChannel,
 		handleCopyUserId,
+		handleOpenUserInAdminPanel,
 		handleCopyChannelId,
 	]);
 	return {

@@ -6,8 +6,9 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Slider} from '@app/features/ui/components/Slider';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
-import {appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {getVolumeIcon} from '@app/features/voice/components/media_player/components/MediaVolumeControl';
 import styles from '@app/features/voice/components/media_player/MediaVerticalVolumeControl.module.css';
 import {
@@ -90,13 +91,13 @@ export function MediaVerticalVolumeControl({
 		const button = buttonRef.current;
 		if (!button) return;
 		const rect = button.getBoundingClientRect();
-		const toLayoutPx = portalTarget === document.body ? appZoomLayoutPx : (value: number) => value;
+		const gap = appZoomPx(POPOUT_GAP, button.ownerDocument);
 		setPopoutPosition({
-			top: position === 'below' ? toLayoutPx(rect.bottom) : toLayoutPx(rect.top),
-			left: toLayoutPx(rect.left),
-			width: toLayoutPx(rect.width),
+			top: position === 'below' ? rect.bottom + gap : rect.top - gap,
+			left: rect.left,
+			width: rect.width,
 		});
-	}, [portalTarget, position]);
+	}, [position]);
 	useLayoutEffect(() => {
 		if (isOpen) {
 			updatePopoutPosition();
@@ -221,7 +222,7 @@ export function MediaVerticalVolumeControl({
 				className={styles.popout}
 				style={{
 					position: 'fixed',
-					top: position === 'below' ? popoutPosition.top + POPOUT_GAP : popoutPosition.top - POPOUT_GAP,
+					top: popoutPosition.top,
 					left: popoutPosition.left,
 					width: popoutPosition.width,
 					...(position === 'above' ? {transform: 'translateY(-100%)'} : {}),
@@ -241,7 +242,7 @@ export function MediaVerticalVolumeControl({
 						value={sliderValue}
 						orientation="vertical"
 						ariaLabel={i18n._(VOLUME_DESCRIPTOR)}
-						ariaValueText={formatRoundedPercentage(i18n.locale, volumePercent)}
+						ariaValueText={formatRoundedPercentage(getFormattingLocale(), volumePercent)}
 						onValueChange={handleSliderValueChange}
 						onPointerInteractionChange={handleSliderInteractionChange}
 						stopEventPropagation
@@ -257,7 +258,6 @@ export function MediaVerticalVolumeControl({
 			className={clsx(styles.container, className)}
 			role="group"
 			aria-label={ariaLabel ?? i18n._(VOLUME_CONTROL_DESCRIPTOR)}
-			title={ariaLabel}
 			data-flx="voice.media-player.media-vertical-volume-control.container"
 		>
 			{popoutElement}

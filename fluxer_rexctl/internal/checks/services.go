@@ -9,12 +9,14 @@ import (
 	"time"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
 
 func init() {
-	Register(Check{ID: "services", Phases: Installed, Run: runServices, Fix: fixServices, SafeFix: true})
+	Register(Check{ID: "services", Phases: Installed, Run: notWhileRestoring(byRuntime(runServices, runFluxerService)), Fix: byRuntime(fixServices, fixFluxerService), SafeFix: true})
 }
 
 type ServiceState struct {
@@ -78,12 +80,15 @@ func serviceStates(expected []string, containers []engine.Container) []ServiceSt
 }
 
 func (e *Env) serviceStates(ctx context.Context) ([]ServiceState, error) {
-	if e.Project == nil {
+	if e.Project == nil && !e.Native {
 		return nil, errNoProject
 	}
 	containers, err := e.containers(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if e.Project == nil {
+		return serviceStates(expectedServices(&engine.Project{}, containers), containers), nil
 	}
 	return serviceStates(expectedServices(e.Project, containers), containers), nil
 }
@@ -172,13 +177,22 @@ func fixServices(ctx context.Context, e *Env) error {
 		}
 	}
 	if len(restart) > 0 {
-		if err := e.Project.Restart(ctx, restart...); err != nil {
+		err := e.run(ctx, host.Step{
+			Do:  "Restarts " + ui.JoinAnd(restart) + ".",
+			Run: func(ctx context.Context) error { return e.Project.Restart(ctx, restart...) },
+		})
+		if err != nil {
 			return err
 		}
 	}
 	if err := e.up(ctx); err != nil {
 		return err
 	}
-	_ = e.Project.WaitReady(ctx, 5*time.Minute, nil)
-	return ctx.Err()
+	return e.run(ctx, host.Step{
+		Do: "Waits up to 5 minutes for Fluxer to be ready.",
+		Run: func(ctx context.Context) error {
+			_ = e.Project.WaitReady(ctx, 5*time.Minute, nil)
+			return ctx.Err()
+		},
+	})
 }

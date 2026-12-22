@@ -18,6 +18,10 @@
 	background-color: var(--qs-row-hover, var(--background-modifier-accent));
 }
 
+.optionActive .optionTitle {
+	color: var(--qs-title-highlight-colour, var(--text-primary));
+}
+
 :global(html.theme-light) .optionActive {
 	background-color: var(--qs-row-hover-light, var(--background-modifier-hover));
 }
@@ -136,8 +140,9 @@
 
 .list {
 	display: flex;
+	flex: 1 1 0;
 	flex-direction: column;
-	gap: 0;
+	min-height: 0;
 }
 
 .srOnly {
@@ -153,17 +158,15 @@
 }
 
 .section {
-	padding: 0 var(--spacing-1);
-	margin-bottom: 0.25rem;
+	padding: 0 0.75rem;
 }
 
-.section:first-child {
-	padding-top: var(--spacing-1);
+.section + .section {
+	margin-top: 0.5rem;
 }
 
 .section:last-child {
-	margin-bottom: 0;
-	padding-bottom: var(--spacing-1);
+	padding-bottom: 0.5rem;
 }
 
 .sectionHeader {
@@ -234,9 +237,12 @@
 	--qs-icon-colour: var(--qs-text-secondary);
 	--qs-icon-highlight-colour: var(--qs-title-highlight-colour);
 	--qs-row-hover: var(--background-modifier-accent);
-	--qs-row-hover-light: var(--background-modifier-hover);
+	--qs-row-hover-light: var(--background-modifier-selected);
+	display: flex;
+	flex-direction: column;
 	width: 100%;
 	max-width: 36rem;
+	height: min(27rem, 70svh);
 	overflow: hidden;
 	border-radius: 0.75rem;
 	border: 0.0625rem solid var(--background-header-secondary);
@@ -250,6 +256,7 @@
 }
 
 .header {
+	flex-shrink: 0;
 	padding: 0.75rem;
 }
 
@@ -264,9 +271,6 @@
 
 .scrollerContainer {
 	--scrollbar-track-bg: var(--background-secondary);
-	height: 20rem;
-	min-height: 20rem;
-	max-height: 20rem;
 }
 
 :global(html.theme-coal) .scrollerContainer {
@@ -275,28 +279,44 @@
 
 .emptyState {
 	display: flex;
+	flex: 1 1 0;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	height: 100%;
+	gap: 0.25rem;
+	min-height: 0;
+	padding: 0 1.5rem 1.5rem;
 	text-align: center;
 	font-size: 0.875rem;
 	line-height: 1.25rem;
 	color: var(--qs-text-muted, var(--text-tertiary));
 }
 
+.emptyStateIcon {
+	box-sizing: content-box;
+	flex-shrink: 0;
+	margin-bottom: 0.5rem;
+	padding: 0.75rem;
+	border-radius: 50%;
+	background-color: var(--background-modifier-hover);
+	color: var(--qs-text-muted, var(--text-tertiary));
+}
+
 .emptyStateTitle {
-	font-weight: 500;
+	font-weight: 600;
+	color: var(--qs-title-colour, var(--text-secondary));
 }
 
 .emptyStateHint {
-	margin-top: 0.25rem;
+	max-width: 24rem;
+	text-wrap: balance;
 	color: var(--qs-text-subtle, var(--text-primary-muted));
 	font-size: 0.75rem;
 	line-height: 1rem;
 }
 
 .footer {
+	flex-shrink: 0;
 	background-color: var(--background-secondary);
 	border-top: 0.0625rem solid var(--background-modifier-accent);
 	padding: 0.5rem 0.75rem;

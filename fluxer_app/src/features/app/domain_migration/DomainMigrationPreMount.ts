@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	domainMigrationDiscoveryIsNeeded,
 	hasStoredAccount,
+	hasUsableStoredAccount,
 	loadDomainMigrationDiscovery,
 	readActiveSessionToken,
 	readDomainMigrationDiscovery,
 	readDomainMigrationEnvironment,
 	readDomainMigrationGateInput,
+	readDomainMigrationSide,
 	startDomainMigrationFromSource,
 } from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {
@@ -37,6 +40,7 @@ import {
 	isCompletedDomainMigrationMarker,
 	isDomainMigrationOneShotRoute,
 	isExportableLocalStorageKey,
+	isForwardableOneShotRoute,
 	keepValidTargetSession,
 	markDomainMigrationCompleted,
 	markDomainMigrationFailed,
@@ -47,7 +51,6 @@ import {
 	readDomainMigrationImport,
 	readDomainMigrationIntent,
 	readDomainMigrationMarker,
-	resolveDomainMigrationSide,
 	type StorageLike,
 	sanitizeNextPath,
 	shouldForwardCompletedSource,
@@ -440,7 +443,7 @@ async function exportFromSource(side: DomainMigrationSide, nonce: string | null)
 		if (sealed.payload.length > MAX_HANDOFF_PAYLOAD_LENGTH) {
 			sealed = await encryptDomainMigrationPayload(withoutOptionalPayloadData(payload));
 		}
-		const handoffId = await createHandoff(instance.apiEndpoint, token, await sha256Hex(nonce), sealed.payload);
+		const handoffId = await createHandoff(instance.apiEndpoint, token, sha256Hex(nonce), sealed.payload);
 		writeDomainMigrationIntent(sessionStorage, {at: intent.at, handoff_id: handoffId, nonce});
 		markDomainMigrationHandedOff(storage, side.target, Date.now(), attempts);
 		const landing: DomainMigrationLanding = environmentMayForward(
@@ -485,10 +488,11 @@ async function startEnrolledSource(side: DomainMigrationSide): Promise<boolean> 
 
 async function forwardFromSource(side: DomainMigrationSide): Promise<boolean> {
 	const {pathname, search, hash} = readCurrentPath();
-	if (isDomainMigrationOneShotRoute(pathname)) {
+	const oneShotRoute = isDomainMigrationOneShotRoute(pathname);
+	if (oneShotRoute && !isForwardableOneShotRoute(pathname)) {
 		return false;
 	}
-	if (await startEnrolledSource(side)) {
+	if (!oneShotRoute && (await startEnrolledSource(side))) {
 		return true;
 	}
 	const environment = readDomainMigrationEnvironment();
@@ -498,6 +502,9 @@ async function forwardFromSource(side: DomainMigrationSide): Promise<boolean> {
 	}
 	if (shouldForwardCompletedSource(discovery, readDomainMigrationMarker(getProtectedLocalStorage()), environment)) {
 		return forwardCompletedSource(side);
+	}
+	if (oneShotRoute) {
+		return (await hasUsableStoredAccount()) ? false : navigate(buildTargetUrl(side.target, pathname, search, hash));
 	}
 	if (
 		discovery !== null &&
@@ -511,8 +518,8 @@ async function forwardFromSource(side: DomainMigrationSide): Promise<boolean> {
 }
 
 async function forwardWhenIdle(side: DomainMigrationSide): Promise<void> {
-	const {default: MediaEngine} = await import('@app/features/voice/engine/MediaEngineFacade');
-	await when(() => !MediaEngine.connected && !MediaEngine.connecting);
+	const {default: VoiceRuntime} = await import('@app/features/voice/engine/VoiceRuntime');
+	await when(() => !VoiceRuntime.connected && !VoiceRuntime.connecting);
 	if (
 		isDomainMigrationOneShotRoute(window.location.pathname) ||
 		!shouldForwardCompletedSource(
@@ -901,15 +908,21 @@ async function loadDiscovery(): Promise<void> {
 	}
 }
 
+export async function loadDocumentDomainMigrationSide(): Promise<DomainMigrationSide | null> {
+	if (domainMigrationDiscoveryIsNeeded()) {
+		await loadDiscovery();
+	}
+	return readDomainMigrationSide();
+}
+
 export async function runDomainMigrationPreMount(): Promise<boolean> {
 	if (typeof window === 'undefined') {
 		return false;
 	}
-	const side = resolveDomainMigrationSide(window.location.origin);
+	const side = await loadDocumentDomainMigrationSide();
 	if (side === null) {
 		return false;
 	}
-	await loadDiscovery();
 	try {
 		return side.role === 'source' ? await handleSource(side) : await handleTarget(side);
 	} catch (err) {

@@ -3,6 +3,7 @@
 use crate::media_proxy::MediaProxyUrlBuilder;
 use crate::types::{GifCategoryTag, GifItem, GifMediaFormat};
 use anyhow::Context;
+use fluxer_common::metrics::OutboundResults;
 use futures::stream::{self, StreamExt};
 use reqwest::Url;
 use serde::Deserialize;
@@ -21,10 +22,15 @@ const KLIPY_RESPONSE_LIMIT_BYTES: usize = 512 * 1024;
 const MAX_FEATURED_CATEGORIES: usize = 50;
 const FEATURED_CATEGORY_PREVIEW_CONCURRENCY: usize = 10;
 const FEATURED_CATEGORIES_FETCH_TIMEOUT: Duration = Duration::from_secs(30);
-const FLUXER_USER_AGENT: &str = "Fluxerbot/1.0 (+https://fluxer.com)";
 const KLIPY_PROVIDER_NAME: &str = "klipy";
 const KLIPY_FEATURED_CATEGORY_REFRESH_COUNTRY: &str = "US";
 const UNRESOLVABLE_CACHE_KEY: &str = "unresolvable";
+const KLIPY_FALLBACK_LOCALE: &str = "en_US";
+const KLIPY_LOCALE_LANGUAGES: [&str; 38] = [
+    "ar", "be", "bn", "ca", "cs", "da", "de", "el", "en", "es", "fa", "fi", "fil", "fr", "he",
+    "hi", "hr", "hu", "id", "it", "ja", "ko", "ms", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sq",
+    "sv", "th", "tr", "uk", "ur", "vi", "zh",
+];
 
 const SIZE_KEY_PREFIXES: [(&str, &str); 4] =
     [("hd", ""), ("md", "medium"), ("sm", "tiny"), ("xs", "nano")];
@@ -49,6 +55,8 @@ const MEDIA_FORMAT_PREFERENCE: [&str; 17] = [
     "nanowebp",
     "tinywebp",
 ];
+pub static EXTERNAL_FETCHES: OutboundResults = OutboundResults::new();
+
 static MEDIA_FILTER: LazyLock<String> = LazyLock::new(|| MEDIA_FORMAT_PREFERENCE.join(","));
 
 #[derive(Clone)]
@@ -141,8 +149,12 @@ enum KlipyJsonFetch<T> {
 impl KlipyClient {
     pub fn new(media_proxy: MediaProxyUrlBuilder) -> anyhow::Result<Self> {
         let http_client = reqwest::Client::builder()
-            .user_agent(FLUXER_USER_AGENT)
+            .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
             .timeout(Duration::from_secs(30))
+            .no_gzip()
+            .no_brotli()
+            .no_deflate()
+            .http1_only()
             .build()
             .context("failed to build KLIPY HTTP client")?;
         Ok(Self {
@@ -241,8 +253,10 @@ impl KlipyClient {
             .get(url)
             .send()
             .await
+            .inspect_err(|_| EXTERNAL_FETCHES.record_error())
             .map_err(reqwest::Error::without_url)
             .context("KLIPY registershare request failed")?;
+        EXTERNAL_FETCHES.record_status(response.status().as_u16());
         if !response.status().is_success() {
             anyhow::bail!(
                 "KLIPY registershare failed with status {}",
@@ -398,8 +412,11 @@ impl KlipyClient {
         let url = self.create_url(endpoint, params)?;
         let mut last_error = None;
         for attempt in 0..MAX_RETRIES {
-            match self.fetch_json_once(url.clone(), endpoint).await {
-                Ok(value) => return Ok(value),
+            match self.fetch_json_response(url.clone(), endpoint).await {
+                Ok(KlipyJsonFetch::Found(value)) => return Ok(value),
+                Ok(KlipyJsonFetch::NotFound) => anyhow::bail!(
+                    "KLIPY {endpoint} request returned 404, which KLIPY sends when the API key is invalid"
+                ),
                 Err(error) if attempt + 1 < MAX_RETRIES => {
                     last_error = Some(error);
                     sleep(BACKOFF_BASE_DELAY * 2_u32.pow(attempt as u32)).await;
@@ -408,18 +425,6 @@ impl KlipyClient {
             }
         }
         Err(last_error.unwrap_or_else(|| anyhow::anyhow!("exceeded KLIPY retry limit")))
-    }
-
-    async fn fetch_json_once<T>(&self, url: Url, label: &str) -> anyhow::Result<T>
-    where
-        T: serde::de::DeserializeOwned,
-    {
-        match self.fetch_json_response(url, label).await? {
-            KlipyJsonFetch::Found(value) => Ok(value),
-            KlipyJsonFetch::NotFound => {
-                anyhow::bail!("KLIPY {label} request returned not found")
-            }
-        }
     }
 
     async fn fetch_json_response<T>(
@@ -435,8 +440,10 @@ impl KlipyClient {
             .get(url)
             .send()
             .await
+            .inspect_err(|_| EXTERNAL_FETCHES.record_error())
             .map_err(reqwest::Error::without_url)
             .with_context(|| format!("KLIPY {label} request failed"))?;
+        EXTERNAL_FETCHES.record_status(response.status().as_u16());
         if response.status() == reqwest::StatusCode::NOT_FOUND {
             return Ok(KlipyJsonFetch::NotFound);
         }
@@ -652,14 +659,29 @@ impl KlipyMediaEntry {
 }
 
 pub fn normalize_locale(locale: &str) -> String {
-    // KLIPY v2 rejects numeric-region tags such as es-419 on categories and autocomplete.
-    if let Some((language, region)) = locale.split_once(['-', '_'])
-        && region.chars().all(|ch| ch.is_ascii_digit())
-    {
-        return language.to_owned();
-    }
+    let (language, region) = match locale.trim().split_once(['-', '_']) {
+        Some((language, region)) => (language, Some(region)),
+        None => (locale.trim(), None),
+    };
+    let language = language.to_ascii_lowercase();
+    let region = region
+        .filter(|region| region.len() == 2 && region.chars().all(|ch| ch.is_ascii_alphabetic()))
+        .map(str::to_ascii_uppercase);
 
-    locale.replace('-', "_")
+    if language == "zh" {
+        return match region.as_deref() {
+            Some(region @ ("CN" | "TW" | "HK")) => format!("zh_{region}"),
+            _ => "zh_CN".to_owned(),
+        };
+    }
+    if !KLIPY_LOCALE_LANGUAGES.contains(&language.as_str()) {
+        return KLIPY_FALLBACK_LOCALE.to_owned();
+    }
+    match region {
+        Some(region) => format!("{language}_{region}"),
+        None if language == "en" => KLIPY_FALLBACK_LOCALE.to_owned(),
+        None => language,
+    }
 }
 
 pub fn resolve_cache_key(url: &str) -> String {

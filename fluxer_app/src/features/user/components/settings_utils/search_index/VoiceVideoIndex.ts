@@ -9,6 +9,10 @@ import {
 	SHOW_NEW_DEVICE_ALERTS_DESCRIPTOR,
 	STREAM_PREVIEW_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
+import {
+	VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTION_DESCRIPTOR,
+	VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTOR,
+} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 
 const DEVICE_ALERTS_DESCRIPTOR = msg({
@@ -142,6 +146,10 @@ const TUNE_LOW_LEVEL_SCREEN_SHARE_ENCODER_BEHAVIOR_FOR_THE_NEXT_STREAM_DESCRIPTO
 	message: 'Encoder path, SVC mode, and content hint',
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
+const PEER_TO_PEER_DESCRIPTOR = msg({
+	message: 'Peer-to-peer',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
 
 export const voiceVideoIndex: Array<SearchableSettingDescriptor> = [
 	{
@@ -234,5 +242,15 @@ export const voiceVideoIndex: Array<SearchableSettingDescriptor> = [
 		description: TUNE_LOW_LEVEL_SCREEN_SHARE_ENCODER_BEHAVIOR_FOR_THE_NEXT_STREAM_DESCRIPTOR,
 		audience: 'advanced',
 		tags: ['media', 'voice'],
+	},
+	{
+		id: 'voice-video-skip-p2p-join-confirm',
+		tabType: 'voice_video',
+		sectionId: 'in-call-behavior',
+		label: VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTOR,
+		keywords: [PEER_TO_PEER_DESCRIPTOR],
+		description: VOICE_P2P_ALWAYS_AGREE_SETTING_DESCRIPTION_DESCRIPTOR,
+		audience: 'primary',
+		tags: ['voice', 'privacy'],
 	},
 ];

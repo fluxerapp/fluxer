@@ -246,6 +246,7 @@ describe('account config migrations', () => {
 		await repository.setConfig(ACCOUNTS_CONFIG_KEY, JSON.stringify(LEGACY_HOSTED_ACCOUNTS));
 		expect(await repository.getAccountsConfig()).toEqual({
 			date_of_birth: DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS,
+			minimum_age: 13,
 			interaction_tier: 'legacy',
 			verification_basis: 'auto',
 			guild_join_gate: GuildJoinGates.ALWAYS,
@@ -325,7 +326,6 @@ describe('account config migrations', () => {
 			await repository.updateAuthConfig({identifier_first: IdentifierFirstModes.ON});
 			await repository.setInstanceIntegrationsConfig({email: {delivery: EmailDeliveryModes.SMTP}});
 			await repository.setAccountIdentityMode(AccountIdentityModes.USERNAME, 'setup', TagStyles.RANDOM);
-			expect((await repository.getAccountIdentity()).tagStyle).toBe(TagStyles.NONE);
 			expect((await repository.getInstanceIntegrationsConfig()).email.delivery).toBe(EmailDeliveryModes.OFF);
 			expect((await repository.getAuthConfig()).identifier_first).toBe(IdentifierFirstModes.OFF);
 			expect(await repository.getEmailDeliveryState()).toBe(EmailDeliveryStates.OFF_USERNAME_MODE);

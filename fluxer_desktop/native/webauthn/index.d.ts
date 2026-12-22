@@ -76,6 +76,8 @@ export interface WebAuthnBackendInfo {
 	target: string;
 }
 
+export declare function cancel(): void;
+
 export declare function create(options: PublicKeyCredentialCreationOptions): Promise<PublicKeyCredential>;
 
 export declare function get(options: PublicKeyCredentialRequestOptions): Promise<PublicKeyCredential>;

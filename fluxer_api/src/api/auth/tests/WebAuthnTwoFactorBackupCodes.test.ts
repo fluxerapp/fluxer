@@ -54,7 +54,12 @@ describe('WebAuthn two-factor backup codes', () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		const enabled = await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		const enabled = await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		expect(enabled.backup_codes).not.toBeNull();
 		expect(enabled.backup_codes!.length).toBeGreaterThan(0);
 		expect(enabled.backup_codes!.every((backupCode) => !backupCode.consumed)).toBe(true);
@@ -76,17 +81,24 @@ describe('WebAuthn two-factor backup codes', () => {
 			mfa_method: 'totp',
 			mfa_code: generateTotpCode(secret),
 		}));
-		const enabled = await setWebAuthnTwoFactor(harness, account.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		const enabled = await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		expect(enabled.backup_codes).toBeNull();
 	});
 	it('accepts a minted backup code at login when the passkey is unavailable', async () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		const enabled = await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		const enabled = await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		const login = (await loginUser(harness, {
 			email: account.email,
 			password: account.password,
@@ -122,10 +134,12 @@ describe('WebAuthn two-factor backup codes', () => {
 			mfa_method: 'totp',
 			mfa_code: generateTotpCode(secret),
 		}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		await createBuilder(harness, account.token)
 			.post('/users/@me/mfa/totp/disable')
 			.body({
@@ -151,10 +165,12 @@ describe('WebAuthn two-factor backup codes', () => {
 			mfa_method: 'totp',
 			mfa_code: generateTotpCode(secret),
 		}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		await setWebAuthnTwoFactor(harness, account.token, false, {
 			mfa_method: 'totp',
 			mfa_code: generateTotpCode(secret),
@@ -177,10 +193,12 @@ describe('WebAuthn two-factor backup codes', () => {
 			mfa_method: 'totp',
 			mfa_code: generateTotpCode(secret),
 		}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		await setWebAuthnTwoFactor(harness, account.token, false, {
 			mfa_method: 'totp',
 			mfa_code: generateTotpCode(secret),
@@ -201,7 +219,12 @@ describe('WebAuthn two-factor backup codes', () => {
 		const account = await createTestAccount(harness);
 		const device = createWebAuthnDevice();
 		await registerWebAuthnCredential(harness, account.token, device, () => ({password: account.password}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {password: account.password});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		const credentials = await createBuilder<Array<WebAuthnCredentialMetadata>>(harness, account.token)
 			.get('/users/@me/mfa/webauthn/credentials')
 			.execute();

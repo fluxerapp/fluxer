@@ -4,6 +4,7 @@ import type {ComposerTypeaheadActiveState} from '@app/features/lexical/composer/
 import {isOffsetInsideCodeBlock} from '@app/features/lexical/composer/codeBlockIndent';
 import {$getComposerScanText, $getComposerSelectionRange} from '@app/features/lexical/composer/composerOffsets';
 import {$focusFirstInvalidSlashSlot} from '@app/features/lexical/composer/slashSlots';
+import {isPrimaryModifierPressed} from '@app/features/platform/utils/PlatformHelpers';
 import {COMMAND_PRIORITY_HIGH, KEY_ENTER_COMMAND, type LexicalEditor} from 'lexical';
 
 interface ComposerEnterOptions {
@@ -30,7 +31,7 @@ export function registerComposerEnter(
 			const onEnter = getOnEnter();
 			if (getSubmitOnEnter() && onEnter != null) {
 				if (!event.shiftKey) {
-					if (!event.ctrlKey && !event.metaKey && $isSelectionInCodeBlock()) {
+					if (!isPrimaryModifierPressed(event) && $isSelectionInCodeBlock()) {
 						return false;
 					}
 					event.preventDefault();
@@ -42,7 +43,7 @@ export function registerComposerEnter(
 				}
 				return false;
 			}
-			if ((event.metaKey || event.ctrlKey) && onEnter != null) {
+			if (isPrimaryModifierPressed(event) && onEnter != null) {
 				event.preventDefault();
 				if ($focusFirstInvalidSlashSlot()) {
 					return true;

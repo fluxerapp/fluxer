@@ -31,7 +31,7 @@ import {useDMMenuData} from '@app/features/ui/action_menu/items/DMMenuData';
 import {MuteDMMenuItem} from '@app/features/ui/action_menu/items/DMMenuItems';
 import {InviteToCommunityMenuItem} from '@app/features/ui/action_menu/items/InviteMenuItems';
 import {MentionUserMenuItem} from '@app/features/ui/action_menu/items/MentionUserMenuItem';
-import {MessageUserMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
+import {MessageUserMenuItem, OpenDMInNewTabMenuItem} from '@app/features/ui/action_menu/items/MessageUserMenuItem';
 import {
 	BlockUserMenuItem,
 	ChangeFriendNicknameMenuItem,
@@ -307,6 +307,11 @@ export const GroupDMMemberContextMenu: React.FC<GroupDMMemberContextMenuProps> =
 						user={user}
 						onClose={onClose}
 						data-flx="ui.action-menu.group-dm-context-menu.group-dm-member-context-menu.message-user-menu-item"
+					/>
+					<OpenDMInNewTabMenuItem
+						user={user}
+						onClose={onClose}
+						data-flx="ui.action-menu.group-dm-context-menu.group-dm-member-context-menu.open-dm-in-new-tab-menu-item"
 					/>
 					{showStartVoiceCall && (
 						<StartVoiceCallMenuItem

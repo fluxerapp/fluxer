@@ -26,7 +26,7 @@
 	position: relative;
 	user-select: text;
 	-webkit-user-select: text;
-	touch-action: pan-y;
+	touch-action: pan-x pan-y;
 	word-break: break-word;
 	-webkit-tap-highlight-color: transparent;
 	display: grid;
@@ -64,7 +64,7 @@
 	background-color: var(--text-selection);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.message {
 		--message-inline-bleed: var(--chat-horizontal-padding, var(--chat-horizontal-padding-default));
 		margin-inline: calc(-1 * var(--message-inline-bleed));
@@ -173,7 +173,7 @@
 	margin-inline: calc(-1 * var(--message-inline-bleed));
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.messageCompact {
 		padding-inline-end: calc(var(--message-compact-horizontal-padding) + var(--message-action-bar-offset));
 	}
@@ -603,6 +603,10 @@
 	transform: translateX(0.5rem);
 }
 
+:global(html[dir='rtl']) .messageTimestampHover {
+	transform: translateX(-0.5rem);
+}
+
 :global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
 	.message.messageHovered
 	.messageTimestampHover {
@@ -692,7 +696,7 @@
 	pointer-events: auto;
 }
 
-@media (pointer: coarse) {
+@media (any-hover: none) {
 	:global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
 		.message:hover
 		.hoverAction,
@@ -928,6 +932,16 @@
 	cursor: pointer;
 }
 
+.repliedTextPreview.unstyled {
+	text-align: match-parent;
+}
+
+@supports (text-align: -webkit-match-parent) {
+	.repliedTextPreview.unstyled {
+		text-align: -webkit-match-parent;
+	}
+}
+
 .repliedTextContent {
 	--markup-restricted-inline-icon-baseline-shift: -0.125em;
 	--markup-restricted-inline-emoji-size: var(--reply-height);
@@ -1053,7 +1067,7 @@
 }
 
 .systemMessageTimestamp {
-	margin-inline-start: 0.25rem;
+	margin-inline-start: 0;
 	position: relative;
 	top: -0.125rem;
 	color: color-mix(in srgb, var(--message-timestamp-color) 60%, transparent);
@@ -1126,6 +1140,7 @@
 	font-weight: 500;
 	color: var(--text-primary);
 	line-height: var(--message-line-height);
+	text-align: start;
 	user-select: text;
 	-webkit-user-select: text;
 }
@@ -1139,14 +1154,12 @@
 .userTagOffset {
 	margin-inline-start: 0.35rem;
 	vertical-align: middle;
-	display: inline-flex;
 }
 
 .userTagCompact {
 	margin-inline-end: var(--message-compact-gap);
 	flex-shrink: 0;
 	vertical-align: middle;
-	display: inline-flex;
 }
 
 .messageAuthorName {
@@ -1297,6 +1310,14 @@
 .compactInlineContent .compactAuthorPrefix,
 .compactInlineContent :global([data-markdown-block]) {
 	text-indent: 0;
+}
+
+.compactMessageText {
+	unicode-bidi: plaintext;
+}
+
+:global(:root[dir='rtl']) .compactAuthorPrefix::after {
+	content: '\200f';
 }
 
 .unknownMessageCompactContent .unknownMessageWarning {

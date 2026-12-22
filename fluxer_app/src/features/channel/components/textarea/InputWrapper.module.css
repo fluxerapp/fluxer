@@ -55,6 +55,7 @@
 	inset-inline: var(--composer-box-padding-inline, 0px);
 	bottom: 100%;
 	z-index: 3;
+	container-type: inline-size;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, auto);
 	align-items: center;
@@ -78,7 +79,7 @@
 .statusTypingSlot {
 	display: flex;
 	min-width: 0;
-	max-width: min(24rem, 100%);
+	max-width: 100%;
 	flex: 0 1 auto;
 	pointer-events: auto;
 }
@@ -89,11 +90,19 @@
 }
 
 .statusSlowmodeSlot {
+	--slowmode-slot-padding-inline-end: max(0px, calc(1rem - var(--composer-box-padding-inline, 0px)));
+	--slowmode-indicator-max-width: calc(min(14rem, 35vw) - var(--slowmode-slot-padding-inline-end));
 	min-width: 0;
 	max-width: min(14rem, 35vw);
 	justify-self: end;
-	padding-inline-end: max(0px, calc(1rem - var(--composer-box-padding-inline, 0px)));
+	padding-inline-end: var(--slowmode-slot-padding-inline-end);
 	pointer-events: auto;
+}
+
+@container (max-width: 30rem) {
+	.statusSlowmodeSlot {
+		--slowmode-indicator-full-label-max-width: 0px;
+	}
 }
 
 .composerActionStack {

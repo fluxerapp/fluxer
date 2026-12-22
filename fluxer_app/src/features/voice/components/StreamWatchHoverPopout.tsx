@@ -8,23 +8,27 @@ import Permission from '@app/features/permissions/state/Permission';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {OVERLAY_STACK_BASE_Z_INDEX} from '@app/features/ui/state/OverlayStack';
+import {appZoomSafePolygon} from '@app/features/ui/utils/AppZoomSafePolygon';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import * as VoiceStreamWatchCommands from '@app/features/voice/commands/VoiceStreamWatchCommands';
 import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import {StreamWatchHoverCard} from '@app/features/voice/components/StreamWatchHoverCard';
 import {useStreamPreview} from '@app/features/voice/components/useStreamPreview';
 import {useStreamWatchState} from '@app/features/voice/components/useStreamWatchState';
-import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import {canViewStreamPreview} from '@app/features/voice/utils/StreamPreviewPermissionUtils';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {WATCHING_STREAM_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
+import {
+	ADD_STREAM_TOOLTIP_DESCRIPTOR,
+	WATCHING_STREAM_DESCRIPTOR,
+} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import type {Placement} from '@floating-ui/react';
 import {
 	autoUpdate,
 	FloatingPortal,
 	flip,
 	offset,
-	safePolygon,
 	shift,
 	useFloating,
 	useFocus,
@@ -79,7 +83,14 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 	const isMobileLayout = MobileLayout.isMobileLayout();
 	const isPopoutEnabled = useMemo(() => enabled && !isMobileLayout, [enabled, isMobileLayout]);
 	const [isOpen, setIsOpen] = useState(false);
-	const floatingMiddleware = useMemo(() => [offset(16), flip(), shift({padding: 8})], []);
+	const floatingMiddleware = useMemo(
+		() => [
+			offset(({elements}) => appZoomPx(16, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+		],
+		[],
+	);
 	const floatingOptions = useMemo(
 		() => ({
 			open: isOpen,
@@ -97,13 +108,14 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		}
 	}, [isPopoutEnabled, isOpen]);
 	const hoverDelay = useMemo(() => ({open: 200, close: 150}), []);
-	const hoverSafePolygon = useMemo(() => safePolygon({buffer: 4, requireIntent: false}), []);
+	const hoverSafePolygon = useMemo(() => appZoomSafePolygon(4), []);
 	const hoverOptions = useMemo(
-		() => ({delay: hoverDelay, handleClose: hoverSafePolygon}),
-		[hoverDelay, hoverSafePolygon],
+		() => ({enabled: isPopoutEnabled, delay: hoverDelay, handleClose: hoverSafePolygon}),
+		[isPopoutEnabled, hoverDelay, hoverSafePolygon],
 	);
 	const hover = useHover(context, hoverOptions);
-	const focus = useFocus(context);
+	const focusProps = useMemo(() => ({enabled: isPopoutEnabled}), [isPopoutEnabled]);
+	const focus = useFocus(context, focusProps);
 	const interactions = useMemo(() => [hover, focus], [focus, hover]);
 	const {getReferenceProps, getFloatingProps} = useInteractions(interactions);
 	const canFetchStreamPreview = canViewStreamPreview({
@@ -117,7 +129,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		[isOpen, isPopoutEnabled, canFetchStreamPreview],
 	);
 	const {previewUrl, isPreviewLoading} = useStreamPreview(isPreviewActive, streamKey);
-	useMediaEngineVersion();
+	useVoiceRuntimeVersion();
 	const streamWatchStateArgs = useMemo(
 		() => ({
 			streamKey,
@@ -126,15 +138,16 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		}),
 		[streamKey, guildId, channelId],
 	);
-	const {isWatching, isPendingJoin, canWatch, startWatching} = useStreamWatchState(streamWatchStateArgs);
+	const {isWatching, isPendingJoin, canWatch, watchedStreamCount, startWatching, addStream} =
+		useStreamWatchState(streamWatchStateArgs);
 	const streamWatchTarget = useMemo(() => {
 		const parsed = parseStreamKey(streamKey);
 		const connectionId = parsed?.connectionId;
 		if (!connectionId) return null;
-		const userId = MediaEngine.connectionVoiceStates[connectionId]?.user_id;
+		const userId = VoiceRuntime.connectionVoiceStates[connectionId]?.user_id;
 		if (!userId) return null;
 		return {userId, connectionId};
-	}, [streamKey, MediaEngine.connectionVoiceStates]);
+	}, [streamKey, VoiceRuntime.connectionVoiceStates]);
 	const handleWatchConnected = useCallback(() => {
 		if (streamWatchTarget) {
 			VoiceStreamWatchCommands.applyStreamWatchFocus({
@@ -154,11 +167,11 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		onConnected: handleWatchConnected,
 	});
 	const isOwnLocalStream = useMemo(() => {
-		const localConnectionId = MediaEngine.connectionId;
+		const localConnectionId = VoiceRuntime.connectionId;
 		if (!localConnectionId || !streamKey) return false;
 		const parsed = parseStreamKey(streamKey);
 		return parsed?.connectionId === localConnectionId;
-	}, [streamKey, MediaEngine.connectionId]);
+	}, [streamKey, VoiceRuntime.connectionId]);
 	const child = Children.only(children);
 	const referenceRefs = useMemo(() => [refs.setReference, child.props.ref], [refs.setReference, child.props.ref]);
 	const mergedRef = useMergeRefs(referenceRefs);
@@ -171,7 +184,7 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		() => isOwnLocalStream || !canWatch || isPendingJoin || isWatching,
 		[isOwnLocalStream, canWatch, isPendingJoin, isWatching],
 	);
-	const fallbackProps = useMemo(() => ({...rest}), [rest]);
+	const fallbackProps = useMemo(() => ({...rest, ref: mergedRef}), [rest, mergedRef]);
 	const {
 		onMouseEnter: onRestMouseEnter,
 		onMouseLeave: onRestMouseLeave,
@@ -288,16 +301,16 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 		if (!parsed) return null;
 		const {connectionId} = parsed;
 		if (!connectionId) return null;
-		const participants = MediaEngine.participants;
+		const participants = VoiceRuntime.participants;
 		for (const participantIdentity in participants) {
 			const participant = participants[participantIdentity];
 			if (!participant) continue;
 			if (participant.connectionId === connectionId) return participant.identity;
 		}
-		const voiceState = MediaEngine.connectionVoiceStates[connectionId];
+		const voiceState = VoiceRuntime.connectionVoiceStates[connectionId];
 		if (!voiceState?.user_id) return null;
 		return buildVoiceParticipantIdentity(voiceState.user_id, connectionId);
-	}, [streamKey, MediaEngine.participants, MediaEngine.connectionVoiceStates]);
+	}, [streamKey, VoiceRuntime.participants, VoiceRuntime.connectionVoiceStates]);
 	const handleWatch = useCallback(
 		(event: SyntheticEvent) => {
 			event.stopPropagation();
@@ -315,6 +328,15 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 			);
 		},
 		[startWatching, watchDisabled, streamWatchTarget, streamKey, guildId, channelId, markWatchNavigationPending],
+	);
+	const canAddStream = !isOwnLocalStream && !isWatching && !isPendingJoin && watchedStreamCount > 0;
+	const addStreamTooltipText = i18n._(ADD_STREAM_TOOLTIP_DESCRIPTOR, {count: watchedStreamCount});
+	const handleAddStream = useCallback(
+		(event: SyntheticEvent) => {
+			event.stopPropagation();
+			addStream();
+		},
+		[addStream],
 	);
 	const handlePreviewClick = useCallback(
 		(event: MouseEvent<Element>) => {
@@ -359,6 +381,9 @@ export const StreamWatchHoverPopout = observer(function StreamWatchHoverPopout({
 								isSubmitting={isPendingJoin}
 								onWatch={handleWatch}
 								onPreviewClick={handlePreviewClick}
+								canAddStream={canAddStream}
+								addStreamTooltipText={addStreamTooltipText}
+								onAddStream={handleAddStream}
 								showProtip={!isWatching}
 								data-flx="voice.stream-watch-hover-popout.stream-watch-hover-card"
 							/>

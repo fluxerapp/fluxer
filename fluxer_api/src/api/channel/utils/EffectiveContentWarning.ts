@@ -10,7 +10,7 @@ export interface ContentWarningChannelLike {
 	readonly contentWarningText: string | null;
 }
 
-interface ContentWarningGuildLike {
+export interface ContentWarningGuildLike {
 	readonly nsfw: boolean;
 	readonly contentWarningLevel: number;
 	readonly contentWarningText: string | null;

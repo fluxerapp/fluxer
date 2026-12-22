@@ -22,7 +22,7 @@ use crate::{
         instance_branding::CUSTOM_CSS_FIELD,
         instance_config::{
             LOADED_CONFIG_FIELD, REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD,
-            SSO_ALLOWED_DOMAINS_FIELD,
+            REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD, SSO_ALLOWED_DOMAINS_FIELD,
         },
     },
     utils::forms::MultiValueForm,
@@ -38,6 +38,7 @@ use serde::Deserialize;
 mod accounts;
 mod app_public;
 mod branding_assets;
+mod connection_providers;
 mod experiments;
 mod integrations;
 mod notices;
@@ -183,6 +184,22 @@ pub async fn instance_config_post(
     let action = aq.action.as_deref().unwrap_or("");
     let flash = 'action: {
         match action {
+            "change_tag_style" => {
+                let outcome = accounts::change_tag_style(&client, &form).await;
+                state.forget_instance_settings();
+                return match outcome {
+                    Ok((url, message)) => {
+                        let flash = FlashData::success(message);
+                        let url = format!("{}{url}", config.base_path);
+                        if htmx::is_htmx_request(&headers) {
+                            htmx::navigate_with_flash(&url, &flash, config.secure_cookies())
+                        } else {
+                            flash::redirect_with_flash(&url, flash, config.secure_cookies())
+                        }
+                    }
+                    Err(flash) => instance_config_response(config, &headers, flash),
+                };
+            }
             "update_integrations" => {
                 break 'action integrations::run(&client, &form, integrations::Action::Update)
                     .await;
@@ -208,12 +225,16 @@ pub async fn instance_config_post(
         }
         let update = match action {
             "update_sso" => sso::build_sso_update(&form).map_err(FlashData::error),
+            "update_connection_providers" => Ok(
+                connection_providers::build_connection_providers_update(&form),
+            ),
             "update_gateway_rollout" => Ok(build_gateway_rollout_update(&form)),
             "update_registration" => Ok(build_registration_update(&form)),
             "update_app_public" => app_public::build_app_public_update(&form),
             "update_app_legal" => Ok(app_public::build_app_legal_update(&form)),
             "update_policy" => Ok(policy::build_policy_update(&form)),
             "update_media" => Ok(build_media_update(&form)),
+            "update_media_access" => Ok(build_media_access_update(&form)),
             "update_billing" => {
                 super::billing_actions::build_billing_update(&form).map_err(FlashData::error)
             }
@@ -229,8 +250,15 @@ pub async fn instance_config_post(
             "update_guild_visits" => {
                 experiments::build_guild_visits_update(&form).map_err(FlashData::error)
             }
+            "update_self_assignable_roles" => {
+                experiments::build_self_assignable_roles_update(&form).map_err(FlashData::error)
+            }
             "update_experiment_delivery" => {
                 experiments::build_experiment_delivery_update(&form).map_err(FlashData::error)
+            }
+            "update_public_stats" => Ok(experiments::build_public_stats_update(&form)),
+            "update_stage_channels" => {
+                experiments::build_stage_channels_update(&form).map_err(FlashData::error)
             }
             "disable_single_community" => Ok(policy::build_single_community_update(
                 &form,
@@ -489,6 +517,9 @@ fn build_registration_update(form: &MultiValueForm) -> InstanceConfigUpdateReque
             admin_registration_urls_enabled: Some(
                 form.bool_value("admin_registration_urls_enabled"),
             ),
+            pending_approval_message: form
+                .contains_key(REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD)
+                .then(|| form.clean(REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD)),
             allowed_email_domains: form
                 .contains_key(REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD)
                 .then(|| form.list_values(REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD)),
@@ -543,6 +574,19 @@ fn build_media_update(form: &MultiValueForm) -> InstanceConfigUpdateRequest {
                     "media_attachment_decay_renew_window_days",
                 ),
             }),
+            proxy_attachments_through_api: None,
+        }),
+        ..Default::default()
+    }
+}
+
+fn build_media_access_update(form: &MultiValueForm) -> InstanceConfigUpdateRequest {
+    InstanceConfigUpdateRequest {
+        media: Some(InstanceMediaUpdateRequest {
+            attachment_decay: None,
+            proxy_attachments_through_api: form
+                .first("media_proxy_attachments_through_api")
+                .map(|value| value == "true"),
         }),
         ..Default::default()
     }

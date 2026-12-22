@@ -23,6 +23,7 @@ use crate::{
             user_profile_badges::{BadgeSize, user_profile_badges},
         },
         layout::admin_layout,
+        pages::updates::update_strip,
     },
     utils::{
         bigint::format_discriminator,
@@ -30,6 +31,7 @@ use crate::{
     },
 };
 use maud::{Markup, html};
+use std::collections::HashSet;
 
 pub struct UserListParams {
     pub q: String,
@@ -139,6 +141,7 @@ pub fn users_list_page(config: &AdminConfig, auth: &AuthContext, view: UserListV
 
     let content = html! {
         div class="space-y-6" {
+            (update_strip(config, auth))
             (page_header("Users", None))
             div class="rounded-lg bg-white transition-all border border-neutral-200 p-3" {
                 p class="mb-1 text-xs text-neutral-500" {
@@ -156,14 +159,17 @@ pub fn users_list_page(config: &AdminConfig, auth: &AuthContext, view: UserListV
     admin_layout(config, auth, "Users", "users", None, content)
 }
 
+const MAX_ID_LOOKUP: usize = 500;
+
 fn parse_ids_query(ids_query: &str) -> Vec<String> {
+    let mut seen = HashSet::new();
     let mut ids = Vec::new();
     for raw in ids_query.split(',') {
+        if ids.len() >= MAX_ID_LOOKUP {
+            break;
+        }
         let id = raw.trim();
-        if !id.is_empty()
-            && id.chars().all(|ch| ch.is_ascii_digit())
-            && !ids.iter().any(|v| v == id)
-        {
+        if !id.is_empty() && id.chars().all(|ch| ch.is_ascii_digit()) && seen.insert(id) {
             ids.push(id.to_owned());
         }
     }

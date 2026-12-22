@@ -105,10 +105,7 @@ fn same_format_image_request_base_allows_original(
         return false;
     }
     let _ = explicit_out_ext;
-    if has_quality && source_ext != AssetExtension::Gif {
-        return false;
-    }
-    true
+    !has_quality || source_ext == AssetExtension::Gif
 }
 
 #[derive(Clone, Copy)]

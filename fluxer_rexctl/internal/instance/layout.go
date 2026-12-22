@@ -21,24 +21,28 @@ const generatedSchema = 3
 
 const LayoutSchema = generatedSchema
 
-var (
-	euid  = os.Geteuid
-	chown = os.Lchown
-)
-
 func (i *Instance) OldLayout() bool {
 	return i.State != nil && i.State.rootLayout
 }
 
 func (i *Instance) Generated(name string) string {
+	if i.staged != nil {
+		return stack.GeneratedPath(i.staged.files, filepath.FromSlash(name))
+	}
 	return filepath.Join(stack.FilesDir(i.Dir, i.OldLayout()), filepath.FromSlash(name))
 }
 
 func (i *Instance) StackFiles(overlays []stack.Overlay) []string {
+	if i.staged != nil {
+		return stack.ComposeFiles(i.staged.files, overlays)
+	}
 	return stack.ComposeFilesAt(i.Dir, overlays, i.OldLayout())
 }
 
 func (i *Instance) Render(set *stack.Set, overlays []stack.Overlay, images map[string]string) (*stack.Rendered, error) {
+	if i.staged != nil {
+		return stack.Render(set, overlays, images, i.Project(), i.staged.files)
+	}
 	return stack.RenderAt(set, overlays, images, i.Project(), i.Dir, i.OldLayout())
 }
 
@@ -85,7 +89,7 @@ func savedSchema(path string) (int, error) {
 
 func copyGenerated(i *Instance) (map[string]string, error) {
 	gen := stack.GeneratedPath(i.Dir)
-	if err := os.MkdirAll(gen, 0o755); err != nil {
+	if err := stack.MakeGenerated(gen); err != nil {
 		return nil, err
 	}
 	if err := i.giveToOwner(gen); err != nil {
@@ -126,6 +130,11 @@ func (i *Instance) DropRootCopies(ctx context.Context, started bool) error {
 	}
 	changed := false
 	for name, hash := range i.State.LeftInRoot {
+		if !slices.Contains(stack.FileNames(), name) {
+			delete(i.State.LeftInRoot, name)
+			changed = true
+			continue
+		}
 		_, mounted := stack.MountedFiles[name]
 		if mounted && (!started || i.rootMounted(ctx, name)) {
 			continue

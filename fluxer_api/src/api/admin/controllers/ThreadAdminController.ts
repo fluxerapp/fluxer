@@ -24,8 +24,7 @@ export function ThreadAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_guild_threads',
 			summary: 'List guild threads',
-			description:
-				'Lists every thread of a guild, active and archived, whether or not the channel threads experiment is active for it. Requires GUILD_LOOKUP permission.',
+			description: 'Lists every thread in a guild. Requires the GUILD_LOOKUP permission.',
 			responseSchema: ListGuildThreadsResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -52,8 +51,7 @@ export function ThreadAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_admin_thread_channel',
 			summary: 'Delete a thread',
-			description:
-				'Deletes a thread channel with its messages and memberships. Only public and private threads can be deleted here. Requires MESSAGE_DELETE_ALL permission.',
+			description: 'Deletes a thread with its messages. Requires the MESSAGE_DELETE_ALL permission.',
 			responseSchema: null,
 			statusCode: 204,
 			security: 'adminApiKey',

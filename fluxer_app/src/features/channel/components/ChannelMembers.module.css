@@ -90,3 +90,21 @@
 .groupSpacer {
 	height: var(--member-list-group-spacer-height);
 }
+
+.virtualListAnimating .virtualRow {
+	transition: transform 160ms ease-out;
+	background-color: var(--background-secondary-lighter);
+}
+
+.virtualRowEnter {
+	animation: virtualRowEnter 160ms ease-out;
+}
+
+@keyframes virtualRowEnter {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}

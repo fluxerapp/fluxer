@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {type RefObject, useLayoutEffect, useState} from 'react';
 
 const SHOW_ALL_BUTTONS_MIN_WIDTH_PX = 500;
@@ -13,6 +15,7 @@ function contentBoxWidth(element: HTMLElement): number {
 
 export function useComposerShowAllButtons(containerRef: RefObject<HTMLElement | null>, isMobile: boolean): boolean {
 	const [showAllButtons, setShowAllButtons] = useState(true);
+	const zoomLevel = Accessibility.zoomLevel;
 	useLayoutEffect(() => {
 		if (isMobile) {
 			setShowAllButtons(true);
@@ -20,13 +23,14 @@ export function useComposerShowAllButtons(containerRef: RefObject<HTMLElement | 
 		}
 		const container = containerRef.current;
 		if (container === null) return;
+		const minWidth = appZoomPx(SHOW_ALL_BUTTONS_MIN_WIDTH_PX, container.ownerDocument);
 		let lastWidth = -1;
 		let rafId: number | null = null;
 		let pendingWidth: number | null = null;
 		const applyWidth = (width: number) => {
 			if (width === lastWidth) return;
 			lastWidth = width;
-			setShowAllButtons(width > SHOW_ALL_BUTTONS_MIN_WIDTH_PX);
+			setShowAllButtons(width > minWidth);
 		};
 		if (container.clientWidth > 0) {
 			applyWidth(contentBoxWidth(container));
@@ -54,6 +58,6 @@ export function useComposerShowAllButtons(containerRef: RefObject<HTMLElement | 
 			}
 			resizeObserver.disconnect();
 		};
-	}, [containerRef, isMobile]);
+	}, [containerRef, isMobile, zoomLevel]);
 	return showAllButtons;
 }

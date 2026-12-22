@@ -138,7 +138,7 @@
 	color: var(--button-secondary-text);
 }
 
-:global(.theme-light) .button.secondary {
+:global(.theme-light) .button.secondary:not(:global(.theme-dark) *) {
 	color: var(--button-ghost-text);
 }
 
@@ -151,8 +151,9 @@
 }
 
 :global(.theme-light:where(.window-focused, .unfocused-fully-interactive):not(.window-focus-activation-guard))
-	.button.secondary:hover:not(:disabled):not([data-disabled]),
-:global(.theme-light) .button.secondary[data-context-menu-open='true']:not(:disabled):not([data-disabled]) {
+	.button.secondary:hover:not(:disabled):not([data-disabled]):not(:global(.theme-dark) *),
+:global(.theme-light)
+	.button.secondary[data-context-menu-open='true']:not(:disabled):not([data-disabled]):not(:global(.theme-dark) *) {
 	color: var(--button-ghost-text);
 }
 

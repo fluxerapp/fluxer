@@ -40,5 +40,6 @@ fn debug_output_never_reveals_a_signing_secret() {
     assert!(!rendered.contains(FIRST));
     assert!(!rendered.contains(SECOND));
     assert!(!rendered.contains("\u{1}\u{1}"));
-    assert_eq!(4, rendered.matches("[REDACTED]").count());
+    assert_eq!(3, rendered.matches("[REDACTED]").count());
+    assert_eq!(2, rendered.matches("[\"legacy\"]").count());
 }

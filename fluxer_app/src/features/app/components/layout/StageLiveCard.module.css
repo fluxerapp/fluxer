@@ -1,0 +1,263 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.scope {
+	--stage-live-card-size: 8.125rem;
+	--stage-live-slot-size: calc(var(--stage-live-card-size) + var(--footer-box-inset) * 2);
+}
+
+.scope:has(.slot) {
+	--floating-unread-indicator-top-inset: calc(var(--stage-live-slot-size) + 0.5rem);
+}
+
+.slot {
+	position: sticky;
+	top: 0;
+	z-index: var(--z-index-elevated-1);
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	height: var(--stage-live-slot-size);
+	margin-block-end: calc(-1 * var(--stage-live-slot-size));
+	margin-inline-end: calc(-1 * var(--spacing-2));
+	padding: var(--footer-box-inset) var(--footer-box-inset-inline);
+	background-color: var(--background-secondary);
+	overflow-anchor: none;
+	animation: slotScrolled linear both;
+	animation-timeline: --channel-list-scroll;
+	animation-range: 0 1rem;
+}
+
+.pad {
+	flex: 0 0 auto;
+	height: var(--stage-live-slot-size);
+	overflow-anchor: none;
+}
+
+@keyframes slotScrolled {
+	from {
+		box-shadow: none;
+	}
+
+	to {
+		box-shadow: var(--shadow-md);
+	}
+}
+
+.card {
+	position: relative;
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	box-sizing: border-box;
+	block-size: var(--stage-live-card-size);
+	min-width: 0;
+	padding: 0.75rem;
+	border-radius: var(--footer-box-radius);
+	background-color: var(--panel-control-bg);
+	box-shadow: inset 0 0 0 0.0625rem var(--floating-surface-ring-color);
+	color: var(--text-primary);
+}
+
+.cardContent {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 0;
+}
+
+.liveRow {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	height: 1.25rem;
+}
+
+.live {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 1.25rem;
+	height: 1.25rem;
+	color: var(--status-online);
+}
+
+:global(.theme-light) .live {
+	color: color-mix(in srgb, var(--status-online) 72%, #000);
+}
+
+.liveDot {
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background-color: currentColor;
+}
+
+.dismiss {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	margin-inline-end: -0.25rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-md);
+	background: none;
+	color: var(--text-tertiary);
+	cursor: pointer;
+}
+
+.dismissHidden {
+	visibility: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.dismiss:hover {
+		background-color: var(--background-modifier-hover);
+		color: var(--text-primary);
+	}
+}
+
+.topic {
+	display: block;
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 1.25rem;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: none;
+	background: none;
+	color: var(--text-primary);
+	font: inherit;
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1.25rem;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.topicEmpty {
+	color: var(--text-secondary);
+}
+
+.topicLink {
+	cursor: pointer;
+}
+
+.meta,
+.speakers {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.25rem;
+	white-space: nowrap;
+}
+
+.meta {
+	gap: 0.375rem;
+	height: 1.25rem;
+}
+
+.metaIcon {
+	flex: 0 0 auto;
+	width: 1rem;
+	height: 1rem;
+	color: var(--text-tertiary);
+}
+
+.channelName {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.separator {
+	flex: 0 0 auto;
+	width: 0.1875rem;
+	height: 0.1875rem;
+	margin-inline: 0.125rem;
+	border-radius: 50%;
+	background-color: var(--text-tertiary);
+}
+
+.audience {
+	flex: 0 0 auto;
+}
+
+.speakers {
+	gap: 0.375rem;
+	height: 1.25rem;
+}
+
+.iconSlot {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.speakerText {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.actionSlot {
+	display: flex;
+	min-width: 0;
+	margin-top: 0.5rem;
+}
+
+.actionSlot .action {
+	width: 100%;
+	height: 2rem;
+	padding: 0 var(--spacing-3);
+	border-radius: var(--radius-md);
+}
+
+.actionSlot .action[aria-disabled='true'] {
+	cursor: default;
+}
+
+.actionLabels {
+	display: grid;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.actionLabel {
+	grid-area: 1 / 1;
+	min-width: 0;
+	overflow: hidden;
+	text-align: center;
+	text-overflow: ellipsis;
+}
+
+.actionLabelIdle {
+	visibility: hidden;
+}
+
+.liveLabel {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.liveEnded,
+:global(.theme-light) .liveEnded {
+	color: var(--text-tertiary);
+}

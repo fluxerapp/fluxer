@@ -2,6 +2,7 @@
 
 import styles from '@app/features/app/components/setup/SelfHostedSetupWizardGate.module.css';
 import {SetupWelcomeGate} from '@app/features/app/components/setup/SetupWelcomeGate';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {LanguageSelector} from '@app/features/user/components/modals/tabs/LanguageTab';
@@ -73,7 +74,7 @@ const LOCK_UNKNOWN_DESCRIPTOR = msg({
 
 export const REGISTRATION_CLOSED_NAME_DESCRIPTOR = msg({
 	message: 'Only people you invite',
-	comment: 'Registration mode option where only people with a registration link can sign up.',
+	comment: 'Registration mode option where only people with an invite link can sign up.',
 });
 
 export const REGISTRATION_APPROVAL_NAME_DESCRIPTOR = msg({
@@ -109,7 +110,7 @@ const DONE_APPROVAL_DESCRIPTOR = msg({
 	comment: 'Last setup wizard screen when new accounts need approval.',
 });
 const DONE_CLOSED_DESCRIPTOR = msg({
-	message: 'To let people in, make a registration link in the admin panel.',
+	message: 'To let people in, make an invite link in the admin panel.',
 	comment: 'Last setup wizard screen when only invited people can sign up.',
 });
 const DONE_MORE_DESCRIPTOR = msg({
@@ -274,7 +275,7 @@ export const DoneStep = observer(
 		return (
 			<section className={styles.step} data-flx="app.self-hosted-setup-wizard-gate.done-step">
 				<CheckCircleIcon
-					size={48}
+					size={remFromPx(48)}
 					weight="fill"
 					className={styles.doneIcon}
 					aria-hidden="true"

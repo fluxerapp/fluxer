@@ -230,11 +230,15 @@ impl UserCaches {
 }
 
 impl UsersShard {
-    pub fn new_postgres(kv: postgres::KvClient, max_entries: u64, ttl: Duration) -> Self {
-        Self {
+    pub fn new_postgres(
+        kv: postgres::KvClient,
+        max_entries: u64,
+        ttl: Duration,
+    ) -> anyhow::Result<Self> {
+        Ok(Self {
             storage: UsersStorage::Postgres(PostgresUsersStorage { kv }),
             caches: UserCaches::new(max_entries, ttl),
-        }
+        })
     }
 
     #[cfg(feature = "scylla")]

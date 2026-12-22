@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::collections::BTreeMap;
+
 use maud::{Markup, PreEscaped, html};
 
 use super::badge::{BadgeVariant, badge};
@@ -10,13 +12,24 @@ use super::nsfw_indicators::{attachment_nsfw_badge, channel_nsfw_state_badge};
 use super::user_display::format_user_display;
 use crate::config::AdminConfig;
 use crate::utils::timestamps::format_admin_timestamp;
+use fluxer_markdown_parser::{EmojiContext, ParserFlags, SpanUnits, analyze_markdown};
 
-use super::message_data::{Attachment, Embed, Message};
+use super::message_data::{Attachment, Embed, Message, Poll};
+use super::message_system::{is_system_message, system_message};
+use crate::utils::file_size::format_file_size;
 
 fn is_image(att: &Attachment) -> bool {
     att.content_type
         .as_deref()
         .is_some_and(|ct| ct.starts_with("image/"))
+}
+
+fn attachment_meta(att: &Attachment) -> Option<String> {
+    let parts: Vec<String> = [att.content_type.clone(), att.size.map(format_file_size)]
+        .into_iter()
+        .flatten()
+        .collect();
+    (!parts.is_empty()).then(|| format!("({})", parts.join(", ")))
 }
 
 fn render_image_attachments(msg: &Message, include_delete: bool) -> Markup {
@@ -44,6 +57,9 @@ fn render_image_attachments(msg: &Message, include_delete: bool) -> Markup {
                         div class="flex flex-wrap items-center gap-2 text-xs" {
                             a href=(att.url) target="_blank" rel="noopener noreferrer"
                               class="font-medium text-blue-600 hover:underline" { (att.filename) }
+                            @if let Some(meta) = attachment_meta(att) {
+                                span class="text-neutral-500" { (meta) }
+                            }
                             (attachment_nsfw_badge(att.nsfw.unwrap_or(false)))
                         }
                         @if include_delete {
@@ -76,10 +92,14 @@ fn render_other_attachments(msg: &Message, has_content_or_images: bool) -> Marku
     html! {
         div class=(spacer) {
             @for att in others {
-                div class="flex flex-wrap items-center gap-2 text-xs" {
+                div class="flex flex-wrap items-center gap-2 text-xs" data-message-attachment=(att.id) {
                     (paperclip_icon("text-neutral-400"))
+                    span class="text-neutral-600" { "Attachment:" }
                     a href=(att.url) target="_blank" rel="noopener noreferrer"
                       class="text-blue-600 hover:underline" { (att.filename) }
+                    @if let Some(meta) = attachment_meta(att) {
+                        span class="text-neutral-500" { (meta) }
+                    }
                     (attachment_nsfw_badge(att.nsfw.unwrap_or(false)))
                 }
             }
@@ -93,45 +113,50 @@ fn safe_link(url: &str) -> Option<&str> {
 
 enum ContentPart<'a> {
     Text(&'a str),
-    MaskedLink { label: &'a str, url: &'a str },
-}
-
-fn masked_link_at(text: &str) -> Option<(&str, &str, usize)> {
-    let rest = text.strip_prefix('[')?;
-    let label_end = rest.find(']')?;
-    let label = &rest[..label_end];
-    if label.is_empty() || label.contains('\n') || label.contains('[') {
-        return None;
-    }
-    let after = rest[label_end + 1..].strip_prefix('(')?;
-    let url_end = after.find(')')?;
-    let url = &after[..url_end];
-    if safe_link(url).is_none() || url.chars().any(char::is_whitespace) {
-        return None;
-    }
-    Some((label, url, 1 + label_end + 2 + url_end + 1))
+    MaskedLink {
+        label: String,
+        url: String,
+        in_spoiler: bool,
+    },
 }
 
 fn content_parts(content: &str) -> Vec<ContentPart<'_>> {
+    let refs = analyze_markdown(
+        content,
+        ParserFlags::ALL,
+        EmojiContext::default(),
+        Some(SpanUnits::Utf8),
+    );
     let mut parts = Vec::new();
-    let mut text_start = 0;
-    let mut index = 0;
-    while let Some(offset) = content[index..].find('[') {
-        let start = index + offset;
-        match masked_link_at(&content[start..]) {
-            Some((label, url, len)) => {
-                if start > text_start {
-                    parts.push(ContentPart::Text(&content[text_start..start]));
-                }
-                parts.push(ContentPart::MaskedLink { label, url });
-                index = start + len;
-                text_start = index;
-            }
-            None => index = start + 1,
+    let mut cursor = 0usize;
+    for link in refs.links {
+        let Some(label) = link.text_plain.filter(|_| link.source.starts_with('[')) else {
+            continue;
+        };
+        if safe_link(&link.url).is_none() {
+            continue;
         }
+        let Some([start, end]) = link.span else {
+            continue;
+        };
+        if !content.is_char_boundary(start) || !content.is_char_boundary(end) {
+            continue;
+        }
+        if start < cursor {
+            continue;
+        }
+        if start > cursor {
+            parts.push(ContentPart::Text(&content[cursor..start]));
+        }
+        parts.push(ContentPart::MaskedLink {
+            label,
+            url: link.url,
+            in_spoiler: link.in_spoiler,
+        });
+        cursor = end;
     }
-    if text_start < content.len() {
-        parts.push(ContentPart::Text(&content[text_start..]));
+    if cursor < content.len() {
+        parts.push(ContentPart::Text(&content[cursor..]));
     }
     parts
 }
@@ -141,7 +166,10 @@ fn render_content(content: &str) -> Markup {
         @for part in content_parts(content) {
             @match part {
                 ContentPart::Text(text) => (text),
-                ContentPart::MaskedLink { label, url } => {
+                ContentPart::MaskedLink { label, url, in_spoiler } => {
+                    @if in_spoiler {
+                        span class="text-neutral-500 text-xs" data-masked-link-spoiler="" { "spoiler " }
+                    }
                     a href=(url) target="_blank" rel="noopener noreferrer" title=(url)
                         class="text-blue-600 hover:underline" data-masked-link="" { (label) }
                     " "
@@ -167,6 +195,29 @@ fn render_embed_image(url: &str, alt: &str, class: &str) -> Markup {
     }
 }
 
+fn embed_has_text(embed: &Embed) -> bool {
+    embed.title.is_some()
+        || embed.description.is_some()
+        || embed.author_name.is_some()
+        || !embed.fields.is_empty()
+        || embed.footer_text.is_some()
+}
+
+fn embed_label(embed: &Embed) -> String {
+    let kind = match embed.kind.as_deref() {
+        Some("image") => "image",
+        Some("gifv") => "GIF",
+        Some("video") => "video",
+        Some("audio") => "audio",
+        _ => "link",
+    };
+    match (embed.provider_name.as_deref(), embed.url.as_deref()) {
+        (_, Some(url)) => format!("{kind} from {url}"),
+        (Some(provider), None) => format!("{kind} from {provider}"),
+        (None, None) => kind.to_owned(),
+    }
+}
+
 fn render_embed(embed: &Embed) -> Markup {
     html! {
         div class="max-w-xl rounded-lg border border-neutral-200 border-l-4 border-l-neutral-400 \
@@ -174,6 +225,11 @@ fn render_embed(embed: &Embed) -> Markup {
             data-message-embed="" {
             div class="flex gap-3" {
                 div class="min-w-0 flex-1 space-y-1" {
+                    @if !embed_has_text(embed) {
+                        div class="break-words text-neutral-600 text-xs" data-message-embed-label="" {
+                            "Embed: " (embed_label(embed))
+                        }
+                    }
                     @if let Some(author) = &embed.author_name {
                         div class="font-medium text-neutral-700 text-xs" { (author) }
                     }
@@ -248,6 +304,55 @@ fn render_embeds(msg: &Message) -> Markup {
     }
 }
 
+fn render_stickers(msg: &Message) -> Markup {
+    html! {
+        @for sticker in &msg.stickers {
+            div class="mt-1 text-neutral-600 text-xs" data-message-sticker=(sticker.id) {
+                "Sticker: " (sticker.name)
+            }
+        }
+    }
+}
+
+fn render_system_message(msg: &Message) -> Markup {
+    let system = system_message(msg);
+    html! {
+        div class="text-neutral-700 text-sm leading-snug" data-message-system=(msg.message_type) {
+            span class="italic" { (system.text) }
+        }
+        @for detail in &system.details {
+            div class="text-neutral-500 text-xs" { (detail) }
+        }
+    }
+}
+
+fn render_body(msg: &Message, include_delete: bool, content_class: &str) -> Markup {
+    let has_images = msg.attachments.iter().any(is_image);
+    let has_content_or_images = !msg.content.is_empty() || has_images;
+    if is_system_message(msg) {
+        return render_system_message(msg);
+    }
+    html! {
+        @if !msg.content.is_empty() {
+            div class=(content_class) { (render_content(&msg.content)) }
+        }
+        @if let Some(poll) = &msg.poll {
+            (render_poll(poll))
+        }
+        @if !msg.attachments.is_empty() {
+            (render_image_attachments(msg, include_delete))
+            (render_other_attachments(msg, has_content_or_images))
+        }
+        (render_stickers(msg))
+        (render_embeds(msg))
+        (render_missing_attachments(msg))
+        @if msg.content.is_empty() && msg.poll.is_none() && msg.attachments.is_empty()
+            && msg.stickers.is_empty() && msg.embeds.is_empty() && msg.missing_attachments.is_empty() {
+            div class="text-neutral-500 text-xs italic" data-message-empty="" { "No text, attachments or embeds." }
+        }
+    }
+}
+
 fn render_missing_attachments(msg: &Message) -> Markup {
     if msg.missing_attachments.is_empty() {
         return html! {};
@@ -265,6 +370,76 @@ fn render_missing_attachments(msg: &Message) -> Markup {
                             (att.filename) " was not preserved in the report snapshot"
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+fn render_poll(poll: &Poll) -> Markup {
+    let mut answers = BTreeMap::new();
+    for answer in poll.answers.iter().flatten() {
+        let text = answer
+            .poll_media
+            .as_ref()
+            .and_then(|media| media.text.as_deref())
+            .unwrap_or("");
+        answers.insert(answer.answer_id.unwrap_or_default(), (text, 0_i32));
+    }
+    let results = poll.results.as_ref();
+    let counts_hidden = results.is_some_and(|results| results.answer_counts.is_none());
+    let total_votes = results
+        .and_then(|results| results.total_votes)
+        .unwrap_or_default();
+    let results_label = match poll.results_visibility.unwrap_or_default() {
+        1 => "Results show after voting",
+        2 => "Results show when the poll ends",
+        _ => "Results always show",
+    };
+    for answer_count in results
+        .and_then(|results| results.answer_counts.as_ref())
+        .into_iter()
+        .flatten()
+    {
+        if let Some((_, count)) = answers.get_mut(&answer_count.id.unwrap_or_default()) {
+            *count = answer_count.count.unwrap_or_default();
+        }
+    }
+    let question = poll
+        .question
+        .as_ref()
+        .and_then(|question| question.text.as_deref())
+        .unwrap_or_default();
+    let finalized = results
+        .and_then(|results| results.is_finalized)
+        .unwrap_or(false);
+    html! {
+        div class="flex flex-col items-stretch gap-2 max-w-xl rounded-xl border border-neutral-200 bg-neutral-50 p-4" {
+            p class="text-sm font-medium text-neutral-900" { (question) }
+            @for (text, count) in answers.values() {
+                div class="flex flex-row items-center gap-2 rounded-lg border border-neutral-300 bg-neutral-100 p-2" {
+                    p class="text-sm w-full" { (text) }
+                    @if !counts_hidden {
+                        p class="text-xs whitespace-nowrap" {
+                            (count) @if *count == 1 { " vote" } @else { " votes" }
+                        }
+                    }
+                }
+            }
+            p class="text-xs text-neutral-600" {
+                @if finalized { "Ended " } @else { "Ends " }
+                (poll.expiry.as_deref().unwrap_or(""))
+                " \u{00b7} "
+                @if poll.allow_multiselect.unwrap_or_default() { "Multiple answers" } @else { "One answer" }
+                @if poll.anonymous_voting.unwrap_or_default() { " \u{00b7} Anonymous" }
+            }
+            @if poll.anonymous_voting.unwrap_or_default() && poll.moderators_see_votes.unwrap_or_default() {
+                p class="text-xs text-neutral-600" { "Moderators can see votes" }
+            }
+            p class="text-xs text-neutral-600" {
+                (results_label)
+                @if counts_hidden {
+                    ", " (total_votes) @if total_votes == 1 { " vote so far" } @else { " votes so far" }
                 }
             }
         }
@@ -333,7 +508,6 @@ fn message_row(
         ""
     };
     let has_images = msg.attachments.iter().any(is_image);
-    let has_content_or_images = !msg.content.is_empty() || has_images;
 
     if is_grouped {
         let row_class =
@@ -345,16 +519,7 @@ fn message_row(
                 data-message-id=(msg.id) data-message-row="" {
                 div style="grid-column:1/span 3;" {}
                 div class="min-w-0" style="grid-column:4;" {
-                    @if !msg.content.is_empty() {
-                        div class="whitespace-pre-wrap break-words text-neutral-800 \
-                                   text-sm leading-snug" { (render_content(&msg.content)) }
-                    }
-                    @if !msg.attachments.is_empty() {
-                        (render_image_attachments(msg, include_delete))
-                        (render_other_attachments(msg, has_content_or_images))
-                    }
-                    (render_embeds(msg))
-                    (render_missing_attachments(msg))
+                    (render_body(msg, include_delete, "whitespace-pre-wrap break-words text-neutral-800 text-sm leading-snug"))
                     (meta)
                     @if include_delete && !has_images {
                         div class="absolute top-0 right-2 hidden group-hover:block" {
@@ -427,16 +592,9 @@ fn message_row(
                         true,
                     ))
                 }
-                @if !msg.content.is_empty() {
-                    div class="mt-0.5 whitespace-pre-wrap break-words text-neutral-800 \
-                               text-sm leading-snug" { (render_content(&msg.content)) }
+                div class="mt-0.5" {
+                    (render_body(msg, include_delete, "whitespace-pre-wrap break-words text-neutral-800 text-sm leading-snug"))
                 }
-                @if !msg.attachments.is_empty() {
-                    (render_image_attachments(msg, include_delete))
-                    (render_other_attachments(msg, has_content_or_images))
-                }
-                (render_embeds(msg))
-                (render_missing_attachments(msg))
                 (meta)
             }
             @if include_delete && !has_images {
@@ -465,6 +623,8 @@ pub fn message_list(
         div class="divide-y-0" {
             @for (i, msg) in messages.iter().enumerate() {
                 @let is_grouped = i > 0
+                    && !is_system_message(msg)
+                    && !is_system_message(&messages[i - 1])
                     && messages[i - 1].author_id == msg.author_id
                     && messages[i - 1].author_username == msg.author_username;
                 @let is_highlighted = highlight_message_id == Some(msg.id.as_str());

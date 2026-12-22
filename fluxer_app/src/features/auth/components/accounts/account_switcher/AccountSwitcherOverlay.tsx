@@ -6,6 +6,7 @@ import {
 	captureSwitcherReturnTarget,
 	restoreFocusAfterSwitcher,
 } from '@app/features/auth/components/accounts/account_switcher/AccountSwitcherReturnFocus';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import FocusRingScope from '@app/features/ui/focus_ring/FocusRingScope';
 import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedMotion';
@@ -110,13 +111,17 @@ export function AccountSwitcherOverlay({
 	}, [layerKey]);
 	useModalBackHandler(onEscape);
 	const fade = reducedMotion ? {duration: 0} : {duration: STAGE_FADE_SECONDS, ease: 'easeOut' as const};
-	const viewInitial = reducedMotion ? {opacity: 0} : {opacity: 0, y: VIEW_RISE_PX};
-	const viewExit = reducedMotion ? {opacity: 0} : {opacity: 0, y: -VIEW_RISE_PX};
+	const viewInitial = reducedMotion ? {opacity: 0} : {opacity: 0, y: remFromPx(VIEW_RISE_PX)};
+	const viewExit = reducedMotion ? {opacity: 0} : {opacity: 0, y: remFromPx(-VIEW_RISE_PX)};
 	return (
 		<FloatingPortal root={portalHost ?? undefined} data-flx="auth.accounts.account-switcher.overlay.portal">
 			<motion.div
 				ref={rootRef}
 				className={styles.root}
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby={labelledBy}
+				aria-busy={isBusy}
 				style={{
 					zIndex: zIndex ?? OverlayStack.peek(),
 					pointerEvents: isInteractive ? 'auto' : 'none',
@@ -153,10 +158,7 @@ export function AccountSwitcherOverlay({
 					<div
 						ref={setDialogRef}
 						className={styles.dialog}
-						role="dialog"
-						aria-modal="true"
-						aria-labelledby={labelledBy}
-						aria-busy={isBusy}
+						role="group"
 						tabIndex={-1}
 						onKeyDown={onKeyDown}
 						data-account-switcher-overlay="true"

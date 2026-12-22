@@ -7,6 +7,7 @@ import {loadThreadViews} from '@app/api/channel/services/thread/ThreadViews';
 import {Logger} from '@app/api/Logger';
 import {getThreadSearchService} from '@app/api/SearchFactory';
 import type {IThreadSearchService} from '@app/api/search/IThreadSearchService';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import type {SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 import type {
 	SearchableThread,
@@ -73,10 +74,18 @@ export async function deleteThreadSearchDocuments(threadIds: ReadonlyArray<Chann
 	}
 }
 
-export async function backfillThreadSearch(repository: ChannelRepository, guildId: GuildID): Promise<number> {
-	const service = await readyService();
-	if (!service) return 0;
-	const threadIds = await repository.threads.listGuildThreadIds(guildId);
+export function queueThreadSearchDocumentDeletion(threadIds: ReadonlyArray<ChannelID>): void {
+	if (threadIds.length === 0) return;
+	runSearchWrite('Failed to delete thread search documents', () => deleteThreadSearchDocuments(threadIds), {
+		context: {count: threadIds.length},
+	});
+}
+
+async function indexThreads(
+	service: IThreadSearchService,
+	repository: ChannelRepository,
+	threadIds: ReadonlyArray<ChannelID>,
+): Promise<number> {
 	let indexed = 0;
 	for (let offset = 0; offset < threadIds.length; offset += BACKFILL_BATCH_SIZE) {
 		const states = await repository.threads.getStates(threadIds.slice(offset, offset + BACKFILL_BATCH_SIZE));
@@ -84,9 +93,30 @@ export async function backfillThreadSearch(repository: ChannelRepository, guildI
 		await service.indexDocuments(views.map(toSearchableThread));
 		indexed += views.length;
 	}
+	return indexed;
+}
+
+export async function backfillThreadSearch(repository: ChannelRepository, guildId: GuildID): Promise<number> {
+	const service = await readyService();
+	if (!service) return 0;
+	const indexed = await indexThreads(service, repository, await repository.threads.listGuildThreadIds(guildId));
 	await service.refreshIndex();
 	await repository.threads.markGuildSearchBackfilled(guildId, new Date());
 	return indexed;
+}
+
+export async function reconcileThreadSearch(
+	repository: ChannelRepository,
+	guildId: GuildID,
+	parentId: ChannelID,
+): Promise<number> {
+	const service = await readyService();
+	if (!service) return 0;
+	const threadIds = (await repository.threads.listParentThreads(parentId)).map((thread) => thread.threadId);
+	if (threadIds.length === 0) return 0;
+	const {total} = await service.search('', {guildId: guildId.toString(), parentId: parentId.toString()}, {limit: 0});
+	if (total >= threadIds.length) return 0;
+	return indexThreads(service, repository, threadIds);
 }
 
 export async function searchThreadDocuments(params: {

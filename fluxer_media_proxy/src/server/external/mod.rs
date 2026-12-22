@@ -2,13 +2,17 @@
 
 mod byte_range;
 mod fetch;
+mod probe;
 mod response;
+
+pub(in crate::server) use probe::fetch_external_probe;
 
 use crate::{
     byte_budget::BudgetedBytes,
     config::Config,
     constants::{self, AssetExtension},
     mime,
+    public_net_policy::{external_url_for_log, without_fragment},
     server::{
         download_stream::DownloadStreamPolicy,
         external::{
@@ -26,10 +30,11 @@ use crate::{
             content_type_is_trustworthy, image_extension_from_filename, is_svg_content_type,
             source_image_format,
         },
-        params::{bool_param, requests_transform, url_filename},
+        params::{bool_param, explicit_output_format, requests_transform, url_filename},
         response::{
             content_disposition_header,
             error::{text, text_with_source},
+            retained_response_bytes,
         },
         state::AppState,
         stored::response::passthrough_head_response,
@@ -44,6 +49,7 @@ use axum::{
     response::Response,
 };
 use bytes::Bytes;
+use fluxer_common::external_media_path::{ExternalPathError, verify_signed_proxy_path_with_ring};
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
 const EXTERNAL_SNIFF_PREFIX_BYTES: usize = 8192;
@@ -51,8 +57,6 @@ const EXTERNAL_HINT_CACHE_ENTRIES: u64 = 4096;
 
 pub(in crate::server) type ExternalHintCache = moka::sync::Cache<String, ExternalHint>;
 
-// What the origin last served for a url, so a repeat transform of a hot embed can be
-// answered from the transform cache instead of downloading the origin asset again.
 #[derive(Clone)]
 pub(in crate::server) struct ExternalHint {
     url: String,
@@ -196,17 +200,14 @@ impl<'a> PreparedExternalRequest<'a> {
         let Some((sig, proxy_path)) = rest.split_once('/') else {
             return Err(Box::new(text(StatusCode::BAD_REQUEST, "Bad Request")));
         };
-        if !fluxer_common::external_media_path::verify_signature(
-            proxy_path,
-            sig,
-            app.cfg.secret_key.as_bytes(),
-        ) {
-            return Err(Box::new(text(StatusCode::UNAUTHORIZED, "Unauthorized")));
-        }
-        let Ok(url) = fluxer_common::external_media_path::reconstruct_original_url(proxy_path)
-        else {
-            return Err(Box::new(text(StatusCode::BAD_REQUEST, "Bad Request")));
-        };
+        let url =
+            match verify_signed_proxy_path_with_ring(proxy_path, sig, &app.cfg.url_signing_keys) {
+                Ok(url) => without_fragment(&url).to_owned(),
+                Err(ExternalPathError::InvalidSignature) => {
+                    return Err(Box::new(text(StatusCode::UNAUTHORIZED, "Unauthorized")));
+                }
+                Err(_) => return Err(Box::new(text(StatusCode::BAD_REQUEST, "Bad Request"))),
+            };
         let url_ext_is_svg =
             image_extension_from_filename(&url_filename(&url)) == Some(AssetExtension::Svg);
         let wants_transform = url_ext_is_svg || requests_transform(params);
@@ -270,6 +271,13 @@ impl<'a> PreparedExternalRequest<'a> {
         )
     }
 
+    fn wants_video_poster(&self) -> bool {
+        self.wants_transform
+            && matches!(explicit_output_format(self.params), Ok(Some(_)))
+            && mime::extension_mime(&url_filename(&self.url)).and_then(mime::category)
+                == Some(mime::Category::Video)
+    }
+
     fn wants_head_passthrough(&self) -> bool {
         self.method == Method::HEAD && !self.wants_transform && self.forward_range.is_none()
     }
@@ -297,6 +305,11 @@ pub(in crate::server) async fn serve_external(
     {
         return response;
     }
+    if prepared.wants_video_poster()
+        && let Some(response) = serve_external_video_poster(&prepared).await
+    {
+        return response;
+    }
     let fetched = match prepared.fetch().await {
         Ok(fetched) => fetched,
         Err(response) => return *response,
@@ -304,9 +317,39 @@ pub(in crate::server) async fn serve_external(
     serve_fetched_external(prepared, fetched).await
 }
 
-// Unlike the object store, a third-party origin answers a GET by sending a body the proxy
-// then discards, and an untrusted content type makes the proxy buffer that body in full.
-// A metadata-only probe is worth its own upstream HEAD here.
+async fn serve_external_video_poster(prepared: &PreparedExternalRequest<'_>) -> Option<Response> {
+    let probed = match fetch_external_probe(prepared.app, &prepared.url).await {
+        Ok(probed) => probed,
+        Err(err) => return Some(external_fetch_error_response(&prepared.url, err)),
+    };
+    let prefix = &probed.data[..probed.data.len().min(EXTERNAL_SNIFF_PREFIX_BYTES)];
+    let content_type = mime::sniff(prefix).mime;
+    if mime::category(content_type) != Some(mime::Category::Video) {
+        return None;
+    }
+    let filename = url_filename(&probed.url);
+    prepared.app.media.external_hints().insert(
+        prepared.url.clone(),
+        external_hint(&probed.url, &filename, content_type, prefix),
+    );
+    Some(
+        serve_bytes_or_transform(
+            prepared.app.media.transforms(),
+            ServeBytesRequest {
+                method: prepared.method.clone(),
+                data: probed.data,
+                content_type: content_type.to_owned(),
+                cache_identity: &probed.url,
+                filename: &filename,
+                route: TransformRoute::External,
+                params: prepared.params,
+                headers: prepared.headers,
+            },
+        )
+        .await,
+    )
+}
+
 async fn external_head_passthrough(
     app: &AppState,
     url: &str,
@@ -321,7 +364,7 @@ fn external_head_response(head: ExternalHead, requested_download: bool) -> Optio
         return None;
     }
     let total_len = usize::try_from(head.content_length?).ok()?;
-    if total_len > constants::MAX_MEDIA_PROXY_BYTES {
+    if total_len > constants::MAX_EXTERNAL_STREAM_BYTES {
         return None;
     }
     let filename = url_filename(&head.url);
@@ -412,7 +455,7 @@ async fn serve_fetched_external(
         app.media.transforms(),
         ServeBytesRequest {
             method,
-            data: data.as_bytes().clone(),
+            data: retained_response_bytes(data),
             content_type,
             cache_identity: &fetched_url,
             filename: &filename,
@@ -441,6 +484,7 @@ pub(in crate::server) async fn fetch_external(
 }
 
 fn external_fetch_error_response(url: &str, err: ExternalFetchError) -> Response {
+    let url = external_url_for_log(url);
     match err {
         ExternalFetchError::BlockedUrl => text_with_source(
             StatusCode::BAD_REQUEST,

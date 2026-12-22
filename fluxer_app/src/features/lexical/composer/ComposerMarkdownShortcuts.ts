@@ -4,6 +4,7 @@ import {
 	$getComposerContentSelectionRange,
 	$wrapComposerSelection,
 } from '@app/features/lexical/composer/composerOffsets';
+import {isPrimaryModifierPressed} from '@app/features/platform/utils/PlatformHelpers';
 import {COMMAND_PRIORITY_HIGH, KEY_DOWN_COMMAND, type LexicalEditor} from 'lexical';
 
 const SHORTCUTS = new Map([
@@ -17,7 +18,7 @@ export function registerComposerMarkdownShortcuts(editor: LexicalEditor): () => 
 	return editor.registerCommand(
 		KEY_DOWN_COMMAND,
 		(event) => {
-			if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+			if (!isPrimaryModifierPressed(event) || event.altKey) {
 				return false;
 			}
 			const shortcut = SHORTCUTS.get(event.key.toLowerCase());

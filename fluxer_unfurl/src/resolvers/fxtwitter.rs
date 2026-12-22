@@ -5,6 +5,7 @@ use super::{ResolveContext, Resolver, ResolverResult};
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, EmbedMedia, MessageEmbed};
+use fluxer_markdown_parser::escape_markdown;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use std::future::Future;
@@ -18,7 +19,7 @@ const FXTWITTER_FOOTER_ICON: &str = "https://assets.fxembed.com/logos/fxtwitter6
 const FXTWITTER_API_BASE: &str = "https://api.fxtwitter.com";
 const API_MAX_BYTES: usize = 512 * 1024;
 const API_TIMEOUT: Duration = Duration::from_secs(8);
-const MAX_GALLERY_IMAGES: usize = 10;
+const MAX_GALLERY_IMAGES: usize = 20;
 
 const FXTWITTER_HOSTS: &[&str] = &["fxtwitter.com", "fixupx.com", "twittpr.com", "xfixup.com"];
 const DIRECT_MEDIA_EXTENSIONS: &[&str] = &["mp4", "png", "jpg", "jpeg", "gif", "gifv"];
@@ -414,12 +415,12 @@ async fn resolve_status(
     request: &FxStatusRequest,
 ) -> anyhow::Result<ResolverResult> {
     let api_url = fxtwitter_api_url(request);
-    let result =
-        http_fetch::fetch_url(&ctx.http_client, &api_url, API_MAX_BYTES, API_TIMEOUT).await?;
-    if result.status != 200 {
+    let Some(body) =
+        http_fetch::fetch_api_body(&ctx.http_client, &api_url, API_MAX_BYTES, API_TIMEOUT).await?
+    else {
         return Ok(ResolverResult { embeds: vec![] });
-    }
-    let Ok(response) = serde_json::from_slice::<FxResponse>(&result.bytes) else {
+    };
+    let Ok(response) = serde_json::from_slice::<FxResponse>(&body) else {
         return Ok(ResolverResult { embeds: vec![] });
     };
     let Some(tweet) = response.tweet else {
@@ -987,18 +988,4 @@ fn linkify_url(url: &str) -> String {
         .or_else(|| url.strip_prefix("http://"))
         .unwrap_or(url);
     format!("[{label}]({url})")
-}
-
-fn escape_markdown(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for ch in text.chars() {
-        if matches!(
-            ch,
-            '\\' | '*' | '_' | '~' | '`' | '|' | '>' | '[' | ']' | '(' | ')' | '.'
-        ) {
-            out.push('\\');
-        }
-        out.push(ch);
-    }
-    out
 }

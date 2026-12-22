@@ -107,6 +107,7 @@ function channelRow(channelId: ChannelID, type: number, overrides: Partial<Chann
 		voice_connection_limit: null,
 		rtc_region: null,
 		rtc_p2p: null,
+		moderators_see_anonymous_votes: null,
 		last_message_id: null,
 		last_pin_timestamp: null,
 		permission_overwrites: null,
@@ -683,7 +684,7 @@ function describeThreadRepository(backend: string, makeExecutor: () => Promise<C
 		});
 
 		it('indexes forums separately, merges them into guild collections, and removes their side index on deletion', async () => {
-			await repositories.channelData.upsert(channelRow(FORUM_ID, ChannelTypes.GUILD_FORUM));
+			await repositories.channelData.create(channelRow(FORUM_ID, ChannelTypes.GUILD_FORUM));
 			expect(
 				await fetchMany(ThreadOnlyChannelsByGuild.selectCql({where: ThreadOnlyChannelsByGuild.where.eq('guild_id')}), {
 					guild_id: GUILD_ID,

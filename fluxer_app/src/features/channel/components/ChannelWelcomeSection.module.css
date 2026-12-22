@@ -4,8 +4,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: 5rem;
-	width: 5rem;
+	height: 4rem;
+	width: 4rem;
 	flex-shrink: 0;
 	border-radius: var(--radius-full);
 	background-color: var(--channel-welcome-icon-bg, var(--guild-list-foreground));
@@ -50,6 +50,6 @@
 }
 
 .iconSize {
-	height: 3rem;
-	width: 3rem;
+	height: 2rem;
+	width: 2rem;
 }

@@ -193,6 +193,31 @@ export const GUILD_OWNER_CROWN_SHOWN_ROW = msg({
 	comment:
 		'Activity log detail line under a community settings update, shown when the Hide community owner crown setting was turned off, so the crown icon marks the owner in the member list again. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.',
 });
+export const GUILD_MEMBER_DMS_DISABLED_ROW = msg({
+	message: "Turned off DMs between members who aren't friends",
+	comment:
+		'Activity log detail line under a community settings update, shown when the setting that stops direct messages between community members who are not friends was turned on. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.',
+});
+export const GUILD_SELF_ASSIGNABLE_ROLES_TURNED_ON_ROW = msg({
+	message: 'Turned on self-assignable roles',
+	comment:
+		'Activity log detail line under a community settings update, shown when self-assignable roles were turned on and members can give themselves the roles on the Roles page. It continues the entry summary and has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.',
+});
+export const GUILD_SELF_ASSIGNABLE_ROLES_TURNED_OFF_ROW = msg({
+	message: 'Turned off self-assignable roles',
+	comment:
+		'Activity log detail line under a community settings update, shown when self-assignable roles were turned off and members can no longer give themselves roles from the Roles page. It continues the entry summary and has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.',
+});
+export const GUILD_SELF_ASSIGNABLE_ROLE_SECTIONS_CHANGED_ROW = msg({
+	message: 'Changed the self-assignable role sections',
+	comment:
+		'Activity log detail line under a community settings update, shown when the sections of roles that members can give themselves were edited (text, roles or order). It continues the entry summary and has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.',
+});
+export const GUILD_MEMBER_DMS_ENABLED_ROW = msg({
+	message: "Turned DMs between members who aren't friends back on",
+	comment:
+		'Activity log detail line under a community settings update, shown when the setting that stops direct messages between community members who are not friends was turned off again. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.',
+});
 export const GUILD_MESSAGE_HISTORY_THRESHOLD_SET_ROW = msg({
 	message: 'Set the message history threshold to {date}',
 	comment:

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {createWindowFocusInteractionGuard} from '@app/features/ui/utils/WindowFocusInteractionGuard';
 import {useActivityRecorder} from '@app/features/voice/hooks/useActivityRecorder';
 import * as WindowCommands from '@app/features/window/commands/WindowCommands';
@@ -29,6 +30,17 @@ export function useWindowEventListeners(): void {
 		const handleVisibilityChange = () => {
 			WindowCommands.visibilityChanged(!document.hidden);
 		};
+		const electronApi = getElectronAPI();
+		let disposed = false;
+		const handleDesktopShownChange = (shown: boolean) => {
+			if (disposed) return;
+			WindowCommands.desktopShownChanged(shown);
+		};
+		const unsubscribeDesktopShown = electronApi?.onWindowShownChange?.(handleDesktopShownChange);
+		void electronApi
+			?.windowIsShown?.()
+			.then(handleDesktopShownChange)
+			.catch(() => undefined);
 		const preventPinchZoom = (event: TouchEvent) => {
 			if (event.touches.length > 1) {
 				event.preventDefault();
@@ -47,6 +59,8 @@ export function useWindowEventListeners(): void {
 		document.addEventListener('touchstart', preventPinchZoom, {passive: false});
 		document.addEventListener('touchmove', preventPinchZoom, {passive: false});
 		return () => {
+			disposed = true;
+			unsubscribeDesktopShown?.();
 			guard.destroy();
 			window.removeEventListener('focus', handleFocus);
 			window.removeEventListener('blur', handleBlur);

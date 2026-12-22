@@ -1,5 +1,3 @@
-import {ActivityContextMiddleware} from '@app/api/infrastructure/activity/ActivityMeta';
-import {applySharedListUpdate, resetSharedListsForTests} from '@app/api/infrastructure/activity/SharedLists';
 import {IpBanMiddleware, ipBanCache} from '@app/api/middleware/IpBanMiddleware';
 import {TrustedClientIpHeaderMiddleware} from '@app/api/middleware/TrustedClientIpHeaderMiddleware';
 import {NoopLogger} from '@app/api/test/mocks/NoopLogger';
@@ -33,7 +31,6 @@ function createPipeline(clientIpHeaderName = 'x-forwarded-for'): Pipeline {
 			clientIpHeaderName,
 		}),
 	);
-	app.use(ActivityContextMiddleware);
 	app.get('/v1/messages', (ctx) => {
 		resolutions.push(ctx.get('clientIpResolution'));
 		return ctx.text('ok');
@@ -51,7 +48,6 @@ function createPipeline(clientIpHeaderName = 'x-forwarded-for'): Pipeline {
 
 beforeEach(() => {
 	ipBanCache.resetCaches();
-	resetSharedListsForTests();
 });
 
 describe('client ip resolution across the request pipeline', () => {
@@ -67,13 +63,6 @@ describe('client ip resolution across the request pipeline', () => {
 		ipBanCache.ban('203.0.113.20');
 		const pipeline = createPipeline();
 		const response = await pipeline.request({'x-forwarded-for': '203.0.113.20'});
-		expect(response.status).toBe(403);
-		expect(pipeline.errors[0]).toBeInstanceOf(IpBannedError);
-	});
-	it('blocks a client ip on the shared blocked list', async () => {
-		applySharedListUpdate('ip_blocked', '203.0.113.30\n');
-		const pipeline = createPipeline();
-		const response = await pipeline.request({'x-forwarded-for': '203.0.113.30'});
 		expect(response.status).toBe(403);
 		expect(pipeline.errors[0]).toBeInstanceOf(IpBannedError);
 	});
@@ -109,7 +98,6 @@ describe('client ip resolution across the request pipeline', () => {
 		const response = await pipeline.request({'x-forwarded-for': '203.0.113.10', 'x-real-ip': '198.51.100.7'});
 		expect(response.status).toBe(200);
 		expect(pipeline.resolutions[0]?.ip).toBe('203.0.113.10');
-		expect(pipeline.resolutions[1]?.ip).toBe('203.0.113.10');
 	});
 	it('rejects an invalid trusted header even when the configured header contains a valid address', async () => {
 		const pipeline = createPipeline('x-real-ip');

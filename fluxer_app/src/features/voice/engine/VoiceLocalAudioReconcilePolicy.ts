@@ -222,10 +222,3 @@ export function isVoiceMicrophoneFailureLatchActive(snapshot: VoiceMicrophoneFai
 export function selectVoiceMicrophoneFailureCount(snapshot: VoiceMicrophoneFailureLatchSnapshot): number {
 	return snapshot.context.failureCount;
 }
-
-export function selectVoiceLocalAudioEffectiveSelfMute(input: {
-	localSelfMute: boolean;
-	microphoneFailureLatched: boolean;
-}): boolean {
-	return input.localSelfMute || input.microphoneFailureLatched;
-}

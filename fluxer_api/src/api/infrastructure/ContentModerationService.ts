@@ -22,6 +22,7 @@ export interface ModerationContext {
 		| 'guild_splash'
 		| 'guild_banner'
 		| 'emoji'
+		| 'favorite_file'
 		| 'sticker'
 		| 'app_asset'
 		| 'profile_field'

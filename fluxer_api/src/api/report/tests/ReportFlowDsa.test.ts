@@ -21,8 +21,6 @@ import {
 	setupTestGuildWithMembers,
 } from '@app/api/channel/tests/ChannelTestUtils';
 import {deleteOneOrMany} from '@app/api/database/CassandraQueryExecution';
-import {resetActivityEventsForTests, startActivityEvents} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {ActivityPublisher} from '@app/api/infrastructure/activity/ActivitySpool';
 import {phraseBlocklistCache} from '@app/api/middleware/PhraseBlocklistCache';
 import {urlBlocklistCache} from '@app/api/middleware/UrlBlocklistCache';
 import {getReportFlowResponse, resolveReportFlowAnswers} from '@app/api/report/flows/ReportFlowRegistry';
@@ -39,8 +37,7 @@ import type {
 	ReportFlowStep,
 	ReportFlowTargetType,
 } from '@fluxer/schema/src/domains/report/ReportFlowSchemas';
-import {MockKVProvider} from '@pkgs/kv_client/src/testing/MockKVProvider';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
 interface ReportResponse {
 	report_id: string;
@@ -83,14 +80,6 @@ const RAID_WALK: ReadonlyArray<ReportFlowStep> = [
 	{screen_id: 'root_guild', option_id: 'abuse'},
 	{screen_id: 'abuse_guild', option_id: 'raid'},
 ];
-
-class CapturingPublisher implements ActivityPublisher {
-	readonly payloads: Array<string> = [];
-
-	async publish(_subject: string, payload: string): Promise<void> {
-		this.payloads.push(payload);
-	}
-}
 
 function dsaHash(target: ReportFlowTargetType): string {
 	return getReportFlowResponse(target, 'dsa', 'en-US').revision_hash;
@@ -206,7 +195,6 @@ describe('DSA report flow', () => {
 	});
 
 	afterEach(async () => {
-		resetActivityEventsForTests();
 		await harness?.shutdown();
 	});
 
@@ -395,32 +383,6 @@ describe('DSA report flow', () => {
 		expect(report.category).toBe('raid_coordination');
 		expect(report.flowSteps).toEqual(dsaSteps('guild', RAID_WALK));
 		expect(report.reportedGuildId?.toString()).toBe(target.guildId);
-	});
-
-	test('a community notice publishes report_filed under the zero key', async () => {
-		const publisher = new CapturingPublisher();
-		await startActivityEvents({publisher, kv: new MockKVProvider()});
-		const {ticket} = await issueTicket(harness);
-		const target = await setupMessageLink(harness);
-		const result = await submitDsa(harness, guildFlowBody(ticket, target.guildId)).expect(HTTP_STATUS.OK).execute();
-		const filed = () =>
-			publisher.payloads
-				.map((payload) => JSON.parse(payload) as {kind: string; key: string; data: Record<string, unknown>})
-				.filter((event) => event.kind === 'report_filed');
-		await vi.waitFor(() => expect(filed()).toHaveLength(1));
-		const [event] = filed();
-		expect(event.key).toBe('0');
-		expect(event.data).toEqual({
-			report_id: result.report_id,
-			reporter_id: '0',
-			reporter_tier: 'verified',
-			category: 'raid_coordination',
-			target_type: 'dsa',
-			reported_user_id: null,
-			guild_id: target.guildId,
-			message_id: null,
-			channel_id: null,
-		});
 	});
 
 	test('a reporter username sent by an older form is ignored', async () => {

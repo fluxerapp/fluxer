@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
-import {UserAreaAccountSwitchMenu} from '@app/features/app/components/floating/UserAreaAccountSwitchMenu';
+import {
+	UserAreaAccountSwitchMenu,
+	UserAreaTabsAccountMenu,
+} from '@app/features/app/components/floating/UserAreaAccountSwitchMenu';
 import styles from '@app/features/app/components/floating/UserAreaPopout.module.css';
 import {CustomStatusDisplay} from '@app/features/app/components/shared/custom_status_display/CustomStatusDisplay';
 import {
@@ -15,6 +18,7 @@ import {getStatusTypeLabel, STATUS_UNTIL_I_CHANGE_IT_DESCRIPTOR} from '@app/feat
 import {openAccountSwitcherModal} from '@app/features/auth/commands/AccountSwitcherModalCommands';
 import {getAccountKey} from '@app/features/auth/state/AccountStorageKey';
 import {useAccountSwitcherLogic} from '@app/features/auth/utils/AccountSwitcherModalUtils';
+import {desktopTabsLayout, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import DeveloperMode from '@app/features/devtools/state/DeveloperMode';
 import {COPY_USERNAME_DESCRIPTOR, UNKNOWN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {Account} from '@app/features/platform/state/AuthSession';
@@ -56,7 +60,7 @@ import * as ProfileDisplayUtils from '@app/features/user/utils/ProfileDisplayUti
 import {canEditOwnProfileBadges, canOpenProfileEditor} from '@app/features/user/utils/ProfileEditAccess';
 import {createMockProfile} from '@app/features/user/utils/ProfileUtils';
 import {copyVoiceDiagnostics} from '@app/features/voice/commands/VoiceDiagnosticsCommands';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {MEDIA_PROXY_PROFILE_BANNER_SIZE_POPOUT} from '@fluxer/constants/src/MediaProxyAssetSizes';
 import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
 import type {MessageDescriptor} from '@lingui/core';
@@ -162,7 +166,7 @@ const StatusMenu = observer(({onSelectStatus, onClose}: StatusMenuProps) => {
 							</div>
 							{hasExpiryOptions && (
 								<CaretRightIcon
-									size={14}
+									size={remFromPx(14)}
 									weight="bold"
 									className={styles.statusMenuChevron}
 									data-flx="app.floating.user-area-popout.status-menu.status-menu-chevron"
@@ -189,7 +193,6 @@ const StatusMenu = observer(({onSelectStatus, onClose}: StatusMenuProps) => {
 						position="right-start"
 						preventInvert
 						offsetMainAxis={8}
-						animationType="none"
 						render={({onClose: closeExpiry}) => (
 							<div className={styles.expiryPopup} data-flx="app.floating.user-area-popout.status-menu.expiry-popup">
 								{statusExpiryOptions.map((option: UserStatusExpiryOption) => (
@@ -266,7 +269,7 @@ const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
 				</div>
 				{chevron && (
 					<CaretRightIcon
-						size={14}
+						size={remFromPx(14)}
 						weight="bold"
 						className={styles.actionChevron}
 						aria-hidden="true"
@@ -425,7 +428,11 @@ export const UserAreaPopout = observer(() => {
 	return (
 		<FocusRingScope containerRef={popoutContainerRef} data-flx="app.floating.user-area-popout.focus-ring-scope">
 			<div ref={popoutContainerRef} className={styles.container} data-flx="app.floating.user-area-popout.container">
-				<ProfileCardLayout borderColor={borderColor} data-flx="app.floating.user-area-popout.profile-card-layout">
+				<ProfileCardLayout
+					borderColor={borderColor}
+					className={userProfilePopoutStyles.profilePopoutCard}
+					data-flx="app.floating.user-area-popout.profile-card-layout"
+				>
 					<ProfileCardBanner
 						bannerUrl={bannerUrl}
 						hoverBannerUrl={hoverBannerUrl}
@@ -524,7 +531,6 @@ export const UserAreaPopout = observer(() => {
 									position="right-start"
 									preventInvert
 									offsetMainAxis={8}
-									animationType="none"
 									render={({onClose}) => (
 										<StatusMenu
 											onSelectStatus={handleStatusChange}
@@ -548,41 +554,67 @@ export const UserAreaPopout = observer(() => {
 									/>
 								</Popout>
 								<div className={styles.actionDivider} data-flx="app.floating.user-area-popout.action-divider" />
-								<Popout
-									hoverDelay={0}
-									hoverCloseDelay={120}
-									position="right-start"
-									preventInvert
-									offsetMainAxis={8}
-									animationType="none"
-									render={({onClose}) => (
-										<UserAreaAccountSwitchMenu
-											accounts={accountLogic.accounts}
-											currentAccountKey={accountLogic.currentAccountKey}
-											onSelect={(account) => {
-												void accountLogic.handleSwitchAccount(getAccountKey(account));
-											}}
-											onManage={openManageAccounts}
-											onClose={onClose}
-											data-flx="app.floating.user-area-popout.user-area-account-switch-menu"
-										/>
-									)}
-									data-flx="app.floating.user-area-popout.popout--2"
-								>
+								{isDesktopTabsActive() && !desktopTabsLayout.hasAccountsMenu ? (
 									<ActionButton
 										icon={
 											<UsersThreeIcon
 												size={remFromPx(16)}
 												weight="bold"
-												data-flx="app.floating.user-area-popout.users-three-icon"
+												data-flx="app.floating.user-area-popout.desktop-tabs.users-three-icon"
 											/>
 										}
-										label={<Trans>Switch accounts</Trans>}
+										label={<Trans>Add an account</Trans>}
 										onClick={openManageAccounts}
-										chevron
-										data-flx="app.floating.user-area-popout.action-button.open-manage-accounts"
+										data-flx="app.floating.user-area-popout.action-button.desktop-tabs-accounts"
 									/>
-								</Popout>
+								) : (
+									<Popout
+										hoverDelay={0}
+										hoverCloseDelay={120}
+										position="right-start"
+										preventInvert
+										offsetMainAxis={8}
+										render={({onClose}) =>
+											isDesktopTabsActive() ? (
+												<UserAreaTabsAccountMenu
+													currentAccount={
+														accountLogic.accounts.find(
+															(account) => getAccountKey(account) === accountLogic.currentAccountKey,
+														) ?? null
+													}
+													onClose={onClose}
+													data-flx="app.floating.user-area-popout.user-area-tabs-account-menu"
+												/>
+											) : (
+												<UserAreaAccountSwitchMenu
+													accounts={accountLogic.accounts}
+													currentAccountKey={accountLogic.currentAccountKey}
+													onSelect={(account) => {
+														void accountLogic.handleSwitchAccount(getAccountKey(account));
+													}}
+													onManage={openManageAccounts}
+													onClose={onClose}
+													data-flx="app.floating.user-area-popout.user-area-account-switch-menu"
+												/>
+											)
+										}
+										data-flx="app.floating.user-area-popout.popout--2"
+									>
+										<ActionButton
+											icon={
+												<UsersThreeIcon
+													size={remFromPx(16)}
+													weight="bold"
+													data-flx="app.floating.user-area-popout.users-three-icon"
+												/>
+											}
+											label={<Trans>Switch accounts</Trans>}
+											onClick={isDesktopTabsActive() ? undefined : openManageAccounts}
+											chevron
+											data-flx="app.floating.user-area-popout.action-button.open-manage-accounts"
+										/>
+									</Popout>
+								)}
 								<div className={styles.actionDivider} data-flx="app.floating.user-area-popout.action-divider--2" />
 								<ActionButton
 									icon={
@@ -621,7 +653,7 @@ export const UserAreaPopout = observer(() => {
 												/>
 											}
 											label={<Trans>Copy voice diagnostics</Trans>}
-											hint={MediaEngine.connected ? <Trans>In a call</Trans> : undefined}
+											hint={VoiceRuntime.connected ? <Trans>In a call</Trans> : undefined}
 											onClick={handleCopyStats}
 											data-flx="app.floating.user-area-popout.action-button.copy-voice-diagnostics"
 										/>

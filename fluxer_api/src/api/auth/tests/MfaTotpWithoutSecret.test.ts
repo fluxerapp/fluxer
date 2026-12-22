@@ -8,6 +8,7 @@ import {
 	seedMfaTicket,
 } from '@app/api/auth/tests/AuthTestUtils';
 import {
+	createSudoWebAuthnBody,
 	createWebAuthnDevice,
 	registerWebAuthnCredential,
 	setWebAuthnTwoFactor,
@@ -57,10 +58,12 @@ describe('Auth MFA TOTP without secret', () => {
 			mfa_method: 'totp',
 			mfa_code: generateTotpCode(secret),
 		}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		await createBuilder(harness, account.token)
 			.post('/users/@me/mfa/totp/disable')
 			.body({

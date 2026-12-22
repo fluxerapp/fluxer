@@ -1,27 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as AuthEmailRevert from '@app/api/auth/AuthEmailRevert';
+import {assertEmailTopLevelDomainAllowed} from '@app/api/auth/EmailBlocklist';
 import {requireSudoMode, type SudoVerificationResult} from '@app/api/auth/services/SudoVerificationService';
 import {createChannelID, createGuildID, type UserID} from '@app/api/BrandedTypes';
-import type {UserConnectionRow} from '@app/api/database/types/ConnectionTypes';
+import {mapConnectionsToResponse} from '@app/api/connection/ConnectionMappers';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import {isBlockedEmailDomain} from '@app/api/infrastructure/activity/SharedLists';
-import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
+import {hasExtensionUserData, withExtensionUserData} from '@app/api/extension/ExtensionUserData';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {usesUsernameSignIn} from '@app/api/instance/AccountIdentityModeCache';
 import {Logger} from '@app/api/Logger';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import type {User} from '@app/api/models/User';
-import {
-	dispatchOperatorPassUserUpdate,
-	type OperatorPassEntitlementService,
-	operatorPassPrivateFields,
-	profileOperatorPassSince,
-	resolveOperatorPassHolder,
-} from '@app/api/operator_pass/OperatorPassEntitlementService';
-import type {OperatorPassLabsRoleService} from '@app/api/operator_pass/OperatorPassLabsRole';
 import type {AuthTokenType, HonoEnv} from '@app/api/types/HonoEnv';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {
@@ -33,28 +25,31 @@ import {
 } from '@app/api/user/AccountTier';
 import {isProfileHidden} from '@app/api/user/ProfileVisibility';
 import {resolveHiddenProfileBadges} from '@app/api/user/profile_badges/HiddenProfileBadges';
-import {applyProfileBadgeSettings} from '@app/api/user/profile_badges/PremiumBadgeMasking';
+import {
+	applyProfileBadgeSettings,
+	isOperatorPassTimestampHidden,
+	passBadgeSettingFields,
+} from '@app/api/user/profile_badges/PremiumBadgeMasking';
 import {buildOwnProfileBadges, buildProfileBadges} from '@app/api/user/profile_badges/ProfileBadgeBuilder';
-import {loadProfileBadgeEnvironment} from '@app/api/user/profile_badges/ProfileBadgeEnvironment';
+import {loadUserBadgeContext} from '@app/api/user/profile_badges/ProfileBadgeEnvironment';
+import type {ProfileBadgeHolder} from '@app/api/user/profile_badges/ProfileBadgeRegistry';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import type {EmailChangeService} from '@app/api/user/services/EmailChangeService';
 import type {UserAccountService} from '@app/api/user/services/UserAccountService';
 import type {UserChannelService} from '@app/api/user/services/UserChannelService';
-
 import {createPremiumClearPatch, shouldStripExpiredPremium} from '@app/api/user/UserHelpers';
 import {
 	mapGuildMemberToProfileResponse,
 	mapUserToPrivateResponse,
 	mapUserToProfileResponse,
 } from '@app/api/user/UserMappers';
-import {extractEmailDomain} from '@app/api/utils/EmailDomainUtils';
 import {AccountTiers, TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
+import {UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {getCurrentTimeZoneOffsetMinutes} from '@fluxer/date_utils/src/TimeZoneUtils';
 import {UseClaimRouteError} from '@fluxer/errors/src/domains/auth/UseClaimRouteError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {UnauthorizedError} from '@fluxer/errors/src/domains/core/UnauthorizedError';
-import type {ConnectionResponse} from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
 import type {
 	ProfileBadgePreviewRequest,
 	ProfileBadgePreviewResponse,
@@ -96,6 +91,36 @@ const PROFILE_CUSTOMIZATION_FIELDS: ReadonlyArray<keyof UserUpdatePayload> = [
 	'operator_pass_badge_count_hidden',
 ];
 
+function changedPreferenceFields(before: User, after: User): Array<string> {
+	const fields: Array<string> = [];
+	const beforeHidden = [...before.hiddenProfileBadges].sort().join(',');
+	const afterHidden = [...after.hiddenProfileBadges].sort().join(',');
+	if (beforeHidden !== afterHidden) fields.push('hidden_profile_badges');
+	if (before.premiumFlags !== after.premiumFlags) fields.push('premium_flags');
+	return fields;
+}
+
+function profileHolderSince(params: {
+	user: User;
+	holder: ProfileBadgeHolder | null;
+	viewerIsSelf: boolean;
+	restrictProfile: boolean;
+	hidden: boolean;
+}): Date | null {
+	const {user, holder, viewerIsSelf} = params;
+	if (user.isBot || (!viewerIsSelf && (params.restrictProfile || params.hidden))) {
+		return null;
+	}
+	if (
+		!holder ||
+		isOperatorPassTimestampHidden(user.premiumFlags) ||
+		(!viewerIsSelf && user.hiddenProfileBadges.has('operator_pass'))
+	) {
+		return null;
+	}
+	return holder.since;
+}
+
 function hasProfileCustomizationUpdate(data: UserUpdatePayload): boolean {
 	return PROFILE_CUSTOMIZATION_FIELDS.some((field) => data[field] !== undefined);
 }
@@ -122,6 +147,7 @@ interface UserProfileParams {
 	withMutualGuilds?: boolean;
 	requestCache: RequestCache;
 	requestLocale: string;
+	viewerTimeZone: string | null;
 }
 
 export class UserAccountRequestService {
@@ -131,9 +157,6 @@ export class UserAccountRequestService {
 		private readonly userChannelService: UserChannelService,
 		private readonly userRepository: UserRepository,
 		private readonly userCacheService: UserCacheService,
-		private readonly gatewayService: IGatewayService,
-		private readonly operatorPassEntitlementService: OperatorPassEntitlementService | null = null,
-		private readonly labsRoleService: OperatorPassLabsRoleService | null = null,
 	) {}
 
 	async getCurrentUserResponse(params: {
@@ -164,11 +187,15 @@ export class UserAccountRequestService {
 	}
 
 	private async withOperatorPassFields<T extends UserPrivateResponse>(user: User, response: T): Promise<T> {
-		if (!this.operatorPassEntitlementService || user.isBot) {
-			return response;
+		const withExtensions = await withExtensionUserData(user.id, response);
+		if (user.isBot || !hasExtensionUserData()) {
+			return withExtensions;
 		}
-		const holder = await this.operatorPassEntitlementService.getHolder(user);
-		return {...response, ...operatorPassPrivateFields(user, holder)};
+		return {
+			...withExtensions,
+			operator_pass_since: withExtensions.operator_pass_since ?? null,
+			...passBadgeSettingFields(user),
+		};
 	}
 
 	async updateCurrentUser(params: {
@@ -239,9 +266,7 @@ export class UserAccountRequestService {
 			emailFromToken = await this.emailChangeService.getTokenEmail(user.id, emailToken);
 			userUpdateData = {...userUpdateData, email: emailFromToken};
 			emailVerifiedViaToken = true;
-			if (isBlockedEmailDomain(extractEmailDomain(emailFromToken))) {
-				throw InputValidationError.fromCode('email', ValidationErrorCodes.INVALID_EMAIL_ADDRESS);
-			}
+			await assertEmailTopLevelDomainAllowed(emailFromToken, 'email');
 		}
 		const {user: updatedUser, authSessionReplacement} = await this.userAccountService.update({
 			user,
@@ -259,22 +284,12 @@ export class UserAccountRequestService {
 			!!updatedUser.email &&
 			(oldEmail == null || oldEmail.toLowerCase() !== updatedUser.email.toLowerCase());
 		if (emailActuallyChanged && updatedUser.email) {
-			await emitActivity('email_changed', updatedUser.id.toString(), {
-				user_id: updatedUser.id.toString(),
-				new_email: updatedUser.email,
-				was_unclaimed: isUnclaimed,
-				has_ever_purchased: updatedUser.hasEverPurchased,
-				origin: 'user',
-			});
+			emitProductEvent('user.email.changed', {user_id: updatedUser.id.toString(), was_unclaimed: isUnclaimed});
 		}
 		if (profileFieldsChanged(user, updatedUser)) {
-			await emitActivity('profile_updated', updatedUser.id.toString(), {
+			emitProductEvent('user.profile.updated', {
 				user_id: updatedUser.id.toString(),
-				username: updatedUser.username,
-				global_name: updatedUser.globalName,
-				bio: updatedUser.bio,
-				avatar_hash: updatedUser.avatarHash,
-				pronouns: updatedUser.pronouns,
+				before: {username: user.username, global_name: user.globalName, avatar_hash: user.avatarHash},
 			});
 		}
 		if (emailActuallyChanged && oldEmail) {
@@ -288,28 +303,9 @@ export class UserAccountRequestService {
 				Logger.warn({error, userId: updatedUser.id}, 'Failed to issue email revert token');
 			}
 		}
-		if (
-			this.labsRoleService &&
-			(user.hiddenProfileBadges.has('visionary') !== updatedUser.hiddenProfileBadges.has('visionary') ||
-				user.hiddenProfileBadges.has('operator_pass') !== updatedUser.hiddenProfileBadges.has('operator_pass') ||
-				userUpdateData.premium_badge_masked !== undefined)
-		) {
-			await this.labsRoleService.resyncLabsRoles(updatedUser);
-		}
-		if (
-			(user.hiddenProfileBadges.has('operator_pass') !== updatedUser.hiddenProfileBadges.has('operator_pass') ||
-				userUpdateData.operator_pass_badge_timestamp_hidden !== undefined ||
-				userUpdateData.operator_pass_badge_count_hidden !== undefined) &&
-			this.operatorPassEntitlementService
-		) {
-			await dispatchOperatorPassUserUpdate(
-				{
-					repository: this.operatorPassEntitlementService.repository,
-					userRepository: this.userRepository,
-					gatewayService: this.gatewayService,
-				},
-				updatedUser.id,
-			);
+		const preferenceFields = changedPreferenceFields(user, updatedUser);
+		if (preferenceFields.length > 0) {
+			emitProductEvent('user.preferences.changed', {user_id: updatedUser.id.toString(), fields: preferenceFields});
 		}
 		const response = await this.withOperatorPassFields(updatedUser, mapUserToPrivateResponse(updatedUser));
 		if (!authSessionReplacement) {
@@ -360,15 +356,20 @@ export class UserAccountRequestService {
 			withMutualGuilds: params.withMutualGuilds,
 			requestCache: params.requestCache,
 		});
-		const [profile, operatorPassState, badgeEnvironment] = await Promise.all([
+		const [profile, badgeContext] = await Promise.all([
 			profileLookup,
-			this.operatorPassEntitlementService?.loadState(params.targetUserId) ?? null,
-			profileLookup.then((found) => loadProfileBadgeEnvironment(found.user.badgeIds)),
+			profileLookup.then((found) =>
+				loadUserBadgeContext(found.user.id, found.user.badgeIds, found.user.premiumLifetimeSequence),
+			),
 		]);
+		const badgeEnvironment = badgeContext.environment;
 		let profileUser = profile.user;
 		let premiumType = profile.premiumType;
 		let premiumSince = profile.premiumSince;
-		let premiumLifetimeSequence = profile.premiumLifetimeSequence;
+		let premiumLifetimeSequence =
+			profile.premiumType === UserPremiumTypes.LIFETIME && !profile.user.hiddenProfileBadges.has('visionary_number')
+				? (badgeContext.extension.lifetimeSequence ?? undefined)
+				: undefined;
 		if (shouldStripExpiredPremium(profileUser)) {
 			try {
 				const sanitizedUser = await this.userRepository.patchUpsert(
@@ -409,23 +410,27 @@ export class UserAccountRequestService {
 				)
 			: undefined;
 		const connectedAccounts =
-			profile.connections && !hidden ? this.mapConnectionsToResponse(profile.connections) : undefined;
-		const operatorPassSince = operatorPassState
-			? profileOperatorPassSince({
-					user: profileUser,
-					state: operatorPassState,
-					viewerId: params.currentUserId,
-					restrictProfile,
-				})
-			: null;
+			profile.connections && !hidden ? await mapConnectionsToResponse(profile.connections) : undefined;
 		const viewerIsSelf = params.currentUserId === profileUser.id;
+		const operatorPass = profileUser.isBot ? null : badgeContext.extension.holder;
+		const operatorPassSince = profileHolderSince({
+			user: profileUser,
+			holder: operatorPass,
+			viewerIsSelf,
+			restrictProfile,
+			hidden,
+		});
 		const badgeInput = {
 			user: profileUser,
-			operatorPass: profileUser.isBot || !operatorPassState ? null : resolveOperatorPassHolder(operatorPassState),
+			operatorPass,
+			operatorPassQuote: operatorPass ? badgeContext.extension.quote : null,
+			lifetimeSequence: premiumLifetimeSequence ?? null,
 			locale: params.requestLocale,
+			timeZone: params.viewerTimeZone,
 			environment: badgeEnvironment,
 			restricted: restrictProfile,
 			profileHidden: hidden,
+			sourceBadges: badgeContext.sourceBadges,
 		};
 		const profileBadges = buildProfileBadges(badgeInput);
 		const hiddenProfileBadgeCount = viewerIsSelf
@@ -458,25 +463,30 @@ export class UserAccountRequestService {
 		requestLocale: string;
 	}): Promise<ProfileBadgePreviewResponse> {
 		const {user, settings} = params;
-		const [operatorPassState, environment] = await Promise.all([
-			user.isBot ? null : (this.operatorPassEntitlementService?.loadState(user.id) ?? null),
-			loadProfileBadgeEnvironment(user.badgeIds),
-		]);
+		const {environment, sourceBadges, extension} = await loadUserBadgeContext(
+			user.id,
+			user.badgeIds,
+			user.premiumLifetimeSequence,
+		);
 		const expired = shouldStripExpiredPremium(user);
+		const operatorPass = user.isBot ? null : extension.holder;
 		const input = {
 			user: {
 				flags: user.flags,
 				premiumFlags: applyProfileBadgeSettings(user.premiumFlags, settings),
 				premiumType: expired ? null : user.premiumType,
 				premiumSince: expired ? null : user.premiumSince,
-				premiumLifetimeSequence: expired ? null : user.premiumLifetimeSequence,
+				premiumLifetimeSequence: expired ? null : extension.lifetimeSequence,
 				badgeIds: user.badgeIds,
 				hiddenProfileBadges: resolveHiddenProfileBadges(user.hiddenProfileBadges, settings) ?? user.hiddenProfileBadges,
 			},
-			operatorPass: operatorPassState ? resolveOperatorPassHolder(operatorPassState) : null,
+			operatorPass,
+			operatorPassQuote: operatorPass ? extension.quote : null,
 			locale: params.requestLocale,
+			timeZone: user.timezone,
 			environment,
 			profileHidden: isProfileHidden(user),
+			sourceBadges,
 		};
 		return {profile_badges: buildProfileBadges(input), own_badges: buildOwnProfileBadges(input)};
 	}
@@ -505,7 +515,7 @@ export class UserAccountRequestService {
 		response.premium_grace_ends_at = null;
 		response.premium_discriminator = false;
 		response.last_voice_activity_sharing_change_at = null;
-		response.age_verified_adult = undefined;
+		response.mature_content_unlocked = undefined;
 		response.terms_agreed_at = null;
 		response.privacy_agreed_at = null;
 		response.claimed = undefined;
@@ -513,6 +523,8 @@ export class UserAccountRequestService {
 		response.verification_need = undefined;
 		response.has_password = undefined;
 		response.date_of_birth_required = undefined;
+		response.date_of_birth_skippable = undefined;
+		response.has_age_range = undefined;
 		response.profile_restricted = undefined;
 		response.mfa_enabled = false;
 		response.authenticator_types = undefined;
@@ -549,18 +561,5 @@ export class UserAccountRequestService {
 			return !isInteractionTierEnforced() && (usernameChanged || discriminatorChanged);
 		}
 		return usernameChanged || discriminatorChanged || emailTokenProvided || emailChanged || newPasswordProvided;
-	}
-
-	private mapConnectionsToResponse(connections: Array<UserConnectionRow>): Array<ConnectionResponse> {
-		return connections
-			.sort((a, b) => a.sort_order - b.sort_order)
-			.map((connection) => ({
-				id: connection.connection_id,
-				type: connection.connection_type,
-				name: connection.name,
-				verified: connection.verified,
-				visibility_flags: connection.visibility_flags,
-				sort_order: connection.sort_order,
-			}));
 	}
 }

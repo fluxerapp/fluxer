@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {compareChannelOrdering} from '@fluxer/schema/src/domains/channel/GuildChannelOrdering';
 
@@ -9,7 +10,8 @@ export const isTextChannel = (ch: Channel) =>
 	ch.type === ChannelTypes.GUILD_ANNOUNCEMENT ||
 	ch.type === ChannelTypes.GUILD_LINK ||
 	ch.isThreadOnly();
-const isVoiceChannel = (ch: Channel) => ch.type === ChannelTypes.GUILD_VOICE;
+const isVoiceChannel = (ch: Channel) =>
+	ch.type === ChannelTypes.GUILD_VOICE || (ch.type === ChannelTypes.GUILD_STAGE_VOICE && StageChannels.supported);
 export const isCategory = (ch: Channel) => ch.type === ChannelTypes.GUILD_CATEGORY;
 
 interface ChannelGroup {

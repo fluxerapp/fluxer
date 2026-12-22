@@ -30,9 +30,11 @@ import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChange
 import LayerManager from '@app/features/ui/state/LayerManager';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SettingsSidebar from '@app/features/ui/state/SettingsSidebar';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import StageChannels from '@app/features/voice/state/StageChannels';
 import {flip, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole} from '@floating-ui/react';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {THREAD_PERMISSIONS, withImplicitThreadBits} from '@fluxer/constants/src/ThreadPermissionUtils';
@@ -94,7 +96,11 @@ const ChannelPermissionsTab: React.FC<{channelId: string}> = observer(({channelI
 		open: isAddOverrideOpen,
 		onOpenChange: setIsAddOverrideOpen,
 		placement: 'bottom-start',
-		middleware: [offset(8), flip(), shift({padding: 8})],
+		middleware: [
+			offset(({elements}) => appZoomPx(8, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+		],
 	});
 	const {getReferenceProps: getAddOverrideReferenceProps, getFloatingProps: getAddOverrideFloatingProps} =
 		useInteractions([
@@ -278,7 +284,7 @@ const ChannelPermissionsTab: React.FC<{channelId: string}> = observer(({channelI
 		}
 		const userOverwriteIds = overwrites.filter((ow) => ow.type === 1).map((ow) => ow.id);
 		if (userOverwriteIds.length > 0) {
-			GuildMembers.ensureMembersLoaded(guild.id, userOverwriteIds).catch((error) => {
+			GuildMembers.hydrateMembers(guild.id, userOverwriteIds).catch((error) => {
 				channelPermissionsTabLogger.error('Failed to ensure members', error);
 			});
 		}
@@ -406,10 +412,14 @@ const ChannelPermissionsTab: React.FC<{channelId: string}> = observer(({channelI
 		[selectedOverwrite, handleOverwriteUpdate, applyPermissionState],
 	);
 	const threadsActive = ThreadGuilds.isActive(channel?.guildId);
+	const stagesActive = StageChannels.isGuildEnabled(channel?.guildId);
 	const permissionSpecs = useMemo(() => {
 		if (!channel) return [];
-		return PermissionUtils.generateChannelPermissionSpecs(i18n, channel.type, {threads: threadsActive});
-	}, [channel, i18n.locale, threadsActive]);
+		return PermissionUtils.generateChannelPermissionSpecs(i18n, channel.type, {
+			threads: threadsActive,
+			stages: stagesActive,
+		});
+	}, [channel, i18n.locale, threadsActive, stagesActive]);
 	const filteredPermissionSpecs = useMemo(() => {
 		if (!permissionSearchQuery) return permissionSpecs;
 		return permissionSpecs

@@ -21,11 +21,10 @@ import {
 import type {TemplateChannel} from '@fluxer/schema/src/domains/guild/GuildTemplateSchemas';
 import {isValidSingleUnicodeEmoji} from '@fluxer/schema/src/primitives/EmojiValidators';
 
-const THE_OTHER_PLATFORM_GUILD_STAGE_VOICE_CHANNEL_TYPE = 13;
-
 const IMPORTED_CHANNEL_TYPES = new Set<number>([
 	ChannelTypes.GUILD_TEXT,
 	ChannelTypes.GUILD_VOICE,
+	ChannelTypes.GUILD_STAGE_VOICE,
 	ChannelTypes.GUILD_CATEGORY,
 	ChannelTypes.GUILD_ANNOUNCEMENT,
 	ChannelTypes.GUILD_FORUM,
@@ -38,9 +37,7 @@ const FORUM_TAG_SETTINGS = new Set<string>(Object.values(ForumTagSettings));
 const AUTO_ARCHIVE_DURATIONS = new Set<number>(THREAD_AUTO_ARCHIVE_DURATIONS);
 
 export function mapOtherPlatformTemplateChannelType(channelType: number): number | null {
-	if (IMPORTED_CHANNEL_TYPES.has(channelType)) return channelType;
-	if (channelType === THE_OTHER_PLATFORM_GUILD_STAGE_VOICE_CHANNEL_TYPE) return ChannelTypes.GUILD_VOICE;
-	return null;
+	return IMPORTED_CHANNEL_TYPES.has(channelType) ? channelType : null;
 }
 
 function clipText(value: string, maxLength: number): string {

@@ -8,9 +8,11 @@ import {
 import {getCachedNumberFormat} from '@app/features/i18n/utils/IntlCache';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {Spinner} from '@app/features/ui/components/Spinner';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {AudioWaveform, computePeaks} from '@app/features/voice/components/AudioWaveform';
 import styles from '@app/features/voice/components/EntranceSoundTrimmerModal.module.css';
 import {resolveAudioContextConstructor} from '@app/features/voice/engine/VoiceSharedAudioContext';
@@ -212,7 +214,7 @@ const EntranceSoundTrimmerModal: React.FC<EntranceSoundTrimmerModalProps> = obse
 
 	const formatSeconds = useCallback(
 		(value: number) =>
-			getCachedNumberFormat(i18n.locale, {
+			getCachedNumberFormat(getFormattingLocale(), {
 				style: 'unit',
 				unit: 'second',
 				unitDisplay: 'narrow',
@@ -252,7 +254,11 @@ const EntranceSoundTrimmerModal: React.FC<EntranceSoundTrimmerModalProps> = obse
 				downmixToMono: true,
 			});
 			if (blob.size > ENTRANCE_SOUND_MAX_BYTES) {
-				setError(i18n._(ENCODED_TOO_LARGE_DESCRIPTOR, {limit: formatFileSize(i18n.locale, ENTRANCE_SOUND_MAX_BYTES)}));
+				setError(
+					i18n._(ENCODED_TOO_LARGE_DESCRIPTOR, {
+						limit: formatFileSize(getFormattingLocale(), ENTRANCE_SOUND_MAX_BYTES),
+					}),
+				);
 				setSubmitting(false);
 				return;
 			}
@@ -323,9 +329,13 @@ const EntranceSoundTrimmerModal: React.FC<EntranceSoundTrimmerModalProps> = obse
 					>
 						<span className={styles.playButton} data-flx="voice.entrance-sound-trimmer-modal.play-button">
 							{isPlaying ? (
-								<PauseIcon size={14} weight="fill" data-flx="voice.entrance-sound-trimmer-modal.pause-icon" />
+								<PauseIcon
+									size={remFromPx(14)}
+									weight="fill"
+									data-flx="voice.entrance-sound-trimmer-modal.pause-icon"
+								/>
 							) : (
-								<PlayIcon size={14} weight="fill" data-flx="voice.entrance-sound-trimmer-modal.play-icon" />
+								<PlayIcon size={remFromPx(14)} weight="fill" data-flx="voice.entrance-sound-trimmer-modal.play-icon" />
 							)}
 							<flx-i18n data-flx="voice.entrance-sound-trimmer-modal.flx-i18n">
 								{isPlaying ? i18n._(PAUSE_SELECTION_DESCRIPTOR) : i18n._(PLAY_SELECTION_DESCRIPTOR)}

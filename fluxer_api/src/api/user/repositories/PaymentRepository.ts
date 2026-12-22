@@ -26,6 +26,13 @@ const FETCH_PAYMENTS_BY_USER_QUERY = PaymentsByUser.selectCql({
 const FETCH_PAYMENTS_BY_IDS_QUERY = Payments.selectCql({
 	where: Payments.where.in('checkout_session_id', 'checkout_session_ids'),
 });
+const LATEST_PAYMENTS_SCANNED_FOR_BILLING_COUNTRY = 10;
+const FETCH_LATEST_PAYMENT_REFS_BY_USER = PaymentsByUser.select({
+	columns: ['checkout_session_id', 'created_at'],
+	where: PaymentsByUser.where.eq('user_id'),
+	orderBy: {col: 'created_at', direction: 'DESC'},
+	limit: LATEST_PAYMENTS_SCANNED_FOR_BILLING_COUNTRY,
+});
 
 export class PaymentRepository {
 	async createPayment(data: {
@@ -42,6 +49,11 @@ export class PaymentRepository {
 		eu_withdrawal_waiver_accepted?: boolean;
 		eu_withdrawal_waiver_accepted_at?: Date | null;
 		eu_withdrawal_waiver_text_version?: string | null;
+		distribution?: string | null;
+		distribution_rate_bps?: number | null;
+		distribution_rule_version?: number | null;
+		distribution_base_amount_minor?: number | null;
+		distribution_purchase_ref?: string | null;
 	}): Promise<void> {
 		const batch = new BatchBuilder();
 		const paymentRow: PaymentRow = {
@@ -65,6 +77,11 @@ export class PaymentRepository {
 			eu_withdrawal_waiver_accepted: data.eu_withdrawal_waiver_accepted ?? false,
 			eu_withdrawal_waiver_accepted_at: data.eu_withdrawal_waiver_accepted_at ?? null,
 			eu_withdrawal_waiver_text_version: data.eu_withdrawal_waiver_text_version ?? null,
+			distribution: data.distribution ?? null,
+			distribution_rate_bps: data.distribution_rate_bps ?? null,
+			distribution_rule_version: data.distribution_rule_version ?? null,
+			distribution_base_amount_minor: data.distribution_base_amount_minor ?? null,
+			distribution_purchase_ref: data.distribution_purchase_ref ?? null,
 			completed_at: null,
 			version: 1,
 		};
@@ -118,6 +135,13 @@ export class PaymentRepository {
 				addField('eu_withdrawal_waiver_accepted');
 				addField('eu_withdrawal_waiver_accepted_at');
 				addField('eu_withdrawal_waiver_text_version');
+				addField('distribution');
+				addField('distribution_rate_bps');
+				addField('distribution_rule_version');
+				addField('distribution_base_amount_minor');
+				addField('distribution_purchase_ref');
+				addField('tax_amount_minor');
+				addField('tax_country');
 				addField('completed_at');
 				return {
 					pk: {checkout_session_id: checkoutSessionId},
@@ -195,5 +219,21 @@ export class PaymentRepository {
 			checkout_session_ids: paymentRefs.map((r) => r.checkout_session_id),
 		});
 		return rows.map((r) => new Payment(r));
+	}
+
+	async findLatestBillingCountry(userId: UserID): Promise<string | null> {
+		const refs = await fetchMany<{checkout_session_id: string; created_at: Date}>(
+			FETCH_LATEST_PAYMENT_REFS_BY_USER.bind({user_id: userId}),
+		);
+		if (refs.length === 0) return null;
+		const rows = await fetchMany<Pick<PaymentRow, 'checkout_session_id' | 'tax_country'>>(FETCH_PAYMENTS_BY_IDS_QUERY, {
+			checkout_session_ids: refs.map((r) => r.checkout_session_id),
+		});
+		const countryBySession = new Map(rows.map((r) => [r.checkout_session_id, r.tax_country ?? null]));
+		for (const ref of refs) {
+			const country = countryBySession.get(ref.checkout_session_id);
+			if (country) return country.toUpperCase();
+		}
+		return null;
 	}
 }

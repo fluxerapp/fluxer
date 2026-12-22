@@ -20,10 +20,16 @@ import {
 	withThreadParentFieldsMany,
 } from '@app/api/channel/services/thread/ThreadParentSettings';
 import type {PermissionOverwrite} from '@app/api/database/types/ChannelTypes';
-import {ensureActiveGuildTainted, type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {ensureActiveGuildTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import {ChannelHelpers, type ChannelReorderOperation} from '@app/api/guild/services/channel/ChannelHelpers';
+import {
+	assertCategoryCapacity,
+	assertValidParentCategory,
+	type ChannelReorderOperation,
+	getNextGlobalChannelPosition,
+	validateChannelVoicePlacement,
+} from '@app/api/guild/services/channel/ChannelHelpers';
 import {resolveProtectedBitActor} from '@app/api/guild/services/ThreadPermissionBits';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
@@ -34,12 +40,20 @@ import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder'
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Channel} from '@app/api/models/Channel';
 import {ChannelPermissionOverwrite} from '@app/api/models/ChannelPermissionOverwrite';
+import {voiceLikeChannelBitrate, voiceLikeChannelConnectionLimit} from '@app/api/stage/StageChannelFields';
+import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {serializeChannelForAudit} from '@app/api/utils/AuditSerializationUtils';
 import {applyProtectedOverwriteBits, permissionWriteMask, protectedThreadBits} from '@app/api/utils/featureUtils';
+import {overwriteAppliesToTarget, overwriteGrantedBits} from '@app/api/utils/PermissionUtils';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
-import {ALL_PERMISSIONS, ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
-import {ContentWarningLevel, GuildFeatures, resolveVoiceChannelBitrate} from '@fluxer/constants/src/GuildConstants';
-import {MAX_GUILD_CHANNELS, VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT} from '@fluxer/constants/src/LimitConstants';
+import {
+	ALL_PERMISSIONS,
+	ChannelTypes,
+	isGuildVoiceLikeChannelType,
+	Permissions,
+} from '@fluxer/constants/src/ChannelConstants';
+import {ContentWarningLevel, GuildFeatures} from '@fluxer/constants/src/GuildConstants';
+import {MAX_GUILD_CHANNELS} from '@fluxer/constants/src/LimitConstants';
 import {THREAD_ONLY_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {withImplicitThreadBits} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -84,18 +98,22 @@ export class ChannelOperationsService {
 		await this.ensureGuildHasCapacity(params.guildId);
 		const channels = await this.channelRepository.channelData.listGuildChannels(params.guildId, 'enrolled');
 		const parentId = params.data.parent_id ? createChannelID(params.data.parent_id) : null;
-		const parentChannel = ChannelHelpers.assertValidParentCategory(parentId, params.data.type, channels);
+		const parentChannel = assertValidParentCategory(parentId, params.data.type, channels);
 		if (parentId) {
-			await ChannelHelpers.assertCategoryCapacity({
+			await assertCategoryCapacity({
 				gatewayService: this.gatewayService,
 				guildRepository: this.guildRepository,
 				limitConfigService: this.limitConfigService,
 				...{guildId: params.guildId, categoryId: parentId},
 			});
 		}
-		const newPosition = ChannelHelpers.getNextGlobalChannelPosition(params.data.type, parentId, channels);
+		const newPosition = getNextGlobalChannelPosition(params.data.type, parentId, channels);
 		let permissionOverwrites: Map<RoleID | UserID, PermissionOverwrite> | null = null;
-		const requestedOverwrites = params.data.permission_overwrites ?? null;
+		const requestedOverwrites =
+			params.data.permission_overwrites?.map((overwrite) => ({
+				...overwrite,
+				type: overwrite.id === params.guildId ? 0 : overwrite.type,
+			})) ?? null;
 		if (requestedOverwrites) {
 			const canManageRoles = await this.gatewayService.checkPermission({
 				guildId: params.guildId,
@@ -104,6 +122,17 @@ export class ChannelOperationsService {
 				channelId: parentId ?? undefined,
 			});
 			if (!canManageRoles) throw new MissingPermissionsError();
+			const roles = await this.guildRepository.listRoles(params.guildId);
+			const roleIds = new Set(roles.map((role) => role.id));
+			for (const [index, overwrite] of requestedOverwrites.entries()) {
+				if (overwrite.type === 1 && !overwriteAppliesToTarget(overwrite, params.guildId, roleIds)) {
+					throw InputValidationError.fromCode(
+						`permission_overwrites.${index}.id`,
+						ValidationErrorCodes.INVALID_ROLE_ID,
+						{roleId: overwrite.id.toString()},
+					);
+				}
+			}
 			const basePermissions = await this.gatewayService.getUserPermissions({
 				guildId: params.guildId,
 				userId: params.userId,
@@ -173,13 +202,15 @@ export class ChannelOperationsService {
 			params.data.type === ChannelTypes.GUILD_TEXT ||
 			params.data.type === ChannelTypes.GUILD_ANNOUNCEMENT ||
 			THREAD_ONLY_CHANNEL_TYPES.has(params.data.type);
-		if (textNamed || params.data.type === ChannelTypes.GUILD_VOICE) {
+		const stage = params.data.type === ChannelTypes.GUILD_STAGE_VOICE;
+		if (textNamed || params.data.type === ChannelTypes.GUILD_VOICE || stage) {
 			const guildData = await this.gatewayService.getGuildData({
 				guildId: params.guildId,
 				userId: params.userId,
 			});
 			guildFeatures = guildData.features;
 		}
+		if (stage) assertGuildHasStageChannels(guildFeatures);
 		const parentSettings = pickThreadParentSettings(params.data.type, params.data);
 		const parentPatch = parentSettings
 			? await buildThreadParentPatch({
@@ -213,7 +244,7 @@ export class ChannelOperationsService {
 		const requestedContentWarningText =
 			trimmedContentWarningText && trimmedContentWarningText.length > 0 ? trimmedContentWarningText : null;
 		const channelId = createChannelID(await this.snowflakeService.generate());
-		const channel = await this.channelRepository.channelData.upsert({
+		const channel = await this.channelRepository.channelData.create({
 			channel_id: channelId,
 			guild_id: params.guildId,
 			type: params.data.type,
@@ -229,17 +260,12 @@ export class ChannelOperationsService {
 			content_warning_level: requestedContentWarningLevel,
 			content_warning_text: requestedContentWarningText,
 			rate_limit_per_user: params.data.rate_limit_per_user ?? 0,
-			bitrate:
-				params.data.type === ChannelTypes.GUILD_VOICE
-					? resolveVoiceChannelBitrate(params.data.bitrate, guildFeatures)
-					: null,
-			user_limit: params.data.type === ChannelTypes.GUILD_VOICE ? (params.data.user_limit ?? 0) : null,
-			voice_connection_limit:
-				params.data.type === ChannelTypes.GUILD_VOICE
-					? (params.data.voice_connection_limit ?? VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT)
-					: null,
+			bitrate: voiceLikeChannelBitrate(params.data.type, params.data.bitrate, guildFeatures),
+			user_limit: isGuildVoiceLikeChannelType(params.data.type) ? (params.data.user_limit ?? 0) : null,
+			voice_connection_limit: voiceLikeChannelConnectionLimit(params.data.type, params.data.voice_connection_limit),
 			rtc_region: null,
 			rtc_p2p: null,
+			moderators_see_anonymous_votes: null,
 			last_message_id: null,
 			last_pin_timestamp: null,
 			permission_overwrites: permissionOverwrites,
@@ -340,7 +366,7 @@ export class ChannelOperationsService {
 			throw new ResourceLockedError();
 		}
 		try {
-			const hideThreadOnly = hidesThreadOnlyChannels(params.viewer, guildId);
+			const hideThreadOnly = hidesThreadOnlyChannels(params.viewer);
 			const allChannels = await this.listPositionableChannels(guildId, hideThreadOnly);
 			const channelMap = new Map(allChannels.map((ch) => [ch.id, ch]));
 			for (const update of updates) {
@@ -423,11 +449,11 @@ export class ChannelOperationsService {
 				const adjustedPosition = Math.max(update.position, 0);
 				insertIndex = Math.min(adjustedPosition, siblingsWithoutBlock.length);
 			} else {
-				const isVoice = target.type === ChannelTypes.GUILD_VOICE;
+				const isVoice = isGuildVoiceLikeChannelType(target.type);
 				if (isVoice) {
 					insertIndex = siblingsWithoutBlock.length;
 				} else {
-					const firstVoice = siblingsWithoutBlock.findIndex((ch) => ch.type === ChannelTypes.GUILD_VOICE);
+					const firstVoice = siblingsWithoutBlock.findIndex((ch) => isGuildVoiceLikeChannelType(ch.type));
 					insertIndex = firstVoice === -1 ? siblingsWithoutBlock.length : firstVoice;
 				}
 			}
@@ -501,13 +527,16 @@ export class ChannelOperationsService {
 					}),
 				)
 			: parent.permissionOverwrites;
-		for (const [targetId, existing] of child.permissionOverwrites) {
-			const incomingDeny = incomingOverwrites.get(targetId)?.deny ?? 0n;
-			if ((existing.deny & ~incomingDeny & ~userPermissions) !== 0n) throw new MissingPermissionsError();
-		}
-		for (const [targetId, incoming] of incomingOverwrites) {
-			const existingAllow = child.permissionOverwrites.get(targetId)?.allow ?? 0n;
-			if ((incoming.allow & ~existingAllow & ~userPermissions) !== 0n) throw new MissingPermissionsError();
+		const roleIds = new Set((await this.guildRepository.listRoles(params.guildId)).map((role) => role.id));
+		const targetIds = new Set([...child.permissionOverwrites.keys(), ...incomingOverwrites.keys()]);
+		for (const targetId of targetIds) {
+			const existing = child.permissionOverwrites.get(targetId);
+			const grantedBits = overwriteGrantedBits(
+				existing,
+				incomingOverwrites.get(targetId),
+				existing ? overwriteAppliesToTarget({id: targetId, type: existing.type}, params.guildId, roleIds) : true,
+			);
+			if ((grantedBits & ~userPermissions) !== 0n) throw new MissingPermissionsError();
 		}
 		await this.channelRepository.channelData.upsert({
 			...child.toRow(),
@@ -543,19 +572,14 @@ export class ChannelOperationsService {
 			parentIdsToValidate.add(desiredParentId);
 		}
 		if (desiredParentId && desiredParentId !== currentParentId) {
-			await ChannelHelpers.assertCategoryCapacity({
+			await assertCategoryCapacity({
 				gatewayService: this.gatewayService,
 				guildRepository: this.guildRepository,
 				limitConfigService: this.limitConfigService,
 				...{guildId, categoryId: desiredParentId},
 			});
 		}
-		ChannelHelpers.validateChannelVoicePlacement(
-			plan.finalChannels,
-			plan.desiredParentById,
-			parentIdsToValidate,
-			operation.channelId,
-		);
+		validateChannelVoicePlacement(plan.finalChannels, plan.desiredParentById, parentIdsToValidate, operation.channelId);
 		if (plan.orderUnchanged) {
 			return;
 		}
@@ -684,6 +708,6 @@ export class ChannelOperationsService {
 	}
 }
 
-function hidesThreadOnlyChannels(viewer: ThreadViewer | undefined, guildId: GuildID): boolean {
-	return viewer != null && !viewerActive(viewer, guildId);
+function hidesThreadOnlyChannels(viewer: ThreadViewer | undefined): boolean {
+	return viewer != null && !userViewerActive(viewer);
 }

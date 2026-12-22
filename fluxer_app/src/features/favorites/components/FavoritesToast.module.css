@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.body {
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.srOnly {
+	position: absolute;
+	width: 0.0625rem;
+	height: 0.0625rem;
+	padding: 0;
+	margin: -0.0625rem;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.action {
+	flex-shrink: 0;
+	margin-inline-start: 0.75rem;
+	padding-inline-start: 0.75rem;
+	border-inline-start: 0.0625rem solid var(--background-modifier-accent);
+	color: var(--brand-primary-light);
+	white-space: nowrap;
+}
+
+:global(.theme-light) .action {
+	color: var(--brand-primary-foreground);
+}

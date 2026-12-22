@@ -5,14 +5,15 @@ import previewStyles from '@app/features/app/components/shared/MessagePreview.mo
 import {ChannelHeader} from '@app/features/channel/components/ChannelHeader';
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
 import Channels from '@app/features/channel/state/Channels';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {JUMP_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import styles from '@app/features/messaging/components/pages/MessageListPage.module.css';
 import {useMessageListKeyboardNavigation} from '@app/features/messaging/hooks/useMessageListKeyboardNavigation';
 import {useMessageSelectionCopyForMessages} from '@app/features/messaging/hooks/useMessageSelectionCopy';
 import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearViewport';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {focusChannelTextareaAfterNavigation} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
-import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
+import {focusMessageAfterJump} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
+import {goToMessage, messageRoute} from '@app/features/messaging/utils/MessageNavigator';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -129,8 +130,9 @@ export const MessageListPage = observer(
 															: Routes.dmChannel(channel.id);
 														RouterUtils.transitionTo(path);
 														goToMessage(message.channelId, message.id);
-														focusChannelTextareaAfterNavigation(message.channelId);
+														focusMessageAfterJump(message.channelId, message.id);
 													}}
+													{...locationTabLinkProps(messageRoute(message.channelId, message.id))}
 													data-flx="messaging.message-list-page.button.transition-to"
 												>
 													{i18n._(JUMP_DESCRIPTOR)}

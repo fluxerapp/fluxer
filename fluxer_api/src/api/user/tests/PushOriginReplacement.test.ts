@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createAuthHarness, createTestAccount, loginAccount} from '@app/api/auth/tests/AuthTestUtils';
-import {getConfig} from '@app/api/Config';
+import {withoutMovedWebOrigins} from '@app/api/auth/tests/PasskeyTestUtils';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
 import {classifyWebPushOrigin, sameUserAgentFamily} from '@app/api/user/services/WebPushOriginReplacement';
@@ -48,13 +48,15 @@ describe('classifyWebPushOrigin', () => {
 		{origin: 'https://example.com', kind: null},
 		{origin: undefined, kind: null},
 		{origin: null, kind: null},
-	])('classifies $origin as $kind on the official instance', ({origin, kind}) => {
-		expect(classifyWebPushOrigin(origin, false)).toBe(kind);
+	])('classifies $origin as $kind from the moved web origins', ({origin, kind}) => {
+		expect(classifyWebPushOrigin(origin)).toBe(kind);
 	});
 
-	it('never classifies an origin on a self-hosted instance', () => {
-		expect(classifyWebPushOrigin(LEGACY_ORIGIN, true)).toBeNull();
-		expect(classifyWebPushOrigin(TARGET_ORIGIN, true)).toBeNull();
+	it('never classifies an origin when no web origin moved', async () => {
+		await withoutMovedWebOrigins(async () => {
+			expect(classifyWebPushOrigin(LEGACY_ORIGIN)).toBeNull();
+			expect(classifyWebPushOrigin(TARGET_ORIGIN)).toBeNull();
+		});
 	});
 });
 
@@ -152,17 +154,6 @@ describe('web push origin replacement', () => {
 			.execute();
 		expect(completed.status).toBe('completed');
 		return completed.token!;
-	}
-
-	async function withSelfHosted(callback: () => Promise<void>): Promise<void> {
-		const config = getConfig();
-		const original = config.instance.selfHosted;
-		try {
-			config.instance.selfHosted = true;
-			await callback();
-		} finally {
-			config.instance.selfHosted = original;
-		}
 	}
 
 	it('replaces the legacy subscription of the same session when the new origin subscribes', async () => {
@@ -344,8 +335,8 @@ describe('web push origin replacement', () => {
 		expect(await listSubscriptionIds(account.token)).toEqual(ids);
 	});
 
-	it('does nothing new on a self-hosted instance', async () => {
-		await withSelfHosted(async () => {
+	it('does nothing new when no web origin moved', async () => {
+		await withoutMovedWebOrigins(async () => {
 			const account = await createTestAccount(harness);
 			const legacy = await subscribeFrom(account.token, LEGACY_ORIGIN, 'https://push.example.com/legacy');
 			const target = await subscribeFrom(account.token, TARGET_ORIGIN, 'https://push.example.com/target');

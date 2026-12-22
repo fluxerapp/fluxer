@@ -33,7 +33,7 @@ export function ConnectionController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Connections'],
-			description: 'Retrieves all external service connections for the authenticated user.',
+			description: 'Lists the external service connections of the current user.',
 		}),
 		async (ctx) => {
 			const connections = await ctx.get('connectionRequestService').listConnections(ctx.get('user').id);
@@ -53,8 +53,7 @@ export function ConnectionController(app: HonoApp) {
 			statusCode: 201,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Connections'],
-			description:
-				'Initiates a new external service connection and returns verification instructions. No database record is created until verification succeeds.',
+			description: 'Starts a new external service connection and returns verification steps.',
 		}),
 		async (ctx) => {
 			assertAccountNotLimited(ctx.get('user'));
@@ -77,8 +76,7 @@ export function ConnectionController(app: HonoApp) {
 			statusCode: 201,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Connections'],
-			description:
-				'Verifies the external service connection using the initiation token and creates the connection record on success.',
+			description: 'Verifies a pending connection and creates it.',
 		}),
 		async (ctx) => {
 			assertAccountNotLimited(ctx.get('user'));
@@ -102,7 +100,7 @@ export function ConnectionController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Connections'],
-			description: 'Updates visibility and sort order settings for an external service connection.',
+			description: 'Updates the visibility and sort order of a connection.',
 		}),
 		async (ctx) => {
 			const {type, connection_id} = ctx.req.valid('param');
@@ -125,7 +123,7 @@ export function ConnectionController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Connections'],
-			description: "Removes an external service connection from the authenticated user's profile.",
+			description: 'Removes an external service connection from the current user.',
 		}),
 		async (ctx) => {
 			const {type, connection_id} = ctx.req.valid('param');
@@ -146,7 +144,7 @@ export function ConnectionController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Connections'],
-			description: 'Updates the display order of multiple connections in a single operation.',
+			description: 'Sets the display order of connections for the current user.',
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');

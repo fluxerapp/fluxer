@@ -4,19 +4,10 @@ import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {useExclusiveTooltip} from '@app/features/ui/tooltip/TooltipExclusivity';
 import {isTooltipHandoffWarm, markTooltipOpen} from '@app/features/ui/tooltip/TooltipHandoff';
 import {subscribeTooltipScrollHide} from '@app/features/ui/tooltip/TooltipScrollCoordinator';
-import {appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomSafePolygon} from '@app/features/ui/utils/AppZoomSafePolygon';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {Placement, ReferenceType} from '@floating-ui/react';
-import {
-	autoUpdate,
-	flip,
-	offset,
-	safePolygon,
-	shift,
-	useFloating,
-	useFocus,
-	useHover,
-	useInteractions,
-} from '@floating-ui/react';
+import {autoUpdate, flip, offset, shift, useFloating, useFocus, useHover, useInteractions} from '@floating-ui/react';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 
@@ -40,6 +31,8 @@ export interface HoverFloatingTooltipResult {
 
 const CLOSE_DELAY_MS = 150;
 const SAFE_POLYGON_BUFFER_PX = 8;
+const TOOLTIP_OFFSET_PX = 8;
+const TOOLTIP_EDGE_PADDING_PX = 8;
 const HOVER_FLOATING_AUTO_UPDATE_OPTIONS = {
 	ancestorScroll: false,
 	ancestorResize: true,
@@ -59,7 +52,14 @@ function omitRef<T extends {ref?: unknown}>(props: T): Omit<T, 'ref'> {
 export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement = 'top'): HoverFloatingTooltipResult {
 	const keyboardModeEnabled = KeyboardMode.keyboardModeEnabled;
 	const [isOpen, setIsOpen] = useState(false);
-	const middleware = useMemo(() => [offset(8), flip(), shift({padding: 8})], []);
+	const middleware = useMemo(
+		() => [
+			offset(({elements}) => appZoomPx(TOOLTIP_OFFSET_PX, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(TOOLTIP_EDGE_PADDING_PX, elements.floating.ownerDocument)})),
+		],
+		[],
+	);
 	const {x, y, refs, context, update, isPositioned} = useFloating({
 		open: isOpen,
 		onOpenChange: setIsOpen,
@@ -72,7 +72,7 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 		() => ({open: isTooltipHandoffWarm() ? 0 : hoverDelay, close: CLOSE_DELAY_MS}),
 		[hoverDelay],
 	);
-	const hoverSafePolygon = useMemo(() => safePolygon({buffer: SAFE_POLYGON_BUFFER_PX, requireIntent: false}), []);
+	const hoverSafePolygon = useMemo(() => appZoomSafePolygon(SAFE_POLYGON_BUFFER_PX), []);
 	const hover = useHover(context, {
 		delay: hoverDelayConfig,
 		handleClose: hoverSafePolygon,
@@ -80,10 +80,14 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 	});
 	const focus = useFocus(context, {enabled: keyboardModeEnabled});
 	const {getReferenceProps, getFloatingProps} = useInteractions([hover, focus]);
+	const referenceProps = useMemo(
+		() => omitRef(getReferenceProps() as React.HTMLProps<HTMLElement>) as Record<string, unknown>,
+		[getReferenceProps],
+	);
 	const state = useMemo(
 		(): HoverFloatingTooltipState => ({
-			x: x == null ? 0 : appZoomLayoutPx(x),
-			y: y == null ? 0 : appZoomLayoutPx(y),
+			x: x == null ? 0 : x,
+			y: y == null ? 0 : y,
 			isOpen,
 			isReady: isOpen && isPositioned && x != null && y != null,
 		}),
@@ -108,6 +112,7 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 		return subscribeTooltipScrollHide(hide);
 	}, [hide, isOpen]);
 	useEffect(() => {
+		if (refs.domReference.current && refs.domReference.current.ownerDocument !== document) return;
 		const referenceHovered = refs.domReference.current?.matches(':hover') ?? false;
 		const floatingHovered = refs.floating.current?.matches(':hover') ?? false;
 		if (isOpen && !keyboardModeEnabled && !referenceHovered && !floatingHovered) {
@@ -121,7 +126,7 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 		updatePosition,
 		show,
 		hide,
-		referenceProps: omitRef(getReferenceProps() as React.HTMLProps<HTMLElement>) as Record<string, unknown>,
+		referenceProps,
 		floatingProps: omitRef(getFloatingProps() as React.HTMLProps<HTMLDivElement>) as Record<string, unknown>,
 	};
 }

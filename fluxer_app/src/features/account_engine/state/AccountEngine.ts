@@ -47,7 +47,8 @@ const logger = new Logger('AccountEngine');
 const ACCOUNT_ENGINE_IDENTIFY_FLAGS =
 	GatewayIdentifyFlags.DEBOUNCE_MESSAGE_REACTIONS |
 	GatewayIdentifyFlags.CHANNEL_THREADS |
-	GatewayIdentifyFlags.GUILD_VISITS;
+	GatewayIdentifyFlags.GUILD_VISITS |
+	GatewayIdentifyFlags.STAGE_CHANNELS;
 
 interface AccountEngineHost {
 	resolveApi(): AccountEngineRendererAPI | null;
@@ -492,7 +493,7 @@ const defaultHost: AccountEngineHost = {
 	currentAccountKey: () => SessionManager.currentAccountKey,
 	expireAccount: async (accountKey, tokenTag) => {
 		const token = SessionManager.getAccount(accountKey)?.token;
-		if (!token || (await accountEngineTokenTag(token)) !== tokenTag) {
+		if (!token || accountEngineTokenTag(token) !== tokenTag) {
 			return;
 		}
 		SessionManager.markAccountInvalid(accountKey, token);
@@ -500,7 +501,7 @@ const defaultHost: AccountEngineHost = {
 	reloadAccount: (accountKey) => SessionManager.reloadStoredAccount(accountKey),
 	adoptRotatedToken: async (accountKey, previousTokenTag, token) => {
 		const previous = SessionManager.getAccount(accountKey)?.token;
-		if (!previous || previous === token || (await accountEngineTokenTag(previous)) !== previousTokenTag) {
+		if (!previous || previous === token || accountEngineTokenTag(previous) !== previousTokenTag) {
 			return;
 		}
 		await SessionManager.adoptRotatedAccountToken(accountKey, previous, token);

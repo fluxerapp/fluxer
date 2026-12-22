@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::{parse_choice, parse_form_number};
+use super::{parse_choice, parse_form_number, with_api_reason};
 use crate::{
-    api::types::{
-        AccountsConfigUpdateRequest, AuthConfigUpdateRequest, CLEANUP_INACTIVE_DAYS_RANGE,
-        DobMissingCleanupUpdateRequest, INACTIVITY_WARNING_LEAD_DAYS_RANGE,
-        INSTANT_ACCOUNTS_ESCALATION_RANGE, InactivityDeletionUpdateRequest,
-        InstanceConfigUpdateRequest, InstantAccountsConfigUpdateRequest,
-        UnclaimedAccountCleanupUpdateRequest,
+    api::{
+        client::AdminApiClient,
+        types::{
+            AccountsConfigUpdateRequest, AuthConfigUpdateRequest, CLEANUP_INACTIVE_DAYS_RANGE,
+            DobMissingCleanupUpdateRequest, INACTIVITY_WARNING_LEAD_DAYS_RANGE,
+            INSTANT_ACCOUNTS_ESCALATION_RANGE, InactivityDeletionUpdateRequest,
+            InstanceConfigUpdateRequest, InstantAccountsConfigUpdateRequest, MINIMUM_AGE_RANGE,
+            TagStyle, TagStyleChangeRequest, UnclaimedAccountCleanupUpdateRequest,
+        },
     },
+    middleware::flash::FlashData,
+    templates::pages::instance_config::TAG_STYLE_SECTION_ID,
     utils::forms::MultiValueForm,
 };
 use std::num::NonZeroU64;
@@ -94,6 +99,14 @@ pub(super) fn build_accounts_update(
         }),
         accounts: Some(AccountsConfigUpdateRequest {
             date_of_birth: parse_choice(form, "accounts_date_of_birth", "Date of birth")?,
+            minimum_age: parse_form_number(
+                form,
+                "accounts_minimum_age",
+                "Minimum age",
+                *MINIMUM_AGE_RANGE.start(),
+                *MINIMUM_AGE_RANGE.end(),
+            )?
+            .map(i64::from),
             interaction_tier: parse_choice(form, "accounts_interaction_tier", "Account limits")?,
             verification_basis: parse_choice(
                 form,
@@ -116,4 +129,44 @@ pub(super) fn build_accounts_update(
         }),
         ..Default::default()
     })
+}
+
+pub(super) async fn change_tag_style(
+    client: &AdminApiClient,
+    form: &MultiValueForm,
+) -> Result<(String, &'static str), FlashData> {
+    let tag_style = match form.first("tag_style") {
+        Some("none") => TagStyle::None,
+        Some("random") => TagStyle::Random,
+        _ => return Err(FlashData::error("Choose whether tags are on or off")),
+    };
+    let dry_run = form.first("dry_run") == Some("true");
+    let request = TagStyleChangeRequest {
+        tag_style,
+        dry_run,
+        preview_job_id: form.clean("preview_job_id"),
+    };
+    match client.change_tag_style(&request).await {
+        Ok(response) if dry_run => Ok((
+            format!(
+                "/instance-config?tag_style_preview={}#{TAG_STYLE_SECTION_ID}",
+                response.job_id
+            ),
+            "Preview started",
+        )),
+        Ok(response) => Ok((
+            format!(
+                "/instance-config?tag_style_job={}#{TAG_STYLE_SECTION_ID}",
+                response.job_id
+            ),
+            "Tag change started",
+        )),
+        Err(error) => {
+            tracing::warn!(%error, "admin API request failed: change tag style");
+            Err(FlashData::error(with_api_reason(
+                "Failed to change the username tags",
+                &error,
+            )))
+        }
+    }
 }

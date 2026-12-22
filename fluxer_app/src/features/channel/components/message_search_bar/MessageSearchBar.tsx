@@ -31,14 +31,16 @@ import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItemRadio} from '@app/features/ui/action_menu/MenuItemRadio';
 import {CharacterCounter} from '@app/features/ui/character_counter/CharacterCounter';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import {autoUpdate, FloatingPortal, flip, offset, size, useFloating} from '@floating-ui/react';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {HashIcon, MagnifyingGlassIcon, XIcon} from '@phosphor-icons/react';
+import {MagnifyingGlassIcon, XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useMemo} from 'react';
 
@@ -142,8 +144,8 @@ export const MessageSearchBar = observer(
 									selected={activeScope === option.value}
 									closeOnSelect
 									onSelect={() => handleScopeSelect(option.value)}
-									icon={React.createElement(SCOPE_ICON_COMPONENTS[option.value] ?? HashIcon, {
-										size: 16,
+									icon={React.createElement(SCOPE_ICON_COMPONENTS[option.value] ?? TextChannelIcon, {
+										size: remFromPx(16),
 										weight: 'bold',
 									})}
 									data-flx="channel.message-search-bar.message-search-bar.handle-scope-menu-open.menu-item-radio.scope-select"
@@ -165,9 +167,9 @@ export const MessageSearchBar = observer(
 		}, [scopeOptions, activeScope]);
 		const ScopeIconComponent = useMemo(() => {
 			if (!activeScope) {
-				return HashIcon;
+				return TextChannelIcon;
 			}
-			return SCOPE_ICON_COMPONENTS[activeScope] ?? HashIcon;
+			return SCOPE_ICON_COMPONENTS[activeScope] ?? TextChannelIcon;
 		}, [activeScope]);
 		const scopeTooltipText = useMemo(() => {
 			if (activeScopeOption?.label) {
@@ -221,19 +223,20 @@ export const MessageSearchBar = observer(
 			open: isFocused && autocompleteType !== null,
 			whileElementsMounted: autoUpdate,
 			middleware: [
-				offset(8),
-				flip({padding: 16}),
-				size({
+				offset(({elements}) => appZoomPx(8, elements.floating.ownerDocument)),
+				flip(({elements}) => ({padding: appZoomPx(16, elements.floating.ownerDocument)})),
+				size((state) => ({
 					apply({rects, elements}) {
-						const minWidth = 380;
-						const maxWidth = Math.min(window.innerWidth - 32, 480);
+						const ownerDocument = elements.floating.ownerDocument;
+						const minWidth = appZoomPx(380, ownerDocument);
+						const maxWidth = Math.min(window.innerWidth - appZoomPx(32, ownerDocument), appZoomPx(480, ownerDocument));
 						const width = Math.min(maxWidth, Math.max(rects.reference.width, minWidth));
 						Object.assign(elements.floating.style, {
 							width: `${width}px`,
 						});
 					},
-					padding: 16,
-				}),
+					padding: appZoomPx(16, state.elements.floating.ownerDocument),
+				})),
 			],
 		});
 		const renderAutocompleteContent = () => {
@@ -385,16 +388,18 @@ export const MessageSearchBar = observer(
 									weight="bold"
 									data-flx="channel.message-search-bar.message-search-bar.search-icon"
 								/>
-								<span
-									className={styles.scopeBadge}
-									data-flx="channel.message-search-bar.message-search-bar.scope-badge"
-								>
-									<ScopeIconComponent
-										size={remFromPx(8)}
-										weight="bold"
-										data-flx="channel.message-search-bar.message-search-bar.scope-icon-component"
-									/>
-								</span>
+								{activeScope !== 'current' && (
+									<span
+										className={styles.scopeBadge}
+										data-flx="channel.message-search-bar.message-search-bar.scope-badge"
+									>
+										<ScopeIconComponent
+											size={remFromPx(8)}
+											weight="bold"
+											data-flx="channel.message-search-bar.message-search-bar.scope-icon-component"
+										/>
+									</span>
+								)}
 							</button>
 						</Tooltip>
 						<LexicalSearchInput

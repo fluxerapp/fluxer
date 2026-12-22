@@ -155,6 +155,7 @@ test('member-list ordering uses effective hoist position then snowflakes, exclud
 				unicode_emoji: null,
 				hoist,
 				mentionable: false,
+				managed_bot_id: null,
 				version: 1,
 			}),
 	);

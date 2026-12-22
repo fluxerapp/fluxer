@@ -6,9 +6,10 @@ export type View = 'default' | 'trending' | 'favorites';
 
 interface FavoriteGifLookup {
 	url: string;
+	itemId?: string;
 }
 
-type FavoriteAwareGif = Gif & {
+export type FavoriteAwareGif = Gif & {
 	favoriteGifLookup?: FavoriteGifLookup;
 	contentType?: string;
 };

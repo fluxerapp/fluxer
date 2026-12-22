@@ -26,7 +26,7 @@ interface SearchResultMessageListProps {
 	messageActionsClassName?: string;
 	renderMessageActions?: (message: Message) => React.ReactNode;
 	renderMessageWrapper?: (props: MessageGroupRenderWrapperProps) => React.ReactNode;
-	spammerOverrideVersion?: number;
+	collapsedGroupVersion?: string;
 }
 
 type SearchResultListItem =
@@ -99,11 +99,11 @@ export function SearchResultMessageList({
 	messageActionsClassName,
 	renderMessageActions,
 	renderMessageWrapper,
-	spammerOverrideVersion,
+	collapsedGroupVersion,
 }: SearchResultMessageListProps): React.ReactNode {
 	const items = useMemo(
 		() => buildSearchResultListItems(channel, messages),
-		[channel, messages, spammerOverrideVersion],
+		[channel, messages, collapsedGroupVersion],
 	);
 	return items.map((item) => {
 		if (item.type === 'message') {

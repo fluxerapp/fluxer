@@ -11,7 +11,7 @@ use crate::{
             EnforcementKindType, MessageShredPreviewResponse,
             MessageShredPreviewResponseSkippedItemReason, NetworkBlockCandidatesResponse,
         },
-        types::{AdminUser, AuditLogEntry, MessageShredStatusResponse},
+        types::{AdminUser, AuditLogEntry, BanCheckResult, MessageShredStatusResponse},
     },
     config::AdminConfig,
     templates::{
@@ -24,9 +24,12 @@ use crate::{
             form::{Checkbox, csrf_input, danger_button, form_actions, submit_button},
             page_container::card_with_header,
         },
-        pages::enforcement_decision::{
-            EndDecisionForm, can_end, can_lift, decisions_table, end_decision_form, ends_label,
-            kind_label, suspension_label,
+        pages::{
+            enforcement_decision::{
+                EndDecisionForm, can_end, can_lift, decisions_table, end_decision_form, ends_label,
+                kind_label, suspension_label,
+            },
+            ip_block_exemptions::duration_select,
         },
     },
     utils::timestamps::format_admin_timestamp,
@@ -70,6 +73,7 @@ pub struct ModerationContext<'a> {
     pub legacy_suspension: Option<LegacySuspension<'a>>,
     pub decisions: Option<&'a ApiResult<EnforcementDecisionListResponse>>,
     pub network_candidates: Option<&'a ApiResult<NetworkBlockCandidatesResponse>>,
+    pub ip_block_exemption: Option<&'a ApiResult<BanCheckResult>>,
     pub prefill: DecisionPrefill,
 }
 
@@ -130,6 +134,9 @@ pub fn moderation_tab(
                     (warn_card(base, user, csrf_token, &context.prefill))
                 }
             }
+            @if let Some(result) = context.ip_block_exemption {
+                (ip_block_exemption_card(base, user, csrf_token, admin_acls, result))
+            }
             @if let Some(result) = context.decisions {
                 (card_with_header("Decisions", html! {
                     @match result {
@@ -145,6 +152,68 @@ pub fn moderation_tab(
                 (message_shred_card(base, user, csrf_token, &context.prefill, message_shred_job_id, message_shred_status))
             }
         }
+    }
+}
+
+fn ip_block_exemption_card(
+    base: &str,
+    user: &AdminUser,
+    csrf_token: &str,
+    admin_acls: &[String],
+    result: &ApiResult<BanCheckResult>,
+) -> Markup {
+    html! {
+        (card_with_header("IP block exemption", html! {
+            @match result {
+                Err(_) => { p class="text-sm text-red-700" { "Failed to load the exemption." } }
+                Ok(check) if check.banned => {
+                    div class="space-y-4" {
+                        p class="text-sm text-neutral-700" {
+                            @match check.expires_at.as_deref() {
+                                Some(expires_at) => {
+                                    "This account can use networks on an automated network list until "
+                                    (format_admin_timestamp(expires_at)) "."
+                                }
+                                None => { "This account can use networks on an automated network list. The exemption has no expiry." }
+                            }
+                        }
+                        @if !user.email_verified {
+                            p class=(FIELD_HELP_CLASS) { "It applies once the email address is verified." }
+                        }
+                        @if acl::has_permission(admin_acls, acl::BAN_IP_REMOVE) {
+                            form method="post"
+                                action={(base) "/users/" (user.id) "?action=remove_ip_block_exemption&tab=moderation"}
+                                data-admin-refresh-on-success=(REFRESH_TARGET) {
+                                (csrf_input(csrf_token))
+                                (form_actions(danger_button("Remove exemption")))
+                            }
+                        }
+                    }
+                }
+                Ok(_) => {
+                    div class="space-y-4" {
+                        p class="text-sm text-neutral-700" {
+                            "Blocks of networks on an automated network list apply to this account. An exemption lets it sign up, sign in and connect from them. Staff blocks of an address or range still apply, and an enforcement decision removes the exemption."
+                        }
+                        @if acl::has_permission(admin_acls, acl::BAN_IP_ADD) {
+                            form method="post"
+                                action={(base) "/users/" (user.id) "?action=add_ip_block_exemption&tab=moderation"}
+                                data-admin-refresh-on-success=(REFRESH_TARGET) {
+                                (csrf_input(csrf_token))
+                                div class="space-y-4" {
+                                    (duration_select("ip-block-exemption-duration"))
+                                    div class="space-y-1" {
+                                        (field_label("ip-block-exemption-reason", "Private reason (audit log, optional)"))
+                                        input type="text" id="ip-block-exemption-reason" name="audit_log_reason" class=(FIELD_INPUT_CLASS);
+                                    }
+                                    (form_actions(submit_button("Add exemption")))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }))
     }
 }
 
@@ -715,7 +784,29 @@ fn message_shred_card(
 pub const MESSAGE_SHRED_PREVIEW_ID: &str = "message-shred-preview";
 const MESSAGE_SHRED_PREVIEW_ROWS: usize = 200;
 
-pub fn message_shred_preview(preview: &MessageShredPreviewResponse) -> Markup {
+pub struct LinkedReportMessage {
+    pub report_id: String,
+    pub message: Option<(String, String)>,
+    pub added: bool,
+}
+
+pub fn message_shred_preview(
+    preview: &MessageShredPreviewResponse,
+    linked: &[LinkedReportMessage],
+) -> Markup {
+    let deleted = |(channel_id, message_id): &(String, String)| {
+        preview.messages.iter().any(|message| {
+            message.channel_id.as_str() == channel_id && message.message_id.as_str() == message_id
+        })
+    };
+    let added = linked
+        .iter()
+        .filter(|report| report.added && report.message.as_ref().is_some_and(deleted))
+        .collect::<Vec<_>>();
+    let open = linked
+        .iter()
+        .filter(|report| !report.message.as_ref().is_some_and(deleted))
+        .collect::<Vec<_>>();
     let count = u64::try_from(*preview.message_count).unwrap_or_default();
     let requested = u64::try_from(*preview.requested).unwrap_or_default();
     let hidden = preview
@@ -766,6 +857,48 @@ pub fn message_shred_preview(preview: &MessageShredPreviewResponse) -> Markup {
                     p class="text-xs text-neutral-500" { "And " (count_noun(hidden as u64, "more message", "more messages")) "." }
                 }
             }
+            @if !added.is_empty() {
+                div class="text-sm text-neutral-700" {
+                    p { "Added from linked reports:" }
+                    ul class="mt-1 space-y-1 text-xs" {
+                        @for report in &added {
+                            @if let Some((channel_id, message_id)) = &report.message {
+                                li class="font-mono" {
+                                    (channel_id) "," (message_id) " "
+                                    span class="font-sans text-neutral-500" { "report " (report.report_id) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            @if !open.is_empty() {
+                div class="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800" {
+                    p {
+                        (count_noun(open.len() as u64, "linked report stays", "linked reports stay")) " open, because "
+                        @if open.len() == 1 { "its message is" } @else { "their messages are" }
+                        " not deleted here:"
+                    }
+                    ul class="mt-1 space-y-1 text-xs" {
+                        @for report in &open {
+                            li class="font-mono" {
+                                (report.report_id) " "
+                                span class="font-sans" {
+                                    @match &report.message {
+                                        Some((channel_id, message_id)) => {
+                                            "message " (channel_id) "," (message_id) " "
+                                            (preview.skipped.iter()
+                                                .find(|entry| entry.channel_id.as_str() == channel_id && entry.message_id.as_str() == message_id)
+                                                .map_or("is not deleted", |entry| skipped_reason_label(&entry.reason)))
+                                        }
+                                        None => "is not about a message this user sent",
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             @if !preview.skipped.is_empty() {
                 details class="text-sm text-neutral-700" {
                     summary class="cursor-pointer" {
@@ -799,11 +932,30 @@ fn message_shred_status_section(
     job_id: Option<&str>,
     status: Option<&ApiResult<MessageShredStatusResponse>>,
 ) -> Markup {
-    let Some(_) = job_id.filter(|job_id| !job_id.trim().is_empty()) else {
+    let Some(job_id) = job_id.filter(|job_id| !job_id.trim().is_empty()) else {
         return html! {};
     };
+    let running = match status {
+        Some(Ok(response)) => value_str(&response.data, "status") == Some("in_progress"),
+        Some(Err(ApiError::Http { status: 404, .. })) | None => true,
+        Some(Err(_)) => false,
+    };
+    let poll = running.then(|| {
+        format!(
+            "{base}/users/{}/tabs/moderation?message_shred_job_id={}",
+            user.id,
+            urlencoding::encode(job_id)
+        )
+    });
     html! {
-        div class="space-y-3 rounded-lg border border-neutral-200 bg-white p-4" {
+        div id="message-shred-status"
+            class="space-y-3 rounded-lg border border-neutral-200 bg-white p-4"
+            hx-get=[poll.as_deref()]
+            hx-trigger=[poll.as_ref().map(|_| "load delay:2s")]
+            hx-select=[poll.as_ref().map(|_| "#message-shred-status")]
+            hx-target=[poll.as_ref().map(|_| "this")]
+            hx-swap=[poll.as_ref().map(|_| "outerHTML")]
+            hx-push-url=[poll.as_ref().map(|_| "false")] {
             div class="flex items-center justify-between gap-3" {
                 h3 class="text-sm font-medium text-neutral-900" { "Message shred status" }
                 a href={(base) "/users/" (user.id) "?tab=moderation"}
@@ -864,7 +1016,7 @@ fn message_shred_status_content(status: &serde_json::Value) -> Markup {
                     }
                 }
             }
-            @if status_value == "completed" {
+            @if status_value == "completed" || status_value == "failed" {
                 p class="text-sm text-neutral-700" {
                     "Deleted " (processed) " / " (total) " " (noun_for(total, "entry", "entries"))
                 }
@@ -973,6 +1125,17 @@ const MESSAGE_SHRED_FORM_SCRIPT: &str = r#"
 		preview.innerHTML = '';
 		setButton('Preview messages');
 	}
+	function linkedReports() {
+		var basis = form.querySelector('[name="basis"]:checked');
+		var reports = form.querySelector('[name="report_ids"]');
+		return basis && basis.value === 'enforcement' && reports ? reports.value : '';
+	}
+	form.addEventListener('change', function (event) {
+		var target = event.target;
+		if (target instanceof HTMLElement && (target.getAttribute('name') === 'basis' || target.getAttribute('name') === 'report_ids')) {
+			clearPreview();
+		}
+	});
 	file.addEventListener('change', function () {
 		if (fileName) {
 			fileName.textContent = file.files && file.files[0]
@@ -1007,6 +1170,7 @@ const MESSAGE_SHRED_FORM_SCRIPT: &str = r#"
 			var body = new URLSearchParams();
 			body.set('_csrf', csrfToken());
 			body.set('csv_data', csvInput.value);
+			body.set('report_ids', linkedReports());
 			fetch(form.getAttribute('data-preview-action'), {
 				method: 'POST',
 				credentials: 'same-origin',

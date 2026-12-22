@@ -3,10 +3,15 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import styles from '@app/features/discovery/discovery/DiscoverySearchFilters.module.css';
 import Discovery from '@app/features/discovery/state/Discovery';
+import {
+	ALL_CATEGORIES_DESCRIPTOR,
+	getDiscoveryCategoryLabel,
+} from '@app/features/discovery/utils/DiscoveryCategoryLabels';
 import {formatNumber} from '@app/features/i18n/utils/IntlCache';
 import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
-import {getCurrentLocale, getSortedDiscoveryLanguages} from '@app/features/user/utils/LocaleUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
+import {getFormattingLocale, getSortedDiscoveryLanguages} from '@app/features/user/utils/LocaleUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {animate} from 'animejs';
@@ -21,10 +26,6 @@ const SEARCH_FILTERS_DESCRIPTOR = msg({
 const CATEGORIES_DESCRIPTOR = msg({
 	message: 'Categories',
 	comment: 'Heading above the category filter list in the Explore search sidebar.',
-});
-const ALL_DESCRIPTOR = msg({
-	message: 'All',
-	comment: 'Label for the all-categories tab in the Explore page.',
 });
 const ALL_LANGUAGES_DESCRIPTOR = msg({
 	message: 'All languages',
@@ -68,7 +69,7 @@ export const DiscoverySearchFilters = observer(function DiscoverySearchFilters({
 		}
 		const animation = animate(surface, {
 			opacity: [0, 1],
-			translateY: [FILTERS_ENTER_TRANSLATE_Y_PX, 0],
+			translateY: [appZoomPx(FILTERS_ENTER_TRANSLATE_Y_PX, surface.ownerDocument), 0],
 			duration: FILTERS_ENTER_DURATION_MS,
 			ease: 'out(3)',
 			onComplete: () => {
@@ -133,7 +134,7 @@ export const DiscoverySearchFilters = observer(function DiscoverySearchFilters({
 						aria-hidden
 						data-flx="discovery.discovery.discovery-search-filters.render-category-row.category-count"
 					>
-						{formatNumber(row.count, getCurrentLocale())}
+						{formatNumber(row.count, getFormattingLocale())}
 					</span>
 				</button>
 			</FocusRing>
@@ -145,11 +146,11 @@ export const DiscoverySearchFilters = observer(function DiscoverySearchFilters({
 			return null;
 		}
 		const categoryRows: Array<DiscoveryCategoryFilterRow> = [
-			{key: 'all', categoryId: null, label: i18n._(ALL_DESCRIPTOR), count: listedInAllCount},
+			{key: 'all', categoryId: null, label: i18n._(ALL_CATEGORIES_DESCRIPTOR), count: listedInAllCount},
 			...Discovery.categories.map((category) => ({
 				key: String(category.id),
 				categoryId: category.id,
-				label: category.name,
+				label: getDiscoveryCategoryLabel(i18n, category),
 				count: Discovery.getCategoryMatchCount(category.id) ?? 0,
 			})),
 		];

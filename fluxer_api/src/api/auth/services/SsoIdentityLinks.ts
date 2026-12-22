@@ -22,7 +22,7 @@ export function ssoIdentityTrait(providerId: string, sub: string): string {
 	return `sso_identity:${digest}`;
 }
 
-function ssoProviderTrait(providerId: string): string {
+export function ssoProviderTrait(providerId: string): string {
 	return `sso_provider:${createHash('sha256').update(providerId).digest('hex').slice(0, 32)}`;
 }
 
@@ -34,7 +34,7 @@ export function ssoIdentityTraits(providerId: string, sub: string): Array<string
 	return [UserTraits.SSO, `sso:${providerId}`, ssoProviderTrait(providerId), ssoIdentityTrait(providerId, sub)];
 }
 
-function withoutSsoIdentityTraits(traits: Iterable<string>): Set<string> {
+export function withoutSsoIdentityTraits(traits: Iterable<string>): Set<string> {
 	return new Set(
 		Array.from(traits).filter(
 			(trait) => trait !== UserTraits.SSO && !SSO_IDENTITY_TRAIT_PREFIXES.some((prefix) => trait.startsWith(prefix)),

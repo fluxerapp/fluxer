@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {installVoiceCrashBreadcrumbs} from '@app/features/platform/crash_reports/Breadcrumbs';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {isDesktop} from '@app/features/ui/utils/NativeUtils';
 
 const logger = new Logger('AccountReadyWork');
 
@@ -14,6 +16,12 @@ function runAccountReadyWork(userId: string): void {
 		.catch((error) => {
 			logger.warn('Failed to start experiment assignments after READY', error);
 		});
+	void Promise.all([
+		import('@app/features/platform/crash_reports/CrashReportAccess').then((module) => module.default.check(userId)),
+		installVoiceCrashBreadcrumbs(),
+	]).catch((error) => {
+		logger.warn('Failed to set up crash report state after READY', error);
+	});
 	void import('@app/features/premium/commands/PremiumCommands')
 		.then((module) => module.refreshPremiumState())
 		.catch((error) => {
@@ -43,6 +51,13 @@ function runAccountReadyWork(userId: string): void {
 		.catch((error) => {
 			logger.warn('Failed to run the passkey migration check after READY', error);
 		});
+	if (isDesktop()) {
+		void import('@app/features/voice/utils/GpuEncoderCapabilities')
+			.then((module) => module.prewarmGpuEncoderReport())
+			.catch((error) => {
+				logger.warn('Failed to schedule the GPU encoder probe after READY', error);
+			});
+	}
 }
 
 export function scheduleAccountReadyWork(userId: string): void {

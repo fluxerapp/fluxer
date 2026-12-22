@@ -2,6 +2,7 @@
 
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import FocusRingContext from '@app/features/ui/focus_ring/FocusRingContext';
+import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import styles from '@app/features/voice/components/VoiceCallView.module.css';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import {msg} from '@lingui/core/macro';
@@ -35,13 +36,18 @@ function getLayout(dividerRef: React.RefObject<HTMLElement | null>): HTMLElement
 	return dividerRef.current?.parentElement ?? null;
 }
 
+function getMinHeight(layout: HTMLElement | null): number {
+	return Math.round(appZoomPx(MEMBERS_ROW_MIN_HEIGHT, layout?.ownerDocument));
+}
+
 function getMaxHeight(layout: HTMLElement | null): number {
-	if (!layout) return MEMBERS_ROW_MIN_HEIGHT;
-	return Math.max(MEMBERS_ROW_MIN_HEIGHT, Math.floor(layout.clientHeight * MEMBERS_ROW_MAX_FRACTION));
+	const minHeight = getMinHeight(layout);
+	if (!layout) return minHeight;
+	return Math.max(minHeight, Math.floor(layout.clientHeight * MEMBERS_ROW_MAX_FRACTION));
 }
 
 function clampHeight(height: number, layout: HTMLElement | null): number {
-	return Math.max(MEMBERS_ROW_MIN_HEIGHT, Math.min(Math.round(height), getMaxHeight(layout)));
+	return Math.max(getMinHeight(layout), Math.min(Math.round(height), getMaxHeight(layout)));
 }
 
 export function FocusMembersRowDivider({rowRef}: FocusMembersRowDividerProps) {
@@ -50,17 +56,23 @@ export function FocusMembersRowDivider({rowRef}: FocusMembersRowDividerProps) {
 	const dragRef = useRef<DragState | null>(null);
 	const ringContext = useContext(FocusRingContext);
 	const [isDragging, setIsDragging] = useState(false);
-	const [ariaValue, setAriaValue] = useState({now: MEMBERS_ROW_MIN_HEIGHT, max: MEMBERS_ROW_MIN_HEIGHT});
+	const [ariaValue, setAriaValue] = useState({
+		min: MEMBERS_ROW_MIN_HEIGHT,
+		now: MEMBERS_ROW_MIN_HEIGHT,
+		max: MEMBERS_ROW_MIN_HEIGHT,
+	});
 	const measureRowHeight = useCallback(() => Math.round(rowRef.current?.getBoundingClientRect().height ?? 0), [rowRef]);
 	const syncAriaValue = useCallback(() => {
-		setAriaValue({now: measureRowHeight(), max: getMaxHeight(getLayout(dividerRef))});
+		const layout = getLayout(dividerRef);
+		setAriaValue({min: getMinHeight(layout), now: measureRowHeight(), max: getMaxHeight(layout)});
 	}, [measureRowHeight]);
 	useLayoutEffect(() => {
 		syncAriaValue();
 	}, [syncAriaValue]);
 	const commitHeight = useCallback(
 		(height: number | null) => {
-			VoiceCallLayout.setFocusMembersRowHeight(height);
+			const ownerDocument = dividerRef.current?.ownerDocument;
+			VoiceCallLayout.setFocusMembersRowHeight(height == null ? null : height / getAppRemScale(ownerDocument));
 			requestAnimationFrame(() => {
 				syncAriaValue();
 				ringContext.invalidate();
@@ -108,7 +120,7 @@ export function FocusMembersRowDivider({rowRef}: FocusMembersRowDividerProps) {
 	const handleKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLDivElement>) => {
 			const layout = getLayout(dividerRef);
-			const step = event.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP;
+			const step = appZoomPx(event.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP, layout?.ownerDocument);
 			let next: number | null;
 			switch (event.key) {
 				case 'ArrowUp':
@@ -118,7 +130,7 @@ export function FocusMembersRowDivider({rowRef}: FocusMembersRowDividerProps) {
 					next = clampHeight(measureRowHeight() - step, layout);
 					break;
 				case 'Home':
-					next = MEMBERS_ROW_MIN_HEIGHT;
+					next = getMinHeight(layout);
 					break;
 				case 'End':
 					next = getMaxHeight(layout);
@@ -151,7 +163,7 @@ export function FocusMembersRowDivider({rowRef}: FocusMembersRowDividerProps) {
 				tabIndex={0}
 				aria-orientation="horizontal"
 				aria-label={i18n._(RESIZE_MEMBERS_ROW_DESCRIPTOR)}
-				aria-valuemin={MEMBERS_ROW_MIN_HEIGHT}
+				aria-valuemin={ariaValue.min}
 				aria-valuemax={ariaValue.max}
 				aria-valuenow={ariaValue.now}
 				className={styles.focusMembersRowDivider}

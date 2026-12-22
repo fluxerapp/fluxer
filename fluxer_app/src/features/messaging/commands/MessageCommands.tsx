@@ -10,7 +10,12 @@ import {Endpoints} from '@app/features/app/constants/Endpoints';
 import {getActiveInstanceProductName} from '@app/features/app/state/ActiveInstanceProductName';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Authentication from '@app/features/auth/state/Authentication';
-import {canReportMessage} from '@app/features/channel/components/MessageActionUtils';
+import {
+	canReportMessage,
+	getMessageEditBlockText,
+	isMessageEditBlock,
+} from '@app/features/channel/components/MessageActionUtils';
+import ChannelChatReveal from '@app/features/channel/state/ChannelChatReveal';
 import Channels from '@app/features/channel/state/Channels';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
@@ -31,10 +36,13 @@ import type {Message as MessageModel} from '@app/features/messaging/models/Messa
 import type {JumpOptions} from '@app/features/messaging/state/ChannelMessages';
 import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageEditMobile from '@app/features/messaging/state/MessageEditMobile';
+import MessagePollVotes from '@app/features/messaging/state/MessagePollVotes';
 import MessageQueue from '@app/features/messaging/state/MessageQueue';
 import MessageReferences from '@app/features/messaging/state/MessageReferences';
 import MessageReply from '@app/features/messaging/state/MessageReply';
 import Messages from '@app/features/messaging/state/MessagingMessages';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
+import {prefetchMessageAuthors} from '@app/features/messaging/utils/MessageAuthorPrefetch';
 import {
 	collectMessageModelGuildMemberUserIds,
 	collectWireMessageGuildMemberUserIds,
@@ -79,10 +87,12 @@ import type {
 	MessageStickerItem,
 	Message as WireMessage,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import type {MessageCreatePoll} from '@fluxer/schema/src/domains/message/PollSchemas';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {runInAction} from 'mobx';
 import {observer} from 'mobx-react-lite';
 
 const MessageEditFailedModal_YOUR_MESSAGE_DIDN_T_UPDATE_DESCRIPTOR = msg({
@@ -164,6 +174,8 @@ const TRY_PUBLISHING_AGAIN_DESCRIPTOR = msg({
 	comment: 'Fallback body of the error alert shown when publishing an announcement message fails.',
 });
 const logger = new Logger('MessageCommands');
+
+const SEEDED_RECONCILE_AUTHOR_PREFETCH_MS = 300;
 const MESSAGE_EDIT_MAX_RETRIES = 5;
 const MESSAGE_EDIT_TIMEOUT_MS = 30_000;
 const pendingDeletePromises = new Map<string, Promise<void>>();
@@ -191,11 +203,19 @@ export interface JumpToMessageOptions {
 	returnChannelId?: string | null;
 	returnGuildId?: string | null;
 	jumpType?: JumpType;
+	throwOnError?: boolean;
 }
 
 interface FetchMessagesOptions {
 	throwOnError?: boolean;
 	staleRefetch?: boolean;
+	reconcileSeeded?: {
+		readonly around: string | null;
+		readonly newer?: boolean;
+		readonly through?: string;
+		readonly generation?: number;
+	};
+	deferCommit?: (commit: () => void) => void;
 }
 
 interface MessagePageState {
@@ -227,8 +247,13 @@ function makeFetchKey(
 	const SEP = '\x1f';
 	const throwOnError = options?.throwOnError ? '1' : '0';
 	const staleRefetch = options?.staleRefetch ? '1' : '0';
+	const seeded =
+		options?.reconcileSeeded == null
+			? ''
+			: `s${options.reconcileSeeded.newer === true ? 'newer' : (options.reconcileSeeded.around ?? '')}${SEP}${options.reconcileSeeded.generation ?? ''}`;
+	const reconciliationBoundary = options?.reconcileSeeded?.through ?? '';
 	if (!jump) {
-		return `${channelId}${SEP}${before ?? ''}${SEP}${after ?? ''}${SEP}${limit}${SEP}${throwOnError}${SEP}${staleRefetch}`;
+		return `${channelId}${SEP}${before ?? ''}${SEP}${after ?? ''}${SEP}${limit}${SEP}${throwOnError}${SEP}${staleRefetch}${SEP}${seeded}${SEP}${reconciliationBoundary}`;
 	}
 	return (
 		`${channelId}${SEP}${before ?? ''}${SEP}${after ?? ''}${SEP}${limit}${SEP}${throwOnError}${SEP}${staleRefetch}${SEP}` +
@@ -248,7 +273,7 @@ async function requestMissingGuildMembers(channelId: string, messages: Array<Wir
 	if (userIds.length === 0) {
 		return;
 	}
-	await GuildMembers.ensureMembersLoadedForMessages(guildId, userIds);
+	await GuildMembers.hydrateMembers(guildId, userIds);
 }
 
 async function applyDeveloperFetchDelay(): Promise<void> {
@@ -271,14 +296,16 @@ async function requestChannelMessages(
 	before: string | null,
 	after: string | null,
 	limit: number,
-	jump?: JumpOptions,
+	around: string | null,
 ): Promise<Array<WireMessage>> {
-	const around = jump?.messageId;
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.get<Array<WireMessage>>(Endpoints.CHANNEL_MESSAGES(channelId), {
-		query: {before, after, limit, around: around ?? null},
+		query: {before, after, limit, around, ...SavedMessageState.readQuery},
 		retries: 2,
 	});
-	return response.body ?? [];
+	const messages = SavedMessageState.takeMessages(asOf, response.body ?? []);
+	for (const message of messages) MessagePollVotes.handlePollMessage(message);
+	return messages;
 }
 
 function calculateMessagePageState(
@@ -287,9 +314,8 @@ function calculateMessagePageState(
 	after: string | null,
 	limit: number,
 	messages: Array<WireMessage>,
-	jump?: JumpOptions,
+	around: string | null,
 ): MessagePageState {
-	const around = jump?.messageId;
 	const targetIndex = around == null ? -1 : messages.findIndex((msg: WireMessage) => msg.id === around);
 	const knownLatestMessageId =
 		around == null
@@ -301,7 +327,7 @@ function calculateMessagePageState(
 		after,
 		limit,
 		messageCount: messages.length,
-		aroundMessageId: around ?? null,
+		aroundMessageId: around,
 		aroundTargetIndex: targetIndex,
 		newestFetchedMessageId,
 		knownLatestMessageId,
@@ -324,12 +350,20 @@ function calculateMessagePageState(
 	};
 }
 
+function isSupersededSeededReconcile(channelId: string, options: FetchMessagesOptions | undefined): boolean {
+	return (
+		options?.reconcileSeeded?.generation !== undefined &&
+		!Messages.isSeededReconcileCurrent(channelId, options.reconcileSeeded.generation)
+	);
+}
+
 function handleMessageFetchSuccess(
 	channelId: string,
 	messages: Array<WireMessage>,
 	pageState: MessagePageState,
 	cached: boolean,
-	jump?: JumpOptions,
+	jump: JumpOptions | undefined,
+	reconcileSeeded: FetchMessagesOptions['reconcileSeeded'],
 ): void {
 	if (ThreadGuilds.anyActive) {
 		ChannelThreads.ingestMessageThreads(messages);
@@ -343,13 +377,22 @@ function handleMessageFetchSuccess(
 		hasMoreAfter: pageState.hasMoreAfter,
 		cached,
 		jump,
+		...(reconcileSeeded == null
+			? {}
+			: {
+					reconcileSeeded: {
+						around: reconcileSeeded.around != null,
+						newer: reconcileSeeded.newer === true,
+						through: reconcileSeeded.through,
+					},
+				}),
 	});
 	ReadStates.handleLoadMessages({
 		channelId,
 		isAfter: pageState.isAfter,
 		messages,
 	});
-	MessageReferences.handleMessagesFetchSuccess(channelId, messages);
+	MessageReferences.handleMessagesFetchSuccess(messages);
 	void requestMissingGuildMembers(channelId, messages);
 }
 
@@ -370,9 +413,7 @@ export async function ensureMembersForMessages(messages: ReadonlyArray<MessageMo
 		}
 	}
 	if (byGuild.size === 0) return;
-	await Promise.all(
-		Array.from(byGuild, ([guildId, ids]) => GuildMembers.ensureMembersLoadedForMessages(guildId, Array.from(ids))),
-	);
+	await Promise.all(Array.from(byGuild, ([guildId, ids]) => GuildMembers.hydrateMembers(guildId, Array.from(ids))));
 }
 
 interface SendMessageParams {
@@ -382,8 +423,8 @@ interface SendMessageParams {
 	allowedMentions?: AllowedMentions;
 	messageReference?: MessageReference;
 	flags?: number;
-	favoriteMemeId?: string;
 	stickers?: Array<MessageStickerItem>;
+	poll?: MessageCreatePoll;
 	tts?: boolean;
 }
 
@@ -410,17 +451,26 @@ export function jumpToMessage({
 	returnChannelId,
 	returnGuildId,
 	jumpType,
-}: JumpToMessageOptions): void {
+	throwOnError,
+}: JumpToMessageOptions): Promise<Array<WireMessage>> {
 	logger.debug(`Jumping to message ${messageId} in channel ${channelId}`);
-	fetchMessages(channelId, null, null, MAX_MESSAGES_PER_CHANNEL, {
-		messageId: messageId as MessageId,
-		flash,
-		offset,
-		returnToMessageId: returnToMessageId as MessageId | null | undefined,
-		returnChannelId,
-		returnGuildId,
-		jumpType,
-	});
+	ChannelChatReveal.request(channelId);
+	return fetchMessages(
+		channelId,
+		null,
+		null,
+		MAX_MESSAGES_PER_CHANNEL,
+		{
+			messageId: messageId as MessageId,
+			flash,
+			offset,
+			returnToMessageId: returnToMessageId as MessageId | null | undefined,
+			returnChannelId,
+			returnGuildId,
+			jumpType,
+		},
+		{throwOnError},
+	);
 }
 
 function getMessageFetchCacheHit(
@@ -480,7 +530,7 @@ export async function fetchMessages(
 		hasInFlightRequest: inFlight != null,
 		accountTransitionActive: AccountScopedWork.isSuspended,
 		shouldBlockForGate: shouldBlockMessageFetch(channelId),
-		cacheHit: getMessageFetchCacheHit(channelId, before, after, jump),
+		cacheHit: options?.reconcileSeeded == null ? getMessageFetchCacheHit(channelId, before, after, jump) : null,
 	});
 	switch (preflightDecision.type) {
 		case 'useInFlightRequest':
@@ -500,33 +550,78 @@ export async function fetchMessages(
 		case 'startFetch':
 			break;
 	}
+	const generation = Messages.cacheGeneration;
+	const jumpTicket = Messages.getMessages(channelId).jumpTicket;
+	const canCommit = () => {
+		if (generation !== Messages.cacheGeneration) return false;
+		if (AccountScopedWork.isSuspended) {
+			Messages.handleLoadMessagesBlocked({channelId});
+			return false;
+		}
+		return true;
+	};
 	const promise = (async () => {
 		await applyDeveloperFetchDelay();
+		if (!canCommit()) return [];
 		const executionDecision = resolveMessageFetchExecutionDecision({
 			forceFailure: DeveloperOptions.forceFailMessageLoads,
 		});
 		if (executionDecision.type === 'simulateFailure') {
 			return handleForcedMessageLoadFailure(channelId, jump);
 		}
-		Messages.handleLoadMessages({channelId, jump});
+		if (options?.staleRefetch !== true) {
+			Messages.handleLoadMessages({channelId, jump});
+		}
 		const connectedAtRequest = GatewaySessions.foregroundConnection.isConnected;
 		const epochAtRequest = GatewaySessions.foregroundConnection.connectionEpoch;
 		try {
 			const timeStart = Date.now();
 			logger.debug(`Fetching messages for channel ${channelId}`);
-			const messages = await requestChannelMessages(channelId, before, after, limit, jump);
+			const around = jump?.messageId ?? options?.reconcileSeeded?.around ?? null;
+			const messages = await requestChannelMessages(channelId, before, after, limit, around);
 			const cached = resolveMessageFetchWindowCached({
 				connectedAtRequest,
 				connectedAtResponse: GatewaySessions.foregroundConnection.isConnected,
 				epochAtRequest,
 				epochAtResponse: GatewaySessions.foregroundConnection.connectionEpoch,
 			});
-			const pageState = calculateMessagePageState(channelId, before, after, limit, messages, jump);
-			logger.info(`Fetched ${messages.length} messages for channel ${channelId}, took ${Date.now() - timeStart}ms`);
-			handleMessageFetchSuccess(channelId, messages, pageState, cached, jump);
+			const pageState = calculateMessagePageState(channelId, before, after, limit, messages, around);
+			logger.debug(`Fetched ${messages.length} messages for channel ${channelId}, took ${Date.now() - timeStart}ms`);
+			if (options?.reconcileSeeded != null) {
+				await prefetchMessageAuthors(
+					Channels.getChannel(channelId)?.guildId ?? null,
+					messages.filter((message) => Messages.getMessage(channelId, message.id) === undefined),
+					SEEDED_RECONCILE_AUTHOR_PREFETCH_MS,
+				);
+			}
+			if (!canCommit() || isSupersededSeededReconcile(channelId, options)) return [];
+			const commit = () => {
+				if (!canCommit() || isSupersededSeededReconcile(channelId, options)) return;
+				if (
+					options?.reconcileSeeded &&
+					(Channels.getChannel(channelId) === undefined || Messages.getMessages(channelId).jumpTicket !== jumpTicket)
+				)
+					return;
+				runInAction(() =>
+					handleMessageFetchSuccess(
+						channelId,
+						messages,
+						pageState,
+						options?.reconcileSeeded ? false : cached,
+						jump,
+						options?.reconcileSeeded,
+					),
+				);
+			};
+			if (options?.deferCommit === undefined) commit();
+			else options.deferCommit(commit);
 			return messages;
 		} catch (error) {
+			if (generation !== Messages.cacheGeneration) return [];
 			logger.error(`Failed to fetch messages for channel ${channelId}:`, error);
+			if (isSupersededSeededReconcile(channelId, options)) {
+				return [];
+			}
 			if (isAccountTransitionAbortError(error)) {
 				Messages.handleLoadMessagesBlocked({channelId});
 			} else {
@@ -539,7 +634,10 @@ export async function fetchMessages(
 		}
 	})();
 	pendingFetchPromises.set(key, promise);
-	promise.finally(() => pendingFetchPromises.delete(key));
+	const finish = () => {
+		if (pendingFetchPromises.get(key) === promise) pendingFetchPromises.delete(key);
+	};
+	void promise.then(finish, finish);
 	return promise;
 }
 
@@ -609,7 +707,6 @@ async function prepareSendAttachments(
 	const prepared = await MessageQueue.prepareAttachmentsForSend({
 		channelId,
 		nonce: params.nonce,
-		favoriteMemeId: params.favoriteMemeId,
 	});
 	if (!prepared) {
 		return null;
@@ -647,8 +744,8 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 		allowedMentions: params.allowedMentions,
 		messageReference: params.messageReference,
 		flags: params.flags,
-		favoriteMemeId: params.favoriteMemeId,
 		stickers: params.stickers,
+		poll: params.poll,
 		tts: params.tts,
 	};
 	if (params.hasAttachments) {
@@ -682,6 +779,10 @@ export async function send(channelId: string, params: SendMessageParams): Promis
 
 export function reserveSend(channelId: string, nonce: string): boolean {
 	return MessageQueue.reserveLocalSend(channelId, nonce);
+}
+
+export function localSendWaitMs(channelId: string): number {
+	return MessageQueue.localSendWaitMs(channelId);
 }
 
 function showDeleteFailureModal(error: unknown, messageId: string): void {
@@ -734,8 +835,14 @@ function showPublishedEditLimitModal(error: unknown): boolean {
 	return true;
 }
 
-function showEditFailureModal(error: unknown): void {
+function showEditFailureModal(error: unknown, channelId: string): void {
 	if (handleAccountLimitedError(error)) {
+		return;
+	}
+	const editBlock = failureCode(error);
+	const channel = Channels.getChannel(channelId);
+	if (isMessageEditBlock(editBlock) && channel) {
+		ToastCommands.error(getMessageEditBlockText(modalI18n, channel, editBlock));
 		return;
 	}
 	if (showPublishedEditLimitModal(error)) {
@@ -803,7 +910,7 @@ export async function edit(
 		return response.body ?? null;
 	} catch (error) {
 		logger.error(`Message edit failed: ${messageId} in channel ${channelId}`, error);
-		showEditFailureModal(error);
+		showEditFailureModal(error, channelId);
 		return null;
 	}
 }
@@ -1048,6 +1155,11 @@ export function createOptimistic(channelId: string, message: WireMessage): void 
 	Messages.handleIncomingMessage({channelId, message});
 }
 
+export function createLocal(channelId: string, message: WireMessage): boolean {
+	logger.debug(`Creating local message in channel ${channelId}`);
+	return Messages.handleLocalMessage({channelId, message});
+}
+
 export function deleteOptimistic(channelId: string, messageId: string): void {
 	logger.debug(`Deleting optimistic message ${messageId} in channel ${channelId}`);
 	Messages.handleMessageDelete({channelId, id: messageId});
@@ -1153,7 +1265,7 @@ export async function purgePersonalNotes(channelId: string): Promise<{deletedCou
 	try {
 		logger.debug(`Purging personal notes channel ${channelId}`);
 		const deletedCount = await requestPersonalNotesPurge(channelId);
-		logger.info(`Purged ${deletedCount} messages from personal notes ${channelId}`);
+		logger.debug(`Purged ${deletedCount} messages from personal notes ${channelId}`);
 		return {deletedCount};
 	} catch (error) {
 		logger.error(`Failed to purge personal notes channel ${channelId}:`, error);

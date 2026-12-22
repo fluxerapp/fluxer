@@ -24,6 +24,7 @@ import {
 	type UserSettingsDeepLinkTarget,
 } from '@app/features/user/components/settings_utils/UserSettingsDeepLinks';
 import {ME} from '@fluxer/constants/src/AppConstants';
+import {OFFICIAL_LEGACY_APP_HOSTS} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {OFFICIAL_WEB_APP_HOSTS} from '@fluxer/instance_bootstrap/src/OfficialWebAppHosts';
 import {isProbablyAValidSnowflake} from '@fluxer/snowflake/src/SnowflakeUtils';
 import {createElement} from 'react';
@@ -231,7 +232,7 @@ export async function startDeepLinkHandling(): Promise<void> {
 	}
 }
 
-const OFFICIAL_INTERNAL_APP_HOSTS = [...OFFICIAL_WEB_APP_HOSTS, 'fluxer.app', 'canary.fluxer.app'];
+const OFFICIAL_INTERNAL_APP_HOSTS = [...OFFICIAL_WEB_APP_HOSTS, ...OFFICIAL_LEGACY_APP_HOSTS];
 const getNormalizedWebAppHost = (): string => {
 	try {
 		return new URL(RuntimeConfig.webAppBaseUrl).host.toLowerCase();
@@ -297,21 +298,23 @@ export function parseChannelUrl(url: string): string | null {
 	return null;
 }
 
-export function parseUserProfileUrl(url: string): string | null {
+function userProfilePath(url: string): string | null {
+	if (isAppProtocolUrl(url)) return normalizeAppRoutePath(url)?.split(/[?#]/, 1)[0] ?? null;
 	try {
 		const parsed = new URL(url);
-		if (!isInternalChannelHost(parsed.host) || !parsed.pathname.startsWith('/users/')) {
-			return null;
-		}
-		const segments = parsed.pathname.split('/').filter(Boolean);
-		if (segments.length !== 2 || segments[0] !== 'users') {
-			return null;
-		}
-		const userId = segments[1];
-		return isProbablyAValidSnowflake(userId) ? userId : null;
+		return isInternalChannelHost(parsed.host) ? parsed.pathname : null;
 	} catch {
 		return null;
 	}
+}
+
+export function parseUserProfileUrl(url: string): string | null {
+	const path = userProfilePath(url);
+	if (!path?.startsWith('/users/')) return null;
+	const segments = path.split('/').filter(Boolean);
+	if (segments.length !== 2) return null;
+	const userId = segments[1];
+	return isProbablyAValidSnowflake(userId) ? userId : null;
 }
 
 export function navigateToLinkedUserProfile(

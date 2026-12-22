@@ -2,6 +2,7 @@
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useAnimatedMediaPlaybackAllowed} from '@app/features/app/hooks/useAnimatedMediaPlayback';
+import {useHover} from '@app/features/app/hooks/useHover';
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import {AltTextBadge} from '@app/features/channel/components/embeds/AltTextBadge';
 import embedStyles from '@app/features/channel/components/embeds/ChannelEmbed.module.css';
@@ -19,6 +20,7 @@ import {safePause, safePlay} from '@app/features/channel/components/GifVideoPool
 import {useMaybeMessageViewContext} from '@app/features/channel/components/MessageViewContext';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
+import {useApiAttachmentSrc} from '@app/features/messaging/hooks/useApiAttachmentSources';
 import {useAttachmentRefreshOnError} from '@app/features/messaging/hooks/useAttachmentRefreshOnError';
 import {useDeleteAttachment} from '@app/features/messaging/hooks/useDeleteAttachment';
 import {useMatureMedia} from '@app/features/messaging/hooks/useMatureMedia';
@@ -27,6 +29,7 @@ import {useMediaLoading} from '@app/features/messaging/hooks/useMediaLoading';
 import {useMediaViewerHoverWarm} from '@app/features/messaging/hooks/useMediaViewerHoverWarm';
 import {useOpenInBrowserOnMiddleClick} from '@app/features/messaging/hooks/useOpenInBrowserOnMiddleClick';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import apiAttachmentMedia, {fetchedApiAttachmentKey} from '@app/features/messaging/state/ApiAttachmentMedia';
 import {createDownloadHandler} from '@app/features/messaging/utils/FileDownloadUtils';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
 import {getEmbedMediaDimensions} from '@app/features/messaging/utils/MediaDimensionConfig';
@@ -41,6 +44,7 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {MediaContextMenu} from '@app/features/ui/action_menu/MediaContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as MediaViewerCommands from '@app/features/ui/commands/MediaViewerCommands';
+import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MediaViewer, {type MediaViewerItem} from '@app/features/ui/state/MediaViewer';
 import {createCalculator} from '@app/features/ui/utils/DimensionUtils';
 import {msg} from '@lingui/core/macro';
@@ -115,30 +119,27 @@ function useMediaSurfaceInteraction(container: HTMLDivElement | null): {
 	isPointerInside: boolean;
 	hasFocusInside: boolean;
 } {
-	const [isPointerInside, setIsPointerInside] = useState(false);
+	const [hoverRef, isPointerInside] = useHover();
 	const [hasFocusInside, setHasFocusInside] = useState(false);
 	useEffect(() => {
+		hoverRef(container);
 		if (container == null) return;
-		const handleMouseEnter = () => setIsPointerInside(true);
-		const handleMouseLeave = () => setIsPointerInside(false);
 		const handleFocusIn = () => setHasFocusInside(true);
 		const handleFocusOut = (event: FocusEvent) => {
 			const nextTarget = event.relatedTarget;
 			if (nextTarget != null && container.contains(nextTarget as Node)) return;
 			setHasFocusInside(false);
 		};
-		container.addEventListener('mouseenter', handleMouseEnter);
-		container.addEventListener('mouseleave', handleMouseLeave);
 		container.addEventListener('focusin', handleFocusIn);
 		container.addEventListener('focusout', handleFocusOut);
 		return () => {
-			container.removeEventListener('mouseenter', handleMouseEnter);
-			container.removeEventListener('mouseleave', handleMouseLeave);
+			hoverRef(null);
+			setHasFocusInside(false);
 			container.removeEventListener('focusin', handleFocusIn);
 			container.removeEventListener('focusout', handleFocusOut);
 		};
-	}, [container]);
-	return {isPointerInside, hasFocusInside};
+	}, [container, hoverRef]);
+	return {isPointerInside, hasFocusInside: hasFocusInside && KeyboardMode.keyboardModeEnabled};
 }
 
 interface ThumbHashCurtainState {
@@ -367,7 +368,15 @@ const ImagePreviewHandler: FC<ImagePreviewHandlerProps> = observer(
 );
 type GifEmbedShellProps = Pick<
 	GifvEmbedProps,
-	'embedURL' | 'alt' | 'naturalWidth' | 'naturalHeight' | 'message' | 'attachmentId' | 'contentHash' | 'onDelete'
+	| 'embedURL'
+	| 'alt'
+	| 'naturalWidth'
+	| 'naturalHeight'
+	| 'message'
+	| 'attachmentId'
+	| 'embedIndex'
+	| 'contentHash'
+	| 'onDelete'
 > & {
 	type: 'gif' | 'gifv';
 	proxyURL: string;
@@ -401,6 +410,7 @@ const GifEmbedShell = observer(
 		naturalHeight,
 		message,
 		attachmentId,
+		embedIndex,
 		contentHash,
 		onDelete,
 		isPreview,
@@ -438,8 +448,8 @@ const GifEmbedShell = observer(
 						originalSrc={embedURL}
 						proxyURL={proxyURL}
 						type={type}
-						contentHash={contentHash}
 						attachmentId={attachmentId}
+						embedIndex={embedIndex}
 						defaultName={effectiveDefaultName}
 						defaultAltText={alt ?? undefined}
 						naturalWidth={naturalWidth}
@@ -458,6 +468,7 @@ const GifEmbedShell = observer(
 				proxyURL,
 				contentHash,
 				attachmentId,
+				embedIndex,
 				effectiveDefaultName,
 				alt,
 				naturalWidth,
@@ -494,7 +505,7 @@ const GifEmbedShell = observer(
 									className={styles.thumbHashPlaceholder}
 									alt=""
 									aria-hidden={true}
-									style={{filter: 'blur(40px)'}}
+									style={{filter: 'blur(2.5rem)'}}
 									data-flx="channel.embeds.media.embed-gifv.embed-gif.thumb-hash-placeholder"
 								/>
 							)}
@@ -629,7 +640,10 @@ export const EmbedGifv: FC<
 			);
 		}, [dimensions.width, naturalHeight, naturalWidth, posterSource]);
 		const thumbHashURL = useMemo(() => decodeThumbHashDataURL(placeholder), [placeholder]);
-		const thumbHashCurtain = useThumbHashCurtain(posterURL, shouldLoadMedia);
+		const posterDisplayURL = useApiAttachmentSrc(posterURL, shouldLoadMedia);
+		const videoDisplayURL = useApiAttachmentSrc(shouldLoadMedia ? videoProxyURL : '', shouldLoadMedia);
+		const videoPlaybackURL = shouldLoadMedia ? videoDisplayURL : undefined;
+		const thumbHashCurtain = useThumbHashCurtain(posterDisplayURL ?? '', shouldLoadMedia);
 		const aspectRatioStyle = useAspectRatioStyle(dimensions.width, dimensions.height);
 		const defaultName = deriveDefaultNameFromMessage({
 			message,
@@ -716,6 +730,7 @@ export const EmbedGifv: FC<
 				naturalHeight={naturalHeight}
 				message={message}
 				attachmentId={attachmentId}
+				embedIndex={embedIndex}
 				contentHash={contentHash}
 				onDelete={onDelete}
 				isPreview={isPreview}
@@ -754,8 +769,8 @@ export const EmbedGifv: FC<
 						<video
 							ref={videoRef}
 							className={styles.videoElement}
-							src={shouldLoadMedia ? videoProxyURL : undefined}
-							poster={shouldLoadMedia ? posterURL : thumbHashURL}
+							src={videoPlaybackURL}
+							poster={shouldLoadMedia ? posterDisplayURL : thumbHashURL}
 							preload={videoConfig?.preload ?? 'none'}
 							loop={videoConfig?.loop ?? true}
 							muted={videoConfig?.muted ?? true}
@@ -772,7 +787,7 @@ export const EmbedGifv: FC<
 					) : (
 						<img
 							className={styles.videoElement}
-							src={shouldLoadMedia ? posterURL : thumbHashURL}
+							src={shouldLoadMedia ? posterDisplayURL : thumbHashURL}
 							alt=""
 							width={dimensions.width}
 							height={dimensions.height}
@@ -879,6 +894,7 @@ export const EmbedGif: FC<
 		const shouldShowAnimated = shouldAnimate && animationPolicyAllowed;
 		const activeSource = shouldShowAnimated ? optimizedAnimatedURL : optimizedStaticURL;
 		const {
+			src: activeDisplaySrc,
 			loaded,
 			cachedOnMount,
 			thumbHashURL,
@@ -900,7 +916,10 @@ export const EmbedGif: FC<
 			if (!shouldLoadMedia) return;
 			if (!animationPolicyAllowed) return;
 			if (activeSource === optimizedAnimatedURL) return;
-			return ImageCacheUtils.pinImage(optimizedAnimatedURL);
+			const fetchedKey = fetchedApiAttachmentKey(optimizedAnimatedURL);
+			return fetchedKey === null
+				? ImageCacheUtils.pinImage(optimizedAnimatedURL)
+				: apiAttachmentMedia.retain(fetchedKey);
 		}, [activeSource, animationPolicyAllowed, optimizedAnimatedURL, shouldLoadMedia]);
 		const defaultName = deriveDefaultNameFromMessage({
 			message,
@@ -965,6 +984,7 @@ export const EmbedGif: FC<
 				naturalHeight={naturalHeight}
 				message={message}
 				attachmentId={attachmentId}
+				embedIndex={embedIndex}
 				contentHash={contentHash}
 				onDelete={onDelete}
 				isPreview={isPreview}
@@ -1010,7 +1030,7 @@ export const EmbedGif: FC<
 					<img
 						ref={mediaRef}
 						alt={i18n._(ANIMATED_GIF_DESCRIPTOR)}
-						src={shouldLoadMedia ? activeSource : undefined}
+						src={shouldLoadMedia ? activeDisplaySrc : undefined}
 						className={styles.videoElement}
 						data-embed-media="gif"
 						loading="eager"

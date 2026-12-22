@@ -21,7 +21,7 @@
 	height: 100%;
 	max-height: inherit;
 	flex: 1 1 auto;
-	overscroll-behavior: contain;
+	overscroll-behavior: auto contain;
 	overflow-anchor: none;
 	clip-path: inset(0);
 	scrollbar-width: none;

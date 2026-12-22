@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {syncThemeColorMeta} from '@app/features/app/state/RuntimeDocumentBranding';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import {
 	ATTACHMENT_URL_REFRESH_MARGIN_MS,
@@ -17,8 +18,8 @@ import {
 import {resolveThemeCssReferences} from '@app/features/theme/utils/ThemeCssUtils';
 import {useEffect, useLayoutEffect, useRef} from 'react';
 
-export const CUSTOM_THEME_STYLE_ELEMENT_ID = 'fluxer-custom-theme-style';
-export const INSTANCE_CUSTOM_CSS_ELEMENT_ID = 'fluxer-instance-custom-css';
+const CUSTOM_THEME_STYLE_ELEMENT_ID = 'fluxer-custom-theme-style';
+const INSTANCE_CUSTOM_CSS_ELEMENT_ID = 'fluxer-instance-custom-css';
 const logger = new Logger('useCustomThemeStyle');
 const SHEET_PREPARE_WAIT_MS = 1_500;
 const UNSIGNED_URL_RETRY_MS = 300_000;
@@ -29,8 +30,16 @@ const USER_STYLE_ELEMENT_IDS: ReadonlySet<string> = new Set([
 	INSTANCE_CUSTOM_CSS_ELEMENT_ID,
 ]);
 
+const USER_STYLESHEETS_CLASS = 'user-stylesheets';
+
 export function excludeUserStylesheets(node: Element): boolean {
 	return USER_STYLE_ELEMENT_IDS.has(node.id);
+}
+
+function syncUserStylesheetsClass(): void {
+	const applied = [...USER_STYLE_ELEMENT_IDS].some((id) => document.getElementById(id) !== null);
+	document.documentElement.classList.toggle(USER_STYLESHEETS_CLASS, applied);
+	syncThemeColorMeta();
 }
 
 interface CustomThemeStyleOptions {
@@ -54,6 +63,7 @@ export function useInstanceCustomCss(instanceCss: string | null, gatedOrigins: R
 		if (!css) {
 			if (existing) {
 				existing.remove();
+				syncUserStylesheetsClass();
 				clearRemScaleCache();
 			}
 			return;
@@ -64,6 +74,7 @@ export function useInstanceCustomCss(instanceCss: string | null, gatedOrigins: R
 		if (!existing) {
 			document.head.insertBefore(styleElement, document.getElementById(CUSTOM_THEME_STYLE_ELEMENT_ID));
 		}
+		syncUserStylesheetsClass();
 		clearRemScaleCache();
 	}, [instanceCss, gatedOriginsKey]);
 }
@@ -137,6 +148,7 @@ function writeThemeStyle(applier: ThemeCssApplier, css: string, objectUrls: Arra
 		revokeObjectUrls(applier.objectUrls);
 		applier.objectUrls = objectUrls;
 	}
+	syncUserStylesheetsClass();
 	clearRemScaleCache();
 }
 

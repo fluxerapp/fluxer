@@ -34,14 +34,15 @@ const PRIORITY_CSS_SOURCES: ReadonlyArray<CssSource> = [
 	},
 ];
 const PRIORITY_SOURCE_INDEX = new Map(PRIORITY_CSS_SOURCES.map((source, index) => [source.file, index]));
-const IGNORED_SOURCE_PREFIXES = ['src/theme/'];
+const IGNORED_SOURCE_PREFIXES = ['src/theme/', 'src/rail/', 'src/tabstrip/', 'src/shell_overlay/'];
 
 const BUNDLED_FONT_VARIABLES_CSS = resolve(
 	import.meta.dirname,
 	'..',
 	'..',
-	'packages',
-	'fonts',
+	'fluxer_common',
+	'js',
+	'fluxer-fonts',
 	'css',
 	'variables.css',
 );

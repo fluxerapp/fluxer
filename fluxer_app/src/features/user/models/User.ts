@@ -13,11 +13,13 @@ import {
 	localCredentialKindOf,
 } from '@fluxer/constants/src/AccountTierConstants';
 import {resolveAccountTier, resolveVerificationNeed} from '@fluxer/constants/src/AccountTierRules';
+import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {
 	type MentionReplyPreference,
 	ProfileFieldPrivacyFlags,
 	PublicUserFlags,
+	readMentionReplyFlags,
 	UserAuthenticatorTypes,
 	UserPremiumTypes,
 } from '@fluxer/constants/src/UserConstants';
@@ -146,6 +148,7 @@ export class User {
 	readonly mentionFlags: MentionReplyPreference;
 	readonly avatarColor: number | null | undefined;
 	private readonly _isStaff: boolean | undefined;
+	private readonly _acls: ReadonlyArray<string> | undefined;
 	private readonly _email: string | null | undefined;
 	private readonly _emailBounced: boolean | undefined;
 	private readonly _accountLimited: boolean | undefined;
@@ -182,7 +185,7 @@ export class User {
 	private readonly _hasEverPurchased: boolean | undefined;
 	private readonly _hasUnreadGiftInventory: boolean | undefined;
 	private readonly _unreadGiftInventoryCount: number | undefined;
-	private readonly _ageVerifiedAdult: boolean | undefined;
+	private readonly _matureContentUnlocked: boolean | undefined;
 	private readonly _termsAgreedAt: Date | null | undefined;
 	private readonly _privacyAgreedAt: Date | null | undefined;
 	private readonly _traits: ReadonlyArray<string>;
@@ -191,20 +194,23 @@ export class User {
 	private readonly _verificationNeed: AccountVerificationNeed | null | undefined;
 	private readonly _hasPassword: boolean | undefined;
 	private readonly _dateOfBirthRequired: boolean | undefined;
+	private readonly _dateOfBirthSkippable: boolean | undefined;
+	private readonly _hasAgeRange: boolean | undefined;
 
 	constructor(user: WireUser, options?: UserRecordOptions) {
 		this.instanceId = options?.instanceId ?? RuntimeConfig.localInstanceDomain;
 		this.id = user.id;
-		this.username = user.username;
-		this.discriminator = user.discriminator;
+		this.username = String(user.username ?? '');
+		this.discriminator = String(user.discriminator ?? '');
 		this.globalName = user.global_name ?? null;
 		this.avatar = user.avatar;
 		this.bot = user.bot ?? false;
 		this.system = user.system ?? false;
 		this.flags = user.flags;
-		this.mentionFlags = user.mention_flags ?? 0;
+		this.mentionFlags = readMentionReplyFlags(user);
 		this.avatarColor = hasKey(user, 'avatar_color') ? user.avatar_color : undefined;
 		this._isStaff = hasKey(user, 'is_staff') ? user.is_staff : undefined;
+		this._acls = hasKey(user, 'acls') ? Object.freeze([...(user.acls ?? [])]) : undefined;
 		this._email = hasKey(user, 'email') ? (user.email ?? null) : undefined;
 		this._emailBounced = hasKey(user, 'email_bounced') ? user.email_bounced : undefined;
 		this._accountLimited = hasKey(user, 'account_limited') ? user.account_limited : undefined;
@@ -271,7 +277,7 @@ export class User {
 		this._unreadGiftInventoryCount = hasKey(user, 'unread_gift_inventory_count')
 			? user.unread_gift_inventory_count
 			: undefined;
-		this._ageVerifiedAdult = hasKey(user, 'age_verified_adult') ? user.age_verified_adult : undefined;
+		this._matureContentUnlocked = hasKey(user, 'mature_content_unlocked') ? user.mature_content_unlocked : undefined;
 		this._termsAgreedAt = hasKey(user, 'terms_agreed_at') ? parseDateOrNull(user.terms_agreed_at) : undefined;
 		this._privacyAgreedAt = hasKey(user, 'privacy_agreed_at') ? parseDateOrNull(user.privacy_agreed_at) : undefined;
 		this._traits = mergeTraitsArray(EMPTY_STRING_ARRAY, user, {clearMissing: true});
@@ -280,6 +286,8 @@ export class User {
 		this._verificationNeed = hasKey(user, 'verification_need') ? user.verification_need : undefined;
 		this._hasPassword = hasKey(user, 'has_password') ? user.has_password : undefined;
 		this._dateOfBirthRequired = hasKey(user, 'date_of_birth_required') ? user.date_of_birth_required : undefined;
+		this._dateOfBirthSkippable = hasKey(user, 'date_of_birth_skippable') ? user.date_of_birth_skippable : undefined;
+		this._hasAgeRange = hasKey(user, 'has_age_range') ? user.has_age_range : undefined;
 	}
 
 	get email(): string | null | undefined {
@@ -366,8 +374,8 @@ export class User {
 		return this._nsfwAllowed;
 	}
 
-	get matureContentCheckComplete(): boolean | undefined {
-		return this._ageVerifiedAdult;
+	get matureContentUnlocked(): boolean | undefined {
+		return this._matureContentUnlocked;
 	}
 
 	get termsAgreedAt(): Date | null | undefined {
@@ -406,10 +414,15 @@ export class User {
 			bot: u.bot ?? this.bot,
 			system: u.system ?? this.system,
 			flags: u.flags ?? this.flags,
-			mention_flags: hasKey(u, 'mention_flags') ? u.mention_flags : this.mentionFlags || undefined,
+			mention_reply_flags:
+				hasKey(u, 'mention_reply_flags') || hasKey(u, 'mention_flags')
+					? readMentionReplyFlags(u) || undefined
+					: this.mentionFlags || undefined,
 		};
 		const isStaff = pickField(this._isStaff, u, 'is_staff', opts);
 		if (isStaff !== undefined) result.is_staff = isStaff;
+		const acls = pickField(this._acls, u, 'acls', opts);
+		if (acls !== undefined) result.acls = acls;
 		const avatarColor = pickField(this.avatarColor, u, 'avatar_color', opts);
 		if (avatarColor !== undefined) result.avatar_color = avatarColor ?? null;
 		const email = pickField(this._email, u, 'email', opts);
@@ -524,8 +537,8 @@ export class User {
 		if (hasUnreadGiftInventory !== undefined) result.has_unread_gift_inventory = hasUnreadGiftInventory;
 		const unreadGiftInventoryCount = pickField(this._unreadGiftInventoryCount, u, 'unread_gift_inventory_count', opts);
 		if (unreadGiftInventoryCount !== undefined) result.unread_gift_inventory_count = unreadGiftInventoryCount;
-		const ageVerifiedAdult = pickField(this._ageVerifiedAdult, u, 'age_verified_adult', opts);
-		if (ageVerifiedAdult !== undefined) result.age_verified_adult = ageVerifiedAdult;
+		const matureContentUnlocked = pickField(this._matureContentUnlocked, u, 'mature_content_unlocked', opts);
+		if (matureContentUnlocked !== undefined) result.mature_content_unlocked = matureContentUnlocked;
 		const termsAgreedAt = pickDateField(this._termsAgreedAt, u, 'terms_agreed_at', opts);
 		if (termsAgreedAt !== undefined) result.terms_agreed_at = dateToIsoOrNull(termsAgreedAt);
 		const privacyAgreedAt = pickDateField(this._privacyAgreedAt, u, 'privacy_agreed_at', opts);
@@ -541,6 +554,10 @@ export class User {
 		if (hasPassword !== undefined) result.has_password = hasPassword;
 		const dateOfBirthRequired = pickField(this._dateOfBirthRequired, u, 'date_of_birth_required', opts);
 		if (dateOfBirthRequired !== undefined) result.date_of_birth_required = dateOfBirthRequired;
+		const dateOfBirthSkippable = pickField(this._dateOfBirthSkippable, u, 'date_of_birth_skippable', opts);
+		if (dateOfBirthSkippable !== undefined) result.date_of_birth_skippable = dateOfBirthSkippable;
+		const hasAgeRange = pickField(this._hasAgeRange, u, 'has_age_range', opts);
+		if (hasAgeRange !== undefined) result.has_age_range = hasAgeRange;
 		return result;
 	}
 
@@ -557,6 +574,11 @@ export class User {
 
 	isPremium(): boolean {
 		if (this.premiumPerksDisabled === true) return false;
+		if (this.premiumType != null && this.premiumType > 0) return true;
+		return this._traits.includes('premium');
+	}
+
+	hasPremiumEntitlement(): boolean {
 		if (this.premiumType != null && this.premiumType > 0) return true;
 		return this._traits.includes('premium');
 	}
@@ -588,12 +610,8 @@ export class User {
 		return this.resolveRuntimeLimit('max_bio_length', DEFAULT_STOCK_LIMITS.max_bio_length);
 	}
 
-	get maxBookmarks(): number {
-		return this.resolveRuntimeLimit('max_bookmarks', DEFAULT_STOCK_LIMITS.max_bookmarks);
-	}
-
-	get maxFavoriteMemes(): number {
-		return this.resolveRuntimeLimit('max_favorite_memes', DEFAULT_STOCK_LIMITS.max_favorite_memes);
+	get maxFavoriteTags(): number {
+		return this.resolveRuntimeLimit('max_favorite_tags', DEFAULT_STOCK_LIMITS.max_favorite_tags);
 	}
 
 	get maxFavoriteMemeTags(): number {
@@ -621,6 +639,10 @@ export class User {
 
 	isStaff(): boolean {
 		return this._isStaff ?? (this.flags & PublicUserFlags.STAFF) !== 0;
+	}
+
+	hasAdminAcl(acl: string): boolean {
+		return this._acls?.includes(acl) === true || this._acls?.includes(AdminACLs.WILDCARD) === true;
 	}
 
 	isClaimed(): boolean {
@@ -680,6 +702,14 @@ export class User {
 		return this._dateOfBirthRequired === true;
 	}
 
+	get dateOfBirthSkippable(): boolean {
+		return this._dateOfBirthSkippable === true;
+	}
+
+	get hasAgeRange(): boolean {
+		return this._hasAgeRange === true;
+	}
+
 	equals(other: User): boolean {
 		if (this === other) return true;
 		return (
@@ -695,6 +725,7 @@ export class User {
 			this.flags === other.flags &&
 			this.mentionFlags === other.mentionFlags &&
 			this._isStaff === other._isStaff &&
+			arraysShallowEqual(this._acls, other._acls) &&
 			this._email === other._email &&
 			this._emailBounced === other._emailBounced &&
 			this._accountLimited === other._accountLimited &&
@@ -731,7 +762,7 @@ export class User {
 			this._hasEverPurchased === other._hasEverPurchased &&
 			this._hasUnreadGiftInventory === other._hasUnreadGiftInventory &&
 			this._unreadGiftInventoryCount === other._unreadGiftInventoryCount &&
-			this._ageVerifiedAdult === other._ageVerifiedAdult &&
+			this._matureContentUnlocked === other._matureContentUnlocked &&
 			datesEqual(this._termsAgreedAt, other._termsAgreedAt) &&
 			datesEqual(this._privacyAgreedAt, other._privacyAgreedAt) &&
 			arraysShallowEqual(this._traits, other._traits) &&
@@ -739,7 +770,9 @@ export class User {
 			this._accountTier === other._accountTier &&
 			this._verificationNeed === other._verificationNeed &&
 			this._hasPassword === other._hasPassword &&
-			this._dateOfBirthRequired === other._dateOfBirthRequired
+			this._dateOfBirthRequired === other._dateOfBirthRequired &&
+			this._dateOfBirthSkippable === other._dateOfBirthSkippable &&
+			this._hasAgeRange === other._hasAgeRange
 		);
 	}
 
@@ -754,13 +787,14 @@ export class User {
 			bot: this.bot,
 			system: this.system,
 			flags: this.flags,
-			mention_flags: this.mentionFlags || undefined,
+			mention_reply_flags: this.mentionFlags || undefined,
 		};
 		const privateFields: Record<string, unknown> = {};
 		const setOptional = <K extends keyof UserPrivate>(key: K, value: UserPrivate[K] | undefined): void => {
 			if (value !== undefined) privateFields[key as string] = value;
 		};
 		setOptional('is_staff', this._isStaff);
+		setOptional('acls', this._acls);
 		setOptional('email', this._email);
 		setOptional('email_bounced', this._emailBounced);
 		setOptional('account_limited', this._accountLimited);
@@ -813,7 +847,7 @@ export class User {
 		setOptional('has_ever_purchased', this._hasEverPurchased);
 		setOptional('has_unread_gift_inventory', this._hasUnreadGiftInventory);
 		setOptional('unread_gift_inventory_count', this._unreadGiftInventoryCount);
-		setOptional('age_verified_adult', this._ageVerifiedAdult);
+		setOptional('mature_content_unlocked', this._matureContentUnlocked);
 		setOptional(
 			'terms_agreed_at',
 			this._termsAgreedAt === undefined ? undefined : dateToIsoOrNull(this._termsAgreedAt),
@@ -828,6 +862,8 @@ export class User {
 		setOptional('verification_need', this._verificationNeed);
 		setOptional('has_password', this._hasPassword);
 		setOptional('date_of_birth_required', this._dateOfBirthRequired);
+		setOptional('date_of_birth_skippable', this._dateOfBirthSkippable);
+		setOptional('has_age_range', this._hasAgeRange);
 		return {
 			...baseFields,
 			...(privateFields as Partial<UserPrivate>),

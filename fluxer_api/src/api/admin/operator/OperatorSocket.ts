@@ -3,21 +3,21 @@
 import {chmod, mkdir, rm} from 'node:fs/promises';
 import {createServer, type Server} from 'node:http';
 import path from 'node:path';
-import {isOperatorPath, markOperatorRequest} from '@app/api/admin/operator/OperatorRequests';
+import {isAdminPath, markOperatorMessage} from '@app/api/admin/operator/OperatorRequests';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import type {LoggerInterface} from '@fluxer/logger/src/LoggerInterface';
 import {getRequestListener, type Http2Bindings, type HttpBindings} from '@hono/node-server';
 
 function createOperatorFetch(app: HonoApp) {
-	return async (request: Request, env?: HttpBindings | Http2Bindings): Promise<Response> => {
-		if (!isOperatorPath(new URL(request.url).pathname)) {
+	return async (request: Request, env: HttpBindings | Http2Bindings): Promise<Response> => {
+		if (!isAdminPath(new URL(request.url).pathname)) {
 			return Response.json(
 				{code: APIErrorCodes.NOT_FOUND, message: 'Only admin routes are served here.'},
 				{status: 404},
 			);
 		}
-		markOperatorRequest(request);
+		markOperatorMessage(env.incoming);
 		return await app.fetch(request, env);
 	};
 }
@@ -28,9 +28,14 @@ export function createOperatorServer(app: HonoApp): Server {
 
 export async function listenOperatorSocket(
 	app: HonoApp,
-	socketPath: string,
+	options: {enabled: boolean; socketPath: string},
 	logger: LoggerInterface,
 ): Promise<Server | null> {
+	const {enabled, socketPath} = options;
+	if (!enabled) {
+		logger.info('Operator socket is turned off by FLUXER_OPERATOR_SOCKET_ENABLED');
+		return null;
+	}
 	try {
 		await mkdir(path.dirname(socketPath), {recursive: true, mode: 0o700});
 		await rm(socketPath, {force: true});

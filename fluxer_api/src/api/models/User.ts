@@ -4,10 +4,9 @@ import type {UserID} from '@app/api/BrandedTypes';
 import {LocalDate} from '@app/api/database/LocalDate';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import {checkIsPremium, getEffectivePremiumUntil} from '@app/api/user/UserHelpers';
+import {type AttestedAgeFloor, isAttestedAgeFloor} from '@fluxer/constants/src/AgeRangeConstants';
 import {isProfileBadgeKey, type ProfileBadgeKey} from '@fluxer/constants/src/BadgeConstants';
 import {
-	extractPremiumFlagsFromLegacyUserFlags,
-	legacyHiddenProfileBadges,
 	type MentionReplyPreference,
 	ProfileFieldPrivacyFlags,
 	type UserAuthenticatorType,
@@ -79,6 +78,13 @@ export class User {
 	readonly premiumOnboardingDismissedAt: Date | null;
 	readonly mentionFlags: MentionReplyPreference;
 	readonly lastVoiceActivitySharingChangeAt: Date | null;
+	readonly attestedAgeFloor: AttestedAgeFloor | null;
+	readonly ageAttestedAt: Date | null;
+	readonly emailBouncedReason: string | null;
+	readonly emailBouncedAt: Date | null;
+	readonly emailBouncedProvider: string | null;
+	readonly emailBouncedDetails: string | null;
+	readonly emailDeliveredAfterBounceAt: Date | null;
 	readonly version: number;
 
 	constructor(row: UserRow) {
@@ -106,9 +112,8 @@ export class User {
 		this.timezonePrivacyFlags = row.timezone_privacy_flags ?? ProfileFieldPrivacyFlags.EVERYONE;
 		this.dateOfBirth = row.date_of_birth ? row.date_of_birth.toString() : null;
 		this.locale = row.locale ?? null;
-		const rawFlags = row.flags ?? 0n;
-		this.flags = rawFlags;
-		this.premiumFlags = (row.premium_flags ?? 0) | extractPremiumFlagsFromLegacyUserFlags(rawFlags);
+		this.flags = row.flags ?? 0n;
+		this.premiumFlags = row.premium_flags ?? 0;
 		this.premiumType = (row.premium_type ?? null) as UserPremiumType | null;
 		this.premiumSince = row.premium_since ?? null;
 		this.premiumUntil = row.premium_until ?? null;
@@ -140,16 +145,20 @@ export class User {
 		this.acls = row.acls ?? new Set();
 		this._traits = row.traits ?? new Set();
 		this.badgeIds = row.badge_ids ?? new Set();
-		this.hiddenProfileBadges = new Set([
-			...[...(row.hidden_profile_badges ?? [])].filter(isProfileBadgeKey),
-			...legacyHiddenProfileBadges(rawFlags, this.premiumFlags),
-		]);
+		this.hiddenProfileBadges = new Set([...(row.hidden_profile_badges ?? [])].filter(isProfileBadgeKey));
 		this.lastRefundAt = row.first_refund_at ?? null;
 		this.giftInventoryServerSeq = row.gift_inventory_server_seq ?? null;
 		this.giftInventoryClientSeq = row.gift_inventory_client_seq ?? null;
 		this.premiumOnboardingDismissedAt = row.premium_onboarding_dismissed_at ?? null;
 		this.mentionFlags = row.mention_flags ?? 0;
 		this.lastVoiceActivitySharingChangeAt = row.last_voice_activity_sharing_change_at ?? null;
+		this.attestedAgeFloor = isAttestedAgeFloor(row.attested_age_floor) ? row.attested_age_floor : null;
+		this.ageAttestedAt = row.age_attested_at ?? null;
+		this.emailBouncedReason = row.email_bounced_reason ?? null;
+		this.emailBouncedAt = row.email_bounced_at ?? null;
+		this.emailBouncedProvider = row.email_bounced_provider ?? null;
+		this.emailBouncedDetails = row.email_bounced_details ?? null;
+		this.emailDeliveredAfterBounceAt = row.email_delivered_after_bounce_at ?? null;
 		this.version = row.version;
 	}
 
@@ -163,6 +172,10 @@ export class User {
 
 	get effectivePremiumUntil(): Date | null {
 		return getEffectivePremiumUntil(this);
+	}
+
+	get moderationIp(): string | null {
+		return this.isBot ? null : this.lastActiveIp;
 	}
 
 	toRow(): UserRow {
@@ -231,6 +244,13 @@ export class User {
 			premium_onboarding_dismissed_at: this.premiumOnboardingDismissedAt,
 			mention_flags: this.mentionFlags,
 			last_voice_activity_sharing_change_at: this.lastVoiceActivitySharingChangeAt,
+			attested_age_floor: this.attestedAgeFloor,
+			age_attested_at: this.ageAttestedAt,
+			email_bounced_reason: this.emailBouncedReason,
+			email_bounced_at: this.emailBouncedAt,
+			email_bounced_provider: this.emailBouncedProvider,
+			email_bounced_details: this.emailBouncedDetails,
+			email_delivered_after_bounce_at: this.emailDeliveredAfterBounceAt,
 			version: this.version,
 		};
 	}

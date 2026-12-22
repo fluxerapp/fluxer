@@ -4,7 +4,7 @@ import type {IconProps} from '@phosphor-icons/react';
 import React from 'react';
 
 export const AnnouncementChannelIcon = React.forwardRef<SVGSVGElement, IconProps>(
-	({size = 256, className, ...props}, ref) => (
+	({size = 256, className, weight: _weight, mirrored: _mirrored, ...props}, ref) => (
 		<svg
 			ref={ref}
 			width={size}

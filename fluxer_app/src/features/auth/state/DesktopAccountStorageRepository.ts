@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import RuntimeConfig, {runtimeConfigSnapshotsAreSameInstance} from '@app/features/app/state/RuntimeConfig';
 import {
 	DesktopAccountStorageAuthorityError,
 	normalizeStoredAccount,
@@ -32,6 +33,13 @@ import type {
 	DesktopStoreJSONValue,
 } from '@fluxer/desktop_ipc/src/AccountContract';
 
+export function withCurrentInstance<T extends StoredAccount>(record: T): T {
+	const current = RuntimeConfig.getSnapshotOrNull();
+	return current !== null && runtimeConfigSnapshotsAreSameInstance(record.instance, current)
+		? {...record, instance: current}
+		: record;
+}
+
 export class DesktopAccountStorageRepository {
 	constructor(private readonly storage: DesktopAccountStorageAPI) {}
 
@@ -63,7 +71,7 @@ export class DesktopAccountStorageRepository {
 
 	async put(record: StoredAccount): Promise<void> {
 		try {
-			await this.storage.upsert(this.toDesktopRecord(record));
+			await this.storage.upsert(this.toDesktopRecord(withCurrentInstance(record)));
 		} catch (error) {
 			throw this.authorityError(`write account ${record.userId}`, error);
 		}
@@ -112,7 +120,7 @@ export class DesktopAccountStorageRepository {
 			if (existing === null) {
 				return;
 			}
-			await this.storage.upsert(this.toDesktopRecord(update(this.fromDesktopRecord(existing))));
+			await this.storage.upsert(this.toDesktopRecord(withCurrentInstance(update(this.fromDesktopRecord(existing)))));
 		} catch (error) {
 			throw this.authorityError(`update ${label} for account ${accountKey}`, error);
 		}

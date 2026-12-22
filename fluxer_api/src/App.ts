@@ -1,33 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createAPIApp} from '@app/api/App';
+import {createAdminPortApp} from '@app/api/admin/AdminPort';
 import {OPERATOR_SOCKET_PATH} from '@app/api/admin/operator/OperatorRequests';
 import {listenOperatorSocket} from '@app/api/admin/operator/OperatorSocket';
+import {API_HTTP_DRAIN_MS, API_SHUTDOWN_TIMEOUT_MS, closeHttpServers} from '@app/api/app/APIShutdown';
 import {buildAPIServerOptions, initializeConfig} from '@app/api/Config';
 import {sizeProcessForHost} from '@app/api/infrastructure/HostResources';
 import {initializeLogger} from '@app/api/Logger';
 import {startEmbeddedWorker, stopEmbeddedWorker} from '@app/api/worker/EmbeddedWorker';
 import {Config} from '@app/Config';
 import {Logger} from '@app/Logger';
+import {createMetricsPortApp} from '@fluxer/hono/src/middleware/Metrics';
 import {createServer, setupGracefulShutdown} from '@fluxer/hono/src/Server';
-
-async function closeHttpServer(server: {close: (callback: (error?: Error) => void) => void}): Promise<void> {
-	await new Promise<void>((resolve, reject) => {
-		server.close((error) => {
-			if (error !== undefined) {
-				reject(error);
-				return;
-			}
-			resolve();
-		});
-	});
-}
 
 async function main(): Promise<void> {
 	initializeConfig(Config);
 	initializeLogger(Logger);
 	const host = sizeProcessForHost(Logger);
-	const {app, initialize, shutdown} = await createAPIApp({
+	const {app, initialize, shutdown, renderMetrics} = await createAPIApp({
 		config: Config,
 		logger: Logger,
 	});
@@ -40,22 +31,35 @@ async function main(): Promise<void> {
 	});
 	const server = createServer(app, buildAPIServerOptions(Config));
 	Logger.info({port: Config.port}, `Starting Fluxer API on port ${Config.port}`);
-	const operatorServer = await listenOperatorSocket(app, OPERATOR_SOCKET_PATH, Logger);
+	const operatorServer = await listenOperatorSocket(
+		app,
+		{enabled: Config.adminAccess.operatorSocketEnabled, socketPath: OPERATOR_SOCKET_PATH},
+		Logger,
+	);
+	const metricsServer =
+		Config.metricsPort === undefined
+			? null
+			: createServer(createMetricsPortApp(renderMetrics), {
+					port: Config.metricsPort,
+					hostname: Config.host,
+					onListen: (info) => Logger.info({port: info.port}, 'API metrics listening'),
+				});
+	const adminServer =
+		Config.adminPort === undefined
+			? null
+			: createServer(createAdminPortApp(app), {
+					...buildAPIServerOptions(Config),
+					port: Config.adminPort,
+					onListen: (info) => Logger.info({port: info.port}, 'API admin port listening'),
+				});
 	let stopping: Promise<void> | null = null;
 	const stop = (): Promise<void> => (stopping ??= stopServices());
 	const stopServices = async (): Promise<void> => {
-		await Promise.all([
-			(async () => {
-				await closeHttpServer(server);
-				if (operatorServer) {
-					await closeHttpServer(operatorServer);
-				}
-			})(),
-			stopEmbeddedWorker(),
-		]);
+		const servers = [server, operatorServer, metricsServer, adminServer].filter((entry) => entry !== null);
+		await Promise.all([closeHttpServers(servers, API_HTTP_DRAIN_MS, Logger), stopEmbeddedWorker()]);
 		await shutdown();
 	};
-	setupGracefulShutdown(stop, {logger: Logger, timeoutMs: 30000});
+	setupGracefulShutdown(stop, {logger: Logger, timeoutMs: API_SHUTDOWN_TIMEOUT_MS});
 	if (Config.worker.embedded) {
 		try {
 			await startEmbeddedWorker(host.cores);

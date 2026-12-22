@@ -9,9 +9,9 @@ import {
 	getInteractionTierMode,
 	guildJoinGateApplies,
 } from '@app/api/instance/AccountsConfigCache';
-import {instanceCollectsDateOfBirth} from '@app/api/instance/DateOfBirthCollectionCache';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
+import {isDateOfBirthMissing} from '@app/api/user/DateOfBirth';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {UserTraits} from '@app/api/user/UserTraits';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
@@ -52,6 +52,7 @@ import {
 	GuildCreationEmailVerificationRequiredError,
 	GuildEmailVerificationRequiredError,
 	MfaEmailVerificationRequiredError,
+	PollVoteEmailVerificationRequiredError,
 	ProfileEmailVerificationRequiredError,
 	ReactionEmailVerificationRequiredError,
 	ReportEmailVerificationRequiredError,
@@ -62,6 +63,7 @@ import {UnclaimedAccountCannotJoinOneOnOneVoiceCallsError} from '@fluxer/errors/
 import {UnclaimedAccountCannotJoinVoiceChannelsError} from '@fluxer/errors/src/domains/channel/UnclaimedAccountCannotJoinVoiceChannelsError';
 import {UnclaimedAccountCannotSendDirectMessagesError} from '@fluxer/errors/src/domains/channel/UnclaimedAccountCannotSendDirectMessagesError';
 import {UnclaimedAccountCannotSendMessagesError} from '@fluxer/errors/src/domains/channel/UnclaimedAccountCannotSendMessagesError';
+import {UnclaimedAccountCannotVoteError} from '@fluxer/errors/src/domains/channel/UnclaimedAccountCannotVoteError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {GuildVerificationRequiredError} from '@fluxer/errors/src/domains/guild/GuildVerificationRequiredError';
 import {GuildVisitAgeRestrictedError} from '@fluxer/errors/src/domains/guild/GuildVisitAgeRestrictedError';
@@ -193,6 +195,7 @@ const TIER_DENIAL_ERRORS: Record<TierDenialError, (denial: TierGateDenial) => Fl
 	[TierDenialErrors.GUILD_VERIFICATION_REQUIRED]: () => new GuildVerificationRequiredError(),
 	[TierDenialErrors.MFA_EMAIL_VERIFICATION_REQUIRED]: () => new MfaEmailVerificationRequiredError(),
 	[TierDenialErrors.PROFILE_EMAIL_VERIFICATION_REQUIRED]: () => new ProfileEmailVerificationRequiredError(),
+	[TierDenialErrors.POLL_VOTE_EMAIL_VERIFICATION_REQUIRED]: () => new PollVoteEmailVerificationRequiredError(),
 	[TierDenialErrors.REACTION_EMAIL_VERIFICATION_REQUIRED]: () => new ReactionEmailVerificationRequiredError(),
 	[TierDenialErrors.REPORT_EMAIL_VERIFICATION_REQUIRED]: () => new ReportEmailVerificationRequiredError(),
 	[TierDenialErrors.UNCLAIMED_ACCOUNT_CANNOT_ACCEPT_FRIEND_REQUESTS]: () =>
@@ -212,6 +215,7 @@ const TIER_DENIAL_ERRORS: Record<TierDenialError, (denial: TierGateDenial) => Fl
 		new UnclaimedAccountCannotSendFriendRequestsError(),
 	[TierDenialErrors.UNCLAIMED_ACCOUNT_CANNOT_SEND_MESSAGES]: () => new UnclaimedAccountCannotSendMessagesError(),
 	[TierDenialErrors.UNCLAIMED_ACCOUNT_CANNOT_SUBMIT_REPORTS]: () => new UnclaimedAccountCannotSubmitReportsError(),
+	[TierDenialErrors.UNCLAIMED_ACCOUNT_CANNOT_VOTE]: () => new UnclaimedAccountCannotVoteError(),
 	[TierDenialErrors.UNCLAIMED_ACCOUNTS_CAN_ONLY_SET_EMAIL_VIA_TOKEN]: (denial) =>
 		InputValidationError.fromCode('profile', TierDenialErrors.UNCLAIMED_ACCOUNTS_CAN_ONLY_SET_EMAIL_VIA_TOKEN, {
 			need: denial.need,
@@ -243,9 +247,7 @@ type VisitUser = Pick<User, 'isBot' | 'isSystem' | 'dateOfBirth'> & {traits: Rea
 
 export function assertCanVisit(user: VisitUser, guild: {nsfw: boolean}): {adult_content_allowed: boolean} {
 	if (user.traits.has(UserTraits.BELOW_MINIMUM_AGE)) throw new AccountBelowMinimumAgeError();
-	if (!user.isBot && !user.isSystem && instanceCollectsDateOfBirth() && user.dateOfBirth === null) {
-		throw new DateOfBirthRequiredError();
-	}
+	if (isDateOfBirthMissing(user)) throw new DateOfBirthRequiredError();
 	const adultContentAllowed = canUserAccessNsfwContent(user);
 	if (guild.nsfw && !adultContentAllowed) throw new GuildVisitAgeRestrictedError();
 	return {adult_content_allowed: adultContentAllowed};

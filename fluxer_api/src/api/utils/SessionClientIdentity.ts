@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/api/Logger';
+import {parseUntrustedJson} from '@app/api/utils/LosslessJsonParser';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import Bowser from 'bowser';
 
@@ -58,6 +59,7 @@ const CLIENT_PROPERTIES_HEADER_MAX_LENGTH = 4096;
 const APP_PLATFORMS: ReadonlySet<string> = new Set(['android', 'ios', 'linux', 'desktop']);
 const RELEASE_CHANNELS: ReadonlySet<string> = new Set(['stable', 'beta', 'canary']);
 const APP_VERSION_PATTERN = /^\d{1,6}(?:\.\d{1,6}){0,3}$/;
+const LOCALE_TAG_PATTERN = /^[A-Za-z]{2,8}(?:[-_][A-Za-z0-9]{1,8}){0,3}$/;
 const MAX_BUILD_NUMBER = 2_147_483_647;
 const MOBILE_PLATFORM_TYPES = new Set(['mobile', 'tablet']);
 
@@ -90,7 +92,7 @@ function decodeClientProperties(headerValue: string | null): Record<string, unkn
 	if (!trimmed || trimmed.length > CLIENT_PROPERTIES_HEADER_MAX_LENGTH) return null;
 	try {
 		const decoded = Buffer.from(trimmed, 'base64').toString('utf8');
-		const value: unknown = JSON.parse(decoded);
+		const value: unknown = parseUntrustedJson(decoded);
 		return isRecord(value) ? value : null;
 	} catch (error) {
 		if (!(error instanceof SyntaxError)) {
@@ -98,6 +100,18 @@ function decodeClientProperties(headerValue: string | null): Record<string, unkn
 		}
 		return null;
 	}
+}
+
+export function isFluxerIosAppRequest(userAgent: string | null, clientPropertiesHeader: string | null): boolean {
+	const nativeMatch = NATIVE_UA_REGEX.exec(userAgent?.trim() ?? '');
+	if (!nativeMatch) return false;
+	if (nativeMatch[1] === 'iOS') return true;
+	return parseReportedClientApp(clientPropertiesHeader)?.platform === 'ios';
+}
+
+export function parseReportedClientLocale(headerValue: string | null): string | null {
+	const locale = decodeClientProperties(headerValue)?.locale;
+	return typeof locale === 'string' && LOCALE_TAG_PATTERN.test(locale) ? locale : null;
 }
 
 export function parseReportedClientOs(headerValue: string | null): OsToken | null {

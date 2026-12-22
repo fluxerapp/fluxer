@@ -44,10 +44,12 @@ export class SearchService {
 	async searchMessages(params: {
 		userId: UserID;
 		viewer: ThreadViewer;
+		iosApp: boolean;
 		requestCache: RequestCache;
 		data: GlobalSearchMessagesRequest;
+		includeSaved: boolean;
 	}): Promise<MessageSearchResponse> {
-		const {userId, viewer, requestCache, data} = params;
+		const {userId, viewer, iosApp, requestCache, data, includeSaved} = params;
 		const {channel_id, channel_ids, context_channel_id, context_guild_id, ...rawSearchParams} = data;
 		const searchParams = normalizeQuotedPhrases(rawSearchParams);
 		const contextChannelId = context_channel_id ? createChannelID(context_channel_id) : null;
@@ -61,8 +63,10 @@ export class SearchService {
 					userId,
 					viewer,
 					channelIds,
+					iosApp,
 					searchParams,
 					requestCache,
+					includeSaved,
 				});
 				break;
 			case 'all_dms':
@@ -75,6 +79,7 @@ export class SearchService {
 					requestCache,
 					includeChannelId: contextChannelId,
 					requestedChannelIds: channelIds,
+					includeSaved,
 				});
 				break;
 			case 'all':
@@ -82,10 +87,12 @@ export class SearchService {
 					userId,
 					viewer,
 					dmScope: 'all_dms',
+					iosApp,
 					searchParams,
 					requestCache,
 					includeChannelId: contextChannelId,
 					requestedChannelIds: channelIds,
+					includeSaved,
 				});
 				break;
 			case 'open_dms_and_all_guilds':
@@ -93,10 +100,12 @@ export class SearchService {
 					userId,
 					viewer,
 					dmScope: 'open_dms',
+					iosApp,
 					searchParams,
 					requestCache,
 					includeChannelId: contextChannelId,
 					requestedChannelIds: channelIds,
+					includeSaved,
 				});
 				break;
 			default:
@@ -106,8 +115,10 @@ export class SearchService {
 						viewer,
 						guildId: contextGuildId,
 						channelIds,
+						iosApp,
 						searchParams,
 						requestCache,
+						includeSaved,
 					});
 				} else if (contextChannelId) {
 					result = await this.channelService.messages.retrieval.searchMessages({
@@ -116,6 +127,7 @@ export class SearchService {
 						channelId: contextChannelId,
 						searchParams,
 						requestCache,
+						includeSaved,
 					});
 				} else {
 					throw InputValidationError.fromCode('context', ValidationErrorCodes.CONTEXT_CHANNEL_OR_GUILD_ID_REQUIRED);

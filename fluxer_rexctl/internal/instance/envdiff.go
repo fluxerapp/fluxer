@@ -32,10 +32,10 @@ func (c EnvChange) Command() string {
 	if c.Secret {
 		return "rexctl config set " + c.Key + " -"
 	}
-	return "rexctl config set " + c.Key + " " + shellQuote(c.Value)
+	return "rexctl config set " + c.Key + " " + ShellQuote(c.Value)
 }
 
-func shellQuote(v string) string {
+func ShellQuote(v string) string {
 	if v == "" {
 		return "''"
 	}
@@ -124,24 +124,4 @@ func hasUserinfo(v string) bool {
 	}
 	host, _, _ := strings.Cut(rest, "/")
 	return strings.Contains(host, "@")
-}
-
-func applyChanges(s *State, changes []EnvChange) {
-	for _, c := range changes {
-		switch c.Kind {
-		case ChangeSecret:
-			s.Secrets[c.Key] = c.Value
-		case ChangeAdmin:
-			if s.AdminImport == nil {
-				s.AdminImport = &AdminImport{Values: map[string]string{}}
-			}
-			if s.AdminImport.Values == nil {
-				s.AdminImport.Values = map[string]string{}
-			}
-			s.AdminImport.Values[c.Key] = c.Value
-			s.AdminImport.SentAt = ""
-		default:
-			s.Settings[c.Key] = c.Value
-		}
-	}
 }

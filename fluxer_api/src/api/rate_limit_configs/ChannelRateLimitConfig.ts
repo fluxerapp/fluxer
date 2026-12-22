@@ -68,6 +68,10 @@ export const ChannelRateLimitConfigs = {
 		bucket: 'channel:attachment:upload::channel_id',
 		config: {limit: 10, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	CHANNEL_ATTACHMENT_GET: {
+		bucket: 'channel:attachment:read',
+		config: {limit: 600, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
 	ATTACHMENT_URLS_REFRESH: {
 		bucket: 'attachment:refresh_urls',
 		config: {limit: 60, windowMs: ms('10 seconds')},
@@ -76,6 +80,10 @@ export const ChannelRateLimitConfigs = {
 		bucket: 'channel:typing::channel_id',
 		config: {limit: 20, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	CHANNEL_TYPING_ALL_CHANNELS: {
+		bucket: 'channel:typing',
+		config: {limit: 10, windowMs: ms('10 seconds'), exemptFromGlobal: true},
+	} as RouteRateLimitConfig,
 	CHANNEL_PINS: {
 		bucket: 'channel:pins::channel_id',
 		config: {limit: 20, windowMs: ms('10 seconds')},
@@ -83,6 +91,26 @@ export const ChannelRateLimitConfigs = {
 	CHANNEL_REACTIONS: {
 		bucket: 'channel:reactions::channel_id',
 		config: {limit: 30, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_VOTES: {
+		bucket: 'channel:poll_votes::channel_id',
+		config: {limit: 30, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_VOTE_EVENTS: {
+		bucket: 'channel:poll_vote_events::channel_id',
+		config: {limit: 30, windowMs: ms('10 seconds'), exemptFromGlobal: true},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_MESSAGE_VOTES: {
+		bucket: 'channel:poll_votes:message::channel_id::message_id',
+		config: {limit: 5, windowMs: ms('5 seconds'), exemptFromGlobal: true},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_VOTERS: {
+		bucket: 'channel:poll_voters::channel_id',
+		config: {limit: 50, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	CHANNEL_POLL_EXPIRE: {
+		bucket: 'channel:poll_expire::channel_id',
+		config: {limit: 5, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
 	CHANNEL_CALL_GET: {
 		bucket: 'channel:call:get::channel_id',
@@ -171,9 +199,5 @@ export const ChannelRateLimitConfigs = {
 	VOICE_ENTRANCE_SOUND_PLAY: {
 		bucket: 'voice:entrance_sound:play::user_id::channel_id',
 		config: {limit: 3, windowMs: ms('30 seconds')},
-	} as RouteRateLimitConfig,
-	VOICE_P2P_CONNECTION_REPORTS: {
-		bucket: 'voice:p2p:connection_reports',
-		config: {limit: 10, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
 } as const;

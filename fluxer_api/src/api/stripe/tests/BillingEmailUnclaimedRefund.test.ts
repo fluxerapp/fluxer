@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {BillingDocumentService} from '@app/api/billing_documents/BillingDocumentService';
-import type {DonationRepository} from '@app/api/donation/DonationRepository';
+import type {BillingDocumentIssuer} from '@app/api/extension/ExtensionBillingDocuments';
 import type {User} from '@app/api/models/User';
 import {getProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {BillingEmailService} from '@app/api/stripe/services/BillingEmailService';
@@ -11,40 +10,38 @@ import type {IEmailService} from '@pkgs/email/src/IEmailService';
 import type Stripe from 'stripe';
 import {expect, test, vi} from 'vitest';
 
-test('issues a credit note for a refund of a sale no billing email covers, such as Visionary', async () => {
+test('asks for a credit note for a refund of a sale no billing email covers', async () => {
 	const refund = {
-		id: 're_visionary',
+		id: 're_other',
 		object: 'refund',
 		status: 'succeeded',
 		amount: 29900,
 		currency: 'usd',
 		created: 1_790_000_000,
-		charge: 'ch_visionary',
+		charge: 'ch_other',
 		metadata: {},
-		payment_intent: {id: 'pi_visionary', object: 'payment_intent', customer: 'cus_visionary', metadata: {}},
+		payment_intent: {id: 'pi_other', object: 'payment_intent', customer: 'cus_other', metadata: {}},
 	};
 	const stripe = {
 		refunds: {retrieve: vi.fn(async () => refund)},
 		invoicePayments: {list: () => (async function* () {})()},
-		checkout: {sessions: {list: vi.fn(async () => ({data: [{id: 'cs_visionary', mode: 'payment', metadata: {}}]}))}},
+		checkout: {sessions: {list: vi.fn(async () => ({data: [{id: 'cs_other', mode: 'payment', metadata: {}}]}))}},
 	} as unknown as Stripe;
 	const buyer = {id: 42n, locale: 'sv-SE'} as unknown as User;
 	const userRepository = {findByStripeCustomerId: vi.fn(async () => buyer)} as unknown as UserRepository;
-	const issueForRefund = vi.fn(async () => null);
-	const documents = {issueForRefund} as unknown as BillingDocumentService;
+	const issue = vi.fn(async () => null);
+	const documents = {issue} as unknown as BillingDocumentIssuer;
 	const service = new BillingEmailService(
 		stripe,
 		userRepository,
 		{} as IEmailService,
 		{} as ICacheService,
 		getProductRegistry(),
-		{} as DonationRepository,
-		null,
 		vi.fn(),
 		documents,
 	);
 
-	await service.deliver({kind: 'refund', id: 're_visionary'});
+	await service.deliver({kind: 'refund', id: 're_other'});
 
-	expect(issueForRefund).toHaveBeenCalledWith(refund, {userId: 42n, locale: 'sv-SE'});
+	expect(issue).toHaveBeenCalledWith('re:re_other', {userId: 42n, locale: 'sv-SE'});
 });

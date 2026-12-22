@@ -3,17 +3,12 @@
 import {createTestAccount, setUserACLs} from '@app/api/auth/tests/AuthTestUtils';
 import {createGuildID, createUserID, type GuildID} from '@app/api/BrandedTypes';
 import {createTestBotAccount} from '@app/api/bot/tests/BotTestUtils';
+import {Config} from '@app/api/Config';
 import {createPermissionOverwrite} from '@app/api/channel/tests/ChannelTestUtils';
 import {threadsRequest} from '@app/api/channel/tests/ThreadTestUtils';
 import {clearChannelThreadsTaintCacheForTesting} from '@app/api/experiment/ChannelThreadsGate';
+import {hashGuildBanEmail} from '@app/api/guild/GuildBanHashes';
 import {createChannel, createGuild, updateGuild} from '@app/api/guild/tests/GuildTestUtils';
-import {
-	idleActivityEvents,
-	resetActivityEventsForTests,
-	startActivityEvents,
-} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {ActivityPublisher} from '@app/api/infrastructure/activity/ActivitySpool';
-import type {Event} from '@app/api/infrastructure/activity/Contract.generated';
 import {setInjectedGatewayService} from '@app/api/middleware/ServiceRegistry';
 import {getGuildRepository} from '@app/api/middleware/ServiceSingletons';
 import {banUser} from '@app/api/moderation/tests/ModerationTestUtils';
@@ -27,13 +22,11 @@ import {clearWorkerDependencies, setWorkerDependenciesForTest} from '@app/api/wo
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {DiscoveryCategories} from '@fluxer/constants/src/DiscoveryConstants';
-import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {
 	DiscoveryApplicationResponse,
 	DiscoveryChannelPreviewResponse,
 	DiscoveryGuildListResponse,
 } from '@fluxer/schema/src/domains/guild/GuildDiscoverySchemas';
-import {MockKVProvider} from '@pkgs/kv_client/src/testing/MockKVProvider';
 import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
 async function setGuildMemberCount(harness: ApiTestHarness, guildId: string, memberCount: number): Promise<void> {
@@ -46,14 +39,6 @@ async function setGuildMemberCount(harness: ApiTestHarness, guildId: string, mem
 interface LiveGuildCounts {
 	memberCount: number;
 	onlineCount: number;
-}
-
-class CapturingPublisher implements ActivityPublisher {
-	readonly events: Array<Event> = [];
-
-	async publish(_subject: string, payload: string): Promise<void> {
-		this.events.push(JSON.parse(payload) as Event);
-	}
 }
 
 class LiveCountsGatewayService extends NoopGatewayService {
@@ -172,6 +157,61 @@ describe('Discovery Search and Join', () => {
 			expect(new Set(paged).size).toBe(paged.length);
 			expect([...paged].sort()).toEqual([...guildIds].sort());
 		});
+		test('an approved guild disappears from search after it is marked 18+', async () => {
+			const admin = await createTestAccount(harness);
+			await setUserACLs(harness, admin, ['admin:authenticate', 'discovery:review']);
+			const owner = await createTestAccount(harness);
+			const guild = await createGuild(harness, owner.token, 'Soon Adult Guild');
+			await setGuildMemberCount(harness, guild.id, 10);
+			await applyAndApprove(
+				harness,
+				owner.token,
+				admin.token,
+				guild.id,
+				'Soon Adult Guild welcomes everyone',
+				DiscoveryCategories.GAMING,
+			);
+			const searcher = await createTestAccount(harness);
+			const before = await createBuilder<DiscoveryGuildListResponse>(harness, searcher.token)
+				.get('/discovery/guilds')
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			expect(before.guilds.some((g) => g.id === guild.id)).toBe(true);
+			await updateGuild(harness, owner.token, guild.id, {nsfw: true});
+			const after = await createBuilder<DiscoveryGuildListResponse>(harness, searcher.token)
+				.get('/discovery/guilds')
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			expect(after.guilds.some((g) => g.id === guild.id)).toBe(false);
+		});
+		test('an approved 18+ guild stays in search on a self-hosted instance', async () => {
+			const admin = await createTestAccount(harness);
+			await setUserACLs(harness, admin, ['admin:authenticate', 'discovery:review']);
+			const owner = await createTestAccount(harness);
+			const searcher = await createTestAccount(harness);
+			const guild = await createGuild(harness, owner.token, 'Self Hosted Adult Guild');
+			await setGuildMemberCount(harness, guild.id, 10);
+			await applyAndApprove(
+				harness,
+				owner.token,
+				admin.token,
+				guild.id,
+				'Self Hosted Adult Guild welcomes adults',
+				DiscoveryCategories.GAMING,
+			);
+			const originalSelfHosted = Config.instance.selfHosted;
+			Config.instance.selfHosted = true;
+			try {
+				await updateGuild(harness, owner.token, guild.id, {nsfw: true});
+				const result = await createBuilder<DiscoveryGuildListResponse>(harness, searcher.token)
+					.get('/discovery/guilds')
+					.expect(HTTP_STATUS.OK)
+					.execute();
+				expect(result.guilds.some((g) => g.id === guild.id)).toBe(true);
+			} finally {
+				Config.instance.selfHosted = originalSelfHosted;
+			}
+		});
 	});
 	describe('join', () => {
 		test('should block discovery join for an email ban on a different user and IP', async () => {
@@ -190,16 +230,19 @@ describe('Discovery Search and Join', () => {
 			);
 			const bannedUser = await createTestAccount(harness);
 			const joiner = await createTestAccount(harness, {ipAddress: '203.0.113.42'});
-			await getGuildRepository().upsertBan({
-				guild_id: createGuildID(BigInt(guild.id)),
-				user_id: createUserID(BigInt(bannedUser.userId)),
-				moderator_id: createUserID(BigInt(owner.userId)),
-				banned_at: new Date(),
-				expires_at: null,
-				reason: null,
-				ip: null,
-				email: joiner.email.toLowerCase(),
-			});
+			const bannedGuildId = createGuildID(BigInt(guild.id));
+			await getGuildRepository().upsertBan(
+				{
+					guild_id: bannedGuildId,
+					user_id: createUserID(BigInt(bannedUser.userId)),
+					moderator_id: createUserID(BigInt(owner.userId)),
+					banned_at: new Date(),
+					expires_at: null,
+					reason: null,
+					email_hash: hashGuildBanEmail(bannedGuildId, joiner.email),
+				},
+				null,
+			);
 			await createBuilder(harness, joiner.token)
 				.post(`/discovery/guilds/${guild.id}/join`)
 				.header('x-forwarded-for', joiner.ipAddress!)
@@ -262,45 +305,6 @@ describe('Discovery Search and Join', () => {
 				.expect(HTTP_STATUS.BAD_REQUEST, APIErrorCodes.DISCOVERY_NOT_DISCOVERABLE)
 				.execute();
 		});
-		test('should publish a refusal for a non-member discovery join while invites are disabled', async () => {
-			const publisher = new CapturingPublisher();
-			await startActivityEvents({publisher, kv: new MockKVProvider()});
-			try {
-				const owner = await createTestAccount(harness);
-				const guild = await createGuild(harness, owner.token, 'Closed Discovery Guild');
-				await setGuildMemberCount(harness, guild.id, 10);
-				const admin = await createTestAccount(harness);
-				await setUserACLs(harness, admin, ['admin:authenticate', 'discovery:review']);
-				await applyAndApprove(
-					harness,
-					owner.token,
-					admin.token,
-					guild.id,
-					'Join this closed community',
-					DiscoveryCategories.GAMING,
-				);
-				await updateGuild(harness, owner.token, guild.id, {
-					features: [...guild.features, GuildFeatures.INVITES_DISABLED],
-				});
-				const joiner = await createTestAccount(harness);
-				for (const account of [owner, joiner]) {
-					await createBuilder(harness, account.token)
-						.post(`/discovery/guilds/${guild.id}/join`)
-						.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.INVITES_DISABLED)
-						.execute();
-				}
-				await idleActivityEvents();
-				const refusals = publisher.events.filter((event) => event.kind === 'guild_join_refused');
-				expect(refusals.map((event) => [event.key, event.data])).toEqual([
-					[
-						joiner.userId,
-						{guild_id: guild.id, user_id: joiner.userId, cause: 'invites_paused', join_source: 'discovery'},
-					],
-				]);
-			} finally {
-				resetActivityEventsForTests();
-			}
-		});
 
 		test('should not allow bot accounts to join discoverable guilds', async () => {
 			const owner = await createTestAccount(harness);
@@ -352,6 +356,22 @@ describe('Discovery Search and Join', () => {
 			const viewer = await createTestAccount(harness);
 			await createBuilder(harness, viewer.token)
 				.get(`/discovery/guilds/${guildId}/channels/${hidden.id}`)
+				.expect(HTTP_STATUS.BAD_REQUEST, APIErrorCodes.DISCOVERY_NOT_DISCOVERABLE)
+				.execute();
+		});
+		test('should not preview a channel in an 18+ category', async () => {
+			const {ownerToken, guildId} = await createListedGuild('Restricted Category Guild');
+			const category = await createBuilder<{id: string}>(harness, ownerToken)
+				.post(`/guilds/${guildId}/channels`)
+				.body({name: 'after dark', type: ChannelTypes.GUILD_CATEGORY, nsfw_override: true})
+				.execute();
+			const child = await createBuilder<{id: string}>(harness, ownerToken)
+				.post(`/guilds/${guildId}/channels`)
+				.body({name: 'late-chat', type: ChannelTypes.GUILD_TEXT, parent_id: category.id})
+				.execute();
+			const viewer = await createTestAccount(harness);
+			await createBuilder(harness, viewer.token)
+				.get(`/discovery/guilds/${guildId}/channels/${child.id}`)
 				.expect(HTTP_STATUS.BAD_REQUEST, APIErrorCodes.DISCOVERY_NOT_DISCOVERABLE)
 				.execute();
 		});

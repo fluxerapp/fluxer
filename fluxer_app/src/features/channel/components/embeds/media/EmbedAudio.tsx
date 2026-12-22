@@ -77,6 +77,8 @@ const EmbedAudio: FC<EmbedAudioProps> = observer(
 			embedIndex,
 			defaultName,
 			contentHash,
+			favoriteKind: 'audio',
+			favoriteSrc: src,
 		});
 		const handleContextMenu = useCallback(
 			(e: React.MouseEvent) => {
@@ -90,8 +92,8 @@ const EmbedAudio: FC<EmbedAudioProps> = observer(
 						sourceChannel={messageViewContext?.channel}
 						originalSrc={src}
 						type="audio"
-						contentHash={contentHash}
 						attachmentId={attachmentId}
+						embedIndex={embedIndex}
 						defaultName={defaultName}
 						snapshotIndex={snapshotIndex}
 						onClose={onClose}
@@ -106,6 +108,7 @@ const EmbedAudio: FC<EmbedAudioProps> = observer(
 				src,
 				contentHash,
 				attachmentId,
+				embedIndex,
 				defaultName,
 				onDelete,
 				isPreview,

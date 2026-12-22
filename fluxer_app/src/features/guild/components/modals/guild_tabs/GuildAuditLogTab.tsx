@@ -8,6 +8,7 @@ import {
 	getTranslatedAuditLogActions,
 	THREAD_AUDIT_LOG_ACTIONS,
 } from '@app/features/app/config/AuditLogConstants';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import Emoji from '@app/features/emoji/state/Emoji';
 import EmojiSticker from '@app/features/emoji/state/EmojiSticker';
 import * as GuildCommands from '@app/features/guild/commands/GuildCommands';
@@ -42,6 +43,7 @@ import {Spinner} from '@app/features/ui/components/Spinner';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import Users from '@app/features/user/state/Users';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {GuildAuditLogEntryResponse} from '@fluxer/schema/src/domains/guild/GuildAuditLogSchemas';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -49,12 +51,10 @@ import type {IconWeight} from '@phosphor-icons/react';
 import {
 	BuildingsIcon,
 	CaretDownIcon,
-	ChatsIcon,
 	ClipboardTextIcon,
 	DotIcon,
 	FunnelSimpleIcon,
 	GearIcon,
-	HashIcon,
 	LinkIcon,
 	MinusIcon,
 	PencilSimpleIcon,
@@ -122,14 +122,27 @@ const UNABLE_TO_LOAD_ACTIVITY_LOGS_DESCRIPTOR = msg({
 type IconComponent = React.ComponentType<{size?: number | string; weight?: IconWeight; className?: string}>;
 
 const logger = new Logger('GuildAuditLogTab');
+const channelTypeGlyph =
+	(type: number): IconComponent =>
+	({size, className}) => (
+		<ChannelIcon
+			channel={{type}}
+			size={size}
+			className={className}
+			data-flx="guild.guild-tabs.guild-audit-log-tab.channel-type-glyph.channel-icon"
+		/>
+	);
+const ChannelTypeGlyph = channelTypeGlyph(ChannelTypes.GUILD_TEXT);
+const StageTypeGlyph = channelTypeGlyph(ChannelTypes.GUILD_STAGE_VOICE);
+const ThreadTypeGlyph = channelTypeGlyph(ChannelTypes.PUBLIC_THREAD);
 const actionIconMap: Partial<Record<AuditLogActionType, IconComponent>> = {
 	[AuditLogActionType.GUILD_UPDATE]: GearIcon,
-	[AuditLogActionType.CHANNEL_CREATE]: HashIcon,
-	[AuditLogActionType.CHANNEL_UPDATE]: HashIcon,
-	[AuditLogActionType.CHANNEL_DELETE]: HashIcon,
-	[AuditLogActionType.CHANNEL_OVERWRITE_CREATE]: HashIcon,
-	[AuditLogActionType.CHANNEL_OVERWRITE_UPDATE]: HashIcon,
-	[AuditLogActionType.CHANNEL_OVERWRITE_DELETE]: HashIcon,
+	[AuditLogActionType.CHANNEL_CREATE]: ChannelTypeGlyph,
+	[AuditLogActionType.CHANNEL_UPDATE]: ChannelTypeGlyph,
+	[AuditLogActionType.CHANNEL_DELETE]: ChannelTypeGlyph,
+	[AuditLogActionType.CHANNEL_OVERWRITE_CREATE]: ChannelTypeGlyph,
+	[AuditLogActionType.CHANNEL_OVERWRITE_UPDATE]: ChannelTypeGlyph,
+	[AuditLogActionType.CHANNEL_OVERWRITE_DELETE]: ChannelTypeGlyph,
 	[AuditLogActionType.MEMBER_KICK]: UserGearIcon,
 	[AuditLogActionType.MEMBER_PRUNE]: UserGearIcon,
 	[AuditLogActionType.MEMBER_BAN_ADD]: UserGearIcon,
@@ -158,15 +171,18 @@ const actionIconMap: Partial<Record<AuditLogActionType, IconComponent>> = {
 	[AuditLogActionType.MESSAGE_BULK_DELETE]: TrashIcon,
 	[AuditLogActionType.MESSAGE_PIN]: PencilSimpleIcon,
 	[AuditLogActionType.MESSAGE_UNPIN]: PencilSimpleIcon,
-	[AuditLogActionType.THREAD_CREATE]: ChatsIcon,
-	[AuditLogActionType.THREAD_UPDATE]: ChatsIcon,
-	[AuditLogActionType.THREAD_DELETE]: ChatsIcon,
+	[AuditLogActionType.STAGE_INSTANCE_CREATE]: StageTypeGlyph,
+	[AuditLogActionType.STAGE_INSTANCE_UPDATE]: StageTypeGlyph,
+	[AuditLogActionType.STAGE_INSTANCE_DELETE]: StageTypeGlyph,
+	[AuditLogActionType.THREAD_CREATE]: ThreadTypeGlyph,
+	[AuditLogActionType.THREAD_UPDATE]: ThreadTypeGlyph,
+	[AuditLogActionType.THREAD_DELETE]: ThreadTypeGlyph,
 };
 const targetIconMap: Record<AuditLogTargetType, IconComponent> = {
 	[AUDIT_LOG_TARGET_TYPES.ALL]: BuildingsIcon,
 	[AUDIT_LOG_TARGET_TYPES.GUILD]: GearIcon,
 	[AUDIT_LOG_TARGET_TYPES.MEMBER]: UserGearIcon,
-	[AUDIT_LOG_TARGET_TYPES.CHANNEL]: HashIcon,
+	[AUDIT_LOG_TARGET_TYPES.CHANNEL]: ChannelTypeGlyph,
 	[AUDIT_LOG_TARGET_TYPES.USER]: UserGearIcon,
 	[AUDIT_LOG_TARGET_TYPES.ROLE]: TagIcon,
 	[AUDIT_LOG_TARGET_TYPES.INVITE]: LinkIcon,

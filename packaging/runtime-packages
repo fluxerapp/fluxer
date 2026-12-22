@@ -1,0 +1,11 @@
+ca-certificates
+libjemalloc2
+libatomic1
+libstdc++6
+libgcc-s1
+zlib1g
+liblzma5
+libbz2-1.0
+libtinfo6
+fonts-dejavu-core
+postgresql

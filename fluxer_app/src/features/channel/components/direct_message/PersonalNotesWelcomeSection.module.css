@@ -48,6 +48,8 @@
 }
 
 .dividerSvg {
+	width: 7.5rem;
+	height: 0.5rem;
 	color: var(--text-tertiary-muted);
 }
 

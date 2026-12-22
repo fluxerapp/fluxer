@@ -2,6 +2,7 @@
 
 import {GroupDMAvatar} from '@app/features/app/components/shared/GroupDMAvatar';
 import {SpoilerOverlay} from '@app/features/app/components/shared/SpoilerOverlay';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {Attachment} from '@app/features/channel/components/embeds/attachments/Attachment';
 import {AttachmentMosaic} from '@app/features/channel/components/embeds/attachments/AttachmentMosaic';
 import {Embed} from '@app/features/channel/components/embeds/ChannelEmbed';
@@ -14,7 +15,6 @@ import {useMessageViewContext} from '@app/features/channel/components/MessageVie
 import {ThemeEmbed} from '@app/features/channel/components/ThemeEmbed';
 import {TimestampWithTooltip} from '@app/features/channel/components/TimestampWithTooltip';
 import type {Channel} from '@app/features/channel/models/Channel';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import {useStickerAnimation} from '@app/features/emoji/hooks/useStickerAnimation';
 import Sticker from '@app/features/emoji/state/EmojiSticker';
 import {ExpressionInfoBottomSheet} from '@app/features/expressions/components/bottomsheets/ExpressionInfoBottomSheet';
@@ -25,6 +25,8 @@ import {
 	EXPRESSION_INFO_SURFACE_OPEN_IS_INTERACTION,
 	STICKER_PREVIEW_SIZE,
 } from '@app/features/expressions/utils/ExpressionPreviewConstants';
+import {FavoriteToggleMenuItem} from '@app/features/favorites/components/FavoriteItemMenu';
+import {embedFavoriteTarget} from '@app/features/favorites/utils/FavoriteTargets';
 import * as GiftCodeUtils from '@app/features/gift/utils/GiftCodeUtils';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
@@ -37,6 +39,7 @@ import {useForwardedMessageContext} from '@app/features/messaging/utils/Forwarde
 import {buildMessageSnapshotCopyText} from '@app/features/messaging/utils/MessageCopyTextUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
 import {canonicalizeMediaUrl, useSpoilerState} from '@app/features/messaging/utils/SpoilerUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import markupStyles from '@app/features/theme/styles/Markup.module.css';
 import messageStyles from '@app/features/theme/styles/Message.module.css';
 import * as ThemeUtils from '@app/features/theme/utils/ThemeUtils';
@@ -59,7 +62,6 @@ import type {
 	MessageStickerItem,
 } from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {NotePencilIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -137,16 +139,6 @@ const ForwardedFromSource = observer(({message}: {message: Message}) => {
 	const renderChannelIcon = useCallback(() => {
 		if (!sourceChannel) return null;
 		const iconSize = 16;
-		if (sourceChannel.type === ChannelTypes.DM_PERSONAL_NOTES) {
-			return (
-				<NotePencilIcon
-					className={styles.forwardedSourceIcon}
-					weight="fill"
-					size={iconSize}
-					data-flx="channel.message-attachments.render-channel-icon.forwarded-source-icon"
-				/>
-			);
-		}
 		if (sourceChannel.type === ChannelTypes.DM && sourceUser) {
 			return (
 				<div
@@ -176,11 +168,14 @@ const ForwardedFromSource = observer(({message}: {message: Message}) => {
 				</div>
 			);
 		}
-		return ChannelUtils.getIcon(sourceChannel, {
-			className: styles.forwardedSourceIcon,
-			weight: 'bold',
-			size: iconSize,
-		});
+		return (
+			<ChannelIcon
+				channel={sourceChannel}
+				size="sm"
+				className={styles.forwardedSourceIcon}
+				data-flx="channel.message-attachments.render-channel-icon.forwarded-source-icon"
+			/>
+		);
 	}, [sourceChannel, sourceUser]);
 	if (!hasAccessToSource || !sourceChannel || !displayName || !message.messageReference) {
 		return null;
@@ -248,7 +243,7 @@ const ForwardedFromSource = observer(({message}: {message: Message}) => {
 				<CaretRightIcon
 					className={styles.forwardedSourceChevron}
 					weight="bold"
-					size={12}
+					size={remFromPx(12)}
 					data-flx="channel.message-attachments.forwarded-from-source.forwarded-source-chevron"
 				/>
 				{renderChannelIcon()}
@@ -503,7 +498,22 @@ const StickerItem = observer(({sticker, message, sourceChannel, handleDelete}: S
 						sticker={stickerForMenu}
 						onClose={onClose}
 						data-flx="channel.message-attachments.handle-context-menu.sticker-inline-menu-items"
-					/>
+					>
+						<FavoriteToggleMenuItem
+							target={embedFavoriteTarget({
+								channelId: message.channelId,
+								messageId: message.id,
+								kind: 'sticker',
+								kindHint: 'sticker',
+								url: stickerUrl,
+								name: sticker.name,
+								isGifv: false,
+								contentType: 'image/webp',
+							})}
+							onClose={onClose}
+							data-flx="channel.message-attachments.handle-context-menu.sticker-favorite"
+						/>
+					</StickerInlineMenuItems>
 				}
 				data-flx="channel.message-attachments.handle-context-menu.message-context-menu"
 			/>
@@ -591,7 +601,7 @@ const StickerItem = observer(({sticker, message, sourceChannel, handleDelete}: S
 	);
 });
 export const MessageAttachments = observer(() => {
-	const {channel, message, handleDelete, previewContext, onPopoutToggle, suppressMessageActions} =
+	const {channel, message, handleDelete, previewContext, onPopoutToggle, suppressMessageActions, hideReactions} =
 		useMessageViewContext();
 	const isPreview = Boolean(previewContext);
 	const reactionsIsPreview = isPreview || Boolean(suppressMessageActions);
@@ -715,7 +725,7 @@ export const MessageAttachments = observer(() => {
 						/>
 					);
 				})}
-			{UserSettings.renderReactions && reactions.length > 0 && (
+			{UserSettings.renderReactions && !hideReactions && reactions.length > 0 && (
 				<MessageReactions
 					message={message}
 					isPreview={reactionsIsPreview}

@@ -6,89 +6,223 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"os"
 	"slices"
+	"strings"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/backup"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 )
 
 const (
-	diskNeededInstall = 20 << 30
-	diskLow           = 10 << 30
-	diskCritical      = 5 << 30
-	imageGuess        = 1 << 30
-	pullHeadroomPct   = 125
+	firstStartBytes    = 256 << 20
+	diskReserve        = backup.DiskReserve
+	nativeReleaseBytes = 3_000_000_000
 )
+
+const vmDiskNote = "The container engine keeps its data in a virtual machine disk, and rexctl can only check this machine's disk."
 
 func init() {
 	Register(Check{ID: "disk", Phases: Preinstall | Installed | Voice, Run: runDisk})
 }
 
 func runDisk(ctx context.Context, e *Env) Result {
-	free, path, ok := e.freeDisk()
-	if !ok {
+	switch {
+	case e.installed():
+		return e.installedDisk(ctx)
+	case e.phase&Voice != 0:
+		return e.reserveDisk(spaces(e.wants(0, 0)))
+	}
+	if e.Native {
+		return e.nativeInstallDisk()
+	}
+	spaces := e.InstallNeed()
+	if len(spaces) == 0 {
 		return skip("Couldn't read how much free disk space this machine has.")
 	}
-	if !e.installed() {
-		if free < diskNeededInstall {
-			return fail(fmt.Sprintf("%s has %s of free disk space and Fluxer needs at least 20 GB there.", e.diskRole(path), freeGB(free)),
-				e.installDiskFix(path))
+	var r Result
+	for _, sp := range spaces {
+		if sp.Short() {
+			r = fail(fmt.Sprintf("%s has %s of free disk space and this install needs about %s there.", e.diskRole(sp.Path), size(sp.Free), size(sp.Need)),
+				e.installDiskFix(sp.Path))
+			break
 		}
-		return pass(fmt.Sprintf("%s has %s of free disk space.", e.diskRole(path), freeGB(free)))
 	}
-	switch {
-	case free < diskCritical:
-		return fail(fmt.Sprintf("%s has only %s of free disk space left.", e.diskRole(path), freeGB(free)),
-			fmt.Sprintf("Free up space on the disk that holds %s, then run rexctl doctor.", path))
-	case free < diskLow:
-		return warn(fmt.Sprintf("%s has %s of free disk space left and an upgrade needs about 10 GB.", e.diskRole(path), freeGB(free)),
-			fmt.Sprintf("Free up space on the disk that holds %s before you upgrade.", path))
+	if r.Status == "" {
+		stores := e.stores()
+		data, dataFound := spaceOn(spaces, stores.Data)
+		img, imgFound := spaceOn(spaces, stores.Images)
+		growth := e.growthCap(stores.Data)
+		next := uint64(nativeReleaseBytes)
+		has := func(sp Space) string {
+			return fmt.Sprintf("%s has %s of free disk space and this install needs about %s.", e.diskRole(sp.Path), size(sp.Free), size(sp.Need))
+		}
+		switch {
+		case dataFound && data.Free < data.Need+growth:
+			r = warn(fmt.Sprintf("%s Fluxer's logs, database write-ahead log, upload spool and message queue can then use up to %s more as it runs, plus the space for messages and uploads.", has(data), size(growth)),
+				fmt.Sprintf("Free up about %s more on the disk that holds %s.", size(data.Need+growth-data.Free), data.Path))
+		case imgFound && img.Free < img.Need+next:
+			r = warn(fmt.Sprintf("%s The next upgrade needs about %s more to download the new release.", has(img), size(next)),
+				fmt.Sprintf("Free up about %s more on the disk that holds %s before you upgrade.", size(img.Need+next-img.Free), img.Path))
+		default:
+			r = pass(has(spaces[0]))
+		}
 	}
-	return pass(fmt.Sprintf("%s has %s of free disk space.", e.diskRole(path), freeGB(free)))
+	e.noteVMDisk(&r)
+	return r
 }
 
-func (e *Env) diskRole(path string) string {
-	if path != e.Dir {
-		return fmt.Sprintf("%s, where the container engine keeps Fluxer's images and data,", path)
+func (e *Env) nativeInstallDisk() Result {
+	sp := spaces([]Space{{Path: e.Dir, Need: nativeReleaseBytes + firstStartBytes}})
+	if len(sp) == 0 {
+		return skip("Couldn't read how much free disk space this machine has.")
 	}
-	return fmt.Sprintf("%s, the instance folder,", path)
+	has := fmt.Sprintf("%s has %s of free disk space and this install needs about %s there.", e.diskRole(sp[0].Path), size(sp[0].Free), size(sp[0].Need))
+	if sp[0].Short() {
+		return fail(has, e.installDiskFix(sp[0].Path))
+	}
+	return pass(has)
+}
+
+func (e *Env) installedDisk(ctx context.Context) Result {
+	if e.Container {
+		wants := []Space{{Path: e.Dir}}
+		if dir := e.dataFolder(); dir != "" {
+			wants = append(wants, Space{Path: dir})
+		}
+		return e.reserveDisk(spaces(wants))
+	}
+	spaces := e.NextUpgradeNeed(ctx)
+	r := e.reserveDisk(spaces)
+	if r.Status != Pass {
+		return r
+	}
+	for _, sp := range spaces {
+		if sp.Short() {
+			r = warn(fmt.Sprintf("%s has %s of free disk space left and the next upgrade needs about %s.", e.diskRole(sp.Path), size(sp.Free), size(sp.Need)),
+				fmt.Sprintf("Free up space on the disk that holds %s before you upgrade.", sp.Path))
+			e.noteVMDisk(&r)
+			return r
+		}
+	}
+	return r
+}
+
+func (e *Env) reserveDisk(spaces []Space) Result {
+	if len(spaces) == 0 {
+		return skip("Couldn't read how much free disk space this machine has.")
+	}
+	lowest := spaces[0]
+	for _, sp := range spaces[1:] {
+		if sp.Free < lowest.Free {
+			lowest = sp
+		}
+	}
+	r := pass(fmt.Sprintf("%s has %s of free disk space.", e.diskRole(lowest.Path), size(lowest.Free)))
+	if lowest.Free < diskReserve {
+		r = fail(fmt.Sprintf("%s has only %s of free disk space left. Fluxer needs at least %s free so the database can keep saving changes.", e.diskRole(lowest.Path), size(lowest.Free), size(diskReserve)),
+			fmt.Sprintf("Free up space on the disk that holds %s, then run rexctl doctor.", lowest.Path))
+	}
+	e.noteVMDisk(&r)
+	return r
+}
+
+func (e *Env) noteVMDisk(r *Result) {
+	if e.Engine != nil && e.Engine.Desktop != "" {
+		r.Details = append(r.Details, vmDiskNote)
+	}
+}
+
+func size(n uint64) string { return ui.Bytes(int64(n)) }
+
+func (e *Env) diskRole(path string) string {
+	if path == e.Dir {
+		return fmt.Sprintf("%s, the instance folder,", path)
+	}
+	if path == e.dataFolder() {
+		return fmt.Sprintf("%s, Fluxer's data folder,", path)
+	}
+	stores := e.stores()
+	keeps := "keeps"
+	if e.Engine == nil {
+		keeps = "will keep"
+	}
+	switch {
+	case path == stores.Images && sameDisk(stores.Images, stores.Data):
+		return fmt.Sprintf("%s, where the container engine %s Fluxer's images and data,", path, keeps)
+	case path == stores.Images:
+		return fmt.Sprintf("%s, where the container engine %s Fluxer's images,", path, keeps)
+	case path == stores.Data:
+		return fmt.Sprintf("%s, where the container engine %s Fluxer's data,", path, keeps)
+	}
+	return fmt.Sprintf("%s, the backup folder,", path)
 }
 
 func (e *Env) installDiskFix(path string) string {
-	if path != e.Dir {
-		return fmt.Sprintf("Free up space on the disk that holds %s, or move the container engine's data root to a bigger disk, then run rexctl doctor.", path)
+	if path == e.Dir {
+		return fmt.Sprintf("Free up space on the disk that holds %s, or pass --dir with a folder on a bigger disk.", path)
 	}
-	return fmt.Sprintf("Free up space on the disk that holds %s, or pass --dir with a folder on a bigger disk.", path)
+	if path == e.dataFolder() {
+		return fmt.Sprintf("Free up space on the disk that holds %s, or pass --data-folder with a folder on a bigger disk.", path)
+	}
+	if stores := e.stores(); path == stores.Images && stores.Images != stores.Data && !strings.HasPrefix(stores.Images, stores.Data+"/") {
+		return fmt.Sprintf("Free up space on the disk that holds %s, or set \"root\" in %s to a folder on a bigger disk, then run rexctl install again.", path, engine.ContainerdConfig)
+	}
+	return fmt.Sprintf("Free up space on the disk that holds %s, or move the container engine's data root to a bigger disk, then run rexctl install again.", path)
 }
 
-func (e *Env) freeDisk() (uint64, string, bool) {
-	paths := []string{e.Dir}
-	if store := e.imageStore(); store != e.Dir {
-		paths = append(paths, store)
+func (e *Env) stores() engine.Roots {
+	if e.Engine != nil {
+		return e.withDataFolder(engine.Stores(e.Dir, e.Engine, ""))
 	}
-	var lowest uint64
-	var lowestPath string
-	found := false
-	for _, p := range paths {
-		free, err := host.FreeDisk(p)
-		if err != nil {
-			continue
-		}
-		if !found || free < lowest {
-			lowest, lowestPath, found = free, p, true
-		}
+	if e.planned == nil {
+		planned := engine.Stores(e.Dir, nil, e.Prefer)
+		e.planned = &planned
 	}
-	return lowest, lowestPath, found
+	return e.withDataFolder(*e.planned)
 }
 
-func (e *Env) imageStore() string {
-	if e.Engine != nil && e.Engine.DataRoot != "" {
-		if _, err := os.Stat(e.Engine.DataRoot); err == nil {
-			return e.Engine.DataRoot
+func (e *Env) withDataFolder(r engine.Roots) engine.Roots {
+	if dir := e.dataFolder(); dir != "" {
+		r.Data = dir
+	}
+	return r
+}
+
+func (e *Env) wants(pull, data uint64) []Space {
+	if e.Native {
+		return []Space{{Path: e.Dir, Need: pull + data}}
+	}
+	stores := e.stores()
+	var out []Space
+	if stores.Images != "" {
+		out = append(out, Space{Path: stores.Images, Images: true, Need: pull})
+	}
+	return append(out, Space{Path: stores.Data, Need: data}, Space{Path: e.Dir})
+}
+
+func spaceOn(list []Space, path string) (Space, bool) {
+	if path == "" {
+		return Space{}, false
+	}
+	for _, sp := range list {
+		if sp.Path == path || sameDisk(sp.Path, path) {
+			return sp, true
 		}
 	}
-	return e.Dir
+	return Space{}, false
+}
+
+func sameDisk(a, b string) bool {
+	if a == b {
+		return true
+	}
+	x, errX := host.DiskID(a)
+	y, errY := host.DiskID(b)
+	return errX == nil && errY == nil && x == y
 }
 
 type Space struct {
@@ -100,11 +234,15 @@ type Space struct {
 
 func (s Space) Short() bool { return s.Free < s.Need }
 
-func (e *Env) Space(pull, backup uint64) []Space {
-	wants := []Space{{Path: e.imageStore(), Images: true, Need: pull}, {Path: e.Dir}}
+func (e *Env) UpgradeSpace(pull, backup uint64) []Space {
+	wants := e.wants(pull, e.startAllowance())
 	if e.Instance != nil {
 		wants = append(wants, Space{Path: e.Instance.BackupDir(), Need: backup})
 	}
+	return spaces(wants)
+}
+
+func spaces(wants []Space) []Space {
 	var out []Space
 	disks := map[string]int{}
 	for _, w := range wants {
@@ -122,53 +260,93 @@ func (e *Env) Space(pull, backup uint64) []Space {
 		}
 		disks[id] = len(out)
 		w.Free = free
-		w.Need += diskCritical
+		w.Need += diskReserve
 		out = append(out, w)
 	}
 	return out
 }
 
-func PullNeed(ctx context.Context, e *engine.Engine, cur, next map[string]string) (uint64, error) {
-	services := slices.Collect(maps.Keys(next))
-	if next == nil {
-		services = slices.Collect(maps.Keys(cur))
+func (e *Env) startAllowance() uint64 {
+	if !e.installed() {
+		return firstStartBytes
 	}
+	return firstStartBytes + stack.WALCap(e.releaseSet(), e.effective())
+}
+
+func (e *Env) InstallNeed() []Space {
+	return spaces(e.wants(nativeReleaseBytes, firstStartBytes))
+}
+
+func (e *Env) NextUpgradeNeed(ctx context.Context) []Space {
+	if e.Native {
+		return e.UpgradeSpace(nativeReleaseBytes, 0)
+	}
+	var pull uint64
+	if st := e.state(); st != nil && e.Engine != nil {
+		pull = ReleaseSize(ctx, e.Engine, slices.Sorted(maps.Values(st.Images.Refs)))
+	}
+	var saved uint64
+	if e.Instance != nil && e.Project != nil && !e.Instance.State.IsVoice() {
+		saved, _ = backup.Estimate(ctx, e.Instance, e.Project, backup.ScopeFull)
+	}
+	return e.UpgradeSpace(pull, saved)
+}
+
+func ReleaseSize(ctx context.Context, en *engine.Engine, refs []string) uint64 {
 	var need uint64
-	seen := map[string]bool{}
-	for _, svc := range services {
-		if ref := next[svc]; ref != "" {
-			if seen[ref] {
-				continue
-			}
-			seen[ref] = true
-			_, found, err := e.LocalImage(ctx, ref)
-			if err != nil {
-				return 0, err
-			}
-			if found {
-				continue
-			}
+	for _, ref := range slices.Compact(slices.Sorted(slices.Values(refs))) {
+		if n, found, err := en.ImageSize(ctx, ref); err == nil && found {
+			need += n
+			continue
 		}
-		size, err := imageSize(ctx, e, cur[svc])
-		if err != nil {
-			return 0, err
-		}
-		need += size
+		need += engine.ImageGuess
 	}
-	return need * pullHeadroomPct / 100, nil
+	return need
 }
 
-func imageSize(ctx context.Context, e *engine.Engine, ref string) (uint64, error) {
-	if ref == "" {
-		return imageGuess, nil
+func PullSpace(ctx context.Context, en *engine.Engine, dir string, refs []string, sizes map[string]uint64) (Space, bool) {
+	need := en.PullNeed(ctx, refs, sizes)
+	if need == 0 {
+		return Space{}, false
 	}
-	size, found, err := e.ImageSize(ctx, ref)
-	if err != nil || !found {
-		return imageGuess, err
+	out := spaces([]Space{{Path: engine.Stores(dir, en, "").Images, Images: true, Need: need}})
+	if len(out) == 0 {
+		return Space{}, false
 	}
-	return size, nil
+	return out[0], true
 }
 
-func freeGB(bytes uint64) string {
-	return fmt.Sprintf("%d GB", bytes>>30)
+func (e *Env) chosen(key string) string {
+	if v, ok := e.Settings[key]; ok {
+		return v
+	}
+	return e.setting(key)
+}
+
+func (e *Env) growthCap(store string) uint64 {
+	if e.installed() {
+		return stack.GrowthCap(e.releaseSet(), e.effective())
+	}
+	profile := e.chosen(settings.DiskProfile)
+	if _, set := e.Settings[settings.DiskProfile]; !set {
+		if total, err := host.DiskSize(store); err == nil {
+			profile = stack.DiskProfileFor(total)
+		}
+	}
+	return stack.GrowthCap(e.releaseSet(), stack.DiskSizing(profile, nil))
+}
+
+func (e *Env) releaseSet() *stack.Set {
+	if e.state() != nil {
+		if set, err := e.Instance.Set(); err == nil {
+			return set
+		}
+	}
+	return settings.NativeSet(stack.EmbeddedRelease())
+}
+
+type Running struct {
+	Voice         bool
+	ExternalStore bool
+	Chosen        func(string) string
 }

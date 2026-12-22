@@ -4,7 +4,8 @@ import type {ChannelWire} from '@app/features/channel/models/Channel';
 import type {ReadyPayload} from '@app/features/gateway/events/GatewayReady';
 import type {
 	SnapshotChannelDeletePayload,
-	SnapshotChannelPinsPayload,
+	SnapshotChannelPinsAckPayload,
+	SnapshotChannelPinsUpdatePayload,
 	SnapshotChannelRecipientPayload,
 	SnapshotChannelUpdatePayload,
 	SnapshotMessageAckPayload,
@@ -278,7 +279,7 @@ export class SnapshotChannelReducer {
 		}
 	}
 
-	applyChannelPinsUpdate(emit: SnapshotEmit, data: SnapshotChannelPinsPayload): void {
+	applyChannelPinsUpdate(emit: SnapshotEmit, data: SnapshotChannelPinsUpdatePayload): void {
 		const existing = this.channels.get(data.channel_id);
 		if (existing == null) {
 			return;
@@ -288,15 +289,17 @@ export class SnapshotChannelReducer {
 		emit({kind: 'upsert', entity: 'channel', key: snapshotChannelKey(channel.id), value: channel});
 	}
 
-	applyChannelPinsAck(emit: SnapshotEmit, data: SnapshotChannelPinsPayload): void {
-		const lastPinTimestamp = data.last_pin_timestamp ?? this.channels.get(data.channel_id)?.last_pin_timestamp ?? null;
-		if (lastPinTimestamp == null) {
+	applyChannelPinsAck(emit: SnapshotEmit, data: SnapshotChannelPinsAckPayload): void {
+		const ackTimestamp = data.timestamp ?? this.channels.get(data.channel_id)?.last_pin_timestamp ?? null;
+		if (ackTimestamp == null) {
 			return;
 		}
-		this.writeReadState(emit, data.channel_id, {
-			...this.readState(data.channel_id),
-			ackPinTimestamp: parseTimestamp(lastPinTimestamp),
-		});
+		const readState = this.readState(data.channel_id);
+		const ackPinTimestamp = parseTimestamp(ackTimestamp);
+		if (ackPinTimestamp <= readState.ackPinTimestamp) {
+			return;
+		}
+		this.writeReadState(emit, data.channel_id, {...readState, ackPinTimestamp});
 	}
 
 	applyChannelRecipientAdd(emit: SnapshotEmit, data: SnapshotChannelRecipientPayload): void {

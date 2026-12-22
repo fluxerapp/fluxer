@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import styles from '@app/features/channel/components/ChannelWelcomeSection.module.css';
 import {DMWelcomeSection} from '@app/features/channel/components/direct_message/DMWelcomeSection';
 import {GroupDMWelcomeSection} from '@app/features/channel/components/direct_message/GroupDMWelcomeSection';
 import {PersonalNotesWelcomeSection} from '@app/features/channel/components/direct_message/PersonalNotesWelcomeSection';
 import type {Channel} from '@app/features/channel/models/Channel';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import {ThreadWelcomeSection} from '@app/features/threads/components/ThreadWelcomeSection';
 import Users from '@app/features/user/state/Users';
@@ -60,7 +60,11 @@ export const ChannelWelcomeSection = observer(({channel}: ChannelWelcomeSectionP
 				className={clsx('pointer-events-none', styles.channelIcon)}
 				data-flx="channel.channel-welcome-section.pointer-events-none"
 			>
-				{ChannelUtils.getIcon(channel, {className: styles.iconSize})}
+				<ChannelIcon
+					channel={channel}
+					className={styles.iconSize}
+					data-flx="channel.channel-welcome-section.icon-size"
+				/>
 			</div>
 			<h1 className={styles.heading} data-flx="channel.channel-welcome-section.heading">
 				<Trans>Welcome to {channelDisplayName}</Trans>

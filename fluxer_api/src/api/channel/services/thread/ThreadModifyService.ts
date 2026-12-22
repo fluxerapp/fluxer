@@ -27,8 +27,8 @@ import {Logger} from '@app/api/Logger';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getKVThreadAutoArchiveQueue} from '@app/api/middleware/ServiceSingletons';
 import type {Channel} from '@app/api/models/Channel';
-import {deleteChannelMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
-import {deleteThreadSearchDocuments} from '@app/api/search/thread/ThreadSearchService';
+import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueThreadSearchDocumentDeletion} from '@app/api/search/thread/ThreadSearchService';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {
@@ -254,10 +254,10 @@ export class ThreadModifyService {
 		const view = await loadThreadView(this.deps.channelRepository, channel, thread.state, thread.parent);
 		const members = await this.deps.channelRepository.threads.listMembers(channel.id, {limit: MAX_THREAD_MEMBERS});
 		await this.deps.utils.purgeChannelAttachments(channel);
-		await deleteChannelMessageSearchDocuments(channel.id, {context: {source: 'thread_delete'}});
+		queueChannelMessageSearchDocumentDeletion(channel.id, {context: {source: 'thread_delete'}});
 		await this.deps.channelRepository.threads.purgeThread(channel.id);
 		await getKVThreadAutoArchiveQueue().remove(thread.state.guildId, channel.id);
-		await deleteThreadSearchDocuments([channel.id]);
+		queueThreadSearchDocumentDeletion([channel.id]);
 		requestCache.channels.delete(channel.id);
 		await dispatchThreadEvents(this.deps.gatewayService, thread.state.guildId, [
 			threadDeleteEvent(

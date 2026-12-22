@@ -15,7 +15,6 @@ interface ChannelDimensions {
 interface GuildDimensions {
 	guildId: string;
 	scrollTop: number | null;
-	scrollTo: number | null;
 }
 
 interface GuildListDimensions {
@@ -26,7 +25,6 @@ function createDefaultGuildDimensions(guildId: string): GuildDimensions {
 	return {
 		guildId,
 		scrollTop: null,
-		scrollTo: null,
 	};
 }
 
@@ -102,17 +100,8 @@ class Dimension {
 		callback?.();
 	}
 
-	updateGuildDimensions(guildId: string, scrollTop?: number | null, scrollTo?: number | null): void {
-		let dimensions = this.guildDimensions.get(guildId);
-		if (dimensions == null) {
-			dimensions = createDefaultGuildDimensions(guildId);
-		}
-		const updated: GuildDimensions = {
-			...dimensions,
-			scrollTop: scrollTop !== undefined ? scrollTop : dimensions.scrollTop,
-			scrollTo: scrollTo !== undefined ? scrollTo : dimensions.scrollTo,
-		};
-		this.guildDimensions.set(guildId, updated);
+	updateGuildDimensions(guildId: string, scrollTop: number): void {
+		this.guildDimensions.set(guildId, {guildId, scrollTop});
 	}
 
 	updateGuildListDimensions(scrollTop: number): void {

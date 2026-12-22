@@ -11,15 +11,17 @@ import {MoreOptionsVerticalIcon} from '@app/features/ui/action_menu/ContextMenuI
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {writeClipboardText} from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Input} from '@app/features/ui/components/form/FormInput';
-import {copyText} from '@app/features/user/components/modals/tabs/appearance_tab/theme/ThemeUtils';
+import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {CopyIcon, MagnifyingGlassIcon, PlusIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useMemo, useState} from 'react';
+import {useMemo, useRef, useState} from 'react';
 
 const COPY_DESCRIPTOR = msg({
 	message: 'Copy',
@@ -78,6 +80,8 @@ function indent(): string {
 const VariableRow: React.FC<{name: string}> = ({name}) => {
 	const {i18n} = useLingui();
 	const value = readDisplayVariableValue(name);
+	const valueRef = useRef<HTMLSpanElement>(null);
+	const isValueOverflowing = useTextOverflow(valueRef, {content: value});
 	const openMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
 		ContextMenuCommands.openFromElementBottomRight(event, ({onClose}) => {
 			const select = (action: () => void) => () => {
@@ -91,7 +95,7 @@ const VariableRow: React.FC<{name: string}> = ({name}) => {
 							<CopyIcon size={remFromPx(16)} data-flx="theme-settings.quick-css-reference.variable-row.copy-icon" />
 						}
 						onClick={select(() => {
-							void copyText(name).then(() => ToastCommands.success(i18n._(COPIED_DESCRIPTOR, {text: name})));
+							void writeClipboardText(name).then(() => ToastCommands.success(i18n._(COPIED_DESCRIPTOR, {text: name})));
 						})}
 						data-flx="theme-settings.quick-css-reference.variable-row.copy"
 					>
@@ -131,9 +135,18 @@ const VariableRow: React.FC<{name: string}> = ({name}) => {
 				<span className={styles.name} data-flx="theme-settings.quick-css-reference.variable-row.name">
 					{name}
 				</span>
-				<span className={styles.value} title={value} data-flx="theme-settings.quick-css-reference.variable-row.value">
-					{value}
-				</span>
+				<Tooltip
+					text={isValueOverflowing && value ? value : ''}
+					data-flx="theme-settings.quick-css-reference.variable-row.value-tooltip"
+				>
+					<span
+						ref={valueRef}
+						className={styles.value}
+						data-flx="theme-settings.quick-css-reference.variable-row.value"
+					>
+						{value}
+					</span>
+				</Tooltip>
 			</button>
 			<button
 				type="button"

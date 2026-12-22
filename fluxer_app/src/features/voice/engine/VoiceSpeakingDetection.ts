@@ -4,11 +4,9 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getSharedVoiceAudioContext} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import {
 	advanceSpeakingHysteresis,
-	getRemoteSpeakingThresholdRms,
 	SILENT_SPEAKING_HYSTERESIS,
 	type SpeakingHysteresis,
 } from '@app/features/voice/engine/VoiceSpeakingThreshold';
-import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 
 const logger = new Logger('VoiceSpeakingDetection');
 export const SPEAKING_ANALYSER_INTERVAL_MS = 50;
@@ -25,10 +23,6 @@ export function computeTimeDomainRms(samples: Float32Array): number {
 	return Math.sqrt(sumSquares / samples.length);
 }
 
-export function readSpeakingThresholdRms(): number {
-	return getRemoteSpeakingThresholdRms(VoiceSettings.getVadThreshold());
-}
-
 export function createSpeakingAnalyser(context: BaseAudioContext): AnalyserNode {
 	const analyser = context.createAnalyser();
 	analyser.fftSize = SPEAKING_ANALYSER_FFT_SIZE;
@@ -38,6 +32,11 @@ export function createSpeakingAnalyser(context: BaseAudioContext): AnalyserNode 
 
 export function createSpeakingSamples(): Float32Array<ArrayBuffer> {
 	return new Float32Array(new ArrayBuffer(SPEAKING_ANALYSER_FFT_SIZE * Float32Array.BYTES_PER_ELEMENT));
+}
+
+export interface LocalTransmitGate {
+	suppressed: boolean;
+	open: boolean | null;
 }
 
 interface SpeakingMeterTap {
@@ -56,6 +55,7 @@ export class VoiceSpeakingMeter {
 	constructor(
 		private readonly readTrack: () => MediaStreamTrack | null,
 		private readonly onChange: () => void,
+		private readonly readGate: () => LocalTransmitGate,
 	) {
 		this.timer = setInterval(() => this.tick(performance.now()), SPEAKING_ANALYSER_INTERVAL_MS);
 	}
@@ -66,6 +66,15 @@ export class VoiceSpeakingMeter {
 
 	tick(nowMs: number): void {
 		const tap = this.syncTap();
+		const gate = this.readGate();
+		if (gate.suppressed) {
+			this.update(SILENT_SPEAKING_HYSTERESIS);
+			return;
+		}
+		if (gate.open !== null) {
+			this.update({...SILENT_SPEAKING_HYSTERESIS, speaking: gate.open});
+			return;
+		}
 		if (!tap) {
 			this.update(SILENT_SPEAKING_HYSTERESIS);
 			return;
@@ -73,7 +82,7 @@ export class VoiceSpeakingMeter {
 		const running = tap.context.state === 'running';
 		if (running) tap.analyser.getFloatTimeDomainData(this.samples);
 		const rms = running ? computeTimeDomainRms(this.samples) : 0;
-		this.update(advanceSpeakingHysteresis(this.hysteresis, rms, readSpeakingThresholdRms(), nowMs));
+		this.update(advanceSpeakingHysteresis(this.hysteresis, rms, nowMs));
 	}
 
 	dispose(): void {

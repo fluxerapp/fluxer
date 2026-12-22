@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {renderChannelOption} from '@app/features/channel/components/ChannelOptionLabel';
 import {SettingsSection} from '@app/features/guild/components/modals/guild_tabs/guild_overview_tab/components/GuildOverviewTabSettingsSection';
 import type {ChannelLike} from '@app/features/guild/components/modals/guild_tabs/guild_overview_tab/GuildOverviewTypes';
 import type {FormInputs} from '@app/features/guild/utils/guild_tabs/GuildOverviewTabUtils';
@@ -63,6 +64,7 @@ export const SystemWelcomeSection: React.FC<{
 						value={field.value ?? null}
 						onChange={(v) => field.onChange(v)}
 						options={systemChannelOptions}
+						renderOption={renderChannelOption}
 						disabled={!canManageGuild}
 						controlWidth="wide"
 						menuMinWidth={280}

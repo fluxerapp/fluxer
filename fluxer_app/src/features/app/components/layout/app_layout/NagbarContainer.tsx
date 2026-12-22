@@ -12,9 +12,9 @@ import {DesktopNotificationNagbar} from '@app/features/app/components/layout/app
 import {DomainMovedNagbar} from '@app/features/app/components/layout/app_layout/nagbars/DomainMovedNagbar';
 import {EmailVerificationNagbar} from '@app/features/app/components/layout/app_layout/nagbars/EmailVerificationNagbar';
 import {GiftInventoryNagbar} from '@app/features/app/components/layout/app_layout/nagbars/GiftInventoryNagbar';
-import {GuildMembershipCtaNagbar} from '@app/features/app/components/layout/app_layout/nagbars/GuildMembershipCtaNagbar';
 import {InstanceNoticeNagbar} from '@app/features/app/components/layout/app_layout/nagbars/InstanceNoticeNagbar';
 import {LegacyPriceOptInNagbar} from '@app/features/app/components/layout/app_layout/nagbars/LegacyPriceOptInNagbar';
+import {MobileAppNagbar} from '@app/features/app/components/layout/app_layout/nagbars/MobileAppNagbar';
 import {PremiumOnboardingNagbar} from '@app/features/app/components/layout/app_layout/nagbars/PremiumOnboardingNagbar';
 import {PremiumStatusNagbar} from '@app/features/app/components/layout/app_layout/nagbars/PremiumStatusNagbar';
 import {PriceAnnouncementNagbar} from '@app/features/app/components/layout/app_layout/nagbars/PriceAnnouncementNagbar';
@@ -24,7 +24,6 @@ import {TermsAcceptanceNagbar} from '@app/features/app/components/layout/app_lay
 import {UnclaimedAccountNagbar} from '@app/features/app/components/layout/app_layout/nagbars/UnclaimedAccountNagbar';
 import {VisionaryMfaNagbar} from '@app/features/app/components/layout/app_layout/nagbars/VisionaryMfaNagbar';
 import {VoiceSessionRestoreNagbar} from '@app/features/app/components/layout/app_layout/nagbars/VoiceSessionRestoreNagbar';
-import {WindowsFontNagbar} from '@app/features/app/components/layout/app_layout/nagbars/WindowsFontNagbar';
 import {shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {SoftwareEncoderNagbar} from '@app/features/voice/components/SoftwareEncoderNagbar';
@@ -81,13 +80,12 @@ const NAGBARS: Record<NagbarType, NagbarEntry> = {
 	[NagbarType.LEGACY_PRICE_OPT_IN]: {Component: LegacyPriceOptInNagbar, premium: true},
 	[NagbarType.GIFT_INVENTORY]: {Component: GiftInventoryNagbar, premium: true},
 	[NagbarType.DESKTOP_DOWNLOAD]: {Component: DesktopDownloadNagbar},
-	[NagbarType.GUILD_MEMBERSHIP_CTA]: {Component: GuildMembershipCtaNagbar},
+	[NagbarType.MOBILE_APP]: {Component: MobileAppNagbar},
 	[NagbarType.VISIONARY_MFA]: {Component: VisionaryMfaNagbar, premium: true},
 	[NagbarType.VOICE_SESSION_RESTORE]: {Component: VoiceSessionRestoreNagbar},
 	[NagbarType.SOFTWARE_ENCODER]: {Component: SoftwareEncoderNagbar},
 	[NagbarType.STREAMER_MODE]: {Component: StreamerModeNagbar},
 	[NagbarType.DOMAIN_MOVED]: {Component: DomainMovedNagbar},
-	[NagbarType.WINDOWS_FONT]: {Component: WindowsFontNagbar},
 	[NagbarType.CUSTOM_CSS_OFF]: {Component: CustomCssOffNagbar},
 };
 

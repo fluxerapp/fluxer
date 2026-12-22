@@ -60,10 +60,9 @@
 	font-size: 0.75rem;
 	font-weight: 600;
 	color: var(--text-tertiary);
-	text-transform: uppercase;
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.overridesHeader {
 		display: grid;
 	}
@@ -97,7 +96,7 @@
 	background-color: var(--background-secondary);
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.overrideItem {
 		display: grid;
 		grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
@@ -115,7 +114,7 @@
 	gap: 0.5rem;
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.overrideHeader {
 		display: contents;
 	}
@@ -166,7 +165,7 @@
 	border-top: 0.0625rem solid var(--background-header-secondary);
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.mobileOverrideOptions {
 		display: none;
 	}
@@ -176,7 +175,7 @@
 	display: none;
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.desktopNotificationOptions {
 		display: contents;
 	}
@@ -213,7 +212,7 @@
 	color: white;
 }
 
-@media (min-width: 1024px) {
+@container app-viewport (min-width: 64rem) {
 	.removeButton {
 		position: absolute;
 		top: 50%;
@@ -232,8 +231,4 @@
 	.removeButton:hover {
 		opacity: 0.8;
 	}
-}
-
-.iconTertiary {
-	color: var(--text-tertiary);
 }

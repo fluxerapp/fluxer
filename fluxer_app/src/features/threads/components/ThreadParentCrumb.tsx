@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import styles from '@app/features/threads/components/ThreadParentCrumb.module.css';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -22,7 +22,7 @@ export const ThreadParentCrumb = observer(({thread, iconClassName}: {thread: Cha
 					onClick={() => NavigationCommands.selectChannel(guildId, parent.id)}
 					data-flx="threads.thread-parent-crumb.crumb.select-parent"
 				>
-					{ChannelUtils.getIcon(parent, {className: iconClassName})}
+					<ChannelIcon channel={parent} className={iconClassName} data-flx="threads.thread-parent-crumb.channel-icon" />
 					<span className={styles.crumbName} data-flx="threads.thread-parent-crumb.crumb-name">
 						{parent.name}
 					</span>

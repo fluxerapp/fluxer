@@ -3,7 +3,7 @@
 import {createGuildID, type GuildID, type UserID} from '@app/api/BrandedTypes';
 import {fetchMany} from '@app/api/database/CassandraQueryExecution';
 import type {ThreadOnlyChannelsByGuildRow} from '@app/api/database/types/ThreadTypes';
-import {isTainted, type ThreadViewer, viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {isTainted, type ThreadViewer, userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import {ThreadOnlyChannelsByGuild} from '@app/api/Tables';
@@ -49,7 +49,7 @@ async function resolveUserGuildSettingsView(
 	viewer: ThreadViewer,
 ): Promise<UserGuildSettingsThreadView | undefined> {
 	if (viewer.kind === 'system') return SYSTEM_USER_GUILD_SETTINGS_VIEW;
-	if (settings.guildId !== DM_SETTINGS_GUILD_ID && viewerActive(viewer, settings.guildId)) {
+	if (settings.guildId !== DM_SETTINGS_GUILD_ID && userViewerActive(viewer)) {
 		return SYSTEM_USER_GUILD_SETTINGS_VIEW;
 	}
 	return controlUserGuildSettingsView(settings);
@@ -93,7 +93,7 @@ export async function dispatchUserGuildSettingsUpdate(
 
 export function gateChannelOverrideFlags(raw: unknown, ctx: Context<HonoEnv>): unknown {
 	const guildId = ctx.req.param('guild_id');
-	return guildId !== undefined && viewerActive(viewerFromCtx(ctx), guildId) ? raw : stripChannelOverrideFlags(raw);
+	return guildId !== undefined && userViewerActive(viewerFromCtx(ctx)) ? raw : stripChannelOverrideFlags(raw);
 }
 
 function stripChannelOverrideFlags(raw: unknown): unknown {

@@ -38,8 +38,7 @@ export function GuildEmojiController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Create guild emoji. Requires manage_emojis permission. Uploads and registers a new custom emoji for the guild.',
+			description: 'Uploads a new custom emoji to the guild. Requires the CREATE_EXPRESSIONS permission.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -66,8 +65,7 @@ export function GuildEmojiController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Bulk create guild emojis. Requires manage_emojis permission. Creates multiple emojis in a single request for efficiency.',
+			description: 'Creates several custom emojis in one request. Requires the CREATE_EXPRESSIONS permission.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -93,8 +91,7 @@ export function GuildEmojiController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Clone an existing emoji into this guild by referencing its id. Copies the source image server-side, so the client does not need to re-upload it. Requires manage_emojis permission in the target guild, and the source guild must permit cloning.',
+			description: 'Copies an existing custom emoji into this guild. Requires the CREATE_EXPRESSIONS permission.',
 		}),
 		async (ctx) => {
 			const user = ctx.get('user');
@@ -120,8 +117,7 @@ export function GuildEmojiController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'List guild emojis. Returns all custom emojis for the guild including metadata about creators and timestamps.',
+			description: 'Lists all custom emojis in the guild.',
 		}),
 		async (ctx) => {
 			const {guild_id} = ctx.req.valid('param');
@@ -145,7 +141,7 @@ export function GuildEmojiController(app: HonoApp) {
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
 			description:
-				'Update guild emoji. Requires manage_emojis permission. Renames or updates properties of an existing emoji.',
+				'Updates the name of a custom emoji. Requires the MANAGE_EXPRESSIONS permission for emojis made by others.',
 		}),
 		async (ctx) => {
 			const {guild_id, emoji_id} = ctx.req.valid('param');
@@ -175,7 +171,7 @@ export function GuildEmojiController(app: HonoApp) {
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
 			description:
-				'Delete guild emoji. Requires manage_emojis permission. Removes a custom emoji from the guild; optionally purges all references.',
+				'Deletes a custom emoji from the guild. Requires the MANAGE_EXPRESSIONS permission for emojis made by others.',
 		}),
 		async (ctx) => {
 			const {guild_id, emoji_id} = ctx.req.valid('param');
@@ -196,8 +192,7 @@ export function GuildEmojiController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_emoji_metadata',
 			summary: 'Get emoji metadata',
-			description:
-				'Lookup minimal metadata for a custom emoji by id, including whether the source guild allows the in-app one-click clone shortcut. Does not require membership in the source guild.',
+			description: 'Returns basic metadata for a custom emoji.',
 			responseSchema: GuildEmojiMetadataResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
@@ -217,8 +212,7 @@ export function GuildEmojiController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_emoji_source',
 			summary: 'Get emoji source guild',
-			description:
-				'Lookup the public presentation of the guild a custom emoji belongs to. Returned when the guild is discoverable or the caller is a member of it. Returns an unknown guild error when the guild is private and the caller is not a member, or when the guild is unavailable.',
+			description: 'Returns the public details of the guild a custom emoji belongs to.',
 			responseSchema: GuildExpressionSourceGuildResponse,
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],

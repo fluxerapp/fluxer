@@ -16,6 +16,10 @@
 	background-color: #000;
 }
 
+.overlayStage {
+	background-color: var(--background-primary);
+}
+
 .overlay[data-transition='enter'] {
 	animation: popped-out-overlay-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
 }
@@ -44,8 +48,46 @@
 	padding: var(--spacing-3);
 }
 
+.iconWrap {
+	display: flex;
+}
+
 .icon {
 	color: rgb(255 255 255 / 72%);
+}
+
+.overlayStage .content {
+	gap: 0;
+	color: var(--text-primary);
+}
+
+.overlayStage .iconWrap {
+	align-items: center;
+	justify-content: center;
+	width: 4rem;
+	height: 4rem;
+	border-radius: 50%;
+	background-color: var(--background-tertiary);
+}
+
+:global(.theme-light) .overlayStage .iconWrap {
+	background-color: var(--background-secondary);
+}
+
+.overlayStage .icon {
+	color: var(--text-secondary);
+}
+
+.overlayStage .message {
+	margin-top: var(--spacing-4);
+	font-size: 1.25rem;
+	font-weight: 600;
+	line-height: 1.625rem;
+	color: var(--text-primary);
+}
+
+.overlayStage .actions {
+	margin-top: var(--spacing-6);
 }
 
 .message {
@@ -67,25 +109,25 @@
 	margin-top: var(--spacing-1);
 }
 
-@container (max-height: 150px) {
-	.icon {
+@container (max-height: 9.375rem) {
+	.iconWrap {
 		display: none;
 	}
 }
 
-@container (max-width: 240px) or (max-height: 110px) {
+@container (max-width: 15rem) or (max-height: 6.875rem) {
 	.message {
 		display: none;
 	}
 }
 
-@container (max-width: 150px) or (max-height: 80px) {
+@container (max-width: 9.375rem) or (max-height: 5rem) {
 	.actions {
 		display: none;
 	}
 
-	.icon {
-		display: block;
+	.iconWrap {
+		display: flex;
 	}
 }
 

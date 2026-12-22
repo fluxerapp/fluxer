@@ -8,6 +8,7 @@ export interface ModalStackContextValue {
 	needsBackdrop: boolean;
 	isTopmost: boolean;
 	restoreFocusOnClose: boolean;
+	focusReturnHandledByStack: boolean;
 }
 
 export const UNSTACKED_MODAL_CONTEXT: ModalStackContextValue = {
@@ -16,6 +17,7 @@ export const UNSTACKED_MODAL_CONTEXT: ModalStackContextValue = {
 	needsBackdrop: true,
 	isTopmost: true,
 	restoreFocusOnClose: true,
+	focusReturnHandledByStack: false,
 };
 
 export const ModalStackContext = createContext<ModalStackContextValue>(UNSTACKED_MODAL_CONTEXT);

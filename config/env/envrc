@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+dotenv development.env
+dotenv_if_exists local.env
+dotenv_if_exists ../../.env.local

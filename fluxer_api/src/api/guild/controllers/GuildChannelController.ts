@@ -2,7 +2,7 @@
 
 import {createChannelID, createGuildID} from '@app/api/BrandedTypes';
 import {GatedJsonValidator} from '@app/api/channel/threads/GatedJsonValidator';
-import {viewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
+import {userViewerActive, viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
@@ -40,8 +40,7 @@ export function GuildChannelController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'List guild channels. Returns all channels in the guild that the user has access to view. Someone visiting the guild gets the channels that @everyone can see, with only the @everyone permission overwrite.',
+			description: 'Lists the channels in a guild the current user can view.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -64,7 +63,7 @@ export function GuildChannelController(app: HonoApp) {
 		Validator('param', GuildIdParam),
 		GatedJsonValidator(ChannelCreateControlRequest, ChannelCreateRequest, {
 			touchesGate: touchesThreadChannelCreate,
-			active: (ctx) => viewerActive(viewerFromCtx(ctx), ctx.req.param('guild_id') ?? '0'),
+			active: (ctx) => userViewerActive(viewerFromCtx(ctx)),
 		}),
 		OpenAPI({
 			operationId: 'create_guild_channel',
@@ -74,8 +73,7 @@ export function GuildChannelController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Create guild channel. Requires manage_channels permission. Creates a new text, voice, or category channel in the guild.',
+			description: 'Creates a channel in a guild. Requires the MANAGE_CHANNELS permission.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -111,8 +109,7 @@ export function GuildChannelController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Update channel positions. Requires manage_channels permission. Reorders channels and optionally changes parent categories and permission locks.',
+			description: 'Reorders the channels of a guild. Requires the MANAGE_CHANNELS permission.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;

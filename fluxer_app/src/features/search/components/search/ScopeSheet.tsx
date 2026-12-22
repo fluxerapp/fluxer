@@ -5,11 +5,12 @@ import styles from '@app/features/search/components/search/ScopeSheet.module.css
 import type {MessageSearchScope} from '@app/features/search/utils/SearchUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
+import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import type {IconProps} from '@phosphor-icons/react';
-import {ChatCenteredDotsIcon, ChatCircleIcon, CheckIcon, GlobeIcon, HashIcon, UsersIcon} from '@phosphor-icons/react';
+import {ChatCenteredDotsIcon, ChatCircleIcon, CheckIcon, GlobeIcon, UsersIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type React from 'react';
 
@@ -18,7 +19,7 @@ const SEARCH_IN_DESCRIPTOR = msg({
 	comment: 'Button or menu action label in the search scope sheet. Keep it concise.',
 });
 const SCOPE_ICON_COMPONENTS: Record<MessageSearchScope, React.ComponentType<IconProps>> = {
-	current: HashIcon,
+	current: TextChannelIcon,
 	all_dms: ChatCircleIcon,
 	open_dms: ChatCenteredDotsIcon,
 	all_guilds: GlobeIcon,
@@ -66,7 +67,7 @@ export const ScopeSheet: React.FC<ScopeSheetProps> = ({
 					<div className={styles.optionsContainer} data-flx="search.search.scope-sheet.options-container">
 						{scopeOptions.map((option) => {
 							const isSelected = selectedScope === option.value;
-							const Icon = SCOPE_ICON_COMPONENTS[option.value] ?? HashIcon;
+							const Icon = SCOPE_ICON_COMPONENTS[option.value] ?? TextChannelIcon;
 							return (
 								<button
 									key={option.value}

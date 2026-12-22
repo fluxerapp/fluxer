@@ -4,9 +4,14 @@ import type {AttachmentID, ChannelID, MessageID, UserID} from '@app/api/BrandedT
 import type {ChannelDataRepository} from '@app/api/channel/repositories/ChannelDataRepository';
 import {MessageAuthorRepository} from '@app/api/channel/repositories/message/MessageAuthorRepository';
 import {MessageDataRepository} from '@app/api/channel/repositories/message/MessageDataRepository';
-import {MessageDeletionRepository} from '@app/api/channel/repositories/message/MessageDeletionRepository';
+import {
+	type DeletedAuthoredMessage,
+	MessageDeletionRepository,
+} from '@app/api/channel/repositories/message/MessageDeletionRepository';
 import {fetchOne} from '@app/api/database/CassandraQueryExecution';
 import type {AttachmentLookupRow, MessageRow} from '@app/api/database/types/MessageTypes';
+import {Logger} from '@app/api/Logger';
+import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import type {Message} from '@app/api/models/Message';
 import {AttachmentLookup} from '@app/api/Tables';
 
@@ -15,6 +20,7 @@ export interface UpsertMessageOptions {
 	skipParentLastMessageId?: boolean;
 }
 
+const REPLY_PING_CLEANUP_BATCH_SIZE = 100;
 const LOOKUP_ATTACHMENT_BY_CHANNEL_AND_FILENAME_QUERY = AttachmentLookup.selectCql({
 	where: [
 		AttachmentLookup.where.eq('channel_id'),
@@ -23,6 +29,30 @@ const LOOKUP_ATTACHMENT_BY_CHANNEL_AND_FILENAME_QUERY = AttachmentLookup.selectC
 	],
 	limit: 1,
 });
+
+async function enqueueReplyPingCleanup(channelId: ChannelID, deleted: Array<DeletedAuthoredMessage>): Promise<void> {
+	for (let i = 0; i < deleted.length; i += REPLY_PING_CLEANUP_BATCH_SIZE) {
+		const targets = deleted.slice(i, i + REPLY_PING_CLEANUP_BATCH_SIZE);
+		try {
+			await getWorkerService().addJob(
+				'dropDeletedReplyPings',
+				{
+					channelId: channelId.toString(),
+					targets: targets.map(({messageId, authorId}) => ({
+						messageId: messageId.toString(),
+						authorId: authorId.toString(),
+					})),
+				},
+				{skipLedger: true},
+			);
+		} catch (error) {
+			Logger.error(
+				{error, channelId: channelId.toString(), messageIds: targets.map(({messageId}) => messageId.toString())},
+				'Could not queue the reply ping cleanup of deleted messages',
+			);
+		}
+	}
+}
 
 export class MessageRepository {
 	private dataRepo: MessageDataRepository;
@@ -69,11 +99,26 @@ export class MessageRepository {
 		authorId: UserID,
 		pinnedTimestamp?: Date,
 	): Promise<void> {
-		return this.deletionRepo.deleteMessage(channelId, messageId, authorId, pinnedTimestamp);
+		const deleted = await this.deletionRepo.deleteMessage(channelId, messageId, authorId, pinnedTimestamp);
+		await enqueueReplyPingCleanup(channelId, deleted);
 	}
 
 	async bulkDeleteMessages(channelId: ChannelID, messageIds: Array<MessageID>): Promise<void> {
-		return this.deletionRepo.bulkDeleteMessages(channelId, messageIds);
+		const deleted = await this.deletionRepo.bulkDeleteMessages(channelId, messageIds);
+		await enqueueReplyPingCleanup(channelId, deleted);
+	}
+
+	async listReplyIds(
+		channelId: ChannelID,
+		referencedMessageId: MessageID,
+		afterReplyId: MessageID | undefined,
+		limit: number,
+	): Promise<Array<MessageID>> {
+		return this.dataRepo.listReplyIds(channelId, referencedMessageId, afterReplyId, limit);
+	}
+
+	async deleteReplyIndex(channelId: ChannelID, referencedMessageId: MessageID): Promise<void> {
+		return this.dataRepo.deleteReplyIndex(channelId, referencedMessageId);
 	}
 
 	async deleteAllChannelMessages(channelId: ChannelID): Promise<void> {

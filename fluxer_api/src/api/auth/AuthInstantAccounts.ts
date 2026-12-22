@@ -161,7 +161,6 @@ export async function redeemHandoff(
 			request: params.request,
 			clientIp: record.client_ip,
 			requestCache: params.requestCache,
-			source: 'marketing',
 			tierContext: params.tierContext,
 		});
 	} catch (error) {

@@ -31,6 +31,14 @@
 
 .paragraph {
 	margin: 0;
+	unicode-bidi: plaintext;
+	text-align: match-parent;
+}
+
+@supports (text-align: -webkit-match-parent) {
+	.paragraph {
+		text-align: -webkit-match-parent;
+	}
 }
 
 .placeholder {

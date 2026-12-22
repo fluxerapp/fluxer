@@ -2,7 +2,7 @@
 
 import type {ExpressionPickerTabType} from '@app/features/expressions/components/popouts/ExpressionPickerPopout';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
-import {makeAutoObservable, runInAction} from 'mobx';
+import {makeAutoObservable} from 'mobx';
 
 class ExpressionPicker {
 	isOpen = false;
@@ -13,42 +13,36 @@ class ExpressionPicker {
 		makeAutoObservable(this, {}, {autoBind: true});
 	}
 
-	open(channelId: string, tab?: ExpressionPickerTabType): void {
-		runInAction(() => {
-			this.isOpen = true;
-			if (tab !== undefined) {
-				this.selectedTab = tab;
-			}
-			this.channelId = channelId;
-		});
+	isOpenFor(channelId: string): boolean {
+		return this.isOpen && this.channelId === channelId;
 	}
 
-	close(): void {
-		runInAction(() => {
-			if (this.isOpen) {
-				this.isOpen = false;
-			}
-		});
+	open(channelId: string, tab: ExpressionPickerTabType): void {
+		this.isOpen = true;
+		this.selectedTab = tab;
+		this.channelId = channelId;
 	}
 
 	toggle(channelId: string, tab: ExpressionPickerTabType): void {
-		runInAction(() => {
-			if (this.isOpen && this.selectedTab === tab && this.channelId === channelId) {
-				this.isOpen = false;
-			} else {
-				this.isOpen = true;
-				this.selectedTab = tab;
-				this.channelId = channelId;
-			}
-		});
+		if (this.isOpenFor(channelId) && this.selectedTab === tab) {
+			this.isOpen = false;
+			return;
+		}
+		this.open(channelId, tab);
 	}
 
 	setTab(tab: ExpressionPickerTabType): void {
-		runInAction(() => {
-			if (this.selectedTab !== tab) {
-				this.selectedTab = tab;
-			}
-		});
+		this.selectedTab = tab;
+	}
+
+	close(): void {
+		this.isOpen = false;
+	}
+
+	closeFor(channelId: string): void {
+		if (this.channelId === channelId) {
+			this.isOpen = false;
+		}
 	}
 }
 

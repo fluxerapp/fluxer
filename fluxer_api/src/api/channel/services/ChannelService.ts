@@ -13,7 +13,7 @@ import {MessageInteractionService} from '@app/api/channel/services/MessageIntera
 import {MessageService} from '@app/api/channel/services/MessageService';
 import {MessagePersistenceService} from '@app/api/channel/services/message/MessagePersistenceService';
 import {UserMessageDeletionService} from '@app/api/channel/services/message/UserMessageDeletionService';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
@@ -33,13 +33,9 @@ import type {VoiceAvailabilityService} from '@app/api/voice/VoiceAvailabilitySer
 import type {WebhookRepository} from '@app/api/webhook/WebhookRepository';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
+import type {TypingCooldownResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
 import type {IVirusScanService} from '@pkgs/virus_scan/src/IVirusScanService';
-
-interface TypingCooldown {
-	message_send_cooldown_ms?: number;
-	thread_create_cooldown_ms?: number;
-}
 
 interface SlowmodeState {
 	rateLimitPerUser: number;
@@ -95,6 +91,7 @@ export class ChannelService {
 			storageService,
 			purgeQueue,
 			workerService,
+			guildAuditLogService,
 		});
 		const messagePersistenceService = new MessagePersistenceService(
 			channelRepository,
@@ -159,6 +156,7 @@ export class ChannelService {
 			messagePersistenceService,
 			guildAuditLogService,
 			limitConfigService,
+			cacheService,
 		);
 		this.attachments = new AttachmentUploadService(
 			channelRepository,
@@ -170,6 +168,7 @@ export class ChannelService {
 			this.messages,
 			limitConfigService,
 			gatewayService,
+			cacheService,
 		);
 		this.groupDms = new GroupDmOperationsService(
 			channelRepository,
@@ -204,9 +203,9 @@ export class ChannelService {
 		user: User;
 		viewer: ThreadViewer;
 		auth: AuthenticatedChannel;
-	}): Promise<TypingCooldown | null> {
+	}): Promise<TypingCooldownResponse | null> {
 		const {channel, guild} = auth;
-		if (!guild || user.isBot || !viewerActive(viewer, guild.id)) return null;
+		if (!guild || user.isBot || !userViewerActive(viewer)) return null;
 		const createsThreads = TEXT_THREAD_PARENT_CHANNEL_TYPES.has(channel.type);
 		if (channel.rateLimitPerUser <= 0 || (await auth.hasPermission(Permissions.BYPASS_SLOWMODE))) return null;
 		const windowMs = channel.rateLimitPerUser * 1000;

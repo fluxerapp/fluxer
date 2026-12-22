@@ -5,6 +5,7 @@ import {resolveModalBackdropMotionSpec, resolveModalMotionSpec} from '@app/featu
 import {useModalResizePin, useWindowLiveResize} from '@app/features/app/components/dialogs/useModalResizePin';
 import {useModalBackHandler} from '@app/features/app/hooks/useModalBackHandler';
 import {CLOSE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
@@ -17,6 +18,7 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import OverlayStack from '@app/features/ui/state/OverlayStack';
 import {ModalStackContext} from '@app/features/ui/utils/ModalStackContext';
 import {
+	getModalFocusInsideElements,
 	type HeaderProps,
 	type ModalContextValue,
 	type ModalProps,
@@ -26,6 +28,7 @@ import {
 	useScreenReaderLabelLogic,
 } from '@app/features/ui/utils/ModalUtils';
 import {wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
+import {useDirection} from '@base-ui/react/direction-provider';
 import {FloatingFocusManager, FloatingOverlay, FloatingPortal, useFloating} from '@floating-ui/react';
 import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
@@ -68,7 +71,8 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 		});
 		const portalHost = usePortalHost();
 		const modalDocument = portalHost?.ownerDocument ?? document;
-		const {stackIndex, isVisible, needsBackdrop, isTopmost, restoreFocusOnClose} = useContext(ModalStackContext);
+		const {stackIndex, isVisible, needsBackdrop, isTopmost, restoreFocusOnClose, focusReturnHandledByStack} =
+			useContext(ModalStackContext);
 		const {
 			isMobile,
 			isFullscreenOnMobile,
@@ -101,6 +105,7 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 			}
 			PopoutCommands.closeAllForDocument(modalDocument);
 		}, [isFirstModal, modalDocument]);
+		const direction = useDirection();
 		const isInstantTransition = transitionPreset === 'instant';
 		const shouldAnimateRoot = !prefersReducedMotion && !isInstantTransition;
 		const [isRootAnimating, setIsRootAnimating] = useState(shouldAnimateRoot);
@@ -121,6 +126,7 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 			transitionPreset,
 			prefersReducedMotion,
 			isFullscreenOnMobile,
+			isRtl: direction === 'rtl',
 		});
 		const backdropMotionSpec = resolveModalBackdropMotionSpec({
 			transitionPreset,
@@ -250,6 +256,9 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 							isCenteredOnMobile && styles.layerCentered,
 						)}
 						style={layerVisibilityStyle}
+						aria-labelledby={labelledBy}
+						aria-modal={true}
+						role="dialog"
 						data-flx="app.modal.layer"
 					>
 						<FloatingFocusManager
@@ -257,34 +266,15 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 							initialFocus={initialFocusRef}
 							disabled={!isInteractive}
 							outsideElementsInert={isInteractive}
-							returnFocus={restoreFocusOnClose}
+							returnFocus={restoreFocusOnClose && !focusReturnHandledByStack}
 							visuallyHiddenDismiss={isInteractive}
-							getInsideElements={() => {
-								if (!isInteractive) {
-									return [];
-								}
-								const inside: Array<Element> = [];
-								const popoutsRoot = modalDocument.querySelector('[data-popouts-root]');
-								if (popoutsRoot) inside.push(popoutsRoot);
-								const mediaViewerPortalRoot = modalDocument.querySelector('[data-media-viewer-portal-root]');
-								if (mediaViewerPortalRoot) inside.push(mediaViewerPortalRoot);
-								modalDocument.querySelectorAll('[data-floating-ui-portal]').forEach((el) => inside.push(el));
-								modalDocument
-									.querySelectorAll('[data-rsbs-root], [data-rsbs-backdrop], [data-rsbs-overlay]')
-									.forEach((el) => inside.push(el));
-								modalDocument.querySelectorAll('[data-quick-css-panel]').forEach((el) => inside.push(el));
-								const nativeTitlebar = modalDocument.querySelector('[data-native-titlebar]');
-								if (nativeTitlebar) inside.push(nativeTitlebar);
-								return inside;
-							}}
+							getInsideElements={() => (isInteractive ? getModalFocusInsideElements(modalDocument) : [])}
 							data-flx="app.modal.floating-focus-manager"
 						>
 							<div
 								ref={setFocusLockRef}
-								aria-labelledby={labelledBy}
-								aria-modal={true}
 								className={styles.focusLock}
-								role="dialog"
+								role="group"
 								tabIndex={-1}
 								data-flx="app.modal.focus-lock"
 							>
@@ -356,7 +346,7 @@ export const Header = React.forwardRef<HTMLDivElement, HeaderProps>(
 								onClick={handleClose}
 								data-flx="app.modal.header.button.close"
 							>
-								<XIcon weight="bold" width={24} height={24} data-flx="app.modal.header.x-icon" />
+								<XIcon weight="bold" width={remFromPx(24)} height={remFromPx(24)} data-flx="app.modal.header.x-icon" />
 							</button>
 						</FocusRing>
 					)}
@@ -473,7 +463,12 @@ export const InsetCloseButton = React.forwardRef<HTMLButtonElement, InsetCloseBu
 						data-flx="app.modal.inset-close-button.inset-close-button"
 						{...props}
 					>
-						<XIcon weight="bold" width={22} height={22} data-flx="app.modal.inset-close-button.x-icon" />
+						<XIcon
+							weight="bold"
+							width={remFromPx(22)}
+							height={remFromPx(22)}
+							data-flx="app.modal.inset-close-button.x-icon"
+						/>
 					</button>
 				</FocusRing>
 			</div>

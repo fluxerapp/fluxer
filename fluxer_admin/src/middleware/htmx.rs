@@ -150,8 +150,6 @@ fn flash_from_set_cookie(headers: &HeaderMap) -> Option<FlashData> {
             value
                 .split(';')
                 .next()
-                .and_then(|pair| pair.trim().strip_prefix("flash="))
-                .filter(|encoded| !encoded.is_empty())
-                .and_then(flash::parse_flash)
+                .and_then(|pair| flash::flash_from_set_cookie_pair(pair.trim()))
         })
 }

@@ -6,10 +6,17 @@ use fluxer_svc::transport::{Transport, TransportMessage, TransportSubscriber};
 use serde_json::Value;
 use std::sync::RwLock;
 use std::time::Duration;
-use tokio::time::{Instant, MissedTickBehavior};
-use tracing::{info, warn};
+use tokio::time::Instant;
+use tracing::{debug, info, warn};
 
 pub const RECONCILE_INTERVAL: Duration = Duration::from_secs(30);
+const FIRST_READ_RETRY_DELAYS: [Duration; 3] = [
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+];
+const FIRST_READ_RETRY_CAP: Duration = Duration::from_secs(5);
+const FIRST_READ_GRACE: Duration = Duration::from_secs(120);
 
 const SUBJECT: &str = "config.push.delivery";
 const MESSAGE_TYPE: &str = "push_service_delivery_config";
@@ -138,14 +145,10 @@ pub async fn run_subscriber<T: Transport>(
             }
         };
         info!(subject = SUBJECT, "listening for relay consent updates");
-        let outcome = fetch(rpc, store, metrics).await;
-        info!(
-            outcome = outcome.label(),
-            "relay consent read after subscribing"
-        );
-        let mut reconcile =
-            tokio::time::interval_at(Instant::now() + reconcile_every, reconcile_every);
-        reconcile.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        let subscribed_at = Instant::now();
+        let mut failed_first_reads = Some(0);
+        let next_read = tokio::time::sleep(Duration::ZERO);
+        tokio::pin!(next_read);
         loop {
             tokio::select! {
                 message = subscriber.next() => {
@@ -155,8 +158,25 @@ pub async fn run_subscriber<T: Transport>(
                     let outcome = store.apply(message.payload());
                     record(metrics, store, outcome);
                 }
-                _ = reconcile.tick() => {
-                    fetch(rpc, store, metrics).await;
+                () = &mut next_read => {
+                    let quiet = failed_first_reads.is_some() && subscribed_at.elapsed() < FIRST_READ_GRACE;
+                    let read = fetch(rpc, store, metrics, quiet).await;
+                    let wait = match (failed_first_reads, read) {
+                        (Some(_), Ok(outcome)) => {
+                            info!(
+                                outcome = outcome.label(),
+                                "relay consent read after subscribing"
+                            );
+                            failed_first_reads = None;
+                            reconcile_every
+                        }
+                        (Some(failed), Err(())) => {
+                            failed_first_reads = Some(failed + 1);
+                            first_read_retry_delay(failed)
+                        }
+                        (None, _) => reconcile_every,
+                    };
+                    next_read.as_mut().reset(Instant::now() + wait);
                 }
             }
         }
@@ -167,16 +187,32 @@ pub async fn run_subscriber<T: Transport>(
     }
 }
 
-async fn fetch(rpc: &RpcClient, store: &RelayConsentStore, metrics: &Metrics) -> ConsentUpdate {
-    let outcome = match rpc.push_service_delivery_config().await {
-        Ok(config) => store.update(&config),
+fn first_read_retry_delay(failed: usize) -> Duration {
+    FIRST_READ_RETRY_DELAYS
+        .get(failed)
+        .copied()
+        .unwrap_or(FIRST_READ_RETRY_CAP)
+}
+
+async fn fetch(
+    rpc: &RpcClient,
+    store: &RelayConsentStore,
+    metrics: &Metrics,
+    quiet: bool,
+) -> Result<ConsentUpdate, ()> {
+    let read = match rpc.push_service_delivery_config().await {
+        Ok(config) => Ok(store.update(&config)),
+        Err(error) if quiet => {
+            debug!(error = %error, "relay consent read failed while the api starts");
+            Err(())
+        }
         Err(error) => {
             warn!(error = %error, "relay consent read failed");
-            ConsentUpdate::Rejected
+            Err(())
         }
     };
-    record(metrics, store, outcome);
-    outcome
+    record(metrics, store, read.unwrap_or(ConsentUpdate::Rejected));
+    read
 }
 
 fn record(metrics: &Metrics, store: &RelayConsentStore, outcome: ConsentUpdate) {

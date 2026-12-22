@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {FavoriteMemeWire} from '@app/features/expressions/models/FavoriteMeme';
+import {SNAPSHOT_SCHEMA_EPOCH} from '@app/features/gateway/snapshot/SnapshotSchemaEpoch';
 import type {StateSnapshotEntries} from '@app/features/gateway/snapshot/SnapshotTypes';
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
 import type {RelationshipWire} from '@app/features/relationship/models/Relationship';
 import type {GatewayCustomStatusPayload} from '@app/features/user/state/CustomStatus';
 import type {GatewayGuildSettings} from '@app/features/user/state/UserGuildSettings';
 import type {WebAuthnCredential} from '@app/features/user/state/WebAuthnCredentials';
+import type {StageInstanceWire} from '@app/features/voice/state/StageWireTypes';
 import type {RtcRegionResponse, Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {ConnectionListResponse} from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
 import type {GuildEmoji, GuildSticker} from '@fluxer/schema/src/domains/guild/GuildEmojiSchemas';
@@ -37,20 +38,20 @@ declare const SNAPSHOT_PRESENCE_KEY_BRAND: unique symbol;
 
 type SnapshotRowKey = string & {readonly [SNAPSHOT_ROW_KEY_BRAND]: true};
 export type SnapshotRowKeyPrefix = string & {readonly [SNAPSHOT_ROW_KEY_PREFIX_BRAND]: true};
-export type SnapshotSingletonKey = SnapshotRowKey & {readonly [SNAPSHOT_SINGLETON_KEY_BRAND]: true};
-export type SnapshotGuildKey = SnapshotRowKey & {readonly [SNAPSHOT_GUILD_KEY_BRAND]: true};
+type SnapshotSingletonKey = SnapshotRowKey & {readonly [SNAPSHOT_SINGLETON_KEY_BRAND]: true};
+type SnapshotGuildKey = SnapshotRowKey & {readonly [SNAPSHOT_GUILD_KEY_BRAND]: true};
 export type SnapshotGuildRoleKey = SnapshotRowKey & {readonly [SNAPSHOT_GUILD_ROLE_KEY_BRAND]: true};
-export type SnapshotChannelKey = SnapshotRowKey & {readonly [SNAPSHOT_CHANNEL_KEY_BRAND]: true};
-export type SnapshotReadStateKey = SnapshotRowKey & {readonly [SNAPSHOT_READ_STATE_KEY_BRAND]: true};
-export type SnapshotUserGuildSettingsKey = SnapshotRowKey & {
+type SnapshotChannelKey = SnapshotRowKey & {readonly [SNAPSHOT_CHANNEL_KEY_BRAND]: true};
+type SnapshotReadStateKey = SnapshotRowKey & {readonly [SNAPSHOT_READ_STATE_KEY_BRAND]: true};
+type SnapshotUserGuildSettingsKey = SnapshotRowKey & {
 	readonly [SNAPSHOT_USER_GUILD_SETTINGS_KEY_BRAND]: true;
 };
-export type SnapshotGuildEmojiKey = SnapshotRowKey & {readonly [SNAPSHOT_GUILD_EMOJI_KEY_BRAND]: true};
-export type SnapshotGuildStickerKey = SnapshotRowKey & {readonly [SNAPSHOT_GUILD_STICKER_KEY_BRAND]: true};
+type SnapshotGuildEmojiKey = SnapshotRowKey & {readonly [SNAPSHOT_GUILD_EMOJI_KEY_BRAND]: true};
+type SnapshotGuildStickerKey = SnapshotRowKey & {readonly [SNAPSHOT_GUILD_STICKER_KEY_BRAND]: true};
 export type SnapshotGuildMemberKey = SnapshotRowKey & {readonly [SNAPSHOT_GUILD_MEMBER_KEY_BRAND]: true};
-export type SnapshotRelationshipKey = SnapshotRowKey & {readonly [SNAPSHOT_RELATIONSHIP_KEY_BRAND]: true};
-export type SnapshotUserKey = SnapshotRowKey & {readonly [SNAPSHOT_USER_KEY_BRAND]: true};
-export type SnapshotPresenceKey = SnapshotRowKey & {readonly [SNAPSHOT_PRESENCE_KEY_BRAND]: true};
+type SnapshotRelationshipKey = SnapshotRowKey & {readonly [SNAPSHOT_RELATIONSHIP_KEY_BRAND]: true};
+type SnapshotUserKey = SnapshotRowKey & {readonly [SNAPSHOT_USER_KEY_BRAND]: true};
+type SnapshotPresenceKey = SnapshotRowKey & {readonly [SNAPSHOT_PRESENCE_KEY_BRAND]: true};
 
 export const SNAPSHOT_SINGLETON_KEY = snapshotSingletonKey('@me');
 
@@ -164,7 +165,7 @@ function requireCompositePart(value: string, label: string): void {
 	}
 }
 
-export const SNAPSHOT_SCHEMA_EPOCH = 4;
+export {SNAPSHOT_SCHEMA_EPOCH};
 
 export type SnapshotUserRow = WireUser | UserPrivate | UserPartial;
 
@@ -175,6 +176,7 @@ export interface SnapshotGuildRow {
 	member_count: number;
 	online_count?: number;
 	threads_active?: boolean;
+	stage_instances?: ReadonlyArray<StageInstanceWire>;
 }
 
 export interface SnapshotUnavailableGuildRow {
@@ -205,7 +207,6 @@ export interface SnapshotAccountMetadataRow {
 	staticClientSessionId: string | null;
 	countryCode: string | null;
 	pinnedDmIds: Array<string>;
-	favoriteMemes: Array<FavoriteMemeWire>;
 	rtcRegions: Array<RtcRegionResponse>;
 	webAuthnCredentials: Array<WebAuthnCredential>;
 	notes: Record<string, string>;
@@ -251,7 +252,7 @@ export interface SnapshotEntityKeyMap {
 	voice_state: SnapshotGuildKey;
 }
 
-export type SnapshotSingletonEntity = 'user_settings' | 'account_metadata' | 'user_connections';
+type SnapshotSingletonEntity = 'user_settings' | 'account_metadata' | 'user_connections';
 
 interface SnapshotRowUpsertOpFor<E extends SnapshotEntity> {
 	readonly kind: 'upsert';
@@ -395,7 +396,6 @@ export function accountMetadataFromReady(data: {
 	static_client_session_id?: string;
 	country_code?: string;
 	pinned_dms?: Array<string>;
-	favorite_memes?: Array<FavoriteMemeWire>;
 	rtc_regions?: Array<RtcRegionResponse>;
 	webauthn_credentials?: Array<WebAuthnCredential>;
 	notes?: Record<string, string>;
@@ -405,7 +405,6 @@ export function accountMetadataFromReady(data: {
 		staticClientSessionId: data.static_client_session_id ?? null,
 		countryCode: data.country_code ?? null,
 		pinnedDmIds: [...(data.pinned_dms ?? [])],
-		favoriteMemes: [...(data.favorite_memes ?? [])],
 		rtcRegions: [...(data.rtc_regions ?? [])],
 		webAuthnCredentials: [...(data.webauthn_credentials ?? [])],
 		notes: {...(data.notes ?? {})},

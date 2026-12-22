@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import {DirectSelectionSurface, markDirectSelection} from '@app/features/app/components/layout/DirectSelectionOrigin';
 import {useGuildListItemPreload} from '@app/features/app/components/layout/sidebar_nav/UseGuildListItemPreload';
 import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHoverState';
@@ -30,6 +31,7 @@ export interface GuildListItemInteraction {
 	readonly bottomSheetOpen: boolean;
 	readonly backgroundImage: string | null;
 	readonly handleSelect: () => void;
+	readonly tabRoute: string;
 	readonly handleKeyDown: (event: React.KeyboardEvent) => void;
 	readonly handleContextMenu: (event: React.MouseEvent) => void;
 	readonly handleLongPress: () => void;
@@ -71,8 +73,8 @@ export function useGuildListItemInteraction({
 		isMobileExperience,
 		isSortingList,
 	});
-	const iconURL = AvatarSourceUtils.getGuildIconURL(guild, false);
-	const hoverIconURL = AvatarSourceUtils.getGuildIconURL(guild, true);
+	const iconURL = AvatarSourceUtils.getGuildRailIconURL(guild, false);
+	const hoverIconURL = AvatarSourceUtils.getGuildRailIconURL(guild, true);
 	const isAnimatableIcon = hoverIconURL !== iconURL;
 	const [loadedAnimatedURL, setLoadedAnimatedURL] = useState<string | null>(null);
 	const [bottomSheetOpen, setBottomSheetOpen] = useState(false);
@@ -130,6 +132,7 @@ export function useGuildListItemInteraction({
 		bottomSheetOpen,
 		backgroundImage,
 		handleSelect,
+		tabRoute: Routes.guildChannel(guild.id, selectedChannelId ?? undefined),
 		handleKeyDown,
 		handleContextMenu,
 		handleLongPress,

@@ -9,8 +9,12 @@ use crate::{
         },
     },
     config::AdminConfig,
+    sso::{self, ProviderMetadata},
 };
+use anyhow::Context as _;
+use sha2::{Digest, Sha256};
 use std::{
+    collections::{HashSet, VecDeque},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -18,6 +22,9 @@ use std::{
 const PREMIUM_BRANDING_TTL: Duration = Duration::from_secs(60);
 const ACCOUNT_IDENTITY_TTL: Duration = Duration::from_secs(60);
 const ACCOUNT_IDENTITY_RETRY_TTL: Duration = Duration::from_secs(10);
+const SSO_DISCOVERY_TTL: Duration = Duration::from_secs(3600);
+pub const SIGN_IN_FLOW_TTL: Duration = Duration::from_secs(600);
+const MAX_CLAIMED_SIGN_IN_FLOWS: usize = 100_000;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -27,26 +34,64 @@ pub struct AppState {
 struct AppStateInner {
     pub config: AdminConfig,
     pub http_client: reqwest::Client,
+    sso_http_client: reqwest::Client,
     premium_branding: Mutex<Option<(Instant, PremiumBranding)>>,
     account_identity: Mutex<Option<(Instant, AccountIdentitySettings)>>,
     report_reasons: Mutex<Option<Arc<[ReportReasonEntry]>>>,
+    sso_provider: Mutex<Option<(Instant, ProviderMetadata)>>,
+    claimed_sign_in_flows: Mutex<ClaimedSignInFlows>,
+}
+
+#[derive(Default)]
+struct ClaimedSignInFlows {
+    keys: HashSet<[u8; 32]>,
+    by_expiry: VecDeque<(Instant, [u8; 32])>,
+}
+
+impl ClaimedSignInFlows {
+    fn claim(&mut self, key: [u8; 32], now: Instant) -> bool {
+        while let Some(&(expires_at, expired)) = self.by_expiry.front() {
+            if expires_at > now {
+                break;
+            }
+            self.by_expiry.pop_front();
+            self.keys.remove(&expired);
+        }
+        if self.keys.contains(&key) {
+            return false;
+        }
+        if self.keys.len() >= MAX_CLAIMED_SIGN_IN_FLOWS {
+            return true;
+        }
+        self.keys.insert(key);
+        self.by_expiry.push_back((now + SIGN_IN_FLOW_TTL, key));
+        true
+    }
 }
 
 impl AppState {
-    pub fn new(config: AdminConfig) -> Self {
+    pub fn try_new(config: AdminConfig) -> anyhow::Result<Self> {
         let http_client = reqwest::Client::builder()
             .user_agent(format!("FluxerAdmin/{} (Rust)", config.build_version))
+            .no_gzip()
+            .no_brotli()
+            .no_deflate()
+            .http1_only()
             .build()
-            .expect("failed to create HTTP client");
-        Self {
+            .context("failed to create the admin HTTP client")?;
+        let sso_http_client = sso::http_client(&config.build_version)?;
+        Ok(Self {
             inner: Arc::new(AppStateInner {
                 config,
                 http_client,
+                sso_http_client,
                 premium_branding: Mutex::new(None),
                 account_identity: Mutex::new(None),
                 report_reasons: Mutex::new(None),
+                sso_provider: Mutex::new(None),
+                claimed_sign_in_flows: Mutex::new(ClaimedSignInFlows::default()),
             }),
-        }
+        })
     }
 
     pub fn config(&self) -> &AdminConfig {
@@ -55,6 +100,19 @@ impl AppState {
 
     pub fn http_client(&self) -> &reqwest::Client {
         &self.inner.http_client
+    }
+
+    pub fn sso_http_client(&self) -> &reqwest::Client {
+        &self.inner.sso_http_client
+    }
+
+    pub fn claim_sign_in_flow(&self, verifier: &str) -> bool {
+        let key: [u8; 32] = Sha256::digest(verifier.as_bytes()).into();
+        self.inner
+            .claimed_sign_in_flows
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .claim(key, Instant::now())
     }
 
     pub fn cached_premium_branding(&self) -> Option<PremiumBranding> {
@@ -173,6 +231,35 @@ impl AppState {
             .unwrap_or_else(|poisoned| poisoned.into_inner()) =
             Some((Instant::now() + ttl, settings));
         settings
+    }
+
+    pub async fn sso_provider(&self) -> Option<ProviderMetadata> {
+        let sso = self.config().sso.as_ref()?;
+        let cached = self
+            .inner
+            .sso_provider
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref()
+            .filter(|(fetched_at, _)| fetched_at.elapsed() < SSO_DISCOVERY_TTL)
+            .map(|(_, metadata)| metadata.clone());
+        if let Some(metadata) = cached {
+            return Some(metadata);
+        }
+        let metadata = match sso::discover(self.sso_http_client(), sso).await {
+            Ok(metadata) => metadata,
+            Err(error) => {
+                tracing::error!(%error, issuer = %sso.issuer, "SSO provider discovery failed");
+                return None;
+            }
+        };
+        *self
+            .inner
+            .sso_provider
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) =
+            Some((Instant::now(), metadata.clone()));
+        Some(metadata)
     }
 
     pub async fn report_reasons(

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {FavoriteMeme} from '@app/features/expressions/models/FavoriteMeme';
 import {AUDIO_DESCRIPTOR, MEDIA_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {EmbedMedia, MessageEmbed} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import type {MessageAttachment} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
@@ -87,52 +86,4 @@ export function deriveDefaultNameFromEmbedMedia(i18n: I18n, embedMedia: EmbedMed
 		if (embedMedia.content_type.startsWith('audio/')) return i18n._(AUDIO_DESCRIPTOR);
 	}
 	return i18n._(MEDIA_DESCRIPTOR);
-}
-
-function isFavoritedByContentHash(memes: ReadonlyArray<FavoriteMeme>, contentHash: string | null | undefined): boolean {
-	if (!contentHash) return false;
-	return memes.some((meme) => meme.contentHash === contentHash);
-}
-
-function isFavoritedByGifSlug(
-	memes: ReadonlyArray<FavoriteMeme>,
-	gifProvider: string | null | undefined,
-	gifSlug: string | null | undefined,
-): boolean {
-	if (!gifProvider || !gifSlug) return false;
-	return memes.some((meme) => meme.gifProvider === gifProvider && meme.gifSlug === gifSlug);
-}
-
-export function isFavorited(
-	memes: ReadonlyArray<FavoriteMeme>,
-	params: {
-		contentHash?: string | null;
-		gifProvider?: string | null;
-		gifSlug?: string | null;
-	},
-): boolean {
-	if (params.gifSlug && params.gifProvider) {
-		return isFavoritedByGifSlug(memes, params.gifProvider, params.gifSlug);
-	}
-	if (params.contentHash) {
-		return isFavoritedByContentHash(memes, params.contentHash);
-	}
-	return false;
-}
-
-export function findFavoritedMeme(
-	memes: ReadonlyArray<FavoriteMeme>,
-	params: {
-		contentHash?: string | null;
-		gifProvider?: string | null;
-		gifSlug?: string | null;
-	},
-): FavoriteMeme | null {
-	if (params.gifSlug && params.gifProvider) {
-		return memes.find((meme) => meme.gifProvider === params.gifProvider && meme.gifSlug === params.gifSlug) ?? null;
-	}
-	if (params.contentHash) {
-		return memes.find((meme) => meme.contentHash === params.contentHash) ?? null;
-	}
-	return null;
 }

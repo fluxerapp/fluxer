@@ -8,6 +8,10 @@ export const MiscRateLimitConfigs = {
 		bucket: 'instance:info',
 		config: {limit: 60, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
+	PUBLIC_STATS: {
+		bucket: 'public_stats',
+		config: {limit: 120, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
 	INSTANCE_BADGES: {
 		bucket: 'instance:badges',
 		config: {limit: 60, windowMs: ms('1 minute')},
@@ -42,7 +46,7 @@ export const MiscRateLimitConfigs = {
 	} as RouteRateLimitConfig,
 	REPORT_CREATE: {
 		bucket: 'report:create',
-		config: {limit: 10, windowMs: ms('1 hour')},
+		config: {limit: 100, windowMs: ms('1 hour')},
 	} as RouteRateLimitConfig,
 	DSA_REPORT_EMAIL_SEND: {
 		bucket: 'dsa:report:email:send',
@@ -83,6 +87,30 @@ export const MiscRateLimitConfigs = {
 	FAVORITE_MEME_DELETE: {
 		bucket: 'favorite_meme:delete',
 		config: {limit: 30, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	FAVORITES_READ: {
+		bucket: 'favorites:read',
+		config: {limit: 60, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	FAVORITES_SEARCH: {
+		bucket: 'favorites:search',
+		config: {limit: 30, windowMs: ms('5 seconds')},
+	} as RouteRateLimitConfig,
+	FAVORITES_WRITE: {
+		bucket: 'favorites:write',
+		config: {limit: 30, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	FAVORITES_BULK: {
+		bucket: 'favorites:bulk',
+		config: {limit: 5, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
+	FAVORITES_RESTORE: {
+		bucket: 'favorites:restore',
+		config: {limit: 20, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
+	FAVORITES_UPLOAD: {
+		bucket: 'favorites:upload',
+		config: {limit: 20, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
 	FAVORITE_GIF_RESOLVE: {
 		bucket: 'favorite_gif:resolve',

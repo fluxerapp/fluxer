@@ -20,7 +20,7 @@ const ATTACHMENT_PREVIEW_DESCRIPTOR = msg({
 });
 export const TextualAttachmentPreviewModal = observer(function TextualAttachmentPreviewModal({
 	attachment,
-	csvRows,
+	csvPreview,
 	highlightedHtml,
 	inferredLanguageCode,
 	onClose,
@@ -35,8 +35,8 @@ export const TextualAttachmentPreviewModal = observer(function TextualAttachment
 }: TextualAttachmentPreviewModalProps) {
 	const {i18n} = useLingui();
 	const lineCount = useMemo(
-		() => (renderMode === 'csv' ? (csvRows?.length ?? 0) : getLineCount(textContent)),
-		[csvRows, renderMode, textContent],
+		() => (renderMode === 'csv' ? (csvPreview?.rowCount ?? 0) : getLineCount(textContent)),
+		[csvPreview, renderMode, textContent],
 	);
 	const visibleLineCount = useMemo(() => Math.max(lineCount, 1), [lineCount]);
 	return (
@@ -64,8 +64,9 @@ export const TextualAttachmentPreviewModal = observer(function TextualAttachment
 							copyTextContent={textContent}
 							fillAvailableSpace
 							isExpanded
+							maxRows={Number.POSITIVE_INFINITY}
+							preview={csvPreview ?? null}
 							previewError={previewError}
-							rows={csvRows ?? null}
 							status={status}
 							visibleLineCount={visibleLineCount}
 							wrapperClassName={styles.modalPreviewSurface}

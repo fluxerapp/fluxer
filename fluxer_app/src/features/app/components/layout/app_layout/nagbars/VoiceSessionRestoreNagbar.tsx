@@ -10,11 +10,11 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import Guilds from '@app/features/guild/state/Guilds';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
 import VoiceSessionRestore from '@app/features/voice/state/VoiceSessionRestore';
 import {getVoiceSessionRestoreChannelDisplayName} from '@app/features/voice/utils/VoiceSessionRestoreUtils';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -55,7 +55,7 @@ function getRestoreNagbarMessage(channel: Channel, i18n: I18n): string | null {
 			directCallName,
 		});
 	}
-	if (channel.type !== ChannelTypes.GUILD_VOICE || !channel.guildId) return null;
+	if (!isGuildVoiceLikeChannelType(channel.type) || !channel.guildId) return null;
 	const guild = Guilds.getGuild(channel.guildId);
 	const channelName = channel.name?.trim() ?? '';
 	const communityName = guild?.name.trim() ?? '';
@@ -90,7 +90,9 @@ export const VoiceSessionRestoreNagbar = observer(({isMobile}: {isMobile: boolea
 				VoiceSessionRestore.clearSnapshot();
 				return;
 			}
-			await MediaEngine.restoreVoiceSession(snapshot, restoreOptions);
+			await VoiceRuntime.withEngine('session-restore', (engine) =>
+				engine.restoreVoiceSession(snapshot, restoreOptions),
+			);
 		} catch (error) {
 			logger.error('Failed to restore voice session', error);
 		} finally {

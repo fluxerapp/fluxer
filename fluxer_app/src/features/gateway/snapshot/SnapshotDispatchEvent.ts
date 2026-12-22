@@ -7,8 +7,6 @@ import type {ChannelRecipientAddPayload} from '@app/features/channel/events/Chan
 import type {ChannelRecipientRemovePayload} from '@app/features/channel/events/ChannelRecipientRemove';
 import type {ChannelUpdatePayload} from '@app/features/channel/events/ChannelUpdate';
 import type {ChannelUpdateBulkPayload} from '@app/features/channel/events/ChannelUpdateBulk';
-import type {FavoriteMemeDeletePayload} from '@app/features/expressions/events/FavoriteMemeDelete';
-import type {FavoriteMemeWire} from '@app/features/expressions/models/FavoriteMeme';
 import type {ReadyPayload} from '@app/features/gateway/events/GatewayReady';
 import type {
 	SnapshotThreadDeletePayload,
@@ -34,7 +32,6 @@ import type {GuildRoleUpdateBulkPayload} from '@app/features/guild/events/GuildR
 import type {GuildStickersUpdatePayload} from '@app/features/guild/events/GuildStickersUpdate';
 import type {PassiveUpdatesPayload} from '@app/features/guild/events/PassiveUpdates';
 import type {MessageAckPayload} from '@app/features/messaging/events/MessageAck';
-import type {PresenceUpdateBulkPayload} from '@app/features/presence/events/PresenceUpdateBulk';
 import type {RelationshipWire} from '@app/features/relationship/models/Relationship';
 import type {AuthSessionChangePayload} from '@app/features/user/events/AuthSessionChange';
 import type {UserNoteUpdatePayload} from '@app/features/user/events/UserNoteUpdate';
@@ -42,6 +39,7 @@ import type {UserSettingsPayload} from '@app/features/user/events/UserSettingsUp
 import type {UserUpdatePayload} from '@app/features/user/events/UserUpdate';
 import type {GatewayGuildSettings} from '@app/features/user/state/UserGuildSettings';
 import type {WebAuthnCredential} from '@app/features/user/state/WebAuthnCredentials';
+import type {StageInstanceWire} from '@app/features/voice/state/StageWireTypes';
 import type {Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {ConnectionListResponse} from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
 import type {Guild as WireGuild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
@@ -57,10 +55,10 @@ export interface SnapshotUserConnectionsUpdatePayload {
 	readonly connections: ConnectionListResponse;
 }
 
-export type SnapshotFavoriteMemeDeletePayload = FavoriteMemeDeletePayload;
 export type SnapshotChannelUpdatePayload = ChannelUpdatePayload;
 export type SnapshotChannelDeletePayload = ChannelDeletePayload;
-export type SnapshotChannelPinsPayload = ChannelPinsAckPayload | ChannelPinsUpdatePayload;
+export type SnapshotChannelPinsUpdatePayload = ChannelPinsUpdatePayload;
+export type SnapshotChannelPinsAckPayload = ChannelPinsAckPayload;
 export type SnapshotChannelRecipientPayload = ChannelRecipientAddPayload | ChannelRecipientRemovePayload;
 export type SnapshotPassiveUpdatesPayload = PassiveUpdatesPayload;
 export type SnapshotMessageCreatePayload = Message;
@@ -121,10 +119,6 @@ interface SnapshotDispatchDataMap {
 	readonly RELATIONSHIP_REMOVE: SnapshotRelationshipRemovePayload;
 	readonly USER_UPDATE: UserUpdatePayload;
 	readonly PRESENCE_UPDATE: PresenceRecord;
-	readonly PRESENCE_UPDATE_BULK: PresenceUpdateBulkPayload;
-	readonly FAVORITE_MEME_CREATE: FavoriteMemeWire;
-	readonly FAVORITE_MEME_UPDATE: FavoriteMemeWire;
-	readonly FAVORITE_MEME_DELETE: FavoriteMemeDeletePayload;
 	readonly VOICE_STATE_UPDATE: SnapshotVoiceStateUpdatePayload;
 	readonly THREAD_CREATE: SnapshotThreadWire;
 	readonly THREAD_UPDATE: SnapshotThreadWire;
@@ -132,6 +126,9 @@ interface SnapshotDispatchDataMap {
 	readonly THREAD_LIST_SYNC: SnapshotThreadListSyncPayload;
 	readonly THREAD_MEMBER_UPDATE: SnapshotThreadMemberUpdatePayload;
 	readonly THREAD_MEMBERS_UPDATE: SnapshotThreadMembersUpdatePayload;
+	readonly STAGE_INSTANCE_CREATE: StageInstanceWire;
+	readonly STAGE_INSTANCE_UPDATE: StageInstanceWire;
+	readonly STAGE_INSTANCE_DELETE: StageInstanceWire;
 }
 
 const SnapshotDispatchEvent = Object.freeze({
@@ -173,10 +170,6 @@ const SnapshotDispatchEvent = Object.freeze({
 	RELATIONSHIP_REMOVE: 'RELATIONSHIP_REMOVE',
 	USER_UPDATE: 'USER_UPDATE',
 	PRESENCE_UPDATE: 'PRESENCE_UPDATE',
-	PRESENCE_UPDATE_BULK: 'PRESENCE_UPDATE_BULK',
-	FAVORITE_MEME_CREATE: 'FAVORITE_MEME_CREATE',
-	FAVORITE_MEME_UPDATE: 'FAVORITE_MEME_UPDATE',
-	FAVORITE_MEME_DELETE: 'FAVORITE_MEME_DELETE',
 	VOICE_STATE_UPDATE: 'VOICE_STATE_UPDATE',
 	THREAD_CREATE: 'THREAD_CREATE',
 	THREAD_UPDATE: 'THREAD_UPDATE',
@@ -184,6 +177,9 @@ const SnapshotDispatchEvent = Object.freeze({
 	THREAD_LIST_SYNC: 'THREAD_LIST_SYNC',
 	THREAD_MEMBER_UPDATE: 'THREAD_MEMBER_UPDATE',
 	THREAD_MEMBERS_UPDATE: 'THREAD_MEMBERS_UPDATE',
+	STAGE_INSTANCE_CREATE: 'STAGE_INSTANCE_CREATE',
+	STAGE_INSTANCE_UPDATE: 'STAGE_INSTANCE_UPDATE',
+	STAGE_INSTANCE_DELETE: 'STAGE_INSTANCE_DELETE',
 } as const);
 
 type SnapshotDispatchType = (typeof SnapshotDispatchEvent)[keyof typeof SnapshotDispatchEvent];

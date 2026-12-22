@@ -30,6 +30,7 @@ import {LinuxPortalShortcutsManager} from '@electron/main/LinuxGlobalShortcutsPo
 import {getFlatpakAppId, isFlatpakRuntime} from '@electron/main/LinuxSandbox';
 import {getLinuxDesktop, getLinuxSessionType, isKdePlasma5Session} from '@electron/main/LinuxSession';
 import {requirePrivilegedRendererDocumentSender} from '@electron/main/PrivilegedRendererDocuments';
+import {isActiveTabContents, isForegroundTabContents} from '@electron/main/TabsViewLookup';
 import {getMainWindow, showWindow} from '@electron/main/Window';
 import {app, ipcMain, powerMonitor} from 'electron';
 
@@ -203,9 +204,30 @@ function readUsername(): string | null {
 	}
 }
 
+const GLOBAL_SHORTCUT_EVENT_CHANNEL = 'global-shortcut-event';
+const GLOBAL_SHORTCUT_CAPTURE_CHANNEL = 'global-shortcuts:capture';
+
 function requireEngine(): GlobalShortcutsEngine {
 	if (engine === null) throw new Error('Global shortcuts are not initialised');
 	return engine;
+}
+
+function readShortcutTransition(
+	payload: unknown,
+): {readonly sourceId: string; readonly phase: 'press' | 'release'} | null {
+	if (typeof payload !== 'object' || payload === null) return null;
+	const {sourceId, phase} = payload as {readonly sourceId?: unknown; readonly phase?: unknown};
+	if (typeof sourceId !== 'string' || (phase !== 'press' && phase !== 'release')) return null;
+	return {sourceId, phase};
+}
+
+function admitsShortcutEvent(sender: Electron.WebContents, deliveredPresses: Set<string>, payload: unknown): boolean {
+	const transition = readShortcutTransition(payload);
+	if (transition === null) return false;
+	if (transition.phase === 'release') return deliveredPresses.delete(transition.sourceId);
+	if (!isForegroundTabContents(sender)) return false;
+	deliveredPresses.add(transition.sourceId);
+	return true;
 }
 
 function ensureClient(event: Electron.IpcMainInvokeEvent, channel: string): number {
@@ -214,14 +236,26 @@ function ensureClient(event: Electron.IpcMainInvokeEvent, channel: string): numb
 	const sender = event.sender;
 	const senderId = sender.id;
 	if (!current.hasClient(senderId)) {
+		const deliveredPresses = new Set<string>();
 		current.attachClient(senderId, (eventChannel, payload) => {
 			if (sender.isDestroyed()) return;
+			if (eventChannel === GLOBAL_SHORTCUT_EVENT_CHANNEL && !admitsShortcutEvent(sender, deliveredPresses, payload)) {
+				return;
+			}
+			if (eventChannel === GLOBAL_SHORTCUT_CAPTURE_CHANNEL && !isActiveTabContents(sender)) {
+				engine?.cancelCaptureFor(senderId);
+				return;
+			}
 			if (globalShortcutEventRevealsWindow(eventChannel, payload)) showWindow();
 			sender.send(eventChannel, payload);
 		});
 		watchSender(sender, () => engine?.detachClient(senderId));
 	}
 	return senderId;
+}
+
+export function stopGlobalShortcutCaptureFor(contentsId: number): void {
+	engine?.cancelCaptureFor(contentsId);
 }
 
 function registerGlobalShortcutsHandlers(): void {
@@ -252,6 +286,10 @@ function registerGlobalShortcutsHandlers(): void {
 	});
 	ipcMain.handle('global-shortcuts:start-capture', (event): Promise<number | null> => {
 		const senderId = ensureClient(event, 'global-shortcuts:start-capture');
+		if (!isActiveTabContents(event.sender)) {
+			logger.warn('Refused a key capture from a tab that is not in front');
+			return Promise.resolve(null);
+		}
 		return requireEngine().startCapture(senderId);
 	});
 	ipcMain.handle('global-shortcuts:stop-capture', (event, captureId: unknown): void => {

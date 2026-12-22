@@ -116,10 +116,10 @@ export interface AccountChannelResult {
 	subtitle?: string;
 	accountKey: string;
 	accountName: string;
-	channelId: string;
+	channelId: string | null;
 	guildId: string | null;
 	guildName: string | null;
-	channelType: number;
+	channelType: number | null;
 	mentionCount: number;
 	unread: boolean;
 }

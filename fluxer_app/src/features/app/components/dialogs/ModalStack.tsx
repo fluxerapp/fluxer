@@ -21,7 +21,14 @@ export const ModalStack = observer(({ownerDocument = document}: ModalStackProps)
 				({key, modal, stackIndex, isVisible, needsBackdrop, isTopmost, restoreFocusOnClose, portalHost}) => (
 					<ModalStackContext.Provider
 						key={key}
-						value={{stackIndex, isVisible, needsBackdrop, isTopmost, restoreFocusOnClose}}
+						value={{
+							stackIndex,
+							isVisible,
+							needsBackdrop,
+							isTopmost,
+							restoreFocusOnClose,
+							focusReturnHandledByStack: true,
+						}}
 					>
 						<PortalHostContext.Provider value={portalHost}>{modal()}</PortalHostContext.Provider>
 					</ModalStackContext.Provider>

@@ -2,6 +2,7 @@
 
 import type {UserID} from '@app/api/BrandedTypes';
 import {BatchBuilder} from '@app/api/database/CassandraQueryExecution';
+import type {PreparedQuery} from '@app/api/database/CassandraTypes';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import {
 	UserByAcl,
@@ -12,13 +13,33 @@ import {
 	UserByStripeSubscriptionId,
 	UserByUsername,
 } from '@app/api/Tables';
+import {lastActiveIpIndexTtlSeconds} from '@app/api/user/LastActiveIpRetention';
 import {getSameIpDecisionKey} from '@fluxer/ip_utils/src/IpAddress';
 
+interface IndexTable<Row> {
+	upsertAll(row: Row): PreparedQuery;
+	upsertAllWithTtl(row: Row, ttlSeconds: number): PreparedQuery;
+}
+
+function lastActiveIpIndexRow<Row>(table: IndexTable<Row>, row: Row, flags: bigint): PreparedQuery {
+	const ttl = lastActiveIpIndexTtlSeconds(flags);
+	return ttl === null ? table.upsertAll(row) : table.upsertAllWithTtl(row, ttl);
+}
+
 export class UserIndexRepository {
-	async syncIndices(data: UserRow, oldData?: UserRow | null): Promise<void> {
+	async syncIndices(
+		data: UserRow,
+		oldData?: UserRow | null,
+		writtenColumns?: ReadonlySet<keyof UserRow>,
+	): Promise<void> {
+		const written = (...columns: Array<keyof UserRow>) =>
+			!writtenColumns || columns.some((column) => writtenColumns.has(column));
+		if (writtenColumns && oldData) {
+			oldData = {...data, ...pickColumns(oldData, writtenColumns)};
+		}
 		const batch = new BatchBuilder();
 		const acls = new Set(data.acls ?? []);
-		for (const acl of acls) {
+		for (const acl of written('acls') ? acls : []) {
 			batch.addPrepared(UserByAcl.upsertAll({acl, user_id: data.user_id}));
 		}
 		for (const acl of oldData?.acls ?? []) {
@@ -26,7 +47,7 @@ export class UserIndexRepository {
 				batch.addPrepared(UserByAcl.deleteByPk({acl, user_id: data.user_id}));
 			}
 		}
-		if (data.username && data.discriminator != null && data.discriminator !== undefined) {
+		if (written('username', 'discriminator') && data.username && data.discriminator != null) {
 			batch.addPrepared(
 				UserByUsername.upsertAll({
 					username: data.username.toLowerCase(),
@@ -49,7 +70,7 @@ export class UserIndexRepository {
 				);
 			}
 		}
-		if (data.email) {
+		if (written('email') && data.email) {
 			batch.addPrepared(UserByEmail.upsertAll({email_lower: data.email.toLowerCase(), user_id: data.user_id}));
 		}
 		if (oldData?.email && oldData.email.toLowerCase() !== data.email?.toLowerCase()) {
@@ -60,7 +81,7 @@ export class UserIndexRepository {
 				}),
 			);
 		}
-		if (data.stripe_subscription_id) {
+		if (written('stripe_subscription_id') && data.stripe_subscription_id) {
 			batch.addPrepared(
 				UserByStripeSubscriptionId.upsertAll({
 					stripe_subscription_id: data.stripe_subscription_id,
@@ -76,7 +97,7 @@ export class UserIndexRepository {
 				}),
 			);
 		}
-		if (data.stripe_customer_id) {
+		if (written('stripe_customer_id') && data.stripe_customer_id) {
 			batch.addPrepared(
 				UserByStripeCustomerId.upsertAll({
 					stripe_customer_id: data.stripe_customer_id,
@@ -92,22 +113,30 @@ export class UserIndexRepository {
 				}),
 			);
 		}
-		if (data.last_active_ip) {
+		if (written('last_active_ip', 'last_active_at') && data.last_active_ip && !data.bot) {
 			batch.addPrepared(
-				UserByLastActiveIp.upsertAll({
-					last_active_ip: data.last_active_ip,
-					user_id: data.user_id,
-					last_active_at: data.last_active_at ?? null,
-				}),
+				lastActiveIpIndexRow(
+					UserByLastActiveIp,
+					{
+						last_active_ip: data.last_active_ip,
+						user_id: data.user_id,
+						last_active_at: data.last_active_at ?? null,
+					},
+					data.flags ?? 0n,
+				),
 			);
 			const trustKey = getSameIpDecisionKey(data.last_active_ip);
 			if (trustKey) {
 				batch.addPrepared(
-					UserByLastActiveIpTrustKey.upsertAll({
-						last_active_ip_trust_key: trustKey,
-						user_id: data.user_id,
-						last_active_at: data.last_active_at ?? null,
-					}),
+					lastActiveIpIndexRow(
+						UserByLastActiveIpTrustKey,
+						{
+							last_active_ip_trust_key: trustKey,
+							user_id: data.user_id,
+							last_active_at: data.last_active_at ?? null,
+						},
+						data.flags ?? 0n,
+					),
 				);
 			}
 		}
@@ -132,36 +161,37 @@ export class UserIndexRepository {
 		await batch.execute();
 	}
 
-	async indexAcls(userId: UserID, acls: ReadonlySet<string>): Promise<void> {
-		const batch = new BatchBuilder();
-		for (const acl of acls) {
-			batch.addPrepared(UserByAcl.upsertAll({acl, user_id: userId}));
-		}
-		await batch.execute();
-	}
-
 	async updateLastActiveIpIndex(
 		userId: UserID,
 		lastActiveIp: string,
 		lastActiveAt: Date,
-		previousLastActiveIp?: string | null,
+		previousLastActiveIp: string | null,
+		flags: bigint,
 	): Promise<void> {
 		const batch = new BatchBuilder();
 		batch.addPrepared(
-			UserByLastActiveIp.upsertAll({
-				last_active_ip: lastActiveIp,
-				user_id: userId,
-				last_active_at: lastActiveAt,
-			}),
+			lastActiveIpIndexRow(
+				UserByLastActiveIp,
+				{
+					last_active_ip: lastActiveIp,
+					user_id: userId,
+					last_active_at: lastActiveAt,
+				},
+				flags,
+			),
 		);
 		const trustKey = getSameIpDecisionKey(lastActiveIp);
 		if (trustKey) {
 			batch.addPrepared(
-				UserByLastActiveIpTrustKey.upsertAll({
-					last_active_ip_trust_key: trustKey,
-					user_id: userId,
-					last_active_at: lastActiveAt,
-				}),
+				lastActiveIpIndexRow(
+					UserByLastActiveIpTrustKey,
+					{
+						last_active_ip_trust_key: trustKey,
+						user_id: userId,
+						last_active_at: lastActiveAt,
+					},
+					flags,
+				),
 			);
 		}
 		if (previousLastActiveIp && previousLastActiveIp !== lastActiveIp) {
@@ -248,4 +278,10 @@ export class UserIndexRepository {
 		}
 		await batch.execute();
 	}
+}
+
+function pickColumns(row: UserRow, columns: ReadonlySet<keyof UserRow>): Partial<UserRow> {
+	const picked: Partial<Record<keyof UserRow, unknown>> = {};
+	for (const column of columns) picked[column] = row[column];
+	return picked as Partial<UserRow>;
 }

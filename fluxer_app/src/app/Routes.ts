@@ -2,6 +2,7 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {marketingUrl} from '@app/features/messaging/utils/MessagingUrlUtils';
+import {OFFICIAL_FEEDBACK_URL} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 
 function hostedMarketingUrl(path: string): string | null {
 	return RuntimeConfig.isSelfHosted() ? null : marketingUrl(path);
@@ -56,13 +57,14 @@ export const Routes = {
 	help: (): string | null => hostedMarketingUrl('help'),
 	helpArticle: (slug: string): string | null => hostedMarketingUrl(`help/${slug}`),
 	patchNotes: (): string | null => hostedMarketingUrl('patch-notes'),
-	feedback: (): string | null => (RuntimeConfig.isSelfHosted() ? null : 'https://feedback.fluxer.com'),
+	feedback: (): string | null => (RuntimeConfig.isSelfHosted() ? null : OFFICIAL_FEEDBACK_URL),
 	donate: (): string | null => hostedMarketingUrl('donate'),
 	operatorPassTerms: () => marketingUrl('operator-pass-terms'),
 	operatorPassPrivacy: () => marketingUrl('operator-pass-privacy'),
 	dmChannel: (channelId: string) => `/channels/@me/${channelId}`,
 	favoritesChannel: (channelId: string) => `/channels/@favorites/${channelId}`,
 	guildMembers: (guildId: string) => `/channels/${guildId}/members`,
+	guildRoles: (guildId: string) => `/channels/${guildId}/roles`,
 	guildChannel: (guildId: string, channelId?: string) =>
 		channelId ? `/channels/${guildId}/${channelId}` : `/channels/${guildId}`,
 	channelMessage: (guildId: string, channelId: string, messageId: string) =>
@@ -86,6 +88,11 @@ export const Routes = {
 		pathname === Routes.NOTIFICATIONS ||
 		pathname === Routes.YOU,
 	isDMRoute: (pathname: string) => pathname.startsWith('/channels/@me'),
+	isHomeRoute: (pathname: string) =>
+		Routes.isDMRoute(pathname) ||
+		pathname === Routes.PLUTONIUM ||
+		pathname === Routes.OPERATOR_PASS ||
+		Routes.isSpecialPage(pathname),
 	isFavoritesRoute: (pathname: string) => pathname.startsWith('/channels/@favorites'),
 	isDiscoverRoute: (pathname: string) =>
 		pathname.startsWith(Routes.DISCOVER) || pathname.startsWith(Routes.LEGACY_DISCOVER),

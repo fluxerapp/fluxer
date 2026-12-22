@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {type CodeBlockBody, scanCodeBlocks} from '@app/features/lexical/composer/codeBlockIndent';
+import {type CodeBlockBody, findCodeBlockBodies} from '@app/features/lexical/composer/codeBlockIndent';
 import {
+	computeMarkdownHighlightSpans,
 	DEFAULT_COMPOSER_MARKDOWN_FLAGS,
 	MarkdownHl,
 	type MarkdownSpan,
@@ -37,15 +38,39 @@ const GRAPHEME_RE =
 const WORD_RE =
 	/\s*(?:\p{Script=Han}+|\p{Script=Hiragana}+|\p{Script=Katakana}+|\p{Extended_Pictographic}(?:[\p{M}\p{Grapheme_Extend}\p{Emoji_Modifier}\u200D]|(?<=\u200D)\p{Extended_Pictographic})*|[\p{L}\p{N}\p{M}\p{Pc}\u200C\u200D]+(?:(?:['\u2019]|(?<=\p{N})[.,](?=\p{N}))[\p{L}\p{N}\p{M}\p{Pc}\u200C\u200D]+)*|(?:[^\s\p{L}\p{N}\p{M}\p{Pc}]\p{M}*)+)/uy;
 const WHOLE_GRAPHEME_RE = /[\u{10000}-\u{10FFFF}]|\p{Emoji}/u;
-const QUOTE_PREFIX_RE = /^[ \t]*> /;
 const DROPPABLE_TRAILING_LINE_RE = /^[ \t]*(?:> [ \t]*)?$/;
-const MULTILINE_ALERT_RE = /^[ \t]*>>> \[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i;
-const QUOTE_LINE_START_RE = /^[ \t\r]*> /;
-const QUOTE_BLOCK_START_RE = /^[ \t\r]*>(?:>>)? /;
 const BLANK_LINE_RE = /^[ \t\r]*$/;
+const SINGLE_QUOTE_MARKER = '> ';
 
 function scanAllowedCodeBlocks(text: string, parserFlags: number): Array<CodeBlockBody> {
-	return (parserFlags & ParserFlags.ALLOW_CODE_BLOCKS) === 0 ? [] : scanCodeBlocks(text);
+	return (parserFlags & ParserFlags.ALLOW_CODE_BLOCKS) === 0 ? [] : findCodeBlockBodies(text, parserFlags);
+}
+
+function quoteMarkerEnds(spans: ReadonlyArray<MarkdownSpan>): Map<number, number> {
+	const ends = new Map<number, number>();
+	for (const span of spans) {
+		if (span.role === 'marker' && (span.format & MarkdownHl.blockquoteMarker) !== 0) {
+			ends.set(span.start, span.end);
+		}
+	}
+	return ends;
+}
+
+function rendersSame(left: string, right: string, parserFlags: number): boolean {
+	const flags = parserFlags & DEFAULT_COMPOSER_MARKDOWN_FLAGS;
+	return (
+		JSON.stringify(parseMarkdownAstWithWasm(left, flags).nodes) ===
+		JSON.stringify(parseMarkdownAstWithWasm(right, flags).nodes)
+	);
+}
+
+function splitMultilineMarker(lines: ReadonlyArray<string>, line: number, markerEnd: number): string {
+	const marker = lines[line]!;
+	return [
+		...lines.slice(0, line),
+		`${marker.slice(0, markerEnd - 4)}${SINGLE_QUOTE_MARKER}${marker.slice(markerEnd)}`,
+		...lines.slice(line + 1).map((text) => `${SINGLE_QUOTE_MARKER}${text}`),
+	].join('\n');
 }
 
 function isInsideCodeBlock(blocks: ReadonlyArray<CodeBlockBody>, offset: number): boolean {
@@ -78,11 +103,12 @@ export function findBlockquoteMarkers(
 		return {markerEnds, multiline: null};
 	}
 	const splits =
-		(line === 0 || !QUOTE_LINE_START_RE.test(lines[line - 1]!)) &&
-		![lines[line]!.slice(ends[line]), ...lines.slice(line + 1)].some((text) => QUOTE_BLOCK_START_RE.test(text)) &&
+		(line === 0 || ends[line - 1] === 0) &&
 		!BLANK_LINE_RE.test(lines[lines.length - 1]!) &&
 		(maxWireLength == null || source.length - 2 + 2 * (lines.length - line - 1) <= maxWireLength) &&
-		parseMarkdownAstWithWasm(source, parserFlags & DEFAULT_COMPOSER_MARKDOWN_FLAGS).nodes.at(-1)?.type === 'Blockquote';
+		parseMarkdownAstWithWasm(source, parserFlags & DEFAULT_COMPOSER_MARKDOWN_FLAGS).nodes.at(-1)?.type ===
+			'Blockquote' &&
+		rendersSame(source, splitMultilineMarker(lines, line, ends[line]!), parserFlags);
 	return {markerEnds, multiline: {line, indent: ends[line]! - 4, splits}};
 }
 
@@ -92,12 +118,7 @@ function scanMarkerEnds(
 	spans: ReadonlyArray<MarkdownSpan>,
 	parserFlags: number,
 ): Array<number> {
-	const markerEndByStart = new Map<number, number>();
-	for (const span of spans) {
-		if (span.role === 'marker' && (span.format & MarkdownHl.blockquoteMarker) !== 0) {
-			markerEndByStart.set(span.start, span.end);
-		}
-	}
+	const markerEndByStart = quoteMarkerEnds(spans);
 	const blocks = scanAllowedCodeBlocks(source, parserFlags).sort((left, right) => left.start - right.start);
 	const ends: Array<number> = [];
 	let lineStart = 0;
@@ -109,8 +130,9 @@ function scanMarkerEnds(
 			nextBlock += 1;
 		}
 		const markerEnd = markerEndByStart.get(lineStart);
-		const suppressed = coveredUntil >= lineStart || MULTILINE_ALERT_RE.test(line);
-		ends.push(markerEnd == null || suppressed ? 0 : Math.min(markerEnd, lineStart + line.length) - lineStart);
+		ends.push(
+			markerEnd == null || coveredUntil >= lineStart ? 0 : Math.min(markerEnd, lineStart + line.length) - lineStart,
+		);
 		lineStart += line.length + 1;
 	}
 	return ends;
@@ -246,13 +268,22 @@ export function planBlockquotePaste(
 		lineStart = lineEnd + 1;
 	}
 	const sliceOf = (source: string, index: number) => source.slice(starts[index]!, starts[index]! + sizes[index]!);
-	const firstPrefix = lines.some((line) => line.contentStart === start) ? QUOTE_PREFIX_RE.exec(sliceOf(scan, 0)) : null;
-	if (firstPrefix != null) {
-		starts[0] = firstPrefix[0].length;
-		sizes[0]! -= firstPrefix[0].length;
+	const pastedQuoteEnds = quoteMarkerEnds(computeMarkdownHighlightSpans(scan, parserFlags));
+	const quotePrefixLength = (index: number): number => {
+		const markerEnd = pastedQuoteEnds.get(starts[index]!);
+		if (markerEnd == null || !scan.slice(starts[index]!, markerEnd).trimStart().startsWith(SINGLE_QUOTE_MARKER)) {
+			return 0;
+		}
+		return Math.min(markerEnd - starts[index]!, sizes[index]!);
+	};
+	const firstPrefixLength = lines.some((line) => line.contentStart === start) ? quotePrefixLength(0) : 0;
+	const pastedPrefixed = starts.map((_, index) => quotePrefixLength(index) > 0);
+	if (firstPrefixLength > 0) {
+		starts[0] = firstPrefixLength;
+		sizes[0]! -= firstPrefixLength;
 	}
 	const quoted = isInsideBlockquoteContent(lines, start);
-	const prefixed = starts.map((_, index) => quoted && index > 0 && !QUOTE_PREFIX_RE.test(sliceOf(scan, index)));
+	const prefixed = starts.map((_, index) => quoted && index > 0 && !pastedPrefixed[index]);
 	if (quoted) {
 		const breaks: Array<number> = [];
 		let merged = text.slice(0, start);
@@ -337,6 +368,19 @@ export function planBlockquoteMove(
 		return null;
 	}
 	return line.start > 0 ? line.start - 1 : line.contentStart;
+}
+
+export function planBlockquoteLineDown(
+	lines: ReadonlyArray<BlockquoteLine>,
+	offset: number,
+	textLength: number,
+): number | null {
+	const line = lines.find((candidate) => candidate.contentStart === offset && isEmptyLine(candidate));
+	if (line == null || line.end >= textLength) {
+		return null;
+	}
+	const below = lines.find((candidate) => isDirectlyAbove(line, candidate));
+	return below == null ? line.end + 1 : below.contentStart;
 }
 
 export function dropTrailingEmptyBlockquoteLines(

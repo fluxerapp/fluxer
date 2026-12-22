@@ -3,6 +3,7 @@
 import {ChannelDataRepository} from '@app/api/channel/repositories/ChannelDataRepository';
 import {CrosspostedMessageRepository} from '@app/api/channel/repositories/CrosspostedMessageRepository';
 import {MessageInteractionRepository} from '@app/api/channel/repositories/MessageInteractionRepository';
+import {MessagePollRepository} from '@app/api/channel/repositories/MessagePollRepository';
 import {MessageRepository} from '@app/api/channel/repositories/MessageRepository';
 import {ThreadRepository} from '@app/api/channel/repositories/ThreadRepository';
 import {enqueueRepairThreadIndexes} from '@app/api/channel/threads/ThreadJobs';
@@ -14,6 +15,7 @@ export class ChannelRepository {
 	readonly messageInteractions: MessageInteractionRepository;
 	readonly threads: ThreadRepository;
 	readonly crossposts = new CrosspostedMessageRepository();
+	readonly polls = new MessagePollRepository();
 
 	constructor(requestCache?: RequestCache) {
 		this.channelData = new ChannelDataRepository(requestCache);

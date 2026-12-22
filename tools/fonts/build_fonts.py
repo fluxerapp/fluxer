@@ -29,7 +29,7 @@ from fontTools.subset import Subsetter
 from fontTools.ttLib import TTFont
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PACKAGE_ROOT = REPO_ROOT / "packages" / "fonts"
+PACKAGE_ROOT = REPO_ROOT / "fluxer_common" / "js" / "fluxer-fonts"
 FILES_DIR = PACKAGE_ROOT / "files"
 CSS_DIR = PACKAGE_ROOT / "css"
 MANIFEST_PATH = PACKAGE_ROOT / "manifest.json"
@@ -173,6 +173,7 @@ class GithubReleaseSource:
     repo: str
     tag: str
     asset: str
+    ttf_dir: str | None = None
 
     @property
     def label(self) -> str:
@@ -200,6 +201,8 @@ class GithubReleaseSource:
             )
             blob = _http_get(url)
             _extract_zip(blob, root)
+            if self.ttf_dir is not None:
+                _convert_ttf_to_woff2(root / self.ttf_dir)
             marker.write_text(hashlib.sha256(blob).hexdigest() + "\n")
         return root
 
@@ -207,7 +210,17 @@ class GithubReleaseSource:
         return (self._root(cache) / ".complete").read_text().strip()
 
 
+def _convert_ttf_to_woff2(directory: Path) -> None:
+    for ttf in sorted(directory.glob("*.ttf")):
+        font = TTFont(ttf, recalcTimestamp=False, recalcBBoxes=False)
+        font.flavor = "woff2"
+        font.save(ttf.with_suffix(".woff2"))
+        font.close()
+
+
 Source = Union[NpmSource, GithubReleaseSource]
+
+NOTO_BENGALI_TTF = "NotoSansBengali/hinted/ttf"
 
 SOURCES: dict[str, Source] = {
     "plex-sans": NpmSource("@ibm/plex-sans", "1.1.0"),
@@ -221,6 +234,12 @@ SOURCES: dict[str, Source] = {
     "plex-sans-tc": NpmSource("@ibm/plex-sans-tc", "1.1.1"),
     "plex-sans-kr": GithubReleaseSource(
         "IBM/plex", "@ibm/plex-sans-kr@1.1.0", "ibm-plex-sans-kr.zip"
+    ),
+    "noto-sans-bengali": GithubReleaseSource(
+        "notofonts/bengali",
+        "NotoSansBengali-v3.011",
+        "NotoSansBengali-v3.011.zip",
+        ttf_dir=NOTO_BENGALI_TTF,
     ),
 }
 
@@ -246,6 +265,7 @@ class Family:
 
 
 LATIN_WEIGHTS = UPRIGHT_WEIGHTS + ITALIC_WEIGHTS
+NOTO_WEIGHTS = tuple(weight for weight in UPRIGHT_WEIGHTS if weight != "Text")
 PLEX_WOFF2 = "fonts/complete/woff2"
 
 LATIN_CORE_STYLESHEETS = ("fluxer-sans.css", "fluxer-mono.css")
@@ -296,6 +316,17 @@ FAMILIES: tuple[Family, ...] = (
         PLEX_GASP,
         "Fluxer Sans Devanagari",
         "script-devanagari.css",
+    ),
+    Family(
+        "FluxerSansBengali",
+        "NotoSansBengali",
+        NOTO_WEIGHTS,
+        "noto-sans-bengali",
+        NOTO_BENGALI_TTF,
+        REBUILD,
+        PLEX_GASP,
+        "Fluxer Sans Bengali",
+        "script-bengali.css",
     ),
     Family(
         "FluxerSansHebrew",
@@ -397,6 +428,7 @@ SCRIPT_FAMILY_ORDER: tuple[str, ...] = (
     "Fluxer Sans Arabic",
     "Fluxer Sans Hebrew",
     "Fluxer Sans Devanagari",
+    "Fluxer Sans Bengali",
     "Fluxer Sans Thai Looped",
     "Fluxer Sans SC",
     "Fluxer Sans TC",
@@ -420,6 +452,7 @@ LOCALE_FALLBACKS: tuple[tuple[tuple[str, ...], str, tuple[str, ...]], ...] = (
     (("ar",), "Fluxer Sans Arabic", ("Segoe UI", "Geeza Pro", "Arabic Typesetting")),
     (("he",), "Fluxer Sans Hebrew", ("Segoe UI", "Arial Hebrew")),
     (("hi", "mr", "ne", "sa"), "Fluxer Sans Devanagari", ("Nirmala UI", "Noto Sans Devanagari")),
+    (("bn", "as"), "Fluxer Sans Bengali", ("Nirmala UI", "Bangla Sangam MN", "Noto Sans Bengali")),
     (("th",), "Fluxer Sans Thai Looped", ("Leelawadee UI", "Thonburi")),
 )
 
@@ -476,7 +509,7 @@ def render_locale_fallbacks_stylesheet() -> str:
 
 def _http_get(url: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "fluxer-font-build"})
-    with urllib.request.urlopen(request) as response:  # noqa: S310 - pinned https URLs
+    with urllib.request.urlopen(request) as response:
         return response.read()
 
 
@@ -525,7 +558,12 @@ def _extract_member(archive: object, member: object, name: str, root: Path, is_d
 
 
 def fluxer_name(value: str) -> str:
-    return value.replace("IBM Plex ", "Fluxer ").replace("IBMPlex", "Fluxer")
+    return (
+        value.replace("IBM Plex ", "Fluxer ")
+        .replace("IBMPlex", "Fluxer")
+        .replace("Noto Sans ", "Fluxer Sans ")
+        .replace("NotoSans", "FluxerSans")
+    )
 
 
 def _name_map(font: TTFont) -> dict[tuple[int, int, int, int], str]:
@@ -606,23 +644,23 @@ def check_no_reserved_name(font: TTFont, label: str) -> None:
 
 def subset_options() -> SubsetOptions:
     options = SubsetOptions()
-    options.hinting = True  # keep glyph instructions; fpgm/prep/cvt pass through
+    options.hinting = True
     options.legacy_kern = True
-    options.layout_features = ["*"]  # CJK needs vert/vrt2/halt/palt/trad/smpl
+    options.layout_features = ["*"]
     options.layout_scripts = ["*"]
-    options.name_IDs = ["*"]  # the OFL rename is in the name table
+    options.name_IDs = ["*"]
     options.name_legacy = True
     options.name_languages = ["*"]
     options.notdef_outline = True
-    options.glyph_names = False  # post 3.0; names are not rendering data
-    options.recalc_bounds = False  # keep upstream head/glyf bounding boxes
-    options.recalc_timestamp = False  # keep upstream head.modified
+    options.glyph_names = False
+    options.recalc_bounds = False
+    options.recalc_timestamp = False
     options.recalc_max_context = False
-    options.recalc_average_width = False  # keep OS/2.xAvgCharWidth
-    options.prune_unicode_ranges = False  # keep OS/2.ulUnicodeRange
+    options.recalc_average_width = False
+    options.prune_unicode_ranges = False
     options.prune_codepage_ranges = False
     options.drop_tables = []
-    options.passthrough_tables = True  # e.g. `meta`, which the subsetter cannot slice
+    options.passthrough_tables = True
     options.ignore_missing_unicodes = True
     return options
 
@@ -902,7 +940,7 @@ def check_source_expectations(family: Family, src_dir: Path) -> None:
                 f"{path.name}: sfntVersion {font.sfntVersion!r}, "
                 f"expected {expectations['sfntVersion']!r} (TrueType outlines)"
             )
-        for tag, size in expectations["tables"].items():  # type: ignore[union-attr]
+        for tag, size in expectations["tables"].items():
             if tag not in font:
                 raise SystemExit(f"{path.name}: hinting table {tag!r} is missing upstream")
             if len(font.reader[tag]) != size:
@@ -1096,7 +1134,7 @@ def render_manifest(entries: list[dict], chunking: dict) -> str:
     payload = {
         "_comment": (
             "Generated by tools/fonts/build_fonts.py. Do not edit by hand. "
-            "Paths are relative to packages/fonts/."
+            "Paths are relative to fluxer_common/js/fluxer-fonts/."
         ),
         "entrypoints": {
             "latinCore": {
@@ -1420,7 +1458,7 @@ def check_variable_families(text: str) -> list[str]:
         for name in re.findall(r"'([^']+)'", match.group("value")):
             if name in shipped and name not in allowed:
                 failures.append(
-                    f"packages/fonts/css/variables.css: {variable} names {name!r}, but importing "
+                    f"fluxer_common/js/fluxer-fonts/css/variables.css: {variable} names {name!r}, but importing "
                     f"variables.css does not bring that family's @font-face rules with it. Declare "
                     f"the variable in the consumer that actually imports its stylesheet instead."
                 )
@@ -1457,31 +1495,31 @@ def verify() -> int:
     for rel, recorded in lock["stylesheets"].items():
         path = PACKAGE_ROOT / rel
         if not path.is_file():
-            failures.append(f"missing generated file: packages/fonts/{rel}")
+            failures.append(f"missing generated file: fluxer_common/js/fluxer-fonts/{rel}")
             continue
         blob = path.read_bytes()
         if sha256_bytes(blob) != recorded["sha256"]:
-            failures.append(f"packages/fonts/{rel}: sha256 does not match fonts.lock.json")
+            failures.append(f"fluxer_common/js/fluxer-fonts/{rel}: sha256 does not match fonts.lock.json")
         if not rel.endswith(".css"):
             continue
         text = blob.decode()
         if "?v=" in text:
-            failures.append(f"packages/fonts/{rel}: contains a ?v= cache-bust token")
+            failures.append(f"fluxer_common/js/fluxer-fonts/{rel}: contains a ?v= cache-bust token")
         for face in parse_stylesheet(text):
             if not face["url"].startswith("../files/"):
                 failures.append(
-                    f"packages/fonts/{rel}: url {face['url']!r} is not a relative ../files/ path"
+                    f"fluxer_common/js/fluxer-fonts/{rel}: url {face['url']!r} is not a relative ../files/ path"
                 )
                 continue
             target = f"files/{face['url'][len('../files/') :]}"
             if not (PACKAGE_ROOT / target).is_file():
                 failures.append(
-                    f"packages/fonts/{rel} references a file that does not exist: {target}"
+                    f"fluxer_common/js/fluxer-fonts/{rel} references a file that does not exist: {target}"
                 )
             referenced.setdefault(target, []).append(rel)
             if face["display"] != "swap":
                 failures.append(
-                    f"packages/fonts/{rel}: {target} declares font-display {face['display']!r}"
+                    f"fluxer_common/js/fluxer-fonts/{rel}: {target} declares font-display {face['display']!r}"
                 )
             previous = declared_ranges.get(target)
             if previous is not None and previous != face["unicodeRange"]:
@@ -1497,13 +1535,13 @@ def verify() -> int:
     ):
         path = PACKAGE_ROOT / rel
         if path.is_file() and path.read_text() != rendered:
-            failures.append(f"packages/fonts/{rel}: does not match what build_fonts.py would emit")
+            failures.append(f"fluxer_common/js/fluxer-fonts/{rel}: does not match what build_fonts.py would emit")
 
     variables_css = PACKAGE_ROOT / "css" / "variables.css"
     if variables_css.is_file():
         base_chain = re.search(r"--font-sans:(?P<value>[^;]*);", variables_css.read_text())
         if base_chain is None:
-            failures.append("packages/fonts/css/variables.css: no --font-sans declaration")
+            failures.append("fluxer_common/js/fluxer-fonts/css/variables.css: no --font-sans declaration")
         else:
             value = base_chain.group("value")
             for family in FAMILIES:
@@ -1511,7 +1549,7 @@ def verify() -> int:
                     continue
                 if f"'{family.css_family}'" not in value:
                     failures.append(
-                        f"packages/fonts/css/variables.css: base --font-sans does not name "
+                        f"fluxer_common/js/fluxer-fonts/css/variables.css: base --font-sans does not name "
                         f"{family.css_family!r}, so its unicode-range gate can never fire"
                     )
         failures.extend(check_variable_families(variables_css.read_text()))
@@ -1680,7 +1718,7 @@ def _weight_from_filename(family: Family, filename: str) -> str | None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build the font package in packages/fonts/.")
+    parser = argparse.ArgumentParser(description="Build the font package in fluxer_common/js/fluxer-fonts/.")
     parser.add_argument(
         "--verify",
         action="store_true",

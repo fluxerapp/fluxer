@@ -31,6 +31,7 @@ import {
 } from '@app/features/relationship/utils/RelationshipMessageDescriptors';
 import {getUserAccentColor} from '@app/features/theme/utils/AccentColorUtils';
 import type {ContextMenuActionEvent} from '@app/features/ui/action_menu/ContextMenu';
+import {OpenUserInAdminPanelMenuItem} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import {
 	getUserMenuAvatarUrl,
 	getUserMenuBannerUrl,
@@ -47,6 +48,7 @@ import ContextMenu from '@app/features/ui/state/ContextMenu';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import userProfileModalStyles from '@app/features/user/components/modals/UserProfileModal.module.css';
 import {ProfileModalContent} from '@app/features/user/components/modals/user_profile_modal/ProfileModalContent';
+import {openProfileContextMenu} from '@app/features/user/components/profile/ProfileContextMenu';
 import {UserProfileLoadingSkeleton} from '@app/features/user/components/profile/UserProfileLoadingSkeleton';
 import {useUserProfileSurfaceState} from '@app/features/user/hooks/useUserProfileSurfaceState';
 import type {Profile} from '@app/features/user/models/Profile';
@@ -187,15 +189,17 @@ export const UserProfileModal: UserProfileModalComponent = observer(
 			};
 		}, [guildId, userId, isPreview]);
 		const hasGuildProfile = !!(profile?.guildId && profile?.guildMemberProfile);
+		const isGlobalView = showGlobalProfile && hasGuildProfile;
+		const displayGuildId = isGlobalView ? undefined : guildId;
 		const shouldShowProfileDataWarning =
 			!showProfileSkeleton && (profileLoadError || DeveloperOptions.forceProfileDataWarning);
 		const displayProfile = useMemo((): Profile | null => {
 			if (!profile) return null;
-			if (showGlobalProfile && hasGuildProfile) {
+			if (isGlobalView) {
 				return profile.withUpdates({guild_member_profile: null}).withGuildId(null);
 			}
 			return profile;
-		}, [profile, showGlobalProfile, hasGuildProfile]);
+		}, [profile, isGlobalView]);
 		const screenReaderLabel = useMemo(() => {
 			if (!displayUser) return i18n._(USER_PROFILE_DESCRIPTOR);
 			const tag = NicknameUtils.formatTagForStreamerMode(displayUser.tag);
@@ -204,14 +208,14 @@ export const UserProfileModal: UserProfileModalComponent = observer(
 		const effectiveProfile: Profile | null = displayProfile ?? profile ?? profileFallback;
 		const resolvedProfile: Profile = effectiveProfile ?? fallbackProfile;
 		const displayMembership = resolveProfileGuildMembership(displayProfile, {
-			fallbackGuildId: guildId,
+			fallbackGuildId: displayGuildId,
 			userId,
 			allowStoreFallback: Boolean(displayProfile),
 		});
 		const displayUserName = getProfileMembershipDisplayName(
 			displayUser,
 			displayMembership,
-			displayProfile?.guildId ?? guildId,
+			displayProfile?.guildId ?? displayGuildId,
 		);
 		const displayProfileContext = useMemo<ProfileDisplayUtils.ProfileDisplayContext>(
 			() =>
@@ -423,6 +427,11 @@ export const UserProfileModal: UserProfileModalComponent = observer(
 						>
 							{i18n._(COPY_USER_ID_DESCRIPTOR)}
 						</MenuItem>
+						<OpenUserInAdminPanelMenuItem
+							user={displayUser}
+							onClose={props.onClose}
+							data-flx="user.user-profile-modal.open-more-options-menu.open-user-in-admin-panel-menu-item"
+						/>
 					</MenuGroup>
 					{!isCurrentUser && relationshipType === RelationshipTypes.FRIEND && !RuntimeConfig.friendsDisabled && (
 						<MenuGroup data-flx="user.user-profile-modal.open-more-options-menu.menu-group--4">
@@ -754,6 +763,9 @@ export const UserProfileModal: UserProfileModalComponent = observer(
 				</div>
 			);
 		};
+		const handleProfileContextMenu = (event: React.MouseEvent<HTMLElement>) => {
+			openProfileContextMenu(event, user && !isPreview ? {user, guildId, member: displayMembership.member} : null);
+		};
 		const borderProfile = resolvedProfile.getEffectiveProfile() ?? null;
 		const borderAccentColor =
 			previewOverrides?.previewAccentColor !== undefined
@@ -775,6 +787,8 @@ export const UserProfileModal: UserProfileModalComponent = observer(
 				<div
 					className={userProfileModalStyles.modalContainer}
 					style={{borderColor}}
+					role="group"
+					onContextMenu={handleProfileContextMenu}
 					data-flx="user.user-profile-modal.div"
 				>
 					{showProfileSkeleton ? (

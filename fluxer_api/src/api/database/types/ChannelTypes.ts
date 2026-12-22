@@ -38,6 +38,7 @@ export interface ChannelRow {
 	voice_connection_limit: number | null;
 	rtc_region: string | null;
 	rtc_p2p: boolean | null;
+	moderators_see_anonymous_votes: boolean | null;
 	last_message_id: MessageID | null;
 	last_pin_timestamp: Date | null;
 	permission_overwrites: Map<RoleID | UserID, PermissionOverwrite> | null;
@@ -133,6 +134,7 @@ export interface ReadStateRow {
 	last_pin_timestamp: Date | null;
 	flags?: number | null;
 	guild_id?: GuildID | null;
+	bulk_mention_seq?: bigint | null;
 }
 
 export const CHANNEL_COLUMNS = [
@@ -156,6 +158,7 @@ export const CHANNEL_COLUMNS = [
 	'voice_connection_limit',
 	'rtc_region',
 	'rtc_p2p',
+	'moderators_see_anonymous_votes',
 	'last_message_id',
 	'last_pin_timestamp',
 	'permission_overwrites',
@@ -228,6 +231,7 @@ export const READ_STATE_COLUMNS = [
 	'last_pin_timestamp',
 	'flags',
 	'guild_id',
+	'bulk_mention_seq',
 ] as const satisfies ReadonlyArray<keyof ReadStateRow>;
 export const PRIVATE_CHANNEL_COLUMNS = [
 	'user_id',

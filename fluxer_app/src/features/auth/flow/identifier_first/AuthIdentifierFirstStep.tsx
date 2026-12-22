@@ -31,6 +31,7 @@ import {
 	parseIsoTimestamp,
 } from '@app/features/auth/flow/identifier_first/IdentifierFirstState';
 import {usePasskeyAutofill} from '@app/features/auth/flow/identifier_first/usePasskeyAutofill';
+import {pendingApprovalMessage} from '@app/features/auth/flow/PendingApprovalMessage';
 import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {getRegistrationLegalConsentConfig} from '@app/features/auth/flow/RegistrationLegalNotice';
 import {getAuthErrorMessage} from '@app/features/auth/hooks/useAuthForm';
@@ -81,10 +82,6 @@ const WHAT_SHOULD_WE_CALL_YOU_DESCRIPTOR = msg({
 const INSTANT_ACCOUNT_HINT_DESCRIPTOR = msg({
 	message: 'You can add an email later to sign in on other devices.',
 	comment: 'Text under the heading of the sign-up step without an email.',
-});
-export const PENDING_APPROVAL_DESCRIPTOR = msg({
-	message: 'Your account request is pending approval. You can sign in after an admin approves it.',
-	comment: 'Notice after creating an account on an instance where admins approve new accounts.',
 });
 
 type EntryOutcome = (payload: LoginSuccessPayload, entry: GuildEntryResult | null) => Promise<void>;
@@ -255,7 +252,7 @@ export function AuthIdentifierFirstStep({
 			<flx-auth-identifier-first className="flx-element" data-flx="auth.flow.identifier-first.pending">
 				{renderHeading(i18n._(CREATE_YOUR_ACCOUNT_DESCRIPTOR))}
 				<div className={sharedStyles.consentLine} role="status" data-flx="auth.flow.identifier-first.pending-text">
-					{i18n._(PENDING_APPROVAL_DESCRIPTOR)}
+					{pendingApprovalMessage(i18n, runtimeSnapshot)}
 				</div>
 			</flx-auth-identifier-first>
 		);

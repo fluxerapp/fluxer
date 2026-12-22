@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::activity_pub::signature::{self, HostKey, RequestSigner};
+use crate::allowed_hosts::AllowedHosts;
 use crate::cache_policy::{
     UnfurlEntryExpiry, default_empty_entry_lifetime, provider_capability, unfurl_cache_key,
 };
 use crate::embed_normalizer::normalize_embeds;
+use crate::host_rewrites::{self, HostRewrites};
+use crate::http_fetch;
 use crate::media_proxy::MediaProxyClient;
 use crate::resolvers::{self, ResolveContext, ResolverResult};
 use crate::types::{NsfwMode, UnfurlRequest, UnfurlResponse, UnfurlResult};
-use fluxer_svc::config::optional_env;
+use anyhow::{Context, anyhow};
+use fluxer_common::config::EnvMap;
+use fluxer_common::media_keys::KeyRing;
 use fluxer_svc::shard::ShardService;
 use moka::future::Cache;
 use ring::signature::RsaKeyPair;
@@ -25,95 +30,135 @@ pub struct UnfurlShard {
     resolvers: Vec<Box<dyn crate::resolvers::Resolver>>,
     media_proxy: MediaProxyClient,
     self_hosted: bool,
+    hosted_media_base: Option<String>,
     youtube_api_key: Option<String>,
     klipy_api_key: Option<String>,
     activity_pub_key: Option<Arc<RsaKeyPair>>,
     activity_pub_host_key: Option<HostKey>,
+    host_rewrites: HostRewrites,
+    allowed_hosts: AllowedHosts,
 }
 
-impl UnfurlShard {
-    pub fn new(lifetime: Duration) -> Self {
-        let http_client = external_http_client();
-        let media_proxy_http_client = internal_http_client();
+pub struct ShardConfig {
+    media_proxy_endpoint: String,
+    media_proxy_internal_key: String,
+    media_proxy_url_signing_key: String,
+    media_proxy_public_endpoint: Option<String>,
+    self_hosted: bool,
+    hosted_media_base: Option<String>,
+    youtube_api_key: Option<String>,
+    klipy_api_key: Option<String>,
+    activity_pub_key: Option<Arc<RsaKeyPair>>,
+    activity_pub_host_key: Option<HostKey>,
+    allowed_hosts: AllowedHosts,
+}
 
-        let resolvers = resolvers::build_resolver_chain();
-
-        let media_proxy_endpoint = optional_env("FLUXER_MEDIA_PROXY_ENDPOINT");
-        let media_proxy_secret = optional_env("FLUXER_MEDIA_PROXY_SECRET_KEY");
-        let media_proxy_public_endpoint = optional_env("FLUXER_MEDIA_PROXY_PUBLIC_ENDPOINT")
-            .map(|v| fluxer_common::config::normalize_public_endpoint_from_env(&v));
-        let self_hosted = fluxer_common::config::read_bool_env("FLUXER_SELF_HOSTED", false);
-        let (media_proxy_endpoint, media_proxy_secret) = match (
-            media_proxy_endpoint,
-            media_proxy_secret,
-        ) {
-            (Some(endpoint), Some(secret_key)) => (endpoint, secret_key),
-            (Some(endpoint), None) => {
-                panic!(
-                    "media proxy endpoint configured without FLUXER_MEDIA_PROXY_SECRET_KEY: {endpoint}"
-                );
-            }
-            (None, Some(_)) => {
-                panic!(
-                    "FLUXER_MEDIA_PROXY_SECRET_KEY configured without FLUXER_MEDIA_PROXY_ENDPOINT"
-                );
-            }
-            (None, None) => {
-                panic!(
-                    "unfurl shard requires FLUXER_MEDIA_PROXY_ENDPOINT and FLUXER_MEDIA_PROXY_SECRET_KEY"
-                );
-            }
+impl ShardConfig {
+    pub fn from_env(env: &EnvMap) -> anyhow::Result<Self> {
+        let Some(media_proxy_endpoint) = env.value("FLUXER_MEDIA_PROXY_ENDPOINT") else {
+            anyhow::bail!("unfurl shard requires FLUXER_MEDIA_PROXY_ENDPOINT");
         };
-        tracing::info!(
-            endpoint = %media_proxy_endpoint,
-            public_endpoint = ?media_proxy_public_endpoint,
-            "media proxy client enabled"
-        );
-        let media_proxy = MediaProxyClient::new_with_public_endpoint(
-            &media_proxy_endpoint,
-            &media_proxy_secret,
-            media_proxy_public_endpoint.as_deref(),
-            media_proxy_http_client,
-        );
-        let activity_pub_key =
-            optional_env("FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64").map(|encoded| {
-                let key = signature::parse_signing_key(&encoded).unwrap_or_else(|err| {
-                    panic!("invalid FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64: {err}")
-                });
-                tracing::info!("ActivityPub request signing enabled");
-                Arc::new(key)
-            });
+        let media_proxy_internal_key = KeyRing::internal(env)?.signing_secret().to_owned();
+        let media_proxy_url_signing_key = KeyRing::url_signing(env)?.signing_secret().to_owned();
+        let media_proxy_public_endpoint = env
+            .get("FLUXER_MEDIA_PROXY_PUBLIC_ENDPOINT")
+            .map(|endpoint| env.normalize_public_endpoint(endpoint))
+            .transpose()?;
+        let activity_pub_key = env
+            .get("FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64")
+            .map(|encoded| {
+                signature::parse_signing_key(encoded)
+                    .map(Arc::new)
+                    .map_err(|err| anyhow!("invalid FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64: {err}"))
+            })
+            .transpose()?;
         let activity_pub_host_key = match (
-            optional_env("FLUXER_ACTIVITYPUB_HOST_KEY_ID"),
-            optional_env("FLUXER_ACTIVITYPUB_HOST_SIGNING_KEY_BASE64"),
+            env.value("FLUXER_ACTIVITYPUB_HOST_KEY_ID"),
+            env.get("FLUXER_ACTIVITYPUB_HOST_SIGNING_KEY_BASE64"),
         ) {
-            (Some(key_id), Some(encoded)) => {
-                let host_key = signature::parse_signing_key(&encoded)
+            (Some(key_id), Some(encoded)) => Some(
+                signature::parse_signing_key(encoded)
                     .and_then(|key| HostKey::new(key, key_id))
-                    .unwrap_or_else(|err| panic!("invalid ActivityPub host key: {err}"));
-                tracing::info!("ActivityPub host key enabled");
-                Some(host_key)
-            }
+                    .map_err(|err| anyhow!("invalid ActivityPub host key: {err}"))?,
+            ),
             (None, None) => None,
-            _ => panic!(
+            _ => anyhow::bail!(
                 "FLUXER_ACTIVITYPUB_HOST_KEY_ID and FLUXER_ACTIVITYPUB_HOST_SIGNING_KEY_BASE64 must be set together"
             ),
         };
+        Ok(Self {
+            media_proxy_endpoint,
+            media_proxy_internal_key,
+            media_proxy_url_signing_key,
+            media_proxy_public_endpoint,
+            self_hosted: env.read_bool("FLUXER_SELF_HOSTED", false),
+            hosted_media_base: env
+                .value("FLUXER_HOSTED_MEDIA_BASE_URL")
+                .map(|base| base.trim_end_matches('/').to_owned())
+                .filter(|base| !base.is_empty()),
+            youtube_api_key: env
+                .value("FLUXER_YOUTUBE_API_KEY")
+                .or_else(|| env.value("YOUTUBE_API_KEY")),
+            klipy_api_key: env
+                .value("FLUXER_KLIPY_API_KEY")
+                .or_else(|| env.value("KLIPY_API_KEY")),
+            activity_pub_key,
+            activity_pub_host_key,
+            allowed_hosts: AllowedHosts::from_env(env)?,
+        })
+    }
+}
 
-        Self {
+impl UnfurlShard {
+    pub fn new(
+        lifetime: Duration,
+        config: ShardConfig,
+        host_rewrites: HostRewrites,
+    ) -> anyhow::Result<Self> {
+        let http_client =
+            fluxer_common::public_dns::restrict_to_public(base_http_client_builder(), &[])
+                .build()
+                .context("failed to build external HTTP client")?;
+        let media_proxy_http_client = base_http_client_builder()
+            .build()
+            .context("failed to build internal HTTP client")?;
+
+        let resolvers = resolvers::build_resolver_chain();
+
+        tracing::info!(
+            endpoint = %config.media_proxy_endpoint,
+            public_endpoint = ?config.media_proxy_public_endpoint,
+            "media proxy client enabled"
+        );
+        let media_proxy = MediaProxyClient::new_with_public_endpoint(
+            &config.media_proxy_endpoint,
+            &config.media_proxy_internal_key,
+            &config.media_proxy_url_signing_key,
+            config.media_proxy_public_endpoint.as_deref(),
+            media_proxy_http_client,
+        );
+        if config.activity_pub_key.is_some() {
+            tracing::info!("ActivityPub request signing enabled");
+        }
+        if config.activity_pub_host_key.is_some() {
+            tracing::info!("ActivityPub host key enabled");
+        }
+
+        Ok(Self {
             cache: build_l2_cache(lifetime, default_empty_entry_lifetime()),
             lifetime,
             http_client,
             resolvers,
             media_proxy,
-            self_hosted,
-            youtube_api_key: optional_env("FLUXER_YOUTUBE_API_KEY")
-                .or_else(|| optional_env("YOUTUBE_API_KEY")),
-            klipy_api_key: optional_env("FLUXER_KLIPY_API_KEY")
-                .or_else(|| optional_env("KLIPY_API_KEY")),
-            activity_pub_key,
-            activity_pub_host_key,
-        }
+            self_hosted: config.self_hosted,
+            hosted_media_base: config.hosted_media_base,
+            youtube_api_key: config.youtube_api_key,
+            klipy_api_key: config.klipy_api_key,
+            activity_pub_key: config.activity_pub_key,
+            activity_pub_host_key: config.activity_pub_host_key,
+            host_rewrites,
+            allowed_hosts: config.allowed_hosts,
+        })
     }
 
     async fn resolve_url(
@@ -124,21 +169,33 @@ impl UnfurlShard {
         klipy_api_key: Option<&str>,
         activity_pub_key_id: Option<&str>,
     ) -> anyhow::Result<UnfurlResult> {
-        let parsed = Url::parse(url_str)?;
+        let posted = Url::parse(url_str)?;
 
-        if self.media_proxy.is_own_url(parsed.as_str()) {
-            return Ok(self.resolve_own_media(&parsed, nsfw_mode).await);
+        if self.media_proxy.is_own_url(posted.as_str()) {
+            return Ok(self.resolve_own_media(&posted, nsfw_mode).await);
         }
 
+        if !self.allowed_hosts.allows(&posted) {
+            return Ok(UnfurlResult {
+                embeds: Vec::new(),
+                cache_ttl_seconds: None,
+            });
+        }
+
+        let rewritten = self.host_rewrites.rewrite(&posted);
+        let parsed = rewritten.clone().unwrap_or_else(|| posted.clone());
         let (fetch_url, matched_resolver_idx) = self.find_transform(&parsed);
 
+        let allowed_hosts = self.allowed_hosts.with_start(&fetch_url);
         let ctx = ResolveContext {
             url: fetch_url.clone(),
             original_url: parsed.clone(),
             http_client: self.http_client.clone(),
             nsfw_mode,
             media_proxy: &self.media_proxy,
+            allowed_hosts: &allowed_hosts,
             self_hosted: self.self_hosted,
+            hosted_media_base: self.hosted_media_base.clone(),
             youtube_api_key: youtube_api_key
                 .map(str::to_owned)
                 .or_else(|| self.youtube_api_key.clone()),
@@ -152,15 +209,17 @@ impl UnfurlShard {
             ),
         };
 
+        let mut lifetime = self.lifetime;
         if let Some(idx) = matched_resolver_idx {
             match self.resolvers[idx].resolve(&ctx).await {
                 Ok(result) if !result.embeds.is_empty() => {
-                    return Ok(self.finalize_result(result));
+                    return Ok(self.finalize_posted(result, rewritten.as_ref(), &posted, lifetime));
                 }
                 Ok(_) => {}
                 Err(err) => {
+                    lifetime = default_empty_entry_lifetime();
                     tracing::warn!(
-                        error = %err,
+                        error = format!("{err:#}"),
                         url = %ctx.url,
                         "transformed unfurl resolver failed"
                     );
@@ -175,12 +234,18 @@ impl UnfurlShard {
             if resolver.matches(&fetch_url) {
                 match resolver.resolve(&ctx).await {
                     Ok(result) if !result.embeds.is_empty() => {
-                        return Ok(self.finalize_result(result));
+                        return Ok(self.finalize_posted(
+                            result,
+                            rewritten.as_ref(),
+                            &posted,
+                            lifetime,
+                        ));
                     }
                     Ok(_) => {}
                     Err(err) => {
+                        lifetime = default_empty_entry_lifetime();
                         tracing::warn!(
-                            error = %err,
+                            error = format!("{err:#}"),
                             url = %ctx.url,
                             "unfurl resolver failed"
                         );
@@ -197,9 +262,12 @@ impl UnfurlShard {
 
     async fn resolve_own_media(&self, url: &Url, nsfw_mode: NsfwMode) -> UnfurlResult {
         match resolvers::media::build_own_media_embed(&self.media_proxy, url, nsfw_mode).await {
-            Ok(Some(embed)) => self.finalize_result(ResolverResult {
-                embeds: vec![embed],
-            }),
+            Ok(Some(embed)) => self.finalize_result(
+                ResolverResult {
+                    embeds: vec![embed],
+                },
+                self.lifetime,
+            ),
             Ok(None) => UnfurlResult {
                 embeds: Vec::new(),
                 cache_ttl_seconds: None,
@@ -223,10 +291,23 @@ impl UnfurlShard {
         (url.clone(), None)
     }
 
-    fn finalize_result(&self, result: ResolverResult) -> UnfurlResult {
+    fn finalize_posted(
+        &self,
+        mut result: ResolverResult,
+        rewritten: Option<&Url>,
+        posted: &Url,
+        lifetime: Duration,
+    ) -> UnfurlResult {
+        if let Some(rewritten) = rewritten {
+            host_rewrites::restore_posted_links(&mut result.embeds, rewritten, posted);
+        }
+        self.finalize_result(result, lifetime)
+    }
+
+    fn finalize_result(&self, result: ResolverResult, lifetime: Duration) -> UnfurlResult {
         UnfurlResult {
             embeds: normalize_embeds(result.embeds, &self.media_proxy),
-            cache_ttl_seconds: Some(self.lifetime.as_secs()),
+            cache_ttl_seconds: Some(lifetime.as_secs()),
         }
     }
 }
@@ -244,28 +325,14 @@ fn build_l2_cache(
 
 fn base_http_client_builder() -> reqwest::ClientBuilder {
     reqwest::Client::builder()
-        .user_agent("Mozilla/5.0 (compatible; Fluxerbot/1.0; +https://fluxer.com)")
+        .user_agent(fluxer_common::bot_user_agent::bot_user_agent())
         .timeout(Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())
         .no_gzip()
         .no_brotli()
         .no_deflate()
         .no_zstd()
-}
-
-fn external_http_client() -> reqwest::Client {
-    base_http_client_builder()
-        .dns_resolver(std::sync::Arc::new(
-            crate::network_policy::PinnedDnsResolver,
-        ))
-        .build()
-        .expect("failed to build external HTTP client")
-}
-
-fn internal_http_client() -> reqwest::Client {
-    base_http_client_builder()
-        .build()
-        .expect("failed to build internal HTTP client")
+        .http1_only()
 }
 
 impl ShardService for UnfurlShard {
@@ -274,6 +341,10 @@ impl ShardService for UnfurlShard {
 
     fn service_name(&self) -> &str {
         "unfurl"
+    }
+
+    fn render_prometheus_metrics(&self, output: &mut String) {
+        let _ = http_fetch::EXTERNAL_FETCHES.render(output, "fluxer_unfurl_external_fetches_total");
     }
 
     async fn handle(&self, request: UnfurlRequest) -> anyhow::Result<UnfurlResponse> {
@@ -289,7 +360,7 @@ impl ShardService for UnfurlShard {
             } => {
                 let nsfw = nsfw_mode.unwrap_or_default();
                 let cache_key = unfurl_cache_key(
-                    url,
+                    &self.host_rewrites.cache_url(url),
                     nsfw,
                     provider_capability(youtube_api_key.is_some(), klipy_api_key.is_some()),
                 );

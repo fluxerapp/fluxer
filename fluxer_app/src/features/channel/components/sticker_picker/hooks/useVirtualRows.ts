@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {buildPickerRows} from '@app/features/channel/components/pickers/shared/PickerRows';
+import {buildPickerRows, PINNED_DESCRIPTOR} from '@app/features/channel/components/pickers/shared/PickerRows';
 import StickerPicker from '@app/features/emoji/state/StickerPicker';
 import type {GuildSticker} from '@app/features/expressions/models/GuildSticker';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useMemo} from 'react';
 
-const FAVORITED_DESCRIPTOR = msg({
-	message: 'Favorited',
-	comment: 'Short label in the use virtual rows hook. Keep it concise.',
-});
 const FREQUENTLY_USED_DESCRIPTOR = msg({
 	message: 'Frequently used',
 	comment: 'Short label in the use virtual rows hook. Keep it concise.',
@@ -49,7 +45,7 @@ export const useVirtualRows = (
 				byGuild: stickersByGuildId,
 				perRow: stickersPerRow,
 				isCollapsed: (category) => StickerPicker.isCategoryCollapsed(category),
-				favoritesLabel: i18n._(FAVORITED_DESCRIPTOR),
+				favoritesLabel: i18n._(PINNED_DESCRIPTOR),
 				frequentLabel: i18n._(FREQUENTLY_USED_DESCRIPTOR),
 				createRow: (stickers, index, guildId): Exclude<VirtualRow, {type: 'header'}> => ({
 					type: 'sticker-row',

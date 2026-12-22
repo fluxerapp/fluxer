@@ -72,6 +72,18 @@ pub(super) fn build_sso_update(
                 .first("sso_group_role_mappings")
                 .map(parse_sso_group_role_mappings)
                 .transpose()?,
+            session_lifetime_mode: form.clean("sso_session_lifetime_mode"),
+            session_lifetime_days: form
+                .clean("sso_session_lifetime_days")
+                .map(|raw| {
+                    raw.parse::<u32>()
+                        .ok()
+                        .filter(|days| (1..=3650).contains(days))
+                        .ok_or_else(|| {
+                            "Sign-out days must be a whole number from 1 to 3650".to_string()
+                        })
+                })
+                .transpose()?,
             migrate_identities: match form.clean("sso_migrate_identities").as_deref() {
                 Some("move") => Some(true),
                 Some("leave") => Some(false),

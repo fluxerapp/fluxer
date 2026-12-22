@@ -5,6 +5,7 @@ import {
 	type DesktopTroubleshootingSettings,
 	type DesktopWindowBehaviorSettings,
 	getDesktopWindowBehaviorSettings,
+	isMonochromeTrayIconTone,
 	rememberInstanceProductName,
 	setDesktopWindowBehaviorSettings,
 	setPrebootTheme,
@@ -12,16 +13,21 @@ import {
 import type {
 	ClipboardWriteFileResult,
 	DownloadFileResult,
+	LinuxAppMenuEntryState,
 	MediaAccessType,
 	TrayPresenceStatus,
 } from '@electron/common/Types';
+import {getAccountViewRegistry} from '@electron/main/AccountViewRegistry';
 import {DesktopBrowserHandoff} from '@electron/main/BrowserHandoff';
 import {hasEnabledBlinkFeature, MIDDLE_CLICK_AUTOSCROLL_BLINK_FEATURE} from '@electron/main/ChromiumRuntime';
 import {setHandoffReturnLinkSink} from '@electron/main/DeepLinks';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
 import {createDesktopAppStorageIpcRoutes} from '@electron/main/DesktopAppStorageIpc';
+import {setDesktopBadgeViewReport} from '@electron/main/DesktopBadge';
 import {getLaunchDesktopTroubleshootingSettings} from '@electron/main/DesktopDebugInfo';
+import {cleanupDesktopInstanceCertificateHandlers} from '@electron/main/DesktopInstanceCertificatesIpc';
 import {cleanupDesktopRuntimeConfigHandlers} from '@electron/main/DesktopRuntimeConfigIpc';
+import {DesktopTabsStorageBroker} from '@electron/main/DesktopTabsStorageBroker';
 import {
 	applyDesktopWindowBehaviorSettings,
 	desktopTrayChangePendingRestart,
@@ -30,7 +36,8 @@ import {
 	updateTrayRuntimeState,
 } from '@electron/main/DesktopTray';
 import {getDesktopUpdateState, observeDesktopUpdateState, startDesktopUpdate} from '@electron/main/DesktopUpdateGate';
-import {DownloadChecksumError, downloadFile} from '@electron/main/FileDownloads';
+import {registerFavoritesCopiesHandlers} from '@electron/main/FavoritesCopiesIpc';
+import {DownloadChecksumError} from '@electron/main/FileDownloads';
 import {getGatewayOriginRegistry} from '@electron/main/GatewayOriginRegistry';
 import {retryBlockedGlobalShortcutHooks} from '@electron/main/GlobalShortcutsIpc';
 import {setDirectMessagesAvailable} from '@electron/main/JumpList';
@@ -40,6 +47,12 @@ import {
 	readLinuxAppearance,
 	subscribeLinuxAppearance,
 } from '@electron/main/LinuxAppearance';
+import {
+	dismissLinuxAppMenuEntryPrompt,
+	getLinuxAppMenuEntryState,
+	setLinuxAppMenuEntryEnabled,
+} from '@electron/main/LinuxDesktopEntry';
+import {setLinuxLauncherBadge} from '@electron/main/LinuxLauncherBadge';
 import {refreshTccStatus, registerMacTccIpcHandlers} from '@electron/main/MacTcc';
 import {setNativeStrings} from '@electron/main/MainI18n';
 import {copyRemoteFileToClipboard, parseClipboardWriteFileOptions} from '@electron/main/MediaClipboard';
@@ -62,6 +75,7 @@ import {
 	isPrivilegedRendererDocumentSender,
 	requirePrivilegedRendererDocumentSender,
 } from '@electron/main/PrivilegedRendererDocuments';
+import {saveDialogFilters, withDefaultExtension} from '@electron/main/SaveDialogFileType';
 import {getDesktopSelectedInstanceClient} from '@electron/main/SelectedInstanceFetch';
 import {getStreamerModeCaptureAppStatus} from '@electron/main/StreamerModeProcessDetection';
 import {
@@ -69,9 +83,17 @@ import {
 	getStreamingPriorityDiagnostics,
 	releaseStreamingPriority,
 } from '@electron/main/StreamingPriority';
-import {registerThemeLocalFileHandlers} from '@electron/main/ThemeLocalFiles';
 import {
-	relaunchAndExit,
+	getTabsViewLookup,
+	isActiveOrLeaseHolderContents,
+	isActiveTabContents,
+	sendToAppContentsOf,
+	tabsBindingFor,
+} from '@electron/main/TabsViewLookup';
+import {registerThemeLocalFileHandlers} from '@electron/main/ThemeLocalFiles';
+import {downloadTrackedFile, registerTrackedDownloadsIpcHandlers} from '@electron/main/TrackedDownloads';
+import {
+	restartApp,
 	setHardwareAccelerationDisabled,
 	setHardwareAccelerationDisabledAndRestart,
 	setModuleUpdatesDisabledAndRestart,
@@ -86,6 +108,7 @@ import {
 } from '@electron/main/VoiceDebugEventSinkPopout';
 import {
 	clearSavedWindowBounds,
+	closeWindowFromUser,
 	desktopTransparencyPendingRestart,
 	desktopUseNativeTitleBarPendingRestart,
 	focusQuickCssEditorWindow,
@@ -93,19 +116,28 @@ import {
 	getActiveAllowTransparency,
 	getActiveUseNativeTitleBar,
 	getMainWindow,
+	isAppDocumentWindowContents,
+	isFocusedPopoutOwnedBy,
+	popoutOwnerContents,
 	QUICK_CSS_EDITOR_WINDOW_KEY,
 	setQuickCssEditorAlwaysOnTop,
 	setVoicePopoutAlwaysOnTop,
 	showWindow,
+	windowForAppContents,
 } from '@electron/main/Window';
+import {isShownTo} from '@electron/main/WindowShown';
 import {refreshWindowsBadgeOverlay, setWindowsBadgeOverlay} from '@electron/main/WindowsBadge';
 import {DESKTOP_DIRECT_MESSAGES_AVAILABLE_CHANNEL} from '@fluxer/desktop_ipc/src/DirectMessagesContract';
-import {DESKTOP_INSTANCE_PRODUCT_NAME_CHANNEL} from '@fluxer/desktop_ipc/src/InstanceProductNameContract';
+import {
+	DESKTOP_INSTANCE_PRODUCT_NAME_CHANNEL,
+	readInstanceProductNameReport,
+} from '@fluxer/desktop_ipc/src/InstanceProductNameContract';
 import {
 	DESKTOP_MODULE_CHANNELS,
 	DESKTOP_UPDATE_CHANNELS,
 	DESKTOP_UPDATE_EVENTS,
 } from '@fluxer/desktop_ipc/src/ModuleContract';
+import {isOfficialInstanceHost} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {isObjectLike as isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {app, BrowserWindow, clipboard, dialog, ipcMain, powerMonitor, shell, systemPreferences} from 'electron';
 import log from 'electron-log';
@@ -119,6 +151,27 @@ interface TrayRuntimeStateUpdate {
 	buildInfo?: string | null;
 }
 
+function requireForegroundClipboardSender(event: Electron.IpcMainInvokeEvent, channel: string): void {
+	requirePrivilegedRendererDocumentSender(event, channel);
+	if (!isActiveTabContents(event.sender) && !isForegroundPopoutSender(event.sender)) {
+		throw new Error(`${channel} is only reachable from the account in front`);
+	}
+}
+
+function isForegroundPopoutSender(sender: Electron.WebContents): boolean {
+	if (!isFocusedPopoutOwnedBy(sender)) return false;
+	const owner = popoutOwnerContents(sender);
+	return owner !== null && isActiveOrLeaseHolderContents(owner);
+}
+
+function acceptsNativeStringsFrom(sender: Electron.WebContents): boolean {
+	if (getTabsViewLookup() === null) {
+		return true;
+	}
+	const instanceKey = tabsBindingFor(sender)?.instanceKey;
+	return instanceKey != null && isOfficialInstanceHost(instanceKey);
+}
+
 function normalizeDesktopWindowBehaviorUpdate(value: unknown): Partial<DesktopWindowBehaviorSettings> {
 	if (!isRecord(value)) {
 		return {};
@@ -130,8 +183,14 @@ function normalizeDesktopWindowBehaviorUpdate(value: unknown): Partial<DesktopWi
 	if (typeof value.coloredTrayIcon === 'boolean') {
 		update.coloredTrayIcon = value.coloredTrayIcon;
 	}
+	if (isMonochromeTrayIconTone(value.monochromeTrayIconTone)) {
+		update.monochromeTrayIconTone = value.monochromeTrayIconTone;
+	}
 	if (typeof value.darkTaskbarBadge === 'boolean') {
 		update.darkTaskbarBadge = value.darkTaskbarBadge;
+	}
+	if (typeof value.unreadLauncherBadge === 'boolean') {
+		update.unreadLauncherBadge = value.unreadLauncherBadge;
 	}
 	if (typeof value.minimizeToTray === 'boolean') {
 		update.minimizeToTray = value.minimizeToTray;
@@ -168,13 +227,33 @@ function getActiveMiddleClickAutoscroll(): boolean {
 	return process.platform === 'linux' && hasEnabledBlinkFeature(MIDDLE_CLICK_AUTOSCROLL_BLINK_FEATURE);
 }
 
-function applyUnreadBadge(badge: number): void {
+let lastUnreadBadge = 0;
+
+function launcherBadgeCount(badge: number): number {
+	if (badge !== UNREAD_BADGE_DOT) return badge;
+	return getDesktopWindowBehaviorSettings().unreadLauncherBadge ? 1 : 0;
+}
+
+function reportUnreadBadge(sender: Electron.WebContents, badge: number): void {
+	const binding = tabsBindingFor(sender);
+	if (getTabsViewLookup() === null) {
+		applyUnreadBadge(badge);
+		return;
+	}
+	if (binding?.accountKey == null) return;
+	setDesktopBadgeViewReport(binding.accountKey, badge);
+}
+
+export function applyUnreadBadge(badge: number): void {
+	lastUnreadBadge = badge;
 	if (process.platform === 'win32') {
 		setWindowsBadgeOverlay(getMainWindow(), badge);
 	} else if (process.platform === 'darwin' && badge === UNREAD_BADGE_DOT) {
 		app.dock?.setBadge('•');
+	} else if (process.platform === 'linux') {
+		setLinuxLauncherBadge(launcherBadgeCount(badge));
 	} else {
-		app.setBadgeCount(Math.max(badge, 0));
+		app.setBadgeCount(launcherBadgeCount(badge));
 	}
 	setDesktopTrayUnreadBadge(badge);
 }
@@ -182,6 +261,7 @@ function applyUnreadBadge(badge: number): void {
 export function registerIpcHandlers(): void {
 	registerVoiceDebugEventSinkPopoutIpcHandlers();
 	registerVoiceBackgroundMediaCacheHandlers();
+	registerFavoritesCopiesHandlers();
 	ipcMain.handle(DESKTOP_MODULE_CHANNELS.ensure, (event, moduleName: unknown) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_MODULE_CHANNELS.ensure);
 		return ensureDesktopModule(moduleName);
@@ -200,7 +280,7 @@ export function registerIpcHandlers(): void {
 		if (
 			mainWindow == null ||
 			mainWindow.isDestroyed() ||
-			event.sender !== mainWindow.webContents ||
+			!isAppDocumentWindowContents(event.sender) ||
 			event.senderFrame?.origin !== DESKTOP_APP_ORIGIN
 		) {
 			return;
@@ -212,9 +292,15 @@ export function registerIpcHandlers(): void {
 		if (mainWindow == null || mainWindow.isDestroyed()) {
 			return;
 		}
-		mainWindow.webContents.send(DESKTOP_UPDATE_EVENTS.stateChanged, state);
+		sendToAppContentsOf(mainWindow, DESKTOP_UPDATE_EVENTS.stateChanged, state);
 	});
 	ipcMain.handle('get-desktop-info', () => getDesktopInfo());
+	ipcMain.handle('linux-app-menu-entry-get', (): LinuxAppMenuEntryState => getLinuxAppMenuEntryState());
+	ipcMain.handle('linux-app-menu-entry-set', (_event, enabled: unknown): LinuxAppMenuEntryState => {
+		if (typeof enabled !== 'boolean') throw new Error('Invalid app menu entry value');
+		return setLinuxAppMenuEntryEnabled(enabled);
+	});
+	ipcMain.handle('linux-app-menu-entry-dismiss-prompt', (): void => dismissLinuxAppMenuEntryPrompt());
 	ipcMain.handle('get-gpu-info', () => getGpuInfo());
 	ipcMain.handle('get-app-metrics', () => getAppMetricsSnapshot());
 	ipcMain.handle('streamer-mode:get-capture-app-status', () => getStreamerModeCaptureAppStatus());
@@ -259,23 +345,33 @@ export function registerIpcHandlers(): void {
 		},
 	);
 	ipcMain.on('streaming-priority-acquire', (event) => {
+		const lookup = getTabsViewLookup();
+		if (lookup !== null && !lookup.isLeaseHolder(event.sender)) {
+			log.warn('[StreamingPriority] Refused an acquire from a view that does not hold the call');
+			return;
+		}
 		acquireStreamingPriority(event.sender);
 	});
-	ipcMain.on('streaming-priority-release', () => {
-		releaseStreamingPriority();
+	ipcMain.on('streaming-priority-release', (event) => {
+		releaseStreamingPriority(event.sender);
 	});
 	ipcMain.handle('streaming-priority-get-diagnostics', () => getStreamingPriorityDiagnostics());
 	ipcMain.on('tray-runtime-state-update', (event, state: unknown) => {
 		if (!state || typeof state !== 'object') return;
 		const update = state as TrayRuntimeStateUpdate;
-		updateTrayRuntimeState(update, event.sender.id);
+		const lookup = getTabsViewLookup();
+		if (lookup === null) updateTrayRuntimeState(update, event.sender.id);
+		else lookup.reportTrayState(event.sender, update);
 	});
 	ipcMain.on(DESKTOP_DIRECT_MESSAGES_AVAILABLE_CHANNEL, (event, available: unknown) => {
 		if (typeof available !== 'boolean' || !isPrivilegedRendererDocumentSender(event)) return;
-		setDirectMessagesAvailable(available);
+		const lookup = getTabsViewLookup();
+		if (lookup === null) setDirectMessagesAvailable(available);
+		else lookup.reportDirectMessagesAvailable(event.sender, available);
 	});
-	ipcMain.on('native-locale-set', (_event, payload: unknown) => {
+	ipcMain.on('native-locale-set', (event, payload: unknown) => {
 		if (!payload || typeof payload !== 'object') return;
+		if (!acceptsNativeStringsFrom(event.sender)) return;
 		const {locale, strings} = payload as {
 			locale?: unknown;
 			strings?: unknown;
@@ -310,13 +406,24 @@ export function registerIpcHandlers(): void {
 		setTaskbarProgress(numericFraction, resolvedMode);
 	});
 	ipcMain.on(DESKTOP_PREBOOT_THEME_CHANNEL, (event, theme: unknown) => {
-		if (event.senderFrame?.origin === DESKTOP_APP_ORIGIN && typeof theme === 'string') {
+		if (event.senderFrame?.origin !== DESKTOP_APP_ORIGIN || typeof theme !== 'string') return;
+		const registry = getAccountViewRegistry();
+		if (registry === null) {
 			setPrebootTheme(theme);
+		} else {
+			registry.reportTheme(event.sender, theme);
 		}
 	});
-	ipcMain.on(DESKTOP_INSTANCE_PRODUCT_NAME_CHANNEL, (event, report: unknown) => {
-		if (event.senderFrame?.origin === DESKTOP_APP_ORIGIN) {
-			rememberInstanceProductName(report);
+	ipcMain.on(DESKTOP_INSTANCE_PRODUCT_NAME_CHANNEL, (event, value: unknown) => {
+		if (event.senderFrame?.origin !== DESKTOP_APP_ORIGIN) return;
+		const report = readInstanceProductNameReport(value);
+		if (report === null) return;
+		if (getTabsViewLookup() === null) {
+			rememberInstanceProductName(report, true);
+			return;
+		}
+		if (report.instanceKey === tabsBindingFor(event.sender)?.instanceKey) {
+			rememberInstanceProductName(report, false);
 		}
 	});
 	ipcMain.handle('desktop-window-behavior-pending-restart', (): boolean => {
@@ -326,14 +433,13 @@ export function registerIpcHandlers(): void {
 			desktopTransparencyPendingRestart()
 		);
 	});
-	ipcMain.handle('desktop-app-relaunch', (): void => {
-		relaunchAndExit();
-	});
+	ipcMain.handle('desktop-app-relaunch', (): Promise<void> => restartApp());
 	registerThemeLocalFileHandlers(getMainWindow);
 	ipcMain.handle('desktop-window-behavior-set', (_event, settings: unknown): DesktopWindowBehaviorSettings => {
 		const nextSettings = setDesktopWindowBehaviorSettings(normalizeDesktopWindowBehaviorUpdate(settings));
 		applyDesktopWindowBehaviorSettings();
 		refreshWindowsBadgeOverlay(getMainWindow());
+		if (process.platform === 'linux') setLinuxLauncherBadge(launcherBadgeCount(lastUnreadBadge));
 		if (!nextSettings.showTrayIcon) {
 			const mainWindow = getMainWindow();
 			if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
@@ -352,7 +458,7 @@ export function registerIpcHandlers(): void {
 		};
 	});
 	ipcMain.on('window-minimize', (event) => {
-		const win = BrowserWindow.fromWebContents(event.sender);
+		const win = windowForAppContents(event.sender);
 		if (!win) return;
 		const settings = getDesktopWindowBehaviorSettings();
 		if (win === getMainWindow() && hasActiveDesktopTray() && settings.showTrayIcon && settings.minimizeToTray) {
@@ -362,7 +468,7 @@ export function registerIpcHandlers(): void {
 		win.minimize();
 	});
 	ipcMain.on('window-maximize', (event) => {
-		const win = BrowserWindow.fromWebContents(event.sender);
+		const win = windowForAppContents(event.sender);
 		if (win) {
 			if (win.isMaximized()) {
 				win.unmaximize();
@@ -372,35 +478,40 @@ export function registerIpcHandlers(): void {
 		}
 	});
 	ipcMain.on('window-close', (event) => {
-		BrowserWindow.fromWebContents(event.sender)?.close();
+		const window = windowForAppContents(event.sender);
+		if (window) closeWindowFromUser(window);
 	});
 	ipcMain.handle('window-is-maximized', (event): boolean => {
-		return BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false;
+		return windowForAppContents(event.sender)?.isMaximized() ?? false;
+	});
+	ipcMain.handle('window-is-shown', (event): boolean => {
+		const window = windowForAppContents(event.sender);
+		return window ? isShownTo(window, event.sender) : true;
 	});
 
-	ipcMain.handle('popout:set-always-on-top', (_event, key: unknown, flag: unknown): boolean => {
+	ipcMain.handle('popout:set-always-on-top', (event, key: unknown, flag: unknown): boolean => {
 		if (typeof key !== 'string' || typeof flag !== 'boolean') {
 			return false;
 		}
 		if (key === QUICK_CSS_EDITOR_WINDOW_KEY) {
-			return setQuickCssEditorAlwaysOnTop(flag);
+			return setQuickCssEditorAlwaysOnTop(event.sender.id, flag);
 		}
 		if (key === VOICE_DEBUG_EVENT_SINK_POPOUT_KEY) {
 			return setVoiceDebugEventSinkAlwaysOnTop(flag);
 		}
-		return setVoicePopoutAlwaysOnTop(key, flag);
+		return setVoicePopoutAlwaysOnTop(event.sender.id, key, flag);
 	});
-	ipcMain.handle('popout:focus', (_event, key: unknown): boolean => {
+	ipcMain.handle('popout:focus', (event, key: unknown): boolean => {
 		if (typeof key !== 'string') {
 			return false;
 		}
 		if (key === QUICK_CSS_EDITOR_WINDOW_KEY) {
-			return focusQuickCssEditorWindow();
+			return focusQuickCssEditorWindow(event.sender.id);
 		}
 		if (key === VOICE_DEBUG_EVENT_SINK_POPOUT_KEY) {
 			return focusVoiceDebugEventSinkPopout();
 		}
-		return focusVoicePopoutWindow(key);
+		return focusVoicePopoutWindow(event.sender.id, key);
 	});
 	ipcMain.handle('open-external', async (_event, url: string): Promise<void> => {
 		if (typeof url !== 'string') {
@@ -408,14 +519,19 @@ export function registerIpcHandlers(): void {
 		}
 		await openExternalDeduped(url);
 	});
-	ipcMain.handle('clipboard-write-text', async (_event, text: string): Promise<void> => {
+	ipcMain.handle('clipboard-write-text', async (event, text: unknown): Promise<void> => {
+		requireForegroundClipboardSender(event, 'clipboard-write-text');
+		if (typeof text !== 'string') {
+			throw new Error('Invalid clipboard text');
+		}
 		await clipboard.writeText(text);
 	});
-	ipcMain.handle('clipboard-read-text', (): Promise<string> => {
+	ipcMain.handle('clipboard-read-text', (event): Promise<string> => {
+		requireForegroundClipboardSender(event, 'clipboard-read-text');
 		return clipboard.readText();
 	});
 	ipcMain.handle('clipboard-write-file', async (event, rawOptions: unknown): Promise<ClipboardWriteFileResult> => {
-		requirePrivilegedRendererDocumentSender(event, 'clipboard-write-file');
+		requireForegroundClipboardSender(event, 'clipboard-write-file');
 		try {
 			return await copyRemoteFileToClipboard(parseClipboardWriteFileOptions(rawOptions));
 		} catch (error) {
@@ -423,7 +539,7 @@ export function registerIpcHandlers(): void {
 		}
 	});
 	ipcMain.handle('clipboard-paste', (event): void => {
-		requirePrivilegedRendererDocumentSender(event, 'clipboard-paste');
+		requireForegroundClipboardSender(event, 'clipboard-paste');
 		event.sender.paste();
 	});
 	ipcMain.handle(
@@ -444,12 +560,17 @@ export function registerIpcHandlers(): void {
 			try {
 				const result = await dialog.showSaveDialog(win, {
 					defaultPath: options.defaultPath,
+					filters: saveDialogFilters(options.defaultPath),
 				});
 				if (result.canceled || !result.filePath) {
 					return {success: false, canceled: true};
 				}
-				await downloadFile(options.url, result.filePath, {sha256: options.sha256});
-				return {success: true, path: result.filePath};
+				const filePath = withDefaultExtension(result.filePath, options.defaultPath);
+				const outcome = await downloadTrackedFile(event.sender, options.url, filePath, options.sha256);
+				if (outcome === 'canceled') {
+					return {success: false, canceled: true};
+				}
+				return {success: true, path: filePath};
 			} catch (error) {
 				if (error instanceof DownloadChecksumError) {
 					return {success: false, checksumMismatch: true, error: error.message};
@@ -458,12 +579,10 @@ export function registerIpcHandlers(): void {
 			}
 		},
 	);
+	registerTrackedDownloadsIpcHandlers();
 	ipcMain.handle('check-media-access', async (_event, type: MediaAccessType): Promise<string> => {
 		if (process.platform !== 'darwin') {
 			return 'granted';
-		}
-		if (type === 'audio-capture') {
-			return 'not-determined';
 		}
 		if (type === 'screen') {
 			return refreshTccStatus('screen-recording');
@@ -473,9 +592,6 @@ export function registerIpcHandlers(): void {
 	ipcMain.handle('request-media-access', async (_event, type: MediaAccessType): Promise<boolean> => {
 		if (process.platform !== 'darwin') {
 			return true;
-		}
-		if (type === 'audio-capture') {
-			return false;
 		}
 		if (type === 'screen') {
 			return (await refreshTccStatus('screen-recording')) === 'granted';
@@ -490,7 +606,6 @@ export function registerIpcHandlers(): void {
 			microphone: 'Privacy_Microphone',
 			camera: 'Privacy_Camera',
 			screen: 'Privacy_ScreenCapture',
-			'audio-capture': 'Privacy_AudioCapture',
 		};
 		await shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?${privacyKeys[type]}`);
 	});
@@ -509,24 +624,30 @@ export function registerIpcHandlers(): void {
 	ipcMain.on('set-badge-count', (event, count: unknown) => {
 		const badge = parseUnreadBadge(count);
 		if (badge === null || !isPrivilegedRendererDocumentSender(event)) return;
-		applyUnreadBadge(Math.max(badge, 0));
+		reportUnreadBadge(event.sender, Math.max(badge, 0));
 	});
 	ipcMain.on('set-unread-badge', (event, value: unknown) => {
 		const badge = parseUnreadBadge(value);
 		if (badge === null || !isPrivilegedRendererDocumentSender(event)) return;
-		applyUnreadBadge(badge);
+		reportUnreadBadge(event.sender, badge);
 	});
 	ipcMain.on('set-zoom-factor', (event, factor: number) => {
+		if (!(factor > 0)) return;
+		if (getTabsViewLookup() !== null) {
+			if (isAppDocumentWindowContents(event.sender)) event.sender.setZoomFactor(factor);
+			return;
+		}
 		const win = BrowserWindow.fromWebContents(event.sender);
-		if (win && factor > 0) {
+		if (win) {
 			win.webContents.setZoomFactor(factor);
 		}
 	});
 	ipcMain.handle('get-accessibility-support-enabled', (): boolean => app.accessibilitySupportEnabled);
+	ipcMain.handle('system-locale-get', (): string => app.getSystemLocale());
 	app.on('accessibility-support-changed', (_event, accessibilitySupportEnabled) => {
 		const mainWindow = getMainWindow();
 		if (!mainWindow || mainWindow.isDestroyed()) return;
-		mainWindow.webContents.send('accessibility-support-changed', Boolean(accessibilitySupportEnabled));
+		sendToAppContentsOf(mainWindow, 'accessibility-support-changed', Boolean(accessibilitySupportEnabled));
 	});
 	registerPasskeyHandlers();
 	registerLinuxAppearanceHandlers();
@@ -560,6 +681,16 @@ function registerLinuxAppearanceHandlers(): void {
 export function registerDesktopAppStorageHandlers(): void {
 	const storage = getDesktopAppStorage();
 	if (storage === null) {
+		return;
+	}
+	const registry = getAccountViewRegistry();
+	if (registry !== null) {
+		for (const [channel, handler] of Object.entries(new DesktopTabsStorageBroker(storage, registry).routes())) {
+			ipcMain.handle(channel, (event, ...args: Array<unknown>) => {
+				requirePrivilegedRendererDocumentSender(event, channel);
+				return handler(event, ...args);
+			});
+		}
 		return;
 	}
 	for (const [channel, handler] of Object.entries(createDesktopAppStorageIpcRoutes(storage))) {
@@ -605,6 +736,10 @@ export function registerGatewayTransportHandlers(): void {
 	}
 }
 
+export function warmGatewayTransport(): void {
+	nativeGatewayTransport?.warm();
+}
+
 export function cleanupGatewayTransportHandlers(): void {
 	nativeGatewayTransport?.cleanup();
 	nativeGatewayTransport = null;
@@ -612,6 +747,7 @@ export function cleanupGatewayTransportHandlers(): void {
 
 export function cleanupIpcHandlers(_options: {quitting?: boolean} = {}): void {
 	cleanupDesktopRuntimeConfigHandlers();
+	cleanupDesktopInstanceCertificateHandlers();
 	browserHandoff?.cleanup();
 	browserHandoff = null;
 	setHandoffReturnLinkSink(null);

@@ -57,6 +57,8 @@ const SECTION_DISPLAY_ORDER: Partial<Record<KeybindSection, ReadonlyArray<Keybin
 	],
 	navigation: [
 		'nav_quick_switcher',
+		'nav_section_prev',
+		'nav_section_next',
 		'nav_guild_prev',
 		'nav_guild_next',
 		'nav_channel_prev',
@@ -103,17 +105,19 @@ const SECTION_DISPLAY_ORDER: Partial<Record<KeybindSection, ReadonlyArray<Keybin
 	],
 	accounts: [
 		'system_open_account_switcher',
+		'tabs_toggle_account_bar',
 		'system_switch_account_recent',
 		'system_switch_account_prev',
 		'system_switch_account_next',
 		'system_jump_account_mention',
 		'nav_quick_switcher_accounts',
 	],
-	misc: ['misc_search', 'misc_open_context_menu', 'misc_help'],
+	misc: ['misc_search', 'misc_open_context_menu', 'misc_help', 'system_toggle_downloads'],
 };
 const SHORTCUT_MERGE_PAIRS: ReadonlyArray<readonly [KeybindCommand, KeybindCommand]> = [
 	['message_reply_prev', 'message_reply_next'],
 	['message_edit_prev', 'message_edit_next'],
+	['nav_section_prev', 'nav_section_next'],
 	['nav_guild_prev', 'nav_guild_next'],
 	['nav_channel_prev', 'nav_channel_next'],
 	['nav_history_back', 'nav_history_forward'],

@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {IARSubmission} from '@app/api/report/ReportModels';
+import {type IARSubmission, ReportType} from '@app/api/report/ReportModels';
 import type {SearchableReport} from '@fluxer/schema/src/contracts/search/SearchDocumentTypes';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
+
+function reportTargetKey(report: IARSubmission): string {
+	if (report.reportedUserId) return `user:${report.reportedUserId}`;
+	if (report.reportedWebhookId) return `webhook:${report.reportedWebhookId}`;
+	if (report.reportType === ReportType.GUILD && report.reportedGuildId) return `guild:${report.reportedGuildId}`;
+	if (report.reportedMessageId) return `message:${report.reportedMessageId}`;
+	return `report:${report.reportId}`;
+}
 
 export function convertToSearchableReport(report: IARSubmission): SearchableReport {
 	const createdAt = Math.floor(snowflakeToDate(BigInt(report.reportId)).getTime() / 1000);
@@ -29,5 +37,6 @@ export function convertToSearchableReport(report: IARSubmission): SearchableRepo
 		resolvedByAdminId: report.resolvedByAdminId?.toString() || null,
 		publicComment: report.publicComment,
 		createdAt,
+		targetKey: reportTargetKey(report),
 	};
 }

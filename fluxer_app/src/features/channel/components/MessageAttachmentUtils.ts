@@ -37,6 +37,7 @@ export function splitMediaAndFileAttachments(attachments: ReadonlyArray<MessageA
 }
 
 const MOSAIC_TILE_GAP = 4;
+export const MAX_MOSAIC_TILES = 10;
 
 interface MosaicTileSlot {
 	columns: number;
@@ -76,7 +77,7 @@ export function getMosaicTileBox(
 	index: number,
 	mosaicWidth: number,
 ): {width: number; height: number; aspectRatio: string} {
-	const slot = MOSAIC_TILE_SLOTS[count]?.(index) ?? FALLBACK_MOSAIC_TILE_SLOT;
+	const slot = MOSAIC_TILE_SLOTS[Math.min(count, MAX_MOSAIC_TILES)]?.(index) ?? FALLBACK_MOSAIC_TILE_SLOT;
 	const track = (mosaicWidth - (slot.columns - 1) * MOSAIC_TILE_GAP) / slot.columns;
 	const width = Math.max(1, track * slot.span + (slot.span - 1) * MOSAIC_TILE_GAP);
 	return {

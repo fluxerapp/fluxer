@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{
+    acl,
     api::types::{
         AccountIdentitySettings, AppPublicConfigResponse, CaptchaProvider, CleanupMode,
         DateOfBirthPolicy, EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES, EXPERIMENT_MAX_TARGETED_USERS,
@@ -8,7 +9,8 @@ use crate::{
         GUILD_VISITS_DEFAULT_SALT, GatewayRolloutConfigResponse, GuildJoinGate,
         GuildVisitsConfigResponse, IdentifierFirstMode, InstanceConfigResponse,
         InstanceNoticeResponse, InteractionTierMode, LastSessionCleanupMode, LimitConfigResponse,
-        PushRelayConfigResponse, VerificationBasis,
+        PremiumMode, PushRelayConfigResponse, SELF_ASSIGNABLE_ROLES_DEFAULT_SALT,
+        SelfAssignableRolesConfigResponse, TagStyleJob, VerificationBasis,
     },
     config::AdminConfig,
     middleware::auth::AuthContext,
@@ -35,21 +37,30 @@ use maud::{Markup, html};
 
 mod accounts;
 mod captcha;
+mod connections;
 mod experiments;
 mod integrations;
 mod media;
 mod policy;
+mod public_stats;
 mod sso;
+mod tag_style;
 
 use self::{
     accounts::{AccountsSectionInput, account_identity_section, accounts_section},
     captcha::captcha_section,
-    experiments::{domain_migration_section, voice_p2p_section},
+    connections::connection_providers_section,
+    experiments::{domain_migration_section, stage_channels_section, voice_p2p_section},
     integrations::integrations_config_section,
-    media::{HostingMode, media_config_section},
+    media::{HostingMode, media_access_section, media_config_section},
     policy::policy_config_section,
+    public_stats::public_stats_section,
     sso::sso_config_section,
+    tag_style::{TagStyleSectionInput, tag_style_section},
 };
+
+pub use self::connections::{CONNECTION_PROVIDER_COUNT_FIELD, connection_provider_field};
+pub use self::tag_style::TAG_STYLE_SECTION_ID;
 
 pub const LOADED_CONFIG_FIELD: &str = "loaded_config";
 
@@ -69,6 +80,8 @@ impl ConfigForm<'_> {
 }
 
 pub const REGISTRATION_ALLOWED_EMAIL_DOMAINS_FIELD: &str = "registration_allowed_email_domains";
+pub const REGISTRATION_PENDING_APPROVAL_MESSAGE_FIELD: &str =
+    "registration_pending_approval_message";
 pub const SSO_ALLOWED_DOMAINS_FIELD: &str = "sso_allowed_domains";
 
 fn inherit_select(name: &str, label: &str, override_value: Option<bool>) -> Markup {
@@ -124,12 +137,19 @@ fn experiment_rollout_country_codes_field(name: &str, country_codes: &[String]) 
     }
 }
 
+#[derive(Default)]
+pub struct TagStyleJobs {
+    pub preview: Option<TagStyleJob>,
+    pub migration: Option<TagStyleJob>,
+}
+
 pub fn instance_config_page(
     config: &AdminConfig,
     auth: &AuthContext,
     csrf_token: &str,
     instance_config: Option<&InstanceConfigResponse>,
     limit_config: Option<&LimitConfigResponse>,
+    tag_style_jobs: &TagStyleJobs,
 ) -> Markup {
     let base = &config.base_path;
     let loaded = instance_config
@@ -165,6 +185,17 @@ pub fn instance_config_page(
                     html! {
                         @if instance_config.self_hosted {
                             (account_identity_section(&instance_config.account_identity))
+                            (tag_style_section(&TagStyleSectionInput {
+                                base,
+                                csrf_token,
+                                identity: &instance_config.account_identity,
+                                preview_job: tag_style_jobs.preview.as_ref(),
+                                migration_job: tag_style_jobs.migration.as_ref(),
+                                can_change: acl::has_permission(auth.acls(), acl::INSTANCE_CONFIG_UPDATE)
+                                    && acl::has_permission(auth.acls(), acl::USER_UPDATE_USERNAME)
+                                    && acl::has_permission(auth.acls(), acl::JOBS_VIEW),
+                                can_view_jobs: acl::has_permission(auth.acls(), acl::JOBS_VIEW),
+                            }))
                         }
                         (registration_config_section(
                             config,
@@ -222,18 +253,22 @@ pub fn instance_config_page(
                                 instance_config.billing.enabled == Some(true),
                             ),
                     ))
-                    (config_group(
-                        "Premium & billing",
-                        "The premium tier's name, Stripe credentials and the prices members pay.",
-                        premium_billing_section(
-                                base,
-                                config_form,
-                                &instance_config.app_public.branding,
-                                &instance_config.billing,
-                                instance_config.policy.premium_mode,
-                            ),
-                    ))
                 }
+                (config_group(
+                    "Premium & billing",
+                    "The premium tier's name, Stripe credentials and the prices members pay.",
+                    premium_billing_section(
+                            base,
+                            config_form,
+                            &instance_config.app_public.branding,
+                            &instance_config.billing,
+                            if instance_config.self_hosted {
+                                instance_config.policy.premium_mode
+                            } else {
+                                PremiumMode::Mirror
+                            },
+                        ),
+                ))
                 (config_group(
                     "Runtime integrations",
                     "Credentials and provider choices that override environment variables at runtime.",
@@ -245,6 +280,24 @@ pub fn instance_config_page(
                             &instance_config.app_public.branding.product_name,
                         ),
                 ))
+                @if instance_config.self_hosted {
+                    (config_group(
+                        "Profile connections",
+                        "OAuth 2.0 and OpenID Connect providers people can link to their profiles.",
+                        connection_providers_section(
+                                base,
+                                config_form,
+                                &instance_config.integrations.connection_providers,
+                            ),
+                    ))
+                }
+                @if instance_config.self_hosted {
+                    (config_group(
+                        "Public statistics",
+                        "User counts this instance shares with anyone, in the same format as fluxer.com.",
+                        public_stats_section(base, config_form, &instance_config.public_stats),
+                    ))
+                }
                 (config_group(
                     "Push notifications",
                     "Consent for the relay that delivers official mobile app notifications.",
@@ -252,8 +305,9 @@ pub fn instance_config_page(
                 ))
                 (config_group(
                     "Media & retention",
-                    "Attachment expiry rules that can be changed without editing environment variables.",
-                    media_config_section(
+                    "Attachment expiry and access rules that can be changed without editing environment variables.",
+                    html! {
+                        (media_config_section(
                             base,
                             config_form,
                             &instance_config.media,
@@ -262,7 +316,9 @@ pub fn instance_config_page(
                             } else {
                                 HostingMode::Hosted
                             },
-                        ),
+                        ))
+                        (media_access_section(base, config_form, &instance_config.media))
+                    },
                 ))
                 (config_group(
                     "Infrastructure & limits",
@@ -273,6 +329,8 @@ pub fn instance_config_page(
                             (domain_migration_section(base, config_form, &instance_config.domain_migration))
                         }
                         (voice_p2p_section(base, config_form, &instance_config.voice_p2p))
+                        (stage_channels_section(base, config_form, &instance_config.stage_channels))
+                        (self_assignable_roles_section(base, config_form, &instance_config.self_assignable_roles))
                         (experiment_delivery_section(base, config_form, &instance_config.experiment_delivery))
                         @if let Some(limit_config) = limit_config {
                             (limit_config_section(base, limit_config))
@@ -788,6 +846,103 @@ fn guild_visits_section(
     )
 }
 
+fn self_assignable_roles_section(
+    base: &str,
+    config_form: ConfigForm<'_>,
+    self_assignable_roles: &SelfAssignableRolesConfigResponse,
+) -> Markup {
+    let status = if self_assignable_roles.enabled {
+        ("On", BadgeVariant::Success)
+    } else {
+        ("Off", BadgeVariant::Default)
+    };
+    section_card_with_description(
+        "Self-assignable roles",
+        "Lets assigned people turn on and set up self-assignable roles in communities they \
+         manage, and everyone who manages a community with SELF_ASSIGNABLE_ROLES. While this is \
+         off nobody can set them up, not even in communities with SELF_ASSIGNABLE_ROLES. Members \
+         can still pick roles in every community that already has them turned on.",
+        html! {
+            form method="post" action={(base) "/instance-config?action=update_self_assignable_roles"} {
+                (config_form.fields())
+                div class="space-y-6" {
+                    div class="flex flex-wrap items-center gap-2" {
+                        (badge(status.0, status.1))
+                    }
+                    (Checkbox {
+                        name: "self_assignable_roles_enabled",
+                        value: "true",
+                        label: "Allow self-assignable roles",
+                        checked: self_assignable_roles.enabled,
+                        enabled: true,
+                    }.render())
+                    (NumberField {
+                        name: "self_assignable_roles_user_basis_points",
+                        label: "Rollout (basis points)",
+                        value: &self_assignable_roles.user_basis_points.to_string(),
+                        min: Some(0),
+                        max: Some(10000),
+                        step: "1",
+                        helper: Some("Share of people assigned: 0 is nobody, 100 is 1%, 10000 is everybody. Bots get it at 10000 or when they are always on."),
+                        placeholder: None,
+                    }.render())
+                    (text_input(
+                        "self_assignable_roles_user_salt",
+                        "Rollout Salt",
+                        &self_assignable_roles.user_salt,
+                        SELF_ASSIGNABLE_ROLES_DEFAULT_SALT,
+                    ))
+                    div class="flex flex-col gap-2" {
+                        (textarea_input(
+                            "self_assignable_roles_included_user_ids",
+                            "Always-on User IDs",
+                            "1500000000000000001\n1500000000000000002",
+                            &self_assignable_roles.included_user_ids.join("\n"),
+                            4,
+                            false,
+                        ))
+                        (entry_count_hint(
+                            self_assignable_roles.included_user_ids.len(),
+                            EXPERIMENT_MAX_TARGETED_USERS,
+                        ))
+                    }
+                    div class="flex flex-col gap-2" {
+                        (textarea_input(
+                            "self_assignable_roles_included_guild_ids",
+                            "Always-on Guild IDs",
+                            "1500000000000000005\n1500000000000000006",
+                            &self_assignable_roles.included_guild_ids.join("\n"),
+                            4,
+                            false,
+                        ))
+                        (entry_count_hint(
+                            self_assignable_roles.included_guild_ids.len(),
+                            EXPERIMENT_MAX_TARGETED_USERS,
+                        ))
+                    }
+                    div class="flex flex-col gap-2" {
+                        (textarea_input(
+                            "self_assignable_roles_excluded_user_ids",
+                            "Never-on User IDs",
+                            "1500000000000000003",
+                            &self_assignable_roles.excluded_user_ids.join("\n"),
+                            4,
+                            false,
+                        ))
+                        (entry_count_hint(
+                            self_assignable_roles.excluded_user_ids.len(),
+                            EXPERIMENT_MAX_TARGETED_USERS,
+                        ))
+                    }
+                    (form_actions(html! {
+                        (submit_button("Save"))
+                    }))
+                }
+            }
+        },
+    )
+}
+
 fn experiment_delivery_section(
     base: &str,
     config_form: ConfigForm<'_>,
@@ -863,9 +1018,9 @@ pub(super) fn allowed_domains_input(name: &str, value: &str, hint: &str) -> Mark
 
 fn limit_config_section(base: &str, limit_config: &LimitConfigResponse) -> Markup {
     let description = if limit_config.self_hosted.unwrap_or(false) {
-        "Self-hosted instance with all premium features enabled by default. Configure user and guild limits."
+        "In this self-hosted instance, configure limit rules that control user and community limits or grant features based on traits and features."
     } else {
-        "Configure limit rules that control user and guild restrictions based on traits and features."
+        "Configure limit rules that control user and community limits based on traits and features."
     };
     section_card_simple(
         "Limit Configuration",

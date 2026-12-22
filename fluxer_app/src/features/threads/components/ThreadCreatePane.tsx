@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {Message as MessageComponent} from '@app/features/channel/components/ChannelMessage';
 import {LexicalChannelTextareaContent} from '@app/features/channel/components/LexicalChannelTextareaContent';
 import type {Channel} from '@app/features/channel/models/Channel';
@@ -21,7 +22,7 @@ import ThreadPanel from '@app/features/threads/state/ThreadPanel';
 import {canCreateThreadIn} from '@app/features/threads/utils/ThreadActionRules';
 import * as D from '@app/features/threads/utils/ThreadMessageDescriptors';
 import {
-	resolveStarterArgs,
+	resolveStarterStickers,
 	sendThreadStarter,
 	useThreadCreateCooldownSeconds,
 } from '@app/features/threads/utils/ThreadStarterSend';
@@ -34,7 +35,6 @@ import {ChannelTypes, MessagePreviewContext} from '@fluxer/constants/src/Channel
 import {publicThreadTypeFor, THREAD_NAME_MAX_LENGTH} from '@fluxer/constants/src/ThreadConstants';
 import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
 import {useLingui} from '@lingui/react/macro';
-import {ChatsIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
@@ -94,17 +94,13 @@ export const ThreadCreatePane = observer(({parent, messageId}: ThreadCreatePaneP
 	const privateSelected = canPrivate && (isPrivate || !canPublic);
 	const disabled = cooldownSeconds > 0 || (!canPublic && !canPrivate);
 	const handleSubmit: SendMessageFunction = useCallback(
-		(content, hasAttachments, stickersOrTts, favoriteMemeIdOrStickers, maybeFavoriteMemeId) => {
+		(content, hasAttachments, stickersOrTts, ttsStickers) => {
 			const threadName = (nameRef.current.trim() || suggestedName).slice(0, THREAD_NAME_MAX_LENGTH);
 			if (!threadName) {
 				setNameError(i18n._(D.THREAD_NAME_REQUIRED_DESCRIPTOR));
 				return false;
 			}
-			const {stickers, favoriteMemeId} = resolveStarterArgs(
-				stickersOrTts,
-				favoriteMemeIdOrStickers,
-				maybeFavoriteMemeId,
-			);
+			const stickers = resolveStarterStickers(stickersOrTts, ttsStickers);
 			const nonce = SnowflakeUtils.fromTimestamp(Date.now());
 			const attachments = MessageSubmitUtils.createUploadingAttachments(
 				MessageSubmitUtils.claimMessageAttachments(draftKey, nonce, content),
@@ -121,8 +117,8 @@ export const ThreadCreatePane = observer(({parent, messageId}: ThreadCreatePaneP
 					if (!thread) return;
 					ThreadPanel.startCreateCooldown(parent.id, parent.rateLimitPerUser);
 					setName('');
-					if (content.trim() || attachments.length > 0 || stickers.length > 0 || favoriteMemeId) {
-						sendThreadStarter(thread, {content, nonce, attachments, hasAttachments, stickers, favoriteMemeId});
+					if (content.trim() || attachments.length > 0 || stickers.length > 0) {
+						sendThreadStarter(thread, {content, nonce, attachments, hasAttachments, stickers});
 					}
 					openThread(thread);
 				})
@@ -142,7 +138,11 @@ export const ThreadCreatePane = observer(({parent, messageId}: ThreadCreatePaneP
 		<div className={styles.pane} data-flx="threads.thread-create-pane.pane">
 			<div className={styles.body} data-flx="threads.thread-create-pane.body">
 				<div className={styles.icon} aria-hidden data-flx="threads.thread-create-pane.icon">
-					<ChatsIcon className={styles.iconGlyph} data-flx="threads.thread-create-pane.icon-glyph" />
+					<ChannelIcon
+						channel={{type: ChannelTypes.PUBLIC_THREAD}}
+						className={styles.iconGlyph}
+						data-flx="threads.thread-create-pane.icon-glyph"
+					/>
 				</div>
 				<Input
 					ref={nameInputRef}

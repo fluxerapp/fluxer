@@ -23,7 +23,7 @@
 	padding-block: 0 var(--spacing-2);
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.root.root.root {
 		width: 31.125rem;
 		max-width: calc(100vw - 2rem);

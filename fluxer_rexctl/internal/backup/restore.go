@@ -20,7 +20,9 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/envfile"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/release"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
 )
@@ -28,6 +30,8 @@ import (
 const postgresReadyTimeout = 3 * time.Minute
 
 var errStop = errors.New("backup: stop")
+
+var ErrArchiveReplaced = errors.New("backup: the backup is in a folder the restore replaces")
 
 var ErrUploadsNotHere = errors.New("backup: the uploads this backup belongs with aren't on this machine")
 
@@ -76,6 +80,75 @@ func (e *PullError) Error() string {
 
 func (e *PullError) Unwrap() error { return e.Err }
 
+const DiskReserve = 1_000_000_000
+
+type RestoreSpaceError struct {
+	Dir       string
+	Need      uint64
+	Available uint64
+}
+
+func (e *RestoreSpaceError) Error() string {
+	return fmt.Sprintf("backup: restoring needs %d bytes in %s and %d are free", e.Need, e.Dir, e.Available)
+}
+
+func restoreDataNeed(m *Manifest) uint64 {
+	var n uint64
+	for _, en := range m.Entries {
+		n += uint64(max(en.Size, 0))
+		if m.Database != "" && en.Path == m.Database {
+			n += uint64(max(en.Size, 0))
+		}
+	}
+	return n
+}
+
+type restoreNeed struct {
+	path string
+	need uint64
+}
+
+func checkRestoreSpace(stores engine.Roots, dir string, pull, data uint64) error {
+	var disks []restoreNeed
+	for _, want := range []restoreNeed{{stores.Data, data}, {stores.Images, pull}, {dir, 0}} {
+		if want.path == "" {
+			continue
+		}
+		i := slices.IndexFunc(disks, func(d restoreNeed) bool { return sameDisk(d.path, want.path) })
+		if i >= 0 {
+			disks[i].need += want.need
+			continue
+		}
+		disks = append(disks, want)
+	}
+	for _, d := range disks {
+		if err := needFree(d.path, d.need+DiskReserve); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func needFree(path string, need uint64) error {
+	free, err := FreeSpace(path)
+	if err != nil {
+		return err
+	}
+	if free >= need {
+		return nil
+	}
+	return &RestoreSpaceError{Dir: path, Need: need, Available: free}
+}
+
+func sameDisk(a, b string) bool {
+	x, errX := host.DiskID(a)
+	y, errY := host.DiskID(b)
+	if errX != nil || errY != nil {
+		return a == b
+	}
+	return x == y
+}
+
 func Restore(ctx context.Context, path, dir string, e *engine.Engine, opts RestoreOptions) (*instance.Instance, error) {
 	progress := opts.Progress
 	if progress == nil {
@@ -90,6 +163,13 @@ func Restore(ctx context.Context, path, dir string, e *engine.Engine, opts Resto
 	if err != nil {
 		return nil, err
 	}
+	source, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if inReplacedFolder(path, dir) {
+		return nil, fmt.Errorf("%w: %s", ErrArchiveReplaced, path)
+	}
 	existing, err := instance.Find(dir)
 	if err != nil && !errors.Is(err, instance.ErrNotFound) {
 		return nil, err
@@ -100,14 +180,18 @@ func Restore(ctx context.Context, path, dir string, e *engine.Engine, opts Resto
 	if err := checkProjectFree(ctx, e, m.Project, dir); err != nil {
 		return nil, err
 	}
+	var data uint64
+	if existing == nil {
+		data = restoreDataNeed(m)
+	}
 
 	progress(StagePulling)
-	if err := pullFromBackup(ctx, path, e, opts.OnEvent); err != nil {
+	if err := pullFromBackup(ctx, path, dir, e, m, data, opts.OnEvent); err != nil {
 		return nil, err
 	}
 
 	progress(StageClearing)
-	stale, err := clearForRestore(ctx, dir, existing, e, m)
+	stale, err := clearForRestore(ctx, dir, source, existing, e, m)
 	if err != nil {
 		return nil, err
 	}
@@ -116,13 +200,14 @@ func Restore(ctx context.Context, path, dir string, e *engine.Engine, opts Resto
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	if err := extractFiles(path, dir); err != nil {
+	if err := extractInstance(path, dir); err != nil {
 		return nil, err
 	}
 	inst, err := instance.Find(dir)
 	if err != nil {
 		return nil, err
 	}
+	keepBackupNotes(inst, existing, path)
 	if err := adoptRestored(inst, e, opts.Adopted); err != nil {
 		return nil, err
 	}
@@ -157,7 +242,7 @@ func Restore(ctx context.Context, path, dir string, e *engine.Engine, opts Resto
 	if m.Database != "" {
 		progress(StageDatabase)
 		if v, ok := dataVolume(p.Model, p.Name, vols, "postgres-data"); ok && v.bind != "" {
-			if err := helper(ctx, p, image, []engine.Mount{v.mount("/data", false)}, nil, io.Discard, "find", "/data", "-mindepth", "1", "-delete"); err != nil {
+			if err := helper(ctx, p, image, []engine.Mount{v.mount("/data", false)}, nil, io.Discard, "sh", "-c", clearDataScript); err != nil {
 				return nil, &RestoreError{Part: "database", Err: err}
 			}
 		}
@@ -180,7 +265,7 @@ func Restore(ctx context.Context, path, dir string, e *engine.Engine, opts Resto
 	return inst, nil
 }
 
-func clearForRestore(ctx context.Context, dir string, existing *instance.Instance, e *engine.Engine, m *Manifest) ([]string, error) {
+func clearForRestore(ctx context.Context, dir string, source os.FileInfo, existing *instance.Instance, e *engine.Engine, m *Manifest) ([]string, error) {
 	if existing == nil {
 		return nil, nil
 	}
@@ -197,21 +282,17 @@ func clearForRestore(ctx context.Context, dir string, existing *instance.Instanc
 	if err := down(ctx, e.Named(existing.Project(), existing.Dir), m); err != nil {
 		return nil, err
 	}
-	if err := clearInstanceFiles(dir); err != nil {
+	if err := clearInstanceFiles(dir, source); err != nil {
 		return nil, err
 	}
 	return stale, nil
 }
 
-var downProject = func(ctx context.Context, p *engine.Project, keep []string) error {
-	if len(keep) > 0 {
+func down(ctx context.Context, p *engine.Project, m *Manifest) error {
+	if keep := keptVolumes(m); len(keep) > 0 {
 		return p.DownKeeping(ctx, keep...)
 	}
 	return p.Down(ctx, true)
-}
-
-func down(ctx context.Context, p *engine.Project, m *Manifest) error {
-	return downProject(ctx, p, keptVolumes(m))
 }
 
 const restoreMarkerName = "restoring-without-uploads.json"
@@ -259,10 +340,14 @@ func readRestoreMarker(dir string) *restoreMarker {
 }
 
 func keptVolumes(m *Manifest) []string {
+	out := slices.Clone(m.Left)
 	if m.WithoutUploads() {
-		return []string{UploadsVolume}
+		out = append(out, m.Uploads.VolumeShort())
 	}
-	return nil
+	for _, part := range m.Omitted {
+		out = append(out, composePartVolumes[part]...)
+	}
+	return out
 }
 
 func CheckUploadsInPlace(ctx context.Context, dir string, existing *instance.Instance, e *engine.Engine, m *Manifest) error {
@@ -322,7 +407,7 @@ func uploadsIdentity(u *UploadsRef, vols []engine.Volume) error {
 		}
 		id, err := bindID(u.Bind, false)
 		if err != nil {
-			return refuse("couldn't read " + filepath.Join(u.Bind, UploadsIDFile))
+			return refuse("couldn't read " + filepath.Join(u.Bind, uploadsIDFile))
 		}
 		if u.ID == "" || id != u.ID || ino != u.Inode {
 			return refuse(u.Bind + " was made again since the backup")
@@ -346,6 +431,32 @@ func movesEngine(was instance.EngineRef, e *engine.Engine) bool {
 		return true
 	}
 	return was.ID != "" && e.ID != "" && was.ID != e.ID
+}
+
+func keepBackupNotes(inst, existing *instance.Instance, path string) {
+	if inst.State == nil {
+		return
+	}
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+	inst.State.Restored = &instance.Restored{From: path}
+	if existing == nil || existing.State == nil {
+		return
+	}
+	if inst.State.MigrateBackup == "" {
+		inst.State.MigrateBackup = existing.State.MigrateBackup
+	}
+	if inst.State.EnvKeys == nil || existing.State.EnvKeys == nil {
+		inst.State.EnvKeys = nil
+	} else {
+		keys := append(slices.Clone(inst.State.EnvKeys), existing.State.EnvKeys...)
+		slices.Sort(keys)
+		inst.State.EnvKeys = slices.Compact(keys)
+	}
+	if r := existing.State.Restored; r != nil && samePath(r.From, path) {
+		inst.State.Restored = r
+	}
 }
 
 func adoptRestored(inst *instance.Instance, e *engine.Engine, adopted func(*instance.Instance)) error {
@@ -415,22 +526,28 @@ func removeStaleImages(ctx context.Context, p *engine.Project, stale []string) {
 	}
 }
 
-func pullFromBackup(ctx context.Context, path string, e *engine.Engine, onEvent func(engine.Event)) error {
+func pullFromBackup(ctx context.Context, path, dir string, e *engine.Engine, m *Manifest, data uint64, onEvent func(engine.Event)) error {
 	staging, err := os.MkdirTemp("", "rexctl-restore-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(staging)
-	if err := extractFiles(path, staging); err != nil {
+	if err := extractInstance(path, staging); err != nil {
 		return err
 	}
 	inst, err := instance.Find(staging)
 	if err != nil {
 		return err
 	}
+	if inst.Project() != m.Project {
+		return fmt.Errorf("%w: the backup's state is for project %s and its manifest is for %s", ErrDamaged, inst.Project(), m.Project)
+	}
 	p, err := deploy.Load(ctx, inst, e)
 	if err != nil {
 		return &PullError{Err: err}
+	}
+	if err := checkRestoreSpace(engine.Stores(dir, e, ""), dir, e.PullNeed(ctx, p.Images(), nil), data); err != nil {
+		return err
 	}
 	if err := p.Pull(ctx, onEvent); err != nil {
 		return &PullError{Err: err}
@@ -465,24 +582,49 @@ func samePath(a, b string) bool {
 	return filepath.Clean(a) == filepath.Clean(b)
 }
 
-func clearInstanceFiles(dir string) error {
-	names, err := instanceFiles(dir)
-	if err != nil {
-		return err
-	}
-	for _, name := range names {
-		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-	}
-	for _, p := range []string{
+func replacedFolders(dir string) []string {
+	return []string{
 		filepath.Join(dir, instance.CertsDir),
 		filepath.Join(dir, instance.CADir),
 		filepath.Join(dir, instance.CaddyDropInDir),
 		stack.GeneratedPath(dir),
 		filepath.Join(dir, instance.StateDirName, instance.ReleasesDir),
 		filepath.Join(dir, instance.StateDirName, instance.StateFileName),
-	} {
+	}
+}
+
+func inReplacedFolder(path, dir string) bool {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		abs = path
+	}
+	for _, at := range []string{abs, instance.RealPath(path)} {
+		for _, p := range replacedFolders(dir) {
+			for _, folder := range []string{p, instance.RealPath(p)} {
+				if rel, err := filepath.Rel(folder, at); err == nil && filepath.IsLocal(rel) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func clearInstanceFiles(dir string, source os.FileInfo) error {
+	names, err := instanceFiles(dir)
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		p := filepath.Join(dir, name)
+		if fi, err := os.Stat(p); err == nil && source != nil && os.SameFile(fi, source) {
+			continue
+		}
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	for _, p := range replacedFolders(dir) {
 		if err := os.RemoveAll(p); err != nil {
 			return err
 		}
@@ -491,11 +633,15 @@ func clearInstanceFiles(dir string) error {
 }
 
 func extractFiles(path, dir string) error {
-	err := walkArchive(path, func(hdr *tar.Header, r io.Reader) error {
-		if !strings.HasPrefix(hdr.Name, FilesPrefix) {
+	source, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	err = walkArchive(path, func(hdr *tar.Header, r io.Reader) error {
+		if !strings.HasPrefix(hdr.Name, filesPrefix) {
 			return errStop
 		}
-		rel := strings.TrimSuffix(strings.TrimPrefix(hdr.Name, FilesPrefix), "/")
+		rel := strings.TrimSuffix(strings.TrimPrefix(hdr.Name, filesPrefix), "/")
 		if rel == "" {
 			return nil
 		}
@@ -507,10 +653,97 @@ func extractFiles(path, dir string) error {
 		case tar.TypeDir:
 			return os.MkdirAll(target, dirMode(hdr.Mode))
 		case tar.TypeReg:
+			if isArchiveName(rel) && !strings.Contains(rel, "/") {
+				return nil
+			}
+			if fi, err := os.Stat(target); err == nil && os.SameFile(fi, source) {
+				return nil
+			}
 			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 				return err
 			}
 			return writeFile(target, r, os.FileMode(hdr.Mode).Perm(), rel == instance.EnvFileName)
+		}
+		return nil
+	})
+	if errors.Is(err, errStop) {
+		return nil
+	}
+	return err
+}
+
+const (
+	nativeSecretsName = "secrets.env"
+	maxStateSize      = 16 << 20
+)
+
+type NativeArchive struct {
+	Native bool
+	State  []byte
+}
+
+func FromNative(path string) (NativeArchive, error) {
+	name := filesPrefix + instance.StateDirName + "/" + instance.StateFileName
+	var out NativeArchive
+	hasSecrets := false
+	err := walkArchive(path, func(hdr *tar.Header, r io.Reader) error {
+		if !strings.HasPrefix(hdr.Name, filesPrefix) {
+			return errStop
+		}
+		hasSecrets = hasSecrets || hdr.Name == filesPrefix+nativeSecretsName
+		if hdr.Name == name {
+			data, err := io.ReadAll(io.LimitReader(r, maxStateSize+1))
+			if err != nil {
+				return err
+			}
+			if len(data) > maxStateSize {
+				return fmt.Errorf("%w: %s is too large", ErrDamaged, hdr.Name)
+			}
+			out.State = data
+		}
+		return nil
+	})
+	if errors.Is(err, errStop) {
+		err = nil
+	}
+	if err != nil {
+		return out, err
+	}
+	if out.State == nil {
+		out.Native = hasSecrets
+		return out, nil
+	}
+	var st struct {
+		Runtime string `json:"runtime"`
+	}
+	if err := json.Unmarshal(out.State, &st); err != nil {
+		return out, fmt.Errorf("%w: %s: %v", ErrDamaged, name, err)
+	}
+	out.Native = st.Runtime == instance.RuntimeNative || st.Runtime == instance.RuntimeContainer
+	return out, nil
+}
+
+func ExtractNativeFiles(path, dir string) error {
+	err := walkArchive(path, func(hdr *tar.Header, r io.Reader) error {
+		if !strings.HasPrefix(hdr.Name, filesPrefix) {
+			return errStop
+		}
+		rel := strings.TrimSuffix(strings.TrimPrefix(hdr.Name, filesPrefix), "/")
+		if rel == "" || !slices.ContainsFunc(native.InstanceFiles, func(f string) bool { return rel == f || strings.HasPrefix(rel, f+"/") }) {
+			return nil
+		}
+		if !filepath.IsLocal(filepath.FromSlash(rel)) {
+			return fmt.Errorf("%w: unsafe path %q", ErrDamaged, hdr.Name)
+		}
+		target := filepath.Join(dir, filepath.FromSlash(rel))
+		switch hdr.Typeflag {
+		case tar.TypeDir:
+			return os.MkdirAll(target, dirMode(hdr.Mode))
+		case tar.TypeReg:
+			if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+				return err
+			}
+			return writeFile(target, r, os.FileMode(hdr.Mode).Perm(), false)
 		}
 		return nil
 	})
@@ -565,7 +798,7 @@ func startPostgres(ctx context.Context, p *engine.Project) error {
 	ctx, cancel := context.WithTimeout(ctx, postgresReadyTimeout)
 	defer cancel()
 	var stderr bytes.Buffer
-	err := p.Exec(ctx, postgresService, engine.ExecOptions{Stderr: &stderr, KillOnCancel: true}, "sh", "-c",
+	err := inPostgres(ctx, p, engine.ExecOptions{Stderr: &stderr, KillOnCancel: true},
 		`until pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do sleep 1; done`)
 	if err != nil {
 		return &RestoreError{Part: "database", Output: strings.TrimSpace(stderr.String()), Err: err}
@@ -600,6 +833,8 @@ func RestoreVolume(ctx context.Context, path string, inst *instance.Instance, p 
 	return restoreData(ctx, path, p, image, m, vols, short, func(string) {})
 }
 
+var clearDataScript = host.ClearScript("/data")
+
 func ClearVolume(ctx context.Context, inst *instance.Instance, p *engine.Project, short string) error {
 	vols, err := p.Engine.Volumes(ctx, p.Name)
 	if err != nil {
@@ -613,7 +848,7 @@ func ClearVolume(ctx context.Context, inst *instance.Instance, p *engine.Project
 	if err != nil {
 		return err
 	}
-	return helper(ctx, p, image, []engine.Mount{v.mount("/data", false)}, nil, io.Discard, "find", "/data", "-mindepth", "1", "-delete")
+	return helper(ctx, p, image, []engine.Mount{v.mount("/data", false)}, nil, io.Discard, "sh", "-c", clearDataScript)
 }
 
 func restoreData(ctx context.Context, path string, p *engine.Project, image string, m *Manifest, vols []engine.Volume, only string, progress func(string)) error {
@@ -648,7 +883,7 @@ func restoreData(ctx context.Context, path string, p *engine.Project, image stri
 		if !ok {
 			return &RestoreError{Part: short, Err: errors.New("the volume wasn't created")}
 		}
-		if short == UploadsVolume && v.bind != "" {
+		if uploadsVolume(short) && v.bind != "" {
 			uploadsBind = v.bind
 		}
 		pr, pw := io.Pipe()
@@ -657,7 +892,7 @@ func restoreData(ctx context.Context, path string, p *engine.Project, image stri
 			err := p.Helper(ctx, engine.HelperOptions{
 				Image:      image,
 				Entrypoint: []string{"sh", "-c"},
-				Command:    []string{"find /data -mindepth 1 -delete && exec tar -xf - -C /data"},
+				Command:    []string{clearDataScript + " && exec tar -xf - -C /data"},
 				Mounts:     []engine.Mount{v.mount("/data", false)},
 				Stdin:      pr,
 				Stderr:     s.out,
@@ -673,7 +908,7 @@ func restoreData(ctx context.Context, path string, p *engine.Project, image stri
 	}
 	volumesStarted := false
 	err := walkArchive(path, func(hdr *tar.Header, r io.Reader) error {
-		if hdr.Name == DumpName {
+		if hdr.Name == dumpName {
 			if err := closeSink(nil); err != nil {
 				return err
 			}
@@ -742,15 +977,15 @@ func restoreData(ctx context.Context, path string, p *engine.Project, image stri
 }
 
 func forgetUploadsID(bind string) error {
-	if err := os.Remove(filepath.Join(bind, UploadsIDFile)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return &RestoreError{Part: UploadsVolume, Err: err}
+	if err := os.Remove(filepath.Join(bind, uploadsIDFile)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return &RestoreError{Part: "uploads", Err: err}
 	}
 	return nil
 }
 
 func restoreDump(ctx context.Context, p *engine.Project, r io.Reader) error {
 	var stderr bytes.Buffer
-	err := p.Exec(ctx, postgresService, engine.ExecOptions{Stdin: r, Stderr: &stderr, KillOnCancel: true}, "sh", "-c",
+	err := inPostgres(ctx, p, engine.ExecOptions{Stdin: r, Stderr: &stderr, KillOnCancel: true},
 		`exec pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error --single-transaction`)
 	if err != nil {
 		return &RestoreError{Part: "database", Output: strings.TrimSpace(stderr.String()), Err: err}

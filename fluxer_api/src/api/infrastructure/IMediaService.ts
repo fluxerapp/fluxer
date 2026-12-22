@@ -21,7 +21,7 @@ type MediaProxyMetadataExternalRequest = {
 	url: string;
 	with_base64?: boolean;
 } & MediaProxyMetadataPolicy;
-type MediaProxyMetadataUploadRequest = {
+export type MediaProxyMetadataUploadRequest = {
 	type: 'upload';
 	upload_filename: string;
 	filename?: string;
@@ -76,6 +76,11 @@ export interface MediaProxyStrippedObject {
 	height?: number;
 }
 
+export interface MediaProxyIngestedObject {
+	metadata: MediaProxyMetadataResponse;
+	stripped: MediaProxyStrippedObject | null;
+}
+
 export abstract class IMediaService {
 	abstract getMetadata(
 		request: MediaProxyMetadataRequest,
@@ -91,6 +96,12 @@ export abstract class IMediaService {
 		contentType: string,
 		outputPath: string,
 	): Promise<MediaProxyStrippedObject | null>;
+
+	abstract ingestUpload(
+		request: MediaProxyMetadataUploadRequest,
+		outputPath: string,
+		options?: MediaProxyMetadataOptions,
+	): Promise<MediaProxyIngestedObject | null>;
 
 	abstract stripImageMetadata(image: Uint8Array): Promise<Uint8Array | null>;
 

@@ -3,6 +3,8 @@
 import {pathToFileURL} from 'node:url';
 import {createChildLogger} from '@electron/common/Logger';
 import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
+import {getNativeLocale, t} from '@electron/main/MainI18n';
+import {isModuleLaunchGranted} from '@electron/main/ModuleBootHandoff';
 import {app, BrowserWindow, type IpcMainEvent, ipcMain, nativeTheme} from 'electron';
 
 const SPLASH_WINDOW_WIDTH = 300;
@@ -10,14 +12,13 @@ const SPLASH_WINDOW_HEIGHT_DARWIN = 300;
 const SPLASH_WINDOW_HEIGHT_DEFAULT = 350;
 const SPLASH_BACKGROUND_COLOR = '#1a1a1a';
 const SPLASH_ACTION_LABEL_MAX_LENGTH = 48;
-const SPLASH_MESSAGE_MAX_LENGTH = 160;
+const SPLASH_MESSAGE_MAX_LENGTH = 320;
 const SPLASH_PROGRESS_MAX = 100;
 
 const SPLASH_READY_WATCHDOG_MS = 3000;
 const SPLASH_CLOSE_DELAY_MS = 100;
 
 const DESKTOP_SPLASH_STATE_CHANNEL = 'desktop-splash:state';
-const DESKTOP_SPLASH_REVEALED_CHANNEL = 'desktop-splash:revealed';
 const DESKTOP_SPLASH_READY_CHANNEL = 'desktop-splash:ready';
 const DESKTOP_SPLASH_RETRY_NOW_CHANNEL = 'desktop-splash:retry-now';
 const DESKTOP_SPLASH_QUIT_CHANNEL = 'desktop-splash:quit';
@@ -56,14 +57,52 @@ type SplashActionKind = (typeof SplashActionKind)[keyof typeof SplashActionKind]
 
 export interface SplashActionDescriptor {
 	readonly kind: SplashActionKind;
+}
+
+interface SerializedSplashAction {
+	readonly kind: SplashActionKind;
 	readonly label: string;
 }
 
 export const SplashAction = Object.freeze({
-	RETRY: Object.freeze({kind: SplashActionKind.RETRY, label: 'Retry now'}),
-	DOWNLOAD: Object.freeze({kind: SplashActionKind.DOWNLOAD, label: 'Download update'}),
-	QUIT: Object.freeze({kind: SplashActionKind.QUIT, label: 'Quit'}),
+	RETRY: Object.freeze({kind: SplashActionKind.RETRY}),
+	DOWNLOAD: Object.freeze({kind: SplashActionKind.DOWNLOAD}),
+	QUIT: Object.freeze({kind: SplashActionKind.QUIT}),
 } as const satisfies Readonly<Record<string, SplashActionDescriptor>>);
+
+const SPLASH_ACTION_LABEL_KEYS: Readonly<Record<SplashActionKind, string>> = Object.freeze({
+	[SplashActionKind.RETRY]: 'desktop.splash.retryNow',
+	[SplashActionKind.DOWNLOAD]: 'desktop.splash.downloadUpdate',
+	[SplashActionKind.QUIT]: 'desktop.splash.quit',
+});
+
+const SPLASH_STRING_KEYS = Object.freeze({
+	windowTitle: 'desktop.splash.windowTitle',
+	checkingForUpdates: 'desktop.splash.checkingForUpdates',
+	downloadingUpdates: 'desktop.splash.downloadingUpdates',
+	installingUpdates: 'desktop.splash.installingUpdates',
+	verifying: 'desktop.splash.verifying',
+	downloadStalled: 'desktop.splash.downloadStalled',
+	updateFailed: 'desktop.splash.updateFailed',
+	shellUpdateDownloading: 'desktop.splash.shellUpdateDownloading',
+	shellUpdateRestarting: 'desktop.splash.shellUpdateRestarting',
+	blockedUpdateRequired: 'desktop.splash.blockedUpdateRequired',
+	blockedUpdateUnreachable: 'desktop.splash.blockedUpdateUnreachable',
+	blockedShellUpdate: 'desktop.splash.blockedShellUpdate',
+	blockedUnsupportedBuild: 'desktop.splash.blockedUnsupportedBuild',
+	launching: 'desktop.splash.launching',
+	unreachableLaunch: 'desktop.splash.unreachableLaunch',
+	waitingLocalNetwork: 'desktop.splash.waitingLocalNetwork',
+	downloadAmount: 'desktop.splash.downloadAmount',
+	downloadAmountWithSpeed: 'desktop.splash.downloadAmountWithSpeed',
+	speedMegabytes: 'desktop.splash.speedMegabytes',
+	speedKilobytes: 'desktop.splash.speedKilobytes',
+	openLogs: 'desktop.splash.openLogs',
+	copyDiagnostics: 'desktop.splash.copyDiagnostics',
+	copied: 'desktop.splash.copied',
+} as const);
+
+type SplashStrings = {readonly [Name in keyof typeof SPLASH_STRING_KEYS]: string};
 
 export interface SplashState {
 	readonly status: SplashStatus;
@@ -87,8 +126,10 @@ interface SerializedSplashState {
 	readonly receivedBytes: number | null;
 	readonly totalBytes: number | null;
 	readonly bytesPerSecond: number | null;
-	readonly action: SplashActionDescriptor | null;
+	readonly action: SerializedSplashAction | null;
 	readonly message: string | null;
+	readonly locale: string;
+	readonly strings: SplashStrings;
 }
 
 type SplashListener = () => void;
@@ -96,7 +137,6 @@ type SplashListener = () => void;
 const logger = createChildLogger('SplashWindow');
 const SPLASH_STATUSES = new Set<string>(Object.values(SplashStatus));
 const SPLASH_ACTION_KINDS = new Set<string>(Object.values(SplashActionKind));
-const readyListeners = new Set<SplashListener>();
 const retryListeners = new Set<SplashListener>();
 const quitListeners = new Set<SplashListener>();
 const networkOnlineListeners = new Set<SplashListener>();
@@ -106,14 +146,11 @@ const copyDiagnosticsListeners = new Set<SplashListener>();
 
 let splashWindow: BrowserWindow | null = null;
 let splashIpcRegistered = false;
-let launchLatched = false;
 let affordanceLatched = false;
 let lastSerializedState: SerializedSplashState | null = null;
 let readyWatchdog: NodeJS.Timeout | null = null;
 let themeSourceBeforeSplash: typeof nativeTheme.themeSource | null = null;
 let darkThemePendingShow = false;
-let splashHeldHidden = false;
-let splashDocumentReady = false;
 
 function toSplashCount(value: number | null | undefined): number | null {
 	if (typeof value !== 'number' || !Number.isFinite(value)) return null;
@@ -132,12 +169,20 @@ function toSplashText(value: string | null | undefined, maxLength: number): stri
 	return trimmed.slice(0, maxLength);
 }
 
-function toSplashAction(action: SplashActionDescriptor | null | undefined): SplashActionDescriptor | null {
+function toSplashAction(action: SplashActionDescriptor | null | undefined): SerializedSplashAction | null {
 	if (action == null || typeof action !== 'object') return null;
 	if (!SPLASH_ACTION_KINDS.has(action.kind)) return null;
-	const label = toSplashText(action.label, SPLASH_ACTION_LABEL_MAX_LENGTH);
+	const label = toSplashText(t(SPLASH_ACTION_LABEL_KEYS[action.kind]), SPLASH_ACTION_LABEL_MAX_LENGTH);
 	if (label == null) return null;
 	return {kind: action.kind, label};
+}
+
+function resolveSplashStrings(): SplashStrings {
+	const strings = {} as Record<keyof typeof SPLASH_STRING_KEYS, string>;
+	for (const [name, key] of Object.entries(SPLASH_STRING_KEYS) as Array<[keyof typeof SPLASH_STRING_KEYS, string]>) {
+		strings[name] = t(key);
+	}
+	return strings;
 }
 
 function serializeSplashState(state: SplashState): SerializedSplashState {
@@ -152,6 +197,8 @@ function serializeSplashState(state: SplashState): SerializedSplashState {
 		bytesPerSecond: toSplashCount(state.bytesPerSecond),
 		action: toSplashAction(state.action),
 		message: toSplashText(state.message, SPLASH_MESSAGE_MAX_LENGTH),
+		locale: getNativeLocale(),
+		strings: resolveSplashStrings(),
 	};
 }
 
@@ -185,7 +232,6 @@ function showSplashWindow(reason: 'ready' | 'watchdog'): void {
 		clearTimeout(readyWatchdog);
 		readyWatchdog = null;
 	}
-	if (splashHeldHidden) return;
 	const window = splashWindow;
 	if (window == null || window.isDestroyed() || window.isVisible()) return;
 	if (reason === 'watchdog') {
@@ -200,12 +246,11 @@ function registerSplashIpc(): void {
 	splashIpcRegistered = true;
 	ipcMain.on(DESKTOP_SPLASH_READY_CHANNEL, (event) => {
 		if (!isSplashSender(event)) return;
-		splashDocumentReady = true;
+		event.sender.send(
+			DESKTOP_SPLASH_STATE_CHANNEL,
+			lastSerializedState ?? serializeSplashState({status: SplashStatus.CHECKING_FOR_UPDATES}),
+		);
 		showSplashWindow('ready');
-		if (lastSerializedState != null) {
-			event.sender.send(DESKTOP_SPLASH_STATE_CHANNEL, lastSerializedState);
-		}
-		emitSplashListeners(readyListeners);
 	});
 	ipcMain.on(DESKTOP_SPLASH_RETRY_NOW_CHANNEL, (event) => {
 		if (!isSplashSender(event)) return;
@@ -249,42 +294,13 @@ function registerSplashDiagnostics(window: BrowserWindow): void {
 	});
 }
 
-export function openSplashWindow(options: {readonly darkThemeOnShow?: boolean} = {}): BrowserWindow {
+export function openSplashWindow(): BrowserWindow {
 	const existing = splashWindow;
 	if (existing != null && !existing.isDestroyed()) {
-		if (splashHeldHidden) {
-			splashHeldHidden = false;
-			existing.setSkipTaskbar(false);
-			if (splashDocumentReady) showSplashWindow('ready');
-		}
 		return existing;
 	}
-	return createSplashWindow(options.darkThemeOnShow === true, false);
-}
-
-export function preloadSplashWindow(): void {
-	if (splashWindow != null && !splashWindow.isDestroyed()) return;
-	createSplashWindow(true, true);
-}
-
-export function revealPreloadedSplashWindow(): BrowserWindow | null {
-	const window = splashWindow;
-	if (!splashHeldHidden || !splashDocumentReady || window == null || window.isDestroyed()) return null;
-	splashHeldHidden = false;
-	window.setSkipTaskbar(false);
-	window.webContents.send(DESKTOP_SPLASH_REVEALED_CHANNEL);
-	applySplashTheme();
-	window.show();
-	window.focus();
-	return window;
-}
-
-function createSplashWindow(darkThemeOnShow: boolean, heldHidden: boolean): BrowserWindow {
 	registerSplashIpc();
 	darkThemePendingShow = true;
-	splashHeldHidden = heldHidden;
-	splashDocumentReady = false;
-	if (!darkThemeOnShow) applySplashTheme();
 	const window = new BrowserWindow({
 		width: SPLASH_WINDOW_WIDTH,
 		height: process.platform === 'darwin' ? SPLASH_WINDOW_HEIGHT_DARWIN : SPLASH_WINDOW_HEIGHT_DEFAULT,
@@ -314,28 +330,20 @@ function createSplashWindow(darkThemeOnShow: boolean, heldHidden: boolean): Brow
 	window.on('closed', () => {
 		if (splashWindow === window) {
 			splashWindow = null;
-			splashHeldHidden = false;
-			splashDocumentReady = false;
 		}
 		restoreThemeSource();
-		if (process.platform === 'darwin' || launchLatched) {
+		if (process.platform === 'darwin' || isModuleLaunchGranted()) {
 			return;
 		}
 		logger.info('The splash window closed before launch, quitting');
 		app.quit();
 	});
-	if (heldHidden) {
-		window.setSkipTaskbar(true);
-	} else {
-		readyWatchdog = setTimeout(() => {
-			readyWatchdog = null;
-			showSplashWindow('watchdog');
-		}, SPLASH_READY_WATCHDOG_MS);
-		readyWatchdog.unref();
-	}
-	const documentUrl = pathToFileURL(getDesktopDistributionPath('splash', 'index.html'));
-	if (heldHidden) documentUrl.searchParams.set('held', '1');
-	window.loadURL(documentUrl.href).catch((error) => {
+	readyWatchdog = setTimeout(() => {
+		readyWatchdog = null;
+		showSplashWindow('watchdog');
+	}, SPLASH_READY_WATCHDOG_MS);
+	readyWatchdog.unref();
+	window.loadURL(pathToFileURL(getDesktopDistributionPath('splash', 'index.html')).href).catch((error) => {
 		logger.error('Failed to load the splash document', error);
 	});
 	return window;
@@ -369,12 +377,9 @@ function restoreThemeSource(): void {
 export function closeSplashWindow(): void {
 	const window = splashWindow;
 	splashWindow = null;
-	splashHeldHidden = false;
-	splashDocumentReady = false;
 	restoreThemeSource();
 	lastSerializedState = null;
 	affordanceLatched = false;
-	readyListeners.clear();
 	retryListeners.clear();
 	quitListeners.clear();
 	networkOnlineListeners.clear();
@@ -415,14 +420,6 @@ export function releaseSplashAffordance(): void {
 	affordanceLatched = false;
 	if (splashWindow == null || splashWindow.isDestroyed()) return;
 	splashWindow.setAlwaysOnTop(false);
-}
-
-export function markSplashLaunching(): void {
-	launchLatched = true;
-}
-
-export function onSplashReady(listener: SplashListener): () => void {
-	return addSplashListener(readyListeners, listener);
 }
 
 export function onSplashRetry(listener: SplashListener): () => void {

@@ -12,6 +12,10 @@ export const UserRateLimitConfigs = {
 		bucket: 'user:profile::target_id',
 		config: {limit: 100, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	USER_ATTACHMENT_TOKEN: {
+		bucket: 'user:attachment_token',
+		config: {limit: 120, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
 	USER_CHECK_TAG: {
 		bucket: 'user:check_tag',
 		config: {limit: 60, windowMs: ms('10 seconds')},
@@ -78,6 +82,10 @@ export const UserRateLimitConfigs = {
 	} as RouteRateLimitConfig,
 	USER_PASSWORD_UPDATE: {
 		bucket: 'user:password:update',
+		config: {limit: 10, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
+	USER_SSO_UNLINK: {
+		bucket: 'user:sso:unlink',
 		config: {limit: 10, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
 	USER_ACCOUNT_DISABLE: {
@@ -176,6 +184,10 @@ export const UserRateLimitConfigs = {
 		bucket: 'user:saved_messages:write',
 		config: {limit: 30, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	USER_SAVED_MESSAGES_DAILY: {
+		bucket: 'user:saved_messages:daily',
+		config: {limit: 1000, windowMs: ms('1 day'), exemptFromGlobal: true},
+	} as RouteRateLimitConfig,
 	USER_MFA_TOTP_ENABLE: {
 		bucket: 'user:mfa:totp:enable',
 		config: {limit: 10, windowMs: ms('1 minute')},
@@ -255,6 +267,10 @@ export const UserRateLimitConfigs = {
 	USER_ENTRANCE_SOUND_MUTATE: {
 		bucket: 'user:entrance_sound:mutate',
 		config: {limit: 20, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
+	USER_AGE_RANGE_REMOVE: {
+		bucket: 'user:age_range:remove',
+		config: {limit: 5, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
 	USER_DATE_OF_BIRTH: {
 		bucket: 'user:date_of_birth',

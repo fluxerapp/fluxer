@@ -54,7 +54,7 @@ export function ScreenSharePlaceholder({guildId, participantUser, showLiveBadge,
 				data-flx="voice.voice-participant-tile.screen-share-placeholder.focused-placeholder-icon-layer"
 			>
 				<MonitorPlayIcon
-					weight="fill"
+					weight="bold"
 					className={styles.focusedPlaceholderIcon}
 					data-flx="voice.voice-participant-tile.screen-share-placeholder.focused-placeholder-icon"
 				/>

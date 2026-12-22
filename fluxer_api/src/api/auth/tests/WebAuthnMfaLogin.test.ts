@@ -8,6 +8,7 @@ import {
 } from '@app/api/auth/tests/AuthTestUtils';
 import {
 	createAuthenticationResponse,
+	createSudoWebAuthnBody,
 	createTotpSecret,
 	createWebAuthnDevice,
 	generateTotpCode,
@@ -45,10 +46,12 @@ describe('WebAuthn MFA login', () => {
 			() => ({mfa_method: 'totp', mfa_code: generateTotpCode(secret)}),
 			'MFA Passkey',
 		);
-		await setWebAuthnTwoFactor(harness, account.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		const loginResp = await loginUser(harness, {email: account.email, password: account.password});
 		expect('mfa' in loginResp && loginResp.mfa).toBe(true);
 		const loginMfaResp = loginResp as LoginMfaResponse;
@@ -100,10 +103,12 @@ describe('WebAuthn MFA login', () => {
 			mfa_method: 'totp',
 			mfa_code: generateTotpCode(secret),
 		}));
-		await setWebAuthnTwoFactor(harness, account.token, true, {
-			mfa_method: 'totp',
-			mfa_code: generateTotpCode(secret),
-		});
+		await setWebAuthnTwoFactor(
+			harness,
+			account.token,
+			true,
+			await createSudoWebAuthnBody(harness, account.token, device),
+		);
 		const loginResp = (await loginUser(harness, {
 			email: account.email,
 			password: account.password,

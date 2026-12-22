@@ -3,14 +3,10 @@
 package cmd
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
-	"path/filepath"
-	"runtime"
 	"slices"
 	"sync"
 	"time"
@@ -20,14 +16,13 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/release"
+	rt "github.com/fluxerapp/fluxer/fluxer_rexctl/internal/runtime"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/voice"
 )
 
-var startUpgradedVoiceServer = startVoiceServer
-
-func upgradeVoiceServer(ctx context.Context, app *App, e *engine.Engine, api *adminapi.Client, inst *instance.Instance, srv *instance.VoiceServer, image string, drain time.Duration) error {
+func upgradeVoiceServer(ctx context.Context, app *App, vs rt.VoiceServers, api *adminapi.Client, inst *instance.Instance, srv *instance.VoiceServer, image string, drain time.Duration) error {
 	active, draining, err := voiceServerFlags(ctx, api, inst, srv)
 	if err != nil {
 		app.UI.Detail("reading the state of %s: %v", srv.ID, err)
@@ -36,7 +31,7 @@ func upgradeVoiceServer(ctx context.Context, app *App, e *engine.Engine, api *ad
 		srv.Drained = false
 	}
 	drains := err == nil && draining && srv.Drained
-	if err == nil && upgradeDrains(active, draining) {
+	if err == nil && active && !draining {
 		drains = startUpgradeDrain(ctx, app, api, inst, srv)
 	}
 	if drains {
@@ -48,16 +43,13 @@ func upgradeVoiceServer(ctx context.Context, app *App, e *engine.Engine, api *ad
 	}
 	next := *srv
 	next.Image = image
-	if err := writeVoiceServer(inst, &next); err != nil {
-		return err
-	}
 	grace := drain
 	if grace <= 0 {
 		grace = defaultDrainTimeout
 	}
 	err = app.UI.Step(ctx, title, func(ctx context.Context, s *ui.Step) error {
 		s.Info("LiveKit waits until the calls on %s end, for up to %s.", srv.ID, grace)
-		if err := startUpgradedVoiceServer(ctx, app, e, inst, &next, s); err != nil {
+		if err := vs.Start(ctx, s, &next); err != nil {
 			return err
 		}
 		s.Done("%s", done)
@@ -71,7 +63,7 @@ func upgradeVoiceServer(ctx context.Context, app *App, e *engine.Engine, api *ad
 		return err
 	}
 	if srv.Edge != voice.EdgeNone {
-		base, dial := voiceProbeTarget(inst, srv)
+		base, dial := deploy.VoiceProbeTarget(inst, srv)
 		_ = waitForEndpoint(ctx, base, dial, true, 2*time.Minute)
 	}
 	return nil
@@ -95,7 +87,7 @@ func startUpgradeDrain(ctx context.Context, app *App, api *adminapi.Client, inst
 
 func endUpgradeDrain(ctx context.Context, app *App, api *adminapi.Client, inst *instance.Instance, srv *instance.VoiceServer) {
 	if err := setVoiceDraining(context.WithoutCancel(ctx), api, inst, srv, false); err != nil {
-		app.UI.Warn(fmt.Sprintf("%s is still draining (%v).", srv.ID, err), "Run rexctl upgrade again, or clear Draining for it in the admin panel.")
+		app.UI.Warn(fmt.Sprintf("%s is still draining (%v).", srv.ID, err), "Run rexctl voice undrain "+srv.ID+voiceDirFlag(inst.Dir)+".")
 		return
 	}
 	srv.Drained = false
@@ -130,10 +122,6 @@ func voiceServerFlags(ctx context.Context, api *adminapi.Client, inst *instance.
 	return false, false, fmt.Errorf("the instance has no voice server called %s", srv.ID)
 }
 
-func upgradeDrains(active, draining bool) bool {
-	return active && !draining
-}
-
 func voiceTargetImage(srv *instance.VoiceServer, image string) string {
 	if srv.Pinned {
 		return srv.Image
@@ -141,47 +129,19 @@ func voiceTargetImage(srv *instance.VoiceServer, image string) string {
 	return image
 }
 
-func voiceServerStale(inst *instance.Instance, srv *instance.VoiceServer, image string) bool {
-	if srv.Image != image {
-		return true
-	}
-	dir := voice.ServerDir(inst.Dir, srv.ID)
-	set := voiceSet(inst)
-	for _, name := range []string{voice.ComposeFile, voice.HTTPComposeFile} {
-		want, err := voice.ShippedFile(set, name)
-		if err != nil {
-			return false
-		}
-		have, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil || !bytes.Equal(have, want) {
-			return true
-		}
-	}
-	have, err := os.ReadFile(filepath.Join(dir, voice.EnvFile))
-	return err != nil || !bytes.Equal(have, deploy.VoiceEnv(inst, srv).File())
-}
-
 func upgradeLocalVoiceServers(ctx context.Context, app *App, inst *instance.Instance, e *engine.Engine) {
 	if len(inst.State.Voice) > 0 {
-		followMachineIPv4(ctx, app, inst)
-		image := instanceLiveKitImage(inst)
-		api := app.adminClient(inst, e.Named(inst.Project(), inst.Dir))
-		for i := range inst.State.Voice {
-			srv := &inst.State.Voice[i]
-			target := voiceTargetImage(srv, image)
-			if !voiceServerStale(inst, srv, target) {
-				continue
-			}
-			if err := upgradeVoiceServer(ctx, app, e, api, inst, srv, target, defaultDrainTimeout); err != nil {
-				app.UI.Warn(fmt.Sprintf("Couldn't upgrade voice server %s (%v).", srv.ID, err), "Run rexctl voice status "+srv.ID+" to see why.")
-			}
-		}
+		upgradeInstanceVoiceServers(ctx, app, inst)
 	}
 	for _, other := range voiceMachinesUsing(inst) {
 		err := app.Locked(ctx, other, func() error {
+			vs, err := engineVoice(ctx, app, other, e)
+			if err != nil {
+				return err
+			}
 			refreshJoinedServers(ctx, app, other, true)
-			for _, srv := range staleVoiceServers(other, ownLiveKitImage()) {
-				if err := upgradeVoiceServer(ctx, app, e, nil, other, srv, voiceTargetImage(srv, ownLiveKitImage()), defaultDrainTimeout); err != nil {
+			for _, srv := range staleVoiceServers(vs, other, voice.DefaultImage) {
+				if err := upgradeVoiceServer(ctx, app, vs, nil, other, srv, voiceTargetImage(srv, voice.DefaultImage), defaultDrainTimeout); err != nil {
 					return err
 				}
 			}
@@ -193,11 +153,42 @@ func upgradeLocalVoiceServers(ctx context.Context, app *App, inst *instance.Inst
 	}
 }
 
-func staleVoiceServers(inst *instance.Instance, image string) []*instance.VoiceServer {
+func upgradeInstanceVoiceServers(ctx context.Context, app *App, inst *instance.Instance) {
+	followMachineIPv4(ctx, app, inst)
+	refreshStaleVoiceServers(ctx, app, inst)
+}
+
+func refreshStaleVoiceServers(ctx context.Context, app *App, inst *instance.Instance) {
+	vs, err := voiceRuntime(ctx, app, inst)
+	if err != nil {
+		app.UI.Warn(fmt.Sprintf("Couldn't update the voice servers on this machine (%v).", err), "Run rexctl voice status to see why.")
+		return
+	}
+	api, _, err := app.Admin(ctx)
+	if err != nil {
+		app.UI.Detail("connecting to the admin API: %v", err)
+	}
+	image := instanceLiveKitImage(inst)
+	for i := range inst.State.Voice {
+		srv := &inst.State.Voice[i]
+		target := voiceTargetImage(srv, image)
+		if !vs.Images() {
+			target = srv.Image
+		}
+		if !vs.Stale(srv, target) {
+			continue
+		}
+		if err := upgradeVoiceServer(ctx, app, vs, api, inst, srv, target, defaultDrainTimeout); err != nil {
+			app.UI.Warn(fmt.Sprintf("Couldn't upgrade voice server %s (%v).", srv.ID, err), "Run rexctl voice status "+srv.ID+" to see why.")
+		}
+	}
+}
+
+func staleVoiceServers(vs rt.VoiceServers, inst *instance.Instance, image string) []*instance.VoiceServer {
 	var out []*instance.VoiceServer
 	for i := range inst.State.Voice {
 		srv := &inst.State.Voice[i]
-		if voiceServerStale(inst, srv, voiceTargetImage(srv, image)) {
+		if vs.Stale(srv, voiceTargetImage(srv, image)) {
 			out = append(out, srv)
 		}
 	}
@@ -215,7 +206,7 @@ func voiceMachinesUsing(inst *instance.Instance) []*instance.Instance {
 	return out
 }
 
-func instanceRelease(ctx context.Context, domain string) (string, error) {
+func instanceBuild(ctx context.Context, domain string) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+domain+"/.well-known/fluxer", nil)
 	if err != nil {
 		return "", err
@@ -226,9 +217,66 @@ func instanceRelease(ctx context.Context, domain string) (string, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNotModified {
-		return "", fmt.Errorf("voice: %s answered %d", domain, resp.StatusCode)
+		return "", fmt.Errorf("voice: %s returned %d", domain, resp.StatusCode)
 	}
 	return resp.Header.Get("X-Fluxer-Version"), nil
+}
+
+type voiceMachinePlan struct {
+	domain  string
+	image   string
+	target  string
+	pending []*instance.VoiceServer
+}
+
+func planVoiceMachineUpgrade(ctx context.Context, app *App, inst *instance.Instance, report bool) (*voiceMachinePlan, error) {
+	p := &voiceMachinePlan{domain: inst.State.Voice[0].Instance, image: voice.DefaultImage}
+	build, err := instanceBuild(ctx, p.domain)
+	if err != nil {
+		return nil, ui.Wrap(err, fmt.Sprintf("rexctl can't connect to %s. Nothing changed.", p.domain), "Run rexctl upgrade again once the instance is back up.")
+	}
+	if fluxerdVoice(inst) && release.Valid(build) && build != inst.State.Release {
+		p.target = build
+	}
+	refreshJoinedServers(ctx, app, inst, report)
+	vs, err := voiceRuntime(ctx, app, inst)
+	if err != nil {
+		return nil, err
+	}
+	p.pending = staleVoiceServers(vs, inst, p.image)
+	return p, nil
+}
+
+func printVoiceMachinePlan(app *App, p *voiceMachinePlan) {
+	switch {
+	case p.target != "":
+		app.UI.Info("rexctl would drain every voice server on this machine, then move it to Fluxer %s, the release %s runs.", p.target, p.domain)
+	case len(p.pending) == 0:
+		app.UI.OK("Every voice server on this machine is up to date.")
+	default:
+		for _, s := range p.pending {
+			app.UI.Info("rexctl would drain %s and start it again with %s.", s.ID, voiceTargetImage(s, p.image))
+		}
+	}
+}
+
+func runVoiceMachineCheck(ctx context.Context, app *App, inst *instance.Instance) error {
+	if len(inst.State.Voice) == 0 {
+		if app.Flags.JSON {
+			return app.UI.JSON(upgradeCheckJSON{Current: app.Version, Latest: app.Version})
+		}
+		app.UI.OK("This machine runs no voice servers.")
+		return nil
+	}
+	p, err := planVoiceMachineUpgrade(ctx, app, inst, false)
+	if err != nil {
+		return err
+	}
+	if app.Flags.JSON {
+		return app.UI.JSON(upgradeCheckJSON{Current: app.Version, Latest: app.Version, Available: len(p.pending) > 0 || p.target != ""})
+	}
+	printVoiceMachinePlan(app, p)
+	return nil
 }
 
 func runVoiceMachineUpgrade(ctx context.Context, app *App, inst *instance.Instance, dryRun bool) error {
@@ -236,53 +284,16 @@ func runVoiceMachineUpgrade(ctx context.Context, app *App, inst *instance.Instan
 		app.UI.OK("This machine runs no voice servers.")
 		return nil
 	}
-	domain := inst.State.Voice[0].Instance
-	target, err := instanceRelease(ctx, domain)
+	p, err := planVoiceMachineUpgrade(ctx, app, inst, !dryRun)
 	if err != nil {
-		return ui.Wrap(err, fmt.Sprintf("rexctl can't connect to %s. Nothing changed.", domain), "Run rexctl upgrade again once the instance answers.")
+		return err
 	}
-	if release.Valid(target) && release.Valid(app.Version) && release.Compare(target, app.Version) > 0 {
-		rel, err := resolveRelease(ctx, target)
-		if err != nil {
-			return err
-		}
-		if dryRun {
-			app.UI.Info("rexctl would update itself to %s, the release %s runs, then upgrade the voice servers.", target, domain)
-			return nil
-		}
-		asset, err := rel.AssetFor(runtime.GOOS, runtime.GOARCH)
-		if err != nil {
-			return ui.Failed(fmt.Sprintf("There's no rexctl %s for this machine.", target), "")
-		}
-		if err := app.UI.Step(ctx, "Updating rexctl", func(ctx context.Context, s *ui.Step) error {
-			if err := selfUpdate(ctx, asset); err != nil {
-				return err
-			}
-			s.Done("Updated rexctl to %s.", target)
-			return nil
-		}); err != nil {
-			return ui.Wrap(err, "Couldn't update rexctl.", "Run rexctl upgrade again.")
-		}
-		if err := reexec(os.Args[1:]); err != nil {
-			return ui.Wrap(err, "Updated rexctl but couldn't start it again.", "Run rexctl upgrade again.")
-		}
-		return nil
-	}
-	image := ownLiveKitImage()
-	if release.Valid(target) && release.Valid(app.Version) && release.Compare(target, app.Version) < 0 {
-		app.UI.Info("%s runs %s, older than this rexctl. Voice servers stay on their LiveKit release until the instance catches up.", domain, target)
-		return nil
-	}
-	refreshJoinedServers(ctx, app, inst, !dryRun)
-	pending := staleVoiceServers(inst, image)
 	if dryRun {
-		for _, s := range pending {
-			app.UI.Info("rexctl would drain %s and start it again with %s.", s.ID, voiceTargetImage(s, image))
-		}
-		if len(pending) == 0 {
-			app.UI.OK("Every voice server on this machine is up to date.")
-		}
+		printVoiceMachinePlan(app, p)
 		return nil
+	}
+	if fluxerdVoice(inst) {
+		return app.Locked(ctx, inst, func() error { return upgradeVoiceHost(ctx, app, inst, p) })
 	}
 	e, err := app.Engine(ctx, inst)
 	if err != nil {
@@ -295,7 +306,7 @@ func runVoiceMachineUpgrade(ctx context.Context, app *App, inst *instance.Instan
 					return err
 				}
 				if err := reloadCaddy(ctx, e.Named(voice.EdgeProject, inst.Path(voice.EdgeDir)), "edge", "/etc/caddy/Caddyfile"); err != nil {
-					return engineFailure(err)
+					return rt.EngineError("", err)
 				}
 				s.Done("Updated the voice edge.")
 				return nil
@@ -303,12 +314,16 @@ func runVoiceMachineUpgrade(ctx context.Context, app *App, inst *instance.Instan
 				return err
 			}
 		}
-		for _, srv := range pending {
-			if err := upgradeVoiceServer(ctx, app, e, nil, inst, srv, voiceTargetImage(srv, image), defaultDrainTimeout); err != nil {
+		vs, err := engineVoice(ctx, app, inst, e)
+		if err != nil {
+			return err
+		}
+		for _, srv := range p.pending {
+			if err := upgradeVoiceServer(ctx, app, vs, nil, inst, srv, voiceTargetImage(srv, p.image), defaultDrainTimeout); err != nil {
 				return err
 			}
 		}
-		if len(pending) == 0 {
+		if len(p.pending) == 0 {
 			app.UI.OK("Every voice server on this machine is up to date.")
 		}
 		return nil
@@ -346,7 +361,7 @@ func refreshJoinedServers(ctx context.Context, app *App, inst *instance.Instance
 func runVoiceMachineUninstall(ctx context.Context, app *App, inst *instance.Instance) error {
 	_, servers, _ := localVoiceServers(inst, nil)
 	if len(servers) == 0 {
-		e, err := app.Engine(ctx, inst)
+		e, err := voiceMachineEngine(ctx, app, inst)
 		if err != nil {
 			return err
 		}
@@ -392,20 +407,21 @@ func voiceDirFlag(dir string) string {
 
 func startLocalVoiceServers(ctx context.Context, app *App, inst *instance.Instance, e *engine.Engine) {
 	followMachineIPv4(ctx, app, inst)
-	for _, v := range deploy.VoiceOnNetwork(inst) {
-		srv := &v.Server
-		p, err := e.Load(ctx, deploy.VoiceSpec(v.Owner, srv))
-		if err == nil {
-			err = p.Up(context.WithoutCancel(ctx), engine.UpOptions{Wait: true, WaitTimeout: deploy.VoiceStartTimeout})
-		}
-		if err != nil {
-			app.UI.Warn(fmt.Sprintf("Voice server %s didn't start (%v).", srv.ID, engineFailure(err)), "Run rexctl voice status "+srv.ID+" to see why.")
-		}
+	vs, err := engineVoice(ctx, app, inst, e)
+	if err == nil {
+		err = vs.StartAll(ctx, nil)
+	}
+	if err != nil {
+		app.UI.Warn(err.Error(), "Run rexctl voice status to see why.")
 	}
 }
 
 func stopLocalVoiceServers(ctx context.Context, app *App, inst *instance.Instance, e *engine.Engine) {
-	eachVoiceServer(app, inst, "stopping", func(srv *instance.VoiceServer) error {
-		return voiceProject(e, inst, srv).StopWithin(context.WithoutCancel(ctx), deploy.VoiceStopTimeout)
-	})
+	vs, err := engineVoice(ctx, app, inst, e)
+	if err == nil {
+		err = vs.StopAll(ctx, nil)
+	}
+	if err != nil {
+		app.UI.Detail("%v", err)
+	}
 }

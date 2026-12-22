@@ -2,6 +2,7 @@
 
 import {PAUSE_DESCRIPTOR, PLAY_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {resolveDesktopCrossOriginMediaURL} from '@app/features/messaging/utils/DesktopResourceUrl';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import styles from '@app/features/voice/components/media_player/AudioPlayer.module.css';
@@ -79,7 +80,7 @@ export function AudioPlayer({
 	const {volume, isMuted, setVolume, toggleMute} = useMediaVolume({mediaRef});
 	const {escalateToMetadata, sourceAttribute, preloadAttribute} = useMetadataPreload(src, hasStarted);
 	useEffect(() => {
-		if (hasStarted && pendingPlayRef.current) {
+		if (hasStarted && sourceAttribute !== undefined && pendingPlayRef.current) {
 			const timer = setTimeout(() => {
 				if (pendingPlayRef.current) {
 					pendingPlayRef.current = false;
@@ -89,7 +90,7 @@ export function AudioPlayer({
 			return () => clearTimeout(timer);
 		}
 		return undefined;
-	}, [hasStarted, play]);
+	}, [hasStarted, play, sourceAttribute]);
 	useEffect(() => {
 		if (!hasStarted || pendingSeekPercentageRef.current === null) {
 			return;
@@ -234,7 +235,7 @@ export function AudioPlayer({
 					data-flx="voice.media-player.audio-player.progress-bar"
 				/>
 				<span className={styles.timeDisplay} data-flx="voice.media-player.audio-player.time-display">
-					{formatDuration(displayCurrentTime)} / {formatDuration(displayDuration)}
+					{formatDuration(displayCurrentTime)} / {formatDuration(Math.ceil(displayDuration))}
 				</span>
 			</div>
 			<div className={styles.controls} data-flx="voice.media-player.audio-player.controls">
@@ -254,7 +255,7 @@ export function AudioPlayer({
 								data-flx="voice.media-player.audio-player.seek-button.seek-backward"
 							>
 								<ClockCounterClockwiseIcon
-									size={seekButtonSize}
+									size={remFromPx(seekButtonSize)}
 									weight="bold"
 									data-flx="voice.media-player.audio-player.clock-counter-clockwise-icon"
 								/>
@@ -270,9 +271,17 @@ export function AudioPlayer({
 							data-flx="voice.media-player.audio-player.play-button.play-click"
 						>
 							{state.isPlaying ? (
-								<PauseIcon size={playButtonSize} weight="fill" data-flx="voice.media-player.audio-player.pause-icon" />
+								<PauseIcon
+									size={remFromPx(playButtonSize)}
+									weight="fill"
+									data-flx="voice.media-player.audio-player.pause-icon"
+								/>
 							) : (
-								<PlayIcon size={playButtonSize} weight="fill" data-flx="voice.media-player.audio-player.play-icon" />
+								<PlayIcon
+									size={remFromPx(playButtonSize)}
+									weight="fill"
+									data-flx="voice.media-player.audio-player.play-icon"
+								/>
 							)}
 						</button>
 					</FocusRing>
@@ -291,7 +300,7 @@ export function AudioPlayer({
 								data-flx="voice.media-player.audio-player.seek-button.seek-forward"
 							>
 								<ClockClockwiseIcon
-									size={seekButtonSize}
+									size={remFromPx(seekButtonSize)}
 									weight="bold"
 									data-flx="voice.media-player.audio-player.clock-clockwise-icon"
 								/>

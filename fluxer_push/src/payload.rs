@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::job::{ClearJob, MessageJob, RingJob};
+use crate::job::{ClearJob, MessageJob, NotificationFields, RingJob};
 use crate::metrics::PayloadShrink;
 use crate::unix_seconds;
 use serde_json::{Map, Value, json};
@@ -11,12 +11,12 @@ const CLEAR_ACTION: &str = "clear_channel";
 const RING_TYPE: &str = "call_ring";
 const FALLBACK_TAG: &str = "fluxer-message";
 const FALLBACK_TITLE: &str = "Fluxer";
+const CONTENT_FREE_BODY: &str = "New message";
 const APNS_CATEGORY: &str = "fluxer_message";
 const FCM_CLICK_ACTION: &str = "FLUXER_MESSAGE";
 const APNS_SOUND: &str = "default";
 const APNS_ALERT_EXPIRATION_SECONDS: i64 = 86_400;
 const APNS_BACKGROUND_EXPIRATION_SECONDS: i64 = 86_400;
-const APNS_COLLAPSE_ID_MAX_BYTES: usize = 64;
 const SHRUNK_BODY_MAX_BYTES: usize = 40;
 const MINIMAL_TITLE_MAX_BYTES: usize = 120;
 const MEDIA_KEYS: [&str; 2] = ["image_url", "image"];
@@ -27,10 +27,18 @@ const RING_CALLER_AVATAR_KEY: &str = "caller_avatar_url";
 const RING_AVATAR_KEYS: [&str; 1] = [RING_CALLER_AVATAR_KEY];
 const RING_IDENTITY_KEYS: [&str; 2] = [RING_CALLER_ID_KEY, RING_CALLER_NAME_KEY];
 const THREAD_DATA_KEYS: [&str; 3] = ["parent_id", "parent_name", "channel_name"];
+const IDENTITY_DATA_KEYS: [&str; 6] = [
+    "author_name",
+    "guild_name",
+    "conversation_name",
+    "conversation_kind",
+    "preview_kind",
+    "preview_arg",
+];
 const NOTIF_TYPE_KEY: &str = "notif_type_id";
 const FORUM_THREAD_CREATED_NOTIF_TYPE: u64 = 9;
 const FCM_DEFAULT_CHANNEL_ID: &str = "fluxer_default_push";
-const FCM_FORUM_THREAD_CREATED_CHANNEL_ID: &str = "fluxer_forum_thread_created";
+const LEGACY_CLEAR_COLLAPSE_KEY: &str = "clear:fluxer-message";
 const MINIMAL_DATA_KEYS: [&str; 11] = [
     "type",
     "action",
@@ -65,6 +73,7 @@ pub fn web_push_message(job: &MessageJob, target_user_id: &str, badge_count: u32
         "has_media": image_url.is_some(),
     });
     merge_thread_fields(&mut data, job);
+    merge_identity_fields(&mut data, fields);
     let badge = fields.badge.as_deref();
     let mut notification = json!({
         "title": fields.title,
@@ -109,6 +118,25 @@ fn merge_thread_fields(data: &mut Value, job: &MessageJob) {
             NOTIF_TYPE_KEY.to_owned(),
             FORUM_THREAD_CREATED_NOTIF_TYPE.into(),
         );
+    }
+}
+
+fn merge_identity_fields(data: &mut Value, fields: &NotificationFields) {
+    let Some(object) = data.as_object_mut() else {
+        return;
+    };
+    let values = [
+        fields.author_name.as_deref(),
+        fields.guild_name.as_deref(),
+        fields.conversation_name.as_deref(),
+        fields.conversation_kind.as_deref(),
+        fields.preview_kind.as_deref(),
+        fields.preview_arg.as_deref(),
+    ];
+    for (key, value) in IDENTITY_DATA_KEYS.into_iter().zip(values) {
+        if let Some(value) = value.filter(|value| !value.is_empty()) {
+            object.insert(key.to_owned(), value.into());
+        }
     }
 }
 
@@ -176,147 +204,75 @@ fn put_caller(data: &mut Value, job: &RingJob) {
 }
 
 pub fn fcm_message(device_token: &str, envelope: &Value) -> Value {
+    let mut data = Map::new();
+    if let Some(badge) = legacy_badge(envelope) {
+        data.insert("badge_count".to_owned(), badge.to_string().into());
+    }
     if is_clear(envelope) {
-        return fcm_clear_message(device_token, envelope);
-    }
-    fcm_notification_message(device_token, envelope)
-}
-
-fn fcm_clear_message(device_token: &str, envelope: &Value) -> Value {
-    let tag = match envelope.get("notification_tag") {
-        Some(value) => value.as_str().unwrap_or(FALLBACK_TAG),
-        None => envelope
-            .get("tag")
-            .and_then(Value::as_str)
-            .unwrap_or(FALLBACK_TAG),
-    };
-    let mut data = stringified_data(envelope.get("data"));
-    data.insert("type".to_owned(), CLEAR_TYPE.into());
-    data.insert("action".to_owned(), CLEAR_ACTION.into());
-    data.insert("notification_tag".to_owned(), tag.into());
-    json!({
-        "message": {
-            "token": device_token,
-            "data": data,
-            "android": {
-                "priority": "NORMAL",
-                "ttl": "86400s",
-                "collapse_key": format!("clear:{tag}"),
+        data.insert("type".to_owned(), CLEAR_TYPE.into());
+        data.insert("action".to_owned(), CLEAR_ACTION.into());
+        return json!({
+            "message": {
+                "token": device_token,
+                "data": data,
+                "android": {
+                    "priority": "NORMAL",
+                    "ttl": "86400s",
+                    "collapse_key": LEGACY_CLEAR_COLLAPSE_KEY,
+                },
+                "fcm_options": {"analytics_label": CLEAR_TYPE},
             },
-            "fcm_options": {"analytics_label": CLEAR_TYPE},
-        },
-    })
-}
-
-fn fcm_notification_message(device_token: &str, envelope: &Value) -> Value {
-    let notification = envelope.get("notification");
-    let title = sanitized_text(fcm_text(notification, envelope, "title", FALLBACK_TITLE));
-    let body = sanitized_text(fcm_text(notification, envelope, "body", ""));
-    let tag = envelope
-        .get("tag")
-        .and_then(Value::as_str)
-        .unwrap_or(FALLBACK_TAG);
-    let image_url = first_non_empty([
-        field(envelope, "image_url"),
-        notification.and_then(|value| field(value, "image")),
-        notification.and_then(|value| field(value, "image_url")),
-    ]);
-    let mut notification_body = json!({"title": title, "body": body});
-    put_image(&mut notification_body, image_url);
-    let mut data = stringified_data(envelope.get("data"));
-    data.insert("title".to_owned(), title.as_str().into());
-    data.insert("body".to_owned(), body.as_str().into());
-    data.insert("tag".to_owned(), tag.into());
-    if let Some(url) = image_url {
-        data.insert("image_url".to_owned(), url.into());
+        });
     }
-    let mut android_notification = json!({
-        "channel_id": fcm_channel_id(envelope),
-        "tag": tag,
-        "click_action": FCM_CLICK_ACTION,
-    });
-    put_image(&mut android_notification, image_url);
+    data.insert("title".to_owned(), FALLBACK_TITLE.into());
+    data.insert("body".to_owned(), CONTENT_FREE_BODY.into());
+    data.insert("tag".to_owned(), FALLBACK_TAG.into());
     json!({
         "message": {
             "token": device_token,
-            "notification": notification_body,
+            "notification": {"title": FALLBACK_TITLE, "body": CONTENT_FREE_BODY},
             "data": data,
             "android": {
                 "priority": "HIGH",
                 "ttl": "86400s",
-                "notification": android_notification,
+                "notification": {
+                    "channel_id": FCM_DEFAULT_CHANNEL_ID,
+                    "tag": FALLBACK_TAG,
+                    "click_action": FCM_CLICK_ACTION,
+                },
             },
             "fcm_options": {"analytics_label": "message_create"},
         },
     })
 }
 
-fn fcm_channel_id(envelope: &Value) -> &'static str {
-    let notif_type = envelope
-        .get("data")
-        .and_then(|data| data.get(NOTIF_TYPE_KEY))
-        .and_then(Value::as_u64);
-    if notif_type == Some(FORUM_THREAD_CREATED_NOTIF_TYPE) {
-        FCM_FORUM_THREAD_CREATED_CHANNEL_ID
-    } else {
-        FCM_DEFAULT_CHANNEL_ID
-    }
-}
-
 pub fn apns_payload(envelope: &Value) -> Value {
-    let data = envelope.get("data");
-    let mut payload = data.and_then(Value::as_object).cloned().unwrap_or_default();
+    let badge = legacy_badge(envelope);
+    let mut payload = Map::new();
+    if let Some(badge) = badge {
+        payload.insert("badge_count".to_owned(), badge.into());
+    }
     if is_clear(envelope) {
         payload.insert("type".to_owned(), CLEAR_TYPE.into());
         payload.insert("action".to_owned(), CLEAR_ACTION.into());
         payload.insert("aps".to_owned(), json!({"content-available": 1}));
         return Value::Object(payload);
     }
-    let notification = envelope.get("notification");
-    let title = notification
-        .and_then(|value| field(value, "title"))
-        .or_else(|| field(envelope, "title"))
-        .unwrap_or(FALLBACK_TITLE);
-    let body = notification
-        .and_then(|value| field(value, "body"))
-        .or_else(|| field(envelope, "body"))
-        .unwrap_or("");
-    let url = data
-        .and_then(|data| field(data, "url"))
-        .or_else(|| notification.and_then(|value| field(value, "navigate")));
-    let image_url = first_non_empty([
-        field(envelope, "image_url"),
-        notification.and_then(|value| field(value, "image")),
-    ]);
-    let thread_id = data
-        .and_then(|data| field(data, "notification_tag"))
-        .map(str::to_owned)
-        .or_else(|| {
-            data.and_then(|data| field(data, "channel_id"))
-                .map(|channel_id| format!("channel:{channel_id}"))
-        })
-        .unwrap_or_else(|| FALLBACK_TAG.to_owned());
     let mut aps = Map::new();
-    aps.insert("alert".to_owned(), json!({"title": title, "body": body}));
+    aps.insert(
+        "alert".to_owned(),
+        json!({"title": FALLBACK_TITLE, "body": CONTENT_FREE_BODY}),
+    );
     aps.insert("sound".to_owned(), APNS_SOUND.into());
-    aps.insert("thread-id".to_owned(), thread_id.into());
+    aps.insert("thread-id".to_owned(), FALLBACK_TAG.into());
     aps.insert("category".to_owned(), APNS_CATEGORY.into());
     aps.insert("interruption-level".to_owned(), "active".into());
     aps.insert("relevance-score".to_owned(), Value::from(0.5));
-    if let Some(badge) = badge_number(data.and_then(|data| data.get("badge_count"))) {
+    if let Some(badge) = badge {
         aps.insert("badge".to_owned(), badge.into());
     }
-    aps.insert("mutable-content".to_owned(), 1.into());
-    payload.insert("title".to_owned(), title.into());
-    payload.insert("body".to_owned(), body.into());
-    payload.remove("url");
-    if let Some(url) = url {
-        payload.insert("url".to_owned(), url.into());
-    }
-    payload.remove("image_url");
-    if let Some(image_url) = image_url {
-        payload.insert("image_url".to_owned(), image_url.into());
-    }
+    payload.insert("title".to_owned(), FALLBACK_TITLE.into());
+    payload.insert("body".to_owned(), CONTENT_FREE_BODY.into());
     payload.insert("aps".to_owned(), Value::Object(aps));
     Value::Object(payload)
 }
@@ -341,82 +297,18 @@ pub fn apns_delivery_headers(envelope: &Value) -> Vec<(String, String)> {
         ("apns-expiration".to_owned(), expiration.to_string()),
         ("content-type".to_owned(), "application/json".to_owned()),
     ];
-    let collapse_id = field(envelope, "tag").or_else(|| {
-        envelope
-            .get("data")
-            .and_then(|data| field(data, "message_id"))
-    });
-    if let Some(collapse_id) = collapse_id.filter(|id| id.len() <= APNS_COLLAPSE_ID_MAX_BYTES) {
-        headers.push(("apns-collapse-id".to_owned(), collapse_id.to_owned()));
+    if !clear {
+        headers.push(("apns-collapse-id".to_owned(), FALLBACK_TAG.to_owned()));
     }
     headers
 }
 
-fn put_image(target: &mut Value, image_url: Option<&str>) {
-    let (Some(image_url), Some(object)) = (image_url, target.as_object_mut()) else {
-        return;
-    };
-    object.insert("image".to_owned(), image_url.into());
-}
-
-fn fcm_text<'a>(
-    notification: Option<&'a Value>,
-    envelope: &'a Value,
-    key: &str,
-    fallback: &'a str,
-) -> &'a str {
-    notification
-        .and_then(|value| value.get(key))
-        .or_else(|| envelope.get(key))
-        .and_then(Value::as_str)
-        .unwrap_or(fallback)
-}
-
-fn stringified_data(data: Option<&Value>) -> Map<String, Value> {
-    data.and_then(Value::as_object)
-        .map(|data| {
-            data.iter()
-                .map(|(key, value)| (key.clone(), stringified(value)))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn stringified(value: &Value) -> Value {
-    match value {
-        Value::String(text) => Value::String(text.clone()),
-        Value::Null => Value::String("null".to_owned()),
-        Value::Bool(flag) => Value::String(flag.to_string()),
-        Value::Number(number) => Value::String(number.to_string()),
-        other => Value::String(other.to_string()),
-    }
-}
-
-fn sanitized_text(value: &str) -> String {
-    value
-        .chars()
-        .filter(|character| displayable(*character))
-        .collect()
-}
-
-fn displayable(character: char) -> bool {
-    match character {
-        '\n' | '\t' => true,
-        '\u{0}'..='\u{1f}'
-        | '\u{7f}'..='\u{9f}'
-        | '\u{200e}'..='\u{200f}'
-        | '\u{202a}'..='\u{202e}'
-        | '\u{2066}'..='\u{2069}' => false,
-        _ => true,
-    }
-}
-
-fn field<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
-    value.get(key).and_then(non_empty)
-}
-
-fn first_non_empty<const N: usize>(candidates: [Option<&str>; N]) -> Option<&str> {
-    candidates.into_iter().flatten().next()
+fn legacy_badge(envelope: &Value) -> Option<u64> {
+    badge_number(
+        envelope
+            .get("data")
+            .and_then(|data| data.get("badge_count")),
+    )
 }
 
 fn badge_number(value: Option<&Value>) -> Option<u64> {
@@ -636,7 +528,7 @@ fn serialize(value: &Value) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::job::{MessageJob, NotificationFields};
+    use crate::job::MessageJob;
 
     const CHANNEL_ID: &str = "9876543210987654321";
     const MESSAGE_ID: &str = "1122334455667788990";
@@ -649,7 +541,7 @@ mod tests {
             channel_id: CHANNEL_ID.to_owned(),
             message_id: MESSAGE_ID.to_owned(),
             notification: NotificationFields {
-                title: "Elias".to_owned(),
+                title: "Sam".to_owned(),
                 body: "see you tomorrow".to_owned(),
                 icon: "https://media.fluxer.app/avatars/1/a.webp".to_owned(),
                 badge: Some("https://media.fluxer.app/badge.png".to_owned()),
@@ -657,12 +549,19 @@ mod tests {
                 notification_tag: format!("channel:{CHANNEL_ID}"),
                 url: format!("/channels/@me/{CHANNEL_ID}"),
                 image_url: image_url.map(str::to_owned),
+                author_name: None,
+                guild_name: None,
+                conversation_name: None,
+                conversation_kind: None,
+                preview_kind: None,
+                preview_arg: None,
             },
             user_ids: vec![USER_ID.to_owned()],
             kind: None,
             parent_id: None,
             parent_name: None,
             channel_name: None,
+            age_restricted: false,
         }
     }
 
@@ -685,5 +584,22 @@ mod tests {
             message["message"]["android"]["notification"]["click_action"],
             json!("FLUXER_MESSAGE")
         );
+    }
+
+    #[test]
+    fn the_identity_fields_are_in_the_encrypted_data() {
+        let mut job = message_job(None);
+        job.notification.author_name = Some("peer".to_owned());
+        job.notification.guild_name = Some("Test Guild".to_owned());
+        job.notification.conversation_name = Some("general".to_owned());
+        job.notification.conversation_kind = Some("guild".to_owned());
+        job.notification.preview_kind = Some("attachment".to_owned());
+        let data = &web_push_message(&job, USER_ID, 3)["data"];
+        assert_eq!(data["author_name"], json!("peer"));
+        assert_eq!(data["guild_name"], json!("Test Guild"));
+        assert_eq!(data["conversation_name"], json!("general"));
+        assert_eq!(data["conversation_kind"], json!("guild"));
+        assert_eq!(data["preview_kind"], json!("attachment"));
+        assert!(data.get("preview_arg").is_none());
     }
 }

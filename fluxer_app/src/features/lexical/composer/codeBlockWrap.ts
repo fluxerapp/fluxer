@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {hasVisibleContent} from '@app/features/lexical/composer/codeBlockIndent';
 import {
-	type CodeBlockBody,
-	FENCE_LANGUAGE_RE,
-	hasVisibleContent,
-	scanCodeBlocks,
-} from '@app/features/lexical/composer/codeBlockIndent';
+	findMarkdownCodeBlocks,
+	longestBacktickRun,
+	type MarkdownCodeBlock,
+} from '@app/features/lexical/composer/markdownSpans';
 
 const MIN_FENCE_LENGTH = 3;
 
@@ -38,55 +38,35 @@ function isLineEnd(text: string, offset: number): boolean {
 	return offset === text.length || text[offset] === '\n';
 }
 
-function openingFenceFor(text: string, offset: number): string {
-	let start = offset;
-	while (text[start - 1] === '`') {
-		start -= 1;
-	}
-	return text.slice(start, offset);
-}
-
-function closingFenceEnd(text: string, offset: number, fence: string): number {
-	let end = offset + fence.length;
-	if (text.slice(offset, end) !== fence) {
-		return -1;
-	}
+function closingLineEnd(text: string, offset: number): number {
+	let end = offset;
 	while (text[end] === ' ' || text[end] === '\t' || text[end] === '\r') {
 		end += 1;
 	}
 	return isLineEnd(text, end) ? end : -1;
 }
 
-function isInsideClosedBlock(text: string, bodies: ReadonlyArray<CodeBlockBody>, offset: number): boolean {
-	return bodies.some(
-		(body) =>
-			body.start <= offset && offset <= body.end && text.startsWith(openingFenceFor(text, body.start), body.end),
-	);
+function isInsideBlock(blocks: ReadonlyArray<MarkdownCodeBlock>, offset: number): boolean {
+	return blocks.some((block) => block.bodyStart <= offset && offset <= block.contentEnd);
 }
 
-function findFencedBlocks(text: string, bodies: ReadonlyArray<CodeBlockBody>): Array<FencedBlock> {
-	return bodies.flatMap((body) => {
-		const fence = openingFenceFor(text, body.start);
-		const start = body.start - fence.length;
-		const openingEnd = text.indexOf('\n', body.start);
-		const info = text.slice(body.start, openingEnd);
-		const end = closingFenceEnd(text, body.end, fence);
+function findFencedBlocks(text: string, blocks: ReadonlyArray<MarkdownCodeBlock>): Array<FencedBlock> {
+	return blocks.flatMap((block) => {
+		const end = closingLineEnd(text, block.end);
 		const fenced =
-			body.rendered &&
 			end >= 0 &&
-			isLineStart(text, start) &&
-			text[body.end - 1] === '\n' &&
-			(info === '' || FENCE_LANGUAGE_RE.test(info));
-		return fenced ? [{start, contentStart: openingEnd + 1, contentEnd: body.end - 1, end}] : [];
+			isLineStart(text, block.start) &&
+			block.contentStart > block.bodyStart &&
+			block.contentEnd > block.contentStart &&
+			text[block.contentEnd - 1] === '\n';
+		return fenced
+			? [{start: block.start, contentStart: block.contentStart, contentEnd: block.contentEnd - 1, end}]
+			: [];
 	});
 }
 
 function fenceFor(content: string): string {
-	let length = MIN_FENCE_LENGTH;
-	for (const [run] of content.matchAll(/`+/g)) {
-		length = Math.max(length, run.length + 1);
-	}
-	return '`'.repeat(length);
+	return '`'.repeat(Math.max(MIN_FENCE_LENGTH, longestBacktickRun(content) + 1));
 }
 
 export function planCodeBlockWrap(text: string, start: number, end: number): CodeBlockWrapPlan | null {
@@ -101,8 +81,8 @@ export function planCodeBlockWrap(text: string, start: number, end: number): Cod
 	if (contentStart === contentEnd) {
 		return null;
 	}
-	const bodies = scanCodeBlocks(text);
-	const block = findFencedBlocks(text, bodies).find(
+	const blocks = findMarkdownCodeBlocks(text);
+	const block = findFencedBlocks(text, blocks).find(
 		(candidate) =>
 			(candidate.contentStart === contentStart && candidate.contentEnd === contentEnd) ||
 			(candidate.start === contentStart && candidate.end === contentEnd),
@@ -120,8 +100,8 @@ export function planCodeBlockWrap(text: string, start: number, end: number): Cod
 	if (
 		!text.slice(start, end).includes('\n') ||
 		!hasVisibleContent(content) ||
-		isInsideClosedBlock(text, bodies, contentStart) ||
-		isInsideClosedBlock(text, bodies, contentEnd)
+		isInsideBlock(blocks, contentStart) ||
+		isInsideBlock(blocks, contentEnd)
 	) {
 		return null;
 	}

@@ -10,7 +10,7 @@ import {
 	setUserACLs,
 	type TestAccount,
 } from '@app/api/auth/tests/AuthTestUtils';
-import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
+import {getInstanceConfigRepository, getUserActivityBuffer} from '@app/api/middleware/ServiceSingletons';
 import type {ApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
@@ -75,15 +75,60 @@ describe('SSO session lifetime', () => {
 		vi.setSystemTime(Date.now() + days * DAY_MS);
 	}
 
+	async function setLifetime(mode: 'inactivity' | 'fixed' | 'never', days = 30): Promise<void> {
+		await createBuilder(harness, admin.token)
+			.patch('/admin/instance/config')
+			.body({sso: {session_lifetime_mode: mode, session_lifetime_days: days}})
+			.expect(200)
+			.execute();
+	}
+
+	async function recordUse(token: string): Promise<void> {
+		await createBuilder(harness, token).get('/users/@me').expect(200).execute();
+		await new Promise((resolve) => setImmediate(resolve));
+		await getUserActivityBuffer().drainAndFlush();
+	}
+
 	it('keeps an SSO session working for 30 days', async () => {
 		const {token} = await signInWithSso();
 		travelDays(29);
 		await createBuilder(harness, token).get('/users/@me').expect(200).execute();
 	});
 
-	it('ends an SSO session after 30 days', async () => {
+	it('ends an SSO session after 30 days without use', async () => {
 		const {token} = await signInWithSso();
 		travelDays(31);
+		await createBuilder(harness, token).get('/users/@me').expect(401).execute();
+	});
+
+	it('keeps an SSO session that is used within every 30 days', async () => {
+		const {token} = await signInWithSso();
+		travelDays(20);
+		await recordUse(token);
+		travelDays(20);
+		await createBuilder(harness, token).get('/users/@me').expect(200).execute();
+	});
+
+	it('ends an SSO session 30 days after sign-in in fixed mode, however often it is used', async () => {
+		await setLifetime('fixed');
+		const {token} = await signInWithSso();
+		travelDays(20);
+		await recordUse(token);
+		travelDays(11);
+		await createBuilder(harness, token).get('/users/@me').expect(401).execute();
+	});
+
+	it('never ends an SSO session when sign-out is turned off', async () => {
+		await setLifetime('never');
+		const {token} = await signInWithSso();
+		travelDays(400);
+		await createBuilder(harness, token).get('/users/@me').expect(200).execute();
+	});
+
+	it('uses the configured number of days', async () => {
+		await setLifetime('inactivity', 7);
+		const {token} = await signInWithSso();
+		travelDays(8);
 		await createBuilder(harness, token).get('/users/@me').expect(401).execute();
 	});
 
@@ -107,6 +152,7 @@ describe('SSO session lifetime', () => {
 	});
 
 	it('ends a session handed to the desktop app at the same time as the SSO session it came from', async () => {
+		await setLifetime('fixed');
 		const login = await signInWithSso();
 		travelDays(20);
 		const handedToken = await handOff(login);

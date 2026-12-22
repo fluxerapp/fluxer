@@ -49,6 +49,7 @@ const IAR_MESSAGE_CONTEXT_FIELDS = {
 	embeds: 'frozen<list<message_embed>>',
 	sticker_items: 'frozen<list<message_sticker_item>>',
 	missing_attachments: 'frozen<list<message_attachment>>',
+	poll: 'frozen<message_poll>',
 } satisfies Record<keyof IARMessageContextRow, string>;
 
 const REPORT_TABLES = [

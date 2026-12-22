@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createLogger} from '@fluxer/logger/src/Logger';
-import type {EmailMessage, IEmailProvider} from '@pkgs/email/src/EmailProviderTypes';
+import type {EmailMessage, EmailSendResult, IEmailProvider} from '@pkgs/email/src/EmailProviderTypes';
 
 const logger = createLogger('@pkgs/email/src/DomainRoutedEmailProvider');
 
@@ -16,7 +16,7 @@ export class DomainRoutedEmailProvider implements IEmailProvider {
 		this.fallbackDomains = new Set(fallbackDomains);
 	}
 
-	async sendEmail(message: EmailMessage): Promise<boolean> {
+	async sendEmail(message: EmailMessage): Promise<EmailSendResult> {
 		const domain = message.to
 			.slice(message.to.lastIndexOf('@') + 1)
 			.trim()

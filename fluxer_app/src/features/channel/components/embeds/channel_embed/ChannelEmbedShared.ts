@@ -21,9 +21,9 @@ import {useMemo} from 'react';
 
 export const logger = new Logger('Embed');
 export const THUMBNAIL_SIZE = 80;
-const MAX_GALLERY_MEDIA = 10;
+const MAX_GALLERY_MEDIA = 20;
 const EMBED_PADDING_X = 12;
-const EMBED_LEFT_BORDER_WIDTH = 4;
+export const EMBED_LEFT_BORDER_WIDTH = 4;
 const EMBED_RIGHT_BORDER_WIDTH = 1;
 export const EMBED_MEDIA_CHROME_WIDTH = EMBED_PADDING_X * 2 + EMBED_LEFT_BORDER_WIDTH + EMBED_RIGHT_BORDER_WIDTH;
 export const EMBED_MEDIA_MAX_WIDTH = 432;
@@ -42,6 +42,8 @@ export interface LinkComponentProps {
 	url: string;
 	children: React.ReactNode;
 	className?: string;
+	messageId?: string;
+	channelId?: string;
 }
 
 export interface MediaDimensions {

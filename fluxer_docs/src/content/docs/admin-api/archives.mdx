@@ -8,7 +8,7 @@ import RouteHeader from '@/components/RouteHeader.astro';
 
 An archive is a snapshot of one user account or one guild, built in the background. [Create user archive](/admin-api/users/#create-user-archive) and [Create guild archive](/admin-api/guilds/#create-guild-archive) start one, and the routes below look it up and give you a download link.
 
-The Admin API routes on this page need `archive:view_all`, or `archive:trigger:user` for user archives and `archive:trigger:guild` for guild archives. See [ACL evaluation](/admin-api/#acl-evaluation).
+The Admin API routes on this page need `archive:view_all`, or `archive:trigger:user` for user archives and `archive:trigger:guild` for guild archives. The [wildcard ACL](/admin-api/#acl-evaluation) `*` covers all three.
 
 ## Archive object
 
@@ -37,10 +37,10 @@ An archive is building while `completed_at` and `failed_at` are both null. It is
 
 ```json
 {
-  "archive_id": "1501314428688998182",
+  "archive_id": "1501314400000098182",
   "subject_type": "user",
-  "subject_id": "1478812292088791040",
-  "requested_by": "1478812292088791041",
+  "subject_id": "1478812200000091040",
+  "requested_by": "1478812200000091041",
   "requested_at": "2026-08-14T11:02:03.000Z",
   "completed_at": "2026-08-14T11:06:41.000Z",
   "file_size": "48211904",
@@ -72,7 +72,7 @@ This object uses camelCase field names.
 
 ```json
 {
-  "downloadUrl": "https://storage.example.com/harvests/1501314428688998182.zip?signature=abc123",
+  "downloadUrl": "https://storage.example.com/harvests/1501314400000098182.zip?signature=abc123",
   "expiresAt": "2026-09-07T11:06:41.000Z"
 }
 ```
@@ -113,7 +113,7 @@ The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
 
 <RouteHeader method="GET" path="/v1/admin/archives/{subject_type}/{subject_id}/{archive_id}" auditReason />
 
-Returns one [archive](#archive-object) object, or null `archive` when nothing matches or the archive has expired.
+Returns one [archive](#archive-object) object, or null `archive` when nothing matches or the archive expired.
 
 ### Response body
 

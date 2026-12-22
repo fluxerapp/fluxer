@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {FavoriteMemeWire} from '@app/features/expressions/models/FavoriteMeme';
 import type {ReadyPayload} from '@app/features/gateway/events/GatewayReady';
 import type {
 	SnapshotAuthSessionChangePayload,
-	SnapshotFavoriteMemeDeletePayload,
 	SnapshotUserConnectionsUpdatePayload,
 	SnapshotUserNoteUpdatePayload,
 	SnapshotUserSettingsUpdatePayload,
@@ -20,21 +18,28 @@ import {
 import type {StateSnapshotEntries} from '@app/features/gateway/snapshot/SnapshotTypes';
 import type {WebAuthnCredential} from '@app/features/user/state/WebAuthnCredentials';
 import {AllLocales} from '@fluxer/constants/src/Locales';
-import {TimeFormatTypes} from '@fluxer/constants/src/UserConstants';
+import {TimeFormatTypes, TimestampFormatTypes} from '@fluxer/constants/src/UserConstants';
 import type {UserSettingsResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
 
 type UserSettingsLocale = UserSettingsResponse['locale'];
 type UserSettingsTimeFormat = UserSettingsResponse['time_format'];
+type UserSettingsTimestampFormat = UserSettingsResponse['timestamp_format'];
 
 const SUPPORTED_LOCALES = new Set<string>(AllLocales satisfies ReadonlyArray<UserSettingsLocale>);
 const SUPPORTED_TIME_FORMATS = new Set<number>(
 	Object.values(TimeFormatTypes) satisfies ReadonlyArray<UserSettingsTimeFormat>,
 );
 
+const SUPPORTED_TIMESTAMP_FORMATS = new Set<number>(
+	Object.values(TimestampFormatTypes) satisfies ReadonlyArray<UserSettingsTimestampFormat>,
+);
+
 const isSupportedLocale = (value: string): value is UserSettingsLocale => SUPPORTED_LOCALES.has(value);
 const isSupportedTimeFormat = (value: number): value is UserSettingsTimeFormat => SUPPORTED_TIME_FORMATS.has(value);
+const isSupportedTimestampFormat = (value: number | undefined): value is UserSettingsTimestampFormat =>
+	value !== undefined && SUPPORTED_TIMESTAMP_FORMATS.has(value);
 
-export interface SnapshotAccountState {
+interface SnapshotAccountState {
 	readonly userSettings: SnapshotEntityRowMap['user_settings'] | null;
 	readonly accountMetadata: SnapshotAccountMetadataRow | null;
 }
@@ -111,7 +116,11 @@ export class SnapshotAccountReducer {
 			status: data.status,
 			theme: data.theme,
 			time_format: timeFormat,
+			timestamp_format: isSupportedTimestampFormat(data.timestamp_format)
+				? data.timestamp_format
+				: current.timestamp_format,
 			locale,
+			regional_format: data.regional_format === undefined ? current.regional_format : data.regional_format,
 			synced_preferences: data.synced_preferences ?? current.synced_preferences,
 		};
 		this.userSettings = next;
@@ -144,39 +153,6 @@ export class SnapshotAccountReducer {
 	applyWebAuthnCredentialsUpdate(emit: SnapshotEmit, data: ReadonlyArray<WebAuthnCredential>): void {
 		const metadata = this.ensureAccountMetadata();
 		metadata.webAuthnCredentials = [...data];
-		this.emitAccountMetadata(emit);
-	}
-
-	applyFavoriteMemeCreate(emit: SnapshotEmit, data: FavoriteMemeWire): void {
-		const metadata = this.ensureAccountMetadata();
-		if (metadata.favoriteMemes.some((meme) => meme.id === data.id)) {
-			return;
-		}
-		metadata.favoriteMemes = [data, ...metadata.favoriteMemes];
-		this.emitAccountMetadata(emit);
-	}
-
-	applyFavoriteMemeUpdate(emit: SnapshotEmit, data: FavoriteMemeWire): void {
-		const metadata = this.ensureAccountMetadata();
-		const index = metadata.favoriteMemes.findIndex((meme) => meme.id === data.id);
-		if (index === -1) {
-			return;
-		}
-		metadata.favoriteMemes = [
-			...metadata.favoriteMemes.slice(0, index),
-			data,
-			...metadata.favoriteMemes.slice(index + 1),
-		];
-		this.emitAccountMetadata(emit);
-	}
-
-	applyFavoriteMemeDelete(emit: SnapshotEmit, data: SnapshotFavoriteMemeDeletePayload): void {
-		const metadata = this.ensureAccountMetadata();
-		const favoriteMemes = metadata.favoriteMemes.filter((meme) => meme.id !== data.id);
-		if (favoriteMemes.length === metadata.favoriteMemes.length) {
-			return;
-		}
-		metadata.favoriteMemes = favoriteMemes;
 		this.emitAccountMetadata(emit);
 	}
 

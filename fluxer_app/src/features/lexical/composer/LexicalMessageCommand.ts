@@ -9,6 +9,7 @@ import {
 import {$isSlashOptionalHintNode} from '@app/features/lexical/composer/nodes/SlashOptionalHintNode';
 import {$isSlashSeparatorNode} from '@app/features/lexical/composer/nodes/SlashSeparatorNode';
 import {$isSlashSlotNode, type SlashSlotNode} from '@app/features/lexical/composer/nodes/SlashSlotNode';
+import {parseComposerWireId} from '@app/features/lexical/composer/slashSlotValidation';
 import {BAN_DELETE_MESSAGE_SECONDS_CHOICE_VALUES} from '@app/features/moderation/constants/BanDeleteMessageOptions';
 import {$getRoot, $isElementNode, $isTextNode, type LexicalNode} from 'lexical';
 
@@ -47,7 +48,6 @@ const NO_COMMAND: NoCommandResolution = Object.freeze({
 const INVALID_COMMAND: InvalidCommandResolution = Object.freeze({
 	status: LexicalMessageCommandResolutionStatus.INVALID_COMMAND,
 });
-const USER_WIRE_PATTERN = /^<@!?(\d+)>$/;
 
 function hasOnlySlots(slots: Map<string, SlashSlotNode>, allowed: ReadonlyArray<string>): boolean {
 	for (const name of slots.keys()) {
@@ -93,9 +93,7 @@ function readUserSlot(slots: Map<string, SlashSlotNode>, name: string): string |
 	if (slot == null || slot.getOptionType() !== 'user' || slot.getValidity() === 'invalid') {
 		return null;
 	}
-	const wire = slot.getWireText().trim();
-	const match = USER_WIRE_PATTERN.exec(wire);
-	return match == null ? null : match[1];
+	return parseComposerWireId(slot.getWireText().trim(), 'user');
 }
 
 function readChoiceSlot(slots: Map<string, SlashSlotNode>, name: string): string | null {

@@ -9,6 +9,7 @@ export interface ToastProps {
 	type: ToastType;
 	children: ReactNode;
 	timeout?: number;
+	persistent?: boolean;
 	onClick?: (event: ToastActivationEvent) => void;
 	onTimeout?: () => void;
 	onClose?: () => void;

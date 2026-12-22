@@ -2,7 +2,7 @@
 
 use crate::{
     api::{
-        bans::PROFILE_SUBSTRING_LIST,
+        bans::{IP_BLOCK_EXEMPT_EMAIL_LIST, PROFILE_SUBSTRING_LIST},
         client::{AdminApiClient, ApiError},
         types::FlashMessage,
     },
@@ -46,6 +46,10 @@ pub fn router() -> Router<AppState> {
         .route(
             "/profile-substring-bans",
             get(profile_substring_bans).post(profile_substring_bans_post),
+        )
+        .route(
+            templates::pages::ip_block_exemptions::ROUTE,
+            get(ip_block_exemptions).post(ip_block_exemptions_post),
         )
 }
 
@@ -377,4 +381,128 @@ async fn profile_substring_bans_post(
         _ => ("error", "Unknown action".into()),
     };
     custom_flash(config, &auth.0, is_htmx, level, &msg, &csrf_token)
+}
+
+async fn render_ip_block_exemptions_page(
+    state: &AppState,
+    auth: &AuthContext,
+    flash: Option<&FlashMessage>,
+    csrf_token: &str,
+    after: Option<&str>,
+) -> Response {
+    let config = state.config();
+    let client = AdminApiClient::new(state.http_client(), config, &auth.session);
+    let entries = match client.list_ip_block_exempt_emails(after).await {
+        Ok(page) => Some(page),
+        Err(error) => {
+            tracing::warn!(%error, "admin API request failed: list IP block exempt emails");
+            None
+        }
+    };
+    let markup = templates::pages::ip_block_exemptions::ip_block_exemptions_page(
+        config,
+        auth,
+        flash,
+        csrf_token,
+        entries.as_ref(),
+    );
+    Html(markup.into_string()).into_response()
+}
+
+async fn ip_block_exemptions(
+    State(state): State<AppState>,
+    auth: axum::Extension<AuthContext>,
+    request: Request,
+) -> Response {
+    let csrf_token = csrf::get_csrf_token(&request);
+    let Query(query): Query<UrlDomainListQuery> =
+        Query::try_from_uri(request.uri()).unwrap_or(Query(UrlDomainListQuery { after: None }));
+    let after = query.after.as_deref().filter(|value| !value.is_empty());
+    render_ip_block_exemptions_page(&state, &auth.0, None, &csrf_token, after).await
+}
+
+pub(super) async fn execute_ip_block_exemption(
+    client: &AdminApiClient,
+    action: &str,
+    email: &str,
+    duration_hours: Option<&str>,
+    audit_log_reason: Option<&str>,
+) -> (&'static str, String) {
+    match action {
+        "add" => {
+            let Ok(hours) = duration_hours.unwrap_or("0").trim().parse::<u32>() else {
+                return ("error", "Invalid expiry".into());
+            };
+            match client
+                .add_ip_block_exempt_email(email, hours, audit_log_reason)
+                .await
+            {
+                Ok(()) => ("success", format!("{email} is now exempt")),
+                Err(error) => {
+                    tracing::warn!(%error, "admin API request failed: add IP block exempt email");
+                    ("error", format!("Failed to add {email}"))
+                }
+            }
+        }
+        "remove" => match client
+            .delete_blocklist_entry(IP_BLOCK_EXEMPT_EMAIL_LIST, email, None, audit_log_reason)
+            .await
+        {
+            Ok(()) => ("success", format!("{email} is no longer exempt")),
+            Err(error) => {
+                tracing::warn!(%error, "admin API request failed: remove IP block exempt email");
+                ("error", format!("Failed to remove {email}"))
+            }
+        },
+        "check" => match client
+            .check_blocklist_entry(IP_BLOCK_EXEMPT_EMAIL_LIST, email, None)
+            .await
+        {
+            Ok(r) if r.banned => match r.expires_at {
+                Some(expires_at) => ("info", format!("{email} is exempt until {expires_at}")),
+                None => ("info", format!("{email} is exempt with no expiry")),
+            },
+            Ok(_) => ("info", format!("{email} is not exempt")),
+            Err(error) => {
+                tracing::warn!(%error, "admin API request failed: check IP block exempt email");
+                ("error", "Error checking the exemption".into())
+            }
+        },
+        _ => ("error", "Unknown action".into()),
+    }
+}
+
+async fn ip_block_exemptions_post(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    auth: axum::Extension<AuthContext>,
+    request: Request,
+) -> Response {
+    let config = state.config();
+    let csrf_token = csrf::get_csrf_token(&request);
+    let Query(aq): Query<ActionQuery> =
+        Query::try_from_uri(request.uri()).unwrap_or(Query(ActionQuery { action: None }));
+    let form: BanFormData = match Form::from_request(request, &state).await {
+        Ok(Form(f)) => f,
+        Err(_) => return render_inline_flash("error", "Invalid form data"),
+    };
+    let is_htmx = htmx::is_htmx_request(&headers);
+    let client = AdminApiClient::new(state.http_client(), config, &auth.0.session);
+    let email = form.email.as_deref().unwrap_or("").trim().to_owned();
+    if email.is_empty() {
+        return render_inline_flash("error", "Email address is required");
+    }
+    let (level, msg) = execute_ip_block_exemption(
+        &client,
+        aq.action.as_deref().unwrap_or(""),
+        &email,
+        form.duration_hours.as_deref(),
+        form.audit_log_reason.as_deref(),
+    )
+    .await;
+    if is_htmx {
+        return render_inline_flash(level, &msg);
+    }
+    let flash = to_flash(level, &msg);
+    render_ip_block_exemptions_page(&state, &auth.0, Some(&flash), &csrf_token, None).await
 }

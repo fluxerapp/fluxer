@@ -8,11 +8,13 @@ import {
 	CUSTOM_EMOJI_IMAGE_RUNG,
 } from '@app/features/expressions/utils/CustomEmojiImageUrl';
 import * as EmojiUtils from '@app/features/expressions/utils/EmojiUtils';
+import UnicodeEmojis from '@app/features/expressions/utils/UnicodeEmojis';
 import {EmojiKind} from '@app/features/messaging/utils/markdown/parser/Enums';
 import type {EmojiNode} from '@app/features/messaging/utils/markdown/parser/Nodes';
 
 export interface EmojiRenderData {
 	name: string;
+	label: string;
 	isAnimated: boolean;
 	isAnimatable: boolean;
 	surrogateUrl: string | null;
@@ -23,8 +25,10 @@ export interface EmojiRenderData {
 export function getEmojiRenderData(emojiNode: EmojiNode, disableAnimatedEmoji = false): EmojiRenderData {
 	const {kind} = emojiNode;
 	if (kind.kind === EmojiKind.Standard) {
+		const name = `:${kind.name}:`;
 		return {
-			name: `:${kind.name}:`,
+			name,
+			label: UnicodeEmojis.getDisplayName(kind.raw) ?? name,
 			isAnimated: false,
 			isAnimatable: false,
 			surrogateUrl: EmojiUtils.getTwemojiURL(kind.codepoints),
@@ -33,8 +37,10 @@ export function getEmojiRenderData(emojiNode: EmojiNode, disableAnimatedEmoji = 
 	const {id} = kind;
 	const emoji = Emoji.getEmojiById(id);
 	const isAnimated = emoji?.animated ?? kind.animated;
+	const name = `:${emoji?.name || kind.name}:`;
 	return {
-		name: `:${emoji?.name || kind.name}:`,
+		name,
+		label: name,
 		isAnimated,
 		isAnimatable: isAnimated && !disableAnimatedEmoji,
 		surrogateUrl: null,

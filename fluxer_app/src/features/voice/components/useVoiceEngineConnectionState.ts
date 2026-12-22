@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {VoiceEngineConnectionState} from '@app/features/voice/engine/VoiceConnectionStateMachine';
-import {useMaybeRoomContext} from '@livekit/components-react';
 import {RoomEvent} from 'livekit-client';
 import {useEffect, useState} from 'react';
 
 export function useVoiceEngineConnectionState(): VoiceEngineConnectionState {
 	useMediaEngineVersion();
-	const room = useMaybeRoomContext();
+	const room = useMaybeVoiceRoom();
 	const [roomState, setRoomState] = useState<unknown>(room?.state ?? VoiceEngineConnectionState.Disconnected);
 
 	useEffect(() => {

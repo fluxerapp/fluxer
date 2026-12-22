@@ -6,7 +6,7 @@ const TYPING_ROLLING_THROTTLE_MS = 8000;
 const TYPING_ROLLING_IMMEDIATE_SEND_IDLE_MS = 16000;
 export const TYPING_ROLLING_SKIP_ABOVE_TRACKED = 5;
 export const TYPING_ROLLING_MAX_NAMES = 3;
-export const TYPING_ROLLING_OVERFLOW_SLACK_PX = 48;
+export const TYPING_ROLLING_OVERFLOW_SLACK_PX = 2;
 
 export type TypingSendSlot = {
 	channelId: string;

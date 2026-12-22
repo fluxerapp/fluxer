@@ -15,7 +15,7 @@ runs:
       with:
         path: target/debug/fluxer-ci
         key: >-
-          fluxer-ci-bin-${{ runner.os }}-1.98.1-${{ hashFiles('Cargo.lock', 'Cargo.toml',
+          fluxer-ci-bin-${{ runner.os }}-1.100.1-${{ hashFiles('Cargo.lock', 'Cargo.toml',
           'tools/ci/Cargo.toml', 'tools/ci/src/**') }}
     - name: Build ci helper
       if: steps.cache.outputs.cache-hit != 'true'

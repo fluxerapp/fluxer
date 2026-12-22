@@ -12,12 +12,13 @@ export interface TrackedRecipientUser {
 export const trackedRecipientNameKey = (
 	snapshots: ReadonlyMap<string, TrackedRecipientSnapshot>,
 	users: Record<string, TrackedRecipientUser | undefined>,
+	friendNickname: (userId: string) => string | null,
 ): string => {
-	const parts: Array<[string, string, string]> = [];
+	const parts: Array<[string, string, string, string]> = [];
 	for (const snapshot of snapshots.values()) {
 		for (const recipientId of snapshot.recipientIds) {
 			const user = users[recipientId];
-			parts.push([recipientId, user?.username ?? '', user?.globalName ?? '']);
+			parts.push([recipientId, user?.username ?? '', user?.globalName ?? '', friendNickname(recipientId) ?? '']);
 		}
 	}
 	return JSON.stringify(parts);

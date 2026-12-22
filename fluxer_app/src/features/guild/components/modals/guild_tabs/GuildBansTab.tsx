@@ -86,9 +86,11 @@ const GuildBansTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 		fetchBans();
 	}, [fetchBans]);
 	const filteredBans = useMemo(() => {
-		if (!searchQuery) return bans;
-		return matchSorter(bans, searchQuery, {
+		const query = searchQuery.trim();
+		if (!query) return bans;
+		return matchSorter(bans, query, {
 			keys: [
+				(ban) => (ban.user.id === query ? ban.user.id : ''),
 				(ban) => NicknameUtils.getDisplayName(ban.user),
 				(ban) => ban.user.username,
 				(ban) => getRawTag(ban),
@@ -178,9 +180,6 @@ const GuildBansTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	return (
 		<div className={styles.container} data-flx="guild.guild-tabs.guild-bans-tab.container">
 			<div className={styles.header} data-flx="guild.guild-tabs.guild-bans-tab.header">
-				<h2 className={styles.title} data-flx="guild.guild-tabs.guild-bans-tab.title">
-					<Trans>Banned users</Trans>
-				</h2>
 				<p className={styles.subtitle} data-flx="guild.guild-tabs.guild-bans-tab.subtitle">
 					<Trans>View and manage banned users.</Trans>
 				</p>

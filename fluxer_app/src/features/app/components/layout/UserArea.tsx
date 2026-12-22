@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {UserAreaPopout} from '@app/features/app/components/floating/UserAreaPopout';
 import styles from '@app/features/app/components/layout/UserArea.module.css';
 import {
 	selectUserAreaMicrophoneState,
@@ -13,6 +12,8 @@ import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHo
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
 import Keybind from '@app/features/input/state/InputKeybind';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
+import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
+import NetworkReachability from '@app/features/platform/state/NetworkReachability';
 import Presence from '@app/features/presence/state/Presence';
 import {SettingsContextMenu} from '@app/features/ui/action_menu/SettingsContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -20,6 +21,7 @@ import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
 import {NotificationDot} from '@app/features/ui/components/NotificationDot';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useClearedOnInput} from '@app/features/ui/hooks/useLayoutHeldUntilInput';
 import {usePopout} from '@app/features/ui/hooks/usePopout';
 import {TooltipWithKeybind} from '@app/features/ui/keybind_hint/KeybindHint';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
@@ -33,12 +35,16 @@ import {
 import type {User} from '@app/features/user/models/User';
 import UserSettings from '@app/features/user/state/UserSettings';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {LazyVoiceAudioSettingsMenu} from '@app/features/voice/components/LazyVoiceComponents';
 import {VoiceConnectionStatus} from '@app/features/voice/components/VoiceConnectionStatus';
-import {VoiceAudioSettingsMenu} from '@app/features/voice/components/VoiceSettingsMenus';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import StageChannels from '@app/features/voice/state/StageChannels';
+import StageStartDraft from '@app/features/voice/state/StageStartDraft';
+import {STAGE_ENDED_DESCRIPTOR} from '@app/features/voice/utils/StageMessageDescriptors';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
 	VOICE_DEAFEN_SELF_DESCRIPTOR,
@@ -46,12 +52,18 @@ import {
 	VOICE_NO_SPEAK_PERMISSION_DESCRIPTOR,
 	VOICE_UNDEAFEN_SELF_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
+import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {GearIcon, MicrophoneIcon, MicrophoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef, useState} from 'react';
+
+const UserAreaPopout = createNamedLoadableComponent<Record<string, never>>({
+	displayName: 'UserAreaPopout',
+	load: async () => (await import('@app/features/app/components/floating/UserAreaPopout')).UserAreaPopout,
+});
 
 const PUSH_TO_TALK_IS_ON_HOLD_TO_SPEAK_DESCRIPTOR = msg({
 	message: 'Push to talk is on. Hold {pushToTalkHint} to speak.',
@@ -104,12 +116,13 @@ const UserAreaInner = observer(
 	}: UserAreaInnerProps) => {
 		const {i18n} = useLingui();
 		const {isOpen, openProps} = usePopout('user-area');
-		const status = Presence.getStatus(user.id);
+		const status = NetworkReachability.online ? Presence.getStatus(user.id) : StatusTypes.OFFLINE;
 		const customStatus = Presence.getCustomStatus(user.id);
 		const {inputDevices, outputDevices} = useMediaDevices();
 		const voiceConnectionRef = useRef<HTMLDivElement | null>(null);
 		const voiceConnectionHeightFrameRef = useRef<number | null>(null);
 		const voiceConnectionHeightRef = useRef<number | null>(null);
+		const lastStageRef = useRef<string | null>(null);
 		const micButtonRef = useRef<HTMLButtonElement | null>(null);
 		const micRingRef = useRef<HTMLDivElement | null>(null);
 		const speakerButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -122,7 +135,7 @@ const UserAreaInner = observer(
 			event.preventDefault();
 			event.stopPropagation();
 			ContextMenuCommands.openFromEvent(event, (props) => (
-				<VoiceAudioSettingsMenu
+				<LazyVoiceAudioSettingsMenu
 					inputDevices={inputDevices}
 					outputDevices={outputDevices}
 					onClose={props.onClose}
@@ -134,7 +147,7 @@ const UserAreaInner = observer(
 			event.preventDefault();
 			event.stopPropagation();
 			ContextMenuCommands.openFromEvent(event, (props) => (
-				<VoiceAudioSettingsMenu
+				<LazyVoiceAudioSettingsMenu
 					inputDevices={inputDevices}
 					outputDevices={outputDevices}
 					onClose={props.onClose}
@@ -146,15 +159,28 @@ const UserAreaInner = observer(
 		const settingsLabel = privacySetupPending
 			? i18n._(USER_SETTINGS_PRIVACY_REVIEW_NEEDED_DESCRIPTOR)
 			: i18n._(USER_SETTINGS_LABEL_DESCRIPTOR);
-		const storeConnectedChannelId = MediaEngine.channelId;
-		const hasVoiceConnection = !MobileLayout.enabled && !!storeConnectedChannelId;
+		const storeConnectedChannelId = VoiceRuntime.channelId;
+		const hasVoiceConnection =
+			!MobileLayout.enabled && !!storeConnectedChannelId && !StageStartDraft.hidesConnection(storeConnectedChannelId);
+		const [endedStageSlot, setEndedStageSlot] = useState(false);
+		if (hasVoiceConnection) {
+			lastStageRef.current =
+				storeConnectedChannelId && isStageChannelId(storeConnectedChannelId) ? storeConnectedChannelId : null;
+			if (endedStageSlot) setEndedStageSlot(false);
+		} else if (lastStageRef.current) {
+			const endedChannelId = lastStageRef.current;
+			lastStageRef.current = null;
+			if (StageChannels.hasEnded(endedChannelId) && voiceConnectionHeightRef.current) setEndedStageSlot(true);
+		}
+		useClearedOnInput(endedStageSlot, () => setEndedStageSlot(false));
+		const panelShown = hasVoiceConnection || endedStageSlot;
 		useEffect(() => {
 			const root = document.documentElement;
 			const clearHeight = () => {
 				voiceConnectionHeightRef.current = null;
 				root.style.removeProperty(VOICE_CONNECTION_HEIGHT_VARIABLE);
 			};
-			if (!hasVoiceConnection) {
+			if (!panelShown) {
 				clearHeight();
 				reportSkeletonVoicePresence(false, 0);
 				return;
@@ -203,7 +229,7 @@ const UserAreaInner = observer(
 				}
 				clearHeight();
 			};
-		}, [hasVoiceConnection]);
+		}, [panelShown]);
 		const wrapperClassName = styles.userAreaInnerWrapper;
 		const isPushToTalkEffective = Keybind.isPushToTalkEffective();
 		const isSelfMuted = isMuted || muteReason === 'self';
@@ -248,16 +274,29 @@ const UserAreaInner = observer(
 			<section
 				className={wrapperClassName}
 				aria-label={i18n._(USER_CONTROLS_DESCRIPTOR)}
+				data-jump-section="user-area"
 				data-flx="app.user-area.user-area-inner.section"
 			>
-				{hasVoiceConnection && (
+				{panelShown && (
 					<div ref={voiceConnectionRef} data-flx="app.user-area.user-area-inner.div">
-						<div
-							className={styles.voiceConnectionWrapper}
-							data-flx="app.user-area.user-area-inner.voice-connection-wrapper"
-						>
-							<VoiceConnectionStatus data-flx="app.user-area.user-area-inner.voice-connection-status" />
-						</div>
+						{hasVoiceConnection ? (
+							<div
+								className={styles.voiceConnectionWrapper}
+								data-flx="app.user-area.user-area-inner.voice-connection-wrapper"
+							>
+								<VoiceConnectionStatus data-flx="app.user-area.user-area-inner.voice-connection-status" />
+							</div>
+						) : (
+							<div
+								className={clsx(styles.voiceConnectionWrapper, styles.stageEndedSlot)}
+								style={{height: `${voiceConnectionHeightRef.current ?? 0}px`}}
+								data-flx="app.user-area.user-area-inner.stage-ended-slot"
+							>
+								<p className={styles.stageEndedText} data-flx="app.user-area.user-area-inner.stage-ended-text">
+									{i18n._(STAGE_ENDED_DESCRIPTOR)}
+								</p>
+							</div>
+						)}
 					</div>
 				)}
 				<div className={styles.userAreaContainer} data-flx="app.user-area.user-area-inner.user-area-container">
@@ -277,9 +316,15 @@ const UserAreaInner = observer(
 								aria-haspopup="dialog"
 								aria-expanded={isOpen}
 								tabIndex={0}
+								data-jump-section-entry="true"
 								data-flx="app.user-area.user-area-inner.user-info"
 							>
-								<StatusAwareAvatar user={user} size={32} data-flx="app.user-area.user-area-inner.status-aware-avatar" />
+								<StatusAwareAvatar
+									user={user}
+									size={32}
+									status={NetworkReachability.online ? undefined : StatusTypes.OFFLINE}
+									data-flx="app.user-area.user-area-inner.status-aware-avatar"
+								/>
 								<div className={styles.userInfoText} data-flx="app.user-area.user-area-inner.user-info-text">
 									<div className={styles.userName} data-flx="app.user-area.user-area-inner.user-name">
 										{displayName}
@@ -465,9 +510,10 @@ const UserAreaInner = observer(
 	},
 );
 export const UserArea = observer(function UserArea({user}: {user: User}) {
-	const connectedGuildId = MediaEngine.guildId;
-	const voiceState = MediaEngine.getVoiceState(connectedGuildId);
-	const localSelfMute = LocalVoiceState.getSelfMute();
+	const connectedGuildId = VoiceRuntime.guildId;
+	const draftHidden = StageStartDraft.hidesConnection(VoiceRuntime.channelId);
+	const voiceState = draftHidden ? null : VoiceRuntime.getVoiceState(connectedGuildId);
+	const localSelfMute = draftHidden ? StageStartDraft.heldSelfMute : LocalVoiceState.getSelfMute();
 	const localSelfDeaf = LocalVoiceState.getSelfDeaf();
 	const isMobile = MobileLayout.isMobileLayout();
 	if (isMobile) {
@@ -475,7 +521,7 @@ export const UserArea = observer(function UserArea({user}: {user: User}) {
 	}
 	const isGuildMuted = voiceState?.mute ?? false;
 	const isGuildDeafened = voiceState?.deaf ?? false;
-	const muteReason = MediaEngine.getMuteReason(voiceState);
+	const muteReason = draftHidden ? null : VoiceRuntime.getMuteReason(voiceState);
 	const isPermissionMuted = muteReason === 'permission';
 	const effectiveAudioState = getEffectiveAudioState({
 		selfMute: localSelfMute,
@@ -486,8 +532,8 @@ export const UserArea = observer(function UserArea({user}: {user: User}) {
 	return (
 		<UserAreaInner
 			user={user}
-			isMuted={effectiveAudioState.effectiveMute}
-			isDeafened={effectiveAudioState.effectiveDeaf}
+			isMuted={draftHidden ? localSelfMute || localSelfDeaf : effectiveAudioState.effectiveMute}
+			isDeafened={draftHidden ? localSelfDeaf : effectiveAudioState.effectiveDeaf}
 			isGuildMuted={isGuildMuted}
 			isGuildDeafened={isGuildDeafened}
 			isPermissionMuted={isPermissionMuted}

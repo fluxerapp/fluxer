@@ -21,7 +21,7 @@ export function ThemeController(app: HonoApp) {
 			statusCode: 201,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Themes'],
-			description: 'Creates a new custom theme with CSS styling that can be shared with other users.',
+			description: 'Creates a custom theme that can be shared with other users.',
 		}),
 		Validator('json', ThemeCreateRequest),
 		async (ctx) => {

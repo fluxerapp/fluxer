@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import apiAttachmentFileTokens from '@app/features/messaging/state/ApiAttachmentFileTokens';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
+import {isApiAttachmentUrl} from '@app/features/messaging/utils/ApiAttachmentUrl';
 import {isUrlOnEndpoint, parseEndpoint} from '@app/features/messaging/utils/AttachmentCdnUrl';
 import {
 	unwrapDesktopLocalResourceURL,
@@ -20,7 +22,8 @@ type MediaType = 'image' | 'gif' | 'video' | 'audio' | 'file';
 function appendMediaProxyDownloadParam(src: string): string {
 	return updateDesktopLocalResourceURLTarget(src, (target) => {
 		const mediaEndpoint = parseEndpoint(RuntimeConfig.mediaEndpoint);
-		if (!mediaEndpoint || !isUrlOnEndpoint(target, mediaEndpoint)) {
+		const onMediaEndpoint = mediaEndpoint !== null && isUrlOnEndpoint(target, mediaEndpoint);
+		if (!onMediaEndpoint && !isApiAttachmentUrl(target.toString())) {
 			return false;
 		}
 		target.searchParams.set('download', 'true');
@@ -157,14 +160,14 @@ function shouldFetchBlobBeforeAnchor(src: string): boolean {
 async function downloadViaFetchBlob(src: string, suggestedName: string): Promise<boolean> {
 	if (!shouldFetchBlobBeforeAnchor(src)) return false;
 	try {
-		const response = await fetch(appendMediaProxyDownloadParam(src), {credentials: 'omit'});
+		const response = await fetch(src, {credentials: 'omit'});
 		if (!response.ok) {
 			throw new Error(`Failed to fetch ${src}: ${response.status}`);
 		}
 		const blob = await response.blob();
 		const blobUrl = URL.createObjectURL(blob);
 		try {
-			return downloadViaAnchor(blobUrl, suggestedName, {appendDownloadParam: false});
+			return downloadViaAnchor(blobUrl, suggestedName);
 		} finally {
 			window.setTimeout(() => URL.revokeObjectURL(blobUrl), 30_000);
 		}
@@ -174,10 +177,10 @@ async function downloadViaFetchBlob(src: string, suggestedName: string): Promise
 	}
 }
 
-function downloadViaAnchor(src: string, suggestedName: string, options?: {appendDownloadParam?: boolean}): boolean {
+function downloadViaAnchor(src: string, suggestedName: string): boolean {
 	if (typeof document === 'undefined') return false;
 	const anchor = document.createElement('a');
-	anchor.href = options?.appendDownloadParam === false ? src : appendMediaProxyDownloadParam(src);
+	anchor.href = src;
 	anchor.download = suggestedName;
 	anchor.rel = 'noopener noreferrer';
 	anchor.dataset.routerIgnore = 'true';
@@ -197,7 +200,11 @@ function downloadViaAnchor(src: string, suggestedName: string, options?: {append
 export async function downloadFile(src: string, type: MediaType, providedFilename?: string): Promise<void> {
 	if (!src) return;
 	const suggestedName = deriveSuggestedName(src, type, providedFilename);
-	const target = wrapDesktopLocalResourceURL(await AttachmentUrlRefresher.refresh(unwrapDesktopLocalResourceURL(src)));
+	const target = appendMediaProxyDownloadParam(
+		wrapDesktopLocalResourceURL(
+			await apiAttachmentFileTokens.linkUrl(await AttachmentUrlRefresher.refresh(unwrapDesktopLocalResourceURL(src))),
+		),
+	);
 	if (isElectron()) {
 		try {
 			const outcome = await downloadWithNative({url: unwrapDesktopLocalResourceURL(target), suggestedName});
@@ -210,7 +217,7 @@ export async function downloadFile(src: string, type: MediaType, providedFilenam
 	if (await downloadViaFileSystemAccess(target, suggestedName, type)) return;
 	if (await downloadViaFetchBlob(target, suggestedName)) return;
 	if (downloadViaAnchor(target, suggestedName)) return;
-	await openExternalUrl(unwrapDesktopLocalResourceURL(appendMediaProxyDownloadParam(target)));
+	await openExternalUrl(unwrapDesktopLocalResourceURL(target));
 }
 
 export function createDownloadHandler(src: string, type: MediaType, providedFilename?: string) {

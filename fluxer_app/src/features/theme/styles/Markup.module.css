@@ -13,10 +13,23 @@
 	word-wrap: break-word;
 	overflow-wrap: break-word;
 	hyphens: none;
-	white-space: break-spaces;
+	white-space: pre-wrap;
 	user-select: text;
 	-webkit-user-select: text;
-	text-align: start;
+	unicode-bidi: plaintext;
+	text-align: match-parent;
+}
+
+@supports (text-align: -webkit-match-parent) {
+	.markup {
+		text-align: -webkit-match-parent;
+	}
+}
+
+.markup :is(h1, h2, h3, h4, h5, h6, li, blockquote, small):not(.inlineFormat),
+.markup .alertContent,
+.markup .blockSpoiler > .spoilerContent {
+	unicode-bidi: plaintext;
 }
 
 .bio {
@@ -267,7 +280,7 @@
 
 .markup pre {
 	direction: ltr;
-	text-align: left;
+	text-align: start;
 	font-family: var(--font-mono);
 	font-size: 0.75em;
 	line-height: 1.333333;
@@ -354,6 +367,14 @@
 	padding: 0.25rem 0;
 	width: 100%;
 	color: var(--text-chat-muted);
+}
+
+.markup .blockquoteContent > :first-child {
+	margin-top: 0;
+}
+
+.markup .blockquoteContent > :last-child {
+	margin-bottom: 0;
 }
 
 .markup .blockquoteEmptyContent {
@@ -468,6 +489,7 @@
 	padding-block: 0.375rem;
 	padding-inline: 1rem 0.75rem;
 	margin-top: 0.25rem;
+	margin-bottom: 0.25rem;
 	border-radius: var(--radius-md);
 	background: transparent;
 }
@@ -559,6 +581,18 @@
 	white-space: nowrap;
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
+}
+
+.markup .mention:not(:where(.inlineFormat .mention)) {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: bottom;
+}
+
+.markup .mention:not(.inlineFormat .mention) * {
+	white-space: nowrap;
 }
 
 .markup .mention svg,
@@ -1124,7 +1158,7 @@
 	font-size: 0.9em;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.markup h1 {
 		font-size: 1.25em;
 	}
@@ -1162,7 +1196,7 @@
 	}
 }
 
-@media (max-width: 640px) {
+@container app-viewport (max-width: 40rem) {
 	.markup .tableContainer {
 		display: block;
 		inline-size: fit-content;

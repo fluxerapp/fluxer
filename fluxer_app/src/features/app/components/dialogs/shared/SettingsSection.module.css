@@ -39,6 +39,15 @@
 	flex: 1 1 20rem;
 }
 
+.sectionHeaderInlineActions {
+	flex-wrap: nowrap;
+	align-items: center;
+}
+
+.sectionHeaderInlineActions .sectionHeaderText {
+	flex: 1 1 0;
+}
+
 .sectionTitleRow {
 	display: flex;
 	align-items: center;

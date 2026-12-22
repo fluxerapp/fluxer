@@ -4,8 +4,9 @@ import type {ChannelID, MemeID, MessageID, UserID} from '@app/api/BrandedTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import {mapFavoriteMemeToResponse} from '@app/api/favorite_meme/FavoriteMemeModel';
 import type {FavoriteMemeService} from '@app/api/favorite_meme/FavoriteMemeService';
+import type {FavoritesModule} from '@app/api/favorites/FavoritesModule';
+import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
-import {UnknownFavoriteMemeError} from '@fluxer/errors/src/domains/core/UnknownFavoriteMemeError';
 import type {
 	CreateFavoriteMemeBodySchema,
 	CreateFavoriteMemeFromUrlBodySchema,
@@ -48,54 +49,37 @@ interface FavoriteMemeDeleteParams {
 }
 
 export class FavoriteMemeRequestService {
-	constructor(private readonly favoriteMemeService: FavoriteMemeService) {}
+	constructor(
+		private readonly favoriteMemeService: FavoriteMemeService,
+		private readonly favorites: () => FavoritesModule,
+	) {}
+
+	private mirror(run: (module: FavoritesModule) => Promise<void>): void {
+		void run(this.favorites()).catch((error) =>
+			Logger.warn({error}, 'Failed to copy a Saved Media change into Favorites'),
+		);
+	}
 
 	async listFavoriteMemes(params: FavoriteMemeListParams): Promise<FavoriteMemeListResponse> {
-		const memes = await this.favoriteMemeService.listFavoriteMemes(params.userId);
-		return memes.map((meme) => mapFavoriteMemeToResponse(meme));
+		return this.favorites().legacy.list(params.userId);
 	}
 
 	async createFromUrl(params: FavoriteMemeCreateFromUrlParams): Promise<FavoriteMemeResponse> {
-		const {user, data} = params;
-		const meme = await this.favoriteMemeService.createFromUrl({
-			user,
-			url: data.url,
-			name: data.name,
-			altText: data.alt_text ?? undefined,
-			tags: data.tags ?? undefined,
-			gifSlug: data.gif_slug ?? undefined,
-			gifProvider: data.gif_provider ?? undefined,
-			media: data.media ?? undefined,
-		});
-		return mapFavoriteMemeToResponse(meme);
+		return this.favorites().legacy.createFromUrl(params.user, params.data);
 	}
 
 	async createFromMessage(params: FavoriteMemeCreateFromMessageParams): Promise<FavoriteMemeResponse> {
 		const {user, viewer, channelId, messageId, data} = params;
-		const meme = await this.favoriteMemeService.createFromMessage({
-			user,
-			viewer,
-			channelId,
-			messageId,
-			attachmentId: data.attachment_id?.toString(),
-			embedIndex: data.embed_index ?? undefined,
-			name: data.name,
-			altText: data.alt_text ?? undefined,
-			tags: data.tags ?? undefined,
-		});
-		return mapFavoriteMemeToResponse(meme);
+		return this.favorites().legacy.createFromMessage(user, viewer, channelId, messageId, data);
 	}
 
 	async getFavoriteMeme(params: FavoriteMemeGetParams): Promise<FavoriteMemeResponse> {
-		const meme = await this.favoriteMemeService.getFavoriteMeme(params.userId, params.memeId);
-		if (!meme) {
-			throw new UnknownFavoriteMemeError();
-		}
-		return mapFavoriteMemeToResponse(meme);
+		return this.favorites().legacy.get(params.userId, params.memeId);
 	}
 
 	async updateFavoriteMeme(params: FavoriteMemeUpdateParams): Promise<FavoriteMemeResponse> {
 		const {user, memeId, data} = params;
+		if (await this.favorites().legacy.backfilled(user.id)) return this.favorites().legacy.update(user, memeId, data);
 		const meme = await this.favoriteMemeService.update({
 			user,
 			memeId,
@@ -103,10 +87,15 @@ export class FavoriteMemeRequestService {
 			altText: data.alt_text === undefined ? undefined : data.alt_text,
 			tags: data.tags ?? undefined,
 		});
+		this.mirror((module) => module.legacy.mirrorUpdated(meme));
 		return mapFavoriteMemeToResponse(meme);
 	}
 
 	async deleteFavoriteMeme(params: FavoriteMemeDeleteParams): Promise<void> {
+		if (await this.favorites().legacy.backfilled(params.userId)) {
+			return this.favorites().legacy.delete(params.userId, params.memeId);
+		}
 		await this.favoriteMemeService.delete(params.userId, params.memeId);
+		this.mirror((module) => module.legacy.mirrorDeleted(params.userId, params.memeId));
 	}
 }

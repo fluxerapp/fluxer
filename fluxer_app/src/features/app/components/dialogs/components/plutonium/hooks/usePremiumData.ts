@@ -36,6 +36,7 @@ export interface PremiumData {
 	monthlyPrice: string;
 	yearlyPrice: string;
 	giftMonthlyPrice: string;
+	giftSixMonthPrice: string;
 	giftYearlyPrice: string;
 	currentSubscriptionPrice: CurrentSubscriptionPrice | null;
 	currentSubscriptionPriceLabel: string | null;
@@ -49,7 +50,7 @@ export const usePremiumData = ({
 	premiumState?: PremiumStateResponse | null;
 } = {}): PremiumData => {
 	const locale = LocaleUtils.getCurrentLocale();
-	const priceIds = premiumState?.pricing.localized ?? null;
+	const priceIds: PriceIds | null = premiumState?.pricing.localized ?? null;
 	const countryCode = premiumState?.pricing.country_code ?? null;
 	const monthlyPrice = useMemo(() => {
 		return formatPriceLabel(priceIds?.monthly_amount_minor, priceIds?.currency, locale, countryCode);
@@ -60,6 +61,9 @@ export const usePremiumData = ({
 	const giftMonthlyPrice = useMemo(() => {
 		return formatPriceLabel(priceIds?.gift_1_month_amount_minor, priceIds?.gift_currency, locale, countryCode);
 	}, [countryCode, locale, priceIds?.gift_1_month_amount_minor, priceIds?.gift_currency]);
+	const giftSixMonthPrice = useMemo(() => {
+		return formatPriceLabel(priceIds?.gift_6_month_amount_minor, priceIds?.gift_currency, locale, countryCode);
+	}, [countryCode, locale, priceIds?.gift_6_month_amount_minor, priceIds?.gift_currency]);
 	const giftYearlyPrice = useMemo(() => {
 		return formatPriceLabel(priceIds?.gift_1_year_amount_minor, priceIds?.gift_currency, locale, countryCode);
 	}, [countryCode, locale, priceIds?.gift_1_year_amount_minor, priceIds?.gift_currency]);
@@ -89,6 +93,7 @@ export const usePremiumData = ({
 		monthlyPrice,
 		yearlyPrice,
 		giftMonthlyPrice,
+		giftSixMonthPrice,
 		giftYearlyPrice,
 		currentSubscriptionPrice,
 		currentSubscriptionPriceLabel,

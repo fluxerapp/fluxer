@@ -19,7 +19,7 @@ const DEVELOPMENT_BUNDLE_ID: &str = "app.fluxer.development";
 const DEVELOPMENT_PROTOCOL_SCHEME: &str = "fluxer-development";
 const PRODUCTION_PROTOCOL_SCHEME: &str = "fluxer";
 const RENDERER_BUILD_VERSION: &str = "dev";
-const RENDERER_SOURCE_PATHS: &[&str] = &["fluxer_app", "packages", "pnpm-lock.yaml"];
+const RENDERER_SOURCE_PATHS: &[&str] = &["fluxer_app", "fluxer_common/js", "pnpm-lock.yaml"];
 const RENDERER_FORBIDDEN_ENTRIES: &[&str] = &["sw.js", "sw.js.map"];
 const DEVELOPER_ID_PREFIX: &str = "Developer ID Application: ";
 const APP_QUIT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -36,10 +36,6 @@ const MACOS_DEV_ELECTRON_USAGE_DESCRIPTIONS: &[(&str, &str)] = &[
     (
         "NSAppleEventsUsageDescription",
         "Fluxer needs access to Apple Events for automation features.",
-    ),
-    (
-        "NSAudioCaptureUsageDescription",
-        "Fluxer captures audio from the screen or window you choose to share.",
     ),
     (
         "NSScreenCaptureUsageDescription",
@@ -295,29 +291,6 @@ fn ensure_renderer(rebuild: bool) -> Result<(PathBuf, String)> {
     Ok((cache, fingerprint))
 }
 
-struct BuildChannelFileGuard {
-    path: PathBuf,
-    original: Option<String>,
-}
-
-impl BuildChannelFileGuard {
-    fn capture() -> Self {
-        let path = DESKTOP_DIR.join("src/common/BuildChannel.ts");
-        let original = fs::read_to_string(&path).ok();
-        Self { path, original }
-    }
-}
-
-impl Drop for BuildChannelFileGuard {
-    fn drop(&mut self) {
-        if let Some(original) = &self.original
-            && fs::read_to_string(&self.path).ok().as_deref() != Some(original.as_str())
-        {
-            let _ = fs::write(&self.path, original);
-        }
-    }
-}
-
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DesktopBuildInfo {
@@ -421,49 +394,46 @@ pub fn build_desktop(
         )
         .with_context(|| format!("failed to write {}", version_file.display()))?;
     }
-    {
-        let _guard = BuildChannelFileGuard::capture();
-        run_command(
-            &[
-                "pnpm",
-                "exec",
-                "node",
-                "scripts/build.mjs",
-                "--use-shared-renderer",
+    run_command(
+        &[
+            "pnpm",
+            "exec",
+            "node",
+            "scripts/build.mjs",
+            "--use-shared-renderer",
+        ],
+        RunOptions {
+            cwd: DESKTOP_DIR.as_path(),
+            env: vec![
+                (
+                    "BUILD_CHANNEL".to_owned(),
+                    Some(DEVELOPMENT_CHANNEL.to_owned()),
+                ),
+                (
+                    "FLUXER_OFFLINE".to_owned(),
+                    (delivery == RendererDelivery::Offline).then(|| "1".to_owned()),
+                ),
+                (
+                    "FLUXER_MODULES".to_owned(),
+                    (delivery == RendererDelivery::Modules).then(|| "1".to_owned()),
+                ),
+                (
+                    "FLUXER_SKIP_NATIVE".to_owned(),
+                    skip_native.then(|| "true".to_owned()),
+                ),
+                ("NODE_ENV".to_owned(), Some("production".to_owned())),
+                (
+                    "FLUXER_DESKTOP_PRODUCTION".to_owned(),
+                    Some("true".to_owned()),
+                ),
+                ("BUILD_VERSION".to_owned(), Some(version.clone())),
+                ("ELECTRON_ARCH".to_owned(), Some(arch)),
+                ("WORKDIR".to_owned(), Some(ROOT.display().to_string())),
             ],
-            RunOptions {
-                cwd: DESKTOP_DIR.as_path(),
-                env: vec![
-                    (
-                        "BUILD_CHANNEL".to_owned(),
-                        Some(DEVELOPMENT_CHANNEL.to_owned()),
-                    ),
-                    (
-                        "FLUXER_OFFLINE".to_owned(),
-                        (delivery == RendererDelivery::Offline).then(|| "1".to_owned()),
-                    ),
-                    (
-                        "FLUXER_MODULES".to_owned(),
-                        (delivery == RendererDelivery::Modules).then(|| "1".to_owned()),
-                    ),
-                    (
-                        "FLUXER_SKIP_NATIVE".to_owned(),
-                        skip_native.then(|| "true".to_owned()),
-                    ),
-                    ("NODE_ENV".to_owned(), Some("production".to_owned())),
-                    (
-                        "FLUXER_DESKTOP_PRODUCTION".to_owned(),
-                        Some("true".to_owned()),
-                    ),
-                    ("BUILD_VERSION".to_owned(), Some(version.clone())),
-                    ("ELECTRON_ARCH".to_owned(), Some(arch)),
-                    ("WORKDIR".to_owned(), Some(ROOT.display().to_string())),
-                ],
-                load_default_env: false,
-                ..RunOptions::default()
-            },
-        )?;
-    }
+            load_default_env: false,
+            ..RunOptions::default()
+        },
+    )?;
     let build_info_path = DESKTOP_DIR.join("dist/build-info.json");
     let build_info = fs::read_to_string(&build_info_path)
         .with_context(|| format!("failed to read {}", build_info_path.display()))?;

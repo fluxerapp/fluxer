@@ -64,7 +64,7 @@ export interface AccountEngineHostDependencies {
 	readonly clearTimeout: (timer: unknown) => void;
 	readonly cachePath: string;
 	readonly preferWebSocket: boolean;
-	readonly trustedCertificates: () => ReadonlyArray<string>;
+	readonly trustedCertificates: () => Promise<ReadonlyArray<string>>;
 }
 
 export interface AccountEngineLabel extends AccountEngineAccountLabel {
@@ -104,8 +104,9 @@ export class AccountEngineHostController {
 	private readonly accountsRetryTimers = new Set<unknown>();
 	private stopping = false;
 	private available = true;
-	private started = false;
+	private startup: Promise<void> | null = null;
 	private shutdownResolve: (() => void) | null = null;
+	private shellHolds: ReadonlyArray<string> = [];
 
 	constructor(deps: AccountEngineHostDependencies) {
 		this.deps = deps;
@@ -115,16 +116,13 @@ export class AccountEngineHostController {
 		return this.available;
 	}
 
-	async start(): Promise<void> {
-		if (this.started) {
-			return;
-		}
-		this.started = true;
-		await this.spawn();
+	start(): Promise<void> {
+		this.startup ??= this.spawn();
+		return this.startup;
 	}
 
 	accountsChanged(): void {
-		if (!this.started || this.stopping || this.accountsTimer !== null) {
+		if (this.startup === null || this.stopping || this.accountsTimer !== null) {
 			return;
 		}
 		this.accountsTimer = this.deps.setTimeout(() => {
@@ -147,6 +145,11 @@ export class AccountEngineHostController {
 		}
 		this.renderer = null;
 		this.process?.postMessage({type: 'detachRenderer'});
+	}
+
+	holdShellAccounts(accountKeys: ReadonlyArray<string>): void {
+		this.shellHolds = [...accountKeys];
+		this.process?.postMessage({type: 'shellHolds', accountKeys: this.shellHolds});
 	}
 
 	power(event: EnginePowerEvent): void {
@@ -214,6 +217,7 @@ export class AccountEngineHostController {
 			accountsComplete = false;
 			this.deps.log('warn', 'Account engine could not read accounts', error);
 		}
+		const trustedCertificates = await this.deps.trustedCertificates();
 		if (this.stopping) {
 			return;
 		}
@@ -237,8 +241,11 @@ export class AccountEngineHostController {
 			accounts: entries.map((entry) => entry.record),
 			accountsComplete,
 			preferWebSocket: this.deps.preferWebSocket,
-			trustedCertificates: this.deps.trustedCertificates(),
+			trustedCertificates,
 		});
+		if (this.shellHolds.length > 0) {
+			engine.postMessage({type: 'shellHolds', accountKeys: this.shellHolds});
+		}
 		if (!accountsComplete) {
 			this.accountsChanged();
 		}
@@ -378,6 +385,7 @@ export class AccountEngineHostController {
 				url: admitted.url,
 				address: admitted.address,
 				proxy: admitted.proxy,
+				pinnedCertificate: admitted.pinnedCertificate,
 				error: null,
 			});
 		} catch (error) {
@@ -388,6 +396,7 @@ export class AccountEngineHostController {
 				url: null,
 				address: null,
 				proxy: null,
+				pinnedCertificate: null,
 				error: errorMessage(error),
 			});
 		}
@@ -476,9 +485,11 @@ export class AccountEngineHostController {
 }
 
 let host: AccountEngineHostController | null = null;
+let shellHeldAccountKeys: ReadonlyArray<string> = [];
 
 export function installAccountEngineHost(controller: AccountEngineHostController | null): void {
 	host = controller;
+	if (controller !== null && shellHeldAccountKeys.length > 0) controller.holdShellAccounts(shellHeldAccountKeys);
 }
 
 export function isAccountEngineAvailable(): boolean {
@@ -487,6 +498,11 @@ export function isAccountEngineAvailable(): boolean {
 
 export function notifyAccountEngineAccountsChanged(): void {
 	host?.accountsChanged();
+}
+
+export function holdAccountEngineShellAccounts(accountKeys: ReadonlyArray<string>): void {
+	shellHeldAccountKeys = [...accountKeys];
+	host?.holdShellAccounts(shellHeldAccountKeys);
 }
 
 export function getAccountEngineSummaries(): ReadonlyArray<AccountEngineAccountSummary> {

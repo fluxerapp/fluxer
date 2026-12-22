@@ -7,6 +7,7 @@ import * as AuthenticationCommands from '@app/features/auth/commands/Authenticat
 import styles from '@app/features/auth/components/pages/LoginPage.module.css';
 import {useAuthSingleUseRequest} from '@app/features/auth/flow/AuthSingleUseRequest';
 import MfaScreen from '@app/features/auth/flow/MfaScreen';
+import {pendingApprovalMessage} from '@app/features/auth/flow/PendingApprovalMessage';
 import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
 import {
 	completeSsoLogin,
@@ -25,6 +26,7 @@ import {
 import {safeRedirectTarget} from '@app/features/auth/utils/SafeRedirect';
 import {
 	BACK_TO_SIGN_IN_DESCRIPTOR,
+	CONTINUE_DESCRIPTOR,
 	SIGN_IN_DESCRIPTOR,
 	TRY_AGAIN_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -88,6 +90,14 @@ const SSO_PROVIDER_SIGN_IN_AGAIN_ERRORS = new Set(['login_required', 'consent_re
 const SSO_CONNECTED_DESCRIPTOR = msg({
 	message: 'Your account is connected to single sign-on.',
 	comment: 'Toast shown after the account was connected to single sign-on from account settings.',
+});
+const CONNECT_SSO_FAILED_DESCRIPTOR = msg({
+	message: "Couldn't connect single sign-on",
+	comment: 'Heading on the SSO callback page when connecting single sign-on from account settings failed.',
+});
+const CONNECTING_SSO_DESCRIPTOR = msg({
+	message: 'Connecting single sign-on…',
+	comment: 'Heading on the SSO callback page while connecting single sign-on from account settings.',
 });
 const SSO_TIMEOUT_MS = 30_000;
 const logger = new Logger('SsoCallbackPage');
@@ -220,11 +230,17 @@ class SsoCallbackAttempt {
 			this.stopTimeout();
 			return;
 		}
+		const awaitingApproval = failureCode(error) === APIErrorCodes.REGISTRATION_PENDING_APPROVAL;
+		const runtimeSnapshot = this.dependencies.callbackContext?.runtimeSnapshot ?? null;
+		if (awaitingApproval && runtimeSnapshot != null) {
+			this.finishWithError(pendingApprovalMessage(this.dependencies.i18n, runtimeSnapshot), true);
+			return;
+		}
 		const message =
 			error != null && typeof error === 'object' && 'body' in error
 				? FormUtils.extractErrorMessage(this.dependencies.i18n, error)
 				: this.dependencies.i18n._(FAILED_TO_COMPLETE_SSO_SIGN_IN_DESCRIPTOR);
-		this.finishWithError(message, failureCode(error) === APIErrorCodes.REGISTRATION_PENDING_APPROVAL);
+		this.finishWithError(message, awaitingApproval);
 	}
 
 	private finishWithError(message: string, awaitingApproval = false): void {
@@ -294,11 +310,19 @@ const SsoCallbackPage = observer(function SsoCallbackPage() {
 		}
 		RouterUtils.replaceWith('/login');
 	}, [pendingContext, runtimeTarget, state]);
+	const isLink = pendingContext?.link === true;
+	const handleContinue = useCallback(() => {
+		if (state != null && state.length > 0) {
+			consumeSsoPendingContext(state);
+		}
+		RouterUtils.replaceWith(Routes.ME);
+	}, [state]);
 	const handleRetry = useCallback(async () => {
 		setError(null);
 		setIsProcessing(true);
 		try {
-			const runtimeSnapshot = pendingContext?.runtimeSnapshot ?? runtimeTarget.snapshot;
+			const runtimeSnapshot =
+				pendingContext == null ? null : (pendingContext.runtimeSnapshot ?? runtimeTarget.snapshot);
 			if (runtimeSnapshot == null) {
 				RouterUtils.replaceWith('/login');
 				return;
@@ -389,8 +413,41 @@ const SsoCallbackPage = observer(function SsoCallbackPage() {
 				challenge={mfa.challenge}
 				onSuccess={handleMfaSuccess}
 				onCancel={handleMfaCancel}
+				offerBrowserSignIn={true}
 				data-flx="auth.sso-callback-page.mfa-screen"
 			/>
+		);
+	}
+	if (error != null && isLink) {
+		return (
+			<flx-auth-sso-callback-page
+				className={flxElementClassName(styles.loginContainer)}
+				data-flx="auth.sso-callback-page.login-container--link"
+			>
+				<h1 className={styles.title} data-flx="auth.sso-callback-page.title--link">
+					{i18n._(CONNECT_SSO_FAILED_DESCRIPTOR)}
+				</h1>
+				<flx-auth-sso-callback-page-notice
+					aria-live="assertive"
+					className={flxElementClassName(styles.loginNotice)}
+					data-flx="auth.sso-callback-page.login-notice--link"
+				>
+					{error.message}
+				</flx-auth-sso-callback-page-notice>
+				<flx-auth-sso-callback-page-actions
+					className={flxElementClassName(styles.ssoCallbackActions)}
+					data-flx="auth.sso-callback-page.sso-callback-actions--link"
+				>
+					<button
+						type="button"
+						onClick={handleContinue}
+						className={styles.ssoBackButton}
+						data-flx="auth.sso-callback-page.sso-continue-button"
+					>
+						{i18n._(CONTINUE_DESCRIPTOR)}
+					</button>
+				</flx-auth-sso-callback-page-actions>
+			</flx-auth-sso-callback-page>
 		);
 	}
 	if (error != null) {
@@ -419,7 +476,7 @@ const SsoCallbackPage = observer(function SsoCallbackPage() {
 					className={flxElementClassName(styles.ssoCallbackActions)}
 					data-flx="auth.sso-callback-page.sso-callback-actions"
 				>
-					{error.awaitingApproval ? null : (
+					{error.awaitingApproval || pendingContext == null ? null : (
 						<button
 							type="button"
 							onClick={handleRetry}
@@ -447,7 +504,7 @@ const SsoCallbackPage = observer(function SsoCallbackPage() {
 			data-flx="auth.sso-callback-page.login-container--2"
 		>
 			<h1 className={styles.title} data-flx="auth.sso-callback-page.title--2">
-				<Trans>Completing sign-in…</Trans>
+				{isLink ? i18n._(CONNECTING_SSO_DESCRIPTOR) : <Trans>Completing sign-in…</Trans>}
 			</h1>
 			{isProcessing && (
 				<p className={styles.ssoProcessingHint} role="status" data-flx="auth.sso-callback-page.sso-processing-hint">

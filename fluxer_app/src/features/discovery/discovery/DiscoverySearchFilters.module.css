@@ -82,9 +82,7 @@
 .categoryLabel {
 	flex: 1 1 auto;
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
 .categoryCount {
@@ -101,7 +99,7 @@
 	color: var(--text-primary-muted);
 }
 
-@media (max-width: 960px) {
+@container app-viewport (max-width: 60rem) {
 	.container {
 		position: static;
 		order: -1;

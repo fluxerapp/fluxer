@@ -3,7 +3,8 @@
 use crate::templates::components::pagination::pager_with_missing;
 
 use crate::templates::components::report_category::{
-    message_lookup_href, report_status, report_type, reported_guild_icon,
+    QUEUE_SKIP_TOPICS, message_lookup_href, report_outcome_label, report_status, report_type,
+    reported_guild_icon,
 };
 
 use crate::{
@@ -12,9 +13,13 @@ use crate::{
     middleware::auth::AuthContext,
     templates::{
         components::{
+            alert::alert_info,
             badge::{BadgeVariant, badge},
             drawer::{DrawerSide, DrawerWidth, drawer},
-            form::{secondary_button_link, select_input, submit_button, text_input},
+            form::{
+                Checkbox, csrf_input, secondary_button_link, select_input, submit_button,
+                text_input,
+            },
             media::user_avatar_url,
             page_container::page_header_with_actions,
             report_category::{reason_repeats_category, report_category, report_category_options},
@@ -30,6 +35,29 @@ use crate::{
 };
 use maud::{Markup, PreEscaped, html};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ReportsView {
+    Grouped,
+    Flat,
+}
+
+impl ReportsView {
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "grouped" => Some(Self::Grouped),
+            "flat" => Some(Self::Flat),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Grouped => "grouped",
+            Self::Flat => "flat",
+        }
+    }
+}
+
 pub struct ReportFilters<'a> {
     pub query: Option<&'a str>,
     pub status: Option<&'a str>,
@@ -44,6 +72,77 @@ pub struct ReportFilters<'a> {
     pub guild_context_id: Option<&'a str>,
     pub resolved_by_admin_id: Option<&'a str>,
     pub sort: &'a str,
+    pub view: ReportsView,
+    pub notice: Option<&'a str>,
+    pub queue: Option<ReportQueueCard<'a>>,
+}
+
+#[derive(Clone, Copy)]
+pub struct ReportQueueCard<'a> {
+    pub skipped: &'a [String],
+    pub csrf_token: &'a str,
+    pub view: ReportsView,
+}
+
+pub fn report_queue_card(config: &AdminConfig, queue: Option<ReportQueueCard<'_>>) -> Markup {
+    let Some(queue) = queue else {
+        return html! {};
+    };
+    let base = &config.base_path;
+    let skipped_labels: Vec<&str> = QUEUE_SKIP_TOPICS
+        .iter()
+        .filter(|topic| queue.skipped.iter().any(|key| key == topic.key))
+        .map(|topic| topic.label)
+        .collect();
+    html! {
+        div class="rounded-lg border border-neutral-200 bg-white p-4" data-report-queue="" {
+            div class="flex flex-wrap items-center justify-between gap-4" {
+                div class="space-y-1" {
+                    p class="font-medium text-neutral-900 text-sm" { "Report queue" }
+                    p class="text-neutral-600 text-sm" {
+                        @match queue.view {
+                            ReportsView::Flat => "Opens the oldest pending report, highest priority first. When you resolve it or skip it, the next one opens.",
+                            ReportsView::Grouped => "Opens the reported user or community with the oldest pending report, highest priority first, and shows all their pending reports together. When you resolve them or skip them, the next one opens.",
+                        }
+                    }
+                    p class="text-neutral-500 text-xs" {
+                        "The queue follows the view you pick above. "
+                        @if skipped_labels.is_empty() {
+                            "Your queue includes every topic."
+                        } @else {
+                            "Your queue leaves out: " (skipped_labels.join(", ")) "."
+                        }
+                    }
+                }
+                a href={(base) "/reports/queue/start"} hx-boost="false"
+                    class="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-4 py-2 \
+                           font-medium text-sm text-white hover:bg-neutral-800" {
+                    "Next report"
+                }
+            }
+            details class="mt-3" {
+                summary class="cursor-pointer text-neutral-700 text-sm" { "Topics to leave out of my queue" }
+                form method="post" action={(base) "/reports/queue/settings"} class="mt-3 space-y-3" {
+                    (csrf_input(queue.csrf_token))
+                    p class="text-neutral-500 text-xs" {
+                        "Reports in these topics never open from the queue. They stay in the list for anyone who works them. Child safety and terrorism are left out until you include them."
+                    }
+                    div class="grid gap-2 sm:grid-cols-2" {
+                        @for topic in QUEUE_SKIP_TOPICS {
+                            (Checkbox {
+                                name: "skip",
+                                value: topic.key,
+                                label: topic.label,
+                                checked: queue.skipped.iter().any(|key| key == topic.key),
+                                enabled: true,
+                            }.render())
+                        }
+                    }
+                    (submit_button("Save queue topics"))
+                }
+            }
+        }
+    }
 }
 
 pub fn reports_list_page(
@@ -62,6 +161,11 @@ pub fn reports_list_page(
                 None,
                 report_count_summary(result),
             ))
+            (report_queue_card(config, filters.queue))
+            (view_switch(config, filters))
+            @if let Some(notice) = filters.notice {
+                (alert_info(html! { (notice) }))
+            }
             (filters_card(config, filters, reasons, limit))
             @if let Some(result) = result {
                 @if result.reports.is_empty() {
@@ -93,7 +197,26 @@ fn report_count_summary(result: Option<&SearchReportsResponse>) -> Markup {
     }
 }
 
-fn filters_card(
+pub(crate) fn view_switch(config: &AdminConfig, filters: &ReportFilters<'_>) -> Markup {
+    let link = |view: ReportsView, label: &str| {
+        let href = reports_view_url(config, filters, view);
+        html! {
+            @if filters.view == view {
+                span class="font-medium text-neutral-900 text-sm" aria-current="page" { (label) }
+            } @else {
+                a href=(href) class="text-blue-600 text-sm hover:underline" { (label) }
+            }
+        }
+    };
+    html! {
+        nav class="flex flex-wrap items-center gap-4" aria-label="Report views" data-reports-view=(filters.view.as_str()) {
+            (link(ReportsView::Grouped, "Grouped by reported user or community"))
+            (link(ReportsView::Flat, "One row per report"))
+        }
+    }
+}
+
+pub(crate) fn filters_card(
     config: &AdminConfig,
     filters: &ReportFilters<'_>,
     reasons: Option<&[ReportReasonEntry]>,
@@ -133,20 +256,32 @@ fn filters_card(
                             (reason_select(reasons, filters.reason.unwrap_or("")))
                         }
                     }
-                    (select_input("sort", "Sort", &[
-                        ("reportedAt_desc", "Reported (newest first)"),
-                        ("reportedAt_asc", "Reported (oldest first)"),
-                        ("createdAt_desc", "Created (newest first)"),
-                        ("createdAt_asc", "Created (oldest first)"),
-                        ("resolvedAt_desc", "Resolved (newest first)"),
-                        ("resolvedAt_asc", "Resolved (oldest first)"),
-                    ], filters.sort))
-                    (select_input("limit", "Page size", &[
-                        ("25", "25"),
-                        ("50", "50"),
-                        ("100", "100"),
-                        ("150", "150"),
-                    ], &limit_value))
+                    @if filters.view == ReportsView::Grouped {
+                        (select_input("sort", "Sort", &[
+                            ("reportedAt_asc", "Oldest report first"),
+                            ("reportedAt_desc", "Newest report first"),
+                        ], filters.sort))
+                        (select_input("limit", "Page size", &[
+                            ("25", "25"),
+                            ("50", "50"),
+                            ("100", "100"),
+                        ], &limit_value))
+                    } @else {
+                        (select_input("sort", "Sort", &[
+                            ("reportedAt_desc", "Reported (newest first)"),
+                            ("reportedAt_asc", "Reported (oldest first)"),
+                            ("createdAt_desc", "Created (newest first)"),
+                            ("createdAt_asc", "Created (oldest first)"),
+                            ("resolvedAt_desc", "Resolved (newest first)"),
+                            ("resolvedAt_asc", "Resolved (oldest first)"),
+                        ], filters.sort))
+                        (select_input("limit", "Page size", &[
+                            ("25", "25"),
+                            ("50", "50"),
+                            ("100", "100"),
+                            ("150", "150"),
+                        ], &limit_value))
+                    }
                 }
                 div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" {
                     (text_input("reporter_id", "Reporter user ID", filters.reporter_id.unwrap_or(""), "Snowflake"))
@@ -157,6 +292,7 @@ fn filters_card(
                     (text_input("guild_context_id", "Guild context ID", filters.guild_context_id.unwrap_or(""), "Snowflake"))
                     (text_input("resolved_by_admin_id", "Resolved by admin ID", filters.resolved_by_admin_id.unwrap_or(""), "Snowflake"))
                 }
+                input type="hidden" name="view" value=(filters.view.as_str());
                 div class="flex flex-wrap gap-2" {
                     (submit_button("Search & Filter"))
                     (secondary_button_link("Clear", &format!("{}/reports", config.base_path)))
@@ -209,7 +345,7 @@ fn reporter_label(report: &ReportEntry) -> Markup {
     }
 }
 
-fn reported_user_label(report: &ReportEntry) -> String {
+pub(crate) fn reported_user_label(report: &ReportEntry) -> String {
     if let Some(username) = &report.reported_user_username {
         let discriminator = report
             .reported_user_discriminator
@@ -234,7 +370,7 @@ fn reported_user_label(report: &ReportEntry) -> String {
     )
 }
 
-fn reporter_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
+pub(crate) fn reporter_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
     let base = &config.base_path;
     let primary = reporter_label(report);
     html! {
@@ -265,7 +401,7 @@ fn reported_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
     }
 }
 
-fn reported_user_name(report: &ReportEntry) -> Markup {
+pub(crate) fn reported_user_name(report: &ReportEntry) -> Markup {
     match &report.reported_user_username {
         Some(username) => tagged_user(
             report.reported_user_global_name.as_deref(),
@@ -276,7 +412,7 @@ fn reported_user_name(report: &ReportEntry) -> Markup {
     }
 }
 
-fn reported_user_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
+pub(crate) fn reported_user_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
     let base = &config.base_path;
     let primary = reported_user_label(report);
     html! {
@@ -296,7 +432,7 @@ fn reported_user_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
     }
 }
 
-fn reported_guild_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
+pub(crate) fn reported_guild_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
     let base = &config.base_path;
     let name = report.reported_guild_name.as_deref();
     html! {
@@ -353,7 +489,7 @@ fn reported_message_cell(config: &AdminConfig, report: &ReportEntry) -> Markup {
     }
 }
 
-fn reported_webhook_author(webhook: &ReportedWebhook<'_>) -> Markup {
+pub(crate) fn reported_webhook_author(webhook: &ReportedWebhook<'_>) -> Markup {
     html! {
         div class="flex flex-col items-start gap-0.5" {
             (webhook_identity(webhook))
@@ -389,6 +525,17 @@ fn reported_user_avatar(
     );
     html! {
         img src=(url) alt=(format!("{label}'s avatar")) class="h-8 w-8 max-w-none rounded-full object-cover";
+    }
+}
+
+fn outcome_note(report: &ReportEntry) -> Markup {
+    let outcome = report.reporter_outcome.as_deref();
+    html! {
+        @if let Some(label) = outcome.and_then(report_outcome_label) {
+            span class="mt-1 block text-neutral-500 text-xs" data-report-outcome=[outcome] {
+                (label)
+            }
+        }
     }
 }
 
@@ -453,11 +600,18 @@ fn render_reports_table(config: &AdminConfig, reports: &[ReportEntry]) -> Markup
                     span data-status-pill=(report.report_id) {
                         (badge(status_label, status_variant))
                     }
+                    @if let Some(claim) = report.review_claim.as_ref().filter(|_| report.status == 0) {
+                        p class="mt-1 text-neutral-500 text-xs" data-review-claim=(claim.admin_user_id) {
+                            "Being reviewed by " (claim.admin_tag)
+                        }
+                    }
+                    (outcome_note(report))
                 }
                 td class="whitespace-nowrap px-3 py-3 text-sm" {
                     div class="flex flex-col items-start gap-1" {
                         span class="xl:hidden" data-status-pill-compact=(report.report_id) {
                             (badge(status_label, status_variant))
+                            (outcome_note(report))
                         }
                         button type="button"
                             data-drawer-open="report-peek"
@@ -509,7 +663,7 @@ fn render_reports_table(config: &AdminConfig, reports: &[ReportEntry]) -> Markup
     }
 }
 
-fn reports_pagination(
+pub(crate) fn reports_pagination(
     config: &AdminConfig,
     filters: &ReportFilters<'_>,
     page: u32,
@@ -534,7 +688,7 @@ fn push_param(params: &mut Vec<(String, String)>, key: &str, value: Option<&str>
     }
 }
 
-fn reports_url(config: &AdminConfig, filters: &ReportFilters<'_>, page: u32, limit: u32) -> String {
+pub(crate) fn filter_params(filters: &ReportFilters<'_>) -> Vec<(String, String)> {
     let mut params = Vec::new();
     push_param(&mut params, "q", filters.query);
     push_param(&mut params, "status", filters.status);
@@ -560,10 +714,11 @@ fn reports_url(config: &AdminConfig, filters: &ReportFilters<'_>, page: u32, lim
         "resolved_by_admin_id",
         filters.resolved_by_admin_id,
     );
-    push_param(&mut params, "sort", Some(filters.sort));
-    params.push(("limit".to_owned(), limit.to_string()));
-    params.push(("page".to_owned(), page.to_string()));
-    let query = params
+    params
+}
+
+pub(crate) fn encode_params(params: &[(String, String)]) -> String {
+    params
         .iter()
         .map(|(key, value)| {
             format!(
@@ -573,6 +728,29 @@ fn reports_url(config: &AdminConfig, filters: &ReportFilters<'_>, page: u32, lim
             )
         })
         .collect::<Vec<_>>()
-        .join("&");
-    format!("{}/reports?{}", config.base_path, query)
+        .join("&")
+}
+
+fn reports_view_url(
+    config: &AdminConfig,
+    filters: &ReportFilters<'_>,
+    view: ReportsView,
+) -> String {
+    let mut params = filter_params(filters);
+    params.push(("view".to_owned(), view.as_str().to_owned()));
+    format!("{}/reports?{}", config.base_path, encode_params(&params))
+}
+
+pub(crate) fn reports_url(
+    config: &AdminConfig,
+    filters: &ReportFilters<'_>,
+    page: u32,
+    limit: u32,
+) -> String {
+    let mut params = filter_params(filters);
+    params.push(("view".to_owned(), filters.view.as_str().to_owned()));
+    push_param(&mut params, "sort", Some(filters.sort));
+    params.push(("limit".to_owned(), limit.to_string()));
+    params.push(("page".to_owned(), page.to_string()));
+    format!("{}/reports?{}", config.base_path, encode_params(&params))
 }

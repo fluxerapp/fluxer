@@ -2,13 +2,14 @@
 
 import {useAccountAvatarURL} from '@app/features/auth/AccountAvatarUtils';
 import Accounts from '@app/features/auth/state/Accounts';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
+import TabsOtherAccounts from '@app/features/desktop_tabs/state/TabsOtherAccounts';
 import type {Account} from '@app/features/platform/state/AuthSession';
 import styles from '@app/features/search/components/quick_switcher/OtherAccountAvatar.module.css';
 import {MockAvatar} from '@app/features/ui/components/MockAvatar';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {MediaProxyImageSize} from '@fluxer/constants/src/MediaProxyImageSizes';
-import {AtIcon, UsersIcon} from '@phosphor-icons/react';
+import {AtIcon, UsersIcon, UsersThreeIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 
@@ -31,12 +32,29 @@ const AccountAvatarImage = ({account, size}: {account: Account; size: OtherAccou
 export const OtherAccountAvatar = observer(({accountKey, size}: {accountKey: string; size: OtherAccountAvatarSize}) => {
 	const account = Accounts.getAccount(accountKey);
 	if (account == null) {
-		return <MockAvatar size={size} data-flx="search.other-account-avatar.fallback" />;
+		const tabsAccount = TabsOtherAccounts.getAccount(accountKey);
+		return (
+			<MockAvatar
+				size={size}
+				avatarUrl={tabsAccount?.avatarDataUrl ?? undefined}
+				userTag={tabsAccount?.username}
+				data-flx="search.other-account-avatar.fallback"
+			/>
+		);
 	}
 	return <AccountAvatarImage account={account} size={size} data-flx="search.other-account-avatar.image" />;
 });
 
-function channelTypeIcon(channelType: number) {
+function channelTypeIcon(channelType: number | null) {
+	if (channelType === null) {
+		return (
+			<UsersThreeIcon
+				weight="bold"
+				className={styles.badgeIcon}
+				data-flx="search.other-account-channel-icon.users-three-icon"
+			/>
+		);
+	}
 	if (channelType === ChannelTypes.DM) {
 		return <AtIcon weight="bold" className={styles.badgeIcon} data-flx="search.other-account-channel-icon.at-icon" />;
 	}
@@ -45,7 +63,13 @@ function channelTypeIcon(channelType: number) {
 			<UsersIcon weight="bold" className={styles.badgeIcon} data-flx="search.other-account-channel-icon.users-icon" />
 		);
 	}
-	return ChannelUtils.getIcon({type: channelType}, {className: styles.badgeIcon, weight: 'bold'});
+	return (
+		<ChannelIcon
+			channel={{type: channelType}}
+			className={styles.badgeIcon}
+			data-flx="search.quick-switcher.other-account-avatar.channel-type-icon.badge-icon"
+		/>
+	);
 }
 
 export const OtherAccountChannelIcon = ({
@@ -54,7 +78,7 @@ export const OtherAccountChannelIcon = ({
 	highlighted,
 }: {
 	accountKey: string;
-	channelType: number;
+	channelType: number | null;
 	highlighted: boolean;
 }) => (
 	<div className={styles.frame} data-flx="search.other-account-channel-icon.frame">

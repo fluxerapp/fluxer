@@ -14,6 +14,7 @@ import {ChannelNotificationSettingsDropdown} from '@app/features/channel/compone
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureContentAgree';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
@@ -30,9 +31,10 @@ import {useMessageSelectionCopyForMessages} from '@app/features/messaging/hooks/
 import {NearViewportSurfaceContext} from '@app/features/messaging/hooks/useNearViewport';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
 import {ChannelMessages} from '@app/features/messaging/state/ChannelMessages';
-import {createChannelStream} from '@app/features/messaging/utils/MessageGroupingUtils';
-import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
-import LocalUserSpamOverride from '@app/features/moderation/state/LocalUserSpamOverride';
+import MessageReferences from '@app/features/messaging/state/MessageReferences';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
+import {createChannelStream, getCollapsedGroupVersion} from '@app/features/messaging/utils/MessageGroupingUtils';
+import {goToMessage, messageRoute} from '@app/features/messaging/utils/MessageNavigator';
 import UnreadChannels from '@app/features/notification/state/UnreadChannels';
 import {AccountScopedWork} from '@app/features/platform/state/AccountScopedWork';
 import {http} from '@app/features/platform/transport/RestTransport';
@@ -53,7 +55,6 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {BellIcon, BellSlashIcon, CaretDownIcon, CheckIcon, SparkleIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
-import {AnimatePresence, motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -279,12 +280,24 @@ function buildPreviewDataFromMessages(
 	};
 }
 
-async function fetchPreviewBatch(plans: Array<PreviewFetchPlan>): Promise<void> {
-	if (plans.length === 0) return;
+async function requestPreviewChannels(plans: Array<PreviewFetchPlan>): Promise<Map<string, Array<WireMessage>>> {
+	const asOf = SavedMessageState.beginRead();
 	const response = await http.post<BulkPreviewResponse>(Endpoints.CHANNEL_MESSAGES_BULK, {
 		body: {requests: plans.map((plan) => plan.request)},
+		query: SavedMessageState.readQuery,
 	});
-	const responseChannels = new Map((response.body?.channels ?? []).map((entry) => [entry.channel_id, entry.messages]));
+	MessageReferences.handleMessagesFetchSuccess((response.body?.channels ?? []).flatMap((entry) => entry.messages));
+	return new Map(
+		(response.body?.channels ?? []).map((entry) => [
+			entry.channel_id,
+			SavedMessageState.takeMessages(asOf, entry.messages),
+		]),
+	);
+}
+
+async function fetchPreviewBatch(plans: Array<PreviewFetchPlan>): Promise<void> {
+	if (plans.length === 0) return;
+	const responseChannels = await requestPreviewChannels(plans);
 	const retryPlans: Array<PreviewFetchPlan> = [];
 	for (const plan of plans) {
 		const messages = responseChannels.get(plan.channel.id) ?? [];
@@ -304,12 +317,7 @@ async function fetchPreviewBatch(plans: Array<PreviewFetchPlan>): Promise<void> 
 		});
 	}
 	if (retryPlans.length === 0) return;
-	const retryResponse = await http.post<BulkPreviewResponse>(Endpoints.CHANNEL_MESSAGES_BULK, {
-		body: {requests: retryPlans.map((plan) => plan.request)},
-	});
-	const retryChannels = new Map(
-		(retryResponse.body?.channels ?? []).map((entry) => [entry.channel_id, entry.messages]),
-	);
+	const retryChannels = await requestPreviewChannels(retryPlans);
 	for (const plan of retryPlans) {
 		previewCache.set(plan.channel.id, {
 			cacheKey: plan.cacheKey,
@@ -410,7 +418,7 @@ const UnreadChannelCard = observer(function UnreadChannelCard({
 	const oldestUnreadMessageId = previewData?.oldestUnreadMessageId ?? null;
 	const hasMoreUnreadThanShown =
 		oldestUnreadMessageId != null && unreadCount > 0 && unreadCount > previewMessages.length;
-	const spammerOverrideVersion = LocalUserSpamOverride.version;
+	const collapsedGroupVersion = getCollapsedGroupVersion();
 	const hideBlocked = AdvancedSettings.hideBlockedMessages;
 	useEffect(() => {
 		if (previewMessages.length === 0) return;
@@ -429,25 +437,18 @@ const UnreadChannelCard = observer(function UnreadChannelCard({
 			treatSpam: true,
 			hideBlocked,
 		});
-	}, [
-		channel,
-		previewMessageState,
-		previewMessages.length,
-		oldestUnreadMessageId,
-		spammerOverrideVersion,
-		hideBlocked,
-	]);
+	}, [channel, previewMessageState, previewMessages.length, oldestUnreadMessageId, collapsedGroupVersion, hideBlocked]);
 	const handleJumpToMessage = useCallback(
 		(messageId: string) => {
 			goToMessage(channel.id, messageId);
-			InboxCommands.closeInboxAndFocusChannelTextarea(channel.id);
+			InboxCommands.closeInboxAndFocusMessage(channel.id, messageId);
 		},
 		[channel.id],
 	);
 	const handleHeaderClick = useCallback(() => {
 		if (oldestUnreadMessageId) {
 			goToMessage(channel.id, oldestUnreadMessageId);
-			InboxCommands.closeInboxAndFocusChannelTextarea(channel.id);
+			InboxCommands.closeInboxAndFocusMessage(channel.id, oldestUnreadMessageId);
 		}
 	}, [channel.id, oldestUnreadMessageId]);
 	const handleToggleCollapse = useCallback(() => {
@@ -477,13 +478,14 @@ const UnreadChannelCard = observer(function UnreadChannelCard({
 					type="button"
 					className={clsx(previewStyles.actionButton, styles.jumpButton)}
 					onClick={() => handleJumpToMessage(message.id)}
+					{...locationTabLinkProps(messageRoute(channel.id, message.id))}
 					data-flx="app.floating.unread-channels-content.render-message-actions.jump-button.jump-to-message"
 				>
 					{i18n._(JUMP_DESCRIPTOR)}
 				</button>
 			</FocusRing>
 		),
-		[handleJumpToMessage, i18n.locale],
+		[channel.id, handleJumpToMessage, i18n.locale],
 	);
 	const getMessageHeadingActivate = useCallback(
 		(message: Message) => () => handleJumpToMessage(message.id),
@@ -635,66 +637,53 @@ const UnreadChannelCard = observer(function UnreadChannelCard({
 					}
 					data-flx="app.floating.unread-channels-content.unread-channel-card.inbox-message-header.header-click"
 				/>
-				<AnimatePresence
-					initial={false}
-					data-flx="app.floating.unread-channels-content.unread-channel-card.animate-presence"
-				>
-					{!isCollapsed && (
-						<motion.div
-							key="preview"
-							className={styles.collapseContainer}
-							initial={{height: 0, opacity: 0}}
-							animate={{height: 'auto', opacity: 1}}
-							exit={{height: 0, opacity: 0}}
-							transition={{
-								duration: Accessibility.useReducedMotion ? 0 : 0.22,
-								ease: [0.4, 0, 0.2, 1],
-							}}
-							data-flx="app.floating.unread-channels-content.unread-channel-card.collapse-container"
+				{!isCollapsed && (
+					<div
+						className={styles.collapseContainer}
+						data-flx="app.floating.unread-channels-content.unread-channel-card.collapse-container"
+					>
+						<div
+							className={previewStyles.previewCard}
+							data-flx="app.floating.unread-channels-content.unread-channel-card.div"
 						>
-							<div
-								className={previewStyles.previewCard}
-								data-flx="app.floating.unread-channels-content.unread-channel-card.div"
-							>
-								{previewData == null ? (
-									<div
-										className={styles.cardPlaceholder}
-										data-flx="app.floating.unread-channels-content.unread-channel-card.card-placeholder"
+							{previewData == null ? (
+								<div
+									className={styles.cardPlaceholder}
+									data-flx="app.floating.unread-channels-content.unread-channel-card.card-placeholder"
+								>
+									<Spinner data-flx="app.floating.unread-channels-content.unread-channel-card.spinner" />
+								</div>
+							) : (
+								<div
+									className={styles.messageStream}
+									data-flx="app.floating.unread-channels-content.unread-channel-card.message-stream"
+								>
+									{streamMarkup}
+								</div>
+							)}
+							{hasMoreUnreadThanShown && (
+								<div
+									className={styles.previewFooter}
+									data-flx="app.floating.unread-channels-content.unread-channel-card.preview-footer"
+								>
+									<FocusRing
+										offset={-2}
+										data-flx="app.floating.unread-channels-content.unread-channel-card.focus-ring--5"
 									>
-										<Spinner data-flx="app.floating.unread-channels-content.unread-channel-card.spinner" />
-									</div>
-								) : (
-									<div
-										className={styles.messageStream}
-										data-flx="app.floating.unread-channels-content.unread-channel-card.message-stream"
-									>
-										{streamMarkup}
-									</div>
-								)}
-								{hasMoreUnreadThanShown && (
-									<div
-										className={styles.previewFooter}
-										data-flx="app.floating.unread-channels-content.unread-channel-card.preview-footer"
-									>
-										<FocusRing
-											offset={-2}
-											data-flx="app.floating.unread-channels-content.unread-channel-card.focus-ring--5"
+										<button
+											type="button"
+											className={styles.viewAllButton}
+											onClick={handleHeaderClick}
+											data-flx="app.floating.unread-channels-content.unread-channel-card.view-all-button.header-click"
 										>
-											<button
-												type="button"
-												className={styles.viewAllButton}
-												onClick={handleHeaderClick}
-												data-flx="app.floating.unread-channels-content.unread-channel-card.view-all-button.header-click"
-											>
-												{i18n._(VIEW_ALL_UNREAD_DESCRIPTOR)}
-											</button>
-										</FocusRing>
-									</div>
-								)}
-							</div>
-						</motion.div>
-					)}
-				</AnimatePresence>
+											{i18n._(VIEW_ALL_UNREAD_DESCRIPTOR)}
+										</button>
+									</FocusRing>
+								</div>
+							)}
+						</div>
+					</div>
+				)}
 			</section>
 		</FocusRing>
 	);

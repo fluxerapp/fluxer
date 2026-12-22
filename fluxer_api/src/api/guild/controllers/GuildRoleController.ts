@@ -17,7 +17,11 @@ import {
 	GuildRolePositionsRequest,
 	GuildRoleUpdateRequest,
 } from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
-import {GuildRoleListResponse, GuildRoleResponse} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
+import {
+	GuildRoleListResponse,
+	GuildRoleMemberCountsResponse,
+	GuildRoleResponse,
+} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
 
 export function GuildRoleController(app: HonoApp) {
 	app.get(
@@ -33,13 +37,33 @@ export function GuildRoleController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'List guild roles. Requires guilds OAuth scope if using bearer token. Returns all roles defined in the guild including their permissions and settings.',
+			description: 'Lists the roles of the guild. Bearer tokens require the guilds scope.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
 			const guildId = createGuildID(ctx.req.valid('param').guild_id);
 			return ctx.json(await ctx.get('guildService').roles.listRoles({userId, guildId, viewer: viewerFromCtx(ctx)}));
+		},
+	);
+	app.get(
+		'/guilds/:guild_id/roles/member-counts',
+		RateLimitMiddleware(RateLimitConfigs.GUILD_ROLE_MEMBER_COUNTS),
+		LoginRequired,
+		Validator('param', GuildIdParam),
+		OpenAPI({
+			operationId: 'get_guild_role_member_counts',
+			summary: 'Get role member counts',
+			responseSchema: GuildRoleMemberCountsResponse,
+			statusCode: 200,
+			security: ['botToken', 'bearerToken', 'sessionToken'],
+			tags: ['Guilds'],
+			description:
+				'Returns how many members have each role, keyed by role ID. @everyone is left out. Counts can be up to 30 seconds old. Requires the MANAGE_ROLES permission.',
+		}),
+		async (ctx) => {
+			const userId = ctx.get('user').id;
+			const guildId = createGuildID(ctx.req.valid('param').guild_id);
+			return ctx.json(await ctx.get('guildService').roles.getRoleMemberCounts({userId, guildId}));
 		},
 	);
 	app.post(
@@ -56,8 +80,7 @@ export function GuildRoleController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Create guild role. Requires manage_roles permission. Creates a new role with specified name, permissions, colour and an optional icon image or Unicode emoji.',
+			description: 'Creates a new role in the guild. Requires the MANAGE_ROLES permission.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -85,8 +108,7 @@ export function GuildRoleController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Update role hoist positions. Requires manage_roles permission. Sets the display priority for hoisted (separated) roles in the member list.',
+			description: 'Sets the display order of hoisted roles in the member list. Requires the MANAGE_ROLES permission.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -116,8 +138,7 @@ export function GuildRoleController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Reset role hoist positions. Requires manage_roles permission. Clears all hoist position assignments for roles in the guild.',
+			description: 'Clears the custom display order of hoisted roles. Requires the MANAGE_ROLES permission.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -141,8 +162,7 @@ export function GuildRoleController(app: HonoApp) {
 			statusCode: 200,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Update guild role. Requires manage_roles permission. Modifies role name, permissions, colour, icon and other settings.',
+			description: 'Updates the settings of a role. Requires the MANAGE_ROLES permission.',
 		}),
 		async (ctx) => {
 			const {guild_id, role_id} = ctx.req.valid('param');
@@ -175,8 +195,7 @@ export function GuildRoleController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description:
-				'Update role positions. Requires manage_roles permission. Reorders roles to change their hierarchy and permission precedence.',
+			description: 'Reorders the roles of the guild. Requires the MANAGE_ROLES permission.',
 		}),
 		async (ctx) => {
 			const userId = ctx.get('user').id;
@@ -206,7 +225,7 @@ export function GuildRoleController(app: HonoApp) {
 			statusCode: 204,
 			security: ['botToken', 'bearerToken', 'sessionToken'],
 			tags: ['Guilds'],
-			description: 'Delete guild role. Requires manage_roles permission. Permanently removes the role from the guild.',
+			description: 'Deletes a role from the guild. Requires the MANAGE_ROLES permission.',
 		}),
 		async (ctx) => {
 			const {guild_id, role_id} = ctx.req.valid('param');

@@ -3,7 +3,7 @@
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {clamp} from '@app/features/ui/components/slider/SliderMath';
 import type {PopoutResizePositionSession} from '@app/features/ui/popover/PopoutResizePositionContext';
-import {appZoomCssPx, appZoomLayoutPx} from '@app/features/ui/utils/AppZoomUtils';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {getAdaptivePadding} from '@app/features/ui/utils/Positioning';
 import {
 	autoUpdate,
@@ -62,6 +62,7 @@ interface UseAntiShiftFloatingOptions {
 	shouldAutoUpdate?: boolean;
 	shouldObserveFloatingResize?: boolean;
 	constrainHeight?: boolean;
+	ignoreTitlebarBoundary?: boolean;
 }
 
 function normalizePadding(padding: Padding): {top: number; right: number; bottom: number; left: number} {
@@ -99,6 +100,34 @@ function clampToViewportBoundary(
 		x: clamp(x, minX, maxX),
 		y: clamp(y, minY, maxY),
 	};
+}
+
+function keepClearOfReference(
+	position: {x: number; y: number},
+	floating: HTMLElement,
+	reference: ReferenceElement,
+	placement: Placement,
+	gap: number,
+	padding: Padding,
+): {x: number; y: number} {
+	const ownerWindow = floating.ownerDocument.defaultView;
+	if (ownerWindow == null) return position;
+	const width = floating.offsetWidth;
+	const height = floating.offsetHeight;
+	const referenceRect = reference.getBoundingClientRect();
+	const overlapsX = position.x < referenceRect.right && position.x + width > referenceRect.left;
+	const overlapsY = position.y < referenceRect.bottom && position.y + height > referenceRect.top;
+	if (!overlapsX || !overlapsY) return position;
+	const side = placement.split('-')[0];
+	let cleared: {x: number; y: number};
+	if (side === 'top') cleared = {x: position.x, y: referenceRect.top - gap - height};
+	else if (side === 'bottom') cleared = {x: position.x, y: referenceRect.bottom + gap};
+	else if (side === 'left') cleared = {x: referenceRect.left - gap - width, y: position.y};
+	else cleared = {x: referenceRect.right + gap, y: position.y};
+	const bounds = normalizePadding(padding);
+	const fitsX = cleared.x >= bounds.left && cleared.x + width <= ownerWindow.innerWidth - bounds.right;
+	const fitsY = cleared.y >= bounds.top && cleared.y + height <= ownerWindow.innerHeight - bounds.bottom;
+	return fitsX && fitsY ? cleared : position;
 }
 
 function scheduleFloatingUpdates(registry: FloatingUpdateRegistry, callbacks: Iterable<FloatingUpdateCallback>): void {
@@ -233,7 +262,7 @@ function observeFloatingResize(floating: HTMLElement, updatePosition: () => void
 	};
 }
 
-function getNativeTitlebarInset(ownerDocument: Document): number {
+export function getNativeTitlebarInset(ownerDocument: Document): number {
 	const titlebar = ownerDocument.querySelector<HTMLElement>(TITLEBAR_SELECTOR);
 	if (titlebar == null) return 0;
 	const rect = titlebar.getBoundingClientRect();
@@ -265,6 +294,7 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 		shouldAutoUpdate = true,
 		shouldObserveFloatingResize = true,
 		constrainHeight = false,
+		ignoreTitlebarBoundary = false,
 	} = options;
 	const floatingRef = useRef<HTMLElement>(null);
 	const [floatingElement, setFloatingElement] = useState<HTMLElement | null>(null);
@@ -273,7 +303,9 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 		setFloatingElement(element);
 	}, []);
 	const [state, setState] = useState<FloatingState>(() => {
-		const {x, y} = target ? getInitialGuess(target, placement, offsetMainAxis, offsetCrossAxis) : {x: -9999, y: -9999};
+		const {x, y} = target
+			? getInitialGuess(target, placement, appZoomPx(offsetMainAxis), appZoomPx(offsetCrossAxis))
+			: {x: -9999, y: -9999};
 		return {x, y, isReady: false, offsetX: 0, offsetY: 0, placement};
 	});
 	const cleanupRef = useRef<(() => void) | null>(null);
@@ -303,41 +335,34 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 			const ownerWindow = ownerDocument.defaultView;
 			if (ownerWindow == null) return;
 			const adaptivePadding = getAdaptivePadding(ownerWindow);
-			const shiftPadding = Math.max(6, adaptivePadding);
-			const boundaryPadding = getBoundaryPadding(ownerDocument, shiftPadding);
+			const shiftPadding = appZoomPx(Math.max(6, adaptivePadding), ownerDocument);
+			const boundaryPadding = ignoreTitlebarBoundary ? shiftPadding : getBoundaryPadding(ownerDocument, shiftPadding);
 			const middleware: Array<Middleware> = [
-				offset({mainAxis: offsetMainAxis, crossAxis: offsetCrossAxis}),
+				offset({
+					mainAxis: appZoomPx(offsetMainAxis, ownerDocument),
+					crossAxis: appZoomPx(offsetCrossAxis, ownerDocument),
+				}),
 				flip({padding: boundaryPadding}),
-				shift({padding: boundaryPadding, crossAxis: true}),
+				shift({padding: boundaryPadding}),
+				size({
+					apply({availableWidth, availableHeight, elements}) {
+						const maxWidth = Math.max(0, availableWidth);
+						const maxHeight = Math.max(0, availableHeight);
+						const floatingStyle = elements.floating.style;
+						floatingStyle.setProperty('--popout-available-width', `${maxWidth}px`);
+						floatingStyle.setProperty('--popout-available-height', `${maxHeight}px`);
+						if (!constrainHeight) return;
+						Object.assign(floatingStyle, {
+							maxWidth: `${maxWidth}px`,
+							maxHeight: `${maxHeight}px`,
+							overflowX: 'hidden',
+							overflowY: 'auto',
+							overscrollBehavior: 'contain',
+						});
+					},
+					padding: boundaryPadding,
+				}),
 			];
-			if (constrainHeight) {
-				middleware.push(
-					size({
-						apply({
-							availableWidth,
-							availableHeight,
-							elements,
-						}: {
-							availableWidth: number;
-							availableHeight: number;
-							elements: {
-								floating: HTMLElement;
-							};
-						}) {
-							const maxWidth = Math.max(0, availableWidth);
-							const maxHeight = Math.max(0, availableHeight);
-							Object.assign(elements.floating.style, {
-								maxWidth: appZoomCssPx(maxWidth),
-								maxHeight: appZoomCssPx(maxHeight),
-								overflowX: 'hidden',
-								overflowY: 'auto',
-								overscrollBehavior: 'contain',
-							});
-						},
-						padding: boundaryPadding,
-					}),
-				);
-			}
 			const {
 				x,
 				y,
@@ -354,7 +379,15 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 				pendingUpdateRef.current = true;
 				return;
 			}
-			const safeBasePosition = clampToViewportBoundary(x, y, floating, boundaryPadding);
+			const referenceGap = Math.max(0, appZoomPx(offsetMainAxis, ownerDocument));
+			const safeBasePosition = keepClearOfReference(
+				clampToViewportBoundary(x, y, floating, boundaryPadding),
+				floating,
+				target,
+				resolvedPlacement,
+				referenceGap,
+				boundaryPadding,
+			);
 			const manualAbsolutePosition = manualAbsolutePositionRef.current;
 			let desiredPosition: {x: number; y: number};
 			if (manualAbsolutePosition == null) {
@@ -365,7 +398,14 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 			} else {
 				desiredPosition = manualAbsolutePosition;
 			}
-			const safePosition = clampToViewportBoundary(desiredPosition.x, desiredPosition.y, floating, boundaryPadding);
+			const safePosition = keepClearOfReference(
+				clampToViewportBoundary(desiredPosition.x, desiredPosition.y, floating, boundaryPadding),
+				floating,
+				target,
+				resolvedPlacement,
+				referenceGap,
+				boundaryPadding,
+			);
 			const nextOffset = {
 				x: safePosition.x - safeBasePosition.x,
 				y: safePosition.y - safeBasePosition.y,
@@ -374,8 +414,8 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 			manualOffsetRef.current = nextOffset;
 			manualAbsolutePositionRef.current = null;
 			Object.assign(floating.style, {
-				left: appZoomCssPx(safePosition.x),
-				top: appZoomCssPx(safePosition.y),
+				left: `${safePosition.x}px`,
+				top: `${safePosition.y}px`,
 				visibility: 'visible',
 			});
 			setState((prev) => {
@@ -509,8 +549,8 @@ export function useAntiShiftFloating(target: ReferenceElement | null, options: U
 		state,
 		style: {
 			position: 'fixed' as const,
-			left: appZoomLayoutPx(state.x + state.offsetX),
-			top: appZoomLayoutPx(state.y + state.offsetY),
+			left: state.x + state.offsetX,
+			top: state.y + state.offsetY,
 		},
 		updatePosition,
 		beginManualPositioning,

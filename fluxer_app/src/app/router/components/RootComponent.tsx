@@ -4,7 +4,7 @@ import {Routes} from '@app/app/Routes';
 import {isAutoRedirectExemptPath} from '@app/app/router/RouterConstants';
 import {KeyboardModeListener} from '@app/features/app/components/layout/KeyboardModeListener';
 import {MobileBottomNav} from '@app/features/app/components/layout/MobileBottomNav';
-import {SelfHostedSetupWizardGate} from '@app/features/app/components/setup/SelfHostedSetupWizardGate';
+import {parseMobilePaneRoute} from '@app/features/app/components/layout/MobileChatPager';
 import {AppSkeleton} from '@app/features/app/components/skeleton/AppSkeleton';
 import {useLoadingSkeletonRetention} from '@app/features/app/hooks/useLoadingSkeletonRetention';
 import {useSkeletonLayoutMemoryCapture} from '@app/features/app/hooks/useSkeletonLayoutMemoryCapture';
@@ -26,6 +26,7 @@ import {useLastLocationPersistence} from '@app/features/navigation/hooks/useLast
 import {getDefaultLandingPath} from '@app/features/navigation/utils/DefaultLandingUtils';
 import {navigateToWithMobileHistory} from '@app/features/navigation/utils/MobileNavigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
+import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import * as PushSubscriptionService from '@app/features/platform/push/PushSubscriptionService';
 import SessionManager from '@app/features/platform/state/AuthSession';
@@ -37,9 +38,16 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {isInstalledPwa} from '@app/features/ui/utils/PwaUtils';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
 import Users from '@app/features/user/state/Users';
+import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+
+const SelfHostedSetupWizardGate = createNamedLoadableComponent({
+	displayName: 'SelfHostedSetupWizardGate',
+	load: async () =>
+		(await import('@app/features/app/components/setup/SelfHostedSetupWizardGate')).SelfHostedSetupWizardGate,
+});
 
 const logger = new Logger('RootComponent');
 export const RootComponent: React.FC<{children?: React.ReactNode}> = observer(({children}) => {
@@ -171,6 +179,10 @@ export const RootComponent: React.FC<{children?: React.ReactNode}> = observer(({
 				}
 				return;
 			}
+			if (requiresSelfHostedSetup && pathname === Routes.LOGIN && pendingRedirectRef.current) {
+				RouterUtils.replaceWith(pendingRedirectRef.current);
+				pendingRedirectRef.current = null;
+			}
 			if (
 				GatewaySessions.foregroundConnection.isConnected ||
 				GatewaySessions.foregroundConnection.isConnecting ||
@@ -198,6 +210,7 @@ export const RootComponent: React.FC<{children?: React.ReactNode}> = observer(({
 		shouldBypassGateway,
 		shouldSkipAutoRedirect,
 		pendingRedirectRef,
+		requiresSelfHostedSetup,
 	]);
 	useEffect(() => {
 		if (!Authentication.isAuthenticated) return;
@@ -365,12 +378,15 @@ export const RootComponent: React.FC<{children?: React.ReactNode}> = observer(({
 		navigateWithHistoryStack,
 		normalizeInternalUrl,
 	]);
+	const bottomNavUnderChat =
+		mobileLayoutState.enabled && !VoiceCallFullscreen.isActive && parseMobilePaneRoute(pathname)?.chat === true;
 	const showBottomNav =
 		!isHandoffArrival &&
-		shouldShowMobileBottomNav({
-			mobileLayoutEnabled: mobileLayoutState.enabled,
-			pathname,
-		});
+		(bottomNavUnderChat ||
+			shouldShowMobileBottomNav({
+				mobileLayoutEnabled: mobileLayoutState.enabled,
+				pathname,
+			}));
 	if (shouldShowSelfHostedSetup) {
 		return <SelfHostedSetupWizardGate data-flx="app.router.root-component.self-hosted-setup-wizard-gate" />;
 	}
@@ -385,7 +401,11 @@ export const RootComponent: React.FC<{children?: React.ReactNode}> = observer(({
 						children
 					)}
 					{showBottomNav && currentUser && (
-						<MobileBottomNav currentUser={currentUser} data-flx="app.router.root-component.mobile-bottom-nav" />
+						<MobileBottomNav
+							currentUser={currentUser}
+							inert={bottomNavUnderChat}
+							data-flx="app.router.root-component.mobile-bottom-nav"
+						/>
 					)}
 				</>
 			)}

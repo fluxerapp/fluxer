@@ -4,20 +4,23 @@ import {ActivityPubController} from '@app/api/activity_pub/ActivityPubController
 import {AdminDownloadController} from '@app/api/admin/AdminDownloadController';
 import {registerAdminControllers} from '@app/api/admin/controllers/index';
 import {AttachmentController} from '@app/api/attachment/AttachmentController';
+import {AttachmentMediaController} from '@app/api/attachment/AttachmentMediaController';
 import {AccountEntryController} from '@app/api/auth/AccountEntryController';
 import {AuthController} from '@app/api/auth/AuthController';
 import {OriginHandoffController} from '@app/api/auth/OriginHandoffController';
 import {PasskeyBridgeController} from '@app/api/auth/PasskeyBridgeController';
-import {BillingDocumentController} from '@app/api/billing_documents/BillingDocumentController';
 import {BlueskyOAuthController} from '@app/api/bluesky/BlueskyOAuthController';
 import {registerChannelControllers} from '@app/api/channel/controllers/index';
 import type {APIConfig} from '@app/api/config/APIConfig';
 import {ConnectionController} from '@app/api/connection/ConnectionController';
+import {OAuthConnectionController} from '@app/api/connection/OAuthConnectionController';
 import {DonationController} from '@app/api/donation/DonationController';
 import {DownloadController} from '@app/api/download/DownloadController';
 import {ExperimentController} from '@app/api/experiment/ExperimentController';
+import {registerExtensionRoutes} from '@app/api/extension/ExtensionRoutes';
 import {FavoriteGifController} from '@app/api/favorite_gif/FavoriteGifController';
 import {FavoriteMemeController} from '@app/api/favorite_meme/FavoriteMemeController';
+import {FavoritesController} from '@app/api/favorites/FavoritesController';
 import {GatewayController} from '@app/api/gateway/GatewayController';
 import {GeolocationController} from '@app/api/geolocation/GeolocationController';
 import {GifController} from '@app/api/gif/GifController';
@@ -28,12 +31,13 @@ import {OAuth2ApplicationsController} from '@app/api/oauth/OAuth2ApplicationsCon
 import {OAuth2Controller} from '@app/api/oauth/OAuth2Controller';
 import {OpenAPIController} from '@app/api/openapi/OpenAPIController';
 import {OperatorPassController} from '@app/api/operator_pass/OperatorPassController';
-import {OperatorPassInternalController} from '@app/api/operator_pass/OperatorPassInternalController';
 import {PremiumController} from '@app/api/premium/PremiumController';
+import {PublicStatsController} from '@app/api/public_stats/PublicStatsController';
 import {ReadStateController} from '@app/api/read_state/ReadStateController';
 import {ReportController} from '@app/api/report/ReportController';
 import {InternalRpcController} from '@app/api/rpc/InternalRpcController';
 import {SearchController} from '@app/api/search/controllers/SearchController';
+import {StageController} from '@app/api/stage/StageController';
 import {StoreBillingController} from '@app/api/store_billing/StoreBillingController';
 import {StripeController} from '@app/api/stripe/StripeController';
 import {TestHarnessController} from '@app/api/test/TestHarnessController';
@@ -46,8 +50,8 @@ import {VoiceP2pConnectionReportController} from '@app/api/voice/VoiceP2pConnect
 import {WebhookController} from '@app/api/webhook/WebhookController';
 
 export function registerControllers(routes: HonoApp, config: APIConfig): void {
+	registerExtensionRoutes(routes);
 	InternalRpcController(routes);
-	OperatorPassInternalController(routes);
 	GatewayController(routes);
 	GeolocationController(routes);
 	registerAdminControllers(routes);
@@ -60,17 +64,21 @@ export function registerControllers(routes: HonoApp, config: APIConfig): void {
 	registerChannelControllers(routes);
 	ConnectionController(routes);
 	BlueskyOAuthController(routes);
+	OAuthConnectionController(routes);
 	InstanceController(routes);
+	PublicStatsController(routes);
 	ActivityPubController(routes);
 	OpenAPIController(routes);
 	DownloadController(routes);
 	ExperimentController(routes);
 	FavoriteGifController(routes);
 	FavoriteMemeController(routes);
+	FavoritesController(routes);
 	InviteController(routes);
 	ReadStateController(routes);
 	ReportController(routes);
 	GuildController(routes);
+	StageController(routes);
 	SearchController(routes);
 	GifController(routes);
 	ThemeController(routes);
@@ -81,15 +89,13 @@ export function registerControllers(routes: HonoApp, config: APIConfig): void {
 	UserController(routes);
 	VoiceP2pConnectionReportController(routes);
 	VoiceNodeController(routes);
-	StoreBillingController(routes);
 	WebhookController(routes);
 	OAuth2Controller(routes);
 	OAuth2ApplicationsController(routes);
 	PremiumController(routes);
-	if (!config.instance.selfHosted) {
-		DonationController(routes);
-		OperatorPassController(routes);
-		BillingDocumentController(routes);
-	}
+	OperatorPassController(routes);
+	StoreBillingController(routes);
 	StripeController(routes);
+	DonationController(routes);
+	AttachmentMediaController(routes);
 }

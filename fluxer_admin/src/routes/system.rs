@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{
+    acl,
     api::client::ApiResultExt,
     middleware::{auth::AuthContext, csrf::CsrfToken},
     state::AppState,
@@ -36,6 +37,12 @@ struct AuditLogsQuery {
 }
 
 #[derive(Deserialize)]
+struct InstanceConfigQuery {
+    tag_style_preview: Option<String>,
+    tag_style_job: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct SearchIndexQuery {
     job_id: Option<String>,
 }
@@ -64,6 +71,19 @@ pub fn router() -> Router<AppState> {
             "/limit-config",
             get(limit_config_page).post(limit_config_actions::limit_config_post),
         )
+        .route("/updates", get(updates_page))
+}
+
+async fn updates_page(
+    State(state): State<AppState>,
+    auth: axum::Extension<AuthContext>,
+) -> Response {
+    let markup = templates::pages::updates::updates_page(
+        state.config(),
+        &auth.0,
+        time::OffsetDateTime::now_utc(),
+    );
+    Html(markup.into_string()).into_response()
 }
 
 async fn gateway_page(
@@ -215,10 +235,25 @@ async fn search_index_page(
     Html(markup.into_string()).into_response()
 }
 
+async fn load_tag_style_job(
+    client: &crate::api::client::AdminApiClient,
+    job_id: Option<&str>,
+) -> Option<crate::api::types::TagStyleJob> {
+    let job_id = job_id.filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()))?;
+    let response = client
+        .get_job(job_id)
+        .await
+        .log_error("load tag style job")?;
+    serde_json::from_value::<crate::api::types::TagStyleJob>(response.job)
+        .ok()
+        .filter(|job| job.task_type == "migrateTagStyle")
+}
+
 async fn instance_config_page(
     State(state): State<AppState>,
     auth: axum::Extension<AuthContext>,
     csrf: axum::Extension<CsrfToken>,
+    Query(query): Query<InstanceConfigQuery>,
 ) -> Response {
     let config = state.config();
     let client =
@@ -234,12 +269,26 @@ async fn instance_config_page(
         .get_limit_config()
         .await
         .log_error("load limit config");
+    let migration_job_id = instance_config
+        .as_ref()
+        .and_then(|config| config.account_identity.tag_style_migration.as_ref())
+        .and_then(|migration| migration.job_id.as_deref())
+        .or(query.tag_style_job.as_deref());
+    let tag_style_jobs = if acl::has_permission(auth.0.acls(), acl::JOBS_VIEW) {
+        templates::pages::instance_config::TagStyleJobs {
+            preview: load_tag_style_job(&client, query.tag_style_preview.as_deref()).await,
+            migration: load_tag_style_job(&client, migration_job_id).await,
+        }
+    } else {
+        templates::pages::instance_config::TagStyleJobs::default()
+    };
     let markup = templates::pages::instance_config::instance_config_page(
         config,
         &auth.0,
         &csrf.0.0,
         instance_config.as_ref(),
         limit_config.as_ref(),
+        &tag_style_jobs,
     );
     Html(markup.into_string()).into_response()
 }

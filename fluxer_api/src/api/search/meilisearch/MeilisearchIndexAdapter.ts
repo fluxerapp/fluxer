@@ -8,10 +8,12 @@ import {
 	meiliTermFilter,
 } from '@app/api/search/meilisearch/MeilisearchFilterUtils';
 import type {MeilisearchIndexDefinition} from '@app/api/search/meilisearch/MeilisearchIndexDefinitions';
+import {SEARCH_QUERY_TIMEOUT_MS} from '@fluxer/constants/src/Timeouts';
 import type {SearchOptions, SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
 
 const MAX_SEARCH_LIMIT = 1000;
 const MAX_TOTAL_HITS = 10000;
+const INDEX_LIST_LIMIT = 1000;
 
 const MEILISEARCH_MAX_TRACKED_BULK_TASKS = 4096;
 
@@ -21,6 +23,7 @@ interface MeilisearchIndexAdapterOptions<TFilters> {
 	buildFilters: (filters: TFilters) => Array<MeilisearchFilter | undefined>;
 	buildSort?: (filters: TFilters) => Array<string> | undefined;
 	buildQuery?: (query: string, filters: TFilters) => string;
+	buildSearchableAttributes?: (filters: TFilters) => Array<string>;
 	matchingStrategy?: 'all' | 'last';
 }
 
@@ -39,13 +42,14 @@ function sameAttributeSet(current: Array<unknown> | undefined, wanted: Array<str
 	return sameAttributes(current?.slice().sort(), wanted.slice().sort());
 }
 
-interface MeilisearchSearchResponse<TResult> {
+export interface MeilisearchSearchResponse<TResult> {
 	hits: Array<TResult>;
 	estimatedTotalHits?: number;
 	totalHits?: number;
 	limit?: number;
 	offset?: number;
 	facetDistribution?: Record<string, Record<string, number>>;
+	facetStats?: Record<string, {min: number; max: number}>;
 }
 
 export class MeilisearchIndexAdapter<
@@ -59,6 +63,7 @@ export class MeilisearchIndexAdapter<
 	protected readonly buildFilters: (filters: TFilters) => Array<MeilisearchFilter | undefined>;
 	protected readonly buildSort: ((filters: TFilters) => Array<string> | undefined) | undefined;
 	protected readonly buildQuery: ((query: string, filters: TFilters) => string) | undefined;
+	protected readonly buildSearchableAttributes: ((filters: TFilters) => Array<string>) | undefined;
 	protected readonly matchingStrategy: 'all' | 'last' | undefined;
 	private readonly pendingBulkTaskIds = new Set<number>();
 	private initialized = false;
@@ -69,6 +74,7 @@ export class MeilisearchIndexAdapter<
 		this.buildFilters = options.buildFilters;
 		this.buildSort = options.buildSort;
 		this.buildQuery = options.buildQuery;
+		this.buildSearchableAttributes = options.buildSearchableAttributes;
 		this.matchingStrategy = options.matchingStrategy;
 	}
 
@@ -198,11 +204,12 @@ export class MeilisearchIndexAdapter<
 				limit,
 				offset,
 				sort: this.buildSort?.(filters),
-				attributesToSearchOn: this.indexDefinition.searchableAttributes,
+				attributesToSearchOn: this.buildSearchableAttributes?.(filters) ?? this.indexDefinition.searchableAttributes,
 				showRankingScore: false,
 				...(this.matchingStrategy ? {matchingStrategy: this.matchingStrategy} : {}),
 				...(facets && facets.length > 0 ? {facets} : {}),
 			},
+			SEARCH_QUERY_TIMEOUT_MS,
 		);
 		return {
 			hits: result.hits,
@@ -218,18 +225,11 @@ export class MeilisearchIndexAdapter<
 	}
 
 	private async indexExists(uid: string): Promise<boolean> {
-		try {
-			await this.client.request<unknown>('GET', `/indexes/${encodeURIComponent(uid)}`);
-			return true;
-		} catch (error) {
-			if (error instanceof Error && error.message.includes('index_not_found')) {
-				return false;
-			}
-			if (error instanceof Error && error.message.includes('404')) {
-				return false;
-			}
-			throw error;
-		}
+		const {results} = await this.client.request<{results: Array<{uid: string}>}>(
+			'GET',
+			`/indexes?limit=${INDEX_LIST_LIMIT}`,
+		);
+		return results.some((index) => index.uid === uid);
 	}
 
 	private async applySetting(

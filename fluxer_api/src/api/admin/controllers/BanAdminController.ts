@@ -2,9 +2,11 @@
 
 import {AdminAuditReadActions} from '@app/api/admin/AdminAuditActions';
 import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecorder';
-import type {AdminBanManagementService} from '@app/api/admin/services/AdminBanManagementService';
+import {STAFF_BLOCKLIST_SOURCE} from '@app/api/admin/AdminRepository';
+import {type AdminBanManagementService, isSourceBlocklistType} from '@app/api/admin/services/AdminBanManagementService';
 import {requireAdminACL, requireAnyAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
+import {RequestBodyLimit} from '@app/api/middleware/RequestBodyLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
@@ -25,10 +27,12 @@ import {
 	type AdminBlocklistListType,
 	AdminBlocklistProfileSubstringUpdateRequest,
 	AdminBlocklistScopeQuery,
+	AdminBlocklistSourceReplaceRequest,
 	AdminBlocklistTypeListResponse,
 	AdminBlocklistUrlDomainUpdateRequest,
 	AdminBlocklistUrlUpdateRequest,
 	BlocklistEntryParam,
+	BlocklistSourceParam,
 	BlocklistTypeParam,
 } from '@fluxer/schema/src/domains/admin/AdminBlocklistSchemas';
 import {
@@ -46,6 +50,8 @@ import {
 	BulkBanFileShasRequest,
 	BulkJobResponse,
 	CheckAvatarHashRequest,
+	IpBlockExemptEmailRequest,
+	TrustedEmailDomainRequest,
 } from '@fluxer/schema/src/domains/admin/AdminSchemas';
 import {UserIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import type {ZodType} from 'zod';
@@ -63,17 +69,31 @@ const BLOCKLIST_CATALOG = [
 		supports_bulk_create: false,
 		supports_bulk_delete: false,
 		supports_update: false,
+		supports_source_replace: true,
 	},
 	{
 		list_type: 'email' as const,
 		description:
-			'Email addresses that cannot be used to register or be set on an account. An entry written as @example.com covers every address at that domain and its subdomains.',
+			'Email addresses that cannot be used to register or be set on an account. An address is stored only as a keyed hash and expires one year after it was added, so it can be checked and removed but is not listed. An entry written as @example.com matches every address at that domain and its subdomains.',
 		value_field: 'email',
 		fields: [],
 		scoped: false,
 		supports_bulk_create: false,
 		supports_bulk_delete: false,
 		supports_update: false,
+		supports_source_replace: true,
+	},
+	{
+		list_type: 'trusted-email-domain' as const,
+		description:
+			'Email domains whose signed-in accounts skip the captcha. An entry matches only the exact domain after the @, not its subdomains.',
+		value_field: 'domain',
+		fields: [],
+		scoped: false,
+		supports_bulk_create: false,
+		supports_bulk_delete: false,
+		supports_update: false,
+		supports_source_replace: true,
 	},
 	{
 		list_type: 'phrase' as const,
@@ -85,6 +105,7 @@ const BLOCKLIST_CATALOG = [
 		supports_bulk_create: false,
 		supports_bulk_delete: false,
 		supports_update: false,
+		supports_source_replace: false,
 	},
 	{
 		list_type: 'url' as const,
@@ -95,6 +116,7 @@ const BLOCKLIST_CATALOG = [
 		supports_bulk_create: false,
 		supports_bulk_delete: false,
 		supports_update: true,
+		supports_source_replace: false,
 	},
 	{
 		list_type: 'url-domain' as const,
@@ -106,6 +128,7 @@ const BLOCKLIST_CATALOG = [
 		supports_bulk_create: false,
 		supports_bulk_delete: false,
 		supports_update: true,
+		supports_source_replace: false,
 	},
 	{
 		list_type: 'file-sha' as const,
@@ -116,6 +139,7 @@ const BLOCKLIST_CATALOG = [
 		supports_bulk_create: true,
 		supports_bulk_delete: false,
 		supports_update: true,
+		supports_source_replace: false,
 	},
 	{
 		list_type: 'avatar-hash' as const,
@@ -126,6 +150,7 @@ const BLOCKLIST_CATALOG = [
 		supports_bulk_create: false,
 		supports_bulk_delete: true,
 		supports_update: true,
+		supports_source_replace: false,
 	},
 	{
 		list_type: 'profile-substring' as const,
@@ -137,12 +162,30 @@ const BLOCKLIST_CATALOG = [
 		supports_bulk_create: false,
 		supports_bulk_delete: true,
 		supports_update: true,
+		supports_source_replace: false,
+	},
+	{
+		list_type: 'ip-block-exempt-email' as const,
+		description:
+			'Email addresses whose accounts may sign up, sign in and connect from networks on an automated network list. Staff blocks of an address or range and enforcement decisions still apply. An entry can have an expiry, and an enforcement decision against the account removes it.',
+		value_field: 'exempt_email',
+		fields: ['duration_hours'],
+		scoped: false,
+		supports_bulk_create: false,
+		supports_bulk_delete: false,
+		supports_update: false,
+		supports_source_replace: false,
 	},
 ];
 
 const BLOCKLIST_TYPE_ACLS: Record<AdminBlocklistListType, {add: string; check: string; remove: string}> = {
 	ip: {add: AdminACLs.BAN_IP_ADD, check: AdminACLs.BAN_IP_CHECK, remove: AdminACLs.BAN_IP_REMOVE},
 	email: {add: AdminACLs.BAN_EMAIL_ADD, check: AdminACLs.BAN_EMAIL_CHECK, remove: AdminACLs.BAN_EMAIL_REMOVE},
+	'trusted-email-domain': {
+		add: AdminACLs.BAN_EMAIL_ADD,
+		check: AdminACLs.BAN_EMAIL_CHECK,
+		remove: AdminACLs.BAN_EMAIL_REMOVE,
+	},
 	phrase: {add: AdminACLs.BAN_PHRASE_ADD, check: AdminACLs.BAN_PHRASE_CHECK, remove: AdminACLs.BAN_PHRASE_REMOVE},
 	url: {add: AdminACLs.BAN_URL_ADD, check: AdminACLs.BAN_URL_CHECK, remove: AdminACLs.BAN_URL_REMOVE},
 	'url-domain': {
@@ -165,17 +208,20 @@ const BLOCKLIST_TYPE_ACLS: Record<AdminBlocklistListType, {add: string; check: s
 		check: AdminACLs.BAN_PROFILE_SUBSTRING_CHECK,
 		remove: AdminACLs.BAN_PROFILE_SUBSTRING_REMOVE,
 	},
+	'ip-block-exempt-email': {add: AdminACLs.BAN_IP_ADD, check: AdminACLs.BAN_IP_CHECK, remove: AdminACLs.BAN_IP_REMOVE},
 };
 
 const BLOCKLIST_AUDIT_TARGET_TYPES: Record<AdminBlocklistListType, string> = {
 	ip: 'ip',
 	email: 'email',
+	'trusted-email-domain': 'trusted_email_domain',
 	phrase: 'phrase',
 	url: 'url',
 	'url-domain': 'url_domain',
 	'file-sha': 'file_sha',
 	'avatar-hash': 'avatar_hash',
 	'profile-substring': 'profile_substring',
+	'ip-block-exempt-email': 'ip_block_exempt_email',
 };
 
 type BlocklistVerb = 'add' | 'check' | 'remove';
@@ -202,6 +248,15 @@ function assertBlocklistScopeAllowed(listType: AdminBlocklistListType, scope: Pr
 		throw new BadRequestError({
 			code: APIErrorCodes.INVALID_FORM_BODY,
 			message: 'This blocklist does not accept a scope',
+		});
+	}
+}
+
+function assertBlocklistSourceFilterAllowed(listType: AdminBlocklistListType, source: string | undefined): void {
+	if (source != null && !isSourceBlocklistType(listType)) {
+		throw new BadRequestError({
+			code: APIErrorCodes.INVALID_FORM_BODY,
+			message: 'This blocklist does not support source replace',
 		});
 	}
 }
@@ -235,6 +290,8 @@ async function checkBlocklistEntry(
 			return bans.checkIpBan({ip: entryValue});
 		case 'email':
 			return bans.checkEmailBan({email: entryValue});
+		case 'trusted-email-domain':
+			return bans.checkTrustedEmailDomain({domain: entryValue});
 		case 'phrase':
 			return bans.checkPhraseBan({phrase: entryValue});
 		case 'url':
@@ -250,6 +307,8 @@ async function checkBlocklistEntry(
 				scope: requireProfileSubstringScope(scope),
 				substrings: [entryValue],
 			});
+		case 'ip-block-exempt-email':
+			return bans.checkIpBlockExemptEmail({email: entryValue});
 	}
 }
 
@@ -265,8 +324,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'List every blocklist this instance maintains, the request field that holds an entry value, the extra fields its entries accept, and which of the bulk and update operations it supports.',
+			description: 'Lists the blocklists on this instance and the operations each one supports.',
 		}),
 		async (ctx) => {
 			await recordAdminRead(ctx, {
@@ -291,20 +349,21 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Page through the entries of a blocklist, ordered by value. Pass the next_after cursor of the previous page as after to fetch the next page. The profile-substring blocklist requires a scope.',
+			description: 'Lists the entries of a blocklist, one page at a time.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
 			const {list_type: listType} = ctx.req.valid('param');
 			requireBlocklistACL(ctx.get('adminUserAcls'), listType, 'check');
-			const {limit, after, scope} = ctx.req.valid('query');
+			const {limit, after, scope, source} = ctx.req.valid('query');
 			assertBlocklistScopeAllowed(listType, scope);
+			assertBlocklistSourceFilterAllowed(listType, source);
 			const page = await adminService.banManagementService.listBlocklistEntries({
 				listType,
 				limit,
 				after: after ?? null,
 				scope: listType === 'profile-substring' ? requireProfileSubstringScope(scope) : null,
+				source: source ?? null,
 			});
 			await recordAdminRead(ctx, {
 				targetType: BLOCKLIST_AUDIT_TARGET_TYPES[listType],
@@ -313,6 +372,7 @@ export function BanAdminController(app: HonoApp) {
 				metadata: {
 					list_type: listType,
 					scope,
+					source,
 					limit,
 					has_after: after === undefined ? undefined : true,
 					result_count: page.items.length,
@@ -335,8 +395,7 @@ export function BanAdminController(app: HonoApp) {
 			security: ['adminApiKey'],
 			tags: ['Admin'],
 			requestSchema: AdminBlocklistEntryCreateRequest,
-			description:
-				'Add a value to a blocklist. The request body is the shape the blocklist named by list_type accepts, and the value is validated and canonicalized for that blocklist. Adding an IP address that is on the instance exemption list is refused with 400 IP_BAN_DECLINED and recorded in the audit log. An IP address blocked by an enforcement decision returns 409 IP_BAN_LINKED_TO_DECISION with the decision ID, because only an account decision creates or changes such a block.',
+			description: 'Adds a value to a blocklist.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -352,6 +411,13 @@ export function BanAdminController(app: HonoApp) {
 					break;
 				case 'email':
 					await bans.banEmail(await parseBlocklistBody(BanEmailRequest, raw), adminUserId, auditLogReason);
+					break;
+				case 'trusted-email-domain':
+					await bans.addTrustedEmailDomain(
+						await parseBlocklistBody(TrustedEmailDomainRequest, raw),
+						adminUserId,
+						auditLogReason,
+					);
 					break;
 				case 'phrase':
 					await bans.banPhrase(await parseBlocklistBody(BanPhraseRequest, raw), adminUserId, auditLogReason);
@@ -375,6 +441,15 @@ export function BanAdminController(app: HonoApp) {
 						auditLogReason,
 					);
 					break;
+				case 'ip-block-exempt-email': {
+					const body = await parseBlocklistBody(IpBlockExemptEmailRequest, raw);
+					await bans.addIpBlockExemptEmail(
+						{email: body.exempt_email, duration_hours: body.duration_hours},
+						adminUserId,
+						auditLogReason,
+					);
+					break;
+				}
 			}
 			return ctx.body(null, 204);
 		},
@@ -392,8 +467,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Enqueue a background job that adds many entries to a blocklist at once. Returns a job_id immediately; observe progress at /admin/jobs/:job_id. Only the file-sha blocklist accepts this operation, reported as supports_bulk_create by GET /admin/blocklists.',
+			description: 'Queues a background job that adds many entries to a blocklist.',
 		}),
 		async (ctx) => {
 			const adminUserId = ctx.get('adminUserId');
@@ -439,8 +513,7 @@ export function BanAdminController(app: HonoApp) {
 			security: ['adminApiKey'],
 			tags: ['Admin'],
 			requestSchema: AdminBlocklistBulkDeleteRequest,
-			description:
-				'Remove several entries from a blocklist in one request. The request body is the shape the blocklist named by list_type accepts. Only the avatar-hash and profile-substring blocklists accept this operation, reported as supports_bulk_delete by GET /admin/blocklists.',
+			description: 'Removes several entries from a blocklist in one request.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -471,6 +544,49 @@ export function BanAdminController(app: HonoApp) {
 			return ctx.body(null, 204);
 		},
 	);
+	app.put(
+		'/admin/blocklists/:list_type/sources/:source',
+		RateLimitMiddleware(RateLimitConfigs.ADMIN_BULK_OPERATION),
+		RequestBodyLimit(1024 * 1024),
+		requireAnyAdminACL(BLOCKLIST_ACLS_BY_VERB.add),
+		Validator('param', BlocklistSourceParam),
+		Validator('json', AdminBlocklistSourceReplaceRequest),
+		async (ctx) => {
+			const {list_type: listType, source} = ctx.req.valid('param');
+			if (!isSourceBlocklistType(listType)) {
+				throw new BadRequestError({
+					code: APIErrorCodes.INVALID_FORM_BODY,
+					message: 'This blocklist does not support source replace',
+				});
+			}
+			if (source === STAFF_BLOCKLIST_SOURCE) {
+				throw new BadRequestError({
+					code: APIErrorCodes.INVALID_FORM_BODY,
+					message: 'The staff source is reserved for entries added by staff',
+				});
+			}
+			const adminAcls = ctx.get('adminUserAcls');
+			requireBlocklistACL(adminAcls, listType, 'add');
+			requireBlocklistACL(adminAcls, listType, 'remove');
+			const {entries} = ctx.req.valid('json');
+			const result = await ctx.get('adminService').banManagementService.replaceSourceEntries(listType, source, entries);
+			await recordAdminWrite(ctx, {
+				targetType: BLOCKLIST_AUDIT_TARGET_TYPES[listType],
+				targetId: 0n,
+				action: 'replace_blocklist_source',
+				metadata: {
+					list_type: listType,
+					source,
+					added: result.added,
+					removed: result.removed,
+					kept: result.kept,
+					skipped: result.skipped,
+					entity_count: result.added + result.kept + result.skipped,
+				},
+			});
+			return ctx.json({list_type: listType, source, ...result});
+		},
+	);
 	app.get(
 		'/admin/blocklists/:list_type/entries/:entry_value',
 		RateLimitMiddleware(RateLimitConfigs.ADMIN_BAN_OPERATION),
@@ -484,8 +600,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Report whether a value is currently blocked by a blocklist. The value is percent-encoded in the path. An IP address can still match a broader stored CIDR entry, and a url-domain value can be a hostname or an http(s) URL that a stored domain or pattern covers. The profile-substring blocklist requires a scope.',
+			description: 'Reports whether a value is blocked by a blocklist.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -524,8 +639,7 @@ export function BanAdminController(app: HonoApp) {
 			security: ['adminApiKey'],
 			tags: ['Admin'],
 			requestSchema: AdminBlocklistEntryUpdateRequest,
-			description:
-				'Rewrite the stored fields of a blocklist entry without removing and re-adding it. The stored metadata is replaced by the supplied fields, so fields left out fall back to their defaults. Only blocklists whose entries have fields accept this operation, reported as supports_update by GET /admin/blocklists.',
+			description: 'Replaces the stored fields of a blocklist entry.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -580,8 +694,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 204,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Remove an entry from a blocklist. The value is percent-encoded in the path and is canonicalized the same way it was on add, so an IP covered only by a broader CIDR entry cannot be removed through the narrower address. An IP block that belongs to an enforcement decision returns 409 IP_BAN_LINKED_TO_DECISION with the decision ID, and is removed by ending that decision. The profile-substring blocklist requires a scope.',
+			description: 'Removes an entry from a blocklist.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -598,6 +711,9 @@ export function BanAdminController(app: HonoApp) {
 					break;
 				case 'email':
 					await bans.unbanEmail({email: entryValue}, adminUserId, auditLogReason);
+					break;
+				case 'trusted-email-domain':
+					await bans.removeTrustedEmailDomain({domain: entryValue}, adminUserId, auditLogReason);
 					break;
 				case 'phrase':
 					await bans.unbanPhrase({phrase: entryValue}, adminUserId, auditLogReason);
@@ -621,6 +737,9 @@ export function BanAdminController(app: HonoApp) {
 						auditLogReason,
 					);
 					break;
+				case 'ip-block-exempt-email':
+					await bans.removeIpBlockExemptEmail({email: entryValue}, adminUserId, auditLogReason);
+					break;
 			}
 			return ctx.body(null, 204);
 		},
@@ -638,8 +757,7 @@ export function BanAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				"Reads the user's current avatar_hash, strips any animation prefix, and adds the 8-char hash to the avatar-hash blocklist. Returns the banned hash.",
+			description: "Adds the user's current avatar hash to the avatar blocklist.",
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');

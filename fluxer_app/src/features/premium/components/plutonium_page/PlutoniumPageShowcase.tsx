@@ -19,25 +19,21 @@ import {
 	UPLOAD_SHOTS,
 } from '@app/features/premium/components/plutonium_page/PlutoniumPageMedia';
 import {
-	SHOWCASE_EXPRESSIONS_BODY_DESCRIPTOR,
-	SHOWCASE_EXPRESSIONS_TITLE_DESCRIPTOR,
-	SHOWCASE_PROFILE_BODY_DESCRIPTOR,
-	SHOWCASE_PROFILE_BODY_WITHOUT_TAG_DESCRIPTOR,
-	SHOWCASE_PROFILE_TITLE_DESCRIPTOR,
-	SHOWCASE_STREAM_BODY_DESCRIPTOR,
-	SHOWCASE_STREAM_TITLE_DESCRIPTOR,
-	SHOWCASE_UPLOAD_BODY_DESCRIPTOR,
+	FREE_COLUMN_DESCRIPTOR,
+	PERK_ANIMATED_PROFILE_DESCRIPTOR,
+	PERK_GLOBAL_EXPRESSIONS_DESCRIPTOR,
+	SHOWCASE_STREAM_DESCRIPTOR,
 	SHOWCASE_UPLOAD_TITLE_DESCRIPTOR,
-	TAG_FOOTNOTE_MARKER_DESCRIPTOR,
+	STREAM_BADGE_DESCRIPTOR,
 } from '@app/features/premium/components/plutonium_page/PlutoniumPageMessages';
-import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import type {MessageDescriptor} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useState} from 'react';
 
-const PERK_SHOT_SIZES = '(min-width: 80rem) 35rem, (min-width: 48rem) calc(50vw - 3rem), calc(100vw - 2.5rem)';
+const PERK_SHOT_SIZES = '(min-width: 80rem) 30rem, (min-width: 48rem) calc(50vw - 6rem), calc(100vw - 4rem)';
 const CHAT_SURFACE = 'rgb(30, 29, 35)';
 
 interface PerkOverlay {
@@ -49,19 +45,40 @@ interface PerkOverlay {
 	backdrop?: string;
 }
 
+type PerkCardId = 'expressions' | 'profile' | 'stream' | 'upload';
+
 interface PerkCard {
-	id: string;
+	id: PerkCardId;
+	perkId: string;
 	icon: PlutoniumPageIconName;
-	title: MessageDescriptor;
-	body: MessageDescriptor;
+	caption: MessageDescriptor;
 	shots: ShotFamily;
 	width: number;
 	height: number;
 	overlays: ReadonlyArray<PerkOverlay>;
-	profileOverlay?: boolean;
 }
 
 const SHOT_WIDTHS = [640, 1120, 1600] as const;
+const CUSTOM_SHOT_SIZES = [640, 1024, 1536] as const;
+
+const CUSTOM_SHOT_FIELDS = {
+	expressions: 'premium_showcase_expressions_url',
+	profile: 'premium_showcase_profile_url',
+	stream: 'premium_showcase_stream_url',
+	upload: 'premium_showcase_upload_url',
+} as const satisfies Record<PerkCardId, string>;
+
+type PerkArtSource = {kind: 'flagship'} | {kind: 'custom'; url: string};
+
+function perkArtSource(card: PerkCard): PerkArtSource | null {
+	if (!RuntimeConfig.isSelfHosted()) return {kind: 'flagship'};
+	const url = RuntimeConfig.appPublic.branding[CUSTOM_SHOT_FIELDS[card.id]];
+	return url ? {kind: 'custom', url} : null;
+}
+
+function customSrcSet(url: string): string {
+	return CUSTOM_SHOT_SIZES.map((size) => `${url}?size=${size} ${size}w`).join(', ');
+}
 
 const EXPRESSIONS_OVERLAYS: ReadonlyArray<PerkOverlay> = [
 	{src: EMOJI_CATVIBE, left: 65.22, top: 11.241, width: 4.372, height: 5.128, backdrop: CHAT_SURFACE},
@@ -72,9 +89,9 @@ const EXPRESSIONS_OVERLAYS: ReadonlyArray<PerkOverlay> = [
 const PERK_CARDS: ReadonlyArray<PerkCard> = [
 	{
 		id: 'expressions',
+		perkId: 'global_expressions',
 		icon: 'smiley',
-		title: SHOWCASE_EXPRESSIONS_TITLE_DESCRIPTOR,
-		body: SHOWCASE_EXPRESSIONS_BODY_DESCRIPTOR,
+		caption: PERK_GLOBAL_EXPRESSIONS_DESCRIPTOR,
 		shots: EXPRESSIONS_SHOTS,
 		width: 549,
 		height: 468,
@@ -82,20 +99,19 @@ const PERK_CARDS: ReadonlyArray<PerkCard> = [
 	},
 	{
 		id: 'profile',
+		perkId: 'animated_profile',
 		icon: 'userCircle',
-		title: SHOWCASE_PROFILE_TITLE_DESCRIPTOR,
-		body: SHOWCASE_PROFILE_BODY_DESCRIPTOR,
+		caption: PERK_ANIMATED_PROFILE_DESCRIPTOR,
 		shots: PROFILE_SHOTS,
 		width: 662,
 		height: 407,
 		overlays: [],
-		profileOverlay: true,
 	},
 	{
 		id: 'stream',
-		icon: 'videoCamera',
-		title: SHOWCASE_STREAM_TITLE_DESCRIPTOR,
-		body: SHOWCASE_STREAM_BODY_DESCRIPTOR,
+		perkId: 'screen_share',
+		icon: 'monitor',
+		caption: SHOWCASE_STREAM_DESCRIPTOR,
 		shots: STREAM_SHOTS,
 		width: 588,
 		height: 343,
@@ -103,9 +119,9 @@ const PERK_CARDS: ReadonlyArray<PerkCard> = [
 	},
 	{
 		id: 'upload',
+		perkId: 'max_attachment_file_size',
 		icon: 'paperclip',
-		title: SHOWCASE_UPLOAD_TITLE_DESCRIPTOR,
-		body: SHOWCASE_UPLOAD_BODY_DESCRIPTOR,
+		caption: SHOWCASE_UPLOAD_TITLE_DESCRIPTOR,
 		shots: UPLOAD_SHOTS,
 		width: 549,
 		height: 362,
@@ -241,7 +257,7 @@ function ProfileOverlay() {
 	);
 }
 
-function PerkArt({card, eager}: {card: PerkCard; eager: boolean}) {
+function PerkArt({card, source, badge}: {card: PerkCard; source: PerkArtSource; badge: string}) {
 	const [status, setStatus] = useState<'pending' | 'loaded' | 'failed'>('pending');
 	const imageRef = useCallback((image: HTMLImageElement | null) => {
 		if (image?.complete) setStatus(image.naturalWidth > 0 ? 'loaded' : 'failed');
@@ -250,6 +266,7 @@ function PerkArt({card, eager}: {card: PerkCard; eager: boolean}) {
 		<div
 			className={clsx(
 				styles.perkArt,
+				source.kind === 'custom' && styles.perkArtCustom,
 				status === 'pending' && styles.perkArtPending,
 				status === 'failed' && styles.perkArtFailed,
 			)}
@@ -263,6 +280,54 @@ function PerkArt({card, eager}: {card: PerkCard; eager: boolean}) {
 						data-flx="premium.plutonium-page.perk-art.placeholder-icon"
 					/>
 				</div>
+			)}
+			{source.kind === 'custom' ? (
+				<img
+					ref={imageRef}
+					draggable={false}
+					className={styles.perkArtImage}
+					src={`${source.url}?size=${CUSTOM_SHOT_SIZES[1]}`}
+					srcSet={customSrcSet(source.url)}
+					sizes={PERK_SHOT_SIZES}
+					loading="lazy"
+					decoding="async"
+					alt=""
+					onLoad={() => setStatus('loaded')}
+					onError={() => setStatus('failed')}
+					data-flx="premium.plutonium-page.perk-art.custom-image"
+				/>
+			) : (
+				<FlagshipPerkArt
+					card={card}
+					badge={badge}
+					imageRef={imageRef}
+					onStatus={setStatus}
+					data-flx="premium.plutonium-page.plutonium-page-showcase.perk-art.flagship-perk-art"
+				/>
+			)}
+		</div>
+	);
+}
+
+function FlagshipPerkArt({
+	card,
+	badge,
+	imageRef,
+	onStatus,
+}: {
+	card: PerkCard;
+	badge: string;
+	imageRef: (image: HTMLImageElement | null) => void;
+	onStatus: (status: 'loaded' | 'failed') => void;
+}) {
+	return (
+		<>
+			{card.id === 'profile' && (
+				<span
+					className={styles.profileBackdrop}
+					aria-hidden="true"
+					data-flx="premium.plutonium-page.plutonium-page-showcase.perk-art.profile-backdrop"
+				/>
 			)}
 			<picture data-flx="premium.plutonium-page.plutonium-page-showcase.perk-art.picture">
 				<source
@@ -284,12 +349,11 @@ function PerkArt({card, eager}: {card: PerkCard; eager: boolean}) {
 					src={card.shots.webp[1]}
 					width={card.width}
 					height={card.height}
-					loading={eager ? 'eager' : 'lazy'}
-					fetchPriority={eager ? 'high' : undefined}
+					loading="lazy"
 					decoding="async"
 					alt=""
-					onLoad={() => setStatus('loaded')}
-					onError={() => setStatus('failed')}
+					onLoad={() => onStatus('loaded')}
+					onError={() => onStatus('failed')}
 					data-flx="premium.plutonium-page.perk-art.image"
 				/>
 			</picture>
@@ -315,112 +379,85 @@ function PerkArt({card, eager}: {card: PerkCard; eager: boolean}) {
 					data-flx="premium.plutonium-page.perk-art.overlay"
 				/>
 			))}
-			{card.profileOverlay && (
+			{card.id === 'profile' && (
 				<ProfileOverlay data-flx="premium.plutonium-page.plutonium-page-showcase.perk-art.profile-overlay" />
 			)}
-		</div>
+			{card.id === 'stream' && (
+				<span
+					className={styles.streamBadge}
+					aria-hidden="true"
+					data-flx="premium.plutonium-page.plutonium-page-showcase.perk-art.stream-badge"
+				>
+					{badge}
+				</span>
+			)}
+		</>
 	);
+}
+
+export function showcasePerkIds(): Set<string> {
+	return new Set(PERK_CARDS.filter((card) => perkArtSource(card) !== null).map((card) => card.perkId));
 }
 
 interface PlutoniumPageShowcaseProps {
 	uploadSize: string;
-	freeUploadSize: string;
-	footnoteId: string;
-	onFootnoteClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+	streamResolution: string;
+	streamFps: string;
+	freeValues: ReadonlyMap<string, string>;
 }
 
-export function PlutoniumPageShowcase({
+export const PlutoniumPageShowcase = observer(function PlutoniumPageShowcase({
 	uploadSize,
-	freeUploadSize,
-	footnoteId,
-	onFootnoteClick,
+	streamResolution,
+	streamFps,
+	freeValues,
 }: PlutoniumPageShowcaseProps) {
 	const {i18n} = useLingui();
-	const showArt = !RuntimeConfig.isSelfHosted();
+	const tiles = PERK_CARDS.flatMap((card) => {
+		const source = perkArtSource(card);
+		return source ? [{card, source}] : [];
+	});
+	if (tiles.length === 0) return null;
+	const badge = i18n._(STREAM_BADGE_DESCRIPTOR, {resolution: streamResolution, fps: streamFps});
 	return (
-		<div className={styles.featureRows} data-flx="premium.plutonium-page.feature-rows">
-			{PERK_CARDS.map((card, index) => {
-				const flipped = index % 2 === 1;
-				let body: React.ReactNode;
-				if (card.id === 'profile' && RuntimeConfig.usesUniqueUsernames) {
-					body = i18n._(SHOWCASE_PROFILE_BODY_WITHOUT_TAG_DESCRIPTOR);
-				} else if (card.id === 'profile') {
-					body = renderProfileBody(
-						i18n._(card.body, {footnote: '\u0000'}),
-						footnoteId,
-						onFootnoteClick,
-						i18n._(TAG_FOOTNOTE_MARKER_DESCRIPTOR),
-					);
-				} else {
-					body = i18n._(card.body, {freeSize: freeUploadSize});
-				}
+		<ul className={styles.gallery} data-flx="premium.plutonium-page.showcase">
+			{tiles.map(({card, source}) => {
+				const free = freeValues.get(card.perkId);
 				return (
-					<article
-						key={card.id}
-						className={clsx(styles.perkRow, showArt ? flipped && styles.perkRowFlipped : styles.perkRowTextOnly)}
-						data-flx={`premium.plutonium-page.perk-row.${card.id}`}
-					>
-						{showArt && (
-							<div className={styles.perkArtColumn} data-flx="premium.plutonium-page.perk-row.art-column">
-								<div
-									className={clsx(styles.tilt, flipped && styles.tiltReverse)}
-									data-flx="premium.plutonium-page.perk-row.tilt"
-								>
-									<PerkArt
-										card={card}
-										eager={index === 0}
-										data-flx="premium.plutonium-page.plutonium-page-showcase.perk-art"
-									/>
-								</div>
-							</div>
-						)}
-						<div className={styles.perkTextColumn} data-flx="premium.plutonium-page.perk-row.text-column">
-							<h2 className={styles.perkTitle} data-flx="premium.plutonium-page.perk-row.title">
-								{i18n._(card.title, {size: uploadSize})}
-							</h2>
-							<p className={styles.perkBody} data-flx="premium.plutonium-page.perk-row.body">
-								{body}
-							</p>
+					<li key={card.id} className={styles.feature} data-flx={`premium.plutonium-page.showcase.${card.id}`}>
+						<div
+							className={styles.stage}
+							style={{'--pl-ratio': card.width / card.height} as React.CSSProperties}
+							data-flx="premium.plutonium-page.showcase.stage"
+						>
+							<PerkArt
+								key={source.kind === 'custom' ? source.url : 'flagship'}
+								card={card}
+								source={source}
+								badge={badge}
+								data-flx="premium.plutonium-page.showcase.perk-art"
+							/>
 						</div>
-					</article>
+						<div className={styles.featureText} data-flx="premium.plutonium-page.showcase.text">
+							<PlutoniumPageIcon
+								name={card.icon}
+								className={styles.featureIcon}
+								data-flx="premium.plutonium-page.showcase.icon"
+							/>
+							<div data-flx="premium.plutonium-page.showcase.text-body">
+								<p className={styles.featureTitle} data-flx="premium.plutonium-page.showcase.caption">
+									{i18n._(card.caption, {size: uploadSize, resolution: streamResolution, fps: streamFps})}
+								</p>
+								{free && (
+									<p className={styles.featureFree} data-flx="premium.plutonium-page.showcase.free">
+										{`${i18n._(FREE_COLUMN_DESCRIPTOR)} ${free}`}
+									</p>
+								)}
+							</div>
+						</div>
+					</li>
 				);
 			})}
-		</div>
+		</ul>
 	);
-}
-
-function renderProfileBody(
-	text: string,
-	footnoteId: string,
-	onFootnoteClick: (event: React.MouseEvent<HTMLAnchorElement>) => void,
-	markerLabel: string,
-): React.ReactNode {
-	const [before, after = ''] = text.split('\u0000');
-	return (
-		<>
-			<span data-flx="premium.plutonium-page.plutonium-page-showcase.render-profile-body.span">{before}</span>
-			<FocusRing offset={-2} data-flx="premium.plutonium-page.plutonium-page-showcase.render-profile-body.focus-ring">
-				<a
-					href={`#${footnoteId}`}
-					className={styles.footnoteMarker}
-					onClick={onFootnoteClick}
-					data-flx="premium.plutonium-page.perk-row.footnote-marker"
-				>
-					<span
-						aria-hidden="true"
-						data-flx="premium.plutonium-page.plutonium-page-showcase.render-profile-body.span--2"
-					>
-						*
-					</span>
-					<span
-						className={styles.srOnly}
-						data-flx="premium.plutonium-page.plutonium-page-showcase.render-profile-body.sr-only"
-					>
-						{markerLabel}
-					</span>
-				</a>
-			</FocusRing>
-			<span data-flx="premium.plutonium-page.plutonium-page-showcase.render-profile-body.span--3">{after}</span>
-		</>
-	);
-}
+});

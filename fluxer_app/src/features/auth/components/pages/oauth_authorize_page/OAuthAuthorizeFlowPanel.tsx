@@ -108,6 +108,7 @@ export const OAuthAuthorizeFlowPanel: React.FC<OAuthAuthorizeFlowPanelProps> = o
 						return (
 							<OAuthCommunityStep
 								authParams={authParams}
+								botBannedInDestination={flow.botBannedInDestination}
 								cannotSubmit={flow.cannotSubmit}
 								destinationOptions={flow.destinationOptions}
 								destinationsError={flow.destinationsError}

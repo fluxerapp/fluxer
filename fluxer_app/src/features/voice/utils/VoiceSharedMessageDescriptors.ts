@@ -46,7 +46,14 @@ export const WATCHING_STREAM_DESCRIPTOR = msg({
 
 export const ADD_STREAM_DESCRIPTOR = msg({
 	message: 'Add stream',
-	comment: 'Action button on the screen-share hover card. Starts a new local screen share.',
+	comment:
+		'Label / aria label of the "Add stream" button on the screen-share tile and hover card. Adds stream to the streams the user is already watching.',
+});
+
+export const ADD_STREAM_TOOLTIP_DESCRIPTOR = msg({
+	message:
+		'{count, plural, one {Keep watching # stream and add this one} other {Keep watching # streams and add this one}}',
+	comment: 'Tooltip on the "Add stream" button. count is how many streams the user is already watching.',
 });
 
 export const DISCONNECTED_DESCRIPTOR = msg({
@@ -210,4 +217,10 @@ export const WINDOWS_DESKTOP_AUDIO_UNSUPPORTED_BODY_DESCRIPTOR = msg({
 export const POP_BACK_IN_DESCRIPTOR = msg({
 	message: 'Pop back in',
 	comment: 'Button label in a popped-out voice window titlebar that restores the content into the main app window.',
+});
+
+export const NO_MICROPHONE_FOUND_DESCRIPTOR = msg({
+	message: 'No microphone found',
+	comment:
+		'Toast shown in a voice call when the microphone cannot start because no input device is connected. The mute state still changes.',
 });

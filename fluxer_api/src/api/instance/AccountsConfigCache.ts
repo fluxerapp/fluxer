@@ -15,6 +15,7 @@ import {
 	type GuildJoinGate,
 	GuildJoinGates,
 	IdentifierFirstModes,
+	InstanceMinimumAgeLimits,
 	InstantAccountLimits,
 	type InteractionTierMode,
 	InteractionTierModes,
@@ -22,6 +23,7 @@ import {
 	VerificationBases,
 } from '@fluxer/constants/src/AccountConfigConstants';
 import {resolveEffectiveVerificationBasis} from '@fluxer/constants/src/AccountTierRules';
+import {getRegionalMinimumAge} from '@fluxer/constants/src/RegionalMinimumAge';
 import type {AccountsConfig, AuthConfig} from '@fluxer/schema/src/domains/admin/AccountsConfigSchemas';
 
 export interface AccountsConfigDefaults {
@@ -65,6 +67,7 @@ export function hostedAccountsDefaults(): AccountsConfigDefaults {
 		},
 		accounts: {
 			date_of_birth: DateOfBirthPolicies.REQUIRE_NEW_ACCOUNTS,
+			minimum_age: InstanceMinimumAgeLimits.MIN,
 			interaction_tier: InteractionTierModes.LEGACY,
 			verification_basis: VerificationBases.AUTO,
 			guild_join_gate: GuildJoinGates.ALWAYS,
@@ -85,6 +88,7 @@ export function selfHostedAccountsDefaults(params: {
 		},
 		accounts: {
 			date_of_birth: params.dateOfBirth ?? DateOfBirthPolicies.OFF,
+			minimum_age: InstanceMinimumAgeLimits.MIN,
 			interaction_tier: params.freshInstall ? InteractionTierModes.ENFORCED : InteractionTierModes.LEGACY,
 			verification_basis: VerificationBases.AUTO,
 			guild_join_gate: GuildJoinGates.ALWAYS,
@@ -143,4 +147,8 @@ export function getEffectiveVerificationBasis(): EffectiveVerificationBasis {
 
 export function getDateOfBirthPolicy(): DateOfBirthPolicy {
 	return getCachedAccountsConfig().date_of_birth;
+}
+
+export function getMinimumAge(countryCode: string | null | undefined): number {
+	return Math.max(getRegionalMinimumAge(countryCode), getCachedAccountsConfig().minimum_age);
 }

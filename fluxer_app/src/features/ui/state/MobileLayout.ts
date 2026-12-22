@@ -14,7 +14,7 @@ const getInitialMobileEnabled = (): boolean => {
 	if (shouldForceMobileLayout()) {
 		return true;
 	}
-	return window.innerWidth < MOBILE_ENABLE_BREAKPOINT;
+	return Window.designSize.width < MOBILE_ENABLE_BREAKPOINT;
 };
 
 class MobileLayout {
@@ -36,7 +36,7 @@ class MobileLayout {
 		deferUntilModulesLoaded(() => {
 			this.handleWindowSizeChange();
 			reaction(
-				() => Window.windowSize,
+				() => Window.designSize.width,
 				() => this.handleWindowSizeChange(),
 				{fireImmediately: false},
 			);
@@ -48,10 +48,9 @@ class MobileLayout {
 	}
 
 	private handleWindowSizeChange(): void {
-		const windowSize = Window.windowSize;
 		const forceMobile = shouldForceMobileLayout();
 		const threshold = this.enabled ? MOBILE_DISABLE_BREAKPOINT : MOBILE_ENABLE_BREAKPOINT;
-		const widthBased = windowSize.width < threshold;
+		const widthBased = Window.designSize.width < threshold;
 		const newEnabled = forceMobile || widthBased;
 		if (newEnabled === this.enabled) {
 			return;

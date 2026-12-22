@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.touchPrompt {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.75rem;
+	border-radius: 0.5rem;
+	background: var(--background-secondary-alt);
+	color: var(--text-primary-muted);
+	font-size: 0.875rem;
+}

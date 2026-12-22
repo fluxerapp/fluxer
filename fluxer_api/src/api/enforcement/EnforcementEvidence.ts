@@ -209,8 +209,12 @@ export async function collectEvidence({
 		}
 		collected.set(message.id, fromLiveMessage(message, subject.type === 'user' ? subject : UNKNOWN_AUTHOR));
 	}
+	const reportedIds = new Set<bigint>(
+		reports.flatMap((report) => (report.reportedMessageId !== null ? [report.reportedMessageId] : [])),
+	);
 	for (const message of reported) {
 		if (
+			reportedIds.has(message.message_id) &&
 			isAuthoredContent(message.type) &&
 			!collected.has(message.message_id) &&
 			(await belongsToSubject(message.author_id, message.channel_id))

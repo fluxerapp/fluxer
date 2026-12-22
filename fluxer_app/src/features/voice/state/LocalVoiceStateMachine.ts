@@ -11,7 +11,6 @@ export interface LocalVoiceConnectionState {
 	viewerStreamKeys: Array<string>;
 	hasUserSetMute: boolean;
 	hasUserSetDeaf: boolean;
-	mutedByPermission: boolean;
 	shouldUnmuteOnUndeafen: boolean;
 }
 
@@ -27,12 +26,10 @@ interface LocalVoicePersistedDefaults {
 export interface LocalVoiceStateContext {
 	fallback: LocalVoiceConnectionState;
 	persistedDefaults: LocalVoicePersistedDefaults;
-	microphonePermissionGranted: boolean | null;
 	connections: Record<string, LocalVoiceConnectionState>;
 }
 
 export interface LocalVoiceStateInput {
-	microphonePermissionGranted: boolean | null;
 	persistedDefaults?: Partial<LocalVoicePersistedDefaults>;
 	fallback?: Partial<LocalVoiceConnectionState>;
 	connections?: Record<string, LocalVoiceStateSeed>;
@@ -44,14 +41,6 @@ export type LocalVoiceStateEvent =
 			activeConnectionId: string | null;
 			persistedDefaults: Partial<LocalVoicePersistedDefaults>;
 	  }
-	| {
-			type: 'permission.sync';
-			activeConnectionId: string | null;
-			microphoneGranted: boolean;
-			defaultMuteInitialized: boolean;
-	  }
-	| {type: 'permission.deny'; activeConnectionId: string | null}
-	| {type: 'permission.grant'; activeConnectionId: string | null}
 	| {type: 'viewer.replace'; activeConnectionId: string | null; keys: ReadonlyArray<string>}
 	| {type: 'mute.toggle'; activeConnectionId: string | null}
 	| {type: 'deaf.toggle'; activeConnectionId: string | null}
@@ -86,7 +75,6 @@ function createLocalVoiceConnectionState(
 		viewerStreamKeys: normalizeVoiceMediaGraphViewerStreamKeys(seed.viewerStreamKeys ?? []),
 		hasUserSetMute: seed.hasUserSetMute ?? defaults.hasUserSetMute,
 		hasUserSetDeaf: seed.hasUserSetDeaf ?? defaults.hasUserSetDeaf,
-		mutedByPermission: seed.mutedByPermission ?? false,
 		shouldUnmuteOnUndeafen: seed.shouldUnmuteOnUndeafen ?? false,
 	};
 }
@@ -113,7 +101,6 @@ function createConnectionStateFromContext(
 		selfVideo: context.fallback.selfVideo,
 		selfStream: context.fallback.selfStream,
 		viewerStreamKeys: context.fallback.viewerStreamKeys,
-		mutedByPermission: context.fallback.mutedByPermission,
 		shouldUnmuteOnUndeafen: context.fallback.shouldUnmuteOnUndeafen,
 		...seed,
 	});
@@ -194,17 +181,6 @@ function updateActiveAndPersistAudio(
 	);
 }
 
-function restorePersistedMutePreferenceAfterPermissionGrant(
-	state: LocalVoiceConnectionState,
-	defaults: LocalVoicePersistedDefaults,
-): LocalVoiceConnectionState {
-	return {
-		...state,
-		selfMute: defaults.hasUserSetMute ? defaults.selfMute : false,
-		hasUserSetMute: defaults.hasUserSetMute,
-	};
-}
-
 function applyPersistedDefaultsToFallbackState(
 	context: LocalVoiceStateContext,
 	persistedDefaults: Partial<LocalVoicePersistedDefaults>,
@@ -216,14 +192,12 @@ function applyPersistedDefaultsToFallbackState(
 		persistedDefaults: nextDefaults,
 	};
 	if (activeConnectionId) return nextContext;
-	const micGranted = context.microphonePermissionGranted ?? true;
 	const fallback = {
 		...context.fallback,
-		selfMute: micGranted ? nextDefaults.selfMute : true,
+		selfMute: nextDefaults.selfMute,
 		selfDeaf: nextDefaults.selfDeaf,
 		hasUserSetMute: nextDefaults.hasUserSetMute,
 		hasUserSetDeaf: nextDefaults.hasUserSetDeaf,
-		mutedByPermission: !micGranted,
 	};
 	nextContext = {
 		...nextContext,
@@ -235,90 +209,10 @@ function applyPersistedDefaultsToFallbackState(
 	return nextContext;
 }
 
-function applyTransientPermissionMute(
-	context: LocalVoiceStateContext,
-	activeConnectionId: string | null,
-): LocalVoiceStateContext {
-	return updateActiveState(
-		{
-			...context,
-			microphonePermissionGranted: false,
-		},
-		activeConnectionId,
-		(state) => ({
-			...state,
-			selfMute: true,
-			mutedByPermission: true,
-		}),
-	);
-}
-
-function applyPermissionGrant(
-	context: LocalVoiceStateContext,
-	activeConnectionId: string | null,
-	restorePersistedMutePreference: boolean,
-): LocalVoiceStateContext {
-	return updateActiveAndPersistAudio(
-		{
-			...context,
-			microphonePermissionGranted: true,
-		},
-		activeConnectionId,
-		(state) => {
-			const restored = restorePersistedMutePreference
-				? restorePersistedMutePreferenceAfterPermissionGrant(state, context.persistedDefaults)
-				: state;
-			return {
-				...restored,
-				mutedByPermission: false,
-			};
-		},
-	);
-}
-
-function syncPermission(
-	context: LocalVoiceStateContext,
-	activeConnectionId: string | null,
-	microphoneGranted: boolean,
-	defaultMuteInitialized: boolean,
-): LocalVoiceStateContext {
-	if (!microphoneGranted) {
-		return applyTransientPermissionMute(context, activeConnectionId);
-	}
-	const state = getActiveStateForRead(context, activeConnectionId);
-	if (state.mutedByPermission) {
-		return applyPermissionGrant(context, activeConnectionId, true);
-	}
-	const shouldApplyDefaultUnmute = !defaultMuteInitialized && !state.hasUserSetMute && state.selfMute;
-	return updateActiveAndPersistAudio(
-		{
-			...context,
-			microphonePermissionGranted: true,
-		},
-		activeConnectionId,
-		(activeState) => ({
-			...activeState,
-			selfMute: shouldApplyDefaultUnmute ? false : activeState.selfMute,
-			mutedByPermission: false,
-		}),
-	);
-}
-
 function toggleSelfMute(context: LocalVoiceStateContext, activeConnectionId: string | null): LocalVoiceStateContext {
-	const micDenied = context.microphonePermissionGranted === false;
 	return updateActiveAndPersistAudio(context, activeConnectionId, (state) => {
 		const newSelfMute = !state.selfMute;
 		if (state.selfDeaf && !newSelfMute) {
-			if (micDenied) {
-				return {
-					...state,
-					selfDeaf: false,
-					hasUserSetMute: true,
-					hasUserSetDeaf: true,
-					mutedByPermission: true,
-					shouldUnmuteOnUndeafen: false,
-				};
-			}
 			return {
 				...state,
 				selfMute: false,
@@ -326,13 +220,6 @@ function toggleSelfMute(context: LocalVoiceStateContext, activeConnectionId: str
 				hasUserSetMute: true,
 				hasUserSetDeaf: true,
 				shouldUnmuteOnUndeafen: false,
-			};
-		}
-		if (micDenied && !newSelfMute) {
-			return {
-				...state,
-				hasUserSetMute: true,
-				mutedByPermission: true,
 			};
 		}
 		return {
@@ -345,23 +232,21 @@ function toggleSelfMute(context: LocalVoiceStateContext, activeConnectionId: str
 }
 
 function toggleSelfDeaf(context: LocalVoiceStateContext, activeConnectionId: string | null): LocalVoiceStateContext {
-	const micDenied = context.microphonePermissionGranted === false;
 	return updateActiveAndPersistAudio(context, activeConnectionId, (state) => {
 		const newSelfDeaf = !state.selfDeaf;
 		if (newSelfDeaf) {
-			const wasMutedBefore = state.selfMute || micDenied;
 			return {
 				...state,
 				selfDeaf: true,
 				selfMute: true,
 				hasUserSetDeaf: true,
-				shouldUnmuteOnUndeafen: !wasMutedBefore,
+				shouldUnmuteOnUndeafen: !state.selfMute,
 			};
 		}
 		return {
 			...state,
 			selfDeaf: false,
-			selfMute: state.shouldUnmuteOnUndeafen && !micDenied ? false : state.selfMute,
+			selfMute: state.shouldUnmuteOnUndeafen ? false : state.selfMute,
 			hasUserSetDeaf: true,
 			shouldUnmuteOnUndeafen: false,
 		};
@@ -373,20 +258,10 @@ function updateSelfMute(
 	activeConnectionId: string | null,
 	muted: boolean,
 ): LocalVoiceStateContext {
-	const micDenied = context.microphonePermissionGranted === false;
-	return updateActiveAndPersistAudio(context, activeConnectionId, (state) => {
-		if (micDenied && !muted) {
-			return {
-				...state,
-				selfMute: true,
-				mutedByPermission: true,
-			};
-		}
-		return {
-			...state,
-			selfMute: muted,
-		};
-	});
+	return updateActiveAndPersistAudio(context, activeConnectionId, (state) => ({
+		...state,
+		selfMute: muted,
+	}));
 }
 
 function updateSelfDeaf(
@@ -427,7 +302,6 @@ function syncConnectionState(
 			: {viewerStreamKeys: normalizeVoiceMediaGraphViewerStreamKeys(seed.viewerStreamKeys)}),
 		...(seed.hasUserSetMute === undefined ? {} : {hasUserSetMute: seed.hasUserSetMute}),
 		...(seed.hasUserSetDeaf === undefined ? {} : {hasUserSetDeaf: seed.hasUserSetDeaf}),
-		...(seed.mutedByPermission === undefined ? {} : {mutedByPermission: seed.mutedByPermission}),
 		...(seed.shouldUnmuteOnUndeafen === undefined ? {} : {shouldUnmuteOnUndeafen: seed.shouldUnmuteOnUndeafen}),
 	};
 	return persistMuteAndDeafenDefaults(withConnection(context, connectionId, state), state);
@@ -455,10 +329,7 @@ function resetPreferences(context: LocalVoiceStateContext): LocalVoiceStateConte
 		...context,
 		persistedDefaults,
 		connections: {},
-		fallback: createLocalVoiceConnectionState(persistedDefaults, {
-			selfMute: context.microphonePermissionGranted === false,
-			mutedByPermission: context.microphonePermissionGranted === false,
-		}),
+		fallback: createLocalVoiceConnectionState(persistedDefaults),
 	};
 }
 
@@ -473,17 +344,6 @@ const localVoiceStateMachine = setup({
 			event.type === 'defaults.apply'
 				? applyPersistedDefaultsToFallbackState(context, event.persistedDefaults, event.activeConnectionId)
 				: context,
-		),
-		syncPermission: assign(({context, event}) =>
-			event.type === 'permission.sync'
-				? syncPermission(context, event.activeConnectionId, event.microphoneGranted, event.defaultMuteInitialized)
-				: context,
-		),
-		denyPermission: assign(({context, event}) =>
-			event.type === 'permission.deny' ? applyTransientPermissionMute(context, event.activeConnectionId) : context,
-		),
-		grantPermission: assign(({context, event}) =>
-			event.type === 'permission.grant' ? applyPermissionGrant(context, event.activeConnectionId, true) : context,
 		),
 		replaceViewerKeys: assign(({context, event}) =>
 			event.type === 'viewer.replace'
@@ -559,7 +419,6 @@ const localVoiceStateMachine = setup({
 		return {
 			fallback,
 			persistedDefaults,
-			microphonePermissionGranted: input.microphonePermissionGranted,
 			connections,
 		};
 	},
@@ -568,9 +427,6 @@ const localVoiceStateMachine = setup({
 		tracking: {
 			on: {
 				'defaults.apply': {actions: 'applyDefaults'},
-				'permission.sync': {actions: 'syncPermission'},
-				'permission.deny': {actions: 'denyPermission'},
-				'permission.grant': {actions: 'grantPermission'},
 				'viewer.replace': {actions: 'replaceViewerKeys'},
 				'mute.toggle': {actions: 'toggleMute'},
 				'deaf.toggle': {actions: 'toggleDeaf'},

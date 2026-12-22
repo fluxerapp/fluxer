@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {Readable} from 'node:stream';
 import type {AttachmentID, ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {UploadedAttachment} from '@app/api/channel/AttachmentDTOs';
@@ -8,6 +9,7 @@ import type {
 	AttachmentUploadMode,
 	AttachmentUploadTraceRepository,
 } from '@app/api/channel/repositories/message/AttachmentUploadTraceRepository';
+import {acquireFormUploadSlot, type FormUploadHolder} from '@app/api/channel/services/FormUploadSlots';
 import type {MessageInteractionService} from '@app/api/channel/services/MessageInteractionService';
 import type {MessageService} from '@app/api/channel/services/MessageService';
 import {dispatchMessageUpdateBroadcast} from '@app/api/channel/services/message/MessageGatewayDispatch';
@@ -23,24 +25,21 @@ import {
 import {applyUploadRelayDecision, resolveUploadRelayDecision} from '@app/api/channel/services/UploadRelay';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
+import {keepOwnFavoritesBeforeDelete, noteFavoriteSourcesGone} from '@app/api/favorites/FavoritesJobs';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
+import {resolveAttachmentMaxFileSize} from '@app/api/limits/AttachmentFileSizeLimit';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
-import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
-import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Attachment} from '@app/api/models/Attachment';
 import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
-import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {assertGuildMemberCanCommunicate} from '@app/api/utils/GuildCommunicationUtils';
 import {Permissions, TEXT_BASED_CHANNEL_TYPES} from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {
-	ATTACHMENT_MAX_SIZE_BOT,
-	ATTACHMENT_MAX_SIZE_NON_PREMIUM,
 	ATTACHMENT_UPLOAD_CHUNK_THRESHOLD,
 	ATTACHMENT_UPLOAD_MAX_CHUNKS,
 	resolveAttachmentUploadPartSize,
@@ -63,7 +62,9 @@ import type {
 	PresignedAttachmentUploadRequestItem,
 	PresignedAttachmentUploadResponseItem,
 } from '@fluxer/schema/src/domains/message/AttachmentUploadSchemas';
+import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import {getContentTypeFromFilename} from '@pkgs/mime_utils/src/ContentTypeUtils';
+import {seconds} from 'itty-time';
 
 interface DeleteAttachmentParams {
 	userId: UserID;
@@ -76,20 +77,33 @@ interface DeleteAttachmentParams {
 
 type UploadActor = 'member' | 'webhook';
 
-interface UploadFormDataAttachmentsParams {
+interface FormDataUploadTarget {
 	userId: UserID;
 	viewer: ThreadViewer;
 	channelId: ChannelID;
+	actor?: UploadActor;
+}
+
+export interface FormDataUpload {
+	maxFileSize: number;
+	assertCanAttachFiles: () => Promise<void>;
+}
+
+interface StoredFormDataFile {
+	index: number;
+	uploadKey: string;
+	size: number;
+}
+
+interface UploadFormDataAttachmentsParams {
+	userId: UserID;
+	channelId: ChannelID;
 	clientIp: string;
-	files: Array<{
-		file: File;
-		index: number;
-	}>;
+	files: Array<StoredFormDataFile>;
 	attachmentMetadata: Array<{
 		id: number;
 		filename: string;
 	}>;
-	actor?: UploadActor;
 }
 
 interface RequestPresignedAttachmentUploadUrlsParams {
@@ -108,7 +122,17 @@ interface CompleteMultipartAttachmentUploadsParams {
 	uploads: Array<CompleteMultipartAttachmentUploadItem>;
 }
 
-const FORM_DATA_UPLOAD_CONCURRENCY = 2;
+interface AbortMultipartAttachmentUploadsParams {
+	userId: UserID;
+	channelId: ChannelID;
+	uploads: Array<CompleteMultipartAttachmentUploadItem>;
+}
+
+interface UploadChannel {
+	channel: Channel;
+	guild: GuildResponse | null;
+	assertCanAttachFiles: () => Promise<void>;
+}
 
 export class AttachmentUploadService {
 	constructor(
@@ -121,61 +145,83 @@ export class AttachmentUploadService {
 		private messageService: MessageService,
 		private limitConfigService: LimitConfigService,
 		private gatewayService: IGatewayService,
+		private cacheService: ICacheService,
 	) {}
 
-	async uploadFormDataAttachments({
-		userId,
-		viewer,
-		channelId,
-		clientIp,
-		files,
-		attachmentMetadata,
-		actor = 'member',
-	}: UploadFormDataAttachmentsParams): Promise<Array<UploadedAttachment>> {
-		const {maxFileSize} = await this.getUploadPermissionAndLimit({userId, viewer, channelId, actor});
-		assertAttachmentFileSizesWithinLimit(
-			files.map(({file}) => file.size),
-			maxFileSize,
-		);
-		const metadataMap = new Map(attachmentMetadata.map((m) => [m.id, m]));
-		const uploadedAttachments = await mapWithConcurrency(files, FORM_DATA_UPLOAD_CONCURRENCY, async (fileWithIndex) => {
-			const {file, index} = fileWithIndex;
-			const metadata = metadataMap.get(index);
-			if (!metadata) {
-				throw new Error(`Internal error: metadata not found for file index ${index}`);
-			}
-			const filename = metadata.filename;
-			const uploadKey = crypto.randomUUID();
-			const arrayBuffer = await file.arrayBuffer();
-			const body = new Uint8Array(arrayBuffer);
-			const contentType = getContentTypeFromFilename(filename);
+	async storeFormDataFile({
+		body,
+		filename,
+		holder,
+	}: {
+		body: Readable;
+		filename: string;
+		holder: FormUploadHolder;
+	}): Promise<string> {
+		const uploadKey = crypto.randomUUID();
+		const bucket = Config.s3.buckets.uploads;
+		const contentType = getContentTypeFromFilename(filename);
+		const releaseSlot = await acquireFormUploadSlot(holder);
+		try {
 			await runAttachmentStorageOperation(() =>
 				this.storageService.uploadObject({
-					bucket: Config.s3.buckets.uploads,
+					bucket,
 					key: uploadKey,
 					body,
 					contentType,
 				}),
 			);
-			await this.attachmentUploadTraceRepository.recordRequestedUpload({
-				uploadKey,
-				userId,
-				channelId,
-				filename,
-				contentType,
-				uploadMode: 'form_data',
-				requestIp: clientIp,
-			});
-			const uploaded: UploadedAttachment = {
-				id: index,
-				upload_filename: uploadKey,
-				filename: filename,
-				file_size: file.size,
-				content_type: contentType,
-			};
-			return uploaded;
-		});
-		return uploadedAttachments;
+		} catch (error) {
+			await this.storageService.deleteObject(bucket, uploadKey).catch(() => undefined);
+			throw body.errored ?? error;
+		} finally {
+			releaseSlot();
+		}
+		return uploadKey;
+	}
+
+	async deleteFormDataFiles(uploadKeys: Array<string>): Promise<void> {
+		await Promise.all(
+			uploadKeys.map((uploadKey) =>
+				this.storageService.deleteObject(Config.s3.buckets.uploads, uploadKey).catch(() => undefined),
+			),
+		);
+	}
+
+	async uploadFormDataAttachments({
+		userId,
+		channelId,
+		clientIp,
+		files,
+		attachmentMetadata,
+	}: UploadFormDataAttachmentsParams): Promise<Array<UploadedAttachment>> {
+		const metadataMap = new Map(attachmentMetadata.map((m) => [m.id, m]));
+		return Promise.all(
+			files.map(async ({index, uploadKey, size}) => {
+				const metadata = metadataMap.get(index);
+				if (!metadata) {
+					throw new Error(`Internal error: metadata not found for file index ${index}`);
+				}
+				const filename = metadata.filename;
+				const contentType = getContentTypeFromFilename(filename);
+				await this.attachmentUploadTraceRepository.recordRequestedUpload({
+					uploadKey,
+					userId,
+					channelId,
+					filename,
+					contentType,
+					uploadMode: 'form_data',
+					requestIp: clientIp,
+				});
+				const uploaded: UploadedAttachment = {
+					id: index,
+					upload_filename: uploadKey,
+					filename,
+					file_size: size,
+					content_type: contentType,
+				};
+				return uploaded;
+			}),
+		);
 	}
 
 	async requestPresignedAttachmentUploadUrls({
@@ -185,10 +231,11 @@ export class AttachmentUploadService {
 		clientIp,
 		attachments,
 	}: RequestPresignedAttachmentUploadUrlsParams): Promise<Array<PresignedAttachmentUploadResponseItem>> {
-		if (!Config.presignedAttachmentUploadsEnabled) {
+		if (!Config.presignedAttachmentUploadsEnabled || Config.storage.readOnly) {
 			throw new FeatureTemporarilyDisabledError();
 		}
-		const {maxFileSize} = await this.getUploadPermissionAndLimit({userId, viewer, channelId, actor: 'member'});
+		const {maxFileSize, assertCanAttachFiles} = await this.prepareFormDataUpload({userId, viewer, channelId});
+		await assertCanAttachFiles();
 		assertAttachmentFileSizesWithinLimit(
 			attachments.map(({file_size}) => file_size),
 			maxFileSize,
@@ -211,14 +258,14 @@ export class AttachmentUploadService {
 					requestIp: clientIp,
 				});
 				if (attachment.file_size <= ATTACHMENT_UPLOAD_CHUNK_THRESHOLD) {
-					const presigned_upload_url = await this.storageService.getPresignedUploadURL({
-						bucket,
-						key: uploadKey,
-						contentType: derivedContentType,
-						contentLength: attachment.file_size,
-					});
-					const upload_url = applyUploadRelayDecision({
-						presignedUrl: presigned_upload_url,
+					const upload_url = await applyUploadRelayDecision({
+						presign: () =>
+							this.storageService.getPresignedUploadURL({
+								bucket,
+								key: uploadKey,
+								contentType: derivedContentType,
+								contentLength: attachment.file_size,
+							}),
 						bucket,
 						key: uploadKey,
 						relayDecision: uploadRelayDecision,
@@ -247,20 +294,25 @@ export class AttachmentUploadService {
 						contentType: derivedContentType,
 					}),
 				);
+				await this.cacheService.set(
+					multipartUploadSizeCacheKey(uploadKey),
+					attachment.file_size,
+					MULTIPART_UPLOAD_SIZE_TTL_SECONDS,
+				);
 				const parts = await Promise.all(
 					Array.from({length: partCount}, async (_, index) => {
 						const partNumber = index + 1;
 						const partContentLength =
 							partNumber < partCount ? partSize : attachment.file_size - partSize * (partCount - 1);
-						const presigned_upload_url = await this.storageService.getPresignedUploadPartURL({
-							bucket,
-							key: uploadKey,
-							uploadId,
-							partNumber,
-							contentLength: partContentLength,
-						});
-						const upload_url = applyUploadRelayDecision({
-							presignedUrl: presigned_upload_url,
+						const upload_url = await applyUploadRelayDecision({
+							presign: () =>
+								this.storageService.getPresignedUploadPartURL({
+									bucket,
+									key: uploadKey,
+									uploadId,
+									partNumber,
+									contentLength: partContentLength,
+								}),
 							bucket,
 							key: uploadKey,
 							relayDecision: uploadRelayDecision,
@@ -296,7 +348,8 @@ export class AttachmentUploadService {
 		if (!Config.presignedAttachmentUploadsEnabled) {
 			throw new FeatureTemporarilyDisabledError();
 		}
-		const {maxFileSize} = await this.getUploadPermissionAndLimit({userId, viewer, channelId, actor: 'member'});
+		const {maxFileSize, assertCanAttachFiles} = await this.prepareFormDataUpload({userId, viewer, channelId});
+		await assertCanAttachFiles();
 		const bucket = Config.s3.buckets.uploads;
 		return Promise.all(
 			uploads.map(async ({upload_filename, upload_id}, index) => {
@@ -333,6 +386,13 @@ export class AttachmentUploadService {
 						.catch(() => undefined);
 					throw new FileSizeTooLargeError(maxFileSize);
 				}
+				const declaredSize = await this.cacheService.get<number>(multipartUploadSizeCacheKey(upload_filename));
+				if (!hasEveryPart(parts, declaredSize)) {
+					throw InputValidationError.fromCode(
+						`uploads.${index}.upload_id`,
+						ValidationErrorCodes.UPLOADED_PARTS_MISSING,
+					);
+				}
 				try {
 					await runAttachmentStorageOperation(() =>
 						this.storageService.completeMultipartUpload({
@@ -353,6 +413,30 @@ export class AttachmentUploadService {
 					throw error;
 				}
 				return {upload_filename};
+			}),
+		);
+	}
+
+	async abortMultipartAttachmentUploads({
+		userId,
+		channelId,
+		uploads,
+	}: AbortMultipartAttachmentUploadsParams): Promise<void> {
+		const bucket = Config.s3.buckets.uploads;
+		await Promise.all(
+			uploads.map(async ({upload_filename, upload_id}) => {
+				const pendingUpload = await this.attachmentUploadTraceRepository.getPendingUpload({
+					uploadKey: upload_filename,
+					userId,
+					channelId,
+					uploadMode: 'presigned_multipart',
+				});
+				if (!pendingUpload || pendingUpload.completed_at != null) {
+					return;
+				}
+				await this.storageService
+					.abortMultipartUpload({bucket, key: upload_filename, uploadId: upload_id})
+					.catch(() => undefined);
 			}),
 		);
 	}
@@ -433,19 +517,21 @@ export class AttachmentUploadService {
 		}
 		if (!isCrosspostCopy(updatedMessage)) {
 			const cdnKey = makeAttachmentCdnKey(message.channelId, attachment.id, attachment.filename);
+			await keepOwnFavoritesBeforeDelete(userId, [cdnKey]);
 			await this.storageService.deleteObject(Config.s3.buckets.cdn, cdnKey);
 			const cdnUrl = makeAttachmentCdnUrl(message.channelId, attachment.id, attachment.filename);
 			await this.purgeQueue.addUrls([cdnUrl]);
+			await noteFavoriteSourcesGone([cdnKey]);
 		}
 		await dispatchMessageUpdateBroadcast({gatewayService: this.gatewayService, channel, message: updatedMessage});
 		await this.messageService.crosspostPropagation.propagateEdit(updatedMessage);
 	}
 
-	async purgeChannelAttachments(channel: Channel): Promise<void> {
+	async purgeChannelAttachments(channelId: ChannelID): Promise<void> {
 		const batchSize = 100;
 		let beforeMessageId: MessageID | undefined;
 		while (true) {
-			const messages = await this.channelRepository.messages.listMessages(channel.id, beforeMessageId, batchSize);
+			const messages = await this.channelRepository.messages.listMessages(channelId, beforeMessageId, batchSize);
 			if (messages.length === 0) {
 				return;
 			}
@@ -461,20 +547,13 @@ export class AttachmentUploadService {
 		}
 	}
 
-	private async getUploadPermissionAndLimit({
+	async prepareFormDataUpload({
 		userId,
 		viewer,
 		channelId,
-		actor,
-	}: {
-		userId: UserID;
-		viewer: ThreadViewer;
-		channelId: ChannelID;
-		actor: UploadActor;
-	}): Promise<{
-		maxFileSize: number;
-	}> {
-		const {channel, guild} =
+		actor = 'member',
+	}: FormDataUploadTarget): Promise<FormDataUpload> {
+		const {channel, guild, assertCanAttachFiles} =
 			actor === 'webhook'
 				? await this.getWebhookUploadChannel(channelId)
 				: await this.getMemberUploadChannel({userId, viewer, channelId});
@@ -485,13 +564,11 @@ export class AttachmentUploadService {
 		if (!user) {
 			throw new UnknownUserError();
 		}
-		const fallbackMaxSize = ATTACHMENT_MAX_SIZE_NON_PREMIUM;
-		const ctx = createLimitMatchContext({user, guildFeatures: guild?.features ?? null});
-		const resolvedMaxFileSize = Math.floor(
-			resolveLimitSafe(this.limitConfigService.getConfigSnapshot(), ctx, 'max_attachment_file_size', fallbackMaxSize),
-		);
-		const maxFileSize = user.isBot ? Math.min(resolvedMaxFileSize, ATTACHMENT_MAX_SIZE_BOT) : resolvedMaxFileSize;
-		return {maxFileSize};
+		const maxFileSize = resolveAttachmentMaxFileSize(this.limitConfigService.getConfigSnapshot(), {
+			user,
+			guildFeatures: guild?.features ?? null,
+		});
+		return {maxFileSize, assertCanAttachFiles};
 	}
 
 	private async getMemberUploadChannel({
@@ -502,41 +579,58 @@ export class AttachmentUploadService {
 		userId: UserID;
 		viewer: ThreadViewer;
 		channelId: ChannelID;
-	}): Promise<{
-		channel: Channel;
-		guild: GuildResponse | null;
-	}> {
+	}): Promise<UploadChannel> {
 		const {channel, guild, checkPermission, member} =
 			await this.messageInteractionService.authService.getChannelAuthenticated({
 				userId,
 				channelId,
 				viewer,
 			});
-		if (guild) {
-			await checkPermission(Permissions.SEND_MESSAGES | Permissions.ATTACH_FILES);
-			assertGuildMemberCanCommunicate(member);
-		}
-		return {channel, guild};
+		const assertCanAttachFiles = async () => {
+			if (guild) {
+				await checkPermission(Permissions.SEND_MESSAGES | Permissions.ATTACH_FILES);
+				assertGuildMemberCanCommunicate(member);
+			}
+		};
+		return {channel, guild, assertCanAttachFiles};
 	}
 
-	private async getWebhookUploadChannel(channelId: ChannelID): Promise<{
-		channel: Channel;
-		guild: GuildResponse | null;
-	}> {
+	private async getWebhookUploadChannel(channelId: ChannelID): Promise<UploadChannel> {
 		const channel = await this.channelRepository.channelData.findUnique(channelId);
 		if (!channel) {
 			throw new UnknownChannelError();
 		}
 		if (!channel.guildId) {
-			return {channel, guild: null};
+			return {channel, guild: null, assertCanAttachFiles: async () => {}};
 		}
 		const guild = await this.gatewayService.getGuildData({
 			guildId: channel.guildId,
 			userId: SYSTEM_USER_ID,
 			skipMembershipCheck: true,
 		});
-		return {channel, guild};
+		return {channel, guild, assertCanAttachFiles: async () => {}};
 	}
+}
+
+const MULTIPART_UPLOAD_SIZE_TTL_SECONDS = seconds('1 day');
+
+function multipartUploadSizeCacheKey(uploadKey: string): string {
+	return `attachment_upload_size:${uploadKey}`;
+}
+
+function hasEveryPart(parts: Array<{partNumber: number; size?: number}>, declaredSize: number | null): boolean {
+	if (parts.some((part, index) => part.partNumber !== index + 1 || part.size == null)) {
+		return false;
+	}
+	const sizes = parts.map((part) => part.size ?? 0);
+	const partSize = declaredSize == null ? sizes[0] : resolveAttachmentUploadPartSize(declaredSize);
+	const uniform = sizes.every((size, index) =>
+		index < sizes.length - 1 ? size === partSize : size > 0 && size <= partSize,
+	);
+	if (declaredSize == null) {
+		return uniform;
+	}
+	return uniform && sizes.reduce((sum, size) => sum + size, 0) === declaredSize;
 }
 
 async function runAttachmentStorageOperation<T>(operation: () => Promise<T>): Promise<T> {

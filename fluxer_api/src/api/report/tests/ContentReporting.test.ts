@@ -32,13 +32,18 @@ import {getInstanceProductName} from '@app/api/instance/ProductName';
 import {getRateLimitService} from '@app/api/middleware/ServiceSingletons';
 import {ReadStateRepository} from '@app/api/read_state/ReadStateRepository';
 import {ReportRepository} from '@app/api/report/ReportRepository';
+import {
+	MESSAGE_REPORT_USER_CHANNEL_RATE_LIMIT_MAX,
+	REPORT_RATE_LIMIT_MAX,
+	REPORT_RATE_LIMIT_WINDOW,
+} from '@app/api/report/ReportService';
 import {Users} from '@app/api/Tables';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
 import {HTTP_STATUS, TEST_IDS} from '@app/api/test/TestConstants';
 import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
 import {systemDmBody} from '@app/api/user/services/SystemDmMessage';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
-import {Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {MessageFlags, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {DELETED_USER_USERNAME} from '@fluxer/constants/src/UserConstants';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import {compareSnowflakes} from '@fluxer/snowflake/src/SnowflakeComparison';
@@ -60,8 +65,15 @@ interface PrivateChannelResponse {
 }
 
 interface DmMessageResponse {
+	flags: number;
 	id: string;
 	content: string | null;
+}
+
+async function spendReportLimit(identifier: string, maxAttempts: number, count: number): Promise<void> {
+	for (let index = 0; index < count; index++) {
+		await getRateLimitService().checkLimit({identifier, maxAttempts, windowMs: REPORT_RATE_LIMIT_WINDOW});
+	}
 }
 
 async function listSystemDmChannels(harness: ApiTestHarness, token: string): Promise<Array<PrivateChannelResponse>> {
@@ -236,6 +248,7 @@ describe('Content Reporting', () => {
 			);
 			expect(text).not.toBeNull();
 			expect(systemMessages[0]?.content).toBe(systemDmBody(text ?? ''));
+			expect((systemMessages[0]?.flags ?? 0) & MessageFlags.SUPPRESS_EMBEDS).toBe(MessageFlags.SUPPRESS_EMBEDS);
 			expect(systemMessages[0]?.content).not.toContain(reporter.username!);
 			const systemDmChannel = (await listSystemDmChannels(harness, reporter.token))[0];
 			expect(systemDmChannel?.id).toBeTruthy();
@@ -301,7 +314,7 @@ describe('Content Reporting', () => {
 					message_id: message.id,
 					category: 'harassment',
 				})
-				.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.MISSING_PERMISSIONS)
+				.expect(HTTP_STATUS.NOT_FOUND, APIErrorCodes.UNKNOWN_CHANNEL)
 				.execute();
 			expect(await countReports()).toBe(0);
 		});
@@ -333,6 +346,11 @@ describe('Content Reporting', () => {
 				[0, 1, 2, 3].map((index) =>
 					sendChannelMessage(harness, targetUser.token, channel.id, `Report rate limit target ${index}`),
 				),
+			);
+			await spendReportLimit(
+				`report:message:channel:user:${owner.userId}:${channel.id}`,
+				MESSAGE_REPORT_USER_CHANNEL_RATE_LIMIT_MAX,
+				MESSAGE_REPORT_USER_CHANNEL_RATE_LIMIT_MAX - 3,
 			);
 			for (const message of messages.slice(0, 3)) {
 				await createBuilder<ReportResponse>(harness, owner.token)
@@ -450,7 +468,7 @@ describe('Content Reporting', () => {
 					.expect(HTTP_STATUS.NOT_FOUND, APIErrorCodes.UNKNOWN_MESSAGE)
 					.execute();
 			});
-			test('a channel the reporter cannot view stays forbidden', async () => {
+			test('a channel the reporter cannot view stays hidden', async () => {
 				const {owner, reporter, channelId, later} = await setupLateJoiner();
 				await createPermissionOverwrite(harness, owner.token, channelId, reporter.userId, {
 					type: 1,
@@ -458,7 +476,7 @@ describe('Content Reporting', () => {
 					deny: Permissions.VIEW_CHANNEL.toString(),
 				});
 				await reportMessage(harness, reporter.token, channelId, later.id)
-					.expect(HTTP_STATUS.FORBIDDEN, APIErrorCodes.MISSING_PERMISSIONS)
+					.expect(HTTP_STATUS.NOT_FOUND, APIErrorCodes.UNKNOWN_CHANNEL)
 					.execute();
 				expect(await countReports()).toBe(0);
 			});
@@ -651,6 +669,7 @@ describe('Content Reporting', () => {
 		test('a guild report past the reporter allowance is rate limited before it is a conflict', async () => {
 			const {reporter, guild} = await setupMemberAndGuild();
 			await reportGuild(harness, reporter.token, guild.id).expect(HTTP_STATUS.OK).execute();
+			await spendReportLimit(`report:create:user:${reporter.userId}`, REPORT_RATE_LIMIT_MAX, REPORT_RATE_LIMIT_MAX - 5);
 			const targets = await Promise.all([0, 1, 2, 3].map(() => createTestAccount(harness)));
 			for (const target of targets) {
 				await reportUser(harness, reporter.token, target.userId).expect(HTTP_STATUS.OK).execute();
@@ -711,6 +730,7 @@ describe('Content Reporting', () => {
 			const guild = await createGuild(harness, owner.token, 'Problematic Guild');
 			const invite = await createChannelInvite(harness, owner.token, guild.system_channel_id!);
 			await reportGuild(harness, reporter.token, guild.id, invite.code).expect(HTTP_STATUS.OK).execute();
+			await spendReportLimit(`report:create:user:${reporter.userId}`, REPORT_RATE_LIMIT_MAX, REPORT_RATE_LIMIT_MAX - 5);
 			for (let attempt = 0; attempt < 5; attempt += 1) {
 				await reportGuild(harness, reporter.token, guild.id, invite.code)
 					.expect(HTTP_STATUS.CONFLICT, APIErrorCodes.CONFLICT)

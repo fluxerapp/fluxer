@@ -1,31 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {OUTBOUND_USER_AGENT} from '@/server/HTTPConstants';
+import {
+	archiveName,
+	CACHE_MS,
+	compareCalVer,
+	type GitHubAsset,
+	type GitHubRelease,
+	getJSON,
+	getText,
+	githubBlocked,
+	isCalVer,
+	isPublished,
+	latestRelease,
+	PAGES,
+	quotaLow,
+	RELEASES_API,
+	RETRY_MS,
+	REXCTL_TARGETS,
+	ResolverUnavailableError,
+	TAG_PREFIX,
+} from '@/installer/GitHubReleases';
 
-const RELEASES_API = 'https://api.github.com/repos/fluxerapp/fluxer/releases';
-const TAG_PREFIX = 'fluxer-release@';
 const METADATA_ASSET = 'rexctl-release.json';
 const CHECKSUMS_ASSET = 'checksums.txt';
 const COMPOSE_ASSET_PREFIX = 'fluxer-compose-';
-const CACHE_MS = 5 * 60 * 1000;
-const RETRY_MS = 30 * 1000;
-const FETCH_TIMEOUT_MS = 15 * 1000;
-const PAGES = 3;
-const CALVER = /^\d{4}\.\d{3,4}\.\d{1,6}$/;
+const MAX_ENTRIES = 256;
+const PINNED_RESERVE = 15;
 const SHA256 = /^[0-9a-f]{64}$/;
 const ENGINE_VERSION = /^\d+\.\d+\.\d+$/;
 const DEFAULT_MIN_PODMAN = '5.4.0';
 const DEFAULT_MIN_DOCKER = '24.0.0';
 const DEFAULT_STATE_SCHEMA = 1;
 
-export const REXCTL_TARGETS = [
-	{os: 'linux', arch: 'amd64'},
-	{os: 'linux', arch: 'arm64'},
-	{os: 'darwin', arch: 'amd64'},
-	{os: 'darwin', arch: 'arm64'},
-	{os: 'windows', arch: 'amd64'},
-	{os: 'windows', arch: 'arm64'},
-] as const;
+const NATIVE_ARCHES = ['amd64', 'arm64'] as const;
 
 export interface RexctlAsset {
 	readonly os: string;
@@ -38,24 +45,14 @@ export interface RexctlRelease {
 	readonly version: string;
 	readonly min_from: string;
 	readonly schema_changed: boolean;
+	readonly uploads_changed: boolean;
 	readonly min_podman: string;
 	readonly min_docker: string;
 	readonly state_schema: number;
 	readonly assets: ReadonlyArray<RexctlAsset>;
+	readonly dist: ReadonlyArray<RexctlAsset>;
 	readonly compose_url: string;
-}
-
-interface GitHubAsset {
-	readonly name: string;
-	readonly browser_download_url: string;
-	readonly digest?: string | null;
-}
-
-interface GitHubRelease {
-	readonly tag_name: string;
-	readonly draft: boolean;
-	readonly prerelease: boolean;
-	readonly assets: ReadonlyArray<GitHubAsset>;
+	readonly compose_last: string;
 }
 
 interface CacheEntry {
@@ -67,49 +64,8 @@ interface CacheEntry {
 
 const cache = new Map<string, CacheEntry>();
 
-export class ResolverUnavailableError extends Error {}
-
-export function isCalVer(value: string): boolean {
-	return CALVER.test(value);
-}
-
-export function compareCalVer(a: string, b: string): number {
-	return a.localeCompare(b, 'en', {numeric: true});
-}
-
-function archiveName(version: string, os: string, arch: string): string {
-	const extension = os === 'windows' ? 'zip' : 'tar.gz';
-	return `rexctl_${version}_${os}_${arch}.${extension}`;
-}
-
-async function getJSON<T>(url: string): Promise<T | null> {
-	const response = await fetch(url, {
-		headers: {
-			accept: 'application/vnd.github+json',
-			'user-agent': OUTBOUND_USER_AGENT,
-			'x-github-api-version': '2022-11-28',
-		},
-		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-	});
-	if (response.status === 404) {
-		return null;
-	}
-	if (!response.ok) {
-		throw new ResolverUnavailableError(`GitHub answered ${response.status} for ${url}`);
-	}
-	return (await response.json()) as T;
-}
-
-async function getText(url: string): Promise<string | null> {
-	const response = await fetch(url, {
-		headers: {'user-agent': OUTBOUND_USER_AGENT},
-		redirect: 'follow',
-		signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-	});
-	if (!response.ok) {
-		return null;
-	}
-	return response.text();
+function nativeName(version: string, arch: string): string {
+	return `fluxer-${version}-linux-${arch}.tar.zst`;
 }
 
 export function parseChecksums(text: string): Map<string, string> {
@@ -123,28 +79,10 @@ export function parseChecksums(text: string): Map<string, string> {
 	return sums;
 }
 
-function versionOf(release: GitHubRelease): string | null {
-	if (!release.tag_name.startsWith(TAG_PREFIX)) {
-		return null;
-	}
-	const version = release.tag_name.slice(TAG_PREFIX.length);
-	return isCalVer(version) ? version : null;
-}
-
-function hasEveryArchive(release: GitHubRelease, version: string): boolean {
-	const names = new Set(release.assets.map((asset) => asset.name));
-	return REXCTL_TARGETS.every((t) => names.has(archiveName(version, t.os, t.arch)));
-}
-
 async function toRexctlRelease(release: GitHubRelease, version: string): Promise<RexctlRelease | null> {
 	const byName = new Map(release.assets.map((asset) => [asset.name, asset]));
 	let checksums: Map<string, string> | null = null;
-	const assets: Array<RexctlAsset> = [];
-	for (const target of REXCTL_TARGETS) {
-		const asset = byName.get(archiveName(version, target.os, target.arch));
-		if (!asset) {
-			return null;
-		}
+	const sha256Of = async (asset: GitHubAsset): Promise<string | null> => {
 		let sha256 = asset.digest?.startsWith('sha256:') ? asset.digest.slice('sha256:'.length) : '';
 		if (!SHA256.test(sha256)) {
 			if (checksums === null) {
@@ -154,16 +92,32 @@ async function toRexctlRelease(release: GitHubRelease, version: string): Promise
 			}
 			sha256 = checksums.get(asset.name) ?? '';
 		}
-		if (!SHA256.test(sha256)) {
+		return SHA256.test(sha256) ? sha256 : null;
+	};
+	const assets: Array<RexctlAsset> = [];
+	for (const target of REXCTL_TARGETS) {
+		const asset = byName.get(archiveName(version, target.os, target.arch));
+		const sha256 = asset ? await sha256Of(asset) : null;
+		if (!asset || sha256 === null) {
 			return null;
 		}
 		assets.push({os: target.os, arch: target.arch, url: asset.browser_download_url, sha256});
 	}
+	const dist: Array<RexctlAsset> = [];
+	for (const arch of NATIVE_ARCHES) {
+		const asset = byName.get(nativeName(version, arch));
+		const sha256 = asset ? await sha256Of(asset) : null;
+		if (asset && sha256 !== null) {
+			dist.push({os: 'linux', arch, url: asset.browser_download_url, sha256});
+		}
+	}
 	let minFrom = '';
 	let schemaChanged = true;
+	let uploadsChanged = false;
 	let minPodman = DEFAULT_MIN_PODMAN;
 	let minDocker = DEFAULT_MIN_DOCKER;
 	let stateSchema = DEFAULT_STATE_SCHEMA;
+	let composeLast = '';
 	const metadataAsset = byName.get(METADATA_ASSET);
 	if (metadataAsset) {
 		const text = await getText(metadataAsset.browser_download_url);
@@ -173,15 +127,20 @@ async function toRexctlRelease(release: GitHubRelease, version: string): Promise
 		const metadata = JSON.parse(text) as {
 			min_from?: unknown;
 			schema_changed?: unknown;
+			uploads_changed?: unknown;
 			min_podman?: unknown;
 			min_docker?: unknown;
 			state_schema?: unknown;
+			compose_last?: unknown;
 		};
 		if (typeof metadata.min_from === 'string' && isCalVer(metadata.min_from)) {
 			minFrom = metadata.min_from;
 		}
 		if (typeof metadata.schema_changed === 'boolean') {
 			schemaChanged = metadata.schema_changed;
+		}
+		if (typeof metadata.uploads_changed === 'boolean') {
+			uploadsChanged = metadata.uploads_changed;
 		}
 		if (typeof metadata.min_podman === 'string' && ENGINE_VERSION.test(metadata.min_podman)) {
 			minPodman = metadata.min_podman;
@@ -196,20 +155,34 @@ async function toRexctlRelease(release: GitHubRelease, version: string): Promise
 		) {
 			stateSchema = metadata.state_schema;
 		}
+		if (typeof metadata.compose_last === 'string' && isCalVer(metadata.compose_last)) {
+			composeLast = metadata.compose_last;
+		}
 	}
 	return {
 		version,
 		min_from: minFrom,
 		schema_changed: schemaChanged,
+		uploads_changed: uploadsChanged,
 		min_podman: minPodman,
 		min_docker: minDocker,
 		state_schema: stateSchema,
 		assets,
+		dist,
 		compose_url: byName.get(`${COMPOSE_ASSET_PREFIX}${version}.tar.gz`)?.browser_download_url ?? '',
+		compose_last: composeLast,
 	};
 }
 
 async function resolveLatest(): Promise<RexctlRelease | null> {
+	const marked = await latestRelease();
+	const markedVersion = marked ? isPublished(marked) : null;
+	if (marked && markedVersion) {
+		const resolved = await toRexctlRelease(marked, markedVersion);
+		if (resolved) {
+			return resolved;
+		}
+	}
 	const candidates: Array<{release: GitHubRelease; version: string}> = [];
 	for (let page = 1; page <= PAGES && candidates.length === 0; page++) {
 		const releases = await getJSON<ReadonlyArray<GitHubRelease>>(`${RELEASES_API}?per_page=100&page=${page}`);
@@ -217,8 +190,8 @@ async function resolveLatest(): Promise<RexctlRelease | null> {
 			break;
 		}
 		for (const release of releases) {
-			const version = versionOf(release);
-			if (version && !release.draft && !release.prerelease && hasEveryArchive(release, version)) {
+			const version = isPublished(release);
+			if (version) {
 				candidates.push({release, version});
 			}
 		}
@@ -241,19 +214,33 @@ async function resolveVersion(version: string): Promise<RexctlRelease | null> {
 	return toRexctlRelease(release, version);
 }
 
+function evictOldest(): void {
+	if (cache.size < MAX_ENTRIES) {
+		return;
+	}
+	for (const [key, entry] of cache) {
+		if (key !== 'latest' && !entry.pending) {
+			cache.delete(key);
+			return;
+		}
+	}
+}
+
 export async function resolveRexctlRelease(version: string | null): Promise<RexctlRelease | null> {
 	const key = version ?? 'latest';
 	const now = Date.now();
 	let entry = cache.get(key);
 	if (!entry) {
 		entry = {value: null, fetchedAt: 0, failedAt: 0, pending: null};
+		evictOldest();
 		cache.set(key, entry);
 	}
 	const current = entry;
 	if (now - current.fetchedAt < CACHE_MS) {
 		return current.value;
 	}
-	if (now - current.failedAt < RETRY_MS) {
+	const quotaReserved = version !== null && quotaLow(PINNED_RESERVE, now);
+	if (!current.pending && (now - current.failedAt < RETRY_MS || githubBlocked(now) || quotaReserved)) {
 		if (current.value) {
 			return current.value;
 		}

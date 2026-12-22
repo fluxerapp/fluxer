@@ -19,8 +19,6 @@ function createInstatusPage() {
 }
 
 function createInstatusMeta() {
-	// `documentation` seems to always be an empty string.
-	// If only we had documentation about it.
 	return {unsubscribe: 'https://status.fluxer.app/unsubscribe?id=1&token=abc', documentation: ''};
 }
 

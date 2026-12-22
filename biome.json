@@ -131,7 +131,7 @@
 	"overrides": [
 		{
 			"includes": [
-				"packages/**",
+				"fluxer_common/js/**",
 				"fluxer_desktop/**",
 				"fluxer_docs/**",
 				"fluxer_api/**",
@@ -142,10 +142,10 @@
 		},
 		{
 			"includes": [
-				"packages/constants/**",
-				"packages/date_utils/**",
-				"packages/number_utils/**",
-				"packages/snowflake/**"
+				"fluxer_common/js/fluxer-constants/**",
+				"fluxer_common/js/fluxer-date-utils/**",
+				"fluxer_common/js/fluxer-number-utils/**",
+				"fluxer_common/js/fluxer-snowflake/**"
 			],
 			"linter": {
 				"rules": {
@@ -157,8 +157,44 @@
 			}
 		},
 		{
+			"includes": ["fluxer_app/inline_scripts/boot-shell.js"],
+			"linter": {
+				"rules": {
+					"complexity": {"useOptionalChain": "off", "useMathMinMax": "off"},
+					"correctness": {"noInnerDeclarations": "off"},
+					"style": {"noNestedTernary": "off", "useTemplate": "off"},
+					"suspicious": {"noVar": "off", "noGlobalIsFinite": "off"}
+				}
+			}
+		},
+		{
 			"includes": ["fluxer_app/src/**/*.tsx"],
 			"plugins": ["./tools/lint/no-adjacent-jsx-text.grit"]
+		},
+		{
+			"includes": [
+				"fluxer_app/src/**/*.css",
+				"!fluxer_app/src/features/accessibility/components/NekoSprite.module.css",
+				"!fluxer_app/src/features/app/components/layout/AuthLayout.module.css",
+				"!fluxer_app/src/features/channel/components/ChannelOriginIcon.module.css",
+				"!fluxer_app/src/features/messaging/components/modals/MediaModal.module.css",
+				"!fluxer_app/src/features/search/components/quick_switcher/OtherAccountAvatar.module.css",
+				"!fluxer_app/src/features/theme_settings/components/QuickCssEditorPanel.module.css",
+				"!fluxer_app/src/features/ui/components/BaseAvatar.module.css",
+				"!fluxer_app/src/features/ui/components/SliderTooltip.module.css",
+				"!fluxer_app/src/features/ui/floating_pane/FloatingPaneResizeHandles.module.css",
+				"!fluxer_app/src/features/ui/resizable_pane/ResizablePaneHandles.module.css",
+				"!fluxer_app/src/features/ui/tooltip/Tooltip.module.css",
+				"!fluxer_app/src/features/voice/components/AudioWaveform.module.css",
+				"!fluxer_app/src/features/voice/components/IncomingCallUI.module.css",
+				"!fluxer_app/src/features/voice/components/LiveRecordingWaveform.module.css",
+				"!fluxer_app/src/features/voice/components/PiPOverlay.module.css",
+				"!fluxer_app/src/features/voice/components/media_player/InlineAudioPlayer.module.css",
+				"!fluxer_app/src/features/voice/components/media_player/MediaProgressBar.module.css",
+				"!fluxer_app/src/features/voice/components/media_player/MediaVolumeControl.module.css",
+				"!fluxer_app/src/features/voice/components/modals/MobileVideoViewer.module.css"
+			],
+			"plugins": ["./tools/lint/no-physical-css.grit"]
 		},
 		{
 			"includes": ["fluxer_app/src/features/i18n/components/AppI18nProvider.tsx"],
@@ -199,7 +235,7 @@
 			"!**/*.pb.*",
 			"!**/*_pb.*",
 			"!**/node_modules",
-			"!packages/schema/src/gen",
+			"!fluxer_common/js/fluxer-schema/src/gen",
 			"!**/tailwind.css",
 			"!**/*.html",
 			"!**/*.md",
@@ -208,16 +244,16 @@
 			"!**/*.module.css.d.ts",
 			"!**/fluxer_app/src/features/ui/components/SVGMasks.tsx",
 			"!fluxer_static",
-			"!packages/fonts",
+			"!fluxer_common/js/fluxer-fonts",
 			"!fluxer_admin/static/htmx.min.js",
 			"!fluxer_api/src/api/openapi/openapi.json",
 			"!fluxer_admin/openapi-admin.json",
 			"!fluxer_api/pkgs/email/src/email_i18n/weblate",
 			"!fluxer_api/src/api/content_i18n/weblate",
-			"!packages/errors/src/i18n/weblate",
+			"!fluxer_common/js/fluxer-errors/src/i18n/weblate",
 			"!fluxer_rexctl/internal/adminapi/configschema.json",
-			"!fluxer_rexctl/internal/stack/imageset.json",
-			"!fluxer_rexctl/internal/stack/files/profiles.json"
+			"!fluxer_rexctl/internal/settings/catalog.json",
+			"!fluxer_rexctl/internal/stack/profiles.json"
 		],
 		"ignoreUnknown": true
 	}

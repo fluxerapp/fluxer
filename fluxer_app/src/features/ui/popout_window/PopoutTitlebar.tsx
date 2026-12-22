@@ -2,6 +2,7 @@
 
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import styles from '@app/features/ui/popout_window/PopoutTitlebar.module.css';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {getNativePlatformSync, isDesktop} from '@app/features/ui/utils/NativeUtils';
 import {POP_BACK_IN_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {NATIVE_TITLEBAR_CLASS} from '@fluxer/desktop_ipc/src/NativeTitlebarShell';
@@ -12,13 +13,13 @@ import {clsx} from 'clsx';
 import type React from 'react';
 import {useMemo} from 'react';
 
-const STAY_ON_TOP_DESCRIPTOR = msg({
-	message: 'Stay on top',
-	comment: 'Button label in a popped-out voice window titlebar that pins the window above other windows.',
+const KEEP_ON_TOP_DESCRIPTOR = msg({
+	message: 'Keep on top',
+	comment: 'Button label in a popped-out voice window titlebar that keeps the window above other windows.',
 });
-const REMOVE_FROM_TOP_DESCRIPTOR = msg({
-	message: 'Remove from top',
-	comment: 'Button label in a popped-out voice window titlebar that unpins the window from staying above others.',
+const STOP_KEEPING_ON_TOP_DESCRIPTOR = msg({
+	message: 'Stop keeping on top',
+	comment: 'Button label in a popped-out voice window titlebar that stops keeping the window above other windows.',
 });
 
 const CLOSE_WINDOW_DESCRIPTOR = msg({
@@ -50,7 +51,7 @@ export const PopoutTitlebar: React.FC<PopoutTitlebarProps> = ({
 	const desktop = isDesktop();
 	const usesSystemChrome =
 		!desktop || platform === 'macos' || document.documentElement.classList.contains(NATIVE_SYSTEM_TITLEBAR_CLASS);
-	const pinLabel = isAlwaysOnTop ? i18n._(REMOVE_FROM_TOP_DESCRIPTOR) : i18n._(STAY_ON_TOP_DESCRIPTOR);
+	const pinLabel = isAlwaysOnTop ? i18n._(STOP_KEEPING_ON_TOP_DESCRIPTOR) : i18n._(KEEP_ON_TOP_DESCRIPTOR);
 	const PinIcon = isAlwaysOnTop ? PushPinSlashIcon : PushPinIcon;
 	return (
 		<div
@@ -66,33 +67,39 @@ export const PopoutTitlebar: React.FC<PopoutTitlebarProps> = ({
 			)}
 			<div role="group" className={styles.actions} data-flx="voice.popout-titlebar.actions">
 				{onToggleAlwaysOnTop && (
-					<FocusRing offset={-2} data-flx="voice.popout-titlebar.focus-ring.pin">
-						<button
-							type="button"
-							className={clsx(NATIVE_TITLEBAR_CLASS.control, isAlwaysOnTop && styles.actionButtonActive)}
-							onClick={onToggleAlwaysOnTop}
-							aria-pressed={isAlwaysOnTop}
-							aria-label={pinLabel}
-							title={pinLabel}
-							data-flx="voice.popout-titlebar.control-button.toggle-always-on-top"
-						>
-							<PinIcon weight="bold" data-flx="voice.popout-titlebar.pin-icon" />
-						</button>
-					</FocusRing>
+					<Tooltip text={pinLabel} position="bottom" data-flx="voice.popout-titlebar.tooltip.pin">
+						<FocusRing offset={-2} data-flx="voice.popout-titlebar.focus-ring.pin">
+							<button
+								type="button"
+								className={clsx(NATIVE_TITLEBAR_CLASS.control, isAlwaysOnTop && styles.actionButtonActive)}
+								onClick={onToggleAlwaysOnTop}
+								aria-pressed={isAlwaysOnTop}
+								aria-label={pinLabel}
+								data-flx="voice.popout-titlebar.control-button.toggle-always-on-top"
+							>
+								<PinIcon weight="fill" data-flx="voice.popout-titlebar.pin-icon" />
+							</button>
+						</FocusRing>
+					</Tooltip>
 				)}
 				{onRestore && (
-					<FocusRing offset={-2} data-flx="voice.popout-titlebar.focus-ring.restore">
-						<button
-							type="button"
-							className={NATIVE_TITLEBAR_CLASS.control}
-							onClick={onRestore}
-							aria-label={i18n._(POP_BACK_IN_DESCRIPTOR)}
-							title={i18n._(POP_BACK_IN_DESCRIPTOR)}
-							data-flx="voice.popout-titlebar.control-button.restore"
-						>
-							<ArrowSquareInIcon weight="bold" data-flx="voice.popout-titlebar.arrow-square-in-icon" />
-						</button>
-					</FocusRing>
+					<Tooltip
+						text={i18n._(POP_BACK_IN_DESCRIPTOR)}
+						position="bottom"
+						data-flx="voice.popout-titlebar.tooltip.restore"
+					>
+						<FocusRing offset={-2} data-flx="voice.popout-titlebar.focus-ring.restore">
+							<button
+								type="button"
+								className={NATIVE_TITLEBAR_CLASS.control}
+								onClick={onRestore}
+								aria-label={i18n._(POP_BACK_IN_DESCRIPTOR)}
+								data-flx="voice.popout-titlebar.control-button.restore"
+							>
+								<ArrowSquareInIcon weight="bold" data-flx="voice.popout-titlebar.arrow-square-in-icon" />
+							</button>
+						</FocusRing>
+					</Tooltip>
 				)}
 				{!usesSystemChrome && (
 					<FocusRing offset={-2} data-flx="voice.popout-titlebar.focus-ring.close">

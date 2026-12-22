@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.modalRoot {
+	composes: modalRoot from '@app/features/messaging/components/modals/MessageReactionsModal.module.css';
+	width: 40rem;
+	max-width: min(40rem, calc(100vw - 2rem));
+}
+
+.modalContent {
+	composes: modalContent from '@app/features/messaging/components/modals/MessageReactionsModal.module.css';
+}
+
+.modalLayout {
+	composes: modalLayout from '@app/features/messaging/components/modals/MessageReactionsModal.module.css';
+	grid-template-columns: 14rem minmax(0, 1fr);
+}
+
+.sidebar {
+	composes: sidebar from '@app/features/messaging/components/modals/MessageReactionsModal.module.css';
+	width: 14rem;
+	min-width: 14rem;
+	padding-block: 0;
+}
+
+.listContainer {
+	composes: reactionListContainer from '@app/features/messaging/components/modals/MessageReactionsModal.module.css';
+	gap: 0.5rem;
+}

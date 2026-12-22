@@ -10,20 +10,34 @@ import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {MessageUpdateRequest} from '@app/api/channel/MessageTypes';
 import type {AttachmentUploadTraceRepository} from '@app/api/channel/repositories/message/AttachmentUploadTraceRepository';
 import {AttachmentProcessingService} from '@app/api/channel/services/message/AttachmentProcessingService';
+import {forEachEmbedMedia} from '@app/api/channel/services/message/CrosspostEmbedObjects';
 import {type DmNsfwContext, MessageContentService} from '@app/api/channel/services/message/MessageContentService';
 import {MessageEmbedAttachmentResolver} from '@app/api/channel/services/message/MessageEmbedAttachmentResolver';
 import {
 	assertAttachmentFileSizesWithinLimit,
 	collectMessageAttachments,
+	embedsKeptOnLinkChange,
 	isCrosspostCopy,
+	isOwnedEmbedAttachment,
 	keepOwnedEmbedAttachments,
+	makeAttachmentCdnKey,
+	ownedEmbedAttachmentKeys,
+	withEmbedsFromLinks,
 } from '@app/api/channel/services/message/MessageHelpers';
 import {MessageStickerService} from '@app/api/channel/services/message/MessageStickerService';
-import {resolveNsfwScopeChannel} from '@app/api/channel/utils/ThreadNsfwScope';
+import {guildResponseToContentWarningView} from '@app/api/channel/utils/EffectiveContentWarning';
+import {
+	resolveEffectiveChannelNsfw,
+	resolveInheritedParentCategory,
+	resolveNsfwScopeChannel,
+} from '@app/api/channel/utils/ThreadNsfwScope';
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
 import type {
 	MessageAttachment,
 	MessageEmbed,
+	MessageEmbedChild,
+	MessageEmbedMedia,
+	MessagePoll,
 	MessageReference,
 	MessageStickerItem,
 } from '@app/api/database/types/MessageTypes';
@@ -32,18 +46,21 @@ import type {EmbedService} from '@app/api/infrastructure/EmbedService';
 import type {IMediaService, MediaProxyNsfwMode} from '@app/api/infrastructure/IMediaService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
+import {resolveAttachmentMaxFileSize} from '@app/api/limits/AttachmentFileSizeLimit';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
-import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
-import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
-import type {MessageSnapshot} from '@app/api/models/MessageSnapshot';
+import {MessageSnapshot} from '@app/api/models/MessageSnapshot';
 import type {User} from '@app/api/models/User';
 import type {ReadStateService} from '@app/api/read_state/ReadStateService';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
-import {MessageFlags, Permissions, SENDABLE_MESSAGE_FLAGS} from '@fluxer/constants/src/ChannelConstants';
-import {ATTACHMENT_MAX_SIZE_NON_PREMIUM} from '@fluxer/constants/src/LimitConstants';
-import {UserFlags} from '@fluxer/constants/src/UserConstants';
+import {
+	EmbedMediaFlags,
+	MessageEmbedTypes,
+	MessageFlags,
+	Permissions,
+	SENDABLE_MESSAGE_FLAGS,
+} from '@fluxer/constants/src/ChannelConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
@@ -54,6 +71,23 @@ import {hasVisibleContent} from '@fluxer/schema/src/primitives/MessageValidators
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import * as BucketUtils from '@fluxer/snowflake/src/SnowflakeBuckets';
 import type {IVirusScanService} from '@pkgs/virus_scan/src/IVirusScanService';
+
+const FORWARD_MEDIA_EMBED_TYPES: ReadonlySet<string> = new Set([
+	MessageEmbedTypes.IMAGE,
+	MessageEmbedTypes.VIDEO,
+	MessageEmbedTypes.GIFV,
+]);
+
+function childWithoutVisualMedia(child: MessageEmbedChild): MessageEmbedChild {
+	return {...child, thumbnail: null, image: null, video: null, html: null, html_width: null, html_height: null};
+}
+
+function withoutVisualMedia(embed: MessageEmbed): MessageEmbed {
+	return {
+		...childWithoutVisualMedia(embed),
+		children: embed.children ? embed.children.map(childWithoutVisualMedia) : embed.children,
+	};
+}
 
 function mapAttachmentForEmbedResolution(att: MessageAttachment) {
 	return {
@@ -96,7 +130,9 @@ interface CreateMessageParams {
 	attachmentUploadUserId?: UserID;
 	uploadChannelId?: ChannelID;
 	processedAttachments?: Array<MessageAttachment>;
+	favoriteMemeAttachment?: MessageAttachment;
 	stickerIds?: Array<StickerID>;
+	poll?: MessagePoll;
 	messageReference?: MessageReference;
 	messageSnapshots?: Array<MessageSnapshot>;
 	guildId: GuildID | null;
@@ -118,6 +154,7 @@ interface CreateMessageParams {
 	processedEmbeds?: Array<MessageEmbed>;
 	processedStickerItems?: Array<MessageStickerItem>;
 	skipDeferredEmbeds?: boolean;
+	skipAuthorAck?: boolean;
 	threadInsert?: boolean;
 }
 
@@ -154,8 +191,135 @@ export class MessagePersistenceService {
 		this.attachmentDecayService = new AttachmentDecayService();
 	}
 
-	private nsfwScopeChannel(channel: Channel): Promise<Channel> {
-		return resolveNsfwScopeChannel(channel, (channelId) => this.channelRepository.channelData.findUnique(channelId));
+	private findChannel(channelId: ChannelID): Promise<Channel | null> {
+		return this.channelRepository.channelData.findUnique(channelId);
+	}
+
+	private async nsfwScope(
+		channel: Channel,
+		guild: GuildResponse | null | undefined,
+		needsScope: boolean,
+	): Promise<{channel: Channel; parentCategory: Channel | null}> {
+		const scopeChannel = await resolveNsfwScopeChannel(channel, (channelId) => this.findChannel(channelId));
+		const parentCategory =
+			needsScope && guild
+				? await resolveInheritedParentCategory(scopeChannel, (channelId) => this.findChannel(channelId))
+				: null;
+		return {channel: scopeChannel, parentCategory};
+	}
+
+	isEffectivelyNsfw(channel: Channel, guild: GuildResponse): Promise<boolean> {
+		return resolveEffectiveChannelNsfw(channel, guildResponseToContentWarningView(guild), (channelId) =>
+			this.findChannel(channelId),
+		);
+	}
+
+	async screenForwardSnapshots(params: {
+		snapshots: Array<MessageSnapshot>;
+		source: {channel: Channel; guild: GuildResponse | null};
+		destination: {channel: Channel; guild: GuildResponse | null};
+		channelId: ChannelID;
+	}): Promise<Array<MessageSnapshot>> {
+		const {snapshots, source, destination, channelId} = params;
+		const hasUnflaggedAttachments = snapshots.some((snapshot) =>
+			snapshot.attachments.some((attachment) => !attachment.nsfw),
+		);
+		const hasEmbeds = snapshots.some((snapshot) => snapshot.embeds.length > 0);
+		if (!hasUnflaggedAttachments && !hasEmbeds) {
+			return snapshots;
+		}
+		const destinationScope = await this.nsfwScope(destination.channel, destination.guild, true);
+		if (this.contentService.skipsMediaScan({...destinationScope, guild: destination.guild})) {
+			return snapshots;
+		}
+		const stripEmbeds =
+			hasEmbeds &&
+			this.contentService.isMatureContext({
+				...(await this.nsfwScope(source.channel, source.guild, true)),
+				guild: source.guild,
+			});
+		const screened = await Promise.all(
+			snapshots.map(async (snapshot) => {
+				const data = snapshot.toMessageSnapshot();
+				const [attachments, embeds] = await Promise.all([
+					this.classifyStoredAttachments(data.attachments ?? [], channelId),
+					stripEmbeds
+						? (data.embeds ?? [])
+								.filter((embed) => !FORWARD_MEDIA_EMBED_TYPES.has(embed.type ?? ''))
+								.map(withoutVisualMedia)
+						: this.flagExplicitOwnedEmbedMedia(data.embeds ?? [], channelId),
+				]);
+				return new MessageSnapshot({
+					...data,
+					attachments: attachments.length > 0 ? attachments : null,
+					embeds: embeds.length > 0 ? embeds : null,
+				});
+			}),
+		);
+		if (stripEmbeds) {
+			await this.deleteStrippedEmbedObjects(snapshots, screened, channelId);
+		}
+		return screened;
+	}
+
+	private async flagExplicitOwnedEmbedMedia(
+		embeds: Array<MessageEmbed>,
+		channelId: ChannelID,
+	): Promise<Array<MessageEmbed>> {
+		const mediaPrefix = `${Config.endpoints.media}/`;
+		const ownPrefix = `${mediaPrefix}attachments/${channelId}/`;
+		const owned: Array<{media: MessageEmbedMedia; owner: MessageEmbedChild; key: string}> = [];
+		forEachEmbedMedia(embeds, (media, owner, field) => {
+			if (field === 'audio' || owner.nsfw || !isOwnedEmbedAttachment(media) || !media.url?.startsWith(ownPrefix)) {
+				return;
+			}
+			owned.push({media, owner, key: media.url.slice(mediaPrefix.length)});
+		});
+		await Promise.all(
+			owned.map(async ({media, owner, key}) => {
+				const explicit = await this.attachmentService.isExplicitStoredMedia({
+					contentType: media.content_type,
+					bucket: Config.s3.buckets.cdn,
+					key,
+					nsfwMode: 'flag',
+				});
+				if (explicit) {
+					media.flags |= EmbedMediaFlags.CONTAINS_EXPLICIT_MEDIA;
+					owner.nsfw = true;
+				}
+			}),
+		);
+		return embeds;
+	}
+
+	classifyStoredAttachments(
+		attachments: Array<MessageAttachment>,
+		storageChannelId: ChannelID,
+	): Promise<Array<MessageAttachment>> {
+		return Promise.all(
+			attachments.map((attachment) =>
+				attachment.nsfw
+					? attachment
+					: this.attachmentService.classifyStoredMedia({
+							attachment,
+							bucket: Config.s3.buckets.cdn,
+							key: makeAttachmentCdnKey(storageChannelId, attachment.attachment_id, attachment.filename),
+							nsfwMode: 'flag',
+						}),
+			),
+		);
+	}
+
+	private async deleteStrippedEmbedObjects(
+		before: Array<MessageSnapshot>,
+		after: Array<MessageSnapshot>,
+		channelId: ChannelID,
+	): Promise<void> {
+		const embedsOf = (snapshots: Array<MessageSnapshot>) =>
+			snapshots.flatMap((snapshot) => snapshot.embeds.map((embed) => embed.toMessageEmbed()));
+		const kept = ownedEmbedAttachmentKeys(embedsOf(after), channelId);
+		const stripped = [...ownedEmbedAttachmentKeys(embedsOf(before), channelId)].filter((key) => !kept.has(key));
+		await Promise.all(stripped.map((key) => this.storageService.deleteObject(Config.s3.buckets.cdn, key)));
 	}
 
 	resolveDmNsfwContext(channel: Channel, senderId: UserID): Promise<DmNsfwContext | undefined> {
@@ -178,24 +342,40 @@ export class MessagePersistenceService {
 				mentionEveryone: false,
 			} as const);
 		const isBot = params.user?.isBot ?? false;
-		const isBugHunterBot = isBot && ((params.user?.flags ?? 0n) & UserFlags.BUG_HUNTER) !== 0n;
 		const attachmentNsfwMode = this.contentService.attachmentNsfwMode({
-			channel: params.channel ? await this.nsfwScopeChannel(params.channel) : undefined,
+			...(params.channel
+				? await this.nsfwScope(
+						params.channel,
+						params.guild,
+						(params.attachments?.length ?? 0) > 0 ||
+							params.favoriteMemeAttachment != null ||
+							(params.embeds?.length ?? 0) > 0 ||
+							(params.content?.includes(':') ?? false),
+					)
+				: {}),
 			guild: params.guild,
 			member: params.member,
 			isBot,
 			dmNsfwContext: params.dmNsfwContext,
 		});
 		const isNSFWAllowed = attachmentNsfwMode !== 'block';
+		const screenedFavoriteMeme = params.favoriteMemeAttachment
+			? await this.attachmentService.screenStoredAttachment({
+					attachment: params.favoriteMemeAttachment,
+					message: {id: params.messageId, channelId: params.channelId, authorId} as Message,
+					nsfwMode: attachmentNsfwMode,
+				})
+			: null;
 		const [sanitizedContent, attachmentResult, processedStickers] = await Promise.all([
 			this.sanitizeContentIfNeeded(params, authorId),
 			this.processAttachments(params, attachmentNsfwMode),
 			this.processStickers(params, authorId),
 		]);
 		let messageContent = sanitizedContent;
-		let processedAttachments: Array<MessageAttachment> = params.processedAttachments
-			? [...params.processedAttachments]
-			: [];
+		let processedAttachments: Array<MessageAttachment> = [
+			...(params.processedAttachments ?? []),
+			...(screenedFavoriteMeme ? [screenedFavoriteMeme] : []),
+		];
 		if (attachmentResult) {
 			if (attachmentResult.hasVirusDetected) {
 				messageContent = getContentMessage('content.virus_detected', params.user?.locale);
@@ -221,8 +401,7 @@ export class MessagePersistenceService {
 			const embedResult = await this.embedService.getInitialEmbeds({
 				content: messageContent,
 				customEmbeds: resolvedEmbeds,
-				nsfwMode: isNSFWAllowed ? 'allow' : 'block',
-				isBugHunterBot,
+				nsfwMode: attachmentNsfwMode,
 			});
 			initialEmbeds = embedResult.embeds;
 			hasUncachedUrls = embedResult.hasUncachedUrls;
@@ -243,13 +422,17 @@ export class MessagePersistenceService {
 			content: messageContent,
 			edited_timestamp: null,
 			pinned_timestamp: null,
-			flags: mentionData.flags,
+			flags: withEmbedsFromLinks(
+				mentionData.flags,
+				!params.processedEmbeds && !params.embeds?.length && (initialEmbeds !== null || hasUncachedUrls),
+			),
 			mention_everyone: mentionData.mentionEveryone,
 			mention_users: mentionData.mentionUserIds.length > 0 ? new Set(mentionData.mentionUserIds) : null,
 			mention_roles: mentionData.mentionRoleIds.length > 0 ? new Set(mentionData.mentionRoleIds) : null,
 			mention_channels: mentionData.mentionChannelIds.length > 0 ? new Set(mentionData.mentionChannelIds) : null,
 			attachments: messageAttachments.length > 0 ? messageAttachments : null,
 			embeds: allowEmbeds ? initialEmbeds : null,
+			poll: params.poll ?? null,
 			sticker_items: processedStickers.length > 0 ? processedStickers : null,
 			message_reference: params.messageReference || null,
 			message_snapshots:
@@ -260,6 +443,9 @@ export class MessagePersistenceService {
 			has_reaction: false,
 			version: 1,
 		};
+		if (params.poll?.expiry) {
+			await this.channelRepository.polls.addExpiry(params.channelId, params.messageId, params.poll.expiry);
+		}
 		const message = await this.channelRepository.messages.upsertMessage(
 			messageRowData,
 			null,
@@ -369,11 +555,11 @@ export class MessagePersistenceService {
 					params.channelId,
 					params.messageId,
 					params.guildId,
-					isNSFWAllowed ? 'allow' : 'block',
+					isNSFWAllowed ? 'flag' : 'block',
 					{content: message.content},
 				);
 		}
-		if (authorId) {
+		if (authorId && !params.skipAuthorAck) {
 			const isBot = params.user?.isBot ?? false;
 			if (!isBot) {
 				operations.push(
@@ -405,22 +591,29 @@ export class MessagePersistenceService {
 		allowEmbeds?: boolean;
 		attachmentUploadUserId?: UserID;
 		isBot?: boolean;
-		isBugHunterBot?: boolean;
 		locale?: string | null;
 		dmNsfwContext?: DmNsfwContext;
+		hasPermission?: (permission: bigint) => Promise<boolean>;
 	}): Promise<UpdateMessageResult> {
 		const {message, messageId, data, channel, guild, member} = params;
 		if (message.messageSnapshots && message.messageSnapshots.length > 0) {
 			throw InputValidationError.fromCode('message', ValidationErrorCodes.MESSAGES_WITH_SNAPSHOTS_CANNOT_BE_EDITED);
 		}
 		const attachmentNsfwMode = this.contentService.attachmentNsfwMode({
-			channel: await this.nsfwScopeChannel(channel),
+			...(await this.nsfwScope(
+				channel,
+				guild,
+				(data.attachments ?? []).some(
+					(attachment) => 'upload_filename' in attachment && !!attachment.upload_filename,
+				) ||
+					(data.embeds?.length ?? 0) > 0 ||
+					(data.content?.includes(':') ?? false),
+			)),
 			guild,
 			member,
 			isBot: params.isBot,
 			dmNsfwContext: params.dmNsfwContext,
 		});
-		const isNSFWAllowed = attachmentNsfwMode !== 'block';
 		const updatedRowData = {...message.toRow()};
 		let hasChanges = false;
 		const allowEmbeds = params.allowEmbeds ?? true;
@@ -433,6 +626,7 @@ export class MessagePersistenceService {
 					userId: message.authorId ?? null,
 					webhookId: message.webhookId ?? null,
 					guildId: channel.guildId,
+					hasPermission: channel.guildId ? params.hasPermission : undefined,
 				});
 				if (!hasVisibleContent(sanitizedContent)) {
 					sanitizedContent = '';
@@ -479,16 +673,10 @@ export class MessagePersistenceService {
 						'Attachment upload actor must be resolved before processing new attachments',
 					);
 					const uploader = await this.userRepository.findUnique(uploadUserId);
-					const guildFeatures = guild?.features ?? null;
-					const maxFileSize = Math.floor(
-						resolveLimitSafe(
-							this.limitConfigService.getConfigSnapshot(),
-							createLimitMatchContext({user: uploader, guildFeatures}),
-							'max_attachment_file_size',
-							ATTACHMENT_MAX_SIZE_NON_PREMIUM,
-							guildFeatures ? 'guild' : 'user',
-						),
-					);
+					const maxFileSize = resolveAttachmentMaxFileSize(this.limitConfigService.getConfigSnapshot(), {
+						user: uploader,
+						guildFeatures: guild?.features ?? null,
+					});
 					const uploadedSizes: Array<number> = [];
 					for (const [index, attachment] of newAttachments.entries()) {
 						const uploadedFile = await this.storageService.getObjectMetadata(
@@ -541,18 +729,23 @@ export class MessagePersistenceService {
 			const {embeds: initialEmbeds, hasUncachedUrls: embedUrls} = await this.embedService.getInitialEmbeds({
 				content: updatedRowData.content ?? null,
 				customEmbeds: resolvedEmbeds,
-				nsfwMode: isNSFWAllowed ? 'allow' : 'block',
-				isBugHunterBot: params.isBugHunterBot,
+				nsfwMode: attachmentNsfwMode,
 			});
 			if (embedsExplicitlyProvided) {
 				keepOwnedEmbedAttachments(message, initialEmbeds);
 				updatedRowData.embeds = initialEmbeds;
+				updatedRowData.flags = withEmbedsFromLinks(
+					updatedRowData.flags,
+					!resolvedEmbeds?.length && (initialEmbeds !== null || embedUrls),
+				);
 			} else {
-				const preservedEmbeds = message.embeds
-					.map((embed) => embed.toMessageEmbed())
-					.filter((embed) => embed.type === 'rich');
+				const preservedEmbeds = embedsKeptOnLinkChange(message);
 				const nextEmbeds = [...preservedEmbeds, ...(initialEmbeds ?? [])];
 				updatedRowData.embeds = nextEmbeds.length > 0 ? nextEmbeds : null;
+				updatedRowData.flags = withEmbedsFromLinks(
+					updatedRowData.flags,
+					preservedEmbeds.length === 0 && (initialEmbeds !== null || embedUrls),
+				);
 			}
 			hasUncachedUrls = embedUrls;
 			hasChanges = true;
@@ -568,7 +761,7 @@ export class MessagePersistenceService {
 							channel.id,
 							messageId,
 							guild?.id ? createGuildID(BigInt(guild.id)) : null,
-							isNSFWAllowed ? 'allow' : 'block',
+							attachmentNsfwMode,
 							{content: updatedMessage.content},
 						)
 				: () => Promise.resolve();

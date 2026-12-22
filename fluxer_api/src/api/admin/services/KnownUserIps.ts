@@ -17,15 +17,8 @@ interface RecentUserIp {
 
 async function collectSightings(userRepository: UserRepository, user: User): Promise<Array<IpSighting>> {
 	const sightings: Array<IpSighting> = [];
-	if (user.lastActiveIp) {
-		sightings.push({ip: user.lastActiveIp, seenAt: user.lastActiveAt});
-	}
-	try {
-		for (const {ip} of await userRepository.getAuthorizedIps(user.id)) {
-			if (ip) sightings.push({ip, seenAt: null});
-		}
-	} catch (error) {
-		Logger.warn({error, userId: user.id.toString()}, 'Failed to list the authorized IPs of a user');
+	if (user.moderationIp) {
+		sightings.push({ip: user.moderationIp, seenAt: user.lastActiveAt});
 	}
 	try {
 		for (const session of await userRepository.listAuthSessions(user.id)) {

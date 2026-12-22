@@ -22,6 +22,7 @@ import {initializeStore} from '@app/features/platform/utils/StoreInitialization'
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {applyAppZoomToDocument} from '@app/features/ui/utils/AppZoomUtils';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
+import Window from '@app/features/window/state/Window';
 import {StickerAnimationOptions} from '@fluxer/constants/src/UserConstants';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {decodeSyncedPreferencesLenient} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
@@ -44,13 +45,10 @@ export const ACCESSIBILITY_CUSTOM_THEME_SYNC_STORAGE_KEY = 'Accessibility:custom
 const ACCESSIBILITY_MOTION_STORAGE_KEY = 'Accessibility:motion';
 const ACCESSIBILITY_SHOW_NEKO_STORAGE_KEY = 'Accessibility:showNeko';
 const ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY = 'Accessibility:keepNekoStill';
-const ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY = 'Accessibility:pinNekoToTextarea';
 const ACCESSIBILITY_VIDEO_SEEK_PREVIEW_THUMBNAILS_STORAGE_KEY = 'Accessibility:videoSeekPreviewThumbnails';
 const SYNCED_PREFERENCES_LOCAL_STORAGE_KEY = 'UserSettings:syncedPreferencesLocal';
 const getShowNekoStorageKey = (userId: string): string => `${ACCESSIBILITY_SHOW_NEKO_STORAGE_KEY}:${userId}`;
 const getKeepNekoStillStorageKey = (userId: string): string => `${ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY}:${userId}`;
-const getLegacyPinNekoToTextareaStorageKey = (userId: string): string =>
-	`${ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY}:${userId}`;
 
 interface AccessibilityStartupSettings {
 	zoomLevel: number;
@@ -285,16 +283,8 @@ function readLocalKeepNekoStill(
 		if (userValue !== null) {
 			return userValue;
 		}
-		const legacyUserValue = readStoredBoolean(storage, getLegacyPinNekoToTextareaStorageKey(userId));
-		if (legacyUserValue !== null) {
-			return legacyUserValue;
-		}
 	}
-	return (
-		readStoredBoolean(storage, ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY) ??
-		readStoredBoolean(storage, ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY) ??
-		false
-	);
+	return readStoredBoolean(storage, ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY) ?? false;
 }
 
 function readLocalVideoSeekPreviewThumbnails(storage: StartupSettingsStorage = AppStorage): boolean {
@@ -326,18 +316,11 @@ function readAndMigrateLocalKeepNekoStill(userId: string | null = readStoredSess
 	}
 	try {
 		const userKey = getKeepNekoStillStorageKey(userId);
-		const legacyUserKey = getLegacyPinNekoToTextareaStorageKey(userId);
-		const hasMigratableValue =
-			AppStorage.getItem(ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY) !== null ||
-			AppStorage.getItem(ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY) !== null ||
-			AppStorage.getItem(legacyUserKey) !== null;
-		if (hasMigratableValue) {
+		if (AppStorage.getItem(ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY) !== null) {
 			if (AppStorage.getItem(userKey) === null) {
 				AppStorage.setItem(userKey, JSON.stringify(value));
 			}
 			AppStorage.removeItem(ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY);
-			AppStorage.removeItem(ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY);
-			AppStorage.removeItem(legacyUserKey);
 		}
 	} catch {}
 	return value;
@@ -363,8 +346,6 @@ function persistLocalKeepNekoStill(value: boolean, userId: string | null = readS
 		);
 		if (userId !== null) {
 			AppStorage.removeItem(ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY);
-			AppStorage.removeItem(ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY);
-			AppStorage.removeItem(getLegacyPinNekoToTextareaStorageKey(userId));
 		}
 	} catch {}
 }
@@ -589,7 +570,6 @@ export interface AccessibilitySettings {
 	showMessageSendButton: boolean;
 	showTextareaFocusRing: boolean;
 	hideKeyboardHints: boolean;
-	escapeExitsKeyboardMode: boolean;
 	syncReducedMotionWithSystem: boolean;
 	reducedMotionOverride: boolean | null;
 	enableSmoothScrolling: boolean;
@@ -617,8 +597,8 @@ export interface AccessibilitySettings {
 	showMediaDeleteButton: boolean;
 	showSuppressEmbedsButton: boolean;
 	showGifIndicator: boolean;
+	animateGifPicker: boolean;
 	showAttachmentExpiryIndicator: boolean;
-	useBrowserLocaleForTimeFormat: boolean;
 	channelTypingIndicatorMode: ChannelTypingIndicatorMode;
 	showMessageActionBar: boolean;
 	showMessageActionBarQuickReactions: boolean;
@@ -694,7 +674,6 @@ class Accessibility {
 	showMessageSendButton = false;
 	showTextareaFocusRing = true;
 	hideKeyboardHints = false;
-	escapeExitsKeyboardMode = false;
 	syncReducedMotionWithSystem = true;
 	reducedMotionOverride: boolean | null = null;
 	enableSmoothScrolling = true;
@@ -722,8 +701,8 @@ class Accessibility {
 	showMediaDeleteButton = true;
 	showSuppressEmbedsButton = true;
 	showGifIndicator = true;
+	animateGifPicker = true;
 	showAttachmentExpiryIndicator = true;
-	useBrowserLocaleForTimeFormat = false;
 	channelTypingIndicatorMode: ChannelTypingIndicatorMode = ChannelTypingIndicatorMode.AVATARS;
 	showMessageActionBar = true;
 	showMessageActionBarQuickReactions = true;
@@ -808,7 +787,6 @@ class Accessibility {
 				'showMessageSendButton',
 				'showTextareaFocusRing',
 				'hideKeyboardHints',
-				'escapeExitsKeyboardMode',
 				'messageGroupSpacing',
 				'compactMessageGroupSpacing',
 				'messageGutter',
@@ -830,8 +808,8 @@ class Accessibility {
 				'showMediaDeleteButton',
 				'showSuppressEmbedsButton',
 				'showGifIndicator',
+				'animateGifPicker',
 				'showAttachmentExpiryIndicator',
-				'useBrowserLocaleForTimeFormat',
 				'channelTypingIndicatorMode',
 				'showMessageActionBar',
 				'showMessageActionBarQuickReactions',
@@ -867,7 +845,6 @@ class Accessibility {
 				showMessageSendButton: s.showMessageSendButton,
 				showTextareaFocusRing: s.showTextareaFocusRing,
 				hideKeyboardHints: s.hideKeyboardHints,
-				escapeExitsKeyboardMode: s.escapeExitsKeyboardMode,
 				messageGroupSpacing: s.messageGroupSpacing,
 				compactMessageGroupSpacing: s.compactMessageGroupSpacing,
 				messageGutter: s.messageGutter,
@@ -889,8 +866,8 @@ class Accessibility {
 				showMediaDeleteButton: s.showMediaDeleteButton,
 				showSuppressEmbedsButton: s.showSuppressEmbedsButton,
 				showGifIndicator: s.showGifIndicator,
+				animateGifPicker: s.animateGifPicker,
 				showAttachmentExpiryIndicator: s.showAttachmentExpiryIndicator,
-				useBrowserLocaleForTimeFormat: s.useBrowserLocaleForTimeFormat,
 				channelTypingIndicatorMode: CHANNEL_TYPING_INDICATOR_TO_PROTO[s.channelTypingIndicatorMode],
 				showMessageActionBar: s.showMessageActionBar,
 				showMessageActionBarQuickReactions: s.showMessageActionBarQuickReactions,
@@ -930,7 +907,6 @@ class Accessibility {
 				if (m.showMessageSendButton !== undefined) s.showMessageSendButton = m.showMessageSendButton;
 				if (m.showTextareaFocusRing !== undefined) s.showTextareaFocusRing = m.showTextareaFocusRing;
 				s.hideKeyboardHints = m.hideKeyboardHints;
-				if (m.escapeExitsKeyboardMode !== undefined) s.escapeExitsKeyboardMode = m.escapeExitsKeyboardMode;
 				if (m.messageGroupSpacing !== undefined) {
 					const messageGroupSpacing = clampMessageGroupSpacing(m.messageGroupSpacing, s.messageGroupSpacing);
 					if (m.compactMessageGroupSpacing === undefined) {
@@ -966,10 +942,9 @@ class Accessibility {
 				if (m.showMediaDeleteButton !== undefined) s.showMediaDeleteButton = m.showMediaDeleteButton;
 				if (m.showSuppressEmbedsButton !== undefined) s.showSuppressEmbedsButton = m.showSuppressEmbedsButton;
 				if (m.showGifIndicator !== undefined) s.showGifIndicator = m.showGifIndicator;
+				if (m.animateGifPicker !== undefined) s.animateGifPicker = m.animateGifPicker;
 				if (m.showAttachmentExpiryIndicator !== undefined)
 					s.showAttachmentExpiryIndicator = m.showAttachmentExpiryIndicator;
-				if (m.useBrowserLocaleForTimeFormat !== undefined)
-					s.useBrowserLocaleForTimeFormat = m.useBrowserLocaleForTimeFormat;
 				s.channelTypingIndicatorMode = CHANNEL_TYPING_INDICATOR_FROM_PROTO[m.channelTypingIndicatorMode];
 				if (m.showMessageActionBar !== undefined) s.showMessageActionBar = m.showMessageActionBar;
 				if (m.showMessageActionBarQuickReactions !== undefined)
@@ -1023,9 +998,13 @@ class Accessibility {
 
 	private initializeMotionDetection() {
 		if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-			this.mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-			this.systemReducedMotion = this.mediaQuery.matches;
-			this.mediaQuery.addEventListener('change', this.handleSystemMotionChange);
+			const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+			this.systemReducedMotion = mediaQuery.matches;
+			if (typeof mediaQuery.addEventListener !== 'function') {
+				return;
+			}
+			this.mediaQuery = mediaQuery;
+			mediaQuery.addEventListener('change', this.handleSystemMotionChange);
 		}
 	}
 
@@ -1136,15 +1115,12 @@ class Accessibility {
 				if (
 					event.key !== null &&
 					event.key !== ACCESSIBILITY_SHOW_NEKO_STORAGE_KEY &&
-					event.key !== ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY &&
-					event.key !== ACCESSIBILITY_PIN_NEKO_TO_TEXTAREA_STORAGE_KEY
+					event.key !== ACCESSIBILITY_KEEP_NEKO_STILL_STORAGE_KEY
 				) {
 					const userId = readStoredSessionUserId(AppStorage);
 					if (
 						userId === null ||
-						(event.key !== getShowNekoStorageKey(userId) &&
-							event.key !== getKeepNekoStillStorageKey(userId) &&
-							event.key !== getLegacyPinNekoToTextareaStorageKey(userId))
+						(event.key !== getShowNekoStorageKey(userId) && event.key !== getKeepNekoStillStorageKey(userId))
 					) {
 						return;
 					}
@@ -1241,8 +1217,6 @@ class Accessibility {
 		if (validated.showMessageSendButton !== undefined) this.showMessageSendButton = validated.showMessageSendButton;
 		if (validated.showTextareaFocusRing !== undefined) this.showTextareaFocusRing = validated.showTextareaFocusRing;
 		if (validated.hideKeyboardHints !== undefined) this.hideKeyboardHints = validated.hideKeyboardHints;
-		if (validated.escapeExitsKeyboardMode !== undefined)
-			this.escapeExitsKeyboardMode = validated.escapeExitsKeyboardMode;
 		if (validated.syncReducedMotionWithSystem !== undefined)
 			this.syncReducedMotionWithSystem = validated.syncReducedMotionWithSystem;
 		if (validated.reducedMotionOverride !== undefined) this.reducedMotionOverride = validated.reducedMotionOverride;
@@ -1287,10 +1261,9 @@ class Accessibility {
 		if (validated.showSuppressEmbedsButton !== undefined)
 			this.showSuppressEmbedsButton = validated.showSuppressEmbedsButton;
 		if (validated.showGifIndicator !== undefined) this.showGifIndicator = validated.showGifIndicator;
+		if (validated.animateGifPicker !== undefined) this.animateGifPicker = validated.animateGifPicker;
 		if (validated.showAttachmentExpiryIndicator !== undefined)
 			this.showAttachmentExpiryIndicator = validated.showAttachmentExpiryIndicator;
-		if (validated.useBrowserLocaleForTimeFormat !== undefined)
-			this.useBrowserLocaleForTimeFormat = validated.useBrowserLocaleForTimeFormat;
 		if (validated.channelTypingIndicatorMode !== undefined)
 			this.channelTypingIndicatorMode = validated.channelTypingIndicatorMode;
 		if (validated.showMessageActionBar !== undefined) this.showMessageActionBar = validated.showMessageActionBar;
@@ -1367,7 +1340,6 @@ class Accessibility {
 			showMessageSendButton: data.showMessageSendButton ?? this.showMessageSendButton,
 			showTextareaFocusRing: data.showTextareaFocusRing ?? this.showTextareaFocusRing,
 			hideKeyboardHints: data.hideKeyboardHints ?? this.hideKeyboardHints,
-			escapeExitsKeyboardMode: data.escapeExitsKeyboardMode ?? this.escapeExitsKeyboardMode,
 			syncReducedMotionWithSystem: data.syncReducedMotionWithSystem ?? this.syncReducedMotionWithSystem,
 			reducedMotionOverride: data.reducedMotionOverride ?? this.reducedMotionOverride,
 			enableSmoothScrolling: data.enableSmoothScrolling ?? this.enableSmoothScrolling,
@@ -1404,11 +1376,11 @@ class Accessibility {
 			showMediaDeleteButton: data.showMediaDeleteButton ?? this.showMediaDeleteButton,
 			showSuppressEmbedsButton: data.showSuppressEmbedsButton ?? this.showSuppressEmbedsButton,
 			showGifIndicator: data.showGifIndicator ?? this.showGifIndicator,
+			animateGifPicker: data.animateGifPicker ?? this.animateGifPicker,
 			showAttachmentExpiryIndicator:
 				typeof data.showAttachmentExpiryIndicator === 'boolean'
 					? data.showAttachmentExpiryIndicator
 					: this.showAttachmentExpiryIndicator,
-			useBrowserLocaleForTimeFormat: data.useBrowserLocaleForTimeFormat ?? this.useBrowserLocaleForTimeFormat,
 			channelTypingIndicatorMode: data.channelTypingIndicatorMode ?? this.channelTypingIndicatorMode,
 			showMessageActionBar: data.showMessageActionBar ?? this.showMessageActionBar,
 			showMessageActionBarQuickReactions:
@@ -1488,6 +1460,7 @@ class Accessibility {
 	async applyZoom(level: number): Promise<void> {
 		const zoomLevel = clampZoomLevel(level);
 		applyAppZoomToDocument(zoomLevel * 100, window.electron);
+		Window.updateWindowSize();
 		writeZoomPrebootMirror(zoomLevel, window.electron != null);
 	}
 

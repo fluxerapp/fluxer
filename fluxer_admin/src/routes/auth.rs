@@ -3,13 +3,15 @@
 use crate::{
     api::client::{AdminApiClient, ApiError},
     config::AdminConfig,
+    middleware::csrf,
     oauth2,
     session::{
-        self, SESSION_COOKIE_NAME, SESSION_MAX_AGE, admin_cookie_path, append_cookies,
-        clear_cookie_values,
+        self, RETURN_TO_COOKIE_NAME, SESSION_COOKIE_NAME, admin_cookie_path, append_cookie,
+        append_cookies, clear_cookie_values, cookie_name,
     },
-    state::AppState,
-    templates::pages::login,
+    sso,
+    state::{AppState, SIGN_IN_FLOW_TTL},
+    templates::{layout_scripts::HISTORY_CACHE_CLEAR_SCRIPT, pages::login},
 };
 use axum::{
     Json, Router,
@@ -27,13 +29,20 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 type HmacSha256 = Hmac<Sha256>;
 
-const OAUTH_STATE_MAX_AGE_SECONDS: u64 = 1800;
 const OAUTH_STATE_NONCE_BYTES: usize = 16;
 const OAUTH_STATE_VERIFIER_HASH_BYTES: usize = 32;
 const OAUTH_STATE_PAYLOAD_BYTES: usize =
     std::mem::size_of::<u64>() + OAUTH_STATE_NONCE_BYTES + OAUTH_STATE_VERIFIER_HASH_BYTES;
 const OAUTH_FLOW_STORAGE_KEY: &str = "fluxer-admin-oauth-flow";
+const SSO_FLOW_STORAGE_KEY: &str = "fluxer-admin-sso-flow";
+const OAUTH_FLOW_COOKIE: &str = "admin_oauth_flow";
+const SSO_FLOW_COOKIE: &str = "admin_sso_flow";
 const OAUTH_FINISH_HEADER: &str = "x-fluxer-admin-oauth";
+const OAUTH_STATE_PURPOSE: &str = "oauth";
+const SSO_STATE_PURPOSE: &str = "sso";
+const OAUTH_FAILED: &str = "oauth_failed";
+const SSO_FAILED: &str = "sso_failed";
+const SSO_UNAVAILABLE: &str = "sso_unavailable";
 
 #[derive(Deserialize)]
 struct LoginQuery {
@@ -44,13 +53,14 @@ struct LoginQuery {
 struct CallbackQuery {
     code: Option<String>,
     state: Option<String>,
+    iss: Option<String>,
 }
 
 #[derive(Deserialize)]
 struct CallbackFinishBody {
     code: String,
     state: String,
-    verifier: String,
+    iss: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -66,6 +76,11 @@ pub fn router() -> Router<AppState> {
             "/oauth2_callback",
             get(oauth2_callback_page).post(oauth2_callback_finish),
         )
+        .route("/sso/start", get(sso_start))
+        .route(
+            "/sso/callback",
+            get(sso_callback_page).post(sso_callback_finish),
+        )
         .route("/logout", post(logout))
         .route("/logout", get(logout_get))
 }
@@ -76,10 +91,14 @@ async fn login_page(
     Query(query): Query<LoginQuery>,
 ) -> Response {
     let config = state.config();
-    if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
-        && session::parse_session(&session_value, &config.secret_key_base).is_some()
+    if let Some(session_value) =
+        extract_cookie(&headers, SESSION_COOKIE_NAME, config.secure_cookies())
+        && session::parse_session(&session_value, config).is_some()
     {
-        return Redirect::to(&format!("{}/dashboard", config.base_path)).into_response();
+        return redirect_with_cookies(
+            &signed_in_destination(&headers, config),
+            &clear_cookie_values(RETURN_TO_COOKIE_NAME, config),
+        );
     }
     let error_msg = query.error.as_deref().map(login_error_message);
     let branding = state.self_hosted_branding().await;
@@ -88,16 +107,171 @@ async fn login_page(
 
 async fn auth_start(State(state): State<AppState>) -> Response {
     let config = state.config();
+    if let Some(response) = sso_only_redirect(config) {
+        return response;
+    }
     let verifier = random_nonce();
-    let oauth_state = generate_oauth_state(&config.secret_key_base, &verifier);
-    let authorize_url = oauth2::authorize_url(config, &oauth_state);
-    Html(oauth_start_page(
+    let oauth_state = generate_oauth_state(&config.secret_key_base, OAUTH_STATE_PURPOSE, &verifier);
+    let authorize_url =
+        oauth2::authorize_url(config, &oauth_state, &sso::code_challenge(&verifier));
+    let mut response = Html(oauth_start_page(
         config,
+        OAUTH_FLOW_STORAGE_KEY,
+        OAUTH_FAILED,
         &authorize_url,
         &oauth_state,
-        &verifier,
+    ))
+    .into_response();
+    append_cookie(
+        &mut response,
+        &flow_cookie(config, OAUTH_FLOW_COOKIE, OAUTH_STATE_PURPOSE, &verifier),
+    );
+    response
+}
+
+async fn sso_start(State(state): State<AppState>) -> Response {
+    let config = state.config();
+    let base = &config.base_path;
+    let Some(sso_config) = config.sso.as_ref() else {
+        return Redirect::to(&format!("{base}/login")).into_response();
+    };
+    let Some(metadata) = state.sso_provider().await else {
+        return Redirect::to(&format!("{base}/login?error={SSO_UNAVAILABLE}")).into_response();
+    };
+    let verifier = random_nonce();
+    let sso_state = generate_oauth_state(&config.secret_key_base, SSO_STATE_PURPOSE, &verifier);
+    let authorize_url = match sso::authorize_url(
+        &metadata,
+        sso_config,
+        &sso_state,
+        &sso::nonce(&config.secret_key_base, &verifier),
+        &sso::code_challenge(&verifier),
+    ) {
+        Ok(url) => url,
+        Err(err) => {
+            tracing::error!(%err, "SSO authorization URL is invalid");
+            return Redirect::to(&format!("{base}/login?error={SSO_UNAVAILABLE}")).into_response();
+        }
+    };
+    let mut response = Html(oauth_start_page(
+        config,
+        SSO_FLOW_STORAGE_KEY,
+        SSO_FAILED,
+        &authorize_url,
+        &sso_state,
+    ))
+    .into_response();
+    append_cookie(
+        &mut response,
+        &flow_cookie(config, SSO_FLOW_COOKIE, SSO_STATE_PURPOSE, &verifier),
+    );
+    response
+}
+
+async fn sso_callback_page(
+    State(state): State<AppState>,
+    Query(query): Query<CallbackQuery>,
+) -> Response {
+    let config = state.config();
+    if config.sso.is_none() {
+        return Redirect::to(&format!("{}/login", config.base_path)).into_response();
+    }
+    Html(oauth_callback_page(
+        config,
+        SSO_FLOW_STORAGE_KEY,
+        SSO_FAILED,
+        query.code.as_deref(),
+        query.state.as_deref(),
+        query.iss.as_deref(),
     ))
     .into_response()
+}
+
+async fn sso_callback_finish(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<CallbackFinishBody>,
+) -> Response {
+    let mut response = sso_callback_attempt(&state, &headers, body).await;
+    append_cookies(
+        &mut response,
+        &clear_cookie_values(SSO_FLOW_COOKIE, state.config()),
+    );
+    response
+}
+
+async fn sso_callback_attempt(
+    state: &AppState,
+    headers: &HeaderMap,
+    body: CallbackFinishBody,
+) -> Response {
+    let config = state.config();
+    let base = &config.base_path;
+    let failed = |status: StatusCode, code: &str| {
+        oauth_finish_response(status, &format!("{base}/login?error={code}"), &[])
+    };
+
+    let Some(sso_config) = config.sso.as_ref() else {
+        return failed(StatusCode::NOT_FOUND, SSO_FAILED);
+    };
+    if !has_finish_header(headers) {
+        return failed(StatusCode::FORBIDDEN, SSO_FAILED);
+    }
+    let Some(verifier) = claim_sign_in_flow(
+        state,
+        headers,
+        SSO_FLOW_COOKIE,
+        SSO_STATE_PURPOSE,
+        &body.state,
+    ) else {
+        tracing::error!("SSO state token is missing, reused, invalid, expired, or malformed");
+        return failed(StatusCode::BAD_REQUEST, SSO_FAILED);
+    };
+    if let Some(iss) = body.iss.as_deref().filter(|iss| !iss.is_empty())
+        && iss.trim_end_matches('/') != sso_config.issuer.trim_end_matches('/')
+    {
+        tracing::error!("SSO callback came from a different issuer");
+        return failed(StatusCode::BAD_REQUEST, SSO_FAILED);
+    }
+    let Some(metadata) = state.sso_provider().await else {
+        return failed(StatusCode::BAD_GATEWAY, SSO_UNAVAILABLE);
+    };
+    let id_token = match sso::exchange_code(
+        state.sso_http_client(),
+        &metadata,
+        sso_config,
+        &body.code,
+        &verifier,
+    )
+    .await
+    {
+        Ok(id_token) => id_token,
+        Err(err) => {
+            tracing::error!(%err, "SSO token exchange failed");
+            return failed(StatusCode::BAD_REQUEST, SSO_FAILED);
+        }
+    };
+    let nonce = sso::nonce(&config.secret_key_base, &verifier);
+    let signed_in = match sso::sign_in(state.http_client(), config, &id_token, &nonce).await {
+        Ok(signed_in) => signed_in,
+        Err(err) => {
+            let code = sso_sign_in_error_code(&err);
+            if code == "missing_admin_acl" {
+                tracing::warn!(%err, "SSO sign-in refused by the API");
+                return failed(StatusCode::FORBIDDEN, code);
+            }
+            tracing::error!(%err, "SSO sign-in through the API failed");
+            return failed(StatusCode::BAD_GATEWAY, code);
+        }
+    };
+    finish_admin_sign_in(state, headers, &signed_in.user_id, &signed_in.access_token).await
+}
+
+fn has_finish_header(headers: &HeaderMap) -> bool {
+    headers
+        .get(OAUTH_FINISH_HEADER)
+        .and_then(|value| value.to_str().ok())
+        == Some("1")
 }
 
 async fn oauth2_callback_page(
@@ -105,10 +279,16 @@ async fn oauth2_callback_page(
     Query(query): Query<CallbackQuery>,
 ) -> Response {
     let config = state.config();
+    if let Some(response) = sso_only_redirect(config) {
+        return response;
+    }
     Html(oauth_callback_page(
         config,
+        OAUTH_FLOW_STORAGE_KEY,
+        OAUTH_FAILED,
         query.code.as_deref(),
         query.state.as_deref(),
+        None,
     ))
     .into_response()
 }
@@ -118,14 +298,31 @@ async fn oauth2_callback_finish(
     headers: HeaderMap,
     Json(body): Json<CallbackFinishBody>,
 ) -> Response {
+    let mut response = oauth2_callback_attempt(&state, &headers, body).await;
+    append_cookies(
+        &mut response,
+        &clear_cookie_values(OAUTH_FLOW_COOKIE, state.config()),
+    );
+    response
+}
+
+async fn oauth2_callback_attempt(
+    state: &AppState,
+    headers: &HeaderMap,
+    body: CallbackFinishBody,
+) -> Response {
     let config = state.config();
     let base = &config.base_path;
 
-    if headers
-        .get(OAUTH_FINISH_HEADER)
-        .and_then(|value| value.to_str().ok())
-        != Some("1")
-    {
+    if config.sso.as_ref().is_some_and(|sso| sso.only) {
+        return oauth_finish_response(
+            StatusCode::FORBIDDEN,
+            &format!("{base}/login?error=sso_only"),
+            &[],
+        );
+    }
+
+    if !has_finish_header(headers) {
         return oauth_finish_response(
             StatusCode::FORBIDDEN,
             &format!("{base}/login?error=oauth_failed"),
@@ -133,26 +330,33 @@ async fn oauth2_callback_finish(
         );
     }
 
-    if !verify_oauth_state(&config.secret_key_base, &body.state, &body.verifier) {
-        tracing::error!("OAuth2 state token is invalid, expired, or malformed");
+    let Some(verifier) = claim_sign_in_flow(
+        state,
+        headers,
+        OAUTH_FLOW_COOKIE,
+        OAUTH_STATE_PURPOSE,
+        &body.state,
+    ) else {
+        tracing::error!("OAuth2 state token is missing, reused, invalid, expired, or malformed");
         return oauth_finish_response(
             StatusCode::BAD_REQUEST,
             &format!("{base}/login?error=oauth_failed"),
             &[],
         );
-    }
-
-    let token = match oauth2::exchange_code(state.http_client(), config, &body.code).await {
-        Ok(t) => t,
-        Err(err) => {
-            tracing::error!(%err, "OAuth2 token exchange failed");
-            return oauth_finish_response(
-                StatusCode::BAD_REQUEST,
-                &format!("{base}/login?error=oauth_failed"),
-                &[],
-            );
-        }
     };
+
+    let token =
+        match oauth2::exchange_code(state.http_client(), config, &body.code, &verifier).await {
+            Ok(t) => t,
+            Err(err) => {
+                tracing::error!(%err, "OAuth2 token exchange failed");
+                return oauth_finish_response(
+                    StatusCode::BAD_REQUEST,
+                    &format!("{base}/login?error=oauth_failed"),
+                    &[],
+                );
+            }
+        };
 
     let user = match oauth2::fetch_user_info(state.http_client(), config, &token.access_token).await
     {
@@ -167,26 +371,82 @@ async fn oauth2_callback_finish(
         }
     };
 
+    finish_admin_sign_in(state, headers, &user.id, &token.access_token).await
+}
+
+fn flow_cookie_purpose(purpose: &str) -> String {
+    format!("{purpose}-cookie")
+}
+
+fn flow_cookie_value(secret_key: &str, purpose: &str, verifier: &str) -> String {
+    let signed = generate_oauth_state(secret_key, &flow_cookie_purpose(purpose), verifier);
+    format!("{verifier}.{signed}")
+}
+
+fn issued_flow_verifier(secret_key: &str, purpose: &str, cookie_value: &str) -> Option<String> {
+    let (verifier, signed) = cookie_value.split_once('.')?;
+    verify_oauth_state(secret_key, &flow_cookie_purpose(purpose), signed, verifier)
+        .then(|| verifier.to_owned())
+}
+
+fn flow_cookie(config: &AdminConfig, name: &str, purpose: &str, verifier: &str) -> String {
+    let secure = if config.secure_cookies() {
+        "; Secure"
+    } else {
+        ""
+    };
+    let value = flow_cookie_value(&config.secret_key_base, purpose, verifier);
+    format!(
+        "{}={value}; Path={}; HttpOnly; SameSite=Lax; Max-Age={}{secure}",
+        cookie_name(name, config.secure_cookies()),
+        admin_cookie_path(config),
+        SIGN_IN_FLOW_TTL.as_secs()
+    )
+}
+
+fn claim_sign_in_flow(
+    state: &AppState,
+    headers: &HeaderMap,
+    flow_cookie_name: &str,
+    purpose: &str,
+    oauth_state: &str,
+) -> Option<String> {
+    let config = state.config();
+    let secret_key = &config.secret_key_base;
+    let flow_cookie = extract_cookie(headers, flow_cookie_name, config.secure_cookies())?;
+    let verifier = issued_flow_verifier(secret_key, purpose, &flow_cookie)?;
+    (verify_oauth_state(secret_key, purpose, oauth_state, &verifier)
+        && state.claim_sign_in_flow(&verifier))
+    .then_some(verifier)
+}
+
+async fn finish_admin_sign_in(
+    state: &AppState,
+    headers: &HeaderMap,
+    user_id: &str,
+    access_token: &str,
+) -> Response {
+    let config = state.config();
+    let base = &config.base_path;
     let temp_session = session::Session {
-        user_id: user.id.clone(),
-        access_token: token.access_token.clone(),
+        user_id: user_id.to_owned(),
+        access_token: access_token.to_owned(),
         created_at: 0,
     };
     let api_client = AdminApiClient::new(state.http_client(), config, &temp_session);
     if let Err(err) = api_client.get_current_admin().await {
         let code = admin_check_error_code(&err);
         let status = if code == "missing_admin_acl" {
-            tracing::warn!(%err, user_id = %user.id, "Admin access check denied");
+            tracing::warn!(%err, %user_id, "Admin access check denied");
             StatusCode::FORBIDDEN
         } else {
-            tracing::error!(%err, user_id = %user.id, "Admin access check failed");
+            tracing::error!(%err, %user_id, "Admin access check failed");
             StatusCode::BAD_GATEWAY
         };
         return oauth_finish_response(status, &format!("{base}/login?error={code}"), &[]);
     }
 
-    let session_cookie_value =
-        session::create_session(&user.id, &token.access_token, &config.secret_key_base);
+    let session_cookie_value = session::create_session(user_id, access_token, config);
     let secure = if config.secure_cookies() {
         "; Secure"
     } else {
@@ -194,22 +454,37 @@ async fn oauth2_callback_finish(
     };
     let session_cookie = format!(
         "{}={}; Path={}; HttpOnly; SameSite=Lax; Max-Age={}{}",
-        SESSION_COOKIE_NAME,
+        cookie_name(SESSION_COOKIE_NAME, config.secure_cookies()),
         session_cookie_value,
         admin_cookie_path(config),
-        SESSION_MAX_AGE,
+        config.session_ttl_seconds,
         secure
     );
 
     let mut cookies = clear_cookie_values(SESSION_COOKIE_NAME, config);
     cookies.push(session_cookie);
-    oauth_finish_response(StatusCode::OK, &format!("{base}/dashboard"), &cookies)
+    cookies.extend(clear_cookie_values(RETURN_TO_COOKIE_NAME, config));
+    oauth_finish_response(
+        StatusCode::OK,
+        &signed_in_destination(headers, config),
+        &cookies,
+    )
+}
+
+fn signed_in_destination(headers: &HeaderMap, config: &AdminConfig) -> String {
+    extract_cookie(headers, RETURN_TO_COOKIE_NAME, config.secure_cookies())
+        .and_then(|value| session::return_to_target(&value, config))
+        .unwrap_or_else(|| format!("{}/dashboard", config.base_path))
 }
 
 async fn logout(State(state): State<AppState>, headers: axum::http::HeaderMap) -> Response {
     let config = state.config();
-    if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
-        && let Some(session) = session::parse_session(&session_value, &config.secret_key_base)
+    if !csrf::is_same_site_request(&headers, config.admin_origin().as_deref()) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    if let Some(session_value) =
+        extract_cookie(&headers, SESSION_COOKIE_NAME, config.secure_cookies())
+        && let Some(session) = session::parse_session(&session_value, config)
     {
         let _ = oauth2::revoke_token(state.http_client(), config, &session.access_token).await;
     }
@@ -221,17 +496,22 @@ async fn logout(State(state): State<AppState>, headers: axum::http::HeaderMap) -
 
 async fn logout_get(State(state): State<AppState>, headers: axum::http::HeaderMap) -> Response {
     let config = state.config();
-    if let Some(session_value) = extract_cookie(&headers, SESSION_COOKIE_NAME)
-        && session::parse_session(&session_value, &config.secret_key_base).is_some()
+    if let Some(session_value) =
+        extract_cookie(&headers, SESSION_COOKIE_NAME, config.secure_cookies())
+        && session::parse_session(&session_value, config).is_some()
     {
         return Redirect::to(&format!("{}/dashboard", config.base_path)).into_response();
     }
     Redirect::to(&format!("{}/login", config.base_path)).into_response()
 }
 
-fn extract_cookie(headers: &axum::http::HeaderMap, name: &str) -> Option<String> {
+pub(crate) fn extract_cookie(
+    headers: &axum::http::HeaderMap,
+    name: &str,
+    secure: bool,
+) -> Option<String> {
     let cookie_header = headers.get(header::COOKIE)?.to_str().ok()?;
-    let prefix = format!("{name}=");
+    let prefix = format!("{}=", cookie_name(name, secure));
     for pair in cookie_header.split(';') {
         let pair = pair.trim();
         if let Some(value) = pair.strip_prefix(&prefix) {
@@ -246,15 +526,15 @@ fn extract_cookie(headers: &axum::http::HeaderMap, name: &str) -> Option<String>
 
 fn oauth_start_page(
     config: &AdminConfig,
+    storage_key: &str,
+    failure_code: &str,
     authorize_url: &str,
     state: &str,
-    verifier: &str,
 ) -> String {
-    let storage_key = json_string(OAUTH_FLOW_STORAGE_KEY);
+    let storage_key = json_string(storage_key);
     let authorize_url = json_string(authorize_url);
-    let login_url = json_string(&format!("{}/login?error=oauth_failed", config.base_path));
+    let login_url = json_string(&format!("{}/login?error={failure_code}", config.base_path));
     let state = json_string(state);
-    let verifier = json_string(verifier);
     format!(
         r#"<!doctype html>
 <html lang="en">
@@ -266,8 +546,9 @@ fn oauth_start_page(
 <body>
 <p>Starting authentication...</p>
 <script>
+{HISTORY_CACHE_CLEAR_SCRIPT}
 (function () {{
-	var flow = {{state: {state}, verifier: {verifier}, createdAt: Date.now()}};
+	var flow = {{state: {state}, createdAt: Date.now()}};
 	try {{
 		window.sessionStorage.setItem({storage_key}, JSON.stringify(flow));
 		window.location.replace({authorize_url});
@@ -281,11 +562,19 @@ fn oauth_start_page(
     )
 }
 
-fn oauth_callback_page(config: &AdminConfig, code: Option<&str>, state: Option<&str>) -> String {
-    let storage_key = json_string(OAUTH_FLOW_STORAGE_KEY);
-    let login_url = json_string(&format!("{}/login?error=oauth_failed", config.base_path));
+fn oauth_callback_page(
+    config: &AdminConfig,
+    storage_key: &str,
+    failure_code: &str,
+    code: Option<&str>,
+    state: Option<&str>,
+    iss: Option<&str>,
+) -> String {
+    let storage_key = json_string(storage_key);
+    let login_url = json_string(&format!("{}/login?error={failure_code}", config.base_path));
     let code = json_string(code.unwrap_or_default());
     let state = json_string(state.unwrap_or_default());
+    let iss = iss.map_or_else(|| "null".to_owned(), json_string);
     format!(
         r#"<!doctype html>
 <html lang="en">
@@ -302,6 +591,7 @@ fn oauth_callback_page(config: &AdminConfig, code: Option<&str>, state: Option<&
 	var loginUrl = {login_url};
 	var code = {code};
 	var state = {state};
+	var iss = {iss};
 	function fail(clearFlow) {{
 		if (clearFlow) {{
 			try {{ window.sessionStorage.removeItem(storageKey); }} catch (error) {{}}
@@ -318,7 +608,7 @@ fn oauth_callback_page(config: &AdminConfig, code: Option<&str>, state: Option<&
 	}} catch (error) {{
 		flow = null;
 	}}
-	if (!flow || flow.state !== state || !flow.verifier) {{
+	if (!flow || flow.state !== state) {{
 		fail(false);
 		return;
 	}}
@@ -330,7 +620,7 @@ fn oauth_callback_page(config: &AdminConfig, code: Option<&str>, state: Option<&
 			'Content-Type': 'application/json',
 			'X-Fluxer-Admin-OAuth': '1'
 		}},
-		body: JSON.stringify({{code: code, state: state, verifier: flow.verifier}})
+		body: JSON.stringify({{code: code, state: state, iss: iss}})
 	}})
 		.then(function (response) {{
 			return response.json().catch(function () {{ return null; }});
@@ -376,28 +666,35 @@ fn oauth_finish_response(status: StatusCode, redirect_to: &str, cookies: &[Strin
     response
 }
 
-fn generate_oauth_state(secret_key: &str, verifier: &str) -> String {
-    sign_oauth_state(secret_key, now_seconds(), random_state_nonce(), verifier)
+fn generate_oauth_state(secret_key: &str, purpose: &str, verifier: &str) -> String {
+    sign_oauth_state(
+        secret_key,
+        purpose,
+        now_seconds(),
+        random_state_nonce(),
+        verifier,
+    )
 }
 
 fn sign_oauth_state(
     secret_key: &str,
+    purpose: &str,
     issued_at: u64,
     nonce: [u8; OAUTH_STATE_NONCE_BYTES],
     verifier: &str,
 ) -> String {
     let encoded_payload = encode_oauth_state_payload(issued_at, nonce, verifier);
-    let signature = sign_oauth_state_payload(secret_key, &encoded_payload);
+    let signature = sign_oauth_state_payload(secret_key, purpose, &encoded_payload);
     format!("{encoded_payload}.{signature}")
 }
 
-fn verify_oauth_state(secret_key: &str, state: &str, verifier: &str) -> bool {
+fn verify_oauth_state(secret_key: &str, purpose: &str, state: &str, verifier: &str) -> bool {
     let Some((payload, signature)) = state.rsplit_once('.') else {
         return false;
     };
     if !constant_time_eq(
         signature.as_bytes(),
-        sign_oauth_state_payload(secret_key, payload).as_bytes(),
+        sign_oauth_state_payload(secret_key, purpose, payload).as_bytes(),
     ) {
         return false;
     }
@@ -419,7 +716,7 @@ fn verify_oauth_state(secret_key: &str, state: &str, verifier: &str) -> bool {
         return false;
     }
     let now = now_seconds();
-    issued_at <= now && now - issued_at <= OAUTH_STATE_MAX_AGE_SECONDS
+    issued_at <= now && now - issued_at <= SIGN_IN_FLOW_TTL.as_secs()
 }
 
 fn encode_oauth_state_payload(
@@ -444,10 +741,10 @@ fn verifier_hash_bytes(verifier: &str) -> [u8; OAUTH_STATE_VERIFIER_HASH_BYTES] 
     bytes
 }
 
-fn sign_oauth_state_payload(secret_key: &str, payload: &str) -> String {
+fn sign_oauth_state_payload(secret_key: &str, purpose: &str, payload: &str) -> String {
     let mut mac =
         HmacSha256::new_from_slice(secret_key.as_bytes()).expect("HMAC can take key of any size");
-    mac.update(b"fluxer-admin-oauth-state:");
+    mac.update(format!("fluxer-admin-{purpose}-state:").as_bytes());
     mac.update(payload.as_bytes());
     URL_SAFE_NO_PAD.encode(mac.finalize().into_bytes())
 }
@@ -494,9 +791,39 @@ fn admin_check_error_code(err: &ApiError) -> &'static str {
     }
 }
 
+fn sso_sign_in_error_code(err: &ApiError) -> &'static str {
+    match err {
+        ApiError::Http {
+            status: 403,
+            message,
+            ..
+        } if message.contains("FEATURE_TEMPORARILY_DISABLED") => SSO_FAILED,
+        ApiError::Http { status: 403, .. } => "missing_admin_acl",
+        ApiError::Http {
+            status: 400 | 401, ..
+        } => SSO_FAILED,
+        ApiError::Http { status: 503, .. } => SSO_UNAVAILABLE,
+        ApiError::Http {
+            status: 404 | 405, ..
+        }
+        | ApiError::Parse(_) => "admin_api_mismatch",
+        ApiError::Network(_) => "admin_api_unreachable",
+        ApiError::Http { .. } => "admin_check_failed",
+    }
+}
+
+fn sso_only_redirect(config: &crate::config::AdminConfig) -> Option<Response> {
+    config.sso.as_ref().filter(|sso| sso.only).map(|_| {
+        Redirect::to(&format!("{}/login?error=sso_only", config.base_path)).into_response()
+    })
+}
+
 fn login_error_message(code: &str) -> &'static str {
     match code {
+        "sso_only" => "Signing in with your Fluxer account is turned off here. Use single sign-on.",
         "oauth_failed" => "Authentication failed. Please try again.",
+        "sso_failed" => "Single sign-on failed. Try again.",
+        "sso_unavailable" => "Could not reach the sign-on provider. Try again in a moment.",
         "missing_admin_acl" => {
             "Access denied: missing admin:authenticate permission. \
              Ask an administrator to grant access."
@@ -514,5 +841,124 @@ fn login_error_message(code: &str) -> &'static str {
              Try again in a moment and check the admin service logs if it keeps failing."
         }
         _ => "Login error. Please try again.",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fluxer_common::config::EnvMap;
+
+    fn config_with_base_path(base_path: &str) -> AdminConfig {
+        AdminConfig::from_env(&EnvMap::from_pairs([
+            ("FLUXER_ADMIN_SECRET_KEY_BASE", "secret"),
+            ("FLUXER_DOMAIN", "chat.example.test"),
+            ("FLUXER_ADMIN_BASE_PATH", base_path),
+        ]))
+        .unwrap()
+    }
+
+    #[test]
+    fn return_to_accepts_only_panel_pages() {
+        let config = config_with_base_path("/admin");
+        for target in [
+            "/admin",
+            "/admin/",
+            "/admin/users/123?tab=overview",
+            "/admin/reports?status=open&after=5",
+            "/admin/logins",
+        ] {
+            assert!(session::is_safe_return_to(target, &config), "{target}");
+        }
+        for target in [
+            "",
+            "/",
+            "/users",
+            "/administrator",
+            "https://evil.test/admin/users",
+            "//evil.test/admin",
+            "/admin//evil.test",
+            "/admin/\\evil.test",
+            "/admin/users\r\nSet-Cookie:x=1",
+            "/admin/users/ 1",
+            "/admin/../login",
+            "/admin/%2E%2e/login",
+            "/admin/login",
+            "/admin/login?error=oauth_failed",
+            "/admin/logout",
+            "/admin/auth/start",
+            "/admin/sso/callback?code=1",
+            "/admin/oauth2_callback",
+            "/admin/static/app.css",
+            "/admin/_health",
+        ] {
+            assert!(!session::is_safe_return_to(target, &config), "{target}");
+        }
+        let long = format!("/admin/users?q={}", "a".repeat(2048));
+        assert!(!session::is_safe_return_to(&long, &config));
+    }
+
+    #[test]
+    fn return_to_without_base_path_needs_a_rooted_path() {
+        let config = config_with_base_path("");
+        assert!(session::is_safe_return_to("/", &config));
+        assert!(session::is_safe_return_to("/guilds/1?tab=members", &config));
+        assert!(!session::is_safe_return_to("", &config));
+        assert!(!session::is_safe_return_to("guilds/1", &config));
+        assert!(!session::is_safe_return_to("//evil.test", &config));
+        assert!(!session::is_safe_return_to("/sso/start", &config));
+    }
+
+    #[test]
+    fn return_to_cookie_round_trips_and_rejects_tampering() {
+        let config = config_with_base_path("/admin");
+        let cookie = session::return_to_cookie("/admin/users/1?tab=notes", &config);
+        let value = cookie
+            .split(';')
+            .next()
+            .and_then(|pair| pair.split_once('='))
+            .map(|(_, value)| value)
+            .unwrap();
+        assert!(cookie.contains("Max-Age=600"));
+        assert!(cookie.contains("HttpOnly"));
+        assert_eq!(
+            session::return_to_target(value, &config).as_deref(),
+            Some("/admin/users/1?tab=notes")
+        );
+        let forged = URL_SAFE_NO_PAD.encode("//evil.test/admin");
+        assert_eq!(session::return_to_target(&forged, &config), None);
+        assert_eq!(session::return_to_target("not base64!", &config), None);
+    }
+
+    #[test]
+    fn state_signed_for_one_flow_fails_for_the_other() {
+        let secret = "test-secret";
+        let verifier = random_nonce();
+        let oauth_state = generate_oauth_state(secret, OAUTH_STATE_PURPOSE, &verifier);
+        let sso_state = generate_oauth_state(secret, SSO_STATE_PURPOSE, &verifier);
+        assert!(verify_oauth_state(
+            secret,
+            OAUTH_STATE_PURPOSE,
+            &oauth_state,
+            &verifier
+        ));
+        assert!(verify_oauth_state(
+            secret,
+            SSO_STATE_PURPOSE,
+            &sso_state,
+            &verifier
+        ));
+        assert!(!verify_oauth_state(
+            secret,
+            SSO_STATE_PURPOSE,
+            &oauth_state,
+            &verifier
+        ));
+        assert!(!verify_oauth_state(
+            secret,
+            OAUTH_STATE_PURPOSE,
+            &sso_state,
+            &verifier
+        ));
     }
 }

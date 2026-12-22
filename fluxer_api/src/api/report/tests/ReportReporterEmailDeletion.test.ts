@@ -8,7 +8,6 @@ import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHa
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder, createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
 import {deleteAccount, setPendingDeletionAt} from '@app/api/user/tests/UserTestUtils';
-import {clearAuthenticatedReporterEmails} from '@app/api/worker/tasks/ClearAuthenticatedReporterEmails';
 import {AdminACLs} from '@fluxer/constants/src/AdminACLs';
 import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
@@ -81,24 +80,22 @@ describe('reporter email after account deletion', () => {
 			.expect(HTTP_STATUS.OK)
 			.execute();
 		const filedId = createReportID(BigInt(filed.report_id));
-		const olderRow = await seedRow(BigInt(reporter.userId), reporter.email);
 		const notice = await seedRow(null, NOTIFIER_EMAIL);
 
 		expect((await repository.getReport(filedId))?.reporterEmail).toBeNull();
 		expect((await adminReportText(filedId)).reporterEmail).toBe(reporter.email);
 
 		await deleteReporterAccount(reporter);
-		await clearAuthenticatedReporterEmails(repository);
 
 		const stored = await repository.listAllReportsPaginated(100);
-		expect(stored.map((report) => report.reportId).sort()).toEqual([filedId, olderRow, notice].sort());
+		expect(stored.map((report) => report.reportId).sort()).toEqual([filedId, notice].sort());
 		for (const report of stored) {
 			if (report.reportId === notice) continue;
 			expect(report.reporterId?.toString()).toBe(reporter.userId);
 			expect(report.reporterEmail).toBeNull();
 			expect(serializeReport(report)).not.toContain(reporter.email);
 		}
-		for (const reportId of [filedId, olderRow]) {
+		for (const reportId of [filedId]) {
 			const detail = await adminReportText(reportId);
 			expect(detail.reporterEmail).toBeNull();
 			expect(detail.text).not.toContain(reporter.email);
@@ -108,10 +105,8 @@ describe('reporter email after account deletion', () => {
 	test('a notice filed without an account keeps the verified address', async () => {
 		const reporter = await createTestAccount(harness);
 		const notice = await seedRow(null, NOTIFIER_EMAIL);
-		await seedRow(BigInt(reporter.userId), reporter.email);
 
 		await deleteReporterAccount(reporter);
-		await clearAuthenticatedReporterEmails(repository);
 
 		expect((await repository.getReport(notice))?.reporterEmail).toBe(NOTIFIER_EMAIL);
 		expect((await adminReportText(notice)).reporterEmail).toBe(NOTIFIER_EMAIL);

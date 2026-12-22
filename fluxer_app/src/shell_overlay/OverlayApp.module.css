@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+:global(html),
+:global(body) {
+	margin: 0;
+	height: 100%;
+	overflow: hidden;
+	background: transparent;
+	font-family: var(--font-sans);
+	user-select: none;
+}

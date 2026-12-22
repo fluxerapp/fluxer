@@ -41,6 +41,7 @@ export const Toasts: React.FC<ToastsProps> = observer(({ownerDocument = document
 		<div
 			className={clsx(styles.container, isMobileExperience ? styles.containerMobile : styles.containerDesktop)}
 			style={anchorBottom == null ? undefined : ({'--toast-anchor-bottom': `${anchorBottom}px`} as React.CSSProperties)}
+			data-non-dismissing-layer=""
 			data-flx="ui.toast.toasts.container"
 		>
 			<AnimatePresence mode="wait" data-flx="ui.toast.toasts.animate-presence">

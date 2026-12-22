@@ -96,6 +96,7 @@ import SessionManager from '@app/features/platform/state/AuthSession';
 import {getProtectedSessionStorage} from '@app/features/platform/state/ProtectedWebStorage';
 import {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import {Spinner} from '@app/features/ui/components/Spinner';
@@ -218,7 +219,7 @@ function removeStored(key: string): void {
 
 function finishDraftFromConfig(config: InstanceConfigResponse, stored: unknown): FinishDraft {
 	const draft: FinishDraft = {
-		registrationMode: config.registration.mode,
+		registrationMode: RegistrationModes.CLOSED,
 		singleCommunityEnabled: config.policy.single_community_enabled,
 		singleCommunityName: config.app_public.branding.product_name,
 		directMessagesDisabled: config.policy.direct_messages_disabled,
@@ -1070,7 +1071,7 @@ const SetupWizardController = observer(() => {
 									disabled={busy}
 									leftIcon={
 										<ArrowLeftIcon
-											size={18}
+											size={remFromPx(18)}
 											weight="bold"
 											data-flx="app.setup.self-hosted-setup-wizard-gate.arrow-left-icon"
 										/>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createChildLogger} from '@electron/common/Logger';
+import {getApiAttachmentAuthorization} from '@electron/main/ApiAttachmentAuthorization';
 import {DesktopLocalAppAPIProxyRequestHandler} from '@electron/main/LocalAppAPIProxyRequestHandler';
 import {DesktopLocalAppFileRequestHandler, type LocalAppIndexContext} from '@electron/main/LocalAppFileRequestHandler';
 import type {DesktopLocalAppFiles} from '@electron/main/LocalAppFileResolver';
@@ -41,6 +42,7 @@ interface DesktopLocalAppRequestHandlerDependencies {
 	readonly resourceProxyClient: DesktopLocalAppProxyClient;
 	readonly runtimePlans: LocalAppRequestRuntimePlans;
 	readonly shutdownSignal: AbortSignal;
+	readonly acceptsAttachmentWindow: (webContentsId: number) => boolean;
 }
 
 function isBlockedProxyDocumentDestination(destination: string): boolean {
@@ -74,6 +76,8 @@ export class DesktopLocalAppRequestHandler {
 		this.remoteResourceRequestHandler = new DesktopLocalAppRemoteResourceRequestHandler({
 			proxyClient: dependencies.resourceProxyClient,
 			runtimePlans: dependencies.runtimePlans,
+			attachmentAuthorization: getApiAttachmentAuthorization(),
+			acceptsAttachmentWindow: dependencies.acceptsAttachmentWindow,
 		});
 		this.fileRequestHandler = new DesktopLocalAppFileRequestHandler({
 			files: dependencies.files,

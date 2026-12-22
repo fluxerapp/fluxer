@@ -77,6 +77,7 @@ export function StreamFocusHeaderInfo({
 							users={viewerUsers}
 							guildId={guildId}
 							channelId={channelId}
+							showTooltips={false}
 							data-flx="voice.stream-focus-header-info.avatar-stack"
 						/>
 					</div>

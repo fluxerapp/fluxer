@@ -4,11 +4,10 @@ import {LongPressable} from '@app/features/app/components/LongPressable';
 import mediaStyles from '@app/features/channel/components/embeds/media/MediaContainer.module.css';
 import {shouldShowOverlays} from '@app/features/channel/components/embeds/media/MediaOverlayFit';
 import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
-	DELETE_ATTACHMENT_DESCRIPTOR,
-	DOWNLOAD_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
-} from '@app/features/i18n/utils/CommonMessageDescriptors';
+	ADD_TO_FAVORITES_DESCRIPTOR as ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
+	REMOVE_FROM_FAVORITES_DESCRIPTOR as REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR,
+} from '@app/features/favorites/components/FavoritesMessages';
+import {DELETE_ATTACHMENT_DESCRIPTOR, DOWNLOAD_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -18,7 +17,7 @@ import {useLingui} from '@lingui/react/macro';
 import {DownloadSimpleIcon, StarIcon, TrashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {forwardRef, type ReactNode} from 'react';
+import {forwardRef, type ReactNode, useState} from 'react';
 
 const DELETE_DESCRIPTOR = msg({
 	message: 'Delete',
@@ -81,6 +80,7 @@ export const MediaContainer = observer(
 			ref,
 		) => {
 			const {i18n} = useLingui();
+			const [popping, setPopping] = useState(false);
 			const isMobileLayout = MobileLayout.isMobileLayout();
 			const handleDownloadClick = (e: React.MouseEvent) => {
 				e.stopPropagation();
@@ -95,6 +95,9 @@ export const MediaContainer = observer(
 			const shouldShowDownload = showDownloadButton && !isMediaTooSmall;
 			const shouldShowDelete = showDeleteButton && !isMediaTooSmall;
 			const hasAnyButton = shouldShowFavorite || shouldShowDownload || shouldShowDelete;
+			const favoriteLabel = i18n._(
+				isFavorited ? REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR : ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
+			);
 			const useLongPress = isMobileLayout && onLongPress;
 			const content = (
 				<>
@@ -149,26 +152,24 @@ export const MediaContainer = observer(
 								</Tooltip>
 							)}
 							{shouldShowFavorite && onFavoriteClick && (
-								<Tooltip
-									text={isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)}
-									position="top"
-									data-flx="channel.embeds.media.media-container.tooltip--3"
-								>
+								<Tooltip text={favoriteLabel} position="top" data-flx="channel.embeds.media.media-container.tooltip--3">
 									<FocusRing offset={-2} data-flx="channel.embeds.media.media-container.focus-ring--3">
 										<button
 											type="button"
-											onClick={onFavoriteClick}
+											onClick={(event) => {
+												if (!isFavorited) setPopping(true);
+												onFavoriteClick(event);
+											}}
+											onAnimationEnd={() => setPopping(false)}
 											className={clsx(mediaStyles.actionButton, isFavorited && mediaStyles.favoriteButtonActive)}
-											aria-label={
-												isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR)
-											}
+											aria-label={favoriteLabel}
 											aria-pressed={isFavorited}
 											data-flx="channel.embeds.media.media-container.button.favorite-click"
 										>
 											<StarIcon
 												size={remFromPx(18)}
 												weight={isFavorited ? 'fill' : 'bold'}
-												className={mediaStyles.actionIcon}
+												className={clsx(mediaStyles.actionIcon, popping && mediaStyles.starPop)}
 												data-flx="channel.embeds.media.media-container.star-icon"
 											/>
 										</button>

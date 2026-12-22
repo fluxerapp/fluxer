@@ -17,6 +17,7 @@ interface RelayTokenPayload {
 	ct?: string;
 	mb: number;
 	e: number;
+	s?: string;
 }
 
 interface UploadRelayConfig {
@@ -82,6 +83,7 @@ function buildRelayUrl({bucket, key, uploadId, partNumber, contentType, maxBytes
 		...(uploadId ? {u: uploadId} : {}),
 		...(partNumber ? {p: partNumber} : {}),
 		...(contentType ? {ct: contentType} : {}),
+		...(Config.s3.dualStoreEnabled ? {s: Config.s3.storeId} : {}),
 	};
 	const token = signRelayToken(payload, config.relaySecretBase64);
 	const params = new URLSearchParams();
@@ -93,7 +95,7 @@ function buildRelayUrl({bucket, key, uploadId, partNumber, contentType, maxBytes
 
 export async function resolveUploadRelayDecision(clientIp: string | undefined | null): Promise<UploadRelayDecision> {
 	const relayConfig = Config.mediaProxy.uploadRelay;
-	if (!clientIp) {
+	if (!clientIp || Config.storage.backend === 'filesystem') {
 		return relayConfig;
 	}
 	let countryCode: string | null = null;
@@ -101,7 +103,7 @@ export async function resolveUploadRelayDecision(clientIp: string | undefined | 
 		const geo = await lookupGeoip(clientIp);
 		countryCode = geo.countryCode;
 	} catch (error) {
-		logger.warn({clientIp, error}, 'geoip lookup failed for upload relay decision; using upload relay');
+		logger.warn({error}, 'geoip lookup failed for upload relay decision; using upload relay');
 		return relayConfig;
 	}
 	const keepDirectCountries = new Set(relayConfig.keepDirectCountries.map((code) => code.toUpperCase()));
@@ -111,8 +113,8 @@ export async function resolveUploadRelayDecision(clientIp: string | undefined | 
 	return relayConfig;
 }
 
-export function applyUploadRelayDecision(params: {
-	presignedUrl: string;
+export async function applyUploadRelayDecision(params: {
+	presign: () => Promise<string>;
 	bucket: string;
 	key: string;
 	relayDecision: UploadRelayDecision;
@@ -120,8 +122,8 @@ export function applyUploadRelayDecision(params: {
 	partNumber?: number;
 	contentType?: string;
 	maxBytes?: number;
-}): string {
-	const {presignedUrl, relayDecision, bucket, key, uploadId, partNumber, contentType, maxBytes} = params;
-	if (!relayDecision) return presignedUrl;
+}): Promise<string> {
+	const {presign, relayDecision, bucket, key, uploadId, partNumber, contentType, maxBytes} = params;
+	if (!relayDecision) return presign();
 	return buildRelayUrl({bucket, key, uploadId, partNumber, contentType, maxBytes, config: relayDecision});
 }

@@ -33,8 +33,7 @@ export function AuditLogAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Retrieve a paginated page of audit logs with optional filtering by acting admin, target type, or target ID. Passing q runs a full-text search across the audit log index instead of paging through the log in order, and sort_by with sort_order then order the matches. Used for tracking administrative operations, compliance auditing, and incident response.',
+			description: 'Lists admin audit log entries with optional filters and search.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -50,6 +49,7 @@ export function AuditLogAdminController(app: HonoApp) {
 				sort_order: q === undefined ? undefined : sort_order,
 				limit,
 				offset,
+				acls: ctx.get('adminUserAcls'),
 			});
 			await recordAdminRead(ctx, {
 				targetType: 'audit_log',
@@ -86,13 +86,12 @@ export function AuditLogAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: ['adminApiKey'],
 			tags: ['Admin'],
-			description:
-				'Retrieve a single admin audit log entry by ID, with the same resolved user, guild, and channel summaries the listing returns. Used to inspect one administrative operation during compliance investigations or incident response.',
+			description: 'Returns a single admin audit log entry.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
 			const {log_id} = ctx.req.valid('param');
-			const log = await adminService.auditService.getAuditLog(log_id);
+			const log = await adminService.auditService.getAuditLog(log_id, ctx.get('adminUserAcls'));
 			if (!log) {
 				throw new NotFoundError({code: APIErrorCodes.NOT_FOUND});
 			}

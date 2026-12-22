@@ -3,13 +3,14 @@
 import {createHash, X509Certificate} from 'node:crypto';
 import net from 'node:net';
 import {createChildLogger} from '@electron/common/Logger';
+import {certificateMatchesHost, isCertificateCurrentlyValid} from '@electron/common/PinnedCertificate';
 import {CHROMIUM_SPKI_BLOCKLIST, CHROMIUM_SPKI_BLOCKLIST_SOURCE} from '@electron/main/DesktopChromiumSPKIBlocklist';
 import {
-	type DesktopCertificateSource,
-	resolveDesktopLocallyAddedCertificates,
-	resolveDesktopTrustedCertificates,
-} from '@electron/main/DesktopTrustedCertificates';
-import {readWindowsIntermediateStoreRoots} from '@electron/main/GatewaySocketNativeBoundary';
+	type DesktopInstanceCertificates,
+	getDesktopInstanceCertificates,
+	type TrustedInstanceCertificateRecord,
+} from '@electron/main/DesktopInstanceCertificates';
+import {resolveDesktopPlatformTrustAnchors} from '@electron/main/DesktopTrustedCertificates';
 import type {Certificate, Session} from 'electron';
 
 const logger = createChildLogger('DesktopSystemTrustVerifier');
@@ -439,46 +440,90 @@ function verifyAgainstDesktopSystemTrust(
 	return CHROMIUM_DEFAULT_RESULT;
 }
 
-function resolvePlatformAnchorCertificates(): ReadonlyArray<string | Buffer> {
-	switch (process.platform) {
-		case 'linux':
-			return resolveDesktopLocallyAddedCertificates();
-		case 'win32':
-			return readWindowsIntermediateStoreRoots();
-		default:
-			return [];
-	}
+const instanceAuthorityAnchors = new Map<string, DesktopTrustAnchors>();
+
+function instanceAuthorityAnchorsFor(entry: TrustedInstanceCertificateRecord, now: number): DesktopTrustAnchors {
+	const cached = instanceAuthorityAnchors.get(entry.certificate.fingerprint256);
+	if (cached !== undefined) return cached;
+	const anchors = buildDesktopTrustAnchors([entry.pem], now);
+	instanceAuthorityAnchors.set(entry.certificate.fingerprint256, anchors);
+	return anchors;
 }
 
-function toPem(certificate: string | Buffer): string | null {
+function acceptsTrustedInstanceCertificate(
+	entry: TrustedInstanceCertificateRecord,
+	request: DesktopSystemTrustRequest,
+	presented: X509Certificate,
+	now: number,
+): boolean {
+	if (entry.authority) {
+		const anchors = instanceAuthorityAnchorsFor(entry, now);
+		return anchors.size > 0 && chainsToDesktopTrustAnchor(request.certificate, request.hostname, anchors, now);
+	}
+	return (
+		entry.certificate.fingerprint256 === presented.fingerprint256 &&
+		isCertificateCurrentlyValid(presented, now) &&
+		certificateMatchesHost(presented, request.hostname)
+	);
+}
+
+function verifyAgainstTrustedInstanceCertificates(
+	request: DesktopSystemTrustRequest,
+	certificates: DesktopInstanceCertificates,
+): number | null {
+	if (request.errorCode !== CHROMIUM_CERT_AUTHORITY_INVALID) return null;
+	const trusted = certificates.trustedForHost(request.hostname);
+	const now = Date.now();
 	try {
-		return new X509Certificate(certificate).toString();
-	} catch {
-		return null;
+		const presented = new X509Certificate(request.certificate.data);
+		if (trusted.some((entry) => acceptsTrustedInstanceCertificate(entry, request, presented, now))) {
+			logger.debug('Accepted a certificate trusted for its instance', {hostname: request.hostname});
+			return CHROMIUM_ACCEPT;
+		}
+	} catch (error) {
+		logger.warn('Could not check a certificate against the trusted instance certificates', {
+			hostname: request.hostname,
+			error,
+		});
 	}
+	certificates.recordChromiumRejection(request.hostname);
+	return null;
 }
 
-export function resolveDesktopGatewayTrustedCertificates(
-	source?: DesktopCertificateSource,
-	platformAnchors: () => ReadonlyArray<string | Buffer> = resolvePlatformAnchorCertificates,
-): ReadonlyArray<string> {
-	const merged = new Set(resolveDesktopTrustedCertificates(source));
-	for (const anchor of platformAnchors()) {
-		const pem = toPem(anchor);
-		if (pem !== null) merged.add(pem);
+async function loadDesktopSystemTrustAnchors(): Promise<DesktopTrustAnchors> {
+	if (process.platform !== 'linux' && process.platform !== 'win32') return new Map();
+	const anchors = buildDesktopTrustAnchors(await resolveDesktopPlatformTrustAnchors());
+	if (anchors.size > 0) {
+		logger.info('Trusting locally added CAs for Chromium requests', {
+			count: anchors.size,
+			platform: process.platform,
+			blocklist: CHROMIUM_SPKI_BLOCKLIST_SOURCE,
+		});
 	}
-	return [...merged];
+	return anchors;
 }
 
-export function installDesktopSystemTrustVerifier(target: Session): void {
-	const anchors = buildDesktopTrustAnchors(resolvePlatformAnchorCertificates());
-	if (anchors.size === 0) return;
-	logger.info('Trusting locally added CAs for Chromium requests', {
-		count: anchors.size,
-		platform: process.platform,
-		blocklist: CHROMIUM_SPKI_BLOCKLIST_SOURCE,
-	});
-	target.setCertificateVerifyProc((request, callback) => {
-		callback(verifyAgainstDesktopSystemTrust(request, () => anchors));
-	});
+export async function installDesktopCertificateVerifier(
+	target: Session,
+	pinsApplyToHost: (hostname: string) => boolean = () => true,
+): Promise<() => void> {
+	const anchors = await loadDesktopSystemTrustAnchors();
+	const certificates = getDesktopInstanceCertificates();
+	let installed = false;
+	const install = (): void => {
+		if (installed || (anchors.size === 0 && !certificates.hasTrusted())) return;
+		installed = true;
+		target.setCertificateVerifyProc((request, callback) => {
+			const pinned = pinsApplyToHost(request.hostname)
+				? verifyAgainstTrustedInstanceCertificates(request, certificates)
+				: null;
+			callback(pinned ?? verifyAgainstDesktopSystemTrust(request, () => anchors));
+		});
+	};
+	install();
+	const stopListening = certificates.onChange(install);
+	return () => {
+		stopListening();
+		if (installed) target.setCertificateVerifyProc(null);
+	};
 }

@@ -3,7 +3,7 @@
 import {runtimeInstanceKey} from '@app/features/app/state/InstanceSnapshotStore';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import type {GeoEntry, GeolocationResponse, InstanceAgePolicy} from '@fluxer/instance_bootstrap/src/Types';
+import type {GeoEntry, GeolocationResponse} from '@fluxer/instance_bootstrap/src/Types';
 import {compareStructural, makeAutoObservable, reaction, runInAction} from 'mobx';
 
 const logger = new Logger('GeoIP');
@@ -18,22 +18,13 @@ interface ConnectionGeo {
 	longitude: string | null;
 }
 
-interface AgeTables {
-	restricted: ReadonlyArray<GeoEntry>;
+interface GeolocationLookup extends ConnectionGeo {
+	blurGeos: ReadonlyArray<GeoEntry>;
 }
 
 interface ActiveRuntimeContext {
 	readonly instanceKey: string;
-	readonly agePolicy: InstanceAgePolicy | null;
 	readonly transportApiEndpoint: string;
-}
-
-function ageTablesFor(policy: InstanceAgePolicy | null): AgeTables {
-	const restricted: Array<GeoEntry> = [];
-	for (const geo of policy?.geos ?? []) {
-		restricted.push({countryCode: geo.country_code, regionCode: geo.region_code});
-	}
-	return {restricted};
 }
 
 function activeRuntimeContext(): ActiveRuntimeContext | null {
@@ -47,7 +38,6 @@ function activeRuntimeContext(): ActiveRuntimeContext | null {
 	}
 	return {
 		instanceKey,
-		agePolicy: snapshot.agePolicy ?? null,
 		transportApiEndpoint: RuntimeConfig.transportApiEndpoint,
 	};
 }
@@ -56,7 +46,22 @@ function nonEmptyString(value: unknown): string | null {
 	return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
-function parseGeolocationResponse(payload: unknown): ConnectionGeo | null {
+function parseGeoEntries(value: unknown): ReadonlyArray<GeoEntry> {
+	if (!Array.isArray(value)) {
+		return [];
+	}
+	const entries: Array<GeoEntry> = [];
+	for (const item of value) {
+		if (typeof item !== 'object' || item === null) continue;
+		const entry = item as Partial<Record<keyof GeoEntry, unknown>>;
+		const countryCode = nonEmptyString(entry.countryCode);
+		if (countryCode === null) continue;
+		entries.push({countryCode, regionCode: nonEmptyString(entry.regionCode)});
+	}
+	return entries;
+}
+
+function parseGeolocationResponse(payload: unknown): GeolocationLookup | null {
 	if (typeof payload !== 'object' || payload === null) {
 		return null;
 	}
@@ -66,6 +71,7 @@ function parseGeolocationResponse(payload: unknown): ConnectionGeo | null {
 		regionCode: nonEmptyString(source.regionCode),
 		latitude: nonEmptyString(source.latitude),
 		longitude: nonEmptyString(source.longitude),
+		blurGeos: parseGeoEntries(source.ageBlurGeos),
 	};
 }
 
@@ -74,7 +80,7 @@ class GeoIP {
 	regionCode: string | null = null;
 	latitude: string | null = null;
 	longitude: string | null = null;
-	ageRestrictedGeos: ReadonlyArray<GeoEntry> = [];
+	blurGeos: ReadonlyArray<GeoEntry> = [];
 	resolution: GeoIPResolution = 'pending';
 	private generation = 0;
 	private instanceKey: string | null = null;
@@ -86,7 +92,6 @@ class GeoIP {
 		this.instanceKey = runtime?.instanceKey ?? null;
 		this.transportApiEndpoint = runtime?.transportApiEndpoint ?? null;
 		this.resolution = runtime === null ? 'unavailable' : 'pending';
-		this.applyAgeTables(ageTablesFor(runtime?.agePolicy ?? null));
 		makeAutoObservable<GeoIP, 'readyWaiters'>(this, {readyWaiters: false}, {autoBind: true});
 		reaction(
 			() => activeRuntimeContext(),
@@ -137,8 +142,8 @@ class GeoIP {
 		runInAction(() => {
 			this.instanceKey = instanceKey;
 			this.transportApiEndpoint = transportApiEndpoint;
-			this.applyAgeTables(ageTablesFor(runtime?.agePolicy ?? null));
 			if (switchedInstance) {
+				this.blurGeos = [];
 				this.countryCode = null;
 				this.regionCode = null;
 				this.latitude = null;
@@ -157,10 +162,6 @@ class GeoIP {
 		} else if (restartResolution) {
 			void this.resolve();
 		}
-	}
-
-	private applyAgeTables(tables: AgeTables): void {
-		this.ageRestrictedGeos = tables.restricted;
 	}
 
 	private async resolve(): Promise<void> {
@@ -185,6 +186,7 @@ class GeoIP {
 			}
 			if (generation !== this.generation) return;
 			runInAction(() => {
+				this.blurGeos = location.blurGeos;
 				if (location.countryCode !== null) {
 					this.countryCode = location.countryCode;
 					this.regionCode = location.regionCode;

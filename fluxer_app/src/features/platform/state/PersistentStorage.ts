@@ -6,6 +6,7 @@ import {
 	AppStorageBroadcast,
 	withAppStorageLock,
 } from '@app/features/platform/state/AppStorageBroadcast';
+import {GLOBAL_APP_STORAGE_SCOPE} from '@app/features/platform/state/AppStorageDatabase';
 import {
 	AppStorageKey,
 	isGlobalAppStorageKey,
@@ -22,6 +23,7 @@ import {
 } from '@app/features/platform/state/PersistentStorageBackend';
 import {PersistentStorageWriteQueue} from '@app/features/platform/state/PersistentStorageWriteQueue';
 import {
+	APP_FONT_PREBOOT_MIRROR_STORAGE_KEY,
 	GATEWAY_PREBOOT_SESSION_STORAGE_KEY,
 	isRawStorageArea,
 	PREBOOT_MIRROR_KEYS,
@@ -81,7 +83,7 @@ export interface AppStorageScopeActivation {
 
 type AppStorageDegradedListener = (reason: Error) => void;
 
-export const GLOBAL_APP_STORAGE_SCOPE = 'global';
+export {GLOBAL_APP_STORAGE_SCOPE} from '@app/features/platform/state/AppStorageDatabase';
 export const UNAUTHENTICATED_APP_STORAGE_SCOPE = 'unauthenticated';
 
 export const RAW_MIRROR_SCOPE_PREFIX = 'fluxer:app-storage-mirror:';
@@ -91,6 +93,7 @@ const RAW_ONLY_APP_STORAGE_KEYS: ReadonlySet<string> = new Set([
 	AppStorageKey.AUTH_SESSION_USER_ID,
 	GATEWAY_PREBOOT_SESSION_STORAGE_KEY,
 	ZOOM_PREBOOT_MIRROR_STORAGE_KEY,
+	APP_FONT_PREBOOT_MIRROR_STORAGE_KEY,
 	'runtimeConfig',
 	'AccountManager',
 ]);
@@ -648,6 +651,13 @@ export async function flushAppStorageWrites(): Promise<void> {
 	await writeQueue.flush();
 }
 
+export function adoptSharedAppStorageChange(key: string): Promise<void> {
+	return runTransition(async () => {
+		await writeQueue.flush();
+		await applyRemoteCommit(GLOBAL_APP_STORAGE_SCOPE, key);
+	});
+}
+
 export function getAppStorageScope(): string {
 	return activeScope;
 }
@@ -690,6 +700,7 @@ export async function initializeAppStorage(): Promise<void> {
 		} catch (error) {
 			console.error('[AppStorage] Failed to hydrate the scoped cache, serving the legacy corpus', error);
 			replaceScopedCache(new Map());
+			markAppStorageDegraded(toError(error));
 		}
 		replayRawMirror(activeScope);
 		storageInitialized = true;

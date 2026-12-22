@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {isOperatorPath, isOperatorRequest} from '@app/api/admin/operator/OperatorRequests';
+import {isAdminPath, isOperatorRequest} from '@app/api/admin/operator/OperatorRequests';
+import {openAttachmentMediaToken} from '@app/api/attachment/AttachmentMediaToken';
+import {isAttachmentMediaRequest} from '@app/api/attachment/AttachmentPublicUrl';
 import * as AuthSession from '@app/api/auth/AuthSession';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
+import {recordRefusedCredential} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {Logger} from '@app/api/Logger';
-import {hashRequestToken, recordAuthFailure} from '@app/api/middleware/RequestErrorTelemetry';
+import {getApplicationRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
 import {isSignInRefused} from '@app/api/user/UserHelpers';
@@ -22,17 +25,19 @@ interface ParsedAuthHeader {
 
 const SKIP_PATHS = new Set([
 	'/_health',
+	'/admin/sso/sign-in',
 	'/webhooks/livekit',
 	'/voice/join/preview',
 	'/voice/join',
 	'/voice/node',
 	'/webhooks/sweego',
+	'/webhooks/sendgrid',
 	'/webhooks/app-store',
 	'/webhooks/google-play',
 ]);
 const SESSION_TOKEN_PATTERN = /^flx_[A-Za-z0-9]{36}$/;
 
-function parseAuthHeader(authHeader?: string | null): ParsedAuthHeader | null {
+export function parseAuthHeader(authHeader?: string | null): ParsedAuthHeader | null {
 	if (!authHeader) return null;
 	if (authHeader !== authHeader.trim()) return null;
 	const normalized = authHeader;
@@ -82,6 +87,24 @@ function setUserInContext(ctx: Context<HonoEnv>, user: User, trackActivity: bool
 	}
 }
 
+async function authenticateAttachmentMediaToken(ctx: Context<HonoEnv>): Promise<void> {
+	const token = ctx.req.query('mt');
+	if (!token) return;
+	const payload = openAttachmentMediaToken(token);
+	if (!payload) return;
+	const apiContext = ctx.get('apiContext');
+	const authSession = await apiContext.services.users.getAuthSessionByToken(Buffer.from(payload.s, 'base64url'));
+	if (!authSession || authSession.userId.toString() !== payload.u) return;
+	if (await AuthSession.hasSsoSessionExpired(authSession)) return;
+	const user = await apiContext.services.users.findUnique(authSession.userId);
+	if (!user || isSignInRefused(user)) return;
+	ctx.set('authSession', authSession);
+	ctx.set('authTokenType', 'attachment_media');
+	ctx.set('attachmentMediaToken', payload);
+	ctx.set('clientFeatures', new Set(payload.f));
+	setUserInContext(ctx, user, false);
+}
+
 export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	const path = stripApiPrefix(ctx.req.path);
 	if (SKIP_PATHS.has(path)) {
@@ -89,14 +112,13 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	}
 	const rawAuthHeader = ctx.req.header('Authorization');
 	const parsed = parseAuthHeader(rawAuthHeader);
-	const resolvedClientIp = getRequestClientIp(ctx);
 	ctx.set('oauthBearerApplicationId', undefined);
 	ctx.set('oauthBearerAllowed', false);
 	ctx.set('oauthBearerScopes', undefined);
 	ctx.set('authToken', undefined);
 	ctx.set('adminApiKeyId', null);
-	if (isOperatorRequest(ctx.req.raw)) {
-		if (isOperatorPath(path)) {
+	if (isOperatorRequest(ctx)) {
+		if (isAdminPath(path)) {
 			const operator = await ctx.get('apiContext').services.users.findUnique(SYSTEM_USER_ID);
 			if (operator) {
 				ctx.set('authTokenType', 'operator');
@@ -108,12 +130,13 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	}
 	if (!parsed) {
 		if (rawAuthHeader) {
-			recordAuthFailure(resolvedClientIp, hashRequestToken(rawAuthHeader));
+			recordRefusedCredential(ctx, rawAuthHeader);
+		} else if (isAttachmentMediaRequest(ctx.req.method, ctx.req.path)) {
+			await authenticateAttachmentMediaToken(ctx);
 		}
 		return next();
 	}
 	const {token, type} = parsed;
-	const tokenHash = hashRequestToken(token);
 	ctx.set('authToken', token);
 	if (type === 'session') {
 		const apiContext = ctx.get('apiContext');
@@ -126,7 +149,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 				ctx.set('authTokenType', 'session');
 				setUserInContext(ctx, user, true);
 			} else {
-				recordAuthFailure(resolvedClientIp, tokenHash);
+				recordRefusedCredential(ctx, token);
 				if (user) {
 					void AuthSession.revokeToken(apiContext, token).catch((error: unknown) => {
 						Logger.warn({error, userId: user.id}, 'Failed to revoke a refused session');
@@ -134,7 +157,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 				}
 			}
 		} else {
-			recordAuthFailure(resolvedClientIp, tokenHash);
+			recordRefusedCredential(ctx, token);
 		}
 		await next();
 		return;
@@ -142,8 +165,13 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	if (type === 'bearer') {
 		const oauth2TokenRepository = ctx.get('oauth2TokenRepository');
 		const accessToken = await oauth2TokenRepository.getAccessToken(token);
-		const tokenUser = accessToken ? await ctx.get('apiContext').services.users.findUnique(accessToken.userId) : null;
-		if (accessToken && !(tokenUser && isSignInRefused(tokenUser))) {
+		const [tokenUser, application] = accessToken
+			? await Promise.all([
+					ctx.get('apiContext').services.users.findUnique(accessToken.userId),
+					getApplicationRepository().getApplication(accessToken.applicationId),
+				])
+			: [null, null];
+		if (accessToken && application && !(tokenUser && isSignInRefused(tokenUser))) {
 			ctx.set('oauthBearerApplicationId', accessToken.applicationId);
 			ctx.set('oauthBearerScopes', accessToken.scope);
 			ctx.set('authTokenType', 'bearer');
@@ -153,7 +181,7 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 			await next();
 			return;
 		}
-		recordAuthFailure(resolvedClientIp, tokenHash);
+		recordRefusedCredential(ctx, token);
 		await next();
 		return;
 	}
@@ -164,10 +192,10 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 			const botUser = await ctx.get('apiContext').services.users.findUnique(botUserId);
 			if (botUser) {
 				ctx.set('authTokenType', 'bot');
-				setUserInContext(ctx, botUser, false);
+				setUserInContext(ctx, botUser, true);
 			}
 		} else {
-			recordAuthFailure(resolvedClientIp, tokenHash);
+			recordRefusedCredential(ctx, token);
 		}
 		await next();
 		return;
@@ -182,14 +210,16 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 		const apiKey = await adminApiKeyService.validateApiKey(token);
 		if (apiKey) {
 			const user = await ctx.get('apiContext').services.users.findUnique(apiKey.createdById);
-			if (user) {
+			if (user && !isSignInRefused(user)) {
 				ctx.set('authTokenType', 'admin_api_key');
 				ctx.set('adminApiKeyAcls', apiKey.acls);
 				ctx.set('adminApiKeyId', apiKey.keyId);
 				setUserInContext(ctx, user, false);
+			} else if (user) {
+				recordRefusedCredential(ctx, token);
 			}
 		} else {
-			recordAuthFailure(resolvedClientIp, tokenHash);
+			recordRefusedCredential(ctx, token);
 		}
 		await next();
 		return;

@@ -159,6 +159,10 @@ const CONFIGURE_YOUR_CAMERA_SCREEN_SHARING_QUALITY_PREVIEWS_AND_DESCRIPTOR = msg
 	message: 'Configure your camera, screen sharing quality, previews, and frame rate.',
 	comment: 'Settings section description. One-line summary of what the settings section controls.',
 });
+const CHOOSE_WHETHER_JOINING_A_PEER_TO_PEER_CALL_DESCRIPTOR = msg({
+	message: 'Choose whether joining a peer-to-peer call asks for confirmation first.',
+	comment: 'Settings section description. One-line summary of what the settings section controls.',
+});
 
 const WEBCAM_DESCRIPTOR = msg({
 	message: 'Webcam',
@@ -239,6 +243,11 @@ const VIDEO_DESCRIPTOR = msg({
 	message: 'Video',
 	context: 'voice-video-settings-section',
 	comment: 'Audio/video settings section for camera controls.',
+});
+const IN_CALL_BEHAVIOR_DESCRIPTOR = msg({
+	message: 'In-call behavior',
+	context: 'voice-video-settings-section',
+	comment: 'Audio/video settings section for in-call behavior.',
 });
 export const voiceVideoSections = [
 	{
@@ -329,6 +338,14 @@ export const voiceVideoSections = [
 			SOURCE_QUALITY_DESCRIPTOR,
 			PREMIUM_PRODUCT_NAME_KEYWORD,
 		],
+		isAdvanced: false,
+	},
+	{
+		id: 'in-call-behavior',
+		tabType: 'voice_video',
+		label: IN_CALL_BEHAVIOR_DESCRIPTOR,
+		description: CHOOSE_WHETHER_JOINING_A_PEER_TO_PEER_CALL_DESCRIPTOR,
+		keywords: [],
 		isAdvanced: false,
 	},
 ] as const satisfies ReadonlyArray<SectionDefinition>;

@@ -11,7 +11,6 @@ export interface GuildListItemProps {
 	readonly guildIndex: number | null;
 	readonly selectedGuildIndex: number | null;
 	readonly onGuildDrop: ((item: GuildDragItem, result: GuildDropResult) => void) | null;
-	readonly onDragStateChange: ((item: GuildDragItem | null) => void) | null;
 	readonly disableDrag: boolean;
 	readonly insideFolderId: number | null;
 	readonly isLastInsideFolder: boolean;

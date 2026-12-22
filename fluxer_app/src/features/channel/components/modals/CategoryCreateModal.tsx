@@ -3,6 +3,8 @@
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
 import * as ChannelCommands from '@app/features/channel/commands/ChannelCommands';
+import styles from '@app/features/channel/components/modals/ChannelCreateModal.module.css';
+import Guilds from '@app/features/guild/state/Guilds';
 import {CANCEL_DESCRIPTOR, CREATE_CATEGORY_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -23,6 +25,11 @@ const NEW_CATEGORY_DESCRIPTOR = msg({
 	comment: 'Short label in the category create modal. Keep it concise.',
 });
 
+const NEW_CATEGORY_18_DESCRIPTOR = msg({
+	message: 'This category will be 18+, same as the community. You can change this in the category settings.',
+	comment: 'Note in the category create modal when the community is 18+ and the new category follows it.',
+});
+
 interface FormInputs {
 	name: string;
 }
@@ -30,6 +37,7 @@ interface FormInputs {
 export const CategoryCreateModal = observer(({guildId}: {guildId: string}) => {
 	const {i18n} = useLingui();
 	const form = useForm<FormInputs>();
+	const communityIs18 = Guilds.getGuild(guildId)?.nsfw ?? false;
 	const onSubmit = async (data: FormInputs) => {
 		await ChannelCommands.create(guildId, {
 			name: data.name,
@@ -67,6 +75,11 @@ export const CategoryCreateModal = observer(({guildId}: {guildId: string}) => {
 							placeholder={i18n._(NEW_CATEGORY_DESCRIPTOR)}
 							required={true}
 						/>
+						{communityIs18 && (
+							<p className={styles.ageNote} data-flx="channel.category-create-modal.age-note">
+								{i18n._(NEW_CATEGORY_18_DESCRIPTOR)}
+							</p>
+						)}
 					</Modal.ContentLayout>
 				</Modal.Content>
 				<Modal.Footer data-flx="channel.category-create-modal.modal-footer">

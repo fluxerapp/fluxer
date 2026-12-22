@@ -12,8 +12,10 @@ import {DOWNLOAD_DESCRIPTOR, MORE_OPTIONS_DESCRIPTOR} from '@app/features/i18n/u
 import TextualPreview from '@app/features/messaging/state/TextualPreview';
 import {downloadFile} from '@app/features/messaging/utils/FileDownloadUtils';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {BottomSheet} from '@app/features/ui/bottom_sheet/BottomSheet';
 import {MenuBottomSheet, type MenuGroupType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {DotsThreeIcon, DownloadSimpleIcon} from '@phosphor-icons/react';
@@ -34,7 +36,7 @@ const OPTIONS_DESCRIPTOR = msg({
 });
 export const TextualAttachmentPreviewBottomSheet = observer(function TextualAttachmentPreviewBottomSheet({
 	attachment,
-	csvRows,
+	csvPreview,
 	highlightedHtml,
 	onClose,
 	previewError,
@@ -46,14 +48,14 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 	const {i18n} = useLingui();
 	const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
 	const lineCount = useMemo(
-		() => (renderMode === 'csv' ? (csvRows?.length ?? 0) : getLineCount(textContent)),
-		[csvRows, renderMode, textContent],
+		() => (renderMode === 'csv' ? (csvPreview?.rowCount ?? 0) : getLineCount(textContent)),
+		[csvPreview, renderMode, textContent],
 	);
 	const visibleLineCount = useMemo(() => Math.max(lineCount, 1), [lineCount]);
 	const fileName = getAttachmentFileName(attachment);
 	let fileSizeLabel = '';
 	if (typeof attachment.size === 'number') {
-		fileSizeLabel = formatFileSize(i18n.locale, attachment.size);
+		fileSizeLabel = formatFileSize(getFormattingLocale(), attachment.size);
 	}
 	const handleDownload = useCallback(async () => {
 		const downloadUrl = attachment.proxy_url ?? attachment.url;
@@ -73,7 +75,7 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 			{
 				icon: (
 					<DownloadSimpleIcon
-						size={20}
+						size={remFromPx(20)}
 						data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.more-options-groups.download-simple-icon"
 					/>
 				),
@@ -116,8 +118,9 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 								copyTextContent={textContent}
 								fillAvailableSpace
 								isExpanded
+								maxRows={Number.POSITIVE_INFINITY}
+								preview={csvPreview ?? null}
 								previewError={previewError}
-								rows={csvRows ?? null}
 								status={status}
 								visibleLineCount={visibleLineCount}
 								wrapperClassName={styles.codeSurface}
@@ -179,7 +182,7 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 								data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.action-button.download"
 							>
 								<DownloadSimpleIcon
-									size={20}
+									size={remFromPx(20)}
 									weight="regular"
 									data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.download-simple-icon"
 								/>
@@ -192,7 +195,7 @@ export const TextualAttachmentPreviewBottomSheet = observer(function TextualAtta
 								data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.action-button.open-more-options"
 							>
 								<DotsThreeIcon
-									size={20}
+									size={remFromPx(20)}
 									weight="bold"
 									data-flx="channel.embeds.attachments.textual-attachment-preview-bottom-sheet.dots-three-icon"
 								/>

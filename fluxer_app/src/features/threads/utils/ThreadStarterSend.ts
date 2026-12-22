@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import {recordExpressionUsageWhenSent} from '@app/features/emoji/utils/SentExpressionUsage';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import * as MessageSubmitUtils from '@app/features/messaging/utils/MessageSubmitUtils';
 import Permission from '@app/features/permissions/state/Permission';
@@ -16,7 +17,6 @@ export interface ThreadStarterPayload {
 	attachments: Array<MessageAttachment>;
 	hasAttachments: boolean;
 	stickers: Array<MessageStickerItem>;
-	favoriteMemeId?: string;
 }
 
 export function sendThreadStarter(thread: Channel, payload: ThreadStarterPayload): void {
@@ -29,20 +29,27 @@ export function sendThreadStarter(thread: Channel, payload: ThreadStarterPayload
 			nonce: payload.nonce,
 			currentUser,
 			stickers: payload.stickers,
-			favoriteMemeId: payload.favoriteMemeId,
 		},
 		payload.attachments,
 	);
 	MessageCommands.createOptimistic(thread.id, message.toJSON());
-	void MessageCommands.send(thread.id, {
+	const sending = MessageCommands.send(thread.id, {
 		content: message.content,
 		nonce: payload.nonce,
 		hasAttachments: payload.attachments.length > 0 || payload.hasAttachments,
 		allowedMentions: {replied_user: true},
 		flags: message.flags,
 		stickers: payload.stickers,
-		favoriteMemeId: payload.favoriteMemeId,
 	});
+	recordExpressionUsageWhenSent(
+		thread.id,
+		sending,
+		{
+			content: payload.content,
+			stickerIds: payload.stickers.map((sticker) => sticker.id),
+		},
+		payload.nonce,
+	);
 }
 
 function useCooldownSeconds(until: number): number {
@@ -54,21 +61,12 @@ function useCooldownSeconds(until: number): number {
 	}, [until]);
 	return Math.max(0, Math.ceil((until - now) / 1000));
 }
-export function resolveStarterArgs(
+export function resolveStarterStickers(
 	stickersOrTts?: Array<MessageStickerItem> | boolean,
-	favoriteMemeIdOrStickers?: string | Array<MessageStickerItem>,
-	maybeFavoriteMemeId?: string,
-): {stickers: Array<MessageStickerItem>; favoriteMemeId?: string} {
-	if (typeof stickersOrTts === 'boolean') {
-		return {
-			stickers: Array.isArray(favoriteMemeIdOrStickers) ? favoriteMemeIdOrStickers : [],
-			favoriteMemeId: maybeFavoriteMemeId,
-		};
-	}
-	return {
-		stickers: stickersOrTts ?? [],
-		favoriteMemeId: typeof favoriteMemeIdOrStickers === 'string' ? favoriteMemeIdOrStickers : undefined,
-	};
+	ttsStickers?: Array<MessageStickerItem>,
+): Array<MessageStickerItem> {
+	if (typeof stickersOrTts === 'boolean') return ttsStickers ?? [];
+	return stickersOrTts ?? [];
 }
 
 export function useThreadCreateCooldownSeconds(parent: Channel): number {

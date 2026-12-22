@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {focusJumpSectionIfFocusLost} from '@app/features/accessibility/utils/JumpSections';
 import {organizeChannels} from '@app/features/app/components/layout/utils/ChannelOrganization';
 import {
+	isLinuxUnicodeEntryEvent,
+	isTextEditingShortcutEvent,
 	keyboardEventCanRecoverStaleMacMetaPress,
 	keyboardEventMatchesCombo,
 	keyboardEventReleasesComboModifier,
@@ -32,6 +35,7 @@ import {
 } from '@app/features/app/keybindings/utils/EditableElement';
 import {keyNameForGlobalHook, physicalKeyNameForGlobalHook} from '@app/features/app/keybindings/utils/GlobalHookKeys';
 import {
+	shouldLeaveEscapeToOverlay,
 	shouldSuppressLocalShortcutForModalFocus,
 	shouldSuppressShortcutForFullscreenMedia,
 } from '@app/features/app/keybindings/utils/ModalSuppression';
@@ -53,6 +57,7 @@ import {LOCAL_SHORTCUT_ACTION_PRIORITY} from '@app/features/app/keybindings/util
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {isAccountHandoffArrival} from '@app/features/auth/state/AccountHandoffCapture';
 import Authentication from '@app/features/auth/state/Authentication';
+import {afterBootReveal} from '@app/features/boot_state/BootReveal';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import type {Guild} from '@app/features/guild/models/Guild';
@@ -73,8 +78,10 @@ import {shouldUseKeyboardShortcutsOverlayFallbackFromEvent} from '@app/features/
 import {jsKeyToUiohookKeycode} from '@app/features/input/utils/UiohookKeycodes';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessageFocus from '@app/features/messaging/state/MessageFocus';
+import {focusChannelTextareaIfFocusLost} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {getSortedDmChannels} from '@app/features/messaging/utils/DmChannelUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
+import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
@@ -82,18 +89,21 @@ import MacPermissions from '@app/features/permissions/system/state/MacPermission
 import {ensureMacPermission} from '@app/features/permissions/system/utils/MacPermissionGate';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import ChannelThreads from '@app/features/threads/state/ChannelThreads';
+import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
+import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {isWebReservedZoomShortcut} from '@app/features/ui/utils/AppZoomKeybindUtils';
-import {getElectronAPI, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
+import {getElectronAPI, isNativeLinux, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
-import CallInitiator from '@app/features/voice/state/CallInitiator';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
 import CompactVoiceCallHeight, {
 	getCompactVoiceCallExpansionKey,
 	getGuildVoiceCallExpansionKey,
 } from '@app/features/voice/state/CompactVoiceCallHeight';
 import MockIncomingCall from '@app/features/voice/state/MockIncomingCall';
+import PresentedIncomingCall from '@app/features/voice/state/PresentedIncomingCall';
 import VoiceCallFullscreen from '@app/features/voice/state/VoiceCallFullscreen';
 import type {
 	GlobalShortcutActionDefinition,
@@ -104,7 +114,7 @@ import type {
 	GlobalShortcutsSyncPayload,
 } from '@app/types/electron.d';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {shouldPreferLayoutKey} from '@fluxer/desktop_ipc/src/GlobalShortcutKeyNames';
 import type {I18n} from '@lingui/core';
 import CombokeysImport from 'combokeys';
@@ -192,6 +202,13 @@ function legacyHoldSourceId(binding: HoldBindingRuntime): string {
 	return `legacy:${hookShortcutIdForAction(binding.action, binding.combo)}`;
 }
 
+const EDITABLE_ALWAYS_ALLOWED_ACTIONS: ReadonlySet<KeybindCommand> = new Set(['nav_section_next', 'nav_section_prev']);
+
+const isFocusOnDocumentBody = (): boolean => {
+	const active = document.activeElement;
+	return active == null || active === document.body || active === document.documentElement;
+};
+
 class KeybindManager {
 	private handlers = new Map<KeybindCommand, KeybindHandler>();
 	private initialized = false;
@@ -237,15 +254,14 @@ class KeybindManager {
 		const effectiveGuildId = guildId ?? channel?.guildId ?? null;
 		if (channel?.guildId) {
 			NavigationCommands.selectChannel(channel.guildId, channelId);
-			return;
-		}
-		if (channel && !channel.guildId) {
+		} else if (channel && !channel.guildId) {
 			NavigationCommands.selectChannel(ME, channelId);
+		} else if (effectiveGuildId) {
+			NavigationCommands.selectChannel(effectiveGuildId, channelId);
+		} else {
 			return;
 		}
-		if (effectiveGuildId) {
-			NavigationCommands.selectChannel(effectiveGuildId, channelId);
-		}
+		focusChannelTextareaIfFocusLost(channelId);
 	}
 
 	private readonly resolvedKeybindsValue = computed(
@@ -307,6 +323,7 @@ class KeybindManager {
 			return;
 		}
 		NavigationCommands.deselectGuild();
+		focusJumpSectionIfFocusLost('messages');
 	}
 
 	navigateToLastCommunityChannel(): boolean {
@@ -339,6 +356,7 @@ class KeybindManager {
 		const safeIndex = currentIndex <= 0 && currentGuildId ? 0 : currentIndex;
 		const slotCount = guilds.length + 1;
 		const nextIndex = (safeIndex + direction + slotCount) % slotCount;
+		PopoutCommands.closeAllForDocument(document);
 		this.navigateToGuildLikeSlot(nextIndex);
 	}
 
@@ -357,15 +375,21 @@ class KeybindManager {
 	private getNavigableChannelsInCurrentContext(): ReadonlyArray<Channel> {
 		const guildId = this.currentGuildId;
 		if (!guildId) return [];
-		return this.flattenGuildChannelsByDisplayOrder(Channels.getGuildChannels(guildId));
+		return this.flattenGuildChannelsByDisplayOrder(guildId);
 	}
 
-	private flattenGuildChannelsByDisplayOrder(channels: ReadonlyArray<Channel>): Array<Channel> {
-		const groups = organizeChannels(channels);
+	private flattenGuildChannelsByDisplayOrder(guildId: string): Array<Channel> {
+		const groups = organizeChannels(Channels.getGuildChannels(guildId));
+		const threadsActive = ThreadGuilds.isActive(guildId);
+		const currentChannelId = this.currentChannelId;
+		const openThreadId =
+			Navigation.threadId ?? (currentChannelId && ChannelThreads.hasThread(currentChannelId) ? currentChannelId : null);
 		const flat: Array<Channel> = [];
 		for (const group of groups) {
 			for (const ch of group.textChannels) {
-				if (this.isNavigableChannel(ch)) flat.push(ch);
+				if (!this.isNavigableChannel(ch)) continue;
+				flat.push(ch);
+				if (threadsActive) flat.push(...ChannelThreads.getSidebarThreads(ch.id, openThreadId));
 			}
 			for (const ch of group.voiceChannels) {
 				if (this.isNavigableChannel(ch)) flat.push(ch);
@@ -383,6 +407,7 @@ class KeybindManager {
 		const nextIndex = (safeIndex + direction + slotCount) % slotCount;
 		if (nextIndex === 0) {
 			NavigationCommands.deselectGuild();
+			focusJumpSectionIfFocusLost('messages');
 			return;
 		}
 		const channel = dmChannels[nextIndex - 1];
@@ -415,27 +440,14 @@ class KeybindManager {
 	cycleFilteredChannelInCurrentGuild(predicate: (channel: Channel) => boolean, direction: 1 | -1): void {
 		const guildId = this.currentGuildId;
 		if (!guildId) return;
-		const channels = this.flattenGuildChannelsByDisplayOrder(Channels.getGuildChannels(guildId)).filter((c) =>
-			predicate(c),
-		);
+		const channels = this.flattenGuildChannelsByDisplayOrder(guildId).filter((c) => predicate(c));
 		if (!channels.length) return;
 		const target = this.getNextChannel(channels, direction);
 		this.navigateToChannel(guildId, target.id);
 	}
 
 	getIncomingCallChannelId(): string | null {
-		const mockCall = MockIncomingCall.mockCall;
-		if (mockCall) return mockCall.channel.id;
-		const currentUserId = Authentication.currentUserId;
-		if (!currentUserId) return null;
-		for (const call of CallState.getActiveCalls()) {
-			if (MediaEngine.connected && MediaEngine.channelId === call.channelId) continue;
-			if (CallInitiator.hasInitiated(call.channelId)) continue;
-			if (CallState.isUserPendingRinging(call.channelId, currentUserId)) {
-				return call.channelId;
-			}
-		}
-		return null;
+		return PresentedIncomingCall.channelId;
 	}
 
 	acceptIncomingCall(channelId: string): void {
@@ -459,11 +471,12 @@ class KeybindManager {
 			return this.getIncomingCallChannelId() !== null;
 		}
 		if (action === 'chat_mark_channel_read') {
-			const channelId = this.currentChannelId;
+			const channelId = LocationSplit.focusedChannelId;
 			return Boolean(channelId && ReadStates.hasUnread(channelId));
 		}
 		if (action === 'chat_focus_textarea') {
-			return this.currentChannelId != null && document.querySelector(CHANNEL_TEXTAREA_SELECTOR) != null;
+			const composer = document.querySelector(CHANNEL_TEXTAREA_SELECTOR);
+			return this.currentChannelId != null && composer != null && composer.getAttribute('aria-disabled') !== 'true';
 		}
 		return true;
 	}
@@ -512,7 +525,9 @@ class KeybindManager {
 		this.initialized = true;
 		this.ensureCombokeys();
 		this.registerDefaultHandlers(i18n);
-		await Keybind.refreshKeyboardShortcutLayout();
+		afterBootReveal(() => {
+			void Keybind.refreshKeyboardShortcutLayout();
+		});
 		this.routeSuspended = !this.isAppRoute(Navigation.pathname);
 		this.refreshLocalShortcuts();
 		this.disposers.push(
@@ -533,7 +548,7 @@ class KeybindManager {
 				}),
 			);
 		}
-		this.disposers.push(reactToPushToTalkModeChanges(() => MediaEngine.handlePushToTalkModeChange()));
+		this.disposers.push(reactToPushToTalkModeChanges(() => VoiceRuntime.engine?.handlePushToTalkModeChange()));
 		this.disposers.push(
 			reaction(
 				() => ({entries: this.buildHoldBindingEntries(), routing: this.getGlobalHoldRouting()}),
@@ -690,8 +705,8 @@ class KeybindManager {
 		const pushToMuteEngaged = Keybind.pushToMuteHeld;
 		Keybind.resetPushToTalkState();
 		Keybind.resetPushToMuteState();
-		if (pushToTalkEngaged) MediaEngine.applyPushToTalkHold(false);
-		if (pushToMuteEngaged) MediaEngine.applyPushToMuteHold(false);
+		if (pushToTalkEngaged) VoiceRuntime.engine?.applyPushToTalkHold(false);
+		if (pushToMuteEngaged) VoiceRuntime.engine?.applyPushToMuteHold(false);
 	}
 
 	private buildGlobalShortcutsSyncPayload(): GlobalShortcutsSyncPayload {
@@ -1109,7 +1124,7 @@ class KeybindManager {
 			const id = this.localKeyboardShortcutId(entry);
 			if (type === 'release') {
 				if (!this.activeLocalShortcutPressIds.has(id)) continue;
-				if (!keyboardEventTriggerMatchesCombo(entry.combo, event)) {
+				if (!keyboardEventTriggerMatchesCombo(entry.combo, event, {isMacOS})) {
 					if (keyboardEventReleasesComboModifier(entry.combo, event, {isMacOS})) {
 						this.clearActiveLocalKeyboardShortcut(entry, id);
 					}
@@ -1139,6 +1154,21 @@ class KeybindManager {
 				return;
 			}
 		}
+		if (type === 'press' && this.resolvedKeybinds.some((entry) => this.claimsBrowserDefault(entry, event, isMacOS))) {
+			event.preventDefault();
+		}
+	}
+
+	private claimsBrowserDefault(entry: RuntimeKeybind, event: KeyboardEvent, isMacOS: boolean): boolean {
+		const {action, combo} = entry;
+		if (!(combo.ctrl || combo.ctrlOrMeta || combo.meta)) return false;
+		if (this.suspended || this.routeSuspended) return false;
+		if (!this.canBindLocalShortcut(entry)) return false;
+		if (!keyboardEventMatchesCombo(combo, event, {isMacOS})) return false;
+		if (Keybind.isActionMuted(action) || !this.isActionAvailableForLocalShortcut(action)) return false;
+		if (entry.requiresMessageFocus && !MessageFocus.getFocusedMessage()) return false;
+		if (entry.requiresKeyboardMode && !KeyboardMode.keyboardModeEnabled) return false;
+		return !this.shouldIgnoreLocalShortcutEvent(entry, event);
 	}
 
 	private localKeyEventMatchesBinding(binding: HoldBindingRuntime, event: KeyboardEvent): boolean {
@@ -1753,10 +1783,10 @@ class KeybindManager {
 
 	private isCompactCallTextareaActionBlocked(action: KeybindCommand): boolean {
 		const channelId = this.currentChannelId;
-		if (!channelId) return false;
+		if (!channelId || LocationSplit.rightFocused) return false;
 		const channel = Channels.getChannel(channelId);
 		if (!channel) return false;
-		if (channel.type === ChannelTypes.GUILD_VOICE) {
+		if (isGuildVoiceLikeChannelType(channel.type)) {
 			return isKeybindBlockedByCompactVoiceCallView({
 				action,
 				channelType: channel.type,
@@ -1770,7 +1800,7 @@ class KeybindManager {
 			});
 		}
 		if (!channel.isPrivate()) return false;
-		if (MediaEngine.channelId !== channel.id || !MediaEngine.connected) return false;
+		if (VoiceRuntime.channelId !== channel.id || !VoiceRuntime.connected) return false;
 		const call = CallState.getCall(channel.id);
 		if (!call) return false;
 		return isKeybindBlockedByCompactVoiceCallView({
@@ -1950,9 +1980,7 @@ class KeybindManager {
 		const handler = this.handlers.get(action);
 		if (!handler) return false;
 		if (isWebReservedZoomShortcut(action, combo)) return false;
-		const shortcuts = comboToCombokeysStrings(combo);
-		if (shortcuts.length === 0) return false;
-		return true;
+		return combo.modifierOnly === true || comboToCombokeysStrings(combo).length > 0;
 	}
 
 	private orderLocalShortcutGroup(entries: ReadonlyArray<RuntimeKeybind>): Array<RuntimeKeybind> {
@@ -1962,7 +1990,8 @@ class KeybindManager {
 				const priorityDiff =
 					(LOCAL_SHORTCUT_ACTION_PRIORITY[right.entry.action] ?? 0) -
 					(LOCAL_SHORTCUT_ACTION_PRIORITY[left.entry.action] ?? 0);
-				return priorityDiff || left.index - right.index;
+				const customDiff = Number(right.entry.id !== null) - Number(left.entry.id !== null);
+				return priorityDiff || customDiff || left.index - right.index;
 			})
 			.map(({entry}) => entry);
 	}
@@ -1973,7 +2002,11 @@ class KeybindManager {
 		if (shouldSuppressShortcutForFullscreenMedia(event)) return true;
 		const target = event.target ?? null;
 		if (shouldSuppressLocalShortcutForModalFocus(entry, target)) return true;
+		if (shouldLeaveEscapeToOverlay(entry, target)) return true;
 		if (!isEditableElement(target)) return false;
+		if (EDITABLE_ALWAYS_ALLOWED_ACTIONS.has(entry.action)) return false;
+		if (isTextEditingShortcutEvent(event)) return true;
+		if (isNativeLinux() && isLinuxUnicodeEntryEvent(event)) return true;
 		if (this.shouldAllowLocalShortcutFromEditable(entry, target)) {
 			return false;
 		}
@@ -1991,7 +2024,8 @@ class KeybindManager {
 	}
 
 	private shouldPreserveEditableDefaultForShortcut(entry: RuntimeKeybind, event: KeyboardEvent): boolean {
-		if (entry.preventDefaultInEditable) return false;
+		const {combo} = entry;
+		if (combo.ctrl || combo.ctrlOrMeta || combo.meta) return false;
 		const target = event.target ?? null;
 		return entry.section === 'voice_and_video' && isEditableElement(target);
 	}
@@ -2005,7 +2039,7 @@ class KeybindManager {
 		if (type === 'press' && event.repeat) return false;
 		if (this.suspended) return false;
 		if (!this.isActionAllowedForCurrentView(action)) return false;
-		if (!keyboardEventTriggerMatchesCombo(combo, event)) {
+		if (!keyboardEventTriggerMatchesCombo(combo, event, {isMacOS: isNativeMacOS()})) {
 			return false;
 		}
 		if (this.shouldIgnoreLocalShortcutEvent(entry, event)) return false;
@@ -2013,7 +2047,7 @@ class KeybindManager {
 		if (requiresKeyboardMode && !KeyboardMode.keyboardModeEnabled) {
 			return false;
 		}
-		if (action === 'chat_focus_textarea' && KeyboardMode.keyboardModeEnabled) {
+		if (action === 'chat_focus_textarea' && (KeyboardMode.keyboardModeEnabled || !isFocusOnDocumentBody())) {
 			return false;
 		}
 		if (!this.isActionAvailableForLocalShortcut(action)) {

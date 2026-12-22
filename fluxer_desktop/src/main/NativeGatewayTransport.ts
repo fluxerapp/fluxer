@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {parseNativeGatewayTransportEvent} from '@electron/common/NativeGatewayTransportEvent';
+import {getDesktopInstanceCertificates} from '@electron/main/DesktopInstanceCertificates';
 import {getDesktopOutboundHTTP} from '@electron/main/DesktopOutboundHTTP';
 import {isDirectProxyRoute} from '@electron/main/DesktopSessionHTTP';
 import type {GatewayOriginRegistry} from '@electron/main/GatewayOriginRegistry';
@@ -9,6 +10,7 @@ import {
 	type GatewaySocketBoundary,
 	warmGatewaySocketTransport,
 } from '@electron/main/GatewaySocketNativeBoundary';
+import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
 import {
 	requireNativeGatewayCloseRequest,
 	requireNativeGatewayConnectionId,
@@ -24,11 +26,13 @@ import {
 	type RendererDocumentOwner,
 	type RendererDocumentOwnerWatcher,
 } from '@electron/main/RendererDocumentOwnership';
+import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {websocketHTTPOrigin} from '@electron/main/WebSocketOrigin';
 import {
 	NATIVE_GATEWAY_TRANSPORT_CHANNELS,
 	NATIVE_GATEWAY_TRANSPORT_EVENT_CHANNEL,
 	NATIVE_GATEWAY_TRANSPORT_MAX_CONNECTIONS_PER_DOCUMENT,
+	NATIVE_GATEWAY_TRANSPORT_PINNED_CERTIFICATE_MESSAGE,
 	NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE,
 	type NativeGatewayTransportCreateResult,
 	type NativeGatewayTransportEvent,
@@ -46,12 +50,21 @@ interface NativeGatewayTransportLogger {
 }
 
 interface DesktopNativeGatewayTransportDependencies {
-	readonly boundary: GatewaySocketBoundary | null;
+	readonly resolveBoundary: () => GatewaySocketBoundary | null;
 	readonly logger: NativeGatewayTransportLogger;
 	readonly originRegistry: GatewayOriginRegistry;
 	readonly rendererDocumentOwners: RendererDocumentOwnerFactory;
 	readonly requireCleartextGatewayAddress: (httpOrigin: string) => Promise<string>;
 	readonly resolveProxy: (event: RendererDocumentIpcEvent, url: string) => Promise<string>;
+	readonly hasTrustedInstanceCertificate: (httpOrigin: string) => boolean;
+	readonly gatewayAllowedForSender: (sender: Electron.WebContents, url: string) => boolean;
+}
+
+class NativeGatewayTransportBindingError extends Error {
+	public constructor() {
+		super('The gateway does not belong to the instance this view is bound to');
+		this.name = 'NativeGatewayTransportBindingError';
+	}
 }
 
 class NativeGatewayTransportUnavailableError extends Error {
@@ -65,6 +78,13 @@ class NativeGatewayTransportProxiedError extends Error {
 	public constructor() {
 		super(NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE);
 		this.name = 'NativeGatewayTransportProxiedError';
+	}
+}
+
+class NativeGatewayTransportPinnedCertificateError extends Error {
+	public constructor() {
+		super(NATIVE_GATEWAY_TRANSPORT_PINNED_CERTIFICATE_MESSAGE);
+		this.name = 'NativeGatewayTransportPinnedCertificateError';
 	}
 }
 
@@ -136,10 +156,14 @@ export class DesktopNativeGatewayTransport {
 		this.dependencies = dependencies;
 	}
 
+	public warm(): void {
+		this.dependencies.resolveBoundary();
+	}
+
 	public ipcRoutes(): RendererDocumentIpcRoutes {
 		return Object.freeze({
 			[NATIVE_GATEWAY_TRANSPORT_CHANNELS.isAvailable]: async (): Promise<boolean> =>
-				this.accepting && this.dependencies.boundary != null,
+				this.accepting && this.dependencies.resolveBoundary() != null,
 			[NATIVE_GATEWAY_TRANSPORT_CHANNELS.create]: (event, request) => this.handleCreate(event, request),
 			[NATIVE_GATEWAY_TRANSPORT_CHANNELS.sendText]: async (event, request) => {
 				this.requireAccepting();
@@ -223,12 +247,15 @@ export class DesktopNativeGatewayTransport {
 		request: unknown,
 	): Promise<NativeGatewayTransportCreateResult> {
 		this.requireAccepting();
-		const boundary = this.dependencies.boundary;
+		const boundary = this.dependencies.resolveBoundary();
 		if (boundary == null) {
 			throw new NativeGatewayTransportUnavailableError();
 		}
 		const owner = this.dependencies.rendererDocumentOwners.capture(event, RENDERER_CONTEXT);
 		const {connectionId, url} = requireNativeGatewayCreateRequest(request);
+		if (!this.dependencies.gatewayAllowedForSender(event.sender, url)) {
+			throw new NativeGatewayTransportBindingError();
+		}
 		if (this.connections.has(connectionId) || this.reservedConnections.has(connectionId)) {
 			throw new DuplicateNativeGatewayTransportConnectionError(connectionId);
 		}
@@ -241,6 +268,7 @@ export class DesktopNativeGatewayTransport {
 				this.dependencies.originRegistry.admit({documentKey: owner.frame, url}),
 				this.requireDirectRoute(event, url),
 			]);
+			this.requireSystemTrustedGateway(url);
 			const address = await this.pinnedAddressFor(url);
 			this.requireAccepting();
 			owner.requireCurrent(RENDERER_CONTEXT);
@@ -267,6 +295,13 @@ export class DesktopNativeGatewayTransport {
 		const route = await this.dependencies.resolveProxy(event, url.replace(/^ws/u, 'http'));
 		if (!isDirectProxyRoute(route)) {
 			throw new NativeGatewayTransportProxiedError();
+		}
+	}
+
+	private requireSystemTrustedGateway(url: string): void {
+		const httpOrigin = websocketHTTPOrigin(url);
+		if (httpOrigin !== null && this.dependencies.hasTrustedInstanceCertificate(httpOrigin)) {
+			throw new NativeGatewayTransportPinnedCertificateError();
 		}
 	}
 
@@ -396,15 +431,38 @@ interface CreateDesktopNativeGatewayTransportRequest {
 export function createDesktopNativeGatewayTransport(
 	request: CreateDesktopNativeGatewayTransportRequest,
 ): DesktopNativeGatewayTransport {
-	const boundary = createGatewaySocketBoundary();
-	if (boundary != null) {
-		warmGatewaySocketTransport();
-	}
+	let boundary: GatewaySocketBoundary | null | undefined;
 	return new DesktopNativeGatewayTransport({
 		...request,
-		boundary,
+		resolveBoundary: () => {
+			if (boundary === undefined) {
+				boundary = createGatewaySocketBoundary();
+				if (boundary != null) {
+					warmGatewaySocketTransport();
+				}
+			}
+			return boundary;
+		},
 		requireCleartextGatewayAddress: (httpOrigin) =>
 			getDesktopOutboundHTTP().requireCleartextTransportAddress(httpOrigin),
 		resolveProxy: (event, url) => event.sender.session.resolveProxy(url),
+		hasTrustedInstanceCertificate: (httpOrigin) => getDesktopInstanceCertificates().trustedFor(httpOrigin) !== null,
+		gatewayAllowedForSender,
 	});
+}
+
+function gatewayAllowedForSender(sender: Electron.WebContents, url: string): boolean {
+	if (!isTabsModeActive()) {
+		return true;
+	}
+	const instanceKey = tabsBindingFor(sender)?.instanceKey;
+	if (instanceKey == null) {
+		return false;
+	}
+	const gatewayEndpoint = getDesktopLocalAppProtocol().findPlanForRoute(instanceKey)?.endpoints.gatewayEndpoint;
+	if (gatewayEndpoint == null) {
+		return false;
+	}
+	const allowed = websocketHTTPOrigin(gatewayEndpoint);
+	return allowed !== null && allowed === websocketHTTPOrigin(url);
 }

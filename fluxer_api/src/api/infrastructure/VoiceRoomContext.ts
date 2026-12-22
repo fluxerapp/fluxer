@@ -13,6 +13,7 @@ interface GuildRoomContext {
 	readonly type: 'guild';
 	readonly channelId: ChannelID;
 	readonly guildId: GuildID;
+	readonly shard: number;
 }
 
 type VoiceRoomContext = DMRoomContext | GuildRoomContext;
@@ -54,12 +55,25 @@ const GuildParticipantMetadataSchema = z.object({
 	issued_at: z.string().regex(/^\d+$/),
 	region_id: z.string().optional(),
 	server_id: z.string().optional(),
+	stage_role: z.enum(['speaker', 'audience']).optional(),
+	room: z.string().optional(),
 });
 const ParticipantMetadataSchema = z.union([DMParticipantMetadataSchema, GuildParticipantMetadataSchema]);
 
 type RawParticipantMetadata = z.infer<typeof ParticipantMetadataSchema>;
 
 const DM_ROOM_PREFIX = 'dm_channel_';
+const STAGE_SHARD_PATTERN = /^s(\d+)$/;
+const StageRelayMetadataSchema = z.object({stage_relay: z.literal('true'), room: z.string().optional()});
+
+export function isStageRelayMetadata(metadata: string | undefined | null): boolean {
+	if (!metadata) return false;
+	try {
+		return StageRelayMetadataSchema.safeParse(JSON.parse(metadata)).success;
+	} catch {
+		return false;
+	}
+}
 const GUILD_ROOM_PREFIX = 'guild_';
 
 export function parseRoomName(roomName: string): VoiceRoomContext | null {
@@ -76,12 +90,14 @@ export function parseRoomName(roomName: string): VoiceRoomContext | null {
 	}
 	if (roomName.startsWith(GUILD_ROOM_PREFIX)) {
 		const parts = roomName.split('_');
-		if (parts.length === 4 && parts[0] === 'guild' && parts[2] === 'channel') {
+		const shard = parts.length === 5 ? STAGE_SHARD_PATTERN.exec(parts[4] ?? '') : null;
+		if ((parts.length === 4 || shard) && parts[0] === 'guild' && parts[2] === 'channel') {
 			try {
 				return {
 					type: 'guild',
 					guildId: createGuildID(BigInt(parts[1])),
 					channelId: createChannelID(BigInt(parts[3])),
+					shard: shard ? Number.parseInt(shard[1] ?? '0', 10) : 0,
 				};
 			} catch {
 				return null;
@@ -129,6 +145,14 @@ export function parseParticipantMetadataWithRaw(metadata: string): {
 	} catch {
 		return null;
 	}
+}
+
+export function stageRoleOf(raw: RawParticipantMetadata): 'speaker' | 'audience' | undefined {
+	return 'stage_role' in raw ? raw.stage_role : undefined;
+}
+
+export function stageRoomOf(raw: RawParticipantMetadata): string | undefined {
+	return 'room' in raw ? raw.room : undefined;
 }
 
 export function isDMRoom(context: VoiceRoomContext): context is DMRoomContext {

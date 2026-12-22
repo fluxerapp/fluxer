@@ -73,7 +73,13 @@
 	transform: translateY(0.0625rem);
 }
 
-@media (pointer: coarse), (max-width: 767px) {
+@media (pointer: coarse) {
+	.controlButton:active {
+		transform: none;
+	}
+}
+
+@container app-viewport (max-width: 47.9375rem) {
 	.controlButton:active {
 		transform: none;
 	}
@@ -135,13 +141,18 @@
 }
 
 .modalOverlay {
+	--media-titlebar-offset: 0px;
 	position: fixed;
-	inset: var(--native-titlebar-height, 0px) 0 0;
+	inset: var(--media-titlebar-offset) 0 0;
 	z-index: var(--z-index-modal);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	pointer-events: auto;
+}
+
+:global(html.platform-native:not(.platform-macos)) .modalOverlay {
+	--media-titlebar-offset: var(--native-titlebar-height);
 }
 
 .modalBackdrop {
@@ -152,7 +163,7 @@
 	pointer-events: auto;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.modalBackdrop {
 		background-color: rgb(0 0 0 / 0.9);
 		backdrop-filter: blur(0.5rem);
@@ -191,7 +202,7 @@
 	--media-fit-max-width: max(0px, calc(100dvw - (2 * var(--media-fit-safe-inset-inline))));
 	--media-fit-max-height: max(
 		0px,
-		calc(100dvh - var(--native-titlebar-height, 0px) - (2 * var(--media-fit-safe-inset-block)))
+		calc(100dvh - var(--media-titlebar-offset, 0px) - (2 * var(--media-fit-safe-inset-block)))
 	);
 	--media-content-inner-gap: 0.75rem;
 	--media-content-inner-padding: 0px;
@@ -208,7 +219,13 @@
 	box-sizing: border-box;
 }
 
-@media (max-width: 768px) {
+@media (pointer: coarse) {
+	.modalContentInner {
+		--media-hud-button-size: 2.75rem;
+	}
+}
+
+@container app-viewport (max-width: 48rem) {
 	.modalContentInner {
 		--media-content-inner-gap: 0px;
 		--media-content-inner-padding: 0px;
@@ -334,7 +351,7 @@
 	box-sizing: border-box;
 }
 
-@media (max-width: 768px) {
+@container app-viewport (max-width: 48rem) {
 	.nonZoomContent {
 		padding: 0;
 	}
@@ -438,7 +455,11 @@
 	pointer-events: auto;
 }
 
-@media (max-width: 768px) {
+.modalContentInner[data-media-hud-stacked='true'] .bottomInfoBar {
+	bottom: calc(var(--media-hud-safe-bottom) + var(--media-hud-button-size) + var(--media-overlay-gap, 0.75rem));
+}
+
+@container app-viewport (max-width: 48rem) {
 	.bottomInfoBar {
 		bottom: calc(var(--media-hud-safe-bottom) + 3rem);
 		left: var(--media-hud-safe-left);
@@ -551,8 +572,6 @@
 	color: var(--text-primary-muted);
 	font-weight: 600;
 	font-size: 0.75rem;
-	text-transform: uppercase;
-	letter-spacing: 0;
 }
 
 .floatingNavButtonLeft,

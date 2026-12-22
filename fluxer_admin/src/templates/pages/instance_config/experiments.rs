@@ -5,8 +5,8 @@ use crate::templates::pages::instance_config::ConfigForm;
 use crate::{
     api::types::{
         DOMAIN_MIGRATION_DEFAULT_SALT, DomainMigrationConfigResponse,
-        EXPERIMENT_MAX_TARGETED_USERS, VOICE_P2P_DEFAULT_SALT, VOICE_P2P_MAX_PARTICIPANTS_RANGE,
-        VoiceP2pConfigResponse,
+        EXPERIMENT_MAX_TARGETED_USERS, STAGE_CHANNELS_LIMITS, StageChannelsConfigResponse,
+        VOICE_P2P_DEFAULT_SALT, VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigResponse,
     },
     templates::components::{
         badge::{BadgeVariant, badge},
@@ -40,9 +40,9 @@ pub(super) fn domain_migration_section(
     let excluded_user_ids = domain_migration.excluded_user_ids.join("\n");
     section_card_with_description(
         "Domain Migration",
-        "Moves web clients of the official instance from the legacy web app origin to the new \
-         one. Selected accounts copy their local data across and continue on the new origin. \
-         Clients of other instances read this configuration and ignore it.",
+        "Moves web clients from the old web app origins in FLUXER_LEGACY_WEB_ORIGINS to their \
+         new origins. Selected accounts copy their local data across and continue on the new \
+         origin. Nothing happens while that setting is empty.",
         html! {
             form method="post" action={(base) "/instance-config?action=update_domain_migration"} {
                 (config_form.fields())
@@ -328,6 +328,50 @@ pub(super) fn voice_p2p_section(
 
                     (form_actions(html! {
                         (submit_button("Save Peer-to-Peer Voice Configuration"))
+                    }))
+                }
+            }
+        },
+    )
+}
+
+pub(super) fn stage_channels_section(
+    base: &str,
+    config_form: ConfigForm<'_>,
+    stage_channels: &StageChannelsConfigResponse,
+) -> Markup {
+    let values: Vec<String> = STAGE_CHANNELS_LIMITS
+        .iter()
+        .map(|limit| stage_channels.limit(limit).to_string())
+        .collect();
+    let names: Vec<String> = STAGE_CHANNELS_LIMITS
+        .iter()
+        .map(|limit| format!("stage_channels_{}", limit.key))
+        .collect();
+    section_card_with_description(
+        "Stage channels",
+        "Limits that keep large stages cheap. Every community has stages unless it has \
+         STAGE_CHANNELS_DISABLED. Large audiences spread over audience rooms when the relay is healthy.",
+        html! {
+            form method="post" action={(base) "/instance-config?action=update_stage_channels"} {
+                (config_form.fields())
+                div class="space-y-6" {
+                    div class="grid grid-cols-1 gap-4 sm:grid-cols-2" {
+                        @for (index, limit) in STAGE_CHANNELS_LIMITS.iter().enumerate() {
+                            (NumberField {
+                                name: &names[index],
+                                label: limit.label,
+                                value: &values[index],
+                                min: Some(limit.min),
+                                max: Some(limit.max),
+                                step: "1",
+                                helper: Some(limit.helper),
+                                placeholder: None,
+                            }.render())
+                        }
+                    }
+                    (form_actions(html! {
+                        (submit_button("Save"))
                     }))
                 }
             }

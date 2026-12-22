@@ -3,7 +3,9 @@
 import type {GatewayHandlerContext} from '@app/features/gateway/events/EventRouter';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import GuildVerification from '@app/features/guild/state/GuildVerification';
+import RoleMemberCounts from '@app/features/guild/state/RoleMemberCounts';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import MemberPendingEdits from '@app/features/member/state/MemberPendingEdits';
 import MemberSearch from '@app/features/member/state/MemberSearch';
 import Messages from '@app/features/messaging/state/MessagingMessages';
 import Permission from '@app/features/permissions/state/Permission';
@@ -19,6 +21,7 @@ export interface GuildMemberUpdatePayload extends GuildMemberData {
 export function handleGuildMemberUpdate(data: GuildMemberUpdatePayload, _context: GatewayHandlerContext): void {
 	Users.handleUserUpdate(data.user as User);
 	GuildMembers.handleMemberAdd(data.guild_id, data);
+	MemberPendingEdits.observeEcho(data.guild_id, data.user.id);
 	Permission.handleGuildMemberUpdate(data.user.id);
 	GuildReadState.handleGuildMemberUpdate(data.user.id, data.guild_id);
 	Presence.handleGuildMemberUpdate(data.guild_id, data.user.id);
@@ -29,4 +32,5 @@ export function handleGuildMemberUpdate(data: GuildMemberUpdatePayload, _context
 	});
 	GuildVerification.handleGuildMemberUpdate(data.guild_id);
 	MemberSearch.handleMemberUpdate(data.guild_id, data.user.id);
+	RoleMemberCounts.invalidate(data.guild_id);
 }

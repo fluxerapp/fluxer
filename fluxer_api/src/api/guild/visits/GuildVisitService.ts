@@ -5,7 +5,7 @@ import {Config} from '@app/api/Config';
 import {mapChannelToResponse} from '@app/api/channel/ChannelMappers';
 import {withThreadParentFieldsMany} from '@app/api/channel/services/thread/ThreadParentSettings';
 import type {GuildVisitRow} from '@app/api/database/types/GuildVisitTypes';
-import {type ThreadViewer, viewerActive} from '@app/api/experiment/ChannelThreadsGate';
+import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {userGuildVisitsActive} from '@app/api/experiment/GuildVisitsGate';
 import {
 	mapGuildEmojiToResponse,
@@ -26,8 +26,7 @@ import {
 	resolveGuildVisitorAccess,
 	toVisitorChannelModel,
 } from '@app/api/guild/visits/GuildVisitorAccess';
-import {emitActivity} from '@app/api/infrastructure/activity/ActivityEvents';
-import type {VisitSource} from '@app/api/infrastructure/activity/Contract.generated';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {parseInviteCodeList} from '@app/api/instance/AutoJoinInviteCodes';
@@ -67,6 +66,8 @@ import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import type {ChannelResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {GuildVisitResponse, GuildVisitStartResponse} from '@fluxer/schema/src/domains/guild/GuildVisitSchemas';
+
+type VisitSource = 'invite' | 'vanity' | 'discovery' | 'operator';
 
 interface VisitStartContext {
 	user: User;
@@ -212,11 +213,10 @@ export class GuildVisitService {
 		await this.gatewayService.startVisit({userId: user.id, guildId, operator: source === GuildVisitSources.OPERATOR});
 		const tier = getAccountTier(user);
 		guildVisitStartTotal.inc(`source="${activitySource(source)}",tier="${tier}"`);
-		void emitActivity('guild_visit_started', user.id.toString(), {
+		emitProductEvent('guild.visit.started', {
 			user_id: user.id.toString(),
 			guild_id: guildId.toString(),
 			source: activitySource(source),
-			tier,
 		});
 		return {guild_id: guildId.toString(), member: false, visit: mapGuildVisitToResponse(row)};
 	}
@@ -261,6 +261,7 @@ export class GuildVisitService {
 		guildId: GuildID;
 		tierContext: TierContext;
 		requestCache: RequestCache;
+		ip?: string | null;
 	}): Promise<GuildResponse> {
 		const {user, guildId, tierContext} = params;
 		const row = userGuildVisitsActive(user.id) ? await guildVisitRepository().get(user.id, guildId) : null;
@@ -287,7 +288,7 @@ export class GuildVisitService {
 
 	private async joinThroughInvite(
 		row: GuildVisitRow,
-		params: {user: User; tierContext: TierContext; requestCache: RequestCache},
+		params: {user: User; tierContext: TierContext; requestCache: RequestCache; ip?: string | null},
 	): Promise<void> {
 		const invite = row.invite_code ? await this.inviteService.findInvite(createInviteCode(row.invite_code)) : null;
 		if (!invite || invite.guildId !== row.guild_id) {
@@ -304,12 +305,13 @@ export class GuildVisitService {
 			inviteCode: invite.code,
 			requestCache: params.requestCache,
 			tierContext: params.tierContext,
+			ip: params.ip,
 		});
 	}
 
 	private async joinThroughDiscovery(
 		row: GuildVisitRow,
-		params: {user: User; tierContext: TierContext; requestCache: RequestCache},
+		params: {user: User; tierContext: TierContext; requestCache: RequestCache; ip?: string | null},
 	): Promise<void> {
 		const status = await getGuildDiscoveryRepository().findByGuildId(row.guild_id);
 		if (status?.status !== DiscoveryApplicationStatus.APPROVED) {
@@ -330,6 +332,7 @@ export class GuildVisitService {
 			joinSourceType: JoinSourceTypes.DISCOVERY,
 			requestCache: params.requestCache,
 			tierContext: params.tierContext,
+			ip: params.ip,
 		});
 	}
 
@@ -343,7 +346,7 @@ export class GuildVisitService {
 
 	private async joinAsOperatorVisit(
 		row: GuildVisitRow,
-		params: {user: User; tierContext: TierContext; requestCache: RequestCache},
+		params: {user: User; tierContext: TierContext; requestCache: RequestCache; ip?: string | null},
 	): Promise<void> {
 		if ((await this.singleCommunityService.getStockCommunityId()) !== row.guild_id) {
 			const invite = await this.findOperatorInvite(row.guild_id);
@@ -353,6 +356,7 @@ export class GuildVisitService {
 					inviteCode: invite.code,
 					requestCache: params.requestCache,
 					tierContext: params.tierContext,
+					ip: params.ip,
 				});
 				return;
 			}
@@ -371,6 +375,7 @@ export class GuildVisitService {
 			joinSourceType: JoinSourceTypes.ADMIN_FORCE_ADD,
 			requestCache: params.requestCache,
 			tierContext: params.tierContext,
+			ip: params.ip,
 		});
 	}
 
@@ -393,7 +398,7 @@ export class GuildVisitService {
 		const channels = await channelRepository.channelData.listGuildChannels(params.guildId, 'enrolled');
 		const byId = new Map(channels.map((channel) => [channel.id, channel]));
 		const visible = channels.filter((channel) => {
-			if (channel.isThreadOnly() && !viewerActive(params.viewer, params.guildId)) return false;
+			if (channel.isThreadOnly() && !userViewerActive(params.viewer)) return false;
 			const parent =
 				channel.parentId && channel.type !== ChannelTypes.GUILD_CATEGORY ? (byId.get(channel.parentId) ?? null) : null;
 			const permissions = computeVisitorChannelPermissionsFor({access, channel, parent});

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-export function yearlySavingsPercent(
+export function savingsPercent(
 	monthlyMinor: number | null | undefined,
-	yearlyMinor: number | null | undefined,
+	totalMinor: number | null | undefined,
+	months: number,
 ): number | null {
-	if (monthlyMinor == null || yearlyMinor == null || monthlyMinor <= 0) return null;
-	const percent = Math.round((1 - yearlyMinor / (monthlyMinor * 12)) * 100);
+	if (monthlyMinor == null || totalMinor == null || monthlyMinor <= 0 || months <= 1) return null;
+	const percent = Math.round((1 - totalMinor / (monthlyMinor * months)) * 100);
 	return percent > 0 ? percent : null;
 }

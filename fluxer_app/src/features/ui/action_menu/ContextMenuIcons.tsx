@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
-import {AnnouncementChannelIcon} from '@app/features/ui/components/icons/AnnouncementChannelIcon';
 import {
 	ArrowBendUpLeftIcon,
 	ArrowBendUpRightIcon,
@@ -10,6 +10,7 @@ import {
 	CaretRightIcon,
 	getCollapsedCaretAngle,
 } from '@app/features/ui/icons/DirectionalIcons';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {
 	ArrowSquareOutIcon,
 	ArrowsClockwiseIcon,
@@ -18,14 +19,15 @@ import {
 	BellSlashIcon,
 	BookmarkSimpleIcon,
 	BootIcon,
+	BrowsersIcon,
 	BugBeetleIcon,
 	BugIcon,
 	CameraIcon,
 	CameraSlashIcon,
 	CaretDownIcon,
 	CaretUpIcon,
+	ChartBarHorizontalIcon,
 	ChatCircleIcon,
-	ChatsIcon,
 	CheckCircleIcon,
 	CircleNotchIcon,
 	ClipboardTextIcon,
@@ -104,9 +106,9 @@ export const ReplyIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	/>
 ));
 export const CreateThreadIcon: React.FC<IconProps> = observer(({size = 16}) => (
-	<ChatsIcon
+	<ChannelIcon
+		channel={{type: ChannelTypes.PUBLIC_THREAD}}
 		size={remFromPx(size)}
-		weight="fill"
 		data-flx="ui.action-menu.context-menu-icons.create-thread-icon.chats-icon"
 	/>
 ));
@@ -118,7 +120,8 @@ export const ForwardIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	/>
 ));
 export const CrosspostIcon: React.FC<IconProps> = observer(({size = 16}) => (
-	<AnnouncementChannelIcon
+	<ChannelIcon
+		channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 		size={remFromPx(size)}
 		data-flx="ui.action-menu.context-menu-icons.crosspost-icon.announcement-channel-icon"
 	/>
@@ -154,19 +157,15 @@ export const RemoveAllReactionsIcon: React.FC<IconProps> = observer(({size = 16}
 		data-flx="ui.action-menu.context-menu-icons.remove-all-reactions-icon.x-icon"
 	/>
 ));
-export const BookmarkIcon: React.FC<IconProps & {filled?: boolean}> = observer(({size = 16, filled = false}) => (
+export const BookmarkIcon: React.FC<IconProps & {saved: boolean}> = observer(({size = 16, saved}) => (
 	<BookmarkSimpleIcon
 		size={remFromPx(size)}
-		weight={filled ? 'fill' : 'regular'}
+		weight={saved ? 'fill' : 'bold'}
 		data-flx="ui.action-menu.context-menu-icons.bookmark-icon.bookmark-simple-icon"
 	/>
 ));
-export const FavoriteIcon: React.FC<IconProps & {filled?: boolean}> = observer(({size = 16, filled = false}) => (
-	<StarIcon
-		size={remFromPx(size)}
-		weight={filled ? 'fill' : 'regular'}
-		data-flx="ui.action-menu.context-menu-icons.favorite-icon.star-icon"
-	/>
+export const FavoriteIcon: React.FC<IconProps> = observer(({size = 16}) => (
+	<StarIcon size={remFromPx(size)} weight="fill" data-flx="ui.action-menu.context-menu-icons.favorite-icon.star-icon" />
 ));
 export const CopyTextIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<ClipboardTextIcon
@@ -196,10 +195,17 @@ export const CopyIcon: React.FC<IconProps> = observer(({size = 16}) => (
 		data-flx="ui.action-menu.context-menu-icons.copy-icon.copy-simple-icon"
 	/>
 ));
+export const OpenInNewTabIcon: React.FC<IconProps> = observer(({size = 16}) => (
+	<BrowsersIcon
+		size={remFromPx(size)}
+		weight="fill"
+		data-flx="ui.action-menu.context-menu-icons.open-in-new-tab-icon.browsers-icon"
+	/>
+));
 export const OpenLinkIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<ArrowSquareOutIcon
 		size={remFromPx(size)}
-		weight="regular"
+		weight="bold"
 		data-flx="ui.action-menu.context-menu-icons.open-link-icon.arrow-square-out-icon"
 	/>
 ));
@@ -360,6 +366,14 @@ export const DebugIcon: React.FC<IconProps> = observer(({size = 16}) => (
 		data-flx="ui.action-menu.context-menu-icons.debug-icon.bug-beetle-icon"
 	/>
 ));
+export const EndPollIcon: React.FC<IconProps> = observer(({size = 16}) => (
+	<ChartBarHorizontalIcon
+		size={remFromPx(size)}
+		weight="fill"
+		data-flx="ui.action-menu.context-menu-icons.end-poll-icon.chart-bar-horizontal-icon"
+	/>
+));
+
 export const EditMessageIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<PencilSimpleIcon
 		size={remFromPx(size)}
@@ -483,13 +497,6 @@ export const RevokeBanIcon: React.FC<IconProps> = observer(({size = 16}) => (
 		size={remFromPx(size)}
 		weight="bold"
 		data-flx="ui.action-menu.context-menu-icons.revoke-ban-icon.prohibit-icon"
-	/>
-));
-export const RemoveFromFavoritesIcon: React.FC<IconProps> = observer(({size = 16}) => (
-	<StarIcon
-		size={remFromPx(size)}
-		weight="fill"
-		data-flx="ui.action-menu.context-menu-icons.remove-from-favorites-icon.star-icon"
 	/>
 ));
 export const OpenInCommunityIcon: React.FC<IconProps> = observer(({size = 16}) => (
@@ -826,14 +833,14 @@ export const TurnOffCameraIcon: React.FC<IconProps> = observer(({size = 16}) => 
 export const TurnOffStreamIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<MonitorPlayIcon
 		size={remFromPx(size)}
-		weight="fill"
+		weight="bold"
 		data-flx="ui.action-menu.context-menu-icons.turn-off-stream-icon.monitor-play-icon"
 	/>
 ));
 export const ChangeStreamIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	<MonitorArrowUpIcon
 		size={remFromPx(size)}
-		weight="fill"
+		weight="bold"
 		data-flx="ui.action-menu.context-menu-icons.change-stream-icon.monitor-arrow-up-icon"
 	/>
 ));

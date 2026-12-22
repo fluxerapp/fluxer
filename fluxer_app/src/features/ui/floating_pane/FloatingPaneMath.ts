@@ -99,17 +99,20 @@ export function clampWidth(width: number, geometry: FloatingPaneGeometry): numbe
 	return clamp(Math.round(width), min, max);
 }
 
-export function getDragBounds(geometry: FloatingPaneGeometry, width: number): DragBounds {
-	const {viewport, edgePadding, topInset, aspectRatio} = geometry;
-	const height = getPaneHeight(width, aspectRatio);
+export function getBoundsForSize(viewport: Size, size: Size, edgePadding: number, topInset: number): DragBounds {
 	const minX = edgePadding;
 	const minY = topInset + edgePadding;
-	const maxX = Math.max(minX, viewport.width - width - edgePadding);
-	const maxY = Math.max(minY, viewport.height - height - edgePadding);
+	const maxX = Math.max(minX, viewport.width - size.width - edgePadding);
+	const maxY = Math.max(minY, viewport.height - size.height - edgePadding);
 	return {minX, maxX, minY, maxY};
 }
 
-function clampPoint(point: Point, bounds: DragBounds): Point {
+export function getDragBounds(geometry: FloatingPaneGeometry, width: number): DragBounds {
+	const {viewport, edgePadding, topInset, aspectRatio} = geometry;
+	return getBoundsForSize(viewport, {width, height: getPaneHeight(width, aspectRatio)}, edgePadding, topInset);
+}
+
+export function clampPoint(point: Point, bounds: DragBounds): Point {
 	return {
 		x: clamp(point.x, bounds.minX, bounds.maxX),
 		y: clamp(point.y, bounds.minY, bounds.maxY),
@@ -191,10 +194,8 @@ export function computeResize(
 	let rawWidthDelta: number;
 	if (edge === 'top' || edge === 'bottom') {
 		rawWidthDelta = fromVertical;
-	} else if (edge === 'left' || edge === 'right') {
-		rawWidthDelta = fromHorizontal;
 	} else {
-		rawWidthDelta = fromHorizontal + fromVertical;
+		rawWidthDelta = fromHorizontal;
 	}
 	const nextWidth = clampWidth(startWidth + rawWidthDelta, geometry);
 	const appliedWidthDelta = nextWidth - startWidth;

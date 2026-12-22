@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {
-	type DomainMigrationInstallKind,
-	resolveDomainMigrationSide,
+import type {
+	DomainMigrationInstallKind,
+	DomainMigrationSide,
 } from '@app/features/app/domain_migration/DomainMigrationCore';
 
 const OLD_APP_SIGN_IN_INSTALL_KINDS: ReadonlySet<DomainMigrationInstallKind> = new Set<DomainMigrationInstallKind>([
@@ -11,14 +11,14 @@ const OLD_APP_SIGN_IN_INSTALL_KINDS: ReadonlySet<DomainMigrationInstallKind> = n
 ]);
 
 export interface OldAppSignInInput {
-	origin: string;
+	side: DomainMigrationSide | null;
 	installKind: DomainMigrationInstallKind;
 	hasStoredAccounts: boolean;
 }
 
-export function shouldOfferOldAppSignIn({origin, installKind, hasStoredAccounts}: OldAppSignInInput): boolean {
+export function shouldOfferOldAppSignIn({side, installKind, hasStoredAccounts}: OldAppSignInInput): boolean {
 	if (hasStoredAccounts || !OLD_APP_SIGN_IN_INSTALL_KINDS.has(installKind)) {
 		return false;
 	}
-	return resolveDomainMigrationSide(origin)?.role === 'target';
+	return side?.role === 'target';
 }

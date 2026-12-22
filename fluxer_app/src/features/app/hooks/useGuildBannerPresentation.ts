@@ -13,6 +13,7 @@ import {clampWideAssetAspectRatio} from '@app/features/expressions/utils/AssetIm
 import type {Guild} from '@app/features/guild/models/Guild';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {SIDEBAR_WIDTH_DEFAULT} from '@app/features/ui/state/SidebarWidth';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {type MotionValue, useMotionValue, useMotionValueEvent, useTransform} from 'framer-motion';
@@ -61,8 +62,8 @@ export function useGuildBannerPresentation({
 		setHeaderRowNode(node);
 	}, []);
 	const [measurements, setMeasurements] = useState<GuildBannerMeasurements>(() => ({
-		containerWidth: isMobile && typeof window !== 'undefined' ? window.innerWidth : SIDEBAR_WIDTH_DEFAULT,
-		headerHeight: HEADER_FALLBACK_HEIGHT,
+		containerWidth: isMobile && typeof window !== 'undefined' ? window.innerWidth : appZoomPx(SIDEBAR_WIDTH_DEFAULT),
+		headerHeight: appZoomPx(HEADER_FALLBACK_HEIGHT),
 		viewportHeight: typeof window !== 'undefined' ? window.innerHeight : 0,
 	}));
 	useLayoutEffect(() => {

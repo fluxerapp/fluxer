@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {isDesktopLocalAppDocument} from '@app/features/platform/DesktopLocalAppRuntime';
-import {takePrebootGatewaySocket} from '@app/features/platform/state/PrebootNetworkHandoff';
+import {
+	discardPrebootGatewaySocket,
+	type PrebootGatewaySocket,
+	takePrebootGatewaySocket,
+} from '@app/features/platform/state/PrebootNetworkHandoff';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {randomUuid} from '@app/features/platform/utils/RandomUuid';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {
+	NATIVE_GATEWAY_TRANSPORT_PINNED_CERTIFICATE_MESSAGE,
 	NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE,
 	type NativeGatewayTransportAPI,
 	type NativeGatewayTransportCloseRequest,
@@ -38,12 +43,12 @@ export const GatewayWireReadyState = Object.freeze({
 
 export type GatewayWireReadyState = (typeof GatewayWireReadyState)[keyof typeof GatewayWireReadyState];
 
-export const GatewayWireTransportKind = Object.freeze({
+const GatewayWireTransportKind = Object.freeze({
 	BROWSER: 'browser',
 	DESKTOP_NATIVE: 'desktop-native',
 } as const);
 
-export type GatewayWireTransportKind = (typeof GatewayWireTransportKind)[keyof typeof GatewayWireTransportKind];
+type GatewayWireTransportKind = (typeof GatewayWireTransportKind)[keyof typeof GatewayWireTransportKind];
 
 export interface GatewayWireOpenEvent {
 	target: GatewayWireTransport;
@@ -77,7 +82,7 @@ type GatewayWireTransportEvents = {
 	[K in keyof GatewayWireTransportEventMap]: (event: GatewayWireTransportEventMap[K]) => void;
 };
 
-export interface GatewayWireTransportOptions {
+interface GatewayWireTransportOptions {
 	readonly binaryType: BinaryType;
 	readonly adoptPrebootSocket?: boolean;
 }
@@ -168,6 +173,7 @@ class BrowserGatewayWireTransport extends BaseGatewayWireTransport {
 	constructor(
 		private readonly url: string,
 		private readonly options: GatewayWireTransportOptions,
+		private preboot: PrebootGatewaySocket | null,
 	) {
 		super();
 	}
@@ -179,7 +185,8 @@ class BrowserGatewayWireTransport extends BaseGatewayWireTransport {
 	start(): void {
 		if (this.disposed) return;
 		if (this.socket != null) return;
-		const preboot = this.options.adoptPrebootSocket === true ? takePrebootGatewaySocket(this.url) : null;
+		const preboot = this.preboot;
+		this.preboot = null;
 		const socket = preboot?.socket ?? new WebSocket(this.url);
 		this.socket = socket;
 		socket.binaryType = this.options.binaryType;
@@ -221,8 +228,9 @@ class BrowserGatewayWireTransport extends BaseGatewayWireTransport {
 	dispose(): void {
 		if (this.disposed) return;
 		this.disposed = true;
-		const socket = this.socket;
+		const socket = this.socket ?? this.preboot?.socket ?? null;
 		this.socket = null;
+		this.preboot = null;
 		this.state = GatewayWireReadyState.CLOSED;
 		if (socket != null) {
 			socket.removeEventListener('open', this.handleOpen);
@@ -463,8 +471,8 @@ class DesktopNativeGatewayWireTransport extends BaseGatewayWireTransport {
 	private failOpen(error: unknown): void {
 		if (this.disposed) return;
 		if (browserTransportCanReach(this.url)) {
-			if (describeError(error).includes(NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE)) {
-				switchProxiedGatewayToBrowserTransport();
+			if (requiresBrowserTransport(describeError(error))) {
+				switchGatewayToBrowserTransport();
 			} else {
 				recordNativeGatewayFailureWithoutOpen();
 			}
@@ -645,11 +653,18 @@ function recordNativeGatewayFailureWithoutOpen(): void {
 	}
 }
 
-function switchProxiedGatewayToBrowserTransport(): void {
+function requiresBrowserTransport(message: string): boolean {
+	return (
+		message.includes(NATIVE_GATEWAY_TRANSPORT_PROXIED_MESSAGE) ||
+		message.includes(NATIVE_GATEWAY_TRANSPORT_PINNED_CERTIFICATE_MESSAGE)
+	);
+}
+
+function switchGatewayToBrowserTransport(): void {
 	const state = getRouterState();
 	if (isNativeGatewayFallbackActive(state)) return;
 	state.nativeFailuresWithoutOpen = NATIVE_GATEWAY_FAILURES_BEFORE_BROWSER_FALLBACK;
-	log.warn('Desktop native gateway transport cannot use the configured proxy, using the browser transport');
+	log.warn('Desktop native gateway transport cannot reach this gateway, using the browser transport');
 }
 
 function createDesktopConnectionId(): string {
@@ -785,7 +800,9 @@ function getDesktopGatewayTransportRouter(api: NativeGatewayTransportAPI): Deskt
 export function createGatewayWireTransport(url: string, options: GatewayWireTransportOptions): GatewayWireTransport {
 	const api = resolveNativeGatewayTransportAPI(url);
 	if (api != null) {
+		discardPrebootGatewaySocket();
 		return new DesktopNativeGatewayWireTransport(url, getDesktopGatewayTransportRouter(api));
 	}
-	return new BrowserGatewayWireTransport(url, options);
+	const preboot = options.adoptPrebootSocket === true ? takePrebootGatewaySocket(url) : null;
+	return new BrowserGatewayWireTransport(url, options, preboot);
 }

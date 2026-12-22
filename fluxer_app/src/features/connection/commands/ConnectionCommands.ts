@@ -9,6 +9,7 @@ import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as FailureInspect from '@app/features/platform/utils/ResponseInspection';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
 import {handleAccountLimitedError} from '@app/features/user/utils/AccountLimitUtils';
 import type {ConnectionType} from '@fluxer/constants/src/ConnectionConstants';
@@ -22,6 +23,8 @@ import type {
 	UpdateConnectionRequest,
 	VerifyAndCreateConnectionRequest,
 } from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
+import type {OAuthConnectionAuthorizeResponse} from '@fluxer/schema/src/domains/connection/OAuthConnectionSchemas';
+import type {InstanceConnectionProvider} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -30,9 +33,9 @@ const FAILED_TO_INITIATE_CONNECTION_DESCRIPTOR = msg({
 	comment: 'Toast error shown when creating a new account connection fails.',
 });
 const FAILED_TO_START_AUTHORISATION_DESCRIPTOR = msg({
-	message: "Couldn't start {blueskyProviderName} authorization",
+	message: "Couldn't start {providerName} authorization",
 	comment:
-		'Toast error shown when starting the OAuth flow for a connection provider fails. Preserve {blueskyProviderName}; it is inserted by code and must appear verbatim in the translation.',
+		'Toast error shown when starting the OAuth flow for a connection provider fails. Preserve {providerName}; it is the provider name, inserted by code, and must appear verbatim in the translation.',
 });
 const CONNECTION_VERIFIED_DESCRIPTOR = msg({
 	message: 'Connection verified',
@@ -55,6 +58,18 @@ const CONNECTIONS_REORDERED_DESCRIPTOR = msg({
 	comment: 'Short label in the connection connection commands.',
 });
 const logger = new Logger('Connections');
+
+function openPendingAuthorizeWindow(): Window | null {
+	if (getElectronAPI()) return null;
+	const pending = window.open('about:blank', '_blank');
+	if (pending) pending.opener = null;
+	return pending;
+}
+
+function showAuthorizePage(pending: Window | null, authorizeUrl: string): void {
+	if (pending) pending.location.replace(authorizeUrl);
+	else window.open(authorizeUrl, '_blank', 'noopener,noreferrer');
+}
 
 function connectionCreateRequest(type: ConnectionType, identifier: string): CreateConnectionRequest {
 	return {
@@ -123,14 +138,34 @@ export async function initiateConnection(
 }
 
 export async function authorizeBlueskyConnection(i18n: I18n, handle: string): Promise<void> {
+	const pending = openPendingAuthorizeWindow();
 	try {
 		const response = await http.post<BlueskyAuthorizeResponse>(Endpoints.BLUESKY_AUTHORIZE, {body: {handle}});
-		window.open(response.body.authorize_url, '_blank');
+		showAuthorizePage(pending, response.body.authorize_url);
 	} catch (error) {
+		pending?.close();
 		logger.error(`Failed to start Bluesky OAuth flow for ${handle}:`, error);
 		showErrorModal(i18n, error, {
 			...FAILED_TO_START_AUTHORISATION_DESCRIPTOR,
-			values: {blueskyProviderName: BLUESKY_PROVIDER_NAME},
+			values: {providerName: BLUESKY_PROVIDER_NAME},
+		});
+		throw error;
+	}
+}
+
+export async function authorizeOAuthConnection(i18n: I18n, provider: InstanceConnectionProvider): Promise<void> {
+	const pending = openPendingAuthorizeWindow();
+	try {
+		const response = await http.post<OAuthConnectionAuthorizeResponse>(
+			Endpoints.CONNECTION_OAUTH_AUTHORIZE(provider.id),
+		);
+		showAuthorizePage(pending, response.body.authorize_url);
+	} catch (error) {
+		pending?.close();
+		logger.error(`Failed to start the ${provider.id} connection flow:`, error);
+		showErrorModal(i18n, error, {
+			...FAILED_TO_START_AUTHORISATION_DESCRIPTOR,
+			values: {providerName: provider.name},
 		});
 		throw error;
 	}

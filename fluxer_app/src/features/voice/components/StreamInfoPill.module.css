@@ -36,8 +36,10 @@
 	border-radius: 0.4375rem;
 	background-color: #000;
 	box-shadow: var(--voice-hud-material-shadow);
+	min-inline-size: 5.75rem;
 	color: var(--voice-text-strong);
 	font-size: 0.625rem;
+	font-variant-numeric: tabular-nums;
 	font-weight: 600;
 	line-height: 1.2;
 	opacity: var(--voice-hud-opacity, 1);

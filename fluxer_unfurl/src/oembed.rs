@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::allowed_hosts::AllowedHosts;
 use crate::http_fetch;
-use scraper::{Html, Selector};
+use scraper::Selector;
 use serde::Deserialize;
 use std::time::Duration;
+
+const MAX_OEMBED_ENDPOINTS: usize = 3;
 
 #[derive(Debug, Clone)]
 pub struct OEmbedEndpoint {
@@ -35,14 +38,13 @@ pub struct OEmbedResponse {
     pub url: Option<String>,
 }
 
-pub fn discover_oembed_url(html: &str) -> Vec<OEmbedEndpoint> {
-    let doc = Html::parse_document(html);
+pub(crate) fn discover_oembed_endpoints(doc: &scraper::Html) -> Vec<OEmbedEndpoint> {
     let sel = match Selector::parse("link") {
         Ok(s) => s,
         Err(_) => return Vec::new(),
     };
 
-    let mut endpoints = Vec::new();
+    let mut endpoints: Vec<OEmbedEndpoint> = Vec::new();
 
     for el in doc.select(&sel) {
         let href = match el.value().attr("href") {
@@ -54,7 +56,7 @@ pub fn discover_oembed_url(html: &str) -> Vec<OEmbedEndpoint> {
             None => continue,
         };
 
-        if !link_type.contains("+oembed") {
+        if !link_type.contains("+oembed") || endpoints.iter().any(|ep| ep.url == href) {
             continue;
         }
 
@@ -72,6 +74,9 @@ pub fn discover_oembed_url(html: &str) -> Vec<OEmbedEndpoint> {
             url: href.to_owned(),
             format,
         });
+        if endpoints.len() >= MAX_OEMBED_ENDPOINTS {
+            break;
+        }
     }
 
     endpoints
@@ -80,9 +85,17 @@ pub fn discover_oembed_url(html: &str) -> Vec<OEmbedEndpoint> {
 pub async fn fetch_oembed(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     format: OEmbedFormat,
 ) -> anyhow::Result<OEmbedResponse> {
-    let result = http_fetch::fetch_url(client, url, 256 * 1024, Duration::from_secs(5)).await?;
+    let result = http_fetch::fetch_url(
+        client,
+        url,
+        allowed_hosts,
+        256 * 1024,
+        Duration::from_secs(5),
+    )
+    .await?;
 
     if result.status != 200 {
         anyhow::bail!("oEmbed endpoint returned status {}", result.status);

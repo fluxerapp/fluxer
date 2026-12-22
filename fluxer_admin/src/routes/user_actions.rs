@@ -13,13 +13,17 @@ use crate::{
                 AdminUserMessageShredRequestPreviewToken,
             },
         },
+        premium_refunds::{PremiumRefundResult, format_minor_amount},
     },
     middleware::flash::FlashData,
-    templates::components::enforcement_fields::{
-        BasisSubmission, basis_from_form, decision_from_form, network_blocks_from_form,
-        skipped_networks_summary,
+    templates::{
+        components::enforcement_fields::{
+            BasisSubmission, basis_from_form, decision_from_form, network_blocks_from_form,
+            skipped_networks_summary,
+        },
+        pages::user_detail_tabs::moderation::LinkedReportMessage,
     },
-    utils::forms::MultiValueForm,
+    utils::{forms::MultiValueForm, snowflake::is_snowflake},
 };
 use std::collections::HashSet;
 
@@ -32,6 +36,13 @@ impl DispatchOutcome {
     fn success(message: impl Into<String>) -> Self {
         Self {
             flash: FlashData::success(message),
+            redirect_params: Vec::new(),
+        }
+    }
+
+    fn info(message: impl Into<String>) -> Self {
+        Self {
+            flash: FlashData::info(message),
             redirect_params: Vec::new(),
         }
     }
@@ -67,6 +78,36 @@ pub async fn dispatch(
 ) -> DispatchOutcome {
     let get = |k: &str| form.clean(k);
     match action {
+        "add_ip_block_exemption" | "remove_ip_block_exemption" => {
+            let email = match client.get_user_by_id(user_id).await {
+                Ok(user) => user.email,
+                Err(error) => {
+                    tracing::warn!(%error, user_id, "admin API request failed: load user for IP block exemption");
+                    return DispatchOutcome::error("User not found");
+                }
+            };
+            let Some(email) = email else {
+                return DispatchOutcome::error("This account has no email address");
+            };
+            let verb = if action == "add_ip_block_exemption" {
+                "add"
+            } else {
+                "remove"
+            };
+            let (level, message) = super::bans::execute_ip_block_exemption(
+                client,
+                verb,
+                &email,
+                get("duration_hours").as_deref(),
+                get("audit_log_reason").as_deref(),
+            )
+            .await;
+            if level == "success" {
+                DispatchOutcome::success(message)
+            } else {
+                DispatchOutcome::error(message)
+            }
+        }
         "update_badges" => DispatchOutcome::from_result(
             client
                 .update_user_badges(
@@ -78,15 +119,6 @@ pub async fn dispatch(
             "Failed to update user badges",
         ),
         "update_flags" => {
-            if has_legacy_flag_delta_fields(form) {
-                let add = form.list_values_any(&["add_flags[]", "add_flags"]);
-                let remove = form.list_values_any(&["remove_flags[]", "remove_flags"]);
-                return DispatchOutcome::from_result(
-                    client.update_user_flags(user_id, &add, &remove).await,
-                    "User flags updated successfully",
-                    "Failed to update user flags",
-                );
-            }
             let Ok(submitted) = form.parse_list_values::<u64>(&["flags[]", "flags"]) else {
                 return DispatchOutcome::error("Invalid user flag value");
             };
@@ -122,20 +154,6 @@ pub async fn dispatch(
             )
         }
         "update_premium_flags" => {
-            if has_legacy_flag_delta_fields(form) {
-                let Ok(add) = form.parse_list_values::<i32>(&["add_flags[]", "add_flags"]) else {
-                    return DispatchOutcome::error("Invalid premium flag value to add");
-                };
-                let Ok(remove) = form.parse_list_values::<i32>(&["remove_flags[]", "remove_flags"])
-                else {
-                    return DispatchOutcome::error("Invalid premium flag value to remove");
-                };
-                return DispatchOutcome::from_result(
-                    client.update_premium_flags(user_id, &add, &remove).await,
-                    "Premium flags updated successfully",
-                    "Failed to update premium flags",
-                );
-            }
             let Ok(submitted) = form.parse_list_values::<i32>(&["flags[]", "flags"]) else {
                 return DispatchOutcome::error("Invalid premium flag value");
             };
@@ -170,6 +188,29 @@ pub async fn dispatch(
                 "Failed to update premium flags",
             )
         }
+        "remove_premium" => {
+            let Some(internal_note) = get("internal_note") else {
+                return DispatchOutcome::error("Add an internal note");
+            };
+            match client.remove_premium(user_id, &internal_note).await {
+                Ok(_) => DispatchOutcome::success("Premium removed"),
+                Err(error) => decision_failure("Failed to remove premium", user_id, &error),
+            }
+        }
+        "refund_latest_purchase" => {
+            let Some(internal_note) = get("internal_note") else {
+                return DispatchOutcome::error("Add an internal note");
+            };
+            match client
+                .refund_latest_premium_purchase(user_id, &internal_note)
+                .await
+            {
+                Ok(refund) => DispatchOutcome::success(refund_issued_message(&refund)),
+                Err(error) => {
+                    decision_failure("Failed to refund the latest purchase", user_id, &error)
+                }
+            }
+        }
         "update_acls" => {
             let acls = form.list_values_any(&["acls[]", "acls"]);
             DispatchOutcome::from_result(
@@ -188,8 +229,8 @@ pub async fn dispatch(
         }
         "disable_mfa" => DispatchOutcome::from_result(
             client.disable_mfa(user_id).await,
-            "MFA disabled successfully",
-            "Failed to disable MFA",
+            "Two-factor disabled successfully",
+            "Failed to disable two-factor",
         ),
         "resend_verification_email" => DispatchOutcome::from_result(
             client.resend_verification_email(user_id).await,
@@ -201,6 +242,16 @@ pub async fn dispatch(
             "Email verified successfully",
             "Failed to verify email",
         ),
+        "clear_email_bounce" => {
+            let Some(internal_note) = get("internal_note") else {
+                return DispatchOutcome::error("Add an internal note");
+            };
+            DispatchOutcome::from_result(
+                client.clear_email_bounce(user_id, &internal_note).await,
+                "Email bounce cleared",
+                "Failed to clear the email bounce",
+            )
+        }
         "terminate_sessions" => DispatchOutcome::from_result(
             client.terminate_user_sessions(user_id).await,
             "User sessions terminated successfully",
@@ -220,6 +271,45 @@ pub async fn dispatch(
                 Err(error) => {
                     decision_failure("Failed to clear the profile fields", user_id, &error)
                 }
+            }
+        }
+        "clear_custom_status" => {
+            let basis = match basis_from_form(form) {
+                Ok(basis) => basis,
+                Err(message) => return DispatchOutcome::error(message),
+            };
+            match client.clear_user_custom_status(user_id, &basis).await {
+                Ok(result) if result.cleared => DispatchOutcome::success("Custom status cleared"),
+                Ok(_) => DispatchOutcome::info(
+                    "Nothing was cleared because the custom status was already cleared or has expired",
+                ),
+                Err(error) => {
+                    decision_failure("Failed to clear the custom status", user_id, &error)
+                }
+            }
+        }
+        "clear_member_fields" => {
+            let Some(guild_id) = get("guild_id").filter(|id| is_snowflake(id)) else {
+                return DispatchOutcome::error("Community ID is missing");
+            };
+            let fields = form.list_values_any(&["fields[]", "fields"]);
+            if fields.is_empty() {
+                return DispatchOutcome::error("Choose at least one field");
+            }
+            let basis = match basis_from_form(form) {
+                Ok(basis) => basis,
+                Err(message) => return DispatchOutcome::error(message),
+            };
+            match client
+                .clear_guild_member_fields(&guild_id, user_id, &fields, &basis)
+                .await
+            {
+                Ok(()) => DispatchOutcome::success("Community profile fields cleared"),
+                Err(error) => decision_failure(
+                    "Failed to clear the community profile fields",
+                    user_id,
+                    &error,
+                ),
             }
         }
         "set_bot_status" => {
@@ -418,6 +508,18 @@ pub async fn dispatch(
                 "Failed to delete WebAuthn credential",
             )
         }
+        "send_data_package" => match client.send_data_package(user_id).await {
+            Ok(_) => DispatchOutcome::success(
+                "Data package requested. The download link goes to the account's email address when the package is ready.",
+            ),
+            Err(ApiError::Http { status: 409, .. }) => DispatchOutcome::error(
+                "A data package for this user is still being built. Send another one when it is done.",
+            ),
+            Err(error) => {
+                tracing::warn!(%error, user_id, "admin API request failed: send data package");
+                DispatchOutcome::error(error.refusal_message("Failed to send the data package"))
+            }
+        },
         "send_password_reset" => DispatchOutcome::from_result(
             client.send_password_reset(user_id).await,
             "Password reset sent successfully",
@@ -476,47 +578,7 @@ pub async fn dispatch(
             "Bulk message deletion canceled successfully",
             "Failed to cancel bulk message deletion",
         ),
-        "message_shred" => {
-            let entries = match message_shred_entries(form.first("csv_data").unwrap_or_default()) {
-                Ok(entries) => entries,
-                Err(error) => return DispatchOutcome::error(error),
-            };
-            let Some(preview_token) = form.clean("preview_token").and_then(|token| {
-                token
-                    .parse::<AdminUserMessageShredRequestPreviewToken>()
-                    .ok()
-            }) else {
-                return DispatchOutcome::error("Preview the messages before you delete them.");
-            };
-            let basis = match basis_from_form(form) {
-                Ok(basis) => basis,
-                Err(message) => return DispatchOutcome::error(message),
-            };
-            let entries = entries
-                .into_iter()
-                .map(
-                    |(channel_id, message_id)| AdminUserMessageShredRequestEntriesItem {
-                        channel_id: snowflake(&channel_id),
-                        message_id: snowflake(&message_id),
-                    },
-                )
-                .collect();
-            match client
-                .queue_message_shred(user_id, entries, &basis, preview_token)
-                .await
-            {
-                Ok(response) => DispatchOutcome {
-                    flash: FlashData::success(removal_message(
-                        "Message shred queued",
-                        response.decision_id.as_ref().map(|id| id.as_str()),
-                    )),
-                    redirect_params: vec![("message_shred_job_id".to_owned(), response.job_id)],
-                },
-                Err(error) => {
-                    decision_failure("Failed to queue the message shred", user_id, &error)
-                }
-            }
-        }
+        "message_shred" => message_shred(client, user_id, form).await,
         _ => DispatchOutcome::error(format!("Unknown user action: {action}")),
     }
 }
@@ -653,18 +715,28 @@ fn parse_day(value: &str) -> Option<chrono::DateTime<chrono::Utc>> {
         .map(|at| at.and_utc())
 }
 
+fn refund_issued_message(refund: &PremiumRefundResult) -> String {
+    let amount = match (refund.refunded_amount_cents, refund.currency.as_deref()) {
+        (Some(amount), Some(currency)) if amount > 0 => {
+            format!(" for {}", format_minor_amount(amount, currency))
+        }
+        _ => String::new(),
+    };
+    match refund.status.as_str() {
+        "succeeded" => format!("Refund issued{amount}"),
+        "pending" | "requires_action" => {
+            format!("Refund requested{amount}, waiting for the payment provider")
+        }
+        status => format!("Refund created with status {status}"),
+    }
+}
+
 fn decision_failure(context: &str, user_id: &str, error: &ApiError) -> DispatchOutcome {
     tracing::warn!(%error, user_id, "admin API request failed: {context}");
     match error.detail_message() {
         Some(message) => DispatchOutcome::error(format!("{context}: {message}")),
         None => DispatchOutcome::error(context.to_owned()),
     }
-}
-
-fn has_legacy_flag_delta_fields(form: &MultiValueForm) -> bool {
-    ["add_flags[]", "add_flags", "remove_flags[]", "remove_flags"]
-        .iter()
-        .any(|key| form.contains_key(key))
 }
 
 fn is_relationship_category(category: &str) -> bool {
@@ -678,7 +750,157 @@ fn parse_dry_run(value: Option<&str>) -> bool {
     !matches!(value.map(|value| value.trim().to_ascii_lowercase()), Some(value) if value == "false" || value == "0")
 }
 
-pub(super) fn message_shred_entries(csv: &str) -> Result<Vec<(String, String)>, String> {
+async fn message_shred(
+    client: &AdminApiClient,
+    user_id: &str,
+    form: &MultiValueForm,
+) -> DispatchOutcome {
+    let Some(preview_token) = form.clean("preview_token").and_then(|token| {
+        token
+            .parse::<AdminUserMessageShredRequestPreviewToken>()
+            .ok()
+    }) else {
+        return DispatchOutcome::error("Preview the messages before you delete them.");
+    };
+    let basis = match basis_from_form(form) {
+        Ok(basis) => basis,
+        Err(message) => return DispatchOutcome::error(message),
+    };
+    let report_ids = match basis {
+        BasisSubmission::Enforcement(_) => form.first("report_ids"),
+        BasisSubmission::HolderRequest(_) | BasisSubmission::Housekeeping(_) => None,
+    };
+    let plan = match plan_message_shred(
+        client,
+        user_id,
+        form.first("csv_data").unwrap_or_default(),
+        report_ids,
+    )
+    .await
+    {
+        Ok(plan) => plan,
+        Err(error) => return DispatchOutcome::error(error),
+    };
+    let listed = plan.entries.len();
+    let entries = plan
+        .entries
+        .iter()
+        .map(
+            |(channel_id, message_id)| AdminUserMessageShredRequestEntriesItem {
+                channel_id: snowflake(channel_id),
+                message_id: snowflake(message_id),
+            },
+        )
+        .collect();
+    let response = match client
+        .queue_message_shred(user_id, entries, &basis, preview_token)
+        .await
+    {
+        Ok(response) => response,
+        Err(error) => {
+            return decision_failure("Failed to queue the message shred", user_id, &error);
+        }
+    };
+    let queued = removal_message(
+        &format!(
+            "Deletion of {} queued",
+            count_noun(listed as u64, "message", "messages")
+        ),
+        response.decision_id.as_ref().map(|id| id.as_str()),
+    );
+    let mut open = Vec::new();
+    for report in &plan.linked {
+        match client.get_report(&report.report_id).await {
+            Ok(entry) if entry.status != 0 => {}
+            _ => open.push(report.report_id.as_str()),
+        }
+    }
+    let resolved = plan.linked.len() - open.len();
+    let flash = match (plan.linked.len(), open.is_empty()) {
+        (0, _) => FlashData::success(queued),
+        (linked, true) => FlashData::success(format!(
+            "{queued}. {} resolved.",
+            reports_label(resolved, linked)
+        )),
+        (linked, false) => FlashData::error(format!(
+            "{queued}. {} resolved. Still open: {}.",
+            reports_label(resolved, linked),
+            open.join(", ")
+        )),
+    };
+    DispatchOutcome {
+        flash,
+        redirect_params: vec![("message_shred_job_id".to_owned(), response.job_id)],
+    }
+}
+
+fn reports_label(resolved: usize, linked: usize) -> String {
+    if resolved == linked {
+        match linked {
+            1 => "The linked report is".to_owned(),
+            _ => format!("All {linked} linked reports are"),
+        }
+    } else {
+        format!(
+            "{resolved} of {} {}",
+            count_noun(linked as u64, "linked report", "linked reports"),
+            if resolved == 1 { "is" } else { "are" }
+        )
+    }
+}
+
+pub(super) struct MessageShredPlan {
+    pub entries: Vec<(String, String)>,
+    pub linked: Vec<LinkedReportMessage>,
+}
+
+pub(super) async fn plan_message_shred(
+    client: &AdminApiClient,
+    user_id: &str,
+    csv: &str,
+    report_ids: Option<&str>,
+) -> Result<MessageShredPlan, String> {
+    let mut entries = message_shred_entries(csv)?;
+    let mut seen = HashSet::new();
+    let mut linked = Vec::new();
+    for report_id in report_ids
+        .unwrap_or_default()
+        .lines()
+        .map(str::trim)
+        .filter(|line| is_snowflake(line))
+    {
+        if !seen.insert(report_id) {
+            continue;
+        }
+        let report = client.get_report(report_id).await.map_err(|error| {
+            tracing::warn!(%error, report_id, "admin API request failed: get linked report");
+            format!("Failed to load linked report {report_id}")
+        })?;
+        let message = match (
+            report.reported_user_id.as_deref() == Some(user_id),
+            report.reported_channel_id,
+            report.reported_message_id,
+        ) {
+            (true, Some(channel_id), Some(message_id)) => Some((channel_id, message_id)),
+            _ => None,
+        };
+        let added = match &message {
+            Some(message) if !entries.contains(message) => {
+                entries.push(message.clone());
+                true
+            }
+            _ => false,
+        };
+        linked.push(LinkedReportMessage {
+            report_id: report.report_id,
+            message,
+            added,
+        });
+    }
+    Ok(MessageShredPlan { entries, linked })
+}
+
+fn message_shred_entries(csv: &str) -> Result<Vec<(String, String)>, String> {
     let entries = parse_message_shred_csv(csv)?;
     if entries.is_empty() {
         return Err("The CSV has no channel_id,message_id rows.".to_owned());

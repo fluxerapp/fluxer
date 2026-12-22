@@ -52,7 +52,7 @@ export const InvitePagePreviewModal: React.FC<InvitePagePreviewModalProps> = obs
 		const guild = Guilds.getGuild(guildId);
 		const initialAlignment = previewSplashAlignment ?? guild?.splashCardAlignment ?? GuildSplashCardAlignment.CENTER;
 		const [localAlignment, setLocalAlignment] = useState<GuildSplashCardAlignmentValue>(initialAlignment);
-		const alignmentControlsEnabled = Window.windowSize.width >= ALIGNMENT_MIN_WIDTH;
+		const alignmentControlsEnabled = Window.designSize.width >= ALIGNMENT_MIN_WIDTH;
 		const splashUrl = useMemo(() => {
 			if (previewSplashUrl) return previewSplashUrl;
 			if (guild?.splash) {

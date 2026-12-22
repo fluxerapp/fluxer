@@ -1,36 +1,45 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
+.planRow {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.planSelect {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
 .option {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
 	width: 100%;
+	min-width: 0;
 }
 
 .optionName {
 	display: inline-flex;
-	align-items: center;
+	align-items: baseline;
 	gap: 0.5rem;
+	min-width: 0;
 	color: var(--text-primary);
-	font-size: 1rem;
 	font-weight: 600;
-	line-height: 1.25rem;
+	white-space: nowrap;
 }
 
 .optionPrice {
 	color: var(--text-primary);
-	font-size: 1rem;
-	font-weight: 600;
-	line-height: 1.25rem;
 	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
 }
 
 .saving {
 	color: var(--brand-primary-light);
 	font-size: 0.75rem;
-	font-weight: 700;
-	line-height: 1.125rem;
+	font-weight: 600;
 	white-space: nowrap;
 }
 

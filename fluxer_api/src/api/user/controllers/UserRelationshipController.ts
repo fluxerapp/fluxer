@@ -34,8 +34,7 @@ export function UserRelationshipController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Retrieves all relationships for the current user, including friends, friend requests (incoming and outgoing), and blocked users. Returns list of relationship objects with type and metadata.',
+			description: 'Lists the friends, friend requests and blocked users of the current user.',
 		}),
 		async (ctx) => {
 			const response = await ctx.get('userRelationshipRequestService').listRelationships({
@@ -58,8 +57,7 @@ export function UserRelationshipController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Sends a friend request to a user identified by username tag (username#discriminator). Returns the new relationship object. Can fail if user not found or request already sent.',
+			description: 'Sends a friend request to a user by username tag.',
 		}),
 		async (ctx) => {
 			const response = await ctx.get('userRelationshipRequestService').sendFriendRequestByTag({
@@ -83,8 +81,7 @@ export function UserRelationshipController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Ignores (removes) multiple incoming friend requests at once. Optionally filters by sender account age to target requests from new accounts.',
+			description: 'Ignores several incoming friend requests at once.',
 		}),
 		async (ctx) => {
 			const response = await ctx.get('userRelationshipRequestService').bulkIgnoreIncomingRequests({
@@ -108,8 +105,7 @@ export function UserRelationshipController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Sends a friend request to a user identified by user ID. Returns the new relationship object. Can fail if user not found or request already sent.',
+			description: 'Sends a friend request to a user by ID.',
 		}),
 		async (ctx) => {
 			const response = await ctx.get('userRelationshipRequestService').sendFriendRequest({
@@ -135,8 +131,7 @@ export function UserRelationshipController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Accepts a pending incoming friend request from a user or updates the relationship type. Can also be used to change friend relationship to blocked status. Returns updated relationship object.',
+			description: 'Accepts a friend request or changes the type of a relationship.',
 		}),
 		async (ctx) => {
 			const response = await ctx.get('userRelationshipRequestService').updateRelationshipType({
@@ -161,8 +156,7 @@ export function UserRelationshipController(app: HonoApp) {
 			statusCode: 204,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				'Removes a relationship with another user by ID. Removes friends, cancels friend requests (incoming or outgoing), or unblocks a blocked user depending on current relationship type.',
+			description: 'Removes a friend, friend request or block.',
 		}),
 		async (ctx) => {
 			await ctx.get('userRelationshipRequestService').removeRelationship({
@@ -186,8 +180,7 @@ export function UserRelationshipController(app: HonoApp) {
 			statusCode: 200,
 			security: ['bearerToken', 'sessionToken'],
 			tags: ['Users'],
-			description:
-				"Updates the nickname associated with a relationship (friend or blocked user). Nicknames are personal labels that override the user's display name in the current user's view. Returns updated relationship object.",
+			description: 'Updates the nickname set on a relationship.',
 		}),
 		async (ctx) => {
 			const response = await ctx.get('userRelationshipRequestService').updateNickname({

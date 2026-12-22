@@ -8,6 +8,7 @@ import {
 	type ObserveMentionCounts,
 	type ObserveMessageNotification,
 } from '@app/features/gateway/transport/BackgroundSnapshotSink';
+import {shouldNotifyAtLevel} from '@app/features/notification/utils/MessageNotificationLevel';
 import {resolveReadStateMention} from '@app/features/read_state/state/read_states/ReadStateMentionMachine';
 import {compareMessageIds, snowflakeTimestamp} from '@app/features/read_state/state/read_states/shared';
 import {ME} from '@fluxer/constants/src/AppConstants';
@@ -104,7 +105,7 @@ export interface BackgroundChannelActivity {
 	readonly ackMessageId: string | null;
 }
 
-export interface BackgroundReadStateTotals {
+interface BackgroundReadStateTotals {
 	readonly mentionCount: number;
 	readonly unreadChannelCount: number;
 	readonly lastMessageId: string | null;
@@ -178,13 +179,14 @@ function isMuted(config: MuteConfig, now: number): boolean {
 function readChannelOverrides(value: unknown): ReadonlyMap<string, ChannelNotificationOverride> {
 	const overrides = new Map<string, ChannelNotificationOverride>();
 	const record = asRecord(value);
-	const entries = record === null ? asArray(value) : Object.values(record);
-	for (const entry of entries) {
+	const entries: ReadonlyArray<[string | null, unknown]> =
+		record === null ? asArray(value).map((entry) => [null, entry]) : Object.entries(record);
+	for (const [key, entry] of entries) {
 		const override = asRecord(entry);
 		if (override === null) {
 			continue;
 		}
-		const channelId = asString(override.channel_id);
+		const channelId = asString(override.channel_id) ?? key;
 		if (channelId === null) {
 			continue;
 		}
@@ -771,7 +773,7 @@ export class BackgroundReadStateReducer implements BackgroundSnapshotSink {
 				this.observeMention?.(notification);
 			}
 		}
-		if (authorId === null || authorBlocked || muted || !this.shouldNotify(message, guildId, channelId, mentioned)) {
+		if (authorId === null || authorBlocked || !this.shouldNotify(message, guildId, channelId, muted, mentioned)) {
 			return;
 		}
 		this.observeMessageNotification(notification);
@@ -798,6 +800,7 @@ export class BackgroundReadStateReducer implements BackgroundSnapshotSink {
 		message: Record<string, unknown>,
 		guildId: string | null,
 		channelId: string,
+		muted: boolean,
 		mentioned: boolean,
 	): boolean {
 		if (asString(message.id) === null) {
@@ -810,14 +813,7 @@ export class BackgroundReadStateReducer implements BackgroundSnapshotSink {
 		if (!NOTIFIABLE_MESSAGE_TYPES.has(asInteger(message.type) ?? MessageTypes.DEFAULT)) {
 			return false;
 		}
-		const level = this.resolveMessageNotifications(guildId, channelId);
-		if (level === MessageNotifications.NO_MESSAGES) {
-			return false;
-		}
-		if (level === MessageNotifications.ALL_MESSAGES) {
-			return true;
-		}
-		return mentioned || guildId === null;
+		return shouldNotifyAtLevel({level: this.resolveMessageNotifications(guildId, channelId), muted, mentioned});
 	}
 
 	private resolveUnreadBadges(guildId: string, channelId: string, details: ChannelDetails): number | null {

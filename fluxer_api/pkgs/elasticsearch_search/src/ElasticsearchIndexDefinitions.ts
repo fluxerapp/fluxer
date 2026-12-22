@@ -8,7 +8,9 @@ export type FluxerSearchIndexName =
 	| 'reports'
 	| 'audit_logs'
 	| 'guild_members'
-	| 'threads';
+	| 'threads'
+	| 'favorite_items'
+	| 'saved_messages';
 
 interface ElasticsearchFieldMapping {
 	type: ElasticsearchFieldType;
@@ -48,6 +50,29 @@ function discoveryText(): ElasticsearchFieldMapping {
 		analyzer: 'discovery_folding',
 		search_analyzer: 'discovery_folding',
 		fields: {keyword: {type: 'keyword'}},
+	};
+}
+
+const FAVORITES_ANALYSIS: Record<string, unknown> = {
+	filter: {
+		favorites_edge_ngram: {type: 'edge_ngram', min_gram: 2, max_gram: 15},
+	},
+	analyzer: {
+		favorites_text: {type: 'custom', tokenizer: 'standard', filter: ['lowercase', 'asciifolding']},
+		favorites_prefix: {
+			type: 'custom',
+			tokenizer: 'standard',
+			filter: ['lowercase', 'asciifolding', 'favorites_edge_ngram'],
+		},
+	},
+};
+
+function favoritesText(): ElasticsearchFieldMapping {
+	return {
+		type: 'text',
+		analyzer: 'favorites_text',
+		search_analyzer: 'favorites_text',
+		fields: {prefix: {type: 'text', analyzer: 'favorites_prefix', search_analyzer: 'favorites_text'}},
 	};
 }
 
@@ -180,8 +205,55 @@ export const ELASTICSEARCH_INDEX_DEFINITIONS: Record<FluxerSearchIndexName, Elas
 				resolvedByAdminId: keyword(),
 				publicComment: keyword(),
 				createdAt: long(),
+				targetKey: keyword(),
 			},
 		},
+	},
+	favorite_items: {
+		indexName: 'favorite_items',
+		mappings: {
+			properties: {
+				id: keyword(),
+				userId: keyword(),
+				kind: keyword(),
+				name: favoritesText(),
+				tags: favoritesText(),
+				altText: {type: 'text', analyzer: 'favorites_text', search_analyzer: 'favorites_text'},
+				filename: favoritesText(),
+				terms: favoritesText(),
+				nsfw: bool(),
+				size: long(),
+				favoritedAt: long(),
+				lastUsedAt: long(),
+				rankAt: long(),
+			},
+		},
+		settings: {number_of_shards: 1, analysis: FAVORITES_ANALYSIS},
+	},
+	saved_messages: {
+		indexName: 'saved_messages',
+		mappings: {
+			properties: {
+				id: keyword(),
+				userId: keyword(),
+				name: favoritesText(),
+				tags: favoritesText(),
+				content: favoritesText(),
+				mentionNames: {type: 'text', analyzer: 'favorites_text', search_analyzer: 'favorites_text'},
+				mentionUserIds: keyword(),
+				embedText: {type: 'text', analyzer: 'favorites_text', search_analyzer: 'favorites_text'},
+				authorId: keyword(),
+				authorName: favoritesText(),
+				guildId: keyword(),
+				channelId: keyword(),
+				originName: {type: 'text', analyzer: 'favorites_text', search_analyzer: 'favorites_text'},
+				filename: favoritesText(),
+				hasAttachment: bool(),
+				messageAt: long(),
+				savedAt: long(),
+			},
+		},
+		settings: {number_of_shards: 1, analysis: FAVORITES_ANALYSIS},
 	},
 	threads: {
 		indexName: 'threads',

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import Authentication from '@app/features/auth/state/Authentication';
 import {canReportMessage} from '@app/features/channel/components/MessageActionUtils';
-import {TransferOwnershipModal} from '@app/features/guild/components/modals/TransferOwnershipModal';
 import {
 	resolveGuildScopedModerationActionKeys,
 	useGuildMemberModerationCapabilities,
@@ -12,8 +10,8 @@ import {
 	CHANGE_NICKNAME_DESCRIPTOR,
 	COPY_USER_ID_DESCRIPTOR,
 	COPY_USERNAME_DESCRIPTOR,
+	OPEN_IN_ADMIN_PANEL_DESCRIPTOR,
 	REPORT_MESSAGE_DESCRIPTOR,
-	TRANSFER_OWNERSHIP_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import GuildMembers from '@app/features/member/state/GuildMembers';
@@ -36,6 +34,7 @@ import {
 	REMOVE_FRIEND_DESCRIPTOR,
 	UNBLOCK_USER_ACTION_DESCRIPTOR,
 } from '@app/features/relationship/utils/RelationshipMessageDescriptors';
+import {canOpenUsersInAdminPanel, openUserInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -51,9 +50,9 @@ import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {
+	ArrowSquareOutIcon,
 	ClockIcon,
 	CopyIcon,
-	CrownIcon,
 	FlagIcon,
 	GavelIcon,
 	GlobeIcon,
@@ -103,16 +102,13 @@ export const UserProfileActionsSheet: React.FC<UserProfileActionsSheetProps> = o
 		const relationshipType = Relationships.getRelationship(user.id)?.type;
 
 		const member = guildMember ?? (guildId ? GuildMembers.getMember(guildId, user.id) : null);
-		const currentUserId = Authentication.currentUserId;
 
-		const {canKick, canBan, canTimeout, guild, canManageNicknames} = useGuildMemberModerationCapabilities(
+		const {canKick, canBan, canTimeout, canManageNicknames} = useGuildMemberModerationCapabilities(
 			guildId,
 			user,
 			isCurrentUser,
 			member,
 		);
-		const isOwner = guild?.ownerId === currentUserId;
-		const canTransfer = !isCurrentUser && !user.bot && isOwner && member;
 		const memberIsTimedOut = member?.isTimedOut() ?? false;
 
 		const handleCopyFluxerTag = () => {
@@ -122,6 +118,10 @@ export const UserProfileActionsSheet: React.FC<UserProfileActionsSheetProps> = o
 		const handleCopyUserId = () => {
 			TextCopyCommands.copy(i18n, user.id, true);
 			onClose();
+		};
+		const handleOpenInAdminPanel = () => {
+			onClose();
+			openUserInAdminPanel(user.id);
 		};
 		const handleRemoveFriend = () => {
 			ModalCommands.runAfterBottomSheetClose(onClose, () =>
@@ -207,20 +207,6 @@ export const UserProfileActionsSheet: React.FC<UserProfileActionsSheetProps> = o
 				)),
 			);
 		};
-		const handleTransferOwnership = () => {
-			if (!guildId || !member) return;
-			ModalCommands.pushAfterBottomSheetClose(
-				onClose,
-				modal(() => (
-					<TransferOwnershipModal
-						guildId={guildId}
-						targetUser={user}
-						targetMember={member}
-						data-flx="user.user-profile-actions-sheet.handle-transfer-ownership.transfer-ownership-modal"
-					/>
-				)),
-			);
-		};
 		const handleReportUserProfile = () => {
 			ModalCommands.runAfterBottomSheetClose(onClose, () => openReportUserProfileModal({user, guildId}));
 		};
@@ -259,6 +245,20 @@ export const UserProfileActionsSheet: React.FC<UserProfileActionsSheetProps> = o
 					label: i18n._(COPY_USER_ID_DESCRIPTOR),
 					onClick: handleCopyUserId,
 				},
+				...(canOpenUsersInAdminPanel()
+					? [
+							{
+								icon: (
+									<ArrowSquareOutIcon
+										className={styles.icon}
+										data-flx="user.user-profile-actions-sheet.icon--admin-panel"
+									/>
+								),
+								label: i18n._(OPEN_IN_ADMIN_PANEL_DESCRIPTOR),
+								onClick: handleOpenInAdminPanel,
+							},
+						]
+					: []),
 			],
 		});
 		if (guildId) {
@@ -272,18 +272,6 @@ export const UserProfileActionsSheet: React.FC<UserProfileActionsSheetProps> = o
 			}
 			if (guildItems.length > 0) {
 				menuGroups.push({items: guildItems});
-			}
-			if (member && canTransfer) {
-				menuGroups.push({
-					items: [
-						{
-							icon: <CrownIcon className={styles.icon} data-flx="user.user-profile-actions-sheet.icon--5" />,
-							label: i18n._(TRANSFER_OWNERSHIP_DESCRIPTOR),
-							onClick: handleTransferOwnership,
-							danger: true,
-						},
-					],
-				});
 			}
 			const moderationActionKeys = resolveGuildScopedModerationActionKeys({
 				hasMember: member != null,

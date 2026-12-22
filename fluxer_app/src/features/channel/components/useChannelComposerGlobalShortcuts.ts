@@ -2,6 +2,7 @@
 
 import {requestChannelComposerAffordanceDismissal} from '@app/features/channel/components/ChannelComposerDismissal';
 import type {Channel} from '@app/features/channel/models/Channel';
+import {useSplitPane} from '@app/features/desktop_tabs/components/SplitPaneContext';
 import type {ComposerHandle} from '@app/features/lexical/composer/ComposerHandle';
 import MessageFocus from '@app/features/messaging/state/MessageFocus';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
@@ -30,8 +31,9 @@ export function useChannelComposerGlobalShortcuts({
 	isFocused,
 	handleArrowUpEmpty,
 }: UseChannelComposerGlobalShortcutsParams): void {
+	const {focused: paneFocused} = useSplitPane();
 	useEffect(() => {
-		if (textareaInputDisabled) {
+		if (textareaInputDisabled || !paneFocused) {
 			return;
 		}
 		const handleKeyDown = (event: KeyboardEvent) => {
@@ -58,9 +60,9 @@ export function useChannelComposerGlobalShortcuts({
 		return () => {
 			window.removeEventListener('keydown', handleKeyDown);
 		};
-	}, [textareaInputDisabled, isFocused]);
+	}, [textareaInputDisabled, isFocused, paneFocused]);
 	useEffect(() => {
-		if (textareaInputDisabled) {
+		if (textareaInputDisabled || !paneFocused) {
 			return;
 		}
 		const handleKeyDown = (event: KeyboardEvent) => {
@@ -85,11 +87,9 @@ export function useChannelComposerGlobalShortcuts({
 		return () => {
 			window.removeEventListener('keydown', handleKeyDown);
 		};
-	}, [textareaInputDisabled, isFocused, handleArrowUpEmpty]);
+	}, [textareaInputDisabled, isFocused, handleArrowUpEmpty, paneFocused]);
 	useEffect(() => {
-		if (textareaInputDisabled) {
-			return;
-		}
+		if (!paneFocused) return;
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.defaultPrevented || event.isComposing) return;
 			if (event.key !== 'Escape' || event.shiftKey) return;
@@ -105,5 +105,5 @@ export function useChannelComposerGlobalShortcuts({
 		return () => {
 			window.removeEventListener('keydown', handleKeyDown);
 		};
-	}, [channel.id, textareaInputDisabled]);
+	}, [channel.id, paneFocused]);
 }

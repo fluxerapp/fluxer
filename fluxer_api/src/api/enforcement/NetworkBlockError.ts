@@ -14,6 +14,7 @@ export interface NetworkBlock {
 	kind: BannedIpKind;
 	expiresAt: Date | null;
 	reasonCode: number | null;
+	listed: boolean;
 }
 
 function shownReason(reasonCode: number | null, locale: string) {
@@ -33,5 +34,6 @@ export function createNetworkBlockError(block: NetworkBlock, locale: string): Ip
 		appealsSupported: !Config.instance.selfHosted,
 		reason,
 		productName: getInstanceProductName(),
+		listedNetwork: block.listed,
 	});
 }

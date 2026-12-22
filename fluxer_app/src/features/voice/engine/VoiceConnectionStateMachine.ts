@@ -46,6 +46,7 @@ export interface VoiceConnectionServerUpdatePayload {
 	guild_id?: string | null;
 	channel_id?: string | null;
 	e2ee_key?: string | null;
+	room?: string | null;
 }
 
 interface VoiceConnectionHotSwapContext {
@@ -64,6 +65,7 @@ interface VoiceConnectionMachineContext {
 	connected: boolean;
 	reconnecting: boolean;
 	voiceServerEndpoint: string | null;
+	voiceServerRoom: string | null;
 	connectionId: string | null;
 	connectionAttemptId: number;
 	voiceServerTimeoutScheduled: boolean;
@@ -83,6 +85,7 @@ export type VoiceConnectionEvent =
 			guildId: string | null;
 			channelId: string;
 			endpoint: string | null;
+			room?: string | null;
 			connectionId: string | null;
 			isChannelMove: boolean;
 	  }
@@ -101,7 +104,13 @@ export type VoiceConnectionEvent =
 	| {type: 'connection.reset'}
 	| {type: 'connection.cleanup'}
 	| {type: 'hotSwap.start'; pendingRoom: unknown; previousRoom: unknown}
-	| {type: 'hotSwap.complete'; room: unknown; endpoint: string | null; connectionId: string | null}
+	| {
+			type: 'hotSwap.complete';
+			room: unknown;
+			endpoint: string | null;
+			voiceServerRoom?: string | null;
+			connectionId: string | null;
+	  }
 	| {type: 'hotSwap.abort'}
 	| {type: 'hotSwap.reset'}
 	| {type: 'hotSwap.queueOperation'}
@@ -149,6 +158,7 @@ const initialVoiceConnectionContext: VoiceConnectionMachineContext = {
 	connected: false,
 	reconnecting: false,
 	voiceServerEndpoint: null,
+	voiceServerRoom: null,
 	connectionId: null,
 	connectionAttemptId: 0,
 	voiceServerTimeoutScheduled: false,
@@ -283,6 +293,7 @@ const voiceConnectionStateMachine = setup({
 				guildId: event.guildId,
 				channelId: event.channelId,
 				voiceServerEndpoint: event.endpoint,
+				voiceServerRoom: event.room ?? null,
 				connectionId: event.connectionId ?? context.connectionId,
 				voiceServerTimeoutScheduled: false,
 				localDisconnectReason: context.connected ? ('replaced' as const) : null,
@@ -367,6 +378,7 @@ const voiceConnectionStateMachine = setup({
 				connecting: restoreConnected ? false : context.connecting,
 				reconnecting: restoreConnected ? false : context.reconnecting,
 				voiceServerEndpoint: event.endpoint,
+				voiceServerRoom: event.voiceServerRoom ?? null,
 				connectionId: event.connectionId ?? context.connectionId,
 				hotSwap: {
 					...initialHotSwapContext,
@@ -606,6 +618,8 @@ export function selectVoiceConnectionServerUpdateDecision(
 			attemptId,
 		};
 	}
+	const incomingRoom = raw.room ?? null;
+	const isRoomChange = !!incomingRoom && !!context.voiceServerRoom && incomingRoom !== context.voiceServerRoom;
 	const isRegionChange =
 		context.connected &&
 		!!context.room &&
@@ -613,7 +627,7 @@ export function selectVoiceConnectionServerUpdateDecision(
 		!!endpoint &&
 		!!token &&
 		!!context.voiceServerEndpoint &&
-		endpoint !== context.voiceServerEndpoint &&
+		(endpoint !== context.voiceServerEndpoint || isRoomChange) &&
 		!raw.e2ee_key;
 	return {
 		type: 'accept',

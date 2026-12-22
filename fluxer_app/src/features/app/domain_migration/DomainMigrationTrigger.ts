@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	loadDomainMigrationDiscovery,
 	readDomainMigrationGateInput,
+	readDomainMigrationSide,
 	startDomainMigrationFromSource,
 } from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import {
@@ -13,7 +15,6 @@ import {
 	markDomainMigrationProbed,
 	markerAllowsDomainMigration,
 	readDomainMigrationImport,
-	resolveDomainMigrationSide,
 	shouldStartDomainMigration,
 } from '@app/features/app/domain_migration/DomainMigrationCore';
 import DomainMigrationRollout from '@app/features/app/domain_migration/DomainMigrationRollout';
@@ -25,7 +26,7 @@ import SessionManager from '@app/features/platform/state/AuthSession';
 import {getProtectedLocalStorage} from '@app/features/platform/state/ProtectedWebStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as NagbarCommands from '@app/features/ui/commands/NagbarCommands';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {
 	ExperimentAssignmentsResponse,
 	readDomainMigrationAssignment,
@@ -37,6 +38,7 @@ const logger = new Logger('DomainMigrationTrigger');
 let started = false;
 let navigating = false;
 let probing = false;
+let originsRefreshed = false;
 
 interface SourceGateState {
 	assignmentReady: boolean;
@@ -48,7 +50,7 @@ interface SourceGateState {
 }
 
 function isVoiceActive(): boolean {
-	return MediaEngine.connected || MediaEngine.connecting;
+	return VoiceRuntime.connected || VoiceRuntime.connecting;
 }
 
 function isSessionSettled(): boolean {
@@ -181,11 +183,25 @@ function reloadAfterSiblingImport(event: StorageEvent): void {
 	}
 }
 
+function refreshMovedWebOrigins(): void {
+	if (originsRefreshed) {
+		return;
+	}
+	originsRefreshed = true;
+	loadDomainMigrationDiscovery().catch((err) => {
+		logger.warn('Failed to refresh the moved web origins:', err);
+	});
+}
+
 export function probeSignedOutDeviceEnrollment(): void {
 	if (typeof window === 'undefined' || SessionManager.isAuthenticated) {
 		return;
 	}
-	if (resolveDomainMigrationSide(window.location.origin)?.role !== 'source') {
+	const side = readDomainMigrationSide();
+	if (side === null) {
+		refreshMovedWebOrigins();
+	}
+	if (side?.role !== 'source') {
 		return;
 	}
 	probeStoredAccounts().catch((err) => {
@@ -197,8 +213,9 @@ export function startDomainMigrationTrigger(): void {
 	if (started || typeof window === 'undefined') {
 		return;
 	}
-	const side = resolveDomainMigrationSide(window.location.origin);
+	const side = readDomainMigrationSide();
 	if (side === null) {
+		refreshMovedWebOrigins();
 		return;
 	}
 	started = true;

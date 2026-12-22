@@ -11,6 +11,7 @@
 	},
 	"dependencies": {
 		"@elastic/elasticsearch": "catalog:",
+		"@fluxer/constants": "workspace:*",
 		"@fluxer/schema": "workspace:*"
 	},
 	"devDependencies": {

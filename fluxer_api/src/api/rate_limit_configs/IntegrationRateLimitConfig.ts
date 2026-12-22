@@ -60,24 +60,12 @@ export const IntegrationRateLimitConfigs = {
 		bucket: 'stripe:premium:grace:end',
 		config: {limit: 3, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
-	STRIPE_REFUND_ELIGIBILITY: {
-		bucket: 'stripe:refund:eligibility',
-		config: {limit: 30, windowMs: ms('1 minute')},
-	} as RouteRateLimitConfig,
-	STRIPE_REFUND_LATEST: {
-		bucket: 'stripe:refund:latest',
-		config: {limit: 3, windowMs: ms('1 minute')},
-	} as RouteRateLimitConfig,
 	STRIPE_SUBSCRIPTION_REACTIVATE: {
 		bucket: 'stripe:subscription:reactivate',
 		config: {limit: 5, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
 	STRIPE_SUBSCRIPTION_CHANGE: {
 		bucket: 'stripe:subscription:change',
-		config: {limit: 5, windowMs: ms('1 minute')},
-	} as RouteRateLimitConfig,
-	STRIPE_VISIONARY_REJOIN: {
-		bucket: 'stripe:visionary:rejoin',
 		config: {limit: 5, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
 	GIFT_CODE_GET: {
@@ -91,6 +79,14 @@ export const IntegrationRateLimitConfigs = {
 	GIFTS_LIST: {
 		bucket: 'gifts:list',
 		config: {limit: 40, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	GIFT_MANAGE: {
+		bucket: 'gifts:manage',
+		config: {limit: 20, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	GIFT_BULK_LINK: {
+		bucket: 'gifts:bulk_link',
+		config: {limit: 5, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
 	STRIPE_WEBHOOK: {
 		bucket: 'stripe:webhook',

@@ -4,7 +4,7 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/ui/checkbox/Checkbox.module.css';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import type {ValueOf} from '@fluxer/constants/src/ValueOf';
-import {CheckIcon} from '@phosphor-icons/react';
+import {CheckIcon, MinusIcon} from '@phosphor-icons/react';
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
@@ -24,6 +24,7 @@ type CheckboxWrapperStyle = React.CSSProperties & {
 
 interface CheckboxBaseProps {
 	checked?: boolean;
+	indeterminate?: boolean;
 	disabled?: boolean;
 	readOnly?: boolean;
 	type?: CheckboxType;
@@ -61,6 +62,7 @@ type CheckboxProps = CheckboxWithLabelProps | CheckboxAccessibleProps | Checkbox
 export const Checkbox: React.FC<CheckboxProps> = observer(
 	({
 		checked = false,
+		indeterminate = false,
 		disabled = false,
 		readOnly = false,
 		type = CheckboxTypes.BOX,
@@ -92,9 +94,9 @@ export const Checkbox: React.FC<CheckboxProps> = observer(
 			[actualSizeRem],
 		);
 		const handleChange = useCallback(
-			(isSelected: boolean) => {
+			(isSelected: CheckboxPrimitive.CheckedState) => {
 				if (!disabled && !readOnly) {
-					onChange?.(isSelected);
+					onChange?.(isSelected === true);
 				}
 			},
 			[disabled, onChange, readOnly],
@@ -167,7 +169,7 @@ export const Checkbox: React.FC<CheckboxProps> = observer(
 				>
 					<CheckboxPrimitive.Root
 						ref={rootRef}
-						checked={checked}
+						checked={indeterminate && !checked ? 'indeterminate' : checked}
 						disabled={disabled}
 						onCheckedChange={handleChange}
 						onFocus={handleFocus}
@@ -175,7 +177,7 @@ export const Checkbox: React.FC<CheckboxProps> = observer(
 						className={clsx(
 							styles.checkbox,
 							type === CheckboxTypes.ROUND ? styles.round : styles.box,
-							checked && styles.checked,
+							(checked || indeterminate) && styles.checked,
 							variant === 'menu' && checked && styles.menuChecked,
 						)}
 						style={{width: actualSizeRem, height: actualSizeRem}}
@@ -197,6 +199,14 @@ export const Checkbox: React.FC<CheckboxProps> = observer(
 									weight="bold"
 									className={styles.checkIcon}
 									data-flx="ui.checkbox.checkbox.check-icon--2"
+								/>
+							)}
+							{indeterminate && !checked && (
+								<MinusIcon
+									size={checkIconSizeRem}
+									weight="bold"
+									className={styles.checkIcon}
+									data-flx="ui.checkbox.checkbox.minus-icon"
 								/>
 							)}
 						</CheckboxPrimitive.Indicator>

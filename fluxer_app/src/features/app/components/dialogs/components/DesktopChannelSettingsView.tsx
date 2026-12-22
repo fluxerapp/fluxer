@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {DesktopEntitySettingsView} from '@app/features/app/components/dialogs/shared/DesktopEntitySettingsView';
-
 import {resolveSettingsTitle} from '@app/features/app/components/dialogs/shared/SettingsContentPresentation';
 import {SettingsModalSidebarItem} from '@app/features/app/components/dialogs/shared/SettingsModalLayout';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {ChannelDeleteModal} from '@app/features/channel/components/modals/ChannelDeleteModal';
 import type {Channel} from '@app/features/channel/models/Channel';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import styles from '@app/features/guild/components/modals/GuildSettingsModal.module.css';
 
 import Permission from '@app/features/permissions/state/Permission';
@@ -98,7 +97,11 @@ export const DesktopChannelSettingsView: React.FC<DesktopChannelSettingsViewProp
 						className={styles.channelNameWithIcon}
 						data-flx="app.desktop-channel-settings-view.channel-name-with-icon"
 					>
-						{ChannelUtils.getIcon(channel, {className: styles.channelNameIcon, weight: 'bold'})}
+						<ChannelIcon
+							channel={channel}
+							className={styles.channelNameIcon}
+							data-flx="app.desktop-channel-settings-view.channel-name-icon"
+						/>
 						<span className={styles.channelNameText} data-flx="app.desktop-channel-settings-view.channel-name">
 							{channel.name}
 						</span>

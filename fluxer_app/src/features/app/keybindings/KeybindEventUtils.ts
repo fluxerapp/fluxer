@@ -4,7 +4,7 @@ import type {KeybindConfig, KeyCombo} from '@app/features/input/state/InputKeybi
 import {shouldPreferLayoutKey} from '@fluxer/desktop_ipc/src/GlobalShortcutKeyNames';
 
 export type KeyboardShortcutEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey'> &
-	Partial<Pick<KeyboardEvent, 'code'>>;
+	Partial<Pick<KeyboardEvent, 'code' | 'getModifierState'>>;
 export type KeyboardShortcutPressEvent = KeyboardShortcutEvent & Pick<KeyboardEvent, 'repeat'>;
 
 export const normalizeKeyboardShortcutKey = (key: string): string => {
@@ -14,6 +14,12 @@ export const normalizeKeyboardShortcutKey = (key: string): string => {
 };
 const isPrintableNonLetterShortcutKey = (key: string | undefined | null): boolean =>
 	!!key && key.length === 1 && !/^[a-z]$/i.test(key);
+const latinKeyCode = (key: string): string | null => {
+	if (/^[a-z]$/i.test(key)) return `Key${key.toUpperCase()}`;
+	if (/^[0-9]$/.test(key)) return `Digit${key}`;
+	return null;
+};
+const isNonAsciiLayoutKey = (key: string): boolean => key.length === 1 && key.charCodeAt(0) > 0x7f;
 const hasTriggerKey = (combo: KeyCombo): boolean => (combo.key ?? '') !== '' || (combo.code ?? '') !== '';
 const keyboardEventIsModifierKey = (
 	event: Pick<KeyboardShortcutEvent, 'key' | 'code'>,
@@ -30,11 +36,29 @@ const keyboardEventIsModifierKey = (
 			return event.key === 'Meta' || event.key === 'OS' || event.code === 'MetaLeft' || event.code === 'MetaRight';
 	}
 };
-export const keyboardEventTriggerMatchesCombo = (combo: KeyCombo, event: KeyboardShortcutEvent): boolean => {
+const keyboardEventIsComboModifierKey = (combo: KeyCombo, event: KeyboardShortcutEvent, isMacOS: boolean): boolean => {
+	const expectsCtrl = Boolean(combo.ctrl || (combo.ctrlOrMeta && !isMacOS));
+	const expectsMeta = Boolean(combo.meta || (combo.ctrlOrMeta && isMacOS));
+	if (expectsCtrl && keyboardEventIsModifierKey(event, 'ctrl')) return true;
+	if (expectsMeta && keyboardEventIsModifierKey(event, 'meta')) return true;
+	if (combo.alt && keyboardEventIsModifierKey(event, 'alt')) return true;
+	if (combo.shift && keyboardEventIsModifierKey(event, 'shift')) return true;
+	return false;
+};
+export const keyboardEventTriggerMatchesCombo = (
+	combo: KeyCombo,
+	event: KeyboardShortcutEvent,
+	options: {isMacOS?: boolean} = {},
+): boolean => {
+	if (combo.modifierOnly) return keyboardEventIsComboModifierKey(combo, event, options.isMacOS ?? false);
 	const expectedLayoutKey = combo.key || combo.code;
 	if (shouldPreferLayoutKey(combo) && expectedLayoutKey) {
 		if (normalizeKeyboardShortcutKey(event.key) === normalizeKeyboardShortcutKey(expectedLayoutKey)) return true;
-		return Boolean(combo.code && event.code === combo.code && combo.ctrlOrMeta && combo.alt);
+		const hasCommandModifier = Boolean(combo.ctrl || combo.ctrlOrMeta || combo.alt || combo.meta);
+		if (hasCommandModifier && isNonAsciiLayoutKey(event.key) && event.code === latinKeyCode(expectedLayoutKey)) {
+			return true;
+		}
+		return Boolean(options.isMacOS && combo.code && event.code === combo.code && combo.ctrlOrMeta && combo.alt);
 	}
 	const expectedCode = combo.code;
 	if (expectedCode) {
@@ -49,14 +73,15 @@ export const keyboardEventMatchesCombo = (
 	event: KeyboardShortcutEvent,
 	options: {isMacOS?: boolean} = {},
 ): boolean => {
-	if (combo.modifierOnly || !hasTriggerKey(combo)) return false;
+	if (combo.bothSides || !hasTriggerKey(combo)) return false;
 	const isMacOS = options.isMacOS ?? false;
 	const expectsCtrl = Boolean(combo.ctrl || (combo.ctrlOrMeta && !isMacOS));
 	const expectsMeta = Boolean(combo.meta || (combo.ctrlOrMeta && isMacOS));
 	if (event.ctrlKey !== expectsCtrl) return false;
 	if (event.metaKey !== expectsMeta) return false;
 	if (event.altKey !== Boolean(combo.alt)) return false;
-	const triggerMatches = keyboardEventTriggerMatchesCombo(combo, event);
+	if (!isMacOS && event.ctrlKey && event.altKey && event.getModifierState?.('AltGraph')) return false;
+	const triggerMatches = keyboardEventTriggerMatchesCombo(combo, event, options);
 	if (!triggerMatches) return false;
 	if (event.shiftKey !== Boolean(combo.shift)) {
 		if (combo.shift || !event.shiftKey || !isPrintableNonLetterShortcutKey(combo.key)) return false;
@@ -82,15 +107,25 @@ export const keyboardEventReleasesComboModifier = (
 	options: {isMacOS?: boolean} = {},
 ): boolean => {
 	if (combo.modifierOnly || !hasTriggerKey(combo)) return false;
-	const isMacOS = options.isMacOS ?? false;
-	const expectsCtrl = Boolean(combo.ctrl || (combo.ctrlOrMeta && !isMacOS));
-	const expectsMeta = Boolean(combo.meta || (combo.ctrlOrMeta && isMacOS));
-	if (expectsCtrl && keyboardEventIsModifierKey(event, 'ctrl')) return true;
-	if (expectsMeta && keyboardEventIsModifierKey(event, 'meta')) return true;
-	if (combo.alt && keyboardEventIsModifierKey(event, 'alt')) return true;
-	if (combo.shift && keyboardEventIsModifierKey(event, 'shift')) return true;
-	return false;
+	return keyboardEventIsComboModifierKey(combo, event, options.isMacOS ?? false);
 };
+const TEXT_EDITING_KEY_CODES: ReadonlySet<string> = new Set(['KeyV', 'KeyC', 'KeyX', 'KeyA', 'KeyZ', 'KeyY']);
+const TEXT_NAVIGATION_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete']);
+
+export const isTextEditingShortcutEvent = (event: KeyboardShortcutEvent): boolean => {
+	const commandModifierCount = Number(event.ctrlKey) + Number(event.altKey) + Number(event.metaKey);
+	if (commandModifierCount !== 1) return false;
+	if ((event.ctrlKey || event.metaKey) && TEXT_EDITING_KEY_CODES.has(event.code ?? '')) return true;
+	return TEXT_NAVIGATION_KEYS.has(event.key);
+};
+
+export const isLinuxUnicodeEntryEvent = (event: KeyboardShortcutEvent): boolean =>
+	event.ctrlKey &&
+	event.shiftKey &&
+	!event.altKey &&
+	!event.metaKey &&
+	(event.code === 'KeyU' || normalizeKeyboardShortcutKey(event.key) === 'u');
+
 export const shouldAllowLocalShortcutForChannelTextarea = (
 	entry: Pick<KeybindConfig, 'editableFocusBehavior'>,
 	textareaValue: string,

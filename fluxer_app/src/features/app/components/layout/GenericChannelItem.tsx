@@ -5,6 +5,7 @@ import channelItemStyles from '@app/features/app/components/layout/ChannelItem.m
 import channelItemSurfaceStyles from '@app/features/app/components/layout/ChannelItemSurface.module.css';
 import {DropIndicator} from '@app/features/app/components/layout/DropIndicator';
 import type {ScrollIndicatorSeverity} from '@app/features/app/components/layout/ScrollIndicatorOverlay';
+import {openInLocationTabFromEvent} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {CaretDownIcon} from '@phosphor-icons/react';
@@ -22,6 +23,7 @@ interface GenericChannelItemProps {
 	isOver?: boolean;
 	dropIndicator?: {position: 'top' | 'bottom'; isValid: boolean} | null;
 	onClick?: () => void;
+	tabRoute?: string | null;
 	onDoubleClick?: (event: React.MouseEvent) => void;
 	onContextMenu?: (event: React.MouseEvent) => void;
 	onKeyDown?: (event: React.KeyboardEvent) => void;
@@ -64,6 +66,7 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 			isOver,
 			dropIndicator,
 			onClick,
+			tabRoute,
 			onDoubleClick,
 			onContextMenu,
 			onKeyDown,
@@ -102,6 +105,18 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 			event.preventDefault();
 			onClick();
 		};
+		const focusTargetProps = {
+			className: channelItemSurfaceStyles.channelItemFocusTarget,
+			onKeyDown: handleKeyDown,
+			role,
+			tabIndex,
+			'aria-label': ariaLabel,
+			'aria-current': ariaCurrent,
+			'aria-controls': ariaControls,
+			'aria-describedby': ariaDescribedBy,
+			'aria-expanded': ariaExpanded,
+			'data-channel-list-focus-item': 'true',
+		};
 		return (
 			<div
 				className={containerClassName}
@@ -117,77 +132,87 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 						data-flx="app.generic-channel-item.drop-indicator"
 					/>
 				)}
-				<FocusRing
-					offset={-2}
-					ringClassName={channelItemSurfaceStyles.channelItemFocusRing}
-					data-flx="app.generic-channel-item.focus-ring"
+				<LongPressable
+					ref={innerRef}
+					disabled={disabled}
+					className={clsx(
+						channelItemSurfaceStyles.channelItemSurface,
+						isSelected && channelItemSurfaceStyles.channelItemSurfaceSelected,
+						className,
+					)}
+					pressedClassName={pressedClassName ?? channelItemStyles.channelItemPressed}
+					onClick={(event: React.MouseEvent) => {
+						if (openInLocationTabFromEvent(event, tabRoute)) return;
+						onClick?.();
+					}}
+					onAuxClick={(event: React.MouseEvent) => {
+						openInLocationTabFromEvent(event, tabRoute);
+					}}
+					onDoubleClick={onDoubleClick}
+					onContextMenu={onContextMenu}
+					onFocus={onFocus}
+					onBlur={onBlur}
+					onMouseEnter={onMouseEnter}
+					onMouseLeave={onMouseLeave}
+					onLongPress={onLongPress}
+					data-dnd-name={dataDndName}
+					data-scroll-indicator={dataScrollIndicator}
+					data-scroll-id={dataScrollId}
+					data-flx="app.generic-channel-item.long-pressable.click"
 				>
-					<LongPressable
-						ref={innerRef}
-						disabled={disabled}
-						className={clsx(
-							channelItemSurfaceStyles.channelItemSurface,
-							isSelected && channelItemSurfaceStyles.channelItemSurfaceSelected,
-							className,
-						)}
-						pressedClassName={pressedClassName ?? channelItemStyles.channelItemPressed}
-						onClick={onClick}
-						onDoubleClick={onDoubleClick}
-						onContextMenu={onContextMenu}
-						onKeyDown={handleKeyDown}
-						onFocus={onFocus}
-						onBlur={onBlur}
-						onMouseEnter={onMouseEnter}
-						onMouseLeave={onMouseLeave}
-						role={role}
-						tabIndex={tabIndex}
-						onLongPress={onLongPress}
-						aria-label={ariaLabel}
-						aria-current={ariaCurrent}
-						aria-controls={ariaControls}
-						aria-describedby={ariaDescribedBy}
-						aria-expanded={ariaExpanded}
-						data-channel-list-focus-item="true"
-						data-dnd-name={dataDndName}
-						data-scroll-indicator={dataScrollIndicator}
-						data-scroll-id={dataScrollId}
-						data-flx="app.generic-channel-item.long-pressable.click"
+					<FocusRing
+						offset={-2}
+						ringClassName={channelItemSurfaceStyles.channelItemFocusRing}
+						data-flx="app.generic-channel-item.focus-ring"
 					>
-						{children ? (
-							children
-						) : (
-							<>
-								{isCategory ? (
-									<div className={channelItemStyles.categoryContainer} data-flx="app.generic-channel-item.div--2">
-										<span className={channelItemStyles.categoryName} data-flx="app.generic-channel-item.span">
-											{name}
-										</span>
-										<CaretDownIcon
-											weight="bold"
-											style={{transform: `rotate(${isCollapsed ? -90 : 0}deg)`}}
-											data-flx="app.generic-channel-item.caret-down-icon"
-										/>
-									</div>
-								) : (
-									<>
-										{icon && (
-											<div className={channelItemStyles.iconContainer} data-flx="app.generic-channel-item.div--3">
-												{icon}
-											</div>
-										)}
-										<span className={channelItemStyles.channelName} data-flx="app.generic-channel-item.span--2">
-											{name}
-										</span>
-									</>
-								)}
-								<div className={channelItemStyles.actionsContainer} data-flx="app.generic-channel-item.div--4">
-									{actions}
-									{badges}
+						<div {...focusTargetProps} data-flx="app.generic-channel-item.focus-target" />
+					</FocusRing>
+					{children ? (
+						children
+					) : (
+						<>
+							{isCategory ? (
+								<div
+									className={channelItemStyles.categoryContainer}
+									aria-hidden="true"
+									data-flx="app.generic-channel-item.div--2"
+								>
+									<span className={channelItemStyles.categoryName} data-flx="app.generic-channel-item.span">
+										{name}
+									</span>
+									<CaretDownIcon
+										weight="bold"
+										style={{transform: `rotate(${isCollapsed ? -90 : 0}deg)`}}
+										data-flx="app.generic-channel-item.caret-down-icon"
+									/>
 								</div>
-							</>
-						)}
-					</LongPressable>
-				</FocusRing>
+							) : (
+								<>
+									{icon && (
+										<div
+											className={channelItemStyles.iconContainer}
+											aria-hidden="true"
+											data-flx="app.generic-channel-item.div--3"
+										>
+											{icon}
+										</div>
+									)}
+									<span
+										className={channelItemStyles.channelName}
+										aria-hidden="true"
+										data-flx="app.generic-channel-item.span--2"
+									>
+										{name}
+									</span>
+								</>
+							)}
+							<div className={channelItemStyles.actionsContainer} data-flx="app.generic-channel-item.div--4">
+								{actions}
+								{badges}
+							</div>
+						</>
+					)}
+				</LongPressable>
 			</div>
 		);
 	},

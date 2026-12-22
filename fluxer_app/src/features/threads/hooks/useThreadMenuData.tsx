@@ -16,6 +16,7 @@ import {buildChannelLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import Navigation from '@app/features/navigation/state/Navigation';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ThreadCommands from '@app/features/threads/commands/ThreadCommands';
 import {openThread, openThreadFullView} from '@app/features/threads/commands/ThreadNavigation';
 import {ThreadSettingsModal} from '@app/features/threads/components/ThreadSettingsModal';
@@ -68,16 +69,18 @@ function run(i18n: I18n, action: () => Promise<void>): void {
 	void action().catch((error) => reportThreadActionError(i18n, error));
 }
 
-function openThreadSettings(thread: Channel): void {
-	ModalCommands.push(
+function openThreadSettings(thread: Channel, onClose: () => void): void {
+	ModalCommands.pushAfterBottomSheetClose(
+		onClose,
 		modal(() => (
 			<ThreadSettingsModal threadId={thread.id} data-flx="threads.use-thread-menu-data.thread-settings-modal" />
 		)),
 	);
 }
 
-function confirmDeleteThread(i18n: I18n, thread: Channel): void {
-	ModalCommands.push(
+function confirmDeleteThread(i18n: I18n, thread: Channel, onClose: () => void): void {
+	ModalCommands.pushAfterBottomSheetClose(
+		onClose,
 		modal(() => (
 			<ConfirmModal
 				title={i18n._(D.DELETE_THREAD_DESCRIPTOR)}
@@ -98,8 +101,9 @@ function confirmDeleteThread(i18n: I18n, thread: Channel): void {
 	);
 }
 
-function confirmLeavePrivateThread(i18n: I18n, thread: Channel): void {
-	ModalCommands.push(
+function confirmLeavePrivateThread(i18n: I18n, thread: Channel, onClose: () => void): void {
+	ModalCommands.pushAfterBottomSheetClose(
+		onClose,
 		modal(() => (
 			<ConfirmModal
 				title={i18n._(D.LEAVE_PRIVATE_THREAD_TITLE_DESCRIPTOR)}
@@ -163,7 +167,7 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 	}
 	if (Navigation.channelId !== thread.id) {
 		openItems.push({
-			icon: <ArrowsOutSimpleIcon size={20} data-flx="threads.use-thread-menu-data.full-view-icon" />,
+			icon: <ArrowsOutSimpleIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.full-view-icon" />,
 			label: i18n._(D.OPEN_FULL_VIEW_DESCRIPTOR),
 			onClick: () => {
 				openThreadFullView(thread);
@@ -196,15 +200,12 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 		manageItems.push({
 			icon: <EditIcon size={20} data-flx="threads.use-thread-menu-data.edit-icon" />,
 			label: i18n._(D.EDIT_THREAD_DESCRIPTOR),
-			onClick: () => {
-				openThreadSettings(thread);
-				onClose();
-			},
+			onClick: () => openThreadSettings(thread, onClose),
 		});
 	}
 	if (archived ? canUnarchiveThread(thread) : canPatchThread(thread, {archived: true})) {
 		manageItems.push({
-			icon: <ArchiveIcon size={20} data-flx="threads.use-thread-menu-data.archive-icon" />,
+			icon: <ArchiveIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.archive-icon" />,
 			label: archived ? i18n._(D.UNARCHIVE_THREAD_DESCRIPTOR) : i18n._(D.ARCHIVE_THREAD_DESCRIPTOR),
 			onClick: () => {
 				run(i18n, () => ThreadCommands.updateThread(thread, {archived: !archived}));
@@ -215,9 +216,9 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 	if (moderator) {
 		manageItems.push({
 			icon: locked ? (
-				<LockSimpleOpenIcon size={20} data-flx="threads.use-thread-menu-data.unlock-icon" />
+				<LockSimpleOpenIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.unlock-icon" />
 			) : (
-				<LockSimpleIcon size={20} data-flx="threads.use-thread-menu-data.lock-icon" />
+				<LockSimpleIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.lock-icon" />
 			),
 			label: locked ? i18n._(D.UNLOCK_THREAD_DESCRIPTOR) : i18n._(D.LOCK_THREAD_DESCRIPTOR),
 			onClick: () => {
@@ -230,7 +231,7 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 	}
 	if (!joined && canJoinThreadChannel(thread)) {
 		manageItems.push({
-			icon: <SignInIcon size={20} data-flx="threads.use-thread-menu-data.join-icon" />,
+			icon: <SignInIcon size={remFromPx(20)} data-flx="threads.use-thread-menu-data.join-icon" />,
 			label: i18n._(D.JOIN_THREAD_DESCRIPTOR),
 			onClick: () => {
 				run(i18n, () => ThreadCommands.joinThread(thread));
@@ -244,11 +245,11 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 			label: i18n._(D.LEAVE_THREAD_DESCRIPTOR),
 			danger: thread.isPrivateThread(),
 			onClick: () => {
-				onClose();
 				if (thread.isPrivateThread()) {
-					confirmLeavePrivateThread(i18n, thread);
+					confirmLeavePrivateThread(i18n, thread, onClose);
 					return;
 				}
+				onClose();
 				run(i18n, () => ThreadCommands.leaveThread(thread));
 			},
 		});
@@ -258,10 +259,7 @@ export function useThreadMenuData(thread: Channel, {onClose}: {onClose: () => vo
 			icon: <DeleteIcon size={20} data-flx="threads.use-thread-menu-data.delete-icon" />,
 			label: i18n._(D.DELETE_THREAD_DESCRIPTOR),
 			danger: true,
-			onClick: () => {
-				onClose();
-				confirmDeleteThread(i18n, thread);
-			},
+			onClick: () => confirmDeleteThread(i18n, thread, onClose),
 		});
 	}
 	manageItems.push({

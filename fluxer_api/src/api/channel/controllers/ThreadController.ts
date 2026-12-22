@@ -4,11 +4,17 @@ import {type ChannelID, createChannelID, createGuildID, createMessageID, createU
 import type {MessageRequest} from '@app/api/channel/MessageTypes';
 import {normalizeMessageRequestPayload} from '@app/api/channel/services/message/MessageRequestCompatibility';
 import {parseMultipartMessageData, readMessageJsonBody} from '@app/api/channel/services/message/MessageRequestParser';
+import {readMultipartStream} from '@app/api/channel/services/message/MultipartStreamReader';
 import type {ForumPostInput} from '@app/api/channel/services/thread/ThreadCreationService';
 import {ChannelThreadsRouteGuard} from '@app/api/channel/threads/ChannelThreadsRouteGuard';
 import {viewerFromCtx} from '@app/api/experiment/ChannelThreadsGate';
 import {BotOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
+import {
+	DEFAULT_REQUEST_BODY_LIMIT,
+	isMultipartFormData,
+	MultipartUploadRoute,
+} from '@app/api/middleware/RequestBodyLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
@@ -53,23 +59,28 @@ const EXPERIMENT = 'channel_threads';
 const TAGS = 'Channels';
 
 function isMultipart(ctx: Context<HonoEnv>): boolean {
-	return (ctx.req.header('content-type') ?? '').includes('multipart/form-data');
+	return isMultipartFormData(ctx.req.header('content-type'));
 }
 
 async function readPayloadJson(ctx: Context<HonoEnv>): Promise<unknown> {
-	let payloadJson: unknown;
-	try {
-		payloadJson = (await ctx.req.parseBody())['payload_json'];
-	} catch {
-		throw InputValidationError.fromCode('multipart_form', ValidationErrorCodes.FAILED_TO_PARSE_MULTIPART_FORM_DATA);
-	}
+	let payloadJson: string | undefined;
+	await readMultipartStream(ctx, {
+		maxFiles: 0,
+		maxFileSize: DEFAULT_REQUEST_BODY_LIMIT,
+		maxFieldBytes: DEFAULT_REQUEST_BODY_LIMIT,
+		onField(name, value) {
+			if (name === 'payload_json') payloadJson = value;
+		},
+		async onFile({stream}) {
+			stream.resume();
+		},
+	});
 	if (payloadJson === undefined) return {};
-	if (typeof payloadJson === 'string') {
-		try {
-			return parseJsonPreservingLargeIntegers(payloadJson);
-		} catch {}
+	try {
+		return parseJsonPreservingLargeIntegers(payloadJson);
+	} catch {
+		throw InputValidationError.fromCode('payload_json', ValidationErrorCodes.INVALID_JSON_IN_PAYLOAD_JSON);
 	}
-	throw InputValidationError.fromCode('payload_json', ValidationErrorCodes.INVALID_JSON_IN_PAYLOAD_JSON);
 }
 
 async function readJsonBody(ctx: Context<HonoEnv>): Promise<unknown> {
@@ -87,6 +98,7 @@ function SelfThreadMemberAlias(action: 'join' | 'leave'): MiddlewareHandler<Hono
 	return async (ctx, next) => {
 		if (ctx.req.param('user_id') !== '@me') return next();
 		const {channel_id} = parseWithSchema(ChannelIdParam, {channel_id: ctx.req.param('channel_id')});
+		if (action === 'join') assertTierAllows(ctx.get('user'), TierGatedActions.THREAD_JOIN, NO_TIER_CONTEXT);
 		await ctx.get('threadService').members[action]({
 			viewer: viewerFromCtx(ctx),
 			user: ctx.get('user'),
@@ -141,8 +153,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'start_thread_from_message',
 			summary: 'Start a thread from a message',
-			description:
-				'Creates a public thread from an existing message in a text channel. The thread shares the ID of the message, so a message can start one thread.',
+			description: 'Creates a public thread from an existing message.',
 			responseSchema: ThreadChannelResponse,
 			statusCode: 201,
 			security: ['botToken', 'sessionToken'],
@@ -171,6 +182,7 @@ export function ThreadController(app: HonoApp) {
 	);
 	app.post(
 		'/channels/:channel_id/threads',
+		MultipartUploadRoute(),
 		ChannelThreadsRouteGuard(),
 		RateLimitMiddleware(RateLimitConfigs.CHANNEL_THREAD_CREATE),
 		LoginRequired,
@@ -178,8 +190,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'start_thread',
 			summary: 'Start a thread',
-			description:
-				'Creates a thread that is not attached to an existing message. In a text channel the thread type is required. In a forum or media channel this creates a post, and the body carries the first message. The body can also be sent as multipart form data with the JSON in a payload_json field, and a post can attach files as files[n] parts.',
+			description: 'Creates a thread, or a post in a forum or media channel.',
 			requestSchema: StartThreadRequestBody,
 			requestFormSchema: StartThreadMultipartRequest,
 			responseSchema: StartForumThreadResponse,
@@ -237,8 +248,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_guild_active_threads',
 			summary: 'List active guild threads',
-			description:
-				'Returns every active thread in the guild that the bot can view, newest first, with a thread member object for each thread the bot joined.',
+			description: 'Lists the active threads in the guild that the bot can view.',
 			responseSchema: ActiveThreadsResponse,
 			statusCode: 200,
 			security: ['botToken'],
@@ -264,8 +274,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_public_archived_threads',
 			summary: 'List public archived threads',
-			description:
-				'Returns archived public threads of the channel, most recently archived first. Requires the read message history permission.',
+			description: 'Lists the archived public threads of a channel. Requires the READ_MESSAGE_HISTORY permission.',
 			responseSchema: ArchivedThreadsResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -296,7 +305,7 @@ export function ThreadController(app: HonoApp) {
 			operationId: 'list_private_archived_threads',
 			summary: 'List private archived threads',
 			description:
-				'Returns archived private threads of the text channel, most recently archived first. Requires the read message history and manage threads permissions.',
+				'Lists the archived private threads of a channel. Requires the READ_MESSAGE_HISTORY and MANAGE_THREADS permissions.',
 			responseSchema: ArchivedThreadsResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -327,7 +336,7 @@ export function ThreadController(app: HonoApp) {
 			operationId: 'list_joined_private_archived_threads',
 			summary: 'List joined private archived threads',
 			description:
-				'Returns archived private threads of the text channel that the current user joined, newest first. Requires the read message history permission.',
+				'Lists the archived private threads the current user joined. Requires the READ_MESSAGE_HISTORY permission.',
 			responseSchema: ArchivedThreadsResponse,
 			statusCode: 200,
 			security: ['botToken', 'sessionToken'],
@@ -358,8 +367,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_thread_members',
 			summary: 'List thread members',
-			description:
-				'Returns thread members ordered by user ID. Paginate with after and limit. Set with_member to include the guild member object of each thread member.',
+			description: 'Lists the members of a thread.',
 			responseSchema: ThreadMemberListResponse,
 			statusCode: 200,
 			security: ['botToken'],
@@ -390,7 +398,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'join_thread',
 			summary: 'Join a thread',
-			description: 'Adds the current user to the thread. The thread must not be archived.',
+			description: 'Adds the current user to a thread.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'sessionToken'],
@@ -416,7 +424,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'leave_thread',
 			summary: 'Leave a thread',
-			description: 'Removes the current user from the thread. The thread must not be archived.',
+			description: 'Removes the current user from a thread.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'sessionToken'],
@@ -443,7 +451,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_thread_member',
 			summary: 'Get a thread member',
-			description: 'Returns the thread member object of the user when the user is a member of the thread.',
+			description: 'Returns a member of a thread.',
 			responseSchema: ThreadMemberResponse,
 			statusCode: 200,
 			security: ['botToken'],
@@ -474,8 +482,7 @@ export function ThreadController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'add_thread_member',
 			summary: 'Add a thread member',
-			description:
-				'Adds another guild member to the thread. Requires permission to send messages in threads, and the thread must not be archived.',
+			description: 'Adds a guild member to a thread. Requires the SEND_MESSAGES_IN_THREADS permission.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'sessionToken'],
@@ -484,11 +491,14 @@ export function ThreadController(app: HonoApp) {
 		}),
 		async (ctx) => {
 			const {channel_id, user_id} = ctx.req.valid('param');
+			const user = ctx.get('user');
+			const targetId = createUserID(user_id);
+			if (targetId === user.id) assertTierAllows(user, TierGatedActions.THREAD_JOIN, NO_TIER_CONTEXT);
 			await ctx.get('threadService').members.add({
 				viewer: viewerFromCtx(ctx),
-				user: ctx.get('user'),
+				user,
 				channelId: createChannelID(channel_id),
-				targetId: createUserID(user_id),
+				targetId,
 			});
 			return ctx.body(null, 204);
 		},
@@ -504,7 +514,7 @@ export function ThreadController(app: HonoApp) {
 			operationId: 'remove_thread_member',
 			summary: 'Remove a thread member',
 			description:
-				'Removes a member from the thread. Requires the manage threads permission, or being the creator of a private thread. The thread must not be archived.',
+				'Removes a member from a thread. Requires the MANAGE_THREADS permission unless the caller created the private thread.',
 			responseSchema: null,
 			statusCode: 204,
 			security: ['botToken', 'sessionToken'],

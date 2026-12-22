@@ -174,12 +174,14 @@ export class MessageRetrievalService {
 		channelId,
 		searchParams,
 		requestCache,
+		includeSaved,
 	}: {
 		userId: UserID;
 		viewer: ThreadViewer;
 		channelId: ChannelID;
 		searchParams: MessageSearchRequest;
 		requestCache: RequestCache;
+		includeSaved: boolean;
 	}): Promise<MessageSearchResponse> {
 		const authChannel = await this.channelAuthService.getChannelAuthenticated({
 			userId,
@@ -250,6 +252,7 @@ export class MessageRetrievalService {
 			sourceGuildId: channel.guildId,
 			messageHistoryCutoff: !hasReadHistory ? (authChannel.guild?.message_history_cutoff ?? null) : null,
 			canReadMessageHistory: hasReadHistory,
+			includeSaved,
 		};
 		const visibleMessages = hasReadHistory
 			? result.messages

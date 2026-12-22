@@ -3,13 +3,15 @@
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {EVERYONE_MENTION, HERE_MENTION} from '@app/features/app/config/I18nDisplayConstants';
 import Authentication from '@app/features/auth/state/Authentication';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
+import {renderChannelOption} from '@app/features/channel/components/ChannelOptionLabel';
 import Channels from '@app/features/channel/state/Channels';
 import {MUTE_CHANNEL_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import styles from '@app/features/guild/components/modals/GuildNotificationSettingsModal.module.css';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
 	COMMUNITY_NOTIFICATION_SETTINGS_DESCRIPTOR,
+	DEFAULT_UNREAD_BADGES_OPTION_DESCRIPTOR,
 	NOTIFICATION_LEVEL_ALL_MESSAGES_DESCRIPTOR,
 	NOTIFICATION_LEVEL_NOTHING_DESCRIPTOR,
 	NOTIFICATION_LEVEL_ONLY_MENTIONS_DESCRIPTOR,
@@ -17,6 +19,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as GuildMemberCommands from '@app/features/member/commands/GuildMemberCommands';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import {getMentionReplyPreferenceOptions} from '@app/features/notification/utils/MentionReplyPreferenceOptions';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
@@ -31,29 +34,13 @@ import {MentionReplyPreferences} from '@fluxer/constants/src/UserConstants';
 import type {ChannelId} from '@fluxer/schema/src/branded/WireIds';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {FolderIcon, XIcon} from '@phosphor-icons/react';
+import {XIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import type React from 'react';
 
-const DEFAULT_UNREAD_BADGES_OPTION_DESCRIPTOR = msg({
-	message: 'Default',
-	comment:
-		'Unread badges option in the community notification settings modal. Means inherit from the community notification level. Short standalone label.',
-});
 const INHERIT_FROM_ACCOUNT_OPTION_DESCRIPTOR = msg({
 	message: 'Inherit from account',
 	comment:
 		'Reply mention preference option in the community notification settings modal. Means use the account-wide reply mention preference instead of overriding it for this community.',
-});
-const PREFER_MENTION_OPTION_DESCRIPTOR = msg({
-	message: 'Prefer @mention',
-	comment:
-		'Reply mention preference option in the community notification settings modal. When the user is replied to, they want the @ mention enabled. The @ is literal.',
-});
-const PREFER_NO_MENTION_OPTION_DESCRIPTOR = msg({
-	message: 'Prefer no @mention',
-	comment:
-		'Reply mention preference option in the community notification settings modal. When the user is replied to, they prefer no @ mention. The @ is literal.',
 });
 const MUTE_GUILD_SWITCH_LABEL_DESCRIPTOR = msg({
 	message: 'Mute {guildName}',
@@ -157,7 +144,6 @@ const REMOVE_OVERRIDE_BUTTON_ARIA_DESCRIPTOR = msg({
 interface ChannelOption {
 	value: string;
 	label: string;
-	icon: React.ReactNode;
 	categoryName?: string;
 	isCategory: boolean;
 }
@@ -174,13 +160,6 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 		...categories.map((cat) => ({
 			value: cat.id,
 			label: cat.name || '',
-			icon: (
-				<FolderIcon
-					size={16}
-					className={styles.iconTertiary}
-					data-flx="guild.guild-notification-settings-modal.icon-tertiary"
-				/>
-			),
 			isCategory: true,
 		})),
 		...channels
@@ -190,7 +169,6 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 				return {
 					value: ch.id,
 					label: ch.name || '',
-					icon: ChannelUtils.getIcon(ch, {size: 16, className: styles.iconTertiary}),
 					categoryName: category?.name ?? undefined,
 					isCategory: false,
 				};
@@ -243,14 +221,7 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 			value: MentionReplyPreferences.NO_PREFERENCE,
 			name: i18n._(INHERIT_FROM_ACCOUNT_OPTION_DESCRIPTOR),
 		},
-		{
-			value: MentionReplyPreferences.PREFER_MENTION,
-			name: i18n._(PREFER_MENTION_OPTION_DESCRIPTOR),
-		},
-		{
-			value: MentionReplyPreferences.PREFER_NO_MENTION,
-			name: i18n._(PREFER_NO_MENTION_OPTION_DESCRIPTOR),
-		},
+		...getMentionReplyPreferenceOptions(i18n),
 	];
 	const handleMentionPreferenceChange = (value: number) => {
 		void GuildMemberCommands.updateProfile(guildId, {mention_flags: value});
@@ -423,6 +394,7 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 						<Combobox<string | null>
 							value={null}
 							options={selectOptions}
+							renderOption={renderChannelOption}
 							onChange={handleAddOverride}
 							placeholder={i18n._(SELECT_CHANNEL_OR_CATEGORY_PLACEHOLDER_DESCRIPTOR)}
 							data-flx="guild.guild-notification-settings-modal.select.add-override"
@@ -489,18 +461,12 @@ export const GuildNotificationSettingsModal = observer(({guildId}: {guildId: str
 													className={styles.channelInfo}
 													data-flx="guild.guild-notification-settings-modal.channel-info"
 												>
-													{isCategory ? (
-														<FolderIcon
-															size={remFromPx(20)}
-															className={styles.channelIcon}
-															data-flx="guild.guild-notification-settings-modal.channel-icon"
-														/>
-													) : (
-														ChannelUtils.getIcon(channel, {
-															size: 20,
-															className: styles.channelIcon,
-														})
-													)}
+													<ChannelIcon
+														channel={channel}
+														size="md"
+														className={styles.channelIcon}
+														data-flx="guild.guild-notification-settings-modal.channel-icon"
+													/>
 													<div
 														className={styles.channelDetails}
 														data-flx="guild.guild-notification-settings-modal.channel-details"

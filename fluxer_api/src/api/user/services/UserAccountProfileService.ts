@@ -28,6 +28,7 @@ import {isSupportedTimeZoneId} from '@fluxer/date_utils/src/TimeZoneUtils';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MissingAccessError} from '@fluxer/errors/src/domains/core/MissingAccessError';
+import {USER_BIO_MARKDOWN_PARSER_FLAGS} from '@fluxer/markdown_parser/ts/ParserFlags';
 import type {UserUpdateRequest} from '@fluxer/schema/src/domains/user/UserRequestSchemas';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
 import {ms} from 'itty-time';
@@ -126,6 +127,14 @@ export class UserAccountProfileService {
 		await this.deps.entityAssetService.commitAssetChanges([result.preparedAvatarUpload, result.preparedBannerUpload]);
 	}
 
+	async rollbackAssetUploads(result: ProfileUpdateResult): Promise<void> {
+		for (const prepared of [result.preparedAvatarUpload, result.preparedBannerUpload]) {
+			if (prepared) {
+				await this.deps.entityAssetService.rollbackAssetUpload(prepared);
+			}
+		}
+	}
+
 	private async processBioUpdate(params: {user: User; bio: string | null; updates: UserFieldUpdates}): Promise<void> {
 		const {user, bio, updates} = params;
 		if (bio !== user.bio) {
@@ -160,6 +169,7 @@ export class UserAccountProfileService {
 					userRepository: this.deps.userAccountRepository,
 					guildRepository: this.deps.guildRepository,
 					limitConfigService: this.deps.limitConfigService,
+					parserFlags: USER_BIO_MARKDOWN_PARSER_FLAGS,
 				});
 			}
 			if (

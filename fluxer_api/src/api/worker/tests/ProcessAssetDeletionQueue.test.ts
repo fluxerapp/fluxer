@@ -43,6 +43,7 @@ async function seedRoleIcon(guildRepository: GuildRepository, iconHash: string |
 		unicode_emoji: null,
 		hoist: false,
 		mentionable: false,
+		managed_bot_id: null,
 		version: 1,
 	});
 }

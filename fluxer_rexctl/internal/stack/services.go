@@ -3,6 +3,7 @@
 package stack
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -10,18 +11,30 @@ import (
 var Services = []string{
 	"edge", "postgres", "valkey", "nats", "meilisearch", "seaweedfs", "seaweedfs-init", "livekit",
 	"api", "worker", "gateway", "media-proxy", "push", "static-proxy", "app-proxy", "admin",
-	"snowflakes", "users", "gifs", "messages", "unfurl",
+	"snowflakes", "users", "gifs", "messages", "unfurl", RustService, ObjectsInitService,
 }
 
-var OneShot = map[string]bool{"seaweedfs-init": true}
+var RetiredServices = []string{"snowflakes-shard", "users-shard", "gifs-shard", "messages-shard", "unfurl-shard"}
 
-var Volumes = []string{
-	"edge-data", "edge-config", "postgres-data", "valkey-data", "nats-data", "meilisearch-data", "seaweedfs-data",
+func IsFluxerService(name string) bool {
+	return slices.Contains(Services, name) || slices.Contains(RetiredServices, name)
 }
 
-var BackupVolumes = []string{"seaweedfs-data", "valkey-data", "nats-data", "meilisearch-data"}
+const (
+	Network            = "fluxer"
+	ObjectsInitService = "objects-init"
+	ObjectsVolume      = "objects-data"
+	SeaweedFSVolume    = "seaweedfs-data"
+	ValkeyVolume       = "valkey-data"
+	ObjectsRoot        = "/var/lib/fluxer/objects"
+	ObjectsLayout      = `{"v":1}`
+	KVModeVar          = "FLUXER_KV_MODE"
+	WorkerReplicasVar  = "FLUXER_WORKER_REPLICAS"
+)
 
-var UploadsServices = []string{"seaweedfs", "seaweedfs-init"}
+var OneShot = map[string]bool{"seaweedfs-init": true, ObjectsInitService: true}
+
+var BackupVolumes = []string{SeaweedFSVolume, ObjectsVolume, ValkeyVolume, "nats-data", "meilisearch-data"}
 
 type DataMount struct {
 	Service string
@@ -30,13 +43,68 @@ type DataMount struct {
 
 var DataMounts = map[string]DataMount{
 	"postgres-data":    {Service: "postgres", Target: "/var/lib/postgresql/data"},
-	"valkey-data":      {Service: "valkey", Target: "/data"},
+	ValkeyVolume:       {Service: "valkey", Target: "/data"},
 	"nats-data":        {Service: "nats", Target: "/data"},
 	"meilisearch-data": {Service: "meilisearch", Target: "/meili_data"},
-	"seaweedfs-data":   {Service: "seaweedfs", Target: "/data"},
+	SeaweedFSVolume:    {Service: "seaweedfs", Target: "/data"},
+	ObjectsVolume:      {Service: "media-proxy", Target: ObjectsRoot},
 }
 
-var PublishedPorts = []Port{
+const (
+	SearchEngineVar       = "FLUXER_SEARCH_ENGINE"
+	SearchURLVar          = "FLUXER_SEARCH_URL"
+	MeilisearchBundledVar = "FLUXER_MEILISEARCH_BUNDLED"
+)
+
+func MeilisearchSearch(settings map[string]string) bool {
+	engine := strings.TrimSpace(settings[SearchEngineVar])
+	return engine == "" || engine == "meilisearch"
+}
+
+func ExternalMeilisearch(settings map[string]string) bool {
+	return MeilisearchSearch(settings) && strings.TrimSpace(settings[MeilisearchBundledVar]) == "false"
+}
+
+func FilesystemStorage(settings map[string]string) bool {
+	return strings.TrimSpace(settings["storage.backend"]) == "filesystem"
+}
+
+func KVPostgres(settings map[string]string) bool {
+	return strings.TrimSpace(settings["kv.mode"]) == "postgres"
+}
+
+func ExternalPostgres(settings map[string]string) bool {
+	return strings.TrimSpace(settings["FLUXER_POSTGRES_URL"]) != ""
+}
+
+func UploadsVolume(settings map[string]string) string {
+	if FilesystemStorage(settings) {
+		return ObjectsVolume
+	}
+	return SeaweedFSVolume
+}
+
+func UploadsServices(settings map[string]string) []string {
+	if FilesystemStorage(settings) {
+		return []string{ObjectsInitService}
+	}
+	return []string{"seaweedfs", "seaweedfs-init"}
+}
+
+func SkippedVolumes(settings map[string]string) []string {
+	var out []string
+	if FilesystemStorage(settings) {
+		out = append(out, SeaweedFSVolume)
+	} else {
+		out = append(out, ObjectsVolume)
+	}
+	if KVPostgres(settings) {
+		out = append(out, ValkeyVolume)
+	}
+	return out
+}
+
+var publishedPorts = []Port{
 	{Number: 80, Proto: "tcp"},
 	{Number: 443, Proto: "tcp"},
 	{Number: 443, Proto: "udp"},
@@ -56,9 +124,9 @@ const (
 )
 
 func Ports(env map[string]string) []Port {
-	out := make([]Port, 0, len(PublishedPorts))
+	out := make([]Port, 0, len(publishedPorts))
 	bundled := VoiceBundled(env[VoiceBundledKey])
-	for _, p := range PublishedPorts {
+	for _, p := range publishedPorts {
 		key := ""
 		switch {
 		case p.Number == 7881 && p.Proto == "tcp":

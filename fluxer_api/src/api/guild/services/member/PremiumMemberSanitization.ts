@@ -43,17 +43,20 @@ export async function sanitizeExpiredPremiumMemberPerks({
 			!error &&
 			member &&
 			!member.isPremiumSanitized &&
-			(member.avatarHash || member.bannerHash || member.bio || member.accentColor !== null),
+			(member.avatarHash?.startsWith('a_') || member.bannerHash || member.bio || member.accentColor !== null),
 	);
 	if (membersToSanitize.length === 0) {
 		return false;
 	}
 	const updatePromises = membersToSanitize.map(({guildId, member}) =>
 		guildRepository
-			.upsertMember({
-				...member!.toRow(),
-				is_premium_sanitized: true,
-			})
+			.upsertMember(
+				{
+					...member!.toRow(),
+					is_premium_sanitized: true,
+				},
+				member!.toRow(),
+			)
 			.then((updatedMember) => ({guildId, updatedMember, error: null}))
 			.catch((error) => {
 				Logger.error(

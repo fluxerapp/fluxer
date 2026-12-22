@@ -3,6 +3,7 @@
 import type {ApiContext} from '@app/api/ApiContext';
 import * as AuthMfa from '@app/api/auth/AuthMfa';
 import {visibleWebAuthnCredentials} from '@app/api/auth/services/PasskeyRelyingParty';
+import {userHasMfa} from '@app/api/auth/services/SudoMethods';
 import type {SudoVerificationResult} from '@app/api/auth/services/SudoVerificationService';
 import type {User} from '@app/api/models/User';
 import {assertCanRegisterPasskey, assertTierAllows, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
@@ -94,6 +95,12 @@ export class UserAuthRequestService {
 		return this.toBackupCodesResponse(backupCodes);
 	}
 
+	async authorizeNetworkAfterMfaOff(before: User, clientIp: string): Promise<void> {
+		if (!userHasMfa(before)) return;
+		const after = await this.userRepository.findUniqueAssert(before.id);
+		await this.userRepository.createAuthorizedIp(after, clientIp);
+	}
+
 	async forgetAuthorizedIps(user: User): Promise<void> {
 		await this.userRepository.deleteAllAuthorizedIps(user.id);
 	}
@@ -107,9 +114,10 @@ export class UserAuthRequestService {
 	async generateWebAuthnRegistrationOptions(
 		user: User,
 		origin: string | undefined,
+		requestedRpId?: string | null,
 	): Promise<WebAuthnChallengeResponse> {
 		assertCanRegisterPasskey(user);
-		const options = await AuthMfa.generateWebAuthnRegistrationOptions(this.apiContext, user.id, origin);
+		const options = await AuthMfa.generateWebAuthnRegistrationOptions(this.apiContext, user.id, origin, requestedRpId);
 		return {...options};
 	}
 
@@ -144,8 +152,12 @@ export class UserAuthRequestService {
 		return AuthMfa.getAvailableMfaMethods(this.apiContext, user.id);
 	}
 
-	async getSudoWebAuthnOptions(user: User, origin: string | undefined): Promise<WebAuthnChallengeResponse> {
-		const options = await AuthMfa.generateWebAuthnOptionsForSudo(this.apiContext, user.id, origin);
+	async getSudoWebAuthnOptions(
+		user: User,
+		origin: string | undefined,
+		requestedRpId?: string | null,
+	): Promise<WebAuthnChallengeResponse> {
+		const options = await AuthMfa.generateWebAuthnOptionsForSudo(this.apiContext, user.id, origin, requestedRpId);
 		return {...options};
 	}
 

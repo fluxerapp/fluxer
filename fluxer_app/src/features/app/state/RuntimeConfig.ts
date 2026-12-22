@@ -56,6 +56,7 @@ import type {
 	InstanceAppPublic,
 	InstanceBuiltInGuildBadgeImages,
 	InstanceCommunity,
+	InstanceConnectionProvider,
 	InstanceFeatures,
 	InstanceGuildBadge,
 	InstanceHiddenBuiltInGuildBadges,
@@ -744,6 +745,7 @@ class RuntimeConfig {
 			registration: {
 				mode: config.registration.mode,
 				admin_registration_urls_enabled: config.registration.admin_registration_urls_enabled,
+				pending_approval_message: config.registration.pending_approval_message,
 			},
 			community: {
 				single_community: config.policy.single_community_enabled,
@@ -759,6 +761,7 @@ class RuntimeConfig {
 				gif_enabled: config.policy.services_resolved.gif_enabled,
 				youtube_enabled: config.policy.services_resolved.youtube_enabled,
 				bluesky_enabled: config.policy.services_resolved.bluesky_enabled,
+				connection_providers: current.services.connection_providers,
 			},
 			appPublic,
 			notice: config.notice,
@@ -818,6 +821,10 @@ class RuntimeConfig {
 
 	get discoveryAvailable(): boolean {
 		return isDiscoveryAvailable(this);
+	}
+
+	get discoveryApplicationsPaused(): boolean {
+		return this.features.discovery_applications_paused === true;
 	}
 
 	get accountIdentity(): AccountIdentityMode {
@@ -952,6 +959,10 @@ class RuntimeConfig {
 		return this.services.bluesky_enabled;
 	}
 
+	get connectionProviders(): ReadonlyArray<InstanceConnectionProvider> {
+		return this.services.connection_providers;
+	}
+
 	get marketingHost(): string {
 		return new URL(this.marketingEndpoint).host;
 	}
@@ -966,6 +977,11 @@ class RuntimeConfig {
 		const url = new URL(this.giftEndpoint);
 		const path = url.pathname === '/' ? '' : url.pathname;
 		return `${url.host}${path}`;
+	}
+
+	get movedWebAppHosts(): ReadonlyArray<string> {
+		const pairs = this.getSnapshotOrNull()?.domainMigration?.moved_web_origins ?? [];
+		return [...new Set(pairs.flatMap(({source, target}) => [new URL(source).host, new URL(target).host]))];
 	}
 
 	get localInstanceDomain(): string {

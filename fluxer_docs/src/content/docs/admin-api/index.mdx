@@ -10,7 +10,7 @@ The Admin API lets you manage accounts, guilds, messages and configuration on yo
 
 ## Authentication
 
-Send one of these credentials in the `Authorization` header. [Authentication](/authentication/) has the token formats.
+Send one of these credentials in the `Authorization` header, in its [token format](/authentication/).
 
 | Credential | Header value |
 | --- | --- |
@@ -20,7 +20,7 @@ Send one of these credentials in the `Authorization` header. [Authentication](/a
 
 The account needs `admin:authenticate` or `*`. The API refuses bot tokens and access tokens from any other OAuth2 application. No Admin route needs an OAuth2 scope, MFA or sudo mode.
 
-An [Admin API key](/admin-api/api-keys/) acts as the account that created it and only works on paths under `/v1/admin`. A request made with a key needs one of the route's ACLs on the key and one on the account that owns it, unless that account has `*`. Removing an ACL from the key or its owner takes effect on the next request.
+An [Admin API key](/admin-api/api-keys/) acts as the account that created it and only works on paths under `/v1/admin`. A request made with a key can only use ACLs that both the key and the account that owns it have. `*` on the key or the account counts as having every ACL. Removing an ACL from the key or its owner takes effect on the next request.
 
 ## ACL evaluation
 
@@ -75,7 +75,7 @@ Each route needs one or more ACLs, and the caller needs at least one of them. Th
 | ban:avatar_hash:add | Adds and updates `avatar-hash` blocklist entries |
 | ban:avatar_hash:check | Reads the `avatar-hash` blocklist |
 | ban:avatar_hash:remove | Removes `avatar-hash` blocklist entries |
-| ban:profile_substring:add | Adds and updates `profile-substring` blocklist entries |
+| ban:profile_substring:add | Adds `profile-substring` blocklist entries and updates them |
 | ban:profile_substring:check | Reads the `profile-substring` blocklist |
 | ban:profile_substring:remove | Removes `profile-substring` blocklist entries |
 | bulk:add:guild_members | Queues the bulk guild member addition task |
@@ -89,7 +89,7 @@ Each route needs one or more ACLs, and the caller needs at least one of them. Th
 | enforcement:view | Reads [enforcement decisions](/admin-api/enforcement/). Ending one needs this ACL plus the ACL for its kind |
 | gateway:memory_stats | Reads main [Gateway](/admin-api/gateway/) statistics, memory statistics and voice state counts |
 | gateway:reload_all | Reloads guilds across the main Gateway |
-| gift_codes:generate | Generates [gift codes](/admin-api/gift-codes/) |
+| gift_codes:generate | Generates, looks up and revokes [gift codes](/admin-api/gift-codes/) and stops gift links |
 | guild:audit_log:view | Reads a guild's ordinary audit log |
 | guild:ban_member | Bans a guild member and removes a guild ban |
 | guild:delete | Deletes a guild |
@@ -109,6 +109,7 @@ Each route needs one or more ACLs, and the caller needs at least one of them. Th
 | instance:config:view | Reads instance configuration |
 | instance:limit_config:update | Replaces the instance-wide limit configuration |
 | instance:limit_config:view | Reads the instance-wide limit configuration |
+| invite:delete | Deletes one guild or group direct message [invite](/admin-api/guilds/#delete-invite) |
 | message:delete_all | Queues deletion of every message one account sent, and deletes a [thread](/admin-api/threads/#delete-thread) |
 | message:delete | Deletes one message |
 | message:lookup | Reads, browses and searches [messages](/admin-api/messages/) through the Admin API |
@@ -118,6 +119,7 @@ Each route needs one or more ACLs, and the caller needs at least one of them. Th
 | report:resolve | Updates and resolves [reports](/admin-api/reports/), adds notes to them and places legal holds on them |
 | report:view | Reads and searches reports and their notes |
 | report:view:reporter_pii | Unredacts the contact fields a reporter supplied |
+| support_resources:send | Builds and sends a [support message](/admin-api/support-resources/) with helplines to one account. Staff can edit the text, so it can send any system direct message to one account |
 | system_dm:send | Sends an official direct message from the instance to one or many accounts |
 | user:cancel:bulk_message_deletion | Cancels the bulk message deletion an account scheduled for itself |
 | user:create:password_reset_link | Creates a password reset link on an instance where members sign in with a username |
@@ -138,6 +140,7 @@ Each route needs one or more ACLs, and the caller needs at least one of them. Th
 | user:update:bot_status | Updates bot and system account state |
 | user:update:dob | Updates dates of birth |
 | user:update:email | Updates the email address, verifies it, resends verification, sends a password reset and binds SSO subjects |
+| user:update:email_bounce | Clears the bounce recorded for an email address without verifying it |
 | user:update:flags | Updates account flags and premium flags, and ends every login session of an account |
 | user:update:mfa | Reads and removes a user's WebAuthn credentials, and removes MFA state |
 | user:update:profile | Clears profile fields |
@@ -190,18 +193,18 @@ When an Admin API key made the request, `metadata.via` is `api_key:` followed by
 
 ```json
 {
-  "log_id": "1501314428688998182",
-  "admin_user_id": "1489200013322551296",
+  "log_id": "1501314400000098182",
+  "admin_user_id": "1489200000000051296",
   "admin_user": {
-    "id": "1489200013322551296",
+    "id": "1489200000000051296",
     "username": "operator",
     "discriminator": "0042",
     "global_name": "Operator"
   },
   "target_type": "user",
-  "target_id": "1493004551122763776",
+  "target_id": "1493004500000063776",
   "target_user": {
-    "id": "1493004551122763776",
+    "id": "1493004500000063776",
     "username": "subject",
     "discriminator": "0007",
     "global_name": null
@@ -274,22 +277,23 @@ Expect values that aren't in this table.
 | report | User report |
 | search_index | Search index |
 | system_dm | System DM broadcast |
-| gift_code | Batch of generated gift codes |
+| gift_code | Batch of generated gift codes, or one revoked gift code |
 | bulk_job | Background job |
+| badge | Custom badge or built-in badge |
 | admin_api_key | Admin API key |
 | audit_log | Admin audit entry |
 | enforcement_decision | Enforcement decision |
 | archive | Archive list |
 | admin_acl | Admin ACL registry |
-| blocklist | Blocklist catalog |
+| blocklist | Blocklist catalogue |
 | discovery_category | Discovery category |
 | instance_config | Instance configuration |
 | limit_config | Limit configuration |
 | registration_url | Admin-issued registration URL |
 | gateway | Gateway cluster |
-| system | API process that served the request |
 | voice_region | Voice region |
 | voice_server | Voice server registration |
+| voice_join_token | Voice join token |
 | ip | IP blocklist entry |
 | email | Exact email blocklist entry |
 | phrase | Phrase blocklist entry |
@@ -333,7 +337,7 @@ These entries have `access` set to `read`.
 | list_audit_logs | A page of the Admin audit log was read |
 | list_badges | The custom badges were listed |
 | list_blocklist_entries | A page of blocklist entries was read |
-| list_blocklists | The blocklist catalog was read |
+| list_blocklists | The blocklist catalogue was read |
 | list_channel_messages | The messages of a channel were listed |
 | list_discovery_applications | Pending discovery applications were read |
 | list_discovery_categories | The discovery categories were read |
@@ -350,9 +354,10 @@ These entries have `access` set to `read`.
 | list_network_block_candidates | The networks an account used in the last 30 days were listed, with how many other accounts share each |
 | list_pending_registrations | Pending registrations were read |
 | list_report_notes | The internal notes on a report were listed |
-| list_report_reasons | The report reason catalog was listed |
+| list_report_reasons | The report reason catalogue was listed |
 | list_user_applications | The applications an account owns were read |
 | list_user_change_log | The contact change log of an account was read |
+| list_user_data_packages | The recent data packages of an account were listed |
 | list_user_dm_channels | The direct message channels of an account were read |
 | list_user_guilds | The guild memberships of an account were read |
 | list_user_relationships | The relationships of an account were read |
@@ -397,12 +402,13 @@ These entries have `access` set to `write`.
 | bulk_schedule_deletion | A bulk account deletion schedule was queued or applied |
 | bulk_update_guild_features | A bulk guild feature change was queued or applied |
 | bulk_update_user_flags | A bulk account flag change was queued or applied |
-| cancel_bulk_message_deletion | A bulk message deletion an account scheduled for itself was canceled |
-| cancel_deletion | A scheduled account deletion was canceled |
+| cancel_bulk_message_deletion | A bulk message deletion an account scheduled for itself was cancelled |
+| cancel_deletion | A scheduled account deletion was cancelled |
 | cancel_job | Cancellation of a job was requested |
 | change_dob | A date of birth was changed |
 | change_email | An email address was changed |
 | change_username | A username or discriminator was changed |
+| claim_report_review | A report was claimed for review, or an existing claim was renewed |
 | clear_fields | Profile fields of an account, or fields of a guild, were cleared |
 | clear_report_legal_hold | The legal hold on a report was cleared |
 | clear_role_icon | The icon of a guild role was cleared |
@@ -430,7 +436,7 @@ These entries have `access` set to `write`.
 | end_enforcement_decision | An enforcement decision was ended as lifted or reversed |
 | force_add_to_guild | An account was added to a guild while bypassing the ban check |
 | generate_gift_codes | Gift codes were generated |
-| hide_built_in_badge | A built-in community badge was hidden on this instance |
+| hide_built_in_badge | A built-in guild badge was hidden on this instance |
 | kick_member | A member was removed from a guild |
 | limit_features | A feature limit decision was recorded for an account |
 | link_sso_identity | A single sign-on subject was bound to an account by hand |
@@ -445,9 +451,11 @@ These entries have `access` set to `write`.
 | queue_refresh_index | A search index rebuild was requested |
 | reject_discovery_application | A discovery application was rejected |
 | reject_registration | A pending registration was rejected |
+| release_report_review | A review claim on a report was released |
 | reload_guild | One guild was reloaded on the main Gateway |
 | reload_guilds | Many guilds were reloaded on the main Gateway |
 | remove_discovery_listing | A guild was removed from discovery |
+| remove_premium | Premium was removed from an account |
 | remove_relationship | One relationship was removed from an account |
 | remove_registration_url | A revoked registration URL was removed from the list |
 | remove_relationships_by_category | Every relationship in one category was removed from an account |
@@ -458,10 +466,12 @@ These entries have `access` set to `write`.
 | reset_built_in_badge_image | A built-in badge went back to its built-in image |
 | resolve_report | A report was updated or resolved |
 | revoke_admin_api_key | An Admin API key was revoked |
+| revoke_gift_code | A gift code nobody had redeemed was revoked |
 | revoke_recovery_kit | The recovery kit of an account was revoked |
 | revoke_registration_url | A registration URL was revoked |
 | revoke_voice_join_token | A voice join token was revoked |
 | schedule_deletion | Account deletion was scheduled |
+| send_data_package | A data package was built for an account and its link emailed to the address on the account |
 | send_password_reset | A password reset message was requested for an account |
 | set_acls | The Admin ACL set of an account was replaced |
 | set_bot_status | The bot flag of an account was changed |
@@ -469,7 +479,8 @@ These entries have `access` set to `write`.
 | set_system_status | The system flag of an account was changed |
 | set_traits | Account traits were replaced |
 | shutdown_guild | One guild was stopped on the main Gateway |
-| show_built_in_badge | A hidden built-in community badge was shown again |
+| show_built_in_badge | A hidden built-in guild badge was shown again |
+| sso_sign_in | An admin signed in to the admin panel through single sign-on |
 | system_dm.send | A system DM broadcast was created |
 | temp_ban | An account was suspended for a time or permanently |
 | terminate_sessions | Every login session of an account was revoked |
@@ -515,7 +526,7 @@ These entries have `access` set to `write`.
 
 ## Audit reasons
 
-Send `X-Audit-Log-Reason` on any route marked Audit reason, and the API stores it in `audit_log_reason` on each entry the request records. The API trims the value and strips control characters. A blank value or one longer than 512 characters is dropped without failing the request. Routes that require a reason, such as the [enforcement](/admin-api/enforcement/) routes, return 400 when the value is missing or dropped. Send the value as plain UTF-8, because the API doesn't percent-decode it.
+Send `X-Audit-Log-Reason` on any route marked Audit reason, and the API stores it in `audit_log_reason` on each entry the request records. The API trims the value and strips control characters. A blank value or one longer than 512 characters is dropped without failing the request. Routes that require a reason, such as the [enforcement](/admin-api/enforcement/) routes, return 400 when the value is missing or dropped. The API percent-decodes the value first, and UTF-8 text encoded with `encodeURIComponent` works. A value that is not valid percent-encoding is stored as sent. Encode a literal `%` as `%25`.
 
 ## Errors and rate limits
 
@@ -530,11 +541,11 @@ These errors can come from any Admin route.
 | 400 | [error response](#error-response) | `INVALID_FORM_BODY` when the path, query or body is invalid |
 | 401 | [error response](#error-response) | `UNAUTHORIZED` when the credential is missing, invalid or a bot token |
 | 403 | [error response](#error-response) | `ACCESS_DENIED` for an access token from an OAuth2 application other than Admin |
-| 403 | [error response](#error-response) | `MISSING_PERMISSIONS` when the account holds neither `admin:authenticate` nor `*` |
-| 403 | [error response](#error-response) | `MISSING_ACL` when the caller holds none of the route's ACLs |
+| 403 | [error response](#error-response) | `MISSING_PERMISSIONS` when the account has neither `admin:authenticate` nor `*` |
+| 403 | [error response](#error-response) | `MISSING_ACL` when the caller has none of the route's ACLs |
 | 429 | [error response](#error-response) | `RATE_LIMITED` when a rate limit is hit |
 
-Admin rate limits count each account and credential type separately, and an Admin API key never shares its owner's session limits. See [Rate limits](/topics/rate-limits/) for the headers and the global limit.
+Admin rate limits count each account and credential type separately, and an Admin API key never shares its owner's session limits. The headers and the global limit are the same as in [Rate limits](/topics/rate-limits/).
 
 ## List ACLs
 
@@ -578,7 +589,7 @@ Returns a page of [Admin audit entries](#admin-audit-entry-object), newest first
 | limit? | integer | The maximum number of entries to return (1-200, default 50) |
 | offset? | integer | The number of entries to skip (default 0) |
 
-Without a search index, the API ignores `q` and only filters the newest `limit` plus `offset` entries, so a page and `total` can come back short.
+Without a search index, the API ignores `q` and only filters the newest `limit` plus `offset` entries. A page and `total` can then come back short.
 
 ### Response body
 

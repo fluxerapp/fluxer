@@ -5,9 +5,12 @@ use crate::{
         client::ApiError,
         types::{
             AppBrandingConfigUpdateRequest, AppPublicConfigUpdateRequest,
+            BILLING_MAX_CHECKOUT_NOTICE_CHARS, BILLING_MAX_CHECKOUT_NOTICES,
             BILLING_MAX_COUNTRY_CURRENCIES, BILLING_MAX_CURRENCIES,
-            BILLING_MAX_LEGACY_PRICES_PER_SLOT, BILLING_MAX_LEGACY_SLOTS, BILLING_PRICE_SLOTS,
-            BillingPriceSet, InstanceBillingUpdateRequest, InstanceConfigUpdateRequest,
+            BILLING_MAX_LEGACY_PRICES_PER_SLOT, BILLING_MAX_LEGACY_SLOTS,
+            BILLING_MAX_PAYMENT_METHODS_PER_CURRENCY, BILLING_MAX_SELLER_LINE_CHARS,
+            BILLING_PRICE_SLOTS, BillingPriceSet, GIFT_MAX_QUANTITY_LIMIT,
+            InstanceBillingUpdateRequest, InstanceConfigUpdateRequest,
             PREMIUM_PRODUCT_NAME_MAX_CHARS, TRI_STATE_DEFAULT, TRI_STATE_OFF, TRI_STATE_ON,
         },
     },
@@ -55,6 +58,15 @@ pub(super) fn build_billing_update(
     } else {
         None
     };
+    let gift_max_quantity = if form.contains_key("billing_gift_max_quantity") {
+        Some(
+            form.clean("billing_gift_max_quantity")
+                .map(|value| parse_gift_max_quantity(&value))
+                .transpose()?,
+        )
+    } else {
+        None
+    };
     let country_currencies = if form.contains_key("billing_country_currencies") {
         Some(parse_country_currencies(
             form.first("billing_country_currencies").unwrap_or(""),
@@ -66,6 +78,25 @@ pub(super) fn build_billing_update(
         Some(parse_legacy_prices(
             form.first("billing_legacy_prices").unwrap_or(""),
         )?)
+    } else {
+        None
+    };
+    let payment_methods = if form.contains_key("billing_payment_methods") {
+        Some(parse_payment_methods(
+            form.first("billing_payment_methods").unwrap_or(""),
+        )?)
+    } else {
+        None
+    };
+    let checkout_notices = if form.contains_key("billing_checkout_notices") {
+        Some(parse_checkout_notices(
+            form.first("billing_checkout_notices").unwrap_or(""),
+        )?)
+    } else {
+        None
+    };
+    let seller_line = if form.contains_key("billing_seller_line") {
+        Some(parse_seller_line(form.clean("billing_seller_line"))?)
     } else {
         None
     };
@@ -108,13 +139,31 @@ pub(super) fn build_billing_update(
             prices,
             country_currencies,
             legacy_prices,
+            gift_max_quantity,
             automatic_tax: parse_tri_state(form, "billing_automatic_tax")?,
             tax_id_collection: parse_tri_state(form, "billing_tax_id_collection")?,
             terms_consent_required: parse_tri_state(form, "billing_terms_consent_required")?,
             billing_emails: parse_tri_state(form, "billing_billing_emails")?,
+            payment_methods,
+            checkout_notices,
+            adaptive_pricing: parse_tri_state(form, "billing_adaptive_pricing")?,
+            seller_line,
+            lifetime_gift_codes: parse_tri_state(form, "billing_lifetime_gift_codes")?,
         }),
         ..Default::default()
     })
+}
+
+fn parse_gift_max_quantity(value: &str) -> Result<i64, String> {
+    value
+        .parse::<i64>()
+        .ok()
+        .filter(|quantity| (1..=GIFT_MAX_QUANTITY_LIMIT).contains(quantity))
+        .ok_or_else(|| {
+            format!(
+                "Most gifts per checkout must be a whole number from 1 to {GIFT_MAX_QUANTITY_LIMIT}"
+            )
+        })
 }
 
 fn parse_tri_state(form: &MultiValueForm, key: &str) -> Result<Option<Option<bool>>, String> {
@@ -241,6 +290,7 @@ fn parse_price_rows(
             monthly: parse_optional_price_id(column("billing_price_monthly", index))?,
             yearly: parse_optional_price_id(column("billing_price_yearly", index))?,
             gift_1_month: parse_optional_price_id(column("billing_price_gift_1_month", index))?,
+            gift_6_month: parse_optional_price_id(column("billing_price_gift_6_month", index))?,
             gift_1_year: parse_optional_price_id(column("billing_price_gift_1_year", index))?,
         };
         if set.is_empty() {
@@ -293,7 +343,7 @@ fn parse_country_currencies(value: &str) -> Result<Option<BTreeMap<String, Strin
 fn parse_legacy_slot(value: &str) -> Result<String, String> {
     let invalid = || {
         format!(
-            "Invalid legacy price slot \"{value}\": use monthly, yearly, gift_1_month or gift_1_year followed by _ and a currency, such as monthly_GBP"
+            "Invalid legacy price slot \"{value}\": use monthly, yearly, gift_1_month, gift_6_month or gift_1_year followed by _ and a currency, such as monthly_GBP"
         )
     };
     let (slot, currency) = value.rsplit_once('_').ok_or_else(invalid)?;
@@ -332,4 +382,99 @@ fn parse_legacy_prices(value: &str) -> Result<Option<BTreeMap<String, Vec<String
         ));
     }
     Ok((!legacy.is_empty()).then_some(legacy))
+}
+
+fn parse_seller_line(value: Option<String>) -> Result<Option<String>, String> {
+    match value {
+        Some(line) if line.chars().count() > BILLING_MAX_SELLER_LINE_CHARS => Err(format!(
+            "Seller line must be at most {BILLING_MAX_SELLER_LINE_CHARS} characters"
+        )),
+        other => Ok(other),
+    }
+}
+
+fn parse_payment_method(value: &str) -> Result<String, String> {
+    let method = value.trim();
+    let valid = (2..=64).contains(&method.len())
+        && method.starts_with(|c: char| c.is_ascii_lowercase())
+        && method
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    if valid {
+        Ok(method.to_owned())
+    } else {
+        Err(format!(
+            "Invalid payment method \"{method}\": use a Stripe payment method type such as card or pix"
+        ))
+    }
+}
+
+fn parse_payment_methods(value: &str) -> Result<Option<BTreeMap<String, Vec<String>>>, String> {
+    let mut methods = BTreeMap::new();
+    for line in key_value_lines(value) {
+        let (currency, types) = line?;
+        let currency = parse_currency(currency)?;
+        let mut list: Vec<String> = Vec::new();
+        for method in types.split(',').map(str::trim).filter(|m| !m.is_empty()) {
+            let method = parse_payment_method(method)?;
+            if !list.contains(&method) {
+                list.push(method);
+            }
+        }
+        if list.is_empty() || list.len() > BILLING_MAX_PAYMENT_METHODS_PER_CURRENCY {
+            return Err(format!(
+                "{currency} needs from 1 to {BILLING_MAX_PAYMENT_METHODS_PER_CURRENCY} payment methods"
+            ));
+        }
+        if methods.insert(currency.clone(), list).is_some() {
+            return Err(format!("{currency} has more than one line"));
+        }
+    }
+    if methods.len() > BILLING_MAX_CURRENCIES {
+        return Err(format!(
+            "Payment methods hold at most {BILLING_MAX_CURRENCIES} currencies"
+        ));
+    }
+    Ok((!methods.is_empty()).then_some(methods))
+}
+
+fn parse_notice_key(value: &str) -> Result<String, String> {
+    let (target, kind) = match value.split_once('.') {
+        Some((target, kind)) => (target, Some(kind)),
+        None => (value, None),
+    };
+    let target = if target == "*" {
+        target.to_owned()
+    } else {
+        parse_country(target)?
+    };
+    match kind {
+        None => Ok(target),
+        Some(kind @ ("subscription" | "payment")) => Ok(format!("{target}.{kind}")),
+        Some(other) => Err(format!(
+            "Invalid notice key suffix \"{other}\": use .subscription or .payment"
+        )),
+    }
+}
+
+fn parse_checkout_notices(value: &str) -> Result<Option<BTreeMap<String, String>>, String> {
+    let mut notices = BTreeMap::new();
+    for line in key_value_lines(value) {
+        let (key, notice) = line?;
+        let key = parse_notice_key(key)?;
+        if notice.is_empty() || notice.chars().count() > BILLING_MAX_CHECKOUT_NOTICE_CHARS {
+            return Err(format!(
+                "The notice for {key} must have from 1 to {BILLING_MAX_CHECKOUT_NOTICE_CHARS} characters"
+            ));
+        }
+        if notices.insert(key.clone(), notice.to_owned()).is_some() {
+            return Err(format!("{key} has more than one notice"));
+        }
+    }
+    if notices.len() > BILLING_MAX_CHECKOUT_NOTICES {
+        return Err(format!(
+            "At most {BILLING_MAX_CHECKOUT_NOTICES} checkout notices are allowed"
+        ));
+    }
+    Ok((!notices.is_empty()).then_some(notices))
 }

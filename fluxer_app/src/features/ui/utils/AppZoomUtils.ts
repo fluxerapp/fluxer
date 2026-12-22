@@ -2,11 +2,6 @@
 
 import {clearRemScaleCache, getRemScaleForDocument} from '@app/features/theme/layout/RemFromPx';
 
-export interface AppZoomPoint {
-	x: number;
-	y: number;
-}
-
 export interface AppZoomSize {
 	width: number;
 	height: number;
@@ -27,6 +22,10 @@ function clearAppZoomCache(): void {
 
 export function getAppRemScale(ownerDocument: Document | null = getDefaultDocument()): number {
 	return getRemScaleForDocument(ownerDocument);
+}
+
+export function appZoomPx(designPx: number, ownerDocument: Document | null = getDefaultDocument()): number {
+	return designPx * getAppRemScale(ownerDocument);
 }
 
 export function applyAppZoomToDocument(zoomPercent: number, electronApi?: AppZoomElectronApi | null): void {
@@ -50,18 +49,6 @@ export function applyAppZoomToDocument(zoomPercent: number, electronApi?: AppZoo
 	clearAppZoomCache();
 }
 
-export function appZoomLayoutPx(value: number): number {
-	if (!Number.isFinite(value)) return 0;
-	return value;
-}
-
-export function appZoomClientPoint(clientX: number, clientY: number): AppZoomPoint {
-	return {
-		x: appZoomLayoutPx(clientX),
-		y: appZoomLayoutPx(clientY),
-	};
-}
-
 export function getAppZoomViewportSize(ownerDocument: Document | null = getDefaultDocument()): AppZoomSize {
 	if (ownerDocument == null) return {width: 0, height: 0};
 	const ownerWindow = ownerDocument.defaultView;
@@ -77,6 +64,8 @@ export function getAppZoomViewportSize(ownerDocument: Document | null = getDefau
 	};
 }
 
-export function appZoomCssPx(value: number): string {
-	return `${appZoomLayoutPx(value)}px`;
+export function getAppZoomDesignViewportSize(ownerDocument: Document | null = getDefaultDocument()): AppZoomSize {
+	const {width, height} = getAppZoomViewportSize(ownerDocument);
+	const remScale = getAppRemScale(ownerDocument);
+	return {width: width / remScale, height: height / remScale};
 }

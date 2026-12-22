@@ -7,7 +7,9 @@ import styles from '@app/features/channel/components/MessageActionBar.module.css
 import {useShiftKey} from '@app/features/channel/components/MessageActionBarShiftKey';
 import {
 	createMessageActionHandlers,
+	getMessageEditBlockText,
 	isClientSystemMessage,
+	type MessageEditBlock,
 	useMessagePermissions,
 } from '@app/features/channel/components/MessageActionUtils';
 import {REACT_WITH_EMOJI_DESCRIPTOR} from '@app/features/channel/components/QuickReactionsRow';
@@ -15,12 +17,12 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import {useQuickReactionEmojis} from '@app/features/channel/state/QuickReactionStore';
 import {MessageDebugModal} from '@app/features/devtools/components/debug/MessageDebugModal';
 import {EmojiPickerPopout} from '@app/features/emoji/components/popouts/EmojiPickerPopout';
-import EmojiPicker from '@app/features/emoji/state/EmojiPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {buildCustomEmojiURL} from '@app/features/expressions/utils/CustomEmojiImageUrl';
 import {getEmojiDisplayData} from '@app/features/expressions/utils/SkinToneUtils';
 import {
 	ADD_REACTION_DESCRIPTOR,
+	BOOKMARK_MESSAGE_DESCRIPTOR,
 	COPY_MESSAGE_ID_DESCRIPTOR,
 	COPY_MESSAGE_LINK_DESCRIPTOR,
 	DELETE_MESSAGE_DESCRIPTOR,
@@ -28,17 +30,22 @@ import {
 	MARK_AS_UNREAD_DESCRIPTOR,
 	MORE_DESCRIPTOR,
 	PIN_MESSAGE_DESCRIPTOR,
+	REMOVE_BOOKMARK_DESCRIPTOR,
 	REPLY_DESCRIPTOR,
 	TRY_AGAIN_DESCRIPTOR,
 	UNPIN_MESSAGE_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
+import * as SavedMessageCommands from '@app/features/messaging/commands/SavedMessageCommands';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
+import {createEnclosingMessageReturnFocusRef} from '@app/features/messaging/utils/MessageNodeSelectors';
 import {getEmojiNameWithColons, toReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
 import {openCreateThread} from '@app/features/threads/commands/ThreadNavigation';
 import {CREATE_THREAD_DESCRIPTOR} from '@app/features/threads/utils/ThreadMessageDescriptors';
 import {
 	AddReactionIcon,
+	BookmarkIcon,
 	CopyIdIcon,
 	CopyLinkIcon,
 	CreateThreadIcon,
@@ -71,6 +78,10 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+const MESSAGE_ACTIONS_DESCRIPTOR = msg({
+	message: 'Message actions',
+	comment: 'Screen reader label for the row of buttons (react, reply, more) shown on a focused or hovered message.',
+});
 const CLICK_TO_REACT_DESCRIPTOR = msg({
 	message: 'Click to react',
 	comment: 'Tooltip on the add-reaction button in the inline message hover action bar.',
@@ -179,7 +190,6 @@ const QuickReactionButton = observer(
 			(event: React.MouseEvent | React.KeyboardEvent) => {
 				event.preventDefault();
 				event.stopPropagation();
-				EmojiPicker.trackEmoji(emoji);
 				onReact(emoji);
 			},
 			[emoji, onReact],
@@ -247,6 +257,7 @@ interface MessageActionBarCoreProps {
 		canSendMessages: boolean;
 		canAddReactions: boolean;
 		canEditMessage: boolean;
+		editBlock: MessageEditBlock | null;
 		canDeleteMessage: boolean;
 		canPinMessage: boolean;
 		canForwardMessage: boolean;
@@ -267,6 +278,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 		const moreOptionsButtonRef = useRef<HTMLButtonElement>(null);
 		const emojiPickerButtonRef = useRef<HTMLButtonElement>(null);
 		const actionBarRef = useRef<HTMLDivElement>(null);
+		const reactionPickerReturnFocusRef = useMemo(() => createEnclosingMessageReturnFocusRef(actionBarRef), []);
 		const keepOpenOnNextMoreMenuCloseRef = useRef(false);
 		const emojiPickerOpenRef = useRef(false);
 		const moreMenuOpen = useContextMenuHoverState(moreOptionsButtonRef);
@@ -282,13 +294,24 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 			canSendMessages,
 			canAddReactions,
 			canEditMessage,
+			editBlock,
 			canDeleteMessage,
 			canPinMessage,
 			canForwardMessage,
 			canCrosspostMessage,
 		} = permissions;
-		const showsEditInTail = message.isUserMessage() && !message.messageSnapshots && canEditMessage;
 		const supportsInteractiveActions = useMemo(() => !isClientSystemMessage(message), [message]);
+		const canReply = message.isUserMessage() && supportsInteractiveActions && canSendMessages;
+		const showsEditInTail = showFullActions
+			? canEditMessage || editBlock !== null
+			: canEditMessage || (editBlock !== null && !canReply);
+		const canBookmark = message.isUserMessage() && supportsInteractiveActions;
+		const saved = SavedMessageState.get(message.id);
+		useEffect(() => {
+			if (showFullActions && canBookmark && message.state === MessageStates.SENT) {
+				SavedMessageCommands.refreshSavedStateIfStale(message.channelId, message.id);
+			}
+		}, [showFullActions, canBookmark, message.state, message.channelId, message.id]);
 		const handlers = useMemo(
 			() => createMessageActionHandlers(message, {i18n, channel: permissions.channel}),
 			[message, i18n.locale, permissions.channel],
@@ -380,21 +403,28 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 						render: ({onClose}) => (
 							<EmojiPickerPopout
 								channelId={message.channelId}
+								usageHistory="reaction"
 								handleSelect={handlers.handleEmojiSelect}
 								onClose={onClose}
 								data-flx="channel.message-action-bar.unsubscribe.emoji-picker-popout"
 							/>
 						),
 						target: emojiPickerButtonRef.current,
+						returnFocusRef: reactionPickerReturnFocusRef,
 						shouldAutoUpdate: false,
-						animationType: 'none',
 						onOpen: () => handleEmojiPickerToggle(true),
 						onClose: () => handleEmojiPickerToggle(false),
 					});
 				}
 			});
 			return () => unsubscribe();
-		}, [message.id, message.channelId, handlers.handleEmojiSelect, handleEmojiPickerToggle]);
+		}, [
+			message.id,
+			message.channelId,
+			handlers.handleEmojiSelect,
+			handleEmojiPickerToggle,
+			reactionPickerReturnFocusRef,
+		]);
 		const handleMoreOptionsPointerDown = useCallback(
 			(event: React.PointerEvent) => {
 				const contextMenu = ContextMenu.contextMenu;
@@ -466,7 +496,13 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 				className={styles.actionBarContainer}
 				data-flx="channel.message-action-bar.message-action-bar-core.action-bar-container"
 			>
-				<div className={styles.actionBar} data-flx="channel.message-action-bar.message-action-bar-core.action-bar">
+				<div
+					className={styles.actionBar}
+					role="group"
+					aria-label={i18n._(MESSAGE_ACTIONS_DESCRIPTOR)}
+					data-message-actions="true"
+					data-flx="channel.message-action-bar.message-action-bar-core.action-bar"
+				>
 					{message.state === MessageStates.SENT &&
 						(onlyMoreButton ? (
 							<MessageActionBarButton
@@ -491,6 +527,15 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 											data-flx="channel.message-action-bar.message-action-bar-core.quick-reaction-button"
 										/>
 									))}
+								{canAddReactions && showQuickReactions && quickReactionEmojis.length > 0 && (
+									<div
+										className={styles.divider}
+										role="separator"
+										aria-orientation="vertical"
+										hidden={showFullActions}
+										data-flx="channel.message-action-bar.message-action-bar-core.divider"
+									/>
+								)}
 								{showFullActions && (
 									<>
 										{developerMode && (
@@ -543,6 +588,22 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.mark-as-unread"
 											/>
 										)}
+										{canBookmark && (
+											<MessageActionBarButton
+												icon={
+													<BookmarkIcon
+														size={20}
+														saved={saved === true}
+														data-flx="channel.message-action-bar.message-action-bar-core.bookmark-icon"
+													/>
+												}
+												label={
+													saved === true ? i18n._(REMOVE_BOOKMARK_DESCRIPTOR) : i18n._(BOOKMARK_MESSAGE_DESCRIPTOR)
+												}
+												onClick={handlers.handleSaveMessage(saved)}
+												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.bookmark-message"
+											/>
+										)}
 										{message.isUserMessage() && canPinMessage && (
 											<MessageActionBarButton
 												icon={
@@ -553,7 +614,20 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.pin-message"
 											/>
 										)}
-										{showsEditInTail && supportsInteractiveActions && canSendMessages && (
+										{permissions.canCreateThread && (
+											<MessageActionBarButton
+												icon={
+													<CreateThreadIcon
+														size={20}
+														data-flx="channel.message-action-bar.message-action-bar-core.create-thread-icon--2"
+													/>
+												}
+												label={i18n._(CREATE_THREAD_DESCRIPTOR)}
+												onClick={() => openCreateThread(channel, message.id)}
+												data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.create-thread--2"
+											/>
+										)}
+										{canReply && (
 											<MessageActionBarButton
 												icon={
 													<ReplyIcon
@@ -573,6 +647,7 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										render={({onClose}) => (
 											<EmojiPickerPopout
 												channelId={message.channelId}
+												usageHistory="reaction"
 												handleSelect={handlers.handleEmojiSelect}
 												onClose={onClose}
 												data-flx="channel.message-action-bar.message-action-bar-core.emoji-picker-popout"
@@ -580,8 +655,8 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										)}
 										position="left-start"
 										uniqueId={`emoji_picker-actionbar-${message.id}`}
+										returnFocusRef={reactionPickerReturnFocusRef}
 										shouldAutoUpdate={false}
-										animationType="none"
 										onOpen={handleEmojiPickerOpen}
 										onClose={handleEmojiPickerClose}
 										data-flx="channel.message-action-bar.message-action-bar-core.popout"
@@ -609,12 +684,17 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 												data-flx="channel.message-action-bar.message-action-bar-core.edit-message-icon"
 											/>
 										}
-										label={i18n._(EDIT_MESSAGE_DESCRIPTOR)}
+										label={
+											editBlock === null
+												? i18n._(EDIT_MESSAGE_DESCRIPTOR)
+												: getMessageEditBlockText(i18n, permissions.channel, editBlock)
+										}
 										onClick={handlers.handleEditMessage}
+										disabled={editBlock !== null}
 										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.edit-message"
 									/>
 								)}
-								{message.isUserMessage() && supportsInteractiveActions && canSendMessages && !showsEditInTail && (
+								{!showFullActions && canReply && !showsEditInTail && (
 									<MessageActionBarButton
 										icon={
 											<ReplyIcon size={20} data-flx="channel.message-action-bar.message-action-bar-core.reply-icon" />
@@ -649,19 +729,6 @@ const MessageActionBarCore: React.FC<MessageActionBarCoreProps> = observer(
 										disabled={message.isCrossposted}
 										onClick={handlers.handleCrosspostMessage}
 										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.crosspost"
-									/>
-								)}
-								{permissions.canCreateThread && (
-									<MessageActionBarButton
-										icon={
-											<CreateThreadIcon
-												size={20}
-												data-flx="channel.message-action-bar.message-action-bar-core.create-thread-icon"
-											/>
-										}
-										label={i18n._(CREATE_THREAD_DESCRIPTOR)}
-										onClick={() => openCreateThread(channel, message.id)}
-										data-flx="channel.message-action-bar.message-action-bar-core.message-action-bar-button.create-thread"
 									/>
 								)}
 								{showFullActions && canDeleteMessage && (

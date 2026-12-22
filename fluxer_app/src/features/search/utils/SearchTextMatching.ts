@@ -38,6 +38,47 @@ export function fuzzySearch(needle: string, haystack: string): boolean {
 	return true;
 }
 
+const WORD_CHARACTER = /[\p{L}\p{N}]/u;
+
+function hasWordStartMatch(needle: string, haystack: string): boolean {
+	let index = haystack.indexOf(needle);
+	while (index !== -1) {
+		if (index === 0 || !WORD_CHARACTER.test(haystack.charAt(index - 1))) return true;
+		index = haystack.indexOf(needle, index + 1);
+	}
+	return false;
+}
+
+function resolveSuggestionTier(needle: string, names: Array<string>, details: Array<string>): number | null {
+	if (names.some((name) => name === needle)) return 0;
+	if (names.some((name) => name.startsWith(needle))) return 1;
+	if (names.some((name) => hasWordStartMatch(needle, name))) return 2;
+	if (names.some((name) => name.includes(needle))) return 3;
+	if (details.some((detail) => hasWordStartMatch(needle, detail))) return 4;
+	if (details.some((detail) => detail.includes(needle))) return 5;
+	if (names.some((name) => fuzzySearch(needle, name))) return 6;
+	return null;
+}
+
+export function rankSearchSuggestions<T>(
+	items: ReadonlyArray<T>,
+	term: string,
+	getNames: (item: T) => ReadonlyArray<string>,
+	getDetails: (item: T) => ReadonlyArray<string> = () => [],
+): Array<T> {
+	const needle = term.trim().toLocaleLowerCase();
+	if (needle === '') return [...items];
+	const ranked: Array<{item: T; tier: number; index: number}> = [];
+	items.forEach((item, index) => {
+		const names = getNames(item).map((name) => name.toLocaleLowerCase());
+		const details = getDetails(item).map((detail) => detail.toLocaleLowerCase());
+		const tier = resolveSuggestionTier(needle, names, details);
+		if (tier !== null) ranked.push({item, tier, index});
+	});
+	ranked.sort((a, b) => a.tier - b.tier || a.index - b.index);
+	return ranked.map(({item}) => item);
+}
+
 export function scoreSearchTerm(value: string, term: SearchTerm, fuzzy = true): number {
 	if (term.prefixPattern.test(value)) return value.toLocaleLowerCase() === term.loweredText ? 10 : 7;
 	if (term.substringPattern.test(value)) return 5;

@@ -18,7 +18,7 @@ import {
 } from '@lexical/react/LexicalTypeaheadMenuPlugin';
 import {$getRoot, COMMAND_PRIORITY_LOW, HISTORY_MERGE_TAG, type LexicalEditor, type TextNode} from 'lexical';
 import type React from 'react';
-import {useCallback, useLayoutEffect, useMemo, useRef} from 'react';
+import {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 class ComposerAutocompleteMenuOption extends MenuOption {
 	readonly option: AutocompleteOption;
@@ -51,6 +51,15 @@ export const ComposerTypeaheadPlugin = ({
 	activeRef,
 }: ComposerTypeaheadPluginProps) => {
 	const [editor] = useLexicalComposerContext();
+	const [menuParent] = useState(() => {
+		const element = document.createElement('div');
+		element.setAttribute('aria-hidden', 'true');
+		return element;
+	});
+	useLayoutEffect(() => {
+		document.body.append(menuParent);
+		return () => menuParent.remove();
+	}, [menuParent]);
 	const menuOptions = useMemo(
 		() => options.map((option, index) => new ComposerAutocompleteMenuOption(option, `composer-typeahead-${index}`)),
 		[options],
@@ -154,6 +163,7 @@ export const ComposerTypeaheadPlugin = ({
 			onClose={onClose}
 			menuRenderFn={menuRenderFn}
 			commandPriority={COMMAND_PRIORITY_LOW}
+			parent={menuParent}
 			ignoreEntityBoundary
 			data-flx="lexical.composer.composer-typeahead-plugin.lexical-typeahead-menu-plugin"
 		/>

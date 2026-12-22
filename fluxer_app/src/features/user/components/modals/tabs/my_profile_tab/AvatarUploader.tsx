@@ -24,7 +24,11 @@ import {
 	formatImageUploadRecommendedHintWithNote,
 } from '@app/features/expressions/utils/AssetUploadHintCopy';
 import {downloadGifAsImageFile} from '@app/features/expressions/utils/GifFileDownload';
-import {isSvgFile, readImageFileAsUploadDataUrl} from '@app/features/expressions/utils/ImageUploadFileUtils';
+import {
+	isAssetUploadFileAllowed,
+	isSvgFile,
+	readImageFileAsUploadDataUrl,
+} from '@app/features/expressions/utils/ImageUploadFileUtils';
 import {
 	CANCEL_DESCRIPTOR,
 	FAILED_TO_PROCESS_CROPPED_IMAGE_DESCRIPTOR,
@@ -43,6 +47,7 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import {RadioGroup} from '@app/features/ui/radio_group/RadioGroup';
 import styles from '@app/features/user/components/modals/tabs/my_profile_tab/AvatarUploader.module.css';
 import type {ProfileAssetMode} from '@app/features/user/components/modals/tabs/my_profile_tab/ProfileAssetCustomizationStateMachine';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {
 	DON_T_SHOW_DESCRIPTOR,
 	USE_CUSTOM_IMAGE_DESCRIPTOR,
@@ -138,14 +143,15 @@ export function useChangeAvatarAction({
 				showGenericErrorModal({
 					title: i18n._(COULDN_T_UPLOAD_AVATAR_DESCRIPTOR),
 					message: i18n._(AVATAR_FILE_IS_TOO_LARGE_PLEASE_CHOOSE_A_DESCRIPTOR, {
-						imageMaxSizeLabel: formatFileSize(i18n.locale, GlobalLimits.getAvatarMaxSize()),
+						imageMaxSizeLabel: formatFileSize(getFormattingLocale(), GlobalLimits.getAvatarMaxSize()),
 					}),
 					dataFlx: 'user.user-error-modal-utils.show-user-error-modal.generic-error-modal',
 				});
 				return;
 			}
 			const svg = isSvgFile(file);
-			if (!svg && !(await canCropFile(file))) {
+			const croppable = svg || (await canCropFile(file));
+			if (!croppable && !isAssetUploadFileAllowed('avatar', file)) {
 				showGenericErrorModal({
 					title: i18n._(COULDN_T_UPLOAD_AVATAR_DESCRIPTOR),
 					message: getAssetFormatErrorMessage(i18n, 'avatar', 'unsupported_mime'),
@@ -222,6 +228,10 @@ export function useChangeAvatarAction({
 				return;
 			}
 			const base64 = svg ? await readImageFileAsUploadDataUrl(file) : await readBlobAsDataUrl(file);
+			if (!croppable) {
+				onAvatarChange(base64);
+				return;
+			}
 			ModalCommands.push(
 				modal(() => (
 					<AssetCropModal
@@ -286,13 +296,13 @@ export function useChangeAvatarAction({
 		if (canUploadAnimatedAvatar) {
 			uploadHint = formatImageUploadRecommendedHint(i18n, {
 				formats: ANIMATED_IMAGE_FORMATS,
-				maxSize: formatFileSize(i18n.locale, GlobalLimits.getAvatarMaxSize()),
+				maxSize: formatFileSize(getFormattingLocale(), GlobalLimits.getAvatarMaxSize()),
 				recommendedSize: AVATAR_RECOMMENDED_SIZE_LABEL,
 			});
 		} else if (shouldShowPremiumFeatures()) {
 			uploadHint = formatImageUploadRecommendedHintWithNote(i18n, {
 				formats: STATIC_IMAGE_FORMATS,
-				maxSize: formatFileSize(i18n.locale, GlobalLimits.getAvatarMaxSize()),
+				maxSize: formatFileSize(getFormattingLocale(), GlobalLimits.getAvatarMaxSize()),
 				recommendedSize: AVATAR_RECOMMENDED_SIZE_LABEL,
 				note: i18n._(ANIMATED_AVATARS_REQUIRE_PREMIUM_NOTE_DESCRIPTOR, {
 					animatedAvatarFormats: ANIMATED_AVATAR_FORMATS,
@@ -302,7 +312,7 @@ export function useChangeAvatarAction({
 		} else {
 			uploadHint = formatImageUploadRecommendedHint(i18n, {
 				formats: STATIC_IMAGE_FORMATS,
-				maxSize: formatFileSize(i18n.locale, GlobalLimits.getAvatarMaxSize()),
+				maxSize: formatFileSize(getFormattingLocale(), GlobalLimits.getAvatarMaxSize()),
 				recommendedSize: AVATAR_RECOMMENDED_SIZE_LABEL,
 			});
 		}
@@ -313,7 +323,7 @@ export function useChangeAvatarAction({
 			onSelectGif: (gif) => void handleSelectAvatarGif(gif),
 		});
 	}, [canUploadAnimatedAvatar, handlePickAvatarFile, handleSelectAvatarGif, i18n]);
-	return {canUploadAnimatedAvatar, openChangeAvatar: handleAvatarUpload};
+	return {openChangeAvatar: handleAvatarUpload};
 }
 
 export const AvatarUploader = observer(
@@ -330,7 +340,7 @@ export const AvatarUploader = observer(
 		onAvatarModeChange,
 	}: AvatarUploaderProps) => {
 		const {i18n} = useLingui();
-		const {canUploadAnimatedAvatar, openChangeAvatar: handleAvatarUpload} = useChangeAvatarAction({
+		const {openChangeAvatar: handleAvatarUpload} = useChangeAvatarAction({
 			onAvatarChange,
 			requireAnimatedAvatarEntitlement,
 		});
@@ -345,7 +355,7 @@ export const AvatarUploader = observer(
 					value: 'custom' as AvatarMode,
 					name: i18n._(USE_CUSTOM_IMAGE_DESCRIPTOR),
 					desc: i18n._(UPLOAD_A_CUSTOM_AVATAR_FOR_THIS_COMMUNITY_DESCRIPTOR),
-					disabled: !canUploadAnimatedAvatar,
+					disabled: Boolean(disabled),
 				},
 				{
 					value: 'unset' as AvatarMode,
@@ -353,7 +363,7 @@ export const AvatarUploader = observer(
 					desc: i18n._(SHOW_DEFAULT_AVATAR_IGNORING_YOUR_GLOBAL_PROFILE_DESCRIPTOR),
 				},
 			],
-			[canUploadAnimatedAvatar, i18n],
+			[disabled, i18n],
 		);
 		const handleModeChange = useCallback(
 			(mode: AvatarMode) => {
@@ -366,8 +376,7 @@ export const AvatarUploader = observer(
 			[onAvatarModeChange, handleAvatarUpload],
 		);
 		const avatarModeOptions = getAvatarModeOptions();
-		const radioGroupDisabled =
-			disableModeSelection ?? Boolean(disabled && !(isPerGuildProfile && !canUploadAnimatedAvatar));
+		const radioGroupDisabled = disableModeSelection ?? Boolean(disabled);
 		if (isPerGuildProfile && onAvatarModeChange) {
 			return (
 				<div data-flx="user.my-profile-tab.avatar-uploader.div">
@@ -401,7 +410,7 @@ export const AvatarUploader = observer(
 									variant="secondary"
 									small={true}
 									onClick={() => onAvatarModeChange('inherit')}
-									disabled={disabled}
+									disabled={radioGroupDisabled}
 									data-flx="user.my-profile-tab.avatar-uploader.button.avatar-mode-change"
 								>
 									<Trans>Remove avatar</Trans>

@@ -4,6 +4,7 @@ import {Config} from '@app/api/Config';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import {getCachedInstancePremiumMode} from '@app/api/limits/InstancePremiumModeCache';
 import type {User} from '@app/api/models/User';
+import {isAccountLimited} from '@app/api/user/AccountLimit';
 import {isEnforcementReasonCode} from '@fluxer/constants/src/EnforcementReasons';
 import {
 	DELETED_USER_DISCRIMINATOR,
@@ -43,6 +44,11 @@ export function isDeletionComplete(user: Pick<User, 'flags' | 'pendingDeletionAt
 const FIELDS_CLEARED_ON_DELETION = [
 	'email',
 	'email_bounced',
+	'email_bounced_reason',
+	'email_bounced_at',
+	'email_bounced_provider',
+	'email_bounced_details',
+	'email_delivered_after_bounce_at',
 	'password_hash',
 	'password_last_changed_at',
 	'totp_secret',
@@ -56,6 +62,8 @@ const FIELDS_CLEARED_ON_DELETION = [
 	'accent_color',
 	'timezone',
 	'date_of_birth',
+	'attested_age_floor',
+	'age_attested_at',
 	'locale',
 	'premium_flags',
 	'hidden_profile_badges',
@@ -111,7 +119,7 @@ export function isTemporarilyBanned(user: Pick<User, 'flags' | 'tempBannedUntil'
 	);
 }
 
-function isAccountDisabled(user: Pick<User, 'flags' | 'tempBannedUntil'>, now = Date.now()): boolean {
+export function isAccountDisabled(user: Pick<User, 'flags' | 'tempBannedUntil'>, now = Date.now()): boolean {
 	if ((user.flags & UserFlags.DISABLED) === 0n) return false;
 	return user.tempBannedUntil == null || user.tempBannedUntil.getTime() > now;
 }
@@ -126,8 +134,10 @@ export function isSignInRefused(user: Pick<User, 'flags' | 'deletionStartedAt' |
 	return isAccountClosed(user) || isTemporarilyBanned(user);
 }
 
-export function canOwnerRunBots(owner: Pick<User, 'flags' | 'deletionStartedAt' | 'tempBannedUntil'>): boolean {
-	return !isAccountClosed(owner) && !isAccountDisabled(owner);
+export function canOwnerRunBots(
+	owner: Pick<User, 'isBot' | 'isSystem' | 'flags' | 'deletionStartedAt' | 'tempBannedUntil'>,
+): boolean {
+	return !isAccountClosed(owner) && !isAccountDisabled(owner) && !isAccountLimited(owner);
 }
 
 export function isContentHidden(user: Pick<User, 'contentHiddenSince'>, messageId: bigint): boolean {
@@ -265,8 +275,4 @@ const PROFILE_SUBSTRING_EXEMPT_FLAGS = UserFlags.STAFF;
 
 export function isProfileSubstringExempt(user: Pick<PremiumCheckable, 'flags'>): boolean {
 	return (user.flags & PROFILE_SUBSTRING_EXEMPT_FLAGS) !== 0n;
-}
-
-export function isBugHunterBotUser(user: Pick<User, 'flags' | 'isBot'>): boolean {
-	return user.isBot && (user.flags & UserFlags.BUG_HUNTER) !== 0n;
 }

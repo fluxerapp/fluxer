@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/ui/warning_alert/WarningAlert.module.css';
 import {WarningIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -8,6 +9,7 @@ import type React from 'react';
 interface WarningAlertProps {
 	title?: React.ReactNode;
 	children: React.ReactNode;
+	details?: React.ReactNode;
 	link?: {
 		label: React.ReactNode;
 		onClick: () => void;
@@ -20,6 +22,7 @@ interface WarningAlertProps {
 export const WarningAlert: React.FC<WarningAlertProps> = ({
 	title,
 	children,
+	details,
 	link,
 	actions,
 	className,
@@ -27,7 +30,12 @@ export const WarningAlert: React.FC<WarningAlertProps> = ({
 }) => {
 	return (
 		<div className={clsx(styles.alert, className)} data-flx={dataFlx ?? 'ui.warning-alert.warning-alert.alert'}>
-			<WarningIcon size={16} weight="fill" className={styles.icon} data-flx="ui.warning-alert.warning-alert.icon" />
+			<WarningIcon
+				size={remFromPx(16)}
+				weight="fill"
+				className={styles.icon}
+				data-flx="ui.warning-alert.warning-alert.icon"
+			/>
 			<div className={styles.content} data-flx="ui.warning-alert.warning-alert.content">
 				{title && (
 					<h4 className={styles.title} data-flx="ui.warning-alert.warning-alert.title">
@@ -37,6 +45,7 @@ export const WarningAlert: React.FC<WarningAlertProps> = ({
 				<p className={styles.text} data-flx="ui.warning-alert.warning-alert.text">
 					{children}
 				</p>
+				{details}
 				{link && (
 					<button
 						type="button"

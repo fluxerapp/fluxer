@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {showChannelDeleteFailedModal} from '@app/features/app/components/alerts/ChannelDeleteFailedModal';
 import {GenericErrorModal} from '@app/features/app/components/alerts/GenericErrorModal';
@@ -7,6 +8,7 @@ import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {ChannelSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import * as ChannelCommands from '@app/features/channel/commands/ChannelCommands';
 import * as LinkChannelCommands from '@app/features/channel/commands/LinkChannelCommands';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {ChannelDuplicateModal} from '@app/features/channel/components/modals/ChannelDuplicateModal';
 import {ChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
 import {useDeleteMyMessagesInChannel} from '@app/features/channel/hooks/useDeleteMyMessagesInChannel';
@@ -19,8 +21,13 @@ import {
 	MUTE_CHANNEL_DESCRIPTOR,
 	UNMUTE_CHANNEL_DESCRIPTOR,
 } from '@app/features/channel/utils/ChannelMessageDescriptors';
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {CHANNEL_RECORD_DESCRIPTOR, RecordDebugModal} from '@app/features/devtools/components/debug/RecordDebugModal';
 
+import {
+	addToFavoriteChannelsDescriptor,
+	removeFromFavoriteChannelsDescriptor,
+} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import {isNewPostsUnreadEnabled, setNewPostsUnreadEnabled} from '@app/features/forum/state/ForumReadState';
 import {NEW_POSTS_NOTIFICATION_DESCRIPTOR} from '@app/features/forum/utils/ForumMessageDescriptors';
 import {GuildNotificationSettingsModal} from '@app/features/guild/components/modals/GuildNotificationSettingsModal';
@@ -28,10 +35,11 @@ import {GuildNotificationSettingsModal} from '@app/features/guild/components/mod
 import type {Guild} from '@app/features/guild/models/Guild';
 import GuildMatureContentAgree from '@app/features/guild/state/GuildMatureContentAgree';
 import {
-	ADD_TO_FAVORITES_DESCRIPTOR,
 	ADDED_TO_FAVORITES_TOAST_DESCRIPTOR,
+	CATEGORY_DEFAULT_DESCRIPTOR,
 	CHANNEL_DEBUG_DESCRIPTOR,
 	CHANNEL_DELETED_DESCRIPTOR,
+	COMMUNITY_DEFAULT_DESCRIPTOR,
 	COPY_CHANNEL_ID_DESCRIPTOR,
 	COPY_LINK_DESCRIPTOR,
 	DEBUG_CHANNEL_DESCRIPTOR,
@@ -40,7 +48,6 @@ import {
 	MARK_AS_READ_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
 	OPEN_LINK_DESCRIPTOR,
-	REMOVE_FROM_FAVORITES_DESCRIPTOR,
 	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
 	RESET_MATURE_CONTENT_AGREE_STATE_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -70,25 +77,35 @@ import {
 	SettingsIcon,
 	VoiceCallIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {openInNewTabMenuItem} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
+import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
-import type {MenuActionEvent, MenuGroupType, MenuItemType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import type {
+	MenuActionEvent,
+	MenuGroupType,
+	MenuItemType,
+	MenuSheetItem,
+} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import * as UserGuildSettingsCommands from '@app/features/user/commands/UserGuildSettingsCommands';
+import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {VoiceP2pConsentModal} from '@app/features/voice/components/alerts/VoiceP2pConsentModal';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CompactVoiceCallHeight, {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
+import StagePanel from '@app/features/voice/state/StagePanel';
 import VoiceP2pConsent from '@app/features/voice/state/VoiceP2pConsent';
 import VoiceP2pRollout from '@app/features/voice/state/VoiceP2pRollout';
 import {VOICE_P2P_START_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {getMutedText} from '@app/lib/overlay/OverlayContextMenu';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MegaphoneSimpleIcon} from '@phosphor-icons/react';
 import {useMemo} from 'react';
 
 const CHANNEL_LINK_COPIED_DESCRIPTOR = msg({
@@ -158,7 +175,7 @@ interface ChannelMenuState {
 
 function getChannelMenuState(channel: Channel, guild: Guild | undefined): ChannelMenuState {
 	const isTextChannel = channel.type === ChannelTypes.GUILD_TEXT || channel.type === ChannelTypes.GUILD_ANNOUNCEMENT;
-	const isVoiceChannel = channel.type === ChannelTypes.GUILD_VOICE;
+	const isVoiceChannel = isGuildVoiceLikeChannelType(channel.type);
 	const isLinkChannel = channel.type === ChannelTypes.GUILD_LINK;
 	const settingsGuildId = guild?.id ?? null;
 	const channelOverride = UserGuildSettings.getChannelOverride(settingsGuildId, channel.id);
@@ -181,10 +198,10 @@ function getChannelMenuState(channel: Channel, guild: Guild | undefined): Channe
 	const canEditChannel = canManageChannels || canUpdateRtcRegion;
 	const canInvite = InviteUtils.canInviteToChannel(channel.id, channel.guildId);
 	const canStartP2pCall =
-		isVoiceChannel &&
+		channel.type === ChannelTypes.GUILD_VOICE &&
 		!channel.rtcP2p &&
 		VoiceP2pRollout.enabled &&
-		Object.keys(MediaEngine.getAllVoiceStatesInChannel(channel.guildId ?? ME, channel.id)).length === 0 &&
+		Object.keys(VoiceRuntime.getAllVoiceStatesInChannel(channel.guildId ?? ME, channel.id)).length === 0 &&
 		Permission.can(Permissions.CONNECT, {channelId: channel.id, guildId: channel.guildId});
 	const canFollow = canFollowAnnouncementChannel(channel);
 	const developerMode = UserSettings.developerMode;
@@ -216,6 +233,10 @@ export function useChannelMenuData(
 	const state = getChannelMenuState(channel, guild);
 	const initialHasUnread = useMemo(() => ReadStates.hasUnread(channel.id), [channel.id]);
 	const showMarkAsReadItem = preserveInitialMarkAsReadVisibility ? initialHasUnread : state.hasUnread;
+	const newTabRoute =
+		guild && isLocationTabsActive() && !state.isVoiceChannel && !state.isLinkChannel
+			? Routes.guildChannel(guild.id, channel.id)
+			: null;
 	const handlers = useMemo(
 		() => ({
 			handleMarkAsRead: () => {
@@ -283,7 +304,8 @@ export function useChannelMenuData(
 			},
 			handleOpenChat: () => {
 				if (channel.guildId) {
-					CompactVoiceCallHeight.setExpandedForKey(getGuildVoiceCallExpansionKey(channel.id), false);
+					if (channel.isStage()) StagePanel.open(channel.id, 'chat');
+					else CompactVoiceCallHeight.setExpandedForKey(getGuildVoiceCallExpansionKey(channel.id), false);
 					NavigationCommands.selectChannel(channel.guildId, channel.id);
 				}
 				onClose();
@@ -298,7 +320,7 @@ export function useChannelMenuData(
 							allowStandard={false}
 							onP2p={() => {
 								VoiceP2pConsent.agree(channel.id);
-								void MediaEngine.connectToVoiceChannel(guildId, channel.id);
+								void VoiceRuntime.withEngine('join', (engine) => engine.connectToVoiceChannel(guildId, channel.id));
 							}}
 							onCancel={() => {}}
 							data-flx="ui.action-menu.items.channel-menu-data.handle-start-p2p-call.voice-p2p-consent-modal"
@@ -458,17 +480,15 @@ export function useChannelMenuData(
 					onClick: handlers.handleMarkAsRead,
 				});
 			}
+			const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
+			if (newTabItem !== null) metaItems.push(newTabItem);
 			const previewing = guild?.visiting === true;
 			if (Accessibility.showFavorites && !previewing && !channel.isThread() && !channel.isThreadOnly()) {
 				metaItems.push({
-					icon: (
-						<FavoriteIcon
-							filled={state.isFavorited}
-							size={20}
-							data-flx="ui.action-menu.items.channel-menu-data.groups.favorite-icon"
-						/>
-					),
-					label: state.isFavorited ? i18n._(REMOVE_FROM_FAVORITES_DESCRIPTOR) : i18n._(ADD_TO_FAVORITES_DESCRIPTOR),
+					icon: <FavoriteIcon size={20} data-flx="ui.action-menu.items.channel-menu-data.groups.favorite-icon" />,
+					label: state.isFavorited
+						? i18n._(removeFromFavoriteChannelsDescriptor())
+						: i18n._(addToFavoriteChannelsDescriptor()),
 					onClick: handlers.handleToggleFavorite,
 				});
 			}
@@ -476,7 +496,7 @@ export function useChannelMenuData(
 				menuGroups.push({items: metaItems});
 			}
 			const inviteItems: Array<MenuItemType> = [];
-			if (state.canInvite && !channel.isThreadOnly()) {
+			if (state.canInvite) {
 				inviteItems.push({
 					icon: <InviteIcon size={20} data-flx="ui.action-menu.items.channel-menu-data.groups.invite-icon" />,
 					label: i18n._(INVITE_PEOPLE_DESCRIPTOR),
@@ -486,9 +506,9 @@ export function useChannelMenuData(
 			if (state.canFollow) {
 				inviteItems.push({
 					icon: (
-						<MegaphoneSimpleIcon
+						<ChannelIcon
+							channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 							size={remFromPx(20)}
-							weight="fill"
 							data-flx="ui.action-menu.items.channel-menu-data.groups.follow-icon"
 						/>
 					),
@@ -519,7 +539,7 @@ export function useChannelMenuData(
 				onClick: handlers.handleCopyChannelLink,
 			});
 			menuGroups.push({items: inviteItems});
-			const notificationItems: Array<MenuItemType> = [];
+			const notificationItems: Array<MenuSheetItem> = [];
 			if (!state.isLinkChannel && !previewing) {
 				notificationItems.push({
 					icon: state.isMuted ? (
@@ -545,6 +565,19 @@ export function useChannelMenuData(
 					label: i18n._(NOTIFICATION_SETTINGS_DESCRIPTOR),
 					onClick: handlers.handleNotificationSettings,
 				});
+			}
+			if (!state.isLinkChannel && !previewing && AdvancedSettings.unreadBadgeCustomizationEnabled) {
+				notificationItems.push(
+					unreadBadgesSubmenu(
+						i18n,
+						UserGuildSettings.getChannelOverride(guild.id, channel.id)?.unread_badges ?? MessageNotifications.INHERIT,
+						i18n._(channel.parentId ? CATEGORY_DEFAULT_DESCRIPTOR : COMMUNITY_DEFAULT_DESCRIPTOR),
+						(level) =>
+							UserGuildSettingsCommands.updateUnreadBadgesLevel(guild.id, level, channel.id, {
+								persistImmediately: true,
+							}),
+					),
+				);
 			}
 			if (notificationItems.length > 0) menuGroups.push({items: notificationItems});
 			if (channel.isThreadOnly()) {

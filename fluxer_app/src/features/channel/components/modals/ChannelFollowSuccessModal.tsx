@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import styles from '@app/features/channel/components/modals/ChannelFollowSuccessModal.module.css';
 import Channels from '@app/features/channel/state/Channels';
 import {UNKNOWN_CHANNEL_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
@@ -8,9 +9,9 @@ import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import Guilds from '@app/features/guild/state/Guilds';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
-import {AnnouncementChannelIcon} from '@app/features/ui/components/icons/AnnouncementChannelIcon';
 import {ArrowRightIcon} from '@app/features/ui/icons/DirectionalIcons';
 import foodPatternUrl from '@app/media/images/i-like-food.svg';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -67,7 +68,8 @@ const ChannelFollowSuccessModal = observer(({sourceChannelId, targetChannelId}: 
 								className={styles.announcementBadge}
 								data-flx="channel.channel-follow-success-modal.announcement-badge"
 							>
-								<AnnouncementChannelIcon
+								<ChannelIcon
+									channel={source ?? {type: ChannelTypes.GUILD_ANNOUNCEMENT}}
 									className={styles.announcementBadgeIcon}
 									data-flx="channel.channel-follow-success-modal.announcement-badge-icon"
 								/>

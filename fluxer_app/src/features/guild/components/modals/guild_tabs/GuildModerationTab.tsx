@@ -9,13 +9,11 @@ import Permission from '@app/features/permissions/state/Permission';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChangesCommands';
 import {Form} from '@app/features/ui/components/form/Form';
-import type {ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import {Textarea} from '@app/features/ui/components/form/FormInput';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import type {RadioOption} from '@app/features/ui/radio_group/RadioGroup';
 import {RadioGroup} from '@app/features/ui/radio_group/RadioGroup';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {CompactComboboxRow} from '@app/features/user/components/modals/tabs/components/CompactComboboxRow';
 import Users from '@app/features/user/state/Users';
 import {useRemoteFormReset} from '@app/lib/forms/RemoteFormReset';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -27,6 +25,7 @@ import {
 	GuildMFALevel,
 	GuildVerificationLevel,
 	getEffectiveGuildVerificationLevel,
+	guildRequiresMfa,
 } from '@fluxer/constants/src/GuildConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -39,6 +38,11 @@ const ONLY_OWNER_CAN_CHANGE_TOOLTIP_DESCRIPTOR = msg({
 	message: 'Only the community owner can change this setting',
 	comment:
 		'Tooltip on the 2FA-for-moderation switch in the community moderation settings tab when the viewer is not the owner. Plain explanatory tone.',
+});
+const MFA_REQUIRED_BY_STATUS_TOOLTIP_DESCRIPTOR = msg({
+	message: 'Verified and partnered communities always require 2FA for moderators',
+	comment:
+		'Tooltip on the 2FA-for-moderation switch in the community moderation settings tab when the community is verified or partnered, so the switch stays on and cannot be changed.',
 });
 const ENABLE_2FA_TO_CHANGE_TOOLTIP_DESCRIPTOR = msg({
 	message: 'Enable 2FA on your account to change this setting',
@@ -130,26 +134,34 @@ const EXPLICIT_CONTENT_FILTER_ARIA_DESCRIPTOR = msg({
 	message: 'Explicit content filter setting',
 	comment: 'Accessible label for the explicit content filter radio group in the community moderation settings tab.',
 });
-const MATURE_CONTENT_DESCRIPTOR = msg({
-	message: 'Mature content',
-	comment: 'Select label in the community moderation settings tab. Sensitive setting; keep neutral tone.',
+const COMMUNITY_18_SWITCH_LABEL_DESCRIPTOR = msg({
+	message: '18+ community',
+	comment: 'Switch label in the community moderation settings tab that marks the whole community as 18+.',
 });
-const MATURE_CONTENT_ON_DESCRIPTOR = msg({
-	message: 'On',
-	comment: 'Mature content option in the community moderation settings tab.',
+const COMMUNITY_18_SWITCH_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		"Members under 18 can't open any of its channels, and the community isn't shown in Explore. Channels you set to not 18+ open for adults without the 18+ notice.",
+	comment:
+		'Description under the "18+ community" switch in the community moderation settings tab. Explore is the public community directory.',
 });
-const MATURE_CONTENT_OFF_DESCRIPTOR = msg({
-	message: 'Off',
-	comment: 'Mature content option in the community moderation settings tab.',
+const COMMUNITY_18_SWITCH_DESCRIPTION_SELF_HOSTED_DESCRIPTOR = msg({
+	message:
+		"Members under 18 can't open any of its channels. Channels you set to not 18+ open for adults without the 18+ notice.",
+	comment:
+		'Description under the "18+ community" switch in the community moderation settings tab on a self-hosted instance without Explore.',
+});
+const CONTENT_WARNING_EXPLAINER_DESCRIPTOR = msg({
+	message: 'A notice members see once before they open a channel. Anyone can continue, including members under 18.',
+	comment:
+		'Description under the content warning heading in channel, category and community settings. A content warning is not an 18+ restriction.',
 });
 const SHOW_CONTENT_WARNING_SWITCH_LABEL_DESCRIPTOR = msg({
 	message: 'Show a content warning',
-	comment:
-		'Switch label in the community moderation settings tab. Toggles a consent prompt before entering any channel.',
+	comment: 'Switch label in channel, category and community settings that turns on a content warning.',
 });
 const CUSTOM_CONTENT_WARNING_TEXT_FIELD_LABEL_DESCRIPTOR = msg({
-	message: 'Custom warning text',
-	comment: 'Textarea label in the community moderation settings tab for the custom content warning shown to members.',
+	message: 'Warning text',
+	comment: 'Label of the content warning text field in channel, category and community settings.',
 });
 const CUSTOM_CONTENT_WARNING_TEXT_PLACEHOLDER_DESCRIPTOR = msg({
 	message: 'This contains sensitive content.',
@@ -160,6 +172,16 @@ const REQUIRE_2FA_FOR_MODERATION_SWITCH_LABEL_DESCRIPTOR = msg({
 	comment:
 		'Switch label in the community moderation settings tab. Requires moderators to have two-factor auth enabled before they can ban, kick, time out, or delete messages. Security-sensitive; keep tone plain.',
 });
+const MEMBER_DMS_DISABLED_SWITCH_LABEL_DESCRIPTOR = msg({
+	message: "Turn off DMs between members who aren't friends",
+	comment:
+		'Switch label in the community moderation settings tab. When on, members of this community who are not friends cannot start or continue direct messages through this community.',
+});
+const MEMBER_DMS_DISABLED_SWITCH_DESCRIPTION_DESCRIPTOR = msg({
+	message: "Friends can still DM each other, and so can members who share another community. Bots aren't affected.",
+	comment:
+		'Help text under the switch that turns off direct messages between community members who are not friends, in the community moderation settings tab.',
+});
 
 interface FormInputs {
 	verification_level: number;
@@ -168,6 +190,7 @@ interface FormInputs {
 	content_warning_level: number;
 	content_warning_text: string;
 	explicit_content_filter: number;
+	member_dms_disabled: boolean;
 }
 
 const GUILD_MODERATION_TAB_ID = 'moderation';
@@ -185,6 +208,7 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 		content_warning_level: guild?.contentWarningLevel ?? ContentWarningLevel.INHERIT,
 		content_warning_text: guild?.contentWarningText ?? '',
 		explicit_content_filter: guild?.explicitContentFilter ?? GuildExplicitContentFilterTypes.DISABLED,
+		member_dms_disabled: guild?.features.has(GuildFeatures.MEMBER_DMS_DISABLED) ?? false,
 	};
 	const form = useForm<FormInputs>({defaultValues: remoteValues});
 	const {resetToRemoteValues, commitRemoteValues} = useRemoteFormReset<FormInputs>({
@@ -205,6 +229,15 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 				updateData.content_warning_text = trimmed.length > 0 ? trimmed : null;
 			}
 			if (dirtyFields.explicit_content_filter) updateData.explicit_content_filter = data.explicit_content_filter;
+			if (data.member_dms_disabled !== guild.features.has(GuildFeatures.MEMBER_DMS_DISABLED)) {
+				const features = new Set(guild.features);
+				if (data.member_dms_disabled) {
+					features.add(GuildFeatures.MEMBER_DMS_DISABLED);
+				} else {
+					features.delete(GuildFeatures.MEMBER_DMS_DISABLED);
+				}
+				updateData.features = Array.from(features);
+			}
 			if (isGuildOwner && dirtyFields.mfa_level && data.mfa_level !== guild.mfaLevel) {
 				updateData.mfa_level = data.mfa_level;
 			}
@@ -250,8 +283,12 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 		) : (
 			label
 		);
-	const isMfaDisabled = !isGuildOwner || !currentUserHas2FA;
+	const isMfaRequiredByStatus = !RuntimeConfig.isSelfHosted() && guildRequiresMfa(guild.features);
+	const isMfaDisabled = !isGuildOwner || !currentUserHas2FA || isMfaRequiredByStatus;
 	const getMfaTooltipText = (): string | undefined => {
+		if (isMfaRequiredByStatus) {
+			return i18n._(MFA_REQUIRED_BY_STATUS_TOOLTIP_DESCRIPTOR);
+		}
 		if (!isGuildOwner) {
 			return i18n._(ONLY_OWNER_CAN_CHANGE_TOOLTIP_DESCRIPTOR);
 		}
@@ -291,10 +328,6 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 			name: colorizeLabel(i18n._(VERIFICATION_LEVEL_HIGH_NAME_DESCRIPTOR), '#f97316'),
 			desc: i18n._(VERIFICATION_LEVEL_HIGH_DESCRIPTION_DESCRIPTOR),
 		},
-	];
-	const matureContentOptions: ReadonlyArray<ComboboxOption<string>> = [
-		{value: 'on', label: i18n._(MATURE_CONTENT_ON_DESCRIPTOR)},
-		{value: 'off', label: i18n._(MATURE_CONTENT_OFF_DESCRIPTOR)},
 	];
 	return (
 		<div className={styles.container} data-flx="guild.guild-tabs.guild-moderation-tab.container">
@@ -349,9 +382,7 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 							className={styles.sectionDescription}
 							data-flx="guild.guild-tabs.guild-moderation-tab.section-description"
 						>
-							<Trans>
-								Automatically check images and videos for explicit content in channels not marked for mature content.
-							</Trans>
+							<Trans>Automatically check images and videos for explicit content in channels that aren't 18+.</Trans>
 						</p>
 						{isDiscoverable && (
 							<p
@@ -402,26 +433,41 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 					</div>
 					<div className={styles.section} data-flx="guild.guild-tabs.guild-moderation-tab.section--3">
 						<h3 className={styles.sectionTitle} data-flx="guild.guild-tabs.guild-moderation-tab.section-title--3">
-							<Trans>Mature content & content warnings</Trans>
+							<Trans>Age restriction</Trans>
 						</h3>
 						<Controller
 							name="nsfw"
 							control={form.control}
 							render={({field}) => (
-								<CompactComboboxRow<string>
-									label={i18n._(MATURE_CONTENT_DESCRIPTOR)}
-									value={field.value ? 'on' : 'off'}
-									onChange={(value) => field.onChange(value === 'on')}
-									options={matureContentOptions}
-									isSearchable={false}
-									controlWidth="small"
+								<Switch
+									label={i18n._(COMMUNITY_18_SWITCH_LABEL_DESCRIPTOR)}
+									description={i18n._(
+										RuntimeConfig.isSelfHosted()
+											? COMMUNITY_18_SWITCH_DESCRIPTION_SELF_HOSTED_DESCRIPTOR
+											: COMMUNITY_18_SWITCH_DESCRIPTION_DESCRIPTOR,
+									)}
+									value={field.value}
+									onChange={field.onChange}
 									disabled={!canManageGuild}
-									dataFlx="guild.guild-tabs.guild-moderation-tab.mature-content-select"
-									data-flx="guild.guild-tabs.guild-moderation-tab.compact-combobox-row.change"
+									data-flx="guild.guild-tabs.guild-moderation-tab.switch.community-18"
 								/>
 							)}
 							data-flx="guild.guild-tabs.guild-moderation-tab.controller--3"
 						/>
+					</div>
+					<div className={styles.section} data-flx="guild.guild-tabs.guild-moderation-tab.section--content-warning">
+						<h3
+							className={styles.sectionTitle}
+							data-flx="guild.guild-tabs.guild-moderation-tab.section-title--content-warning"
+						>
+							<Trans>Content warning</Trans>
+						</h3>
+						<p
+							className={styles.sectionDescription}
+							data-flx="guild.guild-tabs.guild-moderation-tab.section-description--content-warning"
+						>
+							{i18n._(CONTENT_WARNING_EXPLAINER_DESCRIPTOR)}
+						</p>
 						<Controller
 							name="content_warning_level"
 							control={form.control}
@@ -459,6 +505,29 @@ const GuildModerationTab: React.FC<{guildId: string}> = observer(({guildId}) => 
 								data-flx="guild.guild-tabs.guild-moderation-tab.controller--5"
 							/>
 						)}
+					</div>
+					<div className={styles.section} data-flx="guild.guild-tabs.guild-moderation-tab.section--member-dms">
+						<h3
+							className={styles.sectionTitle}
+							data-flx="guild.guild-tabs.guild-moderation-tab.section-title--member-dms"
+						>
+							<Trans>Direct messages</Trans>
+						</h3>
+						<Controller
+							name="member_dms_disabled"
+							control={form.control}
+							render={({field}) => (
+								<Switch
+									label={i18n._(MEMBER_DMS_DISABLED_SWITCH_LABEL_DESCRIPTOR)}
+									description={i18n._(MEMBER_DMS_DISABLED_SWITCH_DESCRIPTION_DESCRIPTOR)}
+									value={field.value}
+									onChange={field.onChange}
+									disabled={!canManageGuild}
+									data-flx="guild.guild-tabs.guild-moderation-tab.switch.member-dms-disabled"
+								/>
+							)}
+							data-flx="guild.guild-tabs.guild-moderation-tab.controller--member-dms"
+						/>
 					</div>
 					{isGuildOwner && (
 						<div className={styles.section} data-flx="guild.guild-tabs.guild-moderation-tab.section--4">

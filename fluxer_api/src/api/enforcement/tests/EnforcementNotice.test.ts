@@ -21,6 +21,7 @@ import {afterEach, describe, expect, it} from 'vitest';
 
 const REPORT_REFERENCE = {
 	target: 'user',
+	concern: 'other',
 	reportedAt: new Date('2026-10-24T18:12:00Z'),
 	username: 'example',
 	communityName: '',
@@ -54,12 +55,14 @@ function decision(overrides: Partial<EnforcementDecisionRow> = {}): EnforcementD
 		payment_at: null,
 		report_ids: new Set([REPORT_ID]),
 		decided_by: STAFF_ID,
+		supersedes: null,
 		created_at: CREATED_AT,
 		status: 'active',
 		end_outcome: null,
 		ended_at: null,
 		ended_by: null,
 		end_statement: null,
+		superseded_by: null,
 		notice_status: 'sent',
 		notice_channels: new Set(['email']),
 		notice_locale: 'en-US',
@@ -130,6 +133,13 @@ const KINDS: Record<string, EnforcementDecisionRow> = {
 		automation: 'automated',
 		payment_at: new Date('2026-10-10T00:00:00.000Z'),
 	}),
+	automated_closure: decision({
+		kind: 'closure',
+		ends_at: null,
+		deletion_at: new Date('2026-12-27T10:00:00.000Z'),
+		source: 'report',
+		automation: 'automated',
+	}),
 	content_removal: decision({kind: 'content_removal', ends_at: null, removed_message_count: 2}),
 	content_removal_all: decision({kind: 'content_removal', ends_at: null, removed_all_messages: true}),
 	profile_reset: decision({kind: 'profile_reset', ends_at: null, profile_fields: new Set(['bio', 'global_name'])}),
@@ -188,6 +198,24 @@ describe('buildEnforcementNotice', () => {
 		expect(restricted.statement).toBeNull();
 	});
 
+	it('words automated decisions by kind, and calls a limit temporary only when it has an end', () => {
+		expect(notice(KINDS.automated_closure!).how_we_decided).toEqual([
+			'After a report, our spam protection closed this account, and a person on our team is reviewing it.',
+		]);
+		expect(notice({...KINDS.automated_closure!, source: 'own_review'}).how_we_decided).toEqual([
+			'Our spam protection closed this account, and a person on our team is reviewing it.',
+		]);
+		expect(notice(KINDS.feature_limit_purchases!).how_we_decided).toEqual([
+			'Our payment protection limited your account, and a person on our team is reviewing it.',
+		]);
+		expect(
+			notice({...KINDS.feature_limit_direct_messages!, automation: 'automated', source: 'report'}).how_we_decided,
+		).toEqual(['After a report, our spam protection limited your account, and a person on our team is reviewing it.']);
+		expect(notice({...KINDS.feature_limit_reports!, automation: 'automated'}).how_we_decided).toEqual([
+			'Our spam protection applied this temporary limit, and a person on our team is reviewing it.',
+		]);
+	});
+
 	it('never shows private fields', () => {
 		const rendered = JSON.stringify(
 			Object.values(KINDS).map((row) => notice({...row, decided_by: STAFF_ID, report_ids: new Set([REPORT_ID])})),
@@ -195,6 +223,21 @@ describe('buildEnforcementNotice', () => {
 		for (const secret of [STAFF_ID.toString(), REPORT_ID.toString(), '127.0.0.1', 'NCMEC', 'police', 'hash']) {
 			expect(rendered).not.toContain(secret);
 		}
+	});
+
+	it('shows channel and community names in the system message as written', () => {
+		const name = '[x](https://example.org)';
+		const row = KINDS.suspension!;
+		const evidence: Array<EvidenceMessageLocation> = [
+			{
+				locationKey: '20',
+				location: {type: 'channel', channelName: name, communityName: name},
+				timestamp: new Date('2026-10-01T09:00:00.000Z'),
+			},
+		];
+		const text = renderNoticeText(row, notice(row, evidence), 'en-US');
+		expect(text).not.toContain('](https://example.org)');
+		expect(text).toContain('\\[x\\]\\(https://example.org\\)');
 	});
 
 	it('renders legacy restrictions from the user row', () => {
@@ -288,7 +331,7 @@ describe('buildEnforcementNotice', () => {
 			),
 			full('account_deletion_scheduled_requested', {deletion_date: 'Dec 13, 2026'}),
 			full('account_deletion_scheduled_inactivity', {deletion_date: 'Dec 13, 2026'}),
-			...(['removed', 'restricted', 'action_taken', 'no_violation'] as const).flatMap((outcome) => [
+			...(['removed', 'restricted', 'action_taken', 'no_violation', 'support_offered'] as const).flatMap((outcome) => [
 				full('report_resolved', {...REPORT_REFERENCE, outcome, appeals_email: contacts.appealsEmail}, (template) =>
 					reportResolvedSlots(template, '1', ''),
 				),

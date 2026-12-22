@@ -8,7 +8,6 @@ import {
 	type AccountScopedWorkTicket,
 	accountScopedWorkAbortError,
 } from '@app/features/platform/state/AccountScopedWork';
-import {ClientInstallationId} from '@app/features/platform/state/ClientInstallationId';
 import {HttpError, type HttpErrorDetail} from '@app/features/platform/types/EndpointError';
 import type {
 	HttpMethod,
@@ -46,12 +45,18 @@ const RETRY_BACKOFF_FACTOR = 2;
 const RETRY_BACKOFF_JITTER = 0.25;
 const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([502, 504, 507, 522, 523, 524, 598, 599]);
 const SUDO_HEADER = 'x-fluxer-sudo-mode-jwt';
+const UNPACED_PATH_PREFIX = '/reports/';
 const SUDO_VERIFICATION_ERROR_FIELDS: ReadonlySet<string> = new Set([
 	'password',
 	'mfa_method',
 	'mfa_code',
 	'webauthn_response',
 	'webauthn_challenge',
+]);
+const SUDO_EMAIL_CODE_ERROR_CODES: ReadonlySet<string> = new Set([
+	APIErrorCodes.INVALID_SIGN_IN_CODE,
+	APIErrorCodes.SIGN_IN_CODE_EXPIRED,
+	APIErrorCodes.UNKNOWN_SIGN_IN_TICKET,
 ]);
 
 type RestMode = NonNullable<RestRequestOptions['mode']>;
@@ -104,7 +109,7 @@ interface Plan {
 	path: string;
 	routing: RestRuntimeRouting | null;
 	url: string;
-	rateLimitKey: string;
+	rateLimitKey: string | null;
 	body: BodyShape;
 	headers: Record<string, string>;
 	parse: RestResponseFormat;
@@ -190,7 +195,7 @@ export function withoutTrailingSlashes(value: string): string {
 	return value.replace(/\/+$/u, '');
 }
 
-export class RestClient {
+class RestClient {
 	private readonly state: RuntimeState = {
 		routing: null,
 		defaultTimeoutMs: 0,
@@ -319,9 +324,9 @@ async function runWithSudoEscalation<T>(
 	} catch (err) {
 		const sudo = state.sudo;
 		const sudoRequired = isSudoRequiredFailure(err);
-		const sudoVerificationFailed = sudoApplied && isSudoVerificationFailure(err);
+		const sudoVerificationFailed = sudoApplied && isSudoVerificationFailure(err, effective.body);
 		if (!sudo || (!sudoRequired && !sudoVerificationFailed)) {
-			if (sudoApplied) sudo?.onFailure(err);
+			if (sudoApplied) sudo?.onSettled();
 			throw err;
 		}
 		const reprompt = async (nextPhase: SudoPhase): Promise<RestResponse<T>> => {
@@ -352,7 +357,7 @@ async function runWithSudoEscalation<T>(
 				return reprompt('reissued-twice');
 			}
 			case 'reissued-twice': {
-				sudo.onFailure(err);
+				sudo.onSettled();
 				throw err;
 			}
 		}
@@ -365,10 +370,14 @@ function isSudoRequiredFailure(err: unknown): boolean {
 	return isRecord(body) && body.code === APIErrorCodes.SUDO_MODE_REQUIRED;
 }
 
-function isSudoVerificationFailure(err: unknown): boolean {
+function isSudoVerificationFailure(err: unknown, sentBody: unknown): boolean {
 	if (!(err instanceof HttpError) || err.status !== HttpStatus.BAD_REQUEST) return false;
 	const body = err.body;
-	if (!isRecord(body) || body.code !== APIErrorCodes.INVALID_FORM_BODY) return false;
+	if (!isRecord(body)) return false;
+	if (typeof body.code === 'string' && SUDO_EMAIL_CODE_ERROR_CODES.has(body.code)) {
+		return isRecord(sentBody) && sentBody.mfa_method === 'email_code';
+	}
+	if (body.code !== APIErrorCodes.INVALID_FORM_BODY) return false;
 	const errors = body.errors;
 	if (!Array.isArray(errors)) return false;
 	return errors.some((error) => {
@@ -467,7 +476,7 @@ function composePlan(
 		path,
 		routing,
 		url,
-		rateLimitKey: `${method} ${path}`,
+		rateLimitKey: isUnpacedPath(path) ? null : `${method} ${path}`,
 		body,
 		headers,
 		parse: options.parse ?? 'auto',
@@ -593,9 +602,8 @@ interface AssembleHeadersInput {
 function assembleHeaders(input: AssembleHeadersInput): Record<string, string> {
 	const accumulator: Record<string, string> = {};
 	if (input.sameOrigin) {
-		accumulator[Headers.X_FLUXER_FEATURES] = 'view_channel_members_permission,channel_threads';
-		accumulator[Headers.X_FLUXER_CAPABILITIES] = 'guild_visits';
-		accumulator[Headers.X_FLUXER_CLIENT_INSTALLATION_ID] = ClientInstallationId.get();
+		accumulator[Headers.X_FLUXER_FEATURES] = 'view_channel_members_permission,channel_threads,stage_channels,polls';
+		accumulator[Headers.X_FLUXER_CAPABILITIES] = 'guild_visits,gift_links';
 	}
 	const contentType = inferContentType(input.body);
 	if (contentType) accumulator[Headers.CONTENT_TYPE] = contentType;
@@ -627,7 +635,12 @@ function inferContentType(body: BodyShape): string | null {
 	}
 }
 
-function consultPacing(pacing: Map<string, PacingEntry>, key: string): PacingEntry | null {
+function isUnpacedPath(path: string): boolean {
+	return path.startsWith(UNPACED_PATH_PREFIX);
+}
+
+function consultPacing(pacing: Map<string, PacingEntry>, key: string | null): PacingEntry | null {
+	if (key === null) return null;
 	const entry = pacing.get(key);
 	if (!entry) return null;
 	if (entry.until <= Date.now()) {
@@ -869,7 +882,7 @@ async function reactToOutcome(
 			: null;
 	if (restriction?.type === 'network_blocked') {
 		void import('@app/features/auth/components/NetworkBlockedHandler').then((m) =>
-			m.showNetworkBlockedModal(restriction.block),
+			m.showNetworkBlockedModal(restriction.block, restriction.listed),
 		);
 	}
 	if (plan.mode === 'silent') {
@@ -887,14 +900,16 @@ function reactToRateLimit(state: RuntimeState, plan: Plan, reply: RestResponse):
 	const headerMs = readNumericHeader(reply.headers['x-ratelimit-reset-after']);
 	const note = extractMessage(reply.body);
 	const code = extractCode(reply.body);
-	recordPacing(state.pacing, plan.rateLimitKey, retryAfterSeconds, headerMs, note, code);
+	if (plan.rateLimitKey !== null) {
+		recordPacing(state.pacing, plan.rateLimitKey, retryAfterSeconds, headerMs, note, code);
+	}
 	if (plan.mode === 'silent') {
 		return {next: 'deliver', reply};
 	}
 	if (plan.mode === 'strict') {
 		return {next: 'fail', error: new HttpError(failureDetail(plan, reply))};
 	}
-	const entry = state.pacing.get(plan.rateLimitKey);
+	const entry = plan.rateLimitKey !== null ? state.pacing.get(plan.rateLimitKey) : undefined;
 	const delayMs = entry ? Math.max(0, entry.until - Date.now()) : (retryAfterSeconds ?? 1) * 1000;
 	return {next: 'retry-after', delayMs, mode: 'fixed'};
 }

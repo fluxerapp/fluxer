@@ -27,6 +27,10 @@
 	color: var(--status-danger);
 }
 
+.textWarning {
+	color: var(--status-warning);
+}
+
 .textTertiary {
 	color: var(--text-tertiary);
 }

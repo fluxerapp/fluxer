@@ -337,6 +337,7 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 		const animatedImageSource =
 			animated && !src.startsWith('blob:') && shouldAnimateImage && shouldLoadMedia && effectiveSrc === src ? src : '';
 		const {
+			src: staticDisplaySrc,
 			loaded,
 			error,
 			thumbHashURL,
@@ -345,6 +346,7 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 			onError: handleImageError,
 		} = useMediaLoading(staticImageSrc, placeholder, {enabled: shouldLoadMedia});
 		const {
+			src: animatedDisplaySrc,
 			loaded: animatedLoaded,
 			error: animatedError,
 			cachedOnMount: animatedCachedOnMount,
@@ -376,6 +378,8 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 			proxyURL: animated ? src : undefined,
 			naturalWidth: animated ? naturalWidth : undefined,
 			naturalHeight: animated ? naturalHeight : undefined,
+			favoriteSrc: originalSrc,
+			favoriteProxySrc: src,
 		});
 		const resolvedContainerStyle: React.CSSProperties = {
 			...containerStyle,
@@ -407,7 +411,6 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 						originalSrc={originalSrc}
 						proxyURL={src}
 						type="image"
-						contentHash={contentHash}
 						attachmentId={attachmentId}
 						embedIndex={embedIndex}
 						defaultName={alt || defaultName}
@@ -478,7 +481,7 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 												alt=""
 												aria-hidden={true}
 												loading="eager"
-												style={{filter: 'blur(40px)'}}
+												style={{filter: 'blur(2.5rem)'}}
 												data-flx="channel.embeds.media.embed-image.thumb-hash-image"
 											/>
 										</div>
@@ -551,7 +554,7 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 								>
 									<img
 										alt={alt || i18n._(IMAGE_DESCRIPTOR)}
-										src={shouldLoadMedia ? staticImageSrc : undefined}
+										src={shouldLoadMedia ? staticDisplaySrc : undefined}
 										ref={mediaRef}
 										width={naturalWidth}
 										height={naturalHeight}
@@ -583,11 +586,11 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 											</motion.div>
 										)}
 									</AnimatePresence>
-									{animatedImageSource.length > 0 && (
+									{animatedDisplaySrc !== undefined && animatedDisplaySrc.length > 0 && (
 										<motion.img
 											alt=""
 											aria-hidden="true"
-											src={animatedImageSource}
+											src={animatedDisplaySrc}
 											ref={animatedMediaRef}
 											width={naturalWidth}
 											height={naturalHeight}
@@ -620,7 +623,6 @@ export const EmbedImage: FC<EmbedImageProps> = observer(
 						originalSrc={originalSrc}
 						proxyURL={src}
 						type={animated ? 'gif' : 'image'}
-						contentHash={contentHash}
 						attachmentId={attachmentId}
 						embedIndex={embedIndex}
 						defaultName={alt || defaultName}

@@ -55,8 +55,8 @@ export type DeveloperOptionsState = Readonly<{
 		| 'account_limited'
 		| 'send_message_disabled';
 	mockBarrierTimeRemaining: number | null;
-	mockMatureContentGateReason: 'none' | 'geo_restricted' | 'mature_content_check_required' | 'consent_required';
-	mockMatureMediaGateReason: 'none' | 'geo_restricted' | 'mature_content_check_required';
+	mockMatureContentGateReason: 'none' | 'mature_content_check_required' | 'consent_required';
+	mockMatureMediaGateReason: 'none' | 'mature_content_check_required';
 	forceMatureMedia: boolean;
 	mockInUK: boolean;
 	forceNoSendMessages: boolean;
@@ -116,9 +116,8 @@ class DeveloperOptions implements DeveloperOptionsState {
 		| 'account_limited'
 		| 'send_message_disabled' = 'none';
 	mockBarrierTimeRemaining: number | null = null;
-	mockMatureContentGateReason: 'none' | 'geo_restricted' | 'mature_content_check_required' | 'consent_required' =
-		'none';
-	mockMatureMediaGateReason: 'none' | 'geo_restricted' | 'mature_content_check_required' = 'none';
+	mockMatureContentGateReason: 'none' | 'mature_content_check_required' | 'consent_required' = 'none';
+	mockMatureMediaGateReason: 'none' | 'mature_content_check_required' = 'none';
 	forceMatureMedia = false;
 	mockInUK = false;
 	forceNoSendMessages = false;
@@ -141,7 +140,9 @@ class DeveloperOptions implements DeveloperOptionsState {
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
-		initializeStore(this, () => this.initPersistence());
+		if (import.meta.env.DEV) {
+			initializeStore(this, () => this.initPersistence());
+		}
 	}
 
 	private async initPersistence(): Promise<void> {
@@ -195,6 +196,9 @@ class DeveloperOptions implements DeveloperOptionsState {
 		key: K,
 		value: DeveloperOptionsState[K],
 	): void {
+		if (!import.meta.env.DEV) {
+			return;
+		}
 		(this as MutableDeveloperOptionsState)[key] = value;
 	}
 }

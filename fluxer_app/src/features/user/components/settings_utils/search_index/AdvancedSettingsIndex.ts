@@ -1,12 +1,81 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {isNativeWindows} from '@app/features/ui/utils/NativeUtils';
-import type {SearchableSettingDescriptor} from '@app/features/user/components/settings_utils/search_index/SearchIndexTypes';
 import {
-	FONTS_DESCRIPTOR,
-	USE_FLUXER_SANS_ON_WINDOWS_DESCRIPTOR,
-} from '@app/features/user/components/settings_utils/section_registry/SharedDescriptors';
+	canChooseAccountBarIcons,
+	canToggleDesktopTabs,
+	canToggleDesktopTabsFeature,
+	canToggleGlobalTabs,
+	canToggleTabGuildIcons,
+	isLocationTabsActive,
+} from '@app/features/desktop_tabs/state/DesktopTabsMode';
+import type {SearchableSettingDescriptor} from '@app/features/user/components/settings_utils/search_index/SearchIndexTypes';
 import {msg} from '@lingui/core/macro';
+
+const MULTIPLE_ACCOUNTS_DESCRIPTOR = msg({
+	message: 'Multiple accounts',
+	comment: 'Settings entry label for the experimental desktop setting that keeps several accounts signed in at once.',
+});
+const MULTIPLE_ACCOUNTS_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Keep several accounts signed in at once, on Fluxer and on other instances, with an account bar, an account switcher and one inbox for all of them. Fluxer restarts to turn this on or off.',
+	comment:
+		'Settings entry description for the multiple accounts setting on desktop. "other instances" means self-hosted Fluxer instances.',
+});
+const ACCOUNT_BAR_SHOWS_DESCRIPTOR = msg({
+	message: 'Account bar shows',
+	comment:
+		'Settings entry label for choosing whether the desktop account bar shows profile pictures or instance icons.',
+});
+const ACCOUNT_BAR_SHOWS_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Show the profile picture of each account in the account bar, or the icon of the instance it is on. Accounts on the same instance keep a small profile picture.',
+	comment:
+		'Settings entry description for choosing what the desktop account bar shows. "instance" means a Fluxer server, such as fluxer.app or a self-hosted one.',
+});
+const DESKTOP_TABS_DESCRIPTOR = msg({
+	message: 'Tabs',
+	comment: 'Settings entry label for the experimental desktop setting that shows tabs in the window title bar.',
+});
+const DESKTOP_TABS_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'Open channels and DMs in tabs in the title bar.',
+	comment: 'Settings entry description for the desktop tabs setting.',
+});
+const GLOBAL_TABS_DESCRIPTOR = msg({
+	message: 'Show tabs from all accounts in one bar',
+	comment:
+		'Settings entry label for the experimental desktop setting that puts the tabs of every signed-in account in one shared tab bar.',
+});
+const GLOBAL_TABS_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Tabs from all your signed-in accounts share one bar, and clicking a tab switches to its account. Fluxer restarts to apply this.',
+	comment: 'Settings entry description for the desktop setting that shows the tabs of every account in one bar.',
+});
+const NEW_TABS_OPEN_DESCRIPTOR = msg({
+	message: 'New tabs open',
+	comment: 'Settings entry label for choosing what a new desktop tab shows when it opens.',
+});
+const NEW_TABS_OPEN_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'Choose what the new tab button and its shortcut open.',
+	comment: 'Settings entry description for choosing what a new desktop tab shows when it opens.',
+});
+const SHOW_COMMUNITY_ICONS_DESCRIPTOR = msg({
+	message: 'Show community icons',
+	comment:
+		'Settings entry label for the experimental desktop setting that shows the community icon on channel tabs instead of the channel type icon.',
+});
+const SHOW_COMMUNITY_ICONS_DESCRIPTION_DESCRIPTOR = msg({
+	message: "Channel tabs show their community's icon, with a small channel type icon in the corner.",
+	comment: 'Settings entry description for the desktop setting that shows community icons on channel tabs.',
+});
+const BACK_AND_FORWARD_BUTTONS_DESCRIPTOR = msg({
+	message: 'Back and forward buttons',
+	comment:
+		'Settings entry label for the experimental desktop setting that shows back and forward buttons in the title bar.',
+});
+const BACK_AND_FORWARD_BUTTONS_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'Show back and forward buttons in the title bar to move through the places you have visited.',
+	comment: 'Settings entry description for the desktop back and forward buttons setting.',
+});
 
 const UNREAD_BADGE_CUSTOMIZATION_DESCRIPTOR = msg({
 	message: 'Unread badge customization',
@@ -75,27 +144,7 @@ const MESSAGES_FROM_BLOCKED_USERS_DONT_SHOW_DESCRIPTOR = msg({
 	comment: 'Settings search entry description. One-line summary of what the setting controls.',
 });
 
-const SEGOE_UI_DESCRIPTOR = msg({
-	message: 'Segoe UI',
-	comment: 'Settings search synonym. Segoe UI is the name of the Windows system font and must not be translated.',
-});
-const SHOW_TEXT_IN_THE_PREVIOUS_FONT_DESCRIPTOR = msg({
-	message: 'Show text in Fluxer Sans, the previous default font, instead of the Windows system font',
-	comment:
-		'Settings search entry description. One-line summary of what the setting controls. Fluxer Sans is a font name and must not be translated.',
-});
-
 export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
-	{
-		id: 'advanced-windows-fluxer-sans',
-		tabType: 'advanced_settings',
-		label: USE_FLUXER_SANS_ON_WINDOWS_DESCRIPTOR,
-		keywords: [FONTS_DESCRIPTOR, SEGOE_UI_DESCRIPTOR],
-		description: SHOW_TEXT_IN_THE_PREVIOUS_FONT_DESCRIPTOR,
-		audience: 'advanced',
-		tags: ['appearance'],
-		isVisible: () => isNativeWindows(),
-	},
 	{
 		id: 'advanced-unread-badge-customization',
 		tabType: 'advanced_settings',
@@ -128,6 +177,90 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		tags: ['chat'],
 		addedAt: '2026-09-11T00:00:00.000Z',
 		badges: ['experimental'],
+	},
+	{
+		id: 'advanced-desktop-tabs',
+		tabType: 'advanced_settings',
+		label: MULTIPLE_ACCOUNTS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: MULTIPLE_ACCOUNTS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-17T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: canToggleDesktopTabs,
+	},
+	{
+		id: 'advanced-account-bar-icons',
+		tabType: 'advanced_settings',
+		label: ACCOUNT_BAR_SHOWS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: ACCOUNT_BAR_SHOWS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-19T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: canChooseAccountBarIcons,
+	},
+	{
+		id: 'advanced-location-tabs',
+		tabType: 'advanced_settings',
+		label: DESKTOP_TABS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: DESKTOP_TABS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-19T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: () => canToggleDesktopTabsFeature('locationTabs'),
+	},
+	{
+		id: 'advanced-global-tabs',
+		tabType: 'advanced_settings',
+		label: GLOBAL_TABS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: GLOBAL_TABS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-20T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: canToggleGlobalTabs,
+	},
+	{
+		id: 'advanced-new-tab-target',
+		tabType: 'advanced_settings',
+		label: NEW_TABS_OPEN_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: NEW_TABS_OPEN_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-19T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: isLocationTabsActive,
+	},
+	{
+		id: 'advanced-tab-guild-icons',
+		tabType: 'advanced_settings',
+		label: SHOW_COMMUNITY_ICONS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: SHOW_COMMUNITY_ICONS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-22T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: canToggleTabGuildIcons,
+	},
+	{
+		id: 'advanced-navigation-bar',
+		tabType: 'advanced_settings',
+		label: BACK_AND_FORWARD_BUTTONS_DESCRIPTOR,
+		keywords: [EXPERIMENTAL_DESCRIPTOR],
+		description: BACK_AND_FORWARD_BUTTONS_DESCRIPTION_DESCRIPTOR,
+		audience: 'advanced',
+		tags: ['desktop'],
+		addedAt: '2026-12-19T00:00:00.000Z',
+		badges: ['experimental'],
+		isVisible: () => canToggleDesktopTabsFeature('navigationBar'),
 	},
 	{
 		id: 'advanced-hide-blocked-messages',

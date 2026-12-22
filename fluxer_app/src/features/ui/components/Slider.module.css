@@ -68,7 +68,7 @@
 	margin-inline-start: auto;
 }
 
-@media (max-width: 480px) {
+@container app-viewport (max-width: 30rem) {
 	.resetAccessory {
 		flex-basis: 100%;
 		margin-inline-start: 0;

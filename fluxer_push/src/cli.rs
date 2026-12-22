@@ -3,6 +3,7 @@
 use crate::config::{Config, Mode};
 use anyhow::Context as _;
 use clap::{Parser, Subcommand};
+use fluxer_common::config::EnvMap;
 use std::net::IpAddr;
 
 #[derive(Debug, Parser)]
@@ -26,19 +27,8 @@ pub enum Command {
     Healthcheck,
 }
 
-pub fn load_config(args: &Args) -> anyhow::Result<Config> {
-    let vars =
-        fluxer_common::config::resolve_env_files(std::env::vars()).map_err(anyhow::Error::msg)?;
-    load_config_from_iter(args, vars)
-}
-
-fn load_config_from_iter<I, K, V>(args: &Args, vars: I) -> anyhow::Result<Config>
-where
-    I: IntoIterator<Item = (K, V)>,
-    K: Into<String>,
-    V: Into<String>,
-{
-    let mut cfg = Config::load_from_iter(args.mode, vars)?;
+pub fn load_config(args: &Args, env: &EnvMap) -> anyhow::Result<Config> {
+    let mut cfg = Config::load_from_iter(args.mode, env.iter())?;
     apply_overrides(args, &mut cfg)?;
     Ok(cfg)
 }
@@ -57,5 +47,33 @@ fn apply_overrides(args: &Args, cfg: &mut Config) -> anyhow::Result<()> {
     if let Some(port) = args.port {
         bind_addr.set_port(port);
     }
-    Ok(())
+    let service_port = bind_addr.port();
+    crate::config::ensure_metrics_port_differs(cfg.metrics_port(), service_port)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn env(vars: &[(&str, &str)]) -> EnvMap {
+        EnvMap::from_pairs(vars.iter().copied())
+    }
+
+    #[test]
+    fn a_port_override_cannot_land_on_the_metrics_port() {
+        let args = Args {
+            mode: Mode::Relay,
+            bind_host: None,
+            port: Some(8082),
+            command: None,
+        };
+        assert!(load_config(&args, &env(&[("FLUXER_PUSH_METRICS_PORT", "8082")])).is_err());
+        let args = Args {
+            port: Some(9000),
+            ..args
+        };
+        let cfg =
+            load_config(&args, &env(&[("FLUXER_PUSH_METRICS_PORT", "8082")])).expect("config");
+        assert_eq!(Some(8082), cfg.metrics_port());
+    }
 }

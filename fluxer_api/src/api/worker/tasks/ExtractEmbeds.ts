@@ -9,8 +9,11 @@ import {
 	enqueueCrosspostSync,
 	isCrosspostedMessage,
 } from '@app/api/channel/services/message/CrosspostPropagation';
-import {buildBroadcastMessageData} from '@app/api/channel/services/message/MessageGatewayDispatch';
-import {decrementThreadMessageCount} from '@app/api/channel/services/message/MessageHelpers';
+import {
+	buildBroadcastMessageData,
+	findContentHiddenAuthorId,
+} from '@app/api/channel/services/message/MessageGatewayDispatch';
+import {decrementThreadMessageCount, embedsKeptOnLinkChange} from '@app/api/channel/services/message/MessageHelpers';
 import type {MessageEmbed, MessageEmbedChild} from '@app/api/database/types/MessageTypes';
 import type {ModerationContext} from '@app/api/infrastructure/ContentModerationService';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
@@ -24,7 +27,7 @@ import {deleteMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCl
 import * as UnfurlerUtils from '@app/api/utils/UnfurlerUtils';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import {MessageFlags} from '@fluxer/constants/src/ChannelConstants';
-import {MAX_EMBEDS_PER_MESSAGE} from '@fluxer/constants/src/LimitConstants';
+import {MAX_EMBEDS_PER_MESSAGE, MAX_UNFURLED_EMBEDS_PER_MESSAGE} from '@fluxer/constants/src/LimitConstants';
 import {ContentBlockedError} from '@fluxer/errors/src/domains/content/ContentBlockedError';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
@@ -257,7 +260,7 @@ async function processUnfurlUrl(
 	});
 	if (embeds.length > 0) {
 		const messageEmbeds = embeds.map((e) => e.toMessageEmbed());
-		const safeEmbeds = nsfwMode === 'allow' ? messageEmbeds : messageEmbeds.filter((e) => !isEmbedNsfw(e));
+		const safeEmbeds = nsfwMode === 'block' ? messageEmbeds.filter((e) => !isEmbedNsfw(e)) : messageEmbeds;
 		if (safeEmbeds.length > 0) {
 			unfurledEmbedsByUrl.set(url, safeEmbeds);
 		}
@@ -354,8 +357,8 @@ function buildOrderedEmbeds(
 		if (embeds) {
 			orderedEmbeds.push(...embeds);
 		}
-		if (orderedEmbeds.length >= MAX_EMBEDS_PER_MESSAGE) {
-			return orderedEmbeds.slice(0, MAX_EMBEDS_PER_MESSAGE);
+		if (orderedEmbeds.length >= MAX_UNFURLED_EMBEDS_PER_MESSAGE) {
+			return orderedEmbeds.slice(0, MAX_UNFURLED_EMBEDS_PER_MESSAGE);
 		}
 	}
 	return orderedEmbeds;
@@ -367,8 +370,7 @@ async function updateMessageEmbeds(
 	orderedEmbeds: Array<MessageEmbed>,
 ): Promise<Message | null> {
 	const existingEmbeds = (freshMessage.embeds ?? []).map((embed) => embed.toMessageEmbed());
-	const preservedEmbeds = existingEmbeds.filter((embed) => embed.type === 'rich');
-	const nextEmbeds = [...preservedEmbeds, ...orderedEmbeds];
+	const nextEmbeds = [...embedsKeptOnLinkChange(freshMessage), ...orderedEmbeds];
 	if (areEmbedsEquivalent(existingEmbeds, nextEmbeds)) {
 		Logger.debug({messageId: freshMessage.id.toString()}, 'Embeds unchanged, skipping update');
 		return freshMessage;
@@ -404,7 +406,10 @@ async function dispatchEmbedUpdate({
 		sourceGuildId: guildId ?? channel.guildId,
 	});
 
-	if (guildId && !channel.guildId) {
+	const hiddenAuthorId = await findContentHiddenAuthorId(latestMessage);
+	if (hiddenAuthorId) {
+		await gatewayService.dispatchPresence({userId: hiddenAuthorId, event: 'MESSAGE_UPDATE', data: messageData});
+	} else if (guildId && !channel.guildId) {
 		await gatewayService.dispatchGuild({
 			guildId,
 			event: 'MESSAGE_UPDATE',
@@ -439,7 +444,7 @@ const extractEmbeds: WorkerTaskHandler = async (payload, helpers) => {
 	}
 	const guildId =
 		validated.guildId && validated.guildId !== 'null' ? createGuildID(BigInt(validated.guildId)) : channel.guildId;
-	const extractedUrls = UnfurlerUtils.extractURLs(message.content);
+	const extractedUrls = await UnfurlerUtils.extractURLs(message.content);
 	const urls = extractedUrls.slice(0, MAX_UNFURL_URLS_PER_MESSAGE);
 	if (urls.length === 0) {
 		Logger.info({messageId: messageId.toString()}, 'Skipping extractEmbeds: no URLs found in content');
@@ -506,6 +511,7 @@ const extractEmbeds: WorkerTaskHandler = async (payload, helpers) => {
 					await enqueueCrosspostSourceRemoval(getWorkerDependencies().workerService, {
 						messages: [latestExpectedMessage],
 						mode: 'purge',
+						channel,
 					});
 					return true;
 				}

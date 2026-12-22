@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ChannelID, MessageID} from '@app/api/BrandedTypes';
-import {Logger} from '@app/api/Logger';
 import type {Message} from '@app/api/models/Message';
 import {getMessageSearchService} from '@app/api/SearchFactory';
 import {deleteMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {MessageTypes} from '@fluxer/constants/src/ChannelConstants';
@@ -20,60 +20,54 @@ export class MessageSearchService {
 		private workerService: IWorkerService<WorkerTaskName>,
 	) {}
 
-	async indexMessage(message: Message, authorIsBot: boolean): Promise<void> {
+	indexMessage(message: Message, authorIsBot: boolean): void {
 		if (!isMessageSearchIndexable(message)) return;
-		try {
-			const searchService = getMessageSearchService();
-			if (!searchService) {
-				return;
-			}
-			await searchService.indexMessage(message, authorIsBot);
-		} catch (error) {
-			Logger.error(
-				{
-					messageId: message.id,
-					channelId: message.channelId,
-					authorId: message.authorId,
-					authorIsBot,
-					error,
-				},
-				'Failed to index message in search',
-			);
-		}
+		const searchService = getMessageSearchService();
+		if (!searchService) return;
+		runSearchWrite('Failed to index message in search', () => searchService.indexMessage(message, authorIsBot), {
+			key: `message:${message.id}`,
+			context: {
+				messageId: message.id,
+				channelId: message.channelId,
+				authorId: message.authorId,
+				authorIsBot,
+			},
+		});
 	}
 
-	async updateMessageIndex(message: Message): Promise<void> {
+	updateMessageIndex(message: Message): void {
 		if (!isMessageSearchIndexable(message)) return;
-		try {
-			const searchService = getMessageSearchService();
-			if (!searchService) {
-				return;
-			}
-			let authorIsBot = false;
-			if (message.authorId != null) {
-				const user = await this.userRepository.findUnique(message.authorId);
-				authorIsBot = user?.isBot ?? false;
-			}
-			await searchService.updateMessage(message, authorIsBot);
-		} catch (error) {
-			Logger.error(
-				{
-					messageId: message.id,
-					channelId: message.channelId,
-					authorId: message.authorId,
-					error,
-				},
-				'Failed to update message in search index',
-			);
-		}
+		const searchService = getMessageSearchService();
+		if (!searchService) return;
+		runSearchWrite(
+			'Failed to update message in search index',
+			async () => {
+				let authorIsBot = false;
+				if (message.authorId != null) {
+					const user = await this.userRepository.findUnique(message.authorId);
+					authorIsBot = user?.isBot ?? false;
+				}
+				await searchService.updateMessage(message, authorIsBot);
+			},
+			{
+				key: `message:${message.id}`,
+				context: {messageId: message.id, channelId: message.channelId, authorId: message.authorId},
+			},
+		);
 	}
 
-	async deleteMessageIndex(messageId: MessageID): Promise<void> {
-		await this.deleteMessagesIndex([messageId]);
+	deleteMessageIndex(messageId: MessageID): void {
+		this.deleteMessagesIndex([messageId]);
 	}
 
-	async deleteMessagesIndex(messageIds: Array<MessageID>): Promise<void> {
-		await deleteMessageSearchDocuments(messageIds);
+	deleteMessagesIndex(messageIds: Array<MessageID>): void {
+		if (messageIds.length === 0) return;
+		const key = messageIds.length === 1 ? `message:${messageIds[0]}` : undefined;
+		runSearchWrite(
+			'Failed to delete message documents from search index',
+			() => deleteMessageSearchDocuments(messageIds),
+			{key, context: {messageIds: messageIds.map(String)}},
+		);
 	}
 
 	async triggerChannelIndexing(channelId: ChannelID): Promise<void> {

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/expressions/components/ExpressionHoverTooltipContent.module.css';
+import {PresetSrcImage} from '@app/features/ui/components/PresetSrcImage';
 import {Trans} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 
-export interface ExpressionHoverTooltipContentProps {
+interface ExpressionHoverTooltipContentProps {
 	displayName: string;
 	previewUrl?: string | null;
 }
@@ -16,10 +17,9 @@ export const ExpressionHoverTooltipContent = observer(function ExpressionHoverTo
 	return (
 		<div className={styles.container} data-flx="expressions.expression-hover-tooltip-content.container">
 			{previewUrl && (
-				<img
+				<PresetSrcImage
 					src={previewUrl}
 					alt=""
-					draggable={false}
 					className={styles.preview}
 					data-flx="expressions.expression-hover-tooltip-content.preview"
 				/>

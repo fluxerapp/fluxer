@@ -97,14 +97,53 @@ impl AdminApiClient {
         .await
     }
 
+    pub async fn add_ip_block_exempt_email(
+        &self,
+        email: &str,
+        duration_hours: u32,
+        audit_log_reason: Option<&str>,
+    ) -> ApiResult<()> {
+        self.create_blocklist_entry(
+            IP_BLOCK_EXEMPT_EMAIL_LIST,
+            generated_types::AdminBlocklistEntryCreateRequest::from(
+                generated_types::IpBlockExemptEmailRequest {
+                    duration_hours: Some(
+                        i32::try_from(duration_hours)
+                            .map_err(|e| ApiError::Parse(e.to_string()))?
+                            .into(),
+                    ),
+                    exempt_email: generated_types::EmailType::from(email.to_owned()),
+                },
+            ),
+            audit_log_reason,
+        )
+        .await
+    }
+
+    pub async fn list_ip_block_exempt_emails(
+        &self,
+        after: Option<&str>,
+    ) -> ApiResult<BlocklistEntryPage> {
+        self.list_blocklist_entries(IP_BLOCK_EXEMPT_EMAIL_LIST, after)
+            .await
+    }
+
     pub async fn list_url_domain_entries(
         &self,
         after: Option<&str>,
     ) -> ApiResult<BlocklistEntryPage> {
-        let list_type = blocklist_list_type("url-domain")?;
+        self.list_blocklist_entries("url-domain", after).await
+    }
+
+    async fn list_blocklist_entries(
+        &self,
+        list_type: &str,
+        after: Option<&str>,
+    ) -> ApiResult<BlocklistEntryPage> {
+        let list_type = blocklist_list_type(list_type)?;
         let response = self
             .generated()
-            .list_admin_blocklist_entries(list_type, after, Some(BLOCKLIST_PAGE_SIZE), None)
+            .list_admin_blocklist_entries(list_type, after, Some(BLOCKLIST_PAGE_SIZE), None, None)
             .await
             .map_err(|e| self.generated_error(e))?;
         self.generated_value(response.into_inner())
@@ -235,6 +274,8 @@ impl AdminApiClient {
 }
 
 pub(crate) const PROFILE_SUBSTRING_LIST: &str = "profile-substring";
+
+pub(crate) const IP_BLOCK_EXEMPT_EMAIL_LIST: &str = "ip-block-exempt-email";
 
 const BLOCKLIST_PAGE_SIZE: &str = "200";
 

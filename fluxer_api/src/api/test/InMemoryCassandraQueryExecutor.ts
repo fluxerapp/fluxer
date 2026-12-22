@@ -1,12 +1,91 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {getKvMeta} from '@app/api/database/CassandraMetaRegistry';
 import type {CassandraQueryExecutorForTesting} from '@app/api/database/CassandraQueryExecution';
 import type {CassandraParams, KvQueryCondition, KvQueryMeta, PreparedQuery} from '@app/api/database/CassandraTypes';
-import {isConditionalQuery} from '@app/api/database/CassandraTypes';
+import {getStatementMeta, isConditionalQuery} from '@app/api/database/CassandraTypes';
+import {lwtRows, writeKeys} from '@app/api/database/capture/CaptureKeys';
 import {matchesWhere, normalizeCql, rowComparator, valuesEqual} from '@app/api/database/PostgresKvQueryExecutor';
 
 type Row = Record<string, unknown>;
+
+interface CassandraKeyShape {
+	partition: ReadonlyArray<string>;
+	clustering: ReadonlyArray<string>;
+}
+
+const TARGET_SCHEMA_PATH = path.resolve(
+	path.dirname(fileURLToPath(import.meta.url)),
+	'../../../../tools/dev/cassandra_target_schema.json',
+);
+
+let targetKeys: Map<string, CassandraKeyShape> | null = null;
+
+function keyColumns(list: string): Array<string> {
+	return list
+		.split(',')
+		.map((column) => column.trim())
+		.filter(Boolean);
+}
+
+function parsePrimaryKey(spec: string): CassandraKeyShape {
+	const inner = spec.trim().slice(1, -1).trim();
+	if (!inner.startsWith('(')) {
+		const columns = keyColumns(inner);
+		return {partition: columns.slice(0, 1), clustering: columns.slice(1)};
+	}
+	const close = inner.indexOf(')');
+	return {partition: keyColumns(inner.slice(1, close)), clustering: keyColumns(inner.slice(close + 1))};
+}
+
+function cassandraKeyShape(table: string): CassandraKeyShape | undefined {
+	if (targetKeys === null) {
+		const schema = JSON.parse(fs.readFileSync(TARGET_SCHEMA_PATH, 'utf8')) as {
+			tables: Array<{name: string; primary_key: string}>;
+		};
+		targetKeys = new Map(schema.tables.map((entry) => [entry.name, parsePrimaryKey(entry.primary_key)]));
+	}
+	return targetKeys.get(table);
+}
+
+function filteringReason(meta: KvQueryMeta, key: CassandraKeyShape): string | null {
+	const where = meta.where ?? [];
+	if (where.length === 0) return null;
+	const kinds = new Map<string, Array<string>>();
+	for (const clause of where) kinds.set(clause.col, [...(kinds.get(clause.col) ?? []), clause.kind]);
+	for (const column of kinds.keys()) {
+		if (!key.partition.includes(column) && !key.clustering.includes(column)) {
+			return `filters on ${column}, which is not a key column`;
+		}
+	}
+	const pinned = (column: string) => (kinds.get(column) ?? []).some((kind) => kind === 'eq' || kind === 'in');
+	const partitionPinned = key.partition.every(pinned);
+	const byToken = where.some((clause) => clause.kind === 'tokenGt');
+	if (!byToken && !partitionPinned && key.partition.some((column) => kinds.has(column))) {
+		return `does not pin the whole partition key (${key.partition.join(', ')})`;
+	}
+	const restricted = key.clustering.filter((column) => kinds.has(column));
+	if (restricted.length === 0) return null;
+	if (!partitionPinned) return 'restricts clustering columns without pinning the partition key';
+	for (const [index, column] of key.clustering.entries()) {
+		const later = key.clustering.slice(index + 1).some((next) => kinds.has(next));
+		if (!kinds.has(column)) return later ? `skips the clustering column ${column}` : null;
+		if (!pinned(column) && later) return `restricts clustering columns after the range on ${column}`;
+	}
+	return null;
+}
+
+function assertNoFiltering(meta: KvQueryMeta): void {
+	const key = cassandraKeyShape(meta.table.name);
+	if (!key) return;
+	const reason = filteringReason(meta, key);
+	if (reason !== null) {
+		throw new Error(`Cassandra would need ALLOW FILTERING for ${meta.table.name}: the query ${reason}`);
+	}
+}
 
 function matchesConditions(
 	row: Row | undefined,
@@ -55,10 +134,21 @@ function projectRow(row: Row, columns: ReadonlyArray<string> | undefined): Row {
 	if (!columns) return cloneRow(row);
 	const projected: Row = {};
 	for (const column of columns) {
-		// Cassandra returns null for selected columns that have never been written.
 		projected[column] = cloneValue(row[column] ?? null);
 	}
 	return projected;
+}
+
+function assertCaptureCanKey(query: PreparedQuery, meta: KvQueryMeta | undefined): void {
+	const {type} = getStatementMeta(query.cql);
+	if (type === 'SELECT') return;
+	const params = meta?.nowColumn ? {...query.params, [meta.nowColumn]: true} : query.params;
+	const keyed = isConditionalQuery({cql: query.cql, params, kvMeta: meta})
+		? lwtRows(meta, params)
+		: writeKeys(meta, type, params);
+	if (keyed === undefined) {
+		throw new Error(`Cassandra write capture cannot key this write: ${query.cql}`);
+	}
 }
 
 function parseRawMeta(cql: string): KvQueryMeta<Row> | null {
@@ -127,6 +217,7 @@ export class InMemoryCassandraQueryExecutor implements CassandraQueryExecutorFor
 		const meta = this.meta(query);
 		const recordedMeta = query.kvMeta ?? getKvMeta(query.cql);
 		if (recordedMeta) this.executed.push(recordedMeta);
+		assertCaptureCanKey(query, recordedMeta);
 		switch (meta.action) {
 			case 'select':
 				return this.select(meta, query.params) as Array<T>;
@@ -274,6 +365,10 @@ export class InMemoryCassandraQueryExecutor implements CassandraQueryExecutorFor
 		const row =
 			table.get(key) ?? this.rowFromParams({...meta, table: {...meta.table, columns: meta.table.primaryKey}}, params);
 		for (const column of meta.patchKeys ?? []) {
+			if (meta.increment) {
+				row[column] = BigInt((row[column] as bigint | undefined) ?? 0n) + BigInt(params[column] as bigint);
+				continue;
+			}
 			row[column] = column in params ? cloneValue(params[column]) : null;
 		}
 		table.set(key, row);
@@ -289,6 +384,7 @@ export class InMemoryCassandraQueryExecutor implements CassandraQueryExecutorFor
 	}
 
 	private select(meta: KvQueryMeta, params: CassandraParams): Array<Row> {
+		assertNoFiltering(meta);
 		let rows = [...this.table(meta).values()]
 			.filter((row) => matchesWhere(row, meta.where, params))
 			.sort(rowComparator(meta));

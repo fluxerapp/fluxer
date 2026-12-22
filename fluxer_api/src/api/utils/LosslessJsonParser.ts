@@ -74,8 +74,41 @@ export function coerceUnsafeIntegersToStrings(jsonText: string): string {
 	return outputParts.join('');
 }
 
+const MAX_JSON_NESTING_DEPTH = 64;
+const QUOTE = 0x22;
+const BACKSLASH = 0x5c;
+const OPEN_BRACKET = 0x5b;
+const CLOSE_BRACKET = 0x5d;
+const OPEN_BRACE = 0x7b;
+const CLOSE_BRACE = 0x7d;
+
+function exceedsJsonNestingDepth(jsonText: string): boolean {
+	if (jsonText.length <= MAX_JSON_NESTING_DEPTH) return false;
+	let depth = 0;
+	let inString = false;
+	for (let i = 0; i < jsonText.length; i++) {
+		const code = jsonText.charCodeAt(i);
+		if (inString) {
+			if (code === BACKSLASH) i++;
+			else if (code === QUOTE) inString = false;
+		} else if (code === QUOTE) {
+			inString = true;
+		} else if (code === OPEN_BRACKET || code === OPEN_BRACE) {
+			if (++depth > MAX_JSON_NESTING_DEPTH) return true;
+		} else if (code === CLOSE_BRACKET || code === CLOSE_BRACE) {
+			depth--;
+		}
+	}
+	return false;
+}
+
+export function parseUntrustedJson(jsonText: string): unknown {
+	if (exceedsJsonNestingDepth(jsonText)) throw new SyntaxError('JSON nesting is too deep');
+	const parsed: unknown = JSON.parse(jsonText);
+	return parsed;
+}
+
 export function parseJsonPreservingLargeIntegers(jsonText: string): unknown {
 	const processed = UNSAFE_INTEGER_DIGIT_RUN.test(jsonText) ? coerceUnsafeIntegersToStrings(jsonText) : jsonText;
-	const parsed: unknown = JSON.parse(processed);
-	return parsed;
+	return parseUntrustedJson(processed);
 }

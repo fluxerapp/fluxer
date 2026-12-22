@@ -69,7 +69,7 @@ function computeQuickReactions(channel: Channel | null, count: number): QuickRea
 	if (!dependencies || count <= 0) {
 		return EMPTY_QUICK_REACTIONS;
 	}
-	const rankingVersion = dependencies.EmojiPicker.getRanking().version;
+	const rankingVersion = dependencies.EmojiPicker.getReactionRanking().version;
 	const key = getCacheKey(channel, count, rankingVersion);
 	const cached = snapshotCache.get(key);
 	if (cached) {

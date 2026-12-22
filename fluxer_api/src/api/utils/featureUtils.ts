@@ -2,6 +2,8 @@
 
 import {ALL_PERMISSIONS, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {Headers} from '@fluxer/constants/src/Headers';
+import {POLLS_CLIENT_FEATURE} from '@fluxer/constants/src/PollConstants';
+import {STAGE_CHANNELS_CLIENT_FEATURE} from '@fluxer/constants/src/StageConstants';
 import {THREAD_AWARE_ALL_PERMISSIONS, THREAD_PERMISSIONS} from '@fluxer/constants/src/ThreadPermissionUtils';
 
 export const CLIENT_FEATURES_HEADER = Headers.X_FLUXER_FEATURES;
@@ -12,6 +14,8 @@ type ThreadPermissionMode = 'active';
 export interface ProtectedBitActor {
 	clientFeatures: ReadonlySet<string>;
 	threadBits?: {mode: ThreadPermissionMode; writer: boolean};
+	stageBitsWriter?: boolean;
+	pollBitsWriter?: boolean;
 }
 
 function threadBitsWritable(actor: ProtectedBitActor): boolean {
@@ -36,6 +40,14 @@ const PERMISSION_BIT_CLIENT_FEATURES: ReadonlyArray<{
 		writable: (actor) => actor.clientFeatures.has('view_channel_members_permission'),
 	},
 	{bit: THREAD_PERMISSIONS, writable: threadBitsWritable},
+	{
+		bit: Permissions.REQUEST_TO_SPEAK | Permissions.MODERATE_STAGE,
+		writable: (actor) => actor.stageBitsWriter ?? actor.clientFeatures.has(STAGE_CHANNELS_CLIENT_FEATURE),
+	},
+	{
+		bit: Permissions.SEND_POLLS | Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS,
+		writable: (actor) => actor.pollBitsWriter ?? actor.clientFeatures.has(POLLS_CLIENT_FEATURE),
+	},
 ];
 
 export function applyProtectedRolePermissions(requested: bigint, existing: bigint, actor: ProtectedBitActor): bigint {

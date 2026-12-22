@@ -28,6 +28,8 @@ export interface ExternalFetchResponse {
 }
 
 export abstract class IUnfurlerService {
+	readonly enabled: boolean = true;
+
 	async unfurl(
 		url: string,
 		nsfwMode?: MediaProxyNsfwMode,

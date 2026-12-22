@@ -17,6 +17,7 @@ import {isEmbeddableImageFile} from '@app/features/messaging/utils/EmbeddableIma
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
 import {hasRenderableLocalPreview} from '@app/features/messaging/utils/LocalAttachmentPreviewUtils';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as MediaViewerCommands from '@app/features/ui/commands/MediaViewerCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -25,6 +26,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {useDragAutoScroll} from '@app/features/ui/hooks/useDragAutoScroll';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {MessageAttachmentFlags} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -368,8 +370,8 @@ const SortableAttachmentItem = observer(
 			}
 		};
 		const containerStyle: React.CSSProperties = {
-			width: '200px',
-			height: '200px',
+			width: remFromPx(200),
+			height: remFromPx(200),
 			position: 'relative',
 			opacity: isDragging ? 0.5 : 1,
 			cursor: isDragging ? 'grabbing' : 'default',
@@ -557,7 +559,7 @@ const SortableAttachmentItem = observer(
 								className={styles.fileSize}
 								data-flx="channel.channel-attachment-area.sortable-attachment-item.file-size"
 							>
-								{formatFileSize(i18n.locale, attachment.file.size)}
+								{formatFileSize(getFormattingLocale(), attachment.file.size)}
 							</span>
 							<span
 								className={styles.fileExtension}

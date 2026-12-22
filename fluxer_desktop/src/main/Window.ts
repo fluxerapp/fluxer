@@ -12,43 +12,65 @@ import {
 import {getDesktopWindowBehaviorSettings, getLaunchProductName, getPrebootTheme} from '@electron/common/DesktopConfig';
 import {createChildLogger} from '@electron/common/Logger';
 import type {DesktopWindowBehaviorSettings} from '@electron/common/Types';
-import {isAccountEngineAvailable} from '@electron/main/AccountEngineHost';
+import {getApiAttachmentAuthorization} from '@electron/main/ApiAttachmentAuthorization';
 import {createAppLoadRetry} from '@electron/main/AppLoadRetry';
+import {readBootFrameInputs, replayBootFrameInputs} from '@electron/main/BootFrameInputReplay';
+import {prepareBootStateReload, requestBootStateFlush} from '@electron/main/BootState';
 import {
 	shouldForwardRendererConsoleToMainLog,
 	shouldIgnoreWindowStateForLaunch,
 	shouldOpenDevToolsOnLaunch,
 } from '@electron/main/DesktopDebugInfo';
-import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
+import {getAppResourcesPath, getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
 import {resolveDesktopLandingUrl} from '@electron/main/DesktopLastRoute';
+import {allowRememberedRuntimePlans} from '@electron/main/DesktopRuntimeDiscovery';
 import {DesktopRuntimeSecurity} from '@electron/main/DesktopRuntimeSecurity';
 import {hasActiveDesktopTray, refreshDesktopTrayMenu} from '@electron/main/DesktopTray';
 import {wakeDesktopUpdatePoll} from '@electron/main/DesktopUpdatePoll';
 import {drainPendingDisplayMediaRequests, registerDisplayMediaRequestHandler} from '@electron/main/DisplayMedia';
-import {isNativeGatewayAvailable} from '@electron/main/GatewaySocketNativeBoundary';
+import {isNativeGatewayPermitted} from '@electron/main/GatewaySocketNativeBoundary';
+import {armHiddenWindowMemoryRelease} from '@electron/main/HiddenWindowMemory';
 import {shouldDisableV8CodeCache} from '@electron/main/LaunchOptions';
+import {reemitLinuxLauncherBadge} from '@electron/main/LinuxLauncherBadge';
 import {getDesktopLocalAppAuthorization} from '@electron/main/LocalAppProtocolAuthorization';
 import {isLocalAppRendererDocumentURL, isLocalAppURL} from '@electron/main/LocalAppURL';
 import {cancelPendingFullScreenHide, hideWindowLeavingFullScreen} from '@electron/main/MacFullScreenHide';
 import {t} from '@electron/main/MainI18n';
-import {MainWindowRevealGate, MainWindowRevealReason} from '@electron/main/MainWindowReveal';
+import {MainWindowBootFrame} from '@electron/main/MainWindowBootFrame';
+import {getMainWindowCloseAction} from '@electron/main/MainWindowClose';
+import {
+	MAIN_WINDOW_LIVE_FRAME_WAIT_MS,
+	MainWindowRevealGate,
+	MainWindowRevealReason,
+} from '@electron/main/MainWindowReveal';
 import {signalMainWindowCreated, signalMainWindowReady} from '@electron/main/ModuleBootHandoff';
 import {openExternalDeduped} from '@electron/main/OpenExternal';
 import {registerSpellcheck} from '@electron/main/Spellcheck';
 import {resetStreamingPriority} from '@electron/main/StreamingPriority';
+import {
+	getTabsViewLookup,
+	isActiveOrLeaseHolderContents,
+	isActiveTabContents,
+	sendToAppContentsOf,
+	tabsBindingFor,
+} from '@electron/main/TabsViewLookup';
 import {getMainWindowRendererGoneAction} from '@electron/main/WindowRendererLifecycle';
+import {forwardWindowShownChanges} from '@electron/main/WindowShown';
 import {refreshWindowsBadgeOverlay} from '@electron/main/WindowsBadge';
-import {ACCOUNT_ENGINE_AVAILABLE_RENDERER_ARG} from '@fluxer/desktop_ipc/src/AccountEngineContract';
+import {DESKTOP_BOOT_STATE_CHANNELS, type DesktopBootFrame} from '@fluxer/desktop_ipc/src/BootStateContract';
 import {NATIVE_GATEWAY_TRANSPORT_AVAILABLE_RENDERER_ARG} from '@fluxer/desktop_ipc/src/GatewayTransportContract';
-import {app, BrowserWindow, dialog, ipcMain, screen} from 'electron';
+import {webContents as allWebContents, app, BrowserWindow, dialog, ipcMain, screen} from 'electron';
 import log from 'electron-log';
 
 const logger = createChildLogger('Window');
 const runtimeSecurity = new DesktopRuntimeSecurity({
 	logger: createChildLogger('DesktopRuntimeSecurity'),
 	localAppAuthorization: getDesktopLocalAppAuthorization(),
+	attachmentAuthorization: getApiAttachmentAuthorization(),
 });
 const LIVE_RESIZE_IDLE_MS = 400;
+const MAXIMIZED_REVEAL_REPAINT_TIMEOUT_MS = 250;
+const RELOAD_BOOT_STATE_FLUSH_TIMEOUT_MS = 1500;
 const VISIBILITY_MARGIN = 32;
 const RENDERER_GONE_REPEAT_WINDOW_MS = 30000;
 const CLOSE_FOR_UPDATE_TIMEOUT_MS = 5000;
@@ -65,7 +87,6 @@ const MEDIA_DEVICE_BLINK_FEATURES = 'EnumerateDevices,AudioOutputDevices';
 const ACTIVE_ALLOW_TRANSPARENCY_RENDERER_ARG = '--fluxer-active-allow-transparency=1';
 const ACTIVE_USE_NATIVE_TITLEBAR_RENDERER_ARG = '--fluxer-active-use-native-titlebar=1';
 export const QUICK_CSS_EDITOR_WINDOW_KEY = 'fluxer_quick_css_editor';
-const QUICK_CSS_EDITOR_WINDOW_TITLE = 'Fluxer | Quick CSS';
 const QUICK_CSS_EDITOR_MIN_WIDTH = 900;
 const QUICK_CSS_EDITOR_MIN_HEIGHT = 620;
 const VOICE_POPOUT_WINDOW_NAME_PREFIX = 'fluxer-voice-popout:';
@@ -75,10 +96,15 @@ const VOICE_POPOUT_MIN_HEIGHT = 240;
 const VOICE_POPOUT_WINDOWS_MAX = 8;
 const CUSTOM_TITLEBAR_HEIGHT_MAC = 32;
 const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER = 14;
-const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_POSITION = {
-	x: 12,
-	y: Math.round((CUSTOM_TITLEBAR_HEIGHT_MAC - CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER) / 2),
-};
+function macTrafficLightPosition(titlebarHeight: number): Electron.Point {
+	return {x: 12, y: Math.max(0, Math.round((titlebarHeight - CUSTOM_TITLEBAR_TRAFFIC_LIGHT_DIAMETER) / 2))};
+}
+const CUSTOM_TITLEBAR_TRAFFIC_LIGHT_POSITION = macTrafficLightPosition(CUSTOM_TITLEBAR_HEIGHT_MAC);
+
+export function applyTitlebarScale(window: BrowserWindow, scale: number): void {
+	if (process.platform !== 'darwin' || window.isDestroyed()) return;
+	window.setWindowButtonPosition(macTrafficLightPosition(CUSTOM_TITLEBAR_HEIGHT_MAC * scale));
+}
 const webAuthnDeviceTypes = new Set(['hid', 'usb', 'serial', 'bluetooth']);
 const webAuthnPermissionTypes = new Set(['hid', 'usb', 'serial', 'bluetooth']);
 const trustedRendererPermissionTypes = new Set([
@@ -137,6 +163,8 @@ interface WindowBounds {
 
 interface CreateWindowOptions {
 	startHidden?: boolean;
+	rendererReadiness?: Promise<unknown>;
+	liveFrameDeadlineMs?: number;
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -144,17 +172,49 @@ let windowStateFile: string;
 let isQuitting = false;
 let initialUseNativeTitleBar: boolean | null = null;
 let initialAllowTransparency: boolean | null = null;
-let quickCssEditorWindow: BrowserWindow | null = null;
 let lastRestorableMainWindowMaximized = false;
 let mainWindowRendererGone = false;
 let closingMainWindowForUpdate = false;
+let quitAfterMainWindowCloses = false;
+let mainWindowUserCloseRequested = false;
+const WM_SYSCOMMAND = 0x0112;
+const SC_CLOSE = 0xf060;
 const SHELL_PAGE_URL_PREFIX = 'file:';
-let mainWindowTakeover: (() => void) | null = null;
-const takeoverEndedListeners = new Set<() => void>();
 let pendingMainWindowReveal: {readonly window: BrowserWindow; readonly requestShow: () => void} | null = null;
+
+let mainWindowBootFrame: MainWindowBootFrame | null = null;
+
+export function prepareMainWindowBootFrame(readFrame: (() => Promise<DesktopBootFrame | null>) | null): Promise<void> {
+	if (readFrame === null || tabsFrameAttach !== null) mainWindowBootFrame?.dispose();
+	else return mainWindowBootFrame?.prepare(readFrame) ?? Promise.resolve();
+	return Promise.resolve();
+}
+
+export function takeMainWindowBootFrame(sender: Electron.WebContents): Promise<DesktopBootFrame | null> {
+	if (sender !== mainWindow?.webContents) return Promise.resolve(null);
+	return mainWindowBootFrame?.takeFrame() ?? Promise.resolve(null);
+}
 
 const maximizeChangeForwarders = new WeakSet<BrowserWindow>();
 const voicePopoutWindows = new Map<string, BrowserWindow>();
+const quickCssEditorWindows = new Map<number, BrowserWindow>();
+const popoutOwnerIds = new Map<number, number>();
+
+interface TabsFrameAttachment {
+	readonly markContentPainted: () => void;
+}
+
+type TabsFrameAttach = (window: BrowserWindow, attachment: TabsFrameAttachment) => void;
+
+let tabsFrameAttach: TabsFrameAttach | null = null;
+type TabsReloadForUpdate = (closeAppWindows: () => Promise<void>) => Promise<boolean>;
+
+let tabsReloadForUpdate: TabsReloadForUpdate | null = null;
+
+export function setTabsFrame(attach: TabsFrameAttach, reloadForUpdate: TabsReloadForUpdate): void {
+	tabsFrameAttach = attach;
+	tabsReloadForUpdate = reloadForUpdate;
+}
 const windowsHtmlFullscreenStates = new WeakMap<
 	BrowserWindow,
 	{resizable: boolean; bounds: Bounds; isMaximized: boolean; customChromeGuardActive: boolean}
@@ -318,17 +378,30 @@ export function clearSavedWindowBounds(): void {
 	}
 }
 
-function shouldHideMainWindowOnClose(): boolean {
-	if (process.platform === 'darwin') {
-		return true;
-	}
+function shouldKeepMainWindowInTrayOnClose(): boolean {
 	const settings = getDesktopWindowBehaviorSettings();
 	return hasActiveDesktopTray() && settings.showTrayIcon && settings.closeToTray;
+}
+
+function shouldHideMainWindowOnClose(): boolean {
+	return process.platform === 'darwin' || shouldKeepMainWindowInTrayOnClose();
 }
 
 function shouldHideMainWindowOnMinimize(): boolean {
 	const settings = getDesktopWindowBehaviorSettings();
 	return hasActiveDesktopTray() && settings.showTrayIcon && settings.minimizeToTray;
+}
+
+export function closeWindowFromUser(window: BrowserWindow): void {
+	if (window === mainWindow) {
+		mainWindowUserCloseRequested = true;
+	}
+	window.close();
+}
+
+function readSystemCommand(wParam: Buffer): number {
+	const command = wParam.length >= 8 ? Number(wParam.readBigUInt64LE(0) & 0xffffn) : wParam.readUInt32LE(0);
+	return command & 0xfff0;
 }
 
 export function getMainWindow(): BrowserWindow | null {
@@ -363,14 +436,44 @@ function recoverMainWindowRendererBeforeShow(reason: string): void {
 }
 
 export function isAppDocumentWindowContents(contents: Electron.WebContents): boolean {
+	if (getTabsViewLookup() !== null) {
+		return tabsBindingFor(contents) !== null;
+	}
 	return isAliveWindow(mainWindow) && mainWindow.webContents === contents;
 }
 
-function getQuickCssEditorWindow(): BrowserWindow | null {
-	if (isAliveWindow(quickCssEditorWindow)) {
-		return quickCssEditorWindow;
+export function getAppContents(): Electron.WebContents | null {
+	const lookup = getTabsViewLookup();
+	if (lookup !== null) {
+		return lookup.activeContents();
 	}
-	quickCssEditorWindow = null;
+	if (!isAliveWindow(mainWindow) || mainWindow.webContents.isDestroyed()) {
+		return null;
+	}
+	return mainWindow.webContents;
+}
+
+export function sendToAppContents(channel: string, ...args: Array<unknown>): void {
+	const contents = getAppContents();
+	if (contents !== null && !contents.isDestroyed()) {
+		contents.send(channel, ...args);
+	}
+}
+
+export function windowForAppContents(contents: Electron.WebContents): BrowserWindow | null {
+	const lookup = getTabsViewLookup();
+	if (lookup !== null && tabsBindingFor(contents) !== null) {
+		return lookup.hostWindow();
+	}
+	return BrowserWindow.fromWebContents(contents);
+}
+
+function getQuickCssEditorWindow(ownerId: number): BrowserWindow | null {
+	const window = quickCssEditorWindows.get(ownerId) ?? null;
+	if (isAliveWindow(window)) {
+		return window;
+	}
+	quickCssEditorWindows.delete(ownerId);
 	return null;
 }
 
@@ -389,8 +492,8 @@ export function focusWindow(window: BrowserWindow): void {
 	window.focus();
 }
 
-export function focusQuickCssEditorWindow(): boolean {
-	const window = getQuickCssEditorWindow();
+export function focusQuickCssEditorWindow(senderId: number): boolean {
+	const window = getQuickCssEditorWindow(popoutOwnerId(senderId));
 	if (!window) {
 		return false;
 	}
@@ -412,9 +515,51 @@ function pruneDestroyedVoicePopoutWindows(): void {
 	}
 }
 
-function hasVoicePopoutCapacity(): boolean {
+function hasVoicePopoutCapacity(ownerId: number): boolean {
 	pruneDestroyedVoicePopoutWindows();
-	return voicePopoutWindows.size < VOICE_POPOUT_WINDOWS_MAX;
+	const prefix = `${ownerId.toString()}:`;
+	let owned = 0;
+	for (const key of voicePopoutWindows.keys()) {
+		if (key.startsWith(prefix)) owned += 1;
+	}
+	return owned < VOICE_POPOUT_WINDOWS_MAX;
+}
+
+export function closePopoutsOwnedBy(ownerId: number): void {
+	for (const [childId, owner] of [...popoutOwnerIds]) {
+		if (owner !== ownerId) continue;
+		popoutOwnerIds.delete(childId);
+		const child = BrowserWindow.getAllWindows().find(
+			(window) => !window.isDestroyed() && window.webContents.id === childId,
+		);
+		child?.destroy();
+	}
+}
+
+export function hasPopoutsOwnedBy(ownerId: number): boolean {
+	for (const owner of popoutOwnerIds.values()) {
+		if (owner === ownerId) return true;
+	}
+	return false;
+}
+
+export function isFocusedPopoutOwnedBy(contents: Electron.WebContents): boolean {
+	const focused = BrowserWindow.getFocusedWindow();
+	if (focused === null || focused.isDestroyed()) return false;
+	return popoutOwnerIds.get(focused.webContents.id) === popoutOwnerId(contents.id);
+}
+
+export function popoutOwnerContents(contents: Electron.WebContents): Electron.WebContents | null {
+	const owner = allWebContents.fromId(popoutOwnerId(contents.id));
+	return owner === undefined || owner.isDestroyed() ? null : owner;
+}
+
+function popoutOwnerId(senderId: number): number {
+	return popoutOwnerIds.get(senderId) ?? senderId;
+}
+
+function voicePopoutKey(ownerId: number, frameName: string): string {
+	return `${ownerId.toString()}:${frameName}`;
 }
 
 function trackVoicePopoutWindow(key: string, window: BrowserWindow): void {
@@ -443,8 +588,8 @@ function getVoicePopoutWindow(key: string): BrowserWindow | null {
 	return null;
 }
 
-export function setVoicePopoutAlwaysOnTop(key: string, flag: boolean): boolean {
-	const window = getVoicePopoutWindow(key);
+export function setVoicePopoutAlwaysOnTop(senderId: number, frameName: string, flag: boolean): boolean {
+	const window = getVoicePopoutWindow(voicePopoutKey(popoutOwnerId(senderId), frameName));
 	if (!window) {
 		return false;
 	}
@@ -452,8 +597,8 @@ export function setVoicePopoutAlwaysOnTop(key: string, flag: boolean): boolean {
 	return true;
 }
 
-export function setQuickCssEditorAlwaysOnTop(flag: boolean): boolean {
-	const window = getQuickCssEditorWindow();
+export function setQuickCssEditorAlwaysOnTop(senderId: number, flag: boolean): boolean {
+	const window = getQuickCssEditorWindow(popoutOwnerId(senderId));
 	if (!window) {
 		return false;
 	}
@@ -461,8 +606,8 @@ export function setQuickCssEditorAlwaysOnTop(flag: boolean): boolean {
 	return true;
 }
 
-export function focusVoicePopoutWindow(key: string): boolean {
-	const window = getVoicePopoutWindow(key);
+export function focusVoicePopoutWindow(senderId: number, frameName: string): boolean {
+	const window = getVoicePopoutWindow(voicePopoutKey(popoutOwnerId(senderId), frameName));
 	if (!window) {
 		return false;
 	}
@@ -475,14 +620,19 @@ function getEffectiveUseNativeTitleBar(settings: DesktopWindowBehaviorSettings):
 	return settings.useNativeTitleBar && !settings.allowTransparency;
 }
 
-function getWindowBackgroundColor(allowTransparency: boolean): string {
+function getWindowBackgroundColor(allowTransparency: boolean, theme: string | null = getPrebootTheme()): string {
 	if (allowTransparency) {
 		return TRANSPARENT_WINDOW_BACKGROUND_COLOR;
 	}
-	return THEME_WINDOW_BACKGROUND_COLORS[getPrebootTheme() ?? ''] ?? DEFAULT_WINDOW_BACKGROUND_COLOR;
+	return THEME_WINDOW_BACKGROUND_COLORS[theme ?? ''] ?? DEFAULT_WINDOW_BACKGROUND_COLOR;
+}
+
+export function getAppViewBackgroundColor(theme: string | null): string {
+	return getWindowBackgroundColor(getActiveAllowTransparency(), theme);
 }
 
 function getLaunchTitleWindowOptions(): Pick<Electron.BrowserWindowConstructorOptions, 'title'> {
+	if (tabsFrameAttach !== null) return {};
 	const title = getLaunchProductName();
 	return title === null ? {} : {title};
 }
@@ -553,8 +703,7 @@ function getRendererAdditionalArguments(
 	const args: Array<string> = [];
 	if (allowTransparency) args.push(ACTIVE_ALLOW_TRANSPARENCY_RENDERER_ARG);
 	if (useNativeTitleBar) args.push(ACTIVE_USE_NATIVE_TITLEBAR_RENDERER_ARG);
-	if (allowNativeGateway && isNativeGatewayAvailable()) args.push(NATIVE_GATEWAY_TRANSPORT_AVAILABLE_RENDERER_ARG);
-	if (allowNativeGateway && isAccountEngineAvailable()) args.push(ACCOUNT_ENGINE_AVAILABLE_RENDERER_ARG);
+	if (allowNativeGateway && isNativeGatewayPermitted()) args.push(NATIVE_GATEWAY_TRANSPORT_AVAILABLE_RENDERER_ARG);
 	return args;
 }
 
@@ -580,25 +729,25 @@ function forwardMaximizeChanges(window: BrowserWindow): void {
 	}
 	maximizeChangeForwarders.add(window);
 	window.on('maximize', () => {
-		window.webContents.send('window-maximize-change', true);
+		sendToAppContentsOf(window, 'window-maximize-change', true);
 	});
 	window.on('unmaximize', () => {
-		window.webContents.send('window-maximize-change', false);
+		sendToAppContentsOf(window, 'window-maximize-change', false);
 	});
 }
 
-function trackQuickCssEditorWindow(window: BrowserWindow): void {
-	const existing = getQuickCssEditorWindow();
+function trackQuickCssEditorWindow(ownerId: number, window: BrowserWindow): void {
+	const existing = getQuickCssEditorWindow(ownerId);
 	if (existing && existing !== window) {
 		existing.close();
 	}
-	quickCssEditorWindow = window;
+	quickCssEditorWindows.set(ownerId, window);
 	window.setAlwaysOnTop(true);
-	window.setTitle(QUICK_CSS_EDITOR_WINDOW_TITLE);
+	window.setTitle(t('desktop.quickCss.windowTitle'));
 	forwardMaximizeChanges(window);
 	window.once('closed', () => {
-		if (quickCssEditorWindow === window) {
-			quickCssEditorWindow = null;
+		if (quickCssEditorWindows.get(ownerId) === window) {
+			quickCssEditorWindows.delete(ownerId);
 		}
 	});
 }
@@ -617,8 +766,8 @@ export function desktopTransparencyPendingRestart(): boolean {
 function getLinuxWindowIconPath(): string | null {
 	const baseIconName = '512x512.png';
 	const candidatePaths = [
-		path.join(process.resourcesPath, 'icons', baseIconName),
-		path.join(process.resourcesPath, baseIconName),
+		path.join(getAppResourcesPath(), 'icons', baseIconName),
+		path.join(getAppResourcesPath(), baseIconName),
 		path.join(path.dirname(app.getPath('exe')), baseIconName),
 	];
 	for (const candidatePath of candidatePaths) {
@@ -668,7 +817,7 @@ function getTitleBarWindowOptions(
 function getSharedWebPreferences(
 	allowTransparency: boolean,
 	useNativeTitleBar: boolean,
-	allowNativeGateway = false,
+	allowNativeGateway: boolean,
 ): Electron.WebPreferences {
 	return {
 		preload: getDesktopDistributionPath('preload', 'index.cjs'),
@@ -681,8 +830,44 @@ function getSharedWebPreferences(
 		spellcheck: process.platform !== 'linux',
 		transparent: allowTransparency,
 		additionalArguments: getRendererAdditionalArguments(allowTransparency, useNativeTitleBar, allowNativeGateway),
-		v8CacheOptions: shouldDisableV8CodeCache(process.argv) ? 'none' : 'code',
+		v8CacheOptions: shouldDisableV8CodeCache(process.argv) ? 'none' : 'bypassHeatCheck',
 	};
+}
+
+export function reloadWindowAfterBootStateFlush(window: BrowserWindow, ignoreCache: boolean): void {
+	const reload = (): void => {
+		if (window.isDestroyed()) return;
+		if (ignoreCache) window.webContents.reloadIgnoringCache();
+		else window.webContents.reload();
+	};
+	if (window !== mainWindow) {
+		reload();
+		return;
+	}
+	void requestBootStateFlush(window.webContents, RELOAD_BOOT_STATE_FLUSH_TIMEOUT_MS, {frame: false})
+		.catch(() => undefined)
+		.finally(reload);
+}
+
+function revealMaximizedAfterRepaint(window: BrowserWindow, maximize: () => void): void {
+	window.setOpacity(0);
+	maximize();
+	const {width, height} = window.getContentBounds();
+	const zoom = window.webContents.getZoomFactor();
+	const repainted = window.webContents.executeJavaScript(
+		`new Promise((resolve) => {
+			const settle = () => requestAnimationFrame(() => requestAnimationFrame(resolve));
+			if (Math.abs(innerWidth * ${zoom} - ${width}) < 2 && Math.abs(innerHeight * ${zoom} - ${height}) < 2) settle();
+			else addEventListener('resize', settle, {once: true});
+		})`,
+		true,
+	);
+	const deadline = new Promise<void>((resolve) => setTimeout(resolve, MAXIMIZED_REVEAL_REPAINT_TIMEOUT_MS));
+	void Promise.race([repainted, deadline])
+		.catch(() => {})
+		.finally(() => {
+			if (!window.isDestroyed()) window.setOpacity(1);
+		});
 }
 
 export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
@@ -718,7 +903,10 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 		...getTitleBarWindowOptions(useNativeTitleBar),
 		...(isMac ? {trafficLightPosition: CUSTOM_TITLEBAR_TRAFFIC_LIGHT_POSITION} : {}),
 		acceptFirstMouse: acceptFirstMouseOnFocus,
-		webPreferences: getSharedWebPreferences(allowTransparency, useNativeTitleBar, true),
+		webPreferences:
+			tabsFrameAttach === null
+				? getSharedWebPreferences(allowTransparency, useNativeTitleBar, true)
+				: getTabsFrameWebPreferences(allowTransparency),
 	};
 	if (isLinux) {
 		const iconPath = getLinuxWindowIconPath();
@@ -733,6 +921,8 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 		windowOptions.center = true;
 	}
 	mainWindow = new BrowserWindow(windowOptions);
+	armHiddenWindowMemoryRelease(mainWindow);
+	forwardWindowShownChanges(mainWindow);
 	signalMainWindowCreated(mainWindow);
 	mainWindowRendererGone = false;
 	installHtmlFullscreenChromeGuard(mainWindow);
@@ -756,7 +946,12 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 		onReveal: (reason) => {
 			releasePendingReveal();
 			logger.info('Main window revealed', {reason, revealShowsWindow, elapsedMs: Date.now() - startedAt});
-			if (reason !== MainWindowRevealReason.CONTENT_PAINTED) {
+			if (
+				reason !== MainWindowRevealReason.CONTENT_PAINTED &&
+				reason !== MainWindowRevealReason.NATIVE_FRAME_DEADLINE &&
+				reason !== MainWindowRevealReason.NATIVE_FRAME_READY &&
+				reason !== MainWindowRevealReason.FRAME_PAINTED
+			) {
 				logger.warn('The renderer never reported painted content, revealing the main window anyway', {reason});
 			}
 			if (!revealShowsWindow) {
@@ -764,24 +959,69 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 				return;
 			}
 			if (!isAliveWindow(createdWindow) || createdWindow.isVisible()) return;
+			if (pendingMaximize && process.platform !== 'linux') {
+				revealMaximizedAfterRepaint(createdWindow, () => applyPendingMaximize(createdWindow));
+				return;
+			}
 			applyPendingMaximize(createdWindow);
 			createdWindow.show();
 		},
 	});
+	const bootFrame = new MainWindowBootFrame(
+		createdWindow,
+		options.liveFrameDeadlineMs ?? process.uptime() * 1000 + MAIN_WINDOW_LIVE_FRAME_WAIT_MS,
+		(late) => revealGate.markNativeFramePainted(late),
+	);
+	mainWindowBootFrame = bootFrame;
 	pendingMainWindowReveal = {
 		window: createdWindow,
 		requestShow: () => {
 			revealShowsWindow = true;
 		},
 	};
+	const isTopFrameOfCreatedWindow = (event: Electron.IpcMainEvent): boolean =>
+		!createdWindow.isDestroyed() &&
+		event.sender === createdWindow.webContents &&
+		event.senderFrame != null &&
+		event.senderFrame.parent == null;
 	const onFirstContentPainted = (event: Electron.IpcMainEvent): void => {
-		if (createdWindow.isDestroyed() || event.sender !== createdWindow.webContents) return;
-		if (event.senderFrame == null || event.senderFrame.parent != null) return;
-		revealGate.markContentPainted();
+		if (isTopFrameOfCreatedWindow(event) && isTrustedOrigin(event.senderFrame?.url)) {
+			bootFrame.dispose();
+			revealGate.markContentPainted();
+		}
+	};
+	const onBootFramePainted = (event: Electron.IpcMainEvent): void => {
+		if (isTopFrameOfCreatedWindow(event) && isTrustedOrigin(event.senderFrame?.url)) {
+			if (!bootFrame.markDOMFramePainted()) {
+				bootFrame.dispose();
+				revealGate.markFramePainted();
+			}
+		}
+	};
+	const onBootFrameDropped = (event: Electron.IpcMainEvent): void => {
+		if (isTopFrameOfCreatedWindow(event)) bootFrame.dispose();
+	};
+	const onBootFrameInput = (event: Electron.IpcMainEvent, value: unknown): void => {
+		if (!isTopFrameOfCreatedWindow(event) || !isTrustedOrigin(event.senderFrame?.url ?? '')) return;
+		const inputs = readBootFrameInputs(value);
+		if (inputs === null) {
+			logger.warn('Ignored input held under the boot frame because it was malformed');
+			return;
+		}
+		logger.info('Replaying input held under the boot frame', {count: inputs.length});
+		replayBootFrameInputs(createdWindow.webContents, inputs);
 	};
 	ipcMain.on(DESKTOP_FIRST_CONTENT_PAINTED_CHANNEL, onFirstContentPainted);
+	ipcMain.on(DESKTOP_BOOT_STATE_CHANNELS.framePainted, onBootFramePainted);
+	ipcMain.on(DESKTOP_BOOT_STATE_CHANNELS.frameDropped, onBootFrameDropped);
+	ipcMain.on(DESKTOP_BOOT_STATE_CHANNELS.replayInput, onBootFrameInput);
 	createdWindow.once('closed', () => {
+		bootFrame.dispose();
+		if (mainWindowBootFrame === bootFrame) mainWindowBootFrame = null;
 		ipcMain.removeListener(DESKTOP_FIRST_CONTENT_PAINTED_CHANNEL, onFirstContentPainted);
+		ipcMain.removeListener(DESKTOP_BOOT_STATE_CHANNELS.framePainted, onBootFramePainted);
+		ipcMain.removeListener(DESKTOP_BOOT_STATE_CHANNELS.frameDropped, onBootFrameDropped);
+		ipcMain.removeListener(DESKTOP_BOOT_STATE_CHANNELS.replayInput, onBootFrameInput);
 		releasePendingReveal();
 		revealGate.dispose();
 	});
@@ -790,8 +1030,19 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 		revealGate.dispose();
 		signalMainWindowReady();
 	});
-	createdWindow.once('ready-to-show', () => revealGate.markReadyToShow());
-	revealGate.start();
+	let readyToShow = false;
+	createdWindow.once('ready-to-show', () => {
+		readyToShow = true;
+	});
+	void (options.rendererReadiness ?? Promise.resolve()).then(
+		() => {
+			if (createdWindow.isDestroyed()) return;
+			revealGate.start();
+			if (readyToShow) revealGate.markReadyToShow();
+			else createdWindow.once('ready-to-show', () => revealGate.markReadyToShow());
+		},
+		() => revealGate.dispose(),
+	);
 	let saveTimeout: NodeJS.Timeout | null = null;
 	const debouncedSave = () => {
 		if (saveTimeout) clearTimeout(saveTimeout);
@@ -806,8 +1057,8 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	const sendLiveResizeState = (active: boolean) => {
 		if (liveResizeActive === active) return;
 		liveResizeActive = active;
-		if (!mainWindow || mainWindow.webContents.isDestroyed()) return;
-		mainWindow.webContents.send('window-live-resize-change', active);
+		if (!mainWindow || mainWindow.isDestroyed()) return;
+		sendToAppContentsOf(mainWindow, 'window-live-resize-change', active);
 	};
 	const endLiveResize = () => {
 		if (liveResizeIdleTimeout) {
@@ -826,7 +1077,7 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	mainWindow.on('maximize', () => {
 		lastRestorableMainWindowMaximized = true;
 		saveWindowBounds();
-		mainWindow?.webContents.send('window-maximize-change', true);
+		if (mainWindow) sendToAppContentsOf(mainWindow, 'window-maximize-change', true);
 	});
 	mainWindow.on('unmaximize', () => {
 		const window = mainWindow;
@@ -838,7 +1089,7 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 			}
 			saveWindowBounds();
 		}, 0);
-		mainWindow?.webContents.send('window-maximize-change', false);
+		if (mainWindow) sendToAppContentsOf(mainWindow, 'window-maximize-change', false);
 	});
 	mainWindow.on('minimize', () => {
 		if (!isQuitting && shouldHideMainWindowOnMinimize()) {
@@ -850,11 +1101,28 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	mainWindow.on('show', refreshDesktopTrayMenu);
 	mainWindow.on('show', wakeDesktopUpdatePoll);
 	mainWindow.on('hide', refreshDesktopTrayMenu);
+	if (process.platform === 'win32') {
+		mainWindow.hookWindowMessage(WM_SYSCOMMAND, (wParam) => {
+			if (readSystemCommand(wParam) === SC_CLOSE) {
+				mainWindowUserCloseRequested = true;
+			}
+		});
+	}
 	mainWindow.on('close', (event) => {
 		if (saveTimeout) clearTimeout(saveTimeout);
 		endLiveResize();
 		saveWindowBounds();
-		if (!isQuitting && !closingMainWindowForUpdate && shouldHideMainWindowOnClose()) {
+		const externalCloseRequest = !mainWindowUserCloseRequested;
+		mainWindowUserCloseRequested = false;
+		const closeAction = getMainWindowCloseAction({
+			platform: process.platform,
+			isQuitting,
+			closingForUpdate: closingMainWindowForUpdate,
+			keepInTray: shouldKeepMainWindowInTrayOnClose(),
+			externalCloseRequest,
+		});
+		quitAfterMainWindowCloses = closeAction === 'quit';
+		if (closeAction === 'hide') {
 			event.preventDefault();
 			logger.info(
 				process.platform === 'darwin'
@@ -867,6 +1135,10 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	});
 	mainWindow.on('closed', () => {
 		mainWindow = null;
+		if (quitAfterMainWindowCloses && !isQuitting) {
+			logger.info('The main window closed and close to tray is off, quitting');
+			app.quit();
+		}
 	});
 	mainWindow.setMenuBarVisibility(false);
 	if (process.platform === 'win32') {
@@ -874,9 +1146,20 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 			refreshWindowsBadgeOverlay(mainWindow);
 		});
 	}
+	if (process.platform === 'linux') {
+		mainWindow.on('show', reemitLinuxLauncherBadge);
+		mainWindow.on('focus', reemitLinuxLauncherBadge);
+	}
+	if (tabsFrameAttach !== null) {
+		bootFrame.dispose();
+		lockDownTabsFrame(mainWindow.webContents);
+		tabsFrameAttach(createdWindow, {markContentPainted: () => revealGate.markContentPainted()});
+		logPhase('tabs-frame');
+		return mainWindow;
+	}
 	const webContents = mainWindow.webContents;
-	const session = webContents.session;
-	runtimeSecurity.install(session);
+	installAppSessionPolicies(webContents.session);
+	registerDisplayMediaRequestHandler(webContents.session, webContents, () => true);
 	let rendererGoneReloaded = false;
 	let lastRendererGoneAt = 0;
 	if (shouldOpenDevToolsOnLaunch(process.argv)) {
@@ -887,36 +1170,6 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 			}
 		}, 0);
 	}
-	if (shouldForwardRendererConsoleToMainLog(process.argv)) {
-		webContents.on('console-message', (event, _legacyLevel, legacyMessage, legacyLine, legacySourceId) => {
-			const details = event as Electron.Event<Electron.WebContentsConsoleMessageEventParams>;
-			const level = details.level ?? 'info';
-			const message = details.message || legacyMessage;
-			const metadata = {
-				level,
-				sourceId: details.sourceId || legacySourceId || undefined,
-				lineNumber: details.lineNumber || legacyLine || undefined,
-			};
-			if (level === 'error') {
-				logger.error('Renderer console:', message, metadata);
-			} else if (level === 'warning') {
-				logger.warn('Renderer console:', message, metadata);
-			} else if (level === 'debug') {
-				logger.debug('Renderer console:', message, metadata);
-			} else {
-				logger.info('Renderer console:', message, metadata);
-			}
-		});
-	}
-	webContents.on('preload-error', (_event, preloadPath, error) => {
-		logger.error('Preload script failed:', {preloadPath, error});
-	});
-	webContents.on('unresponsive', () => {
-		logger.warn('Renderer became unresponsive', {url: webContents.getURL()});
-	});
-	webContents.on('responsive', () => {
-		logger.info('Renderer became responsive', {url: webContents.getURL()});
-	});
 	webContents.on('render-process-gone', (_event, details) => {
 		logger.error('Render process gone', {url: webContents.getURL(), details});
 		drainPendingDisplayMediaRequests(`render-process-gone:${details.reason}`);
@@ -946,73 +1199,21 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 			reloadMainWindowRendererAfterGone(`render-process-gone:${details.reason}`, details);
 		}
 	});
+	let firstDocumentLoaded = false;
+	webContents.once('did-finish-load', () => {
+		firstDocumentLoaded = true;
+	});
 	webContents.on('did-start-navigation', (_event, _url, isSameDoc, isMainFrame) => {
 		if (isMainFrame && !isSameDoc) {
 			drainPendingDisplayMediaRequests('did-start-navigation');
 			resetStreamingPriority();
-		}
-	});
-	registerSpellcheck(webContents);
-	session.setDevicePermissionHandler(({deviceType, origin}) => {
-		if (!origin || !isTrustedOrigin(origin)) {
-			return false;
-		}
-		return webAuthnDeviceTypes.has(deviceType);
-	});
-	session.on('select-hid-device', (event, details, callback) => {
-		event.preventDefault();
-		logger.warn('Cancelling WebHID device selection request', {origin: details.frame?.url});
-		callback();
-	});
-	session.setPermissionRequestHandler((webContents, permission, callback, details) => {
-		const origin = details.requestingUrl || webContents.getURL();
-		const trusted = isTrustedOrigin(origin);
-		const permissionName = String(permission);
-		if (!trusted) {
-			if (permissionName === 'fullscreen' && isTrustedOrigin(webContents.getURL())) {
-				callback(true);
-				return;
-			}
-			callback(false);
-			return;
-		}
-		if (webAuthnPermissionTypes.has(permission)) {
-			callback(true);
-			return;
-		}
-		if (trustedRendererPermissionTypes.has(permissionName)) {
-			callback(true);
-			return;
-		}
-		callback(false);
-	});
-	session.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
-		const origin = requestingOrigin || details?.requestingUrl || webContents?.getURL();
-		const embeddingOrigin = details?.embeddingOrigin;
-		const permissionName = String(permission);
-		if (!webContents) return false;
-		if (permissionName === 'fullscreen') {
-			const topLevel = embeddingOrigin || webContents.getURL();
-			if (isTrustedOrigin(topLevel)) {
-				return true;
+			if (firstDocumentLoaded) {
+				allowRememberedRuntimePlans();
+				void prepareBootStateReload();
 			}
 		}
-		if (!isTrustedOrigin(origin)) {
-			return false;
-		}
-		if (embeddingOrigin && !isTrustedOrigin(embeddingOrigin)) {
-			return false;
-		}
-		if (webAuthnPermissionTypes.has(permission)) {
-			return true;
-		}
-		if (trustedRendererPermissionTypes.has(permissionName)) {
-			return true;
-		}
-		return false;
 	});
-	registerDisplayMediaRequestHandler(session, webContents);
-	getDesktopLocalAppAuthorization().authorize(webContents);
+	attachAppContentsHandlers(webContents);
 	logPhase('handlers');
 	let appLoadFailurePrompt: AbortController | null = null;
 	const dismissAppLoadFailurePrompt = () => {
@@ -1059,24 +1260,191 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	});
 	appLoadRetry.start();
 	logPhase('load-url-dispatched');
+	return mainWindow;
+}
+
+function lockDownTabsFrame(contents: Electron.WebContents): void {
+	contents.setWindowOpenHandler(() => ({action: 'deny'}));
+	contents.on('will-navigate', (event) => event.preventDefault());
+	contents.on('will-frame-navigate', (event) => event.preventDefault());
+	denyAllSessionPermissions(contents.session);
+}
+
+function denyAllSessionPermissions(session: Electron.Session): void {
+	session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+	session.setPermissionCheckHandler(() => false);
+	session.setDevicePermissionHandler(() => false);
+	session.setDisplayMediaRequestHandler((_request, callback) => callback(null));
+	session.removeAllListeners('select-hid-device');
+	session.on('select-hid-device', (event, _details, callback) => {
+		event.preventDefault();
+		callback();
+	});
+}
+
+function getTabsFrameWebPreferences(allowTransparency: boolean): Electron.WebPreferences {
+	return {
+		contextIsolation: true,
+		nodeIntegration: false,
+		sandbox: true,
+		webSecurity: true,
+		transparent: allowTransparency,
+		spellcheck: false,
+	};
+}
+
+export function getAppViewWebPreferences(session: Electron.Session): Electron.WebPreferences {
+	return {
+		...getSharedWebPreferences(getActiveAllowTransparency(), getActiveUseNativeTitleBar(), true),
+		session,
+	};
+}
+
+const capturePermissionTypes = new Set(['media', 'display-capture']);
+
+export function installAppSessionPolicies(
+	session: Electron.Session,
+	mayCapture: (requester: Electron.WebContents) => boolean = () => true,
+): void {
+	runtimeSecurity.install(session);
+	session.setDevicePermissionHandler(({deviceType, origin}) => {
+		if (!origin || !isTrustedOrigin(origin)) {
+			return false;
+		}
+		return webAuthnDeviceTypes.has(deviceType);
+	});
+	session.removeAllListeners('select-hid-device');
+	session.on('select-hid-device', (event, details, callback) => {
+		event.preventDefault();
+		logger.warn('Cancelling WebHID device selection request', {origin: details.frame?.url});
+		callback();
+	});
+	session.setPermissionRequestHandler((requester, permission, callback, details) => {
+		const origin = details.requestingUrl || requester.getURL();
+		const trusted = isTrustedOrigin(origin);
+		const permissionName = String(permission);
+		if (!trusted) {
+			if (permissionName === 'fullscreen' && isTrustedOrigin(requester.getURL())) {
+				callback(true);
+				return;
+			}
+			callback(false);
+			return;
+		}
+		if (webAuthnPermissionTypes.has(permission)) {
+			callback(true);
+			return;
+		}
+		if (trustedRendererPermissionTypes.has(permissionName)) {
+			callback(!capturePermissionTypes.has(permissionName) || mayCapture(requester));
+			return;
+		}
+		callback(false);
+	});
+	session.setPermissionCheckHandler((requester, permission, requestingOrigin, details) => {
+		const origin = requestingOrigin || details?.requestingUrl || requester?.getURL();
+		const embeddingOrigin = details?.embeddingOrigin;
+		const permissionName = String(permission);
+		if (!requester) return false;
+		if (permissionName === 'fullscreen') {
+			const topLevel = embeddingOrigin || requester.getURL();
+			if (isTrustedOrigin(topLevel)) {
+				return true;
+			}
+		}
+		if (!isTrustedOrigin(origin)) {
+			return false;
+		}
+		if (embeddingOrigin && !isTrustedOrigin(embeddingOrigin)) {
+			return false;
+		}
+		if (webAuthnPermissionTypes.has(permission)) {
+			return true;
+		}
+		if (trustedRendererPermissionTypes.has(permissionName)) {
+			return !capturePermissionTypes.has(permissionName) || mayCapture(requester);
+		}
+		return false;
+	});
+}
+
+export function forgetAppSessionPolicies(session: Electron.Session): void {
+	runtimeSecurity.uninstall(session);
+	denyAllSessionPermissions(session);
+}
+
+export function attachAppContentsHandlers(webContents: Electron.WebContents): void {
+	if (shouldForwardRendererConsoleToMainLog(process.argv)) {
+		webContents.on('console-message', (event, _legacyLevel, legacyMessage, legacyLine, legacySourceId) => {
+			const details = event as Electron.Event<Electron.WebContentsConsoleMessageEventParams>;
+			const level = details.level ?? 'info';
+			const message = details.message || legacyMessage;
+			const metadata = {
+				level,
+				sourceId: details.sourceId || legacySourceId || undefined,
+				lineNumber: details.lineNumber || legacyLine || undefined,
+			};
+			if (level === 'error') {
+				logger.error('Renderer console:', message, metadata);
+			} else if (level === 'warning') {
+				logger.warn('Renderer console:', message, metadata);
+			} else if (level === 'debug') {
+				logger.debug('Renderer console:', message, metadata);
+			} else {
+				logger.info('Renderer console:', message, metadata);
+			}
+		});
+	}
+	webContents.on('preload-error', (_event, preloadPath, error) => {
+		logger.error('Preload script failed:', {preloadPath, error});
+	});
+	webContents.on('unresponsive', () => {
+		logger.warn('Renderer became unresponsive', {url: webContents.getURL()});
+	});
+	webContents.on('responsive', () => {
+		logger.info('Renderer became responsive', {url: webContents.getURL()});
+	});
+	registerSpellcheck(webContents);
+	getDesktopLocalAppAuthorization().authorize(webContents);
 	webContents.on('will-navigate', (event, url) => {
 		preventUntrustedNavigation(event, url, true);
 	});
 	webContents.on('will-frame-navigate', (event) => {
 		preventUntrustedNavigation(event, event.url, event.isMainFrame);
 	});
+	const ownerId = webContents.id;
 	webContents.on('did-create-window', (window, details) => {
+		const childId = window.webContents.id;
+		popoutOwnerIds.set(childId, ownerId);
+		window.once('closed', () => {
+			if (popoutOwnerIds.get(childId) === ownerId) popoutOwnerIds.delete(childId);
+		});
 		if (details.frameName === QUICK_CSS_EDITOR_WINDOW_KEY) {
-			trackQuickCssEditorWindow(window);
+			trackQuickCssEditorWindow(ownerId, window);
 		}
 		if (isVoicePopoutWindowName(details.frameName)) {
-			trackVoicePopoutWindow(details.frameName, window);
+			trackVoicePopoutWindow(voicePopoutKey(ownerId, details.frameName), window);
 		}
+		if (process.platform !== 'darwin') window.removeMenu();
 		attachChildWindowGuards(window.webContents);
+		window.webContents.on('before-input-event', (event, input) => {
+			if (input.type === 'keyDown' && input.key.toLowerCase() === 'i' && input.shift && (input.control || input.meta)) {
+				event.preventDefault();
+				toggleWindowDevTools(window);
+			}
+		});
+		if (shouldOpenDevToolsOnLaunch(process.argv)) {
+			logger.info('Opening DevTools for child window', details.frameName);
+			openWindowDevTools(window, {forceDetach: true});
+		}
 	});
 	webContents.setWindowOpenHandler(({url, frameName}) => {
 		if (isVoicePopoutWindowName(frameName) && url === 'about:blank') {
-			if (!hasVoicePopoutCapacity()) {
+			if (!isActiveOrLeaseHolderContents(webContents)) {
+				logger.warn('Denied voice popout window: account is in the background', {frameName});
+				return {action: 'deny'};
+			}
+			if (!hasVoicePopoutCapacity(ownerId)) {
 				logger.warn('Denied voice popout window: capacity reached', {frameName});
 				return {action: 'deny'};
 			}
@@ -1086,11 +1454,15 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 			};
 		}
 		if (frameName === QUICK_CSS_EDITOR_WINDOW_KEY && url === 'about:blank') {
+			if (!isActiveTabContents(webContents)) {
+				logger.warn('Denied Quick CSS editor window: account is in the background');
+				return {action: 'deny'};
+			}
 			return {
 				action: 'allow',
 				overrideBrowserWindowOptions: {
 					...getPopoutWindowOptions(QUICK_CSS_EDITOR_MIN_WIDTH, QUICK_CSS_EDITOR_MIN_HEIGHT),
-					title: QUICK_CSS_EDITOR_WINDOW_TITLE,
+					title: t('desktop.quickCss.windowTitle'),
 				},
 			};
 		}
@@ -1099,14 +1471,9 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 		});
 		return {action: 'deny'};
 	});
-	return mainWindow;
 }
 
 export function showWindow(): void {
-	if (mainWindowTakeover != null) {
-		mainWindowTakeover();
-		return;
-	}
 	if (mainWindow && pendingMainWindowReveal?.window === mainWindow && !mainWindow.isVisible()) {
 		pendingMainWindowReveal.requestShow();
 		return;
@@ -1159,36 +1526,17 @@ export function hideWindow(): void {
 
 export function setQuitting(quitting: boolean): void {
 	isQuitting = quitting;
-}
-
-export function beginMainWindowTakeover(focus: () => void): void {
-	mainWindowTakeover = focus;
-}
-
-export function endMainWindowTakeover(): void {
-	if (mainWindowTakeover == null) return;
-	mainWindowTakeover = null;
-	for (const listener of Array.from(takeoverEndedListeners)) {
-		try {
-			listener();
-		} catch (error) {
-			logger.error('A main window takeover listener threw', error);
-		}
-	}
-}
-
-export function onMainWindowTakeoverEnded(listener: () => void): () => void {
-	takeoverEndedListeners.add(listener);
-	return () => {
-		takeoverEndedListeners.delete(listener);
-	};
-}
-
-export function isMainWindowTakenOver(): boolean {
-	return mainWindowTakeover != null;
+	if (quitting) mainWindowBootFrame?.dispose();
 }
 
 export async function reloadMainWindowForUpdate(): Promise<boolean> {
+	mainWindowBootFrame?.dispose();
+	if (tabsReloadForUpdate !== null) {
+		const window = mainWindow;
+		return await tabsReloadForUpdate(async () => {
+			if (isAliveWindow(window)) await closeAppWindowsForUpdate(window, {keepShellPages: true});
+		});
+	}
 	const window = mainWindow;
 	if (!isAliveWindow(window) || window.webContents.isDestroyed()) {
 		return false;
@@ -1198,7 +1546,7 @@ export async function reloadMainWindowForUpdate(): Promise<boolean> {
 		return false;
 	}
 	const committed = waitForReloadCommit(window.webContents);
-	window.webContents.reloadIgnoringCache();
+	window.webContents.reload();
 	if (await committed) {
 		return true;
 	}
@@ -1227,28 +1575,11 @@ function waitForReloadCommit(contents: Electron.WebContents): Promise<boolean> {
 	});
 }
 
-export function hideAppWindowsForUpdate(keep: BrowserWindow): ReadonlyArray<BrowserWindow> {
-	const hidden: Array<BrowserWindow> = [];
-	for (const window of BrowserWindow.getAllWindows()) {
-		if (window === keep || window.isDestroyed() || !window.isVisible()) continue;
-		window.hide();
-		hidden.push(window);
-	}
-	return hidden;
-}
-
-export function restoreAppWindowsAfterUpdate(hidden: ReadonlyArray<BrowserWindow>): void {
-	for (const window of hidden) {
-		if (window.isDestroyed()) continue;
-		window.show();
-	}
-}
-
 function showsShellPage(window: BrowserWindow): boolean {
 	return !window.webContents.isDestroyed() && window.webContents.getURL().startsWith(SHELL_PAGE_URL_PREFIX);
 }
 
-export async function closeAppWindowsForUpdate(
+async function closeAppWindowsForUpdate(
 	keep: BrowserWindow,
 	{keepShellPages = false}: {readonly keepShellPages?: boolean} = {},
 ): Promise<void> {

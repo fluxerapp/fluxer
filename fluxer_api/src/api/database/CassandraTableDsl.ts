@@ -22,6 +22,7 @@ import type {
 import {prepared, validateTtlSeconds} from '@app/api/database/CassandraTypes';
 
 const DEFAULT_TTL_PARAM_NAME = 'ttl_seconds_bind';
+const WRITE_TIMESTAMP_PARAM_NAME = 'write_timestamp_bind';
 const DEFAULT_LIMIT_PARAM_NAME = 'limit_bind';
 
 const CQL_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -254,6 +255,23 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		};
 		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 	}
+	function incrementByPk(pkValues: Pick<Row, PK>, column: Exclude<ColumnName<Row>, PK>, amount: bigint): PreparedQuery {
+		const cql = `UPDATE ${def.name}
+SET ${column} = ${column} + :${column}
+WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
+`;
+		const params: CassandraParams = {};
+		for (const k of pk) params[k] = pkValues[k] as CassandraParam;
+		params[column] = amount;
+		const kvMeta: KvQueryMeta<Row> = {
+			action: 'patch',
+			table: tableSpec,
+			patchKeys: [column],
+			pkColumns: pk,
+			increment: true,
+		};
+		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
+	}
 	function withConditions(query: PreparedQuery, expected: Partial<Row>): PreparedQuery {
 		const keys = Object.keys(expected) as Array<ColumnName<Row>>;
 		if (keys.length === 0) {
@@ -476,6 +494,15 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		} as KvQueryMeta<Row>;
 		return prepared(deleteByPkCql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 	}
+	const deleteByPkAtCql = `DELETE FROM ${def.name} USING TIMESTAMP :${WRITE_TIMESTAMP_PARAM_NAME} WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};`;
+	function deleteByPkAt(pkValues: Pick<Row, PK>, writeTimestampMicros: bigint): PreparedQuery {
+		const query = deleteByPk(pkValues);
+		return prepared(
+			deleteByPkAtCql,
+			{...query.params, [WRITE_TIMESTAMP_PARAM_NAME]: writeTimestampMicros},
+			query.kvMeta,
+		);
+	}
 	function conditionalDeleteByPk(pkValues: Pick<Row, PK>, expected: Partial<Row>): PreparedQuery {
 		return withConditions(deleteByPk(pkValues), expected);
 	}
@@ -570,8 +597,7 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 	function insertWithNow<NowCol extends ColumnName<Row>>(row: Omit<Row, NowCol>, nowColumn: NowCol): PreparedQuery {
 		const otherColumns = columns.filter((c) => c !== nowColumn);
 		const allCols = [...otherColumns, nowColumn];
-		const values = otherColumns.map((c) => `:${c}`).concat(['now()']);
-		const cql = `INSERT INTO ${def.name} (${allCols.join(', ')}) VALUES (${values.join(', ')});`;
+		const cql = `INSERT INTO ${def.name} (${allCols.join(', ')}) VALUES (${allCols.map((c) => `:${c}`).join(', ')});`;
 		const params: CassandraParams = {};
 		for (const c of otherColumns) {
 			if (c === nowColumn) continue;
@@ -635,6 +661,25 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		};
 		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 	}
+	function upsertAllAt(row: Row, writeTimestampMicros: bigint, ttlSeconds: number): PreparedQuery {
+		const using = `USING TIMESTAMP :${WRITE_TIMESTAMP_PARAM_NAME} AND TTL :${DEFAULT_TTL_PARAM_NAME}`;
+		const cql =
+			nonPkColumns.length > 0
+				? `UPDATE ${def.name} ${using}
+SET ${nonPkColumns.map((c) => `${c} = :${c}`).join(', ')}
+WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
+`
+				: `${insertBaseCql} ${using};`;
+		const params = paramsFromRow(row);
+		params[WRITE_TIMESTAMP_PARAM_NAME] = writeTimestampMicros;
+		params[DEFAULT_TTL_PARAM_NAME] = validateTtlSeconds(ttlSeconds);
+		const kvMeta: KvQueryMeta<Row> = {
+			action: 'upsert',
+			table: tableSpec,
+			ttlParamName: DEFAULT_TTL_PARAM_NAME,
+		};
+		return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
+	}
 	return {
 		name: def.name,
 		columns: def.columns,
@@ -654,12 +699,14 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 			return prepared(cql, params, kvMeta as KvQueryMeta<Record<string, unknown>>);
 		},
 		patchByPk,
+		incrementByPk,
 		conditionalPatchByPk,
 		conditionalPatchByPkWithTtl,
 		conditionalBatch,
 		deleteCql,
 		delete: del,
 		deleteByPk,
+		deleteByPkAt,
 		conditionalDeleteByPk,
 		deletePartition,
 		insert,
@@ -672,6 +719,7 @@ WHERE ${pk.map((k) => `${k} = :${k}`).join(' AND ')};
 		insertWithNow,
 		patchByPkWithTtl,
 		upsertAllWithTtl,
+		upsertAllAt,
 		where: {
 			eq: (col, param) => ({kind: 'eq', col, param: param ?? col}),
 			in: (col, param) => ({kind: 'in', col, param}),

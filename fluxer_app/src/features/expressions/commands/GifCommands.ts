@@ -6,7 +6,11 @@ import {http} from '@app/features/platform/transport/RestTransport';
 import type {RestResponse} from '@app/features/platform/types/TransportTypes';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as LocaleUtils from '@app/features/user/utils/LocaleUtils';
-import {GIF_PROVIDER_ATTRIBUTION_HEADER, GIF_PROVIDER_HEADER} from '@fluxer/schema/src/domains/gif/GifSchemas';
+import {
+	GIF_PROVIDER_ATTRIBUTION_HEADER,
+	GIF_PROVIDER_DISPLAY_NAME_HEADER,
+	GIF_PROVIDER_HEADER,
+} from '@fluxer/schema/src/domains/gif/GifSchemas';
 
 const logger = new Logger('GIF');
 const getLocale = (): string => LocaleUtils.getCurrentLocale();
@@ -63,7 +67,8 @@ function applyProviderHeaders(headers: Record<string, string>): void {
 	if (!name) return;
 	const attributionRaw = readHeader(headers, GIF_PROVIDER_ATTRIBUTION_HEADER);
 	const attributionRequired = attributionRaw === undefined ? undefined : attributionRaw === 'true';
-	RuntimeConfig.applyGifProviderHeaders({name, attributionRequired});
+	const displayName = readHeader(headers, GIF_PROVIDER_DISPLAY_NAME_HEADER);
+	RuntimeConfig.applyGifProviderHeaders({name, displayName, attributionRequired});
 }
 
 function withProviderHeaderSync<T>(response: RestResponse<T>): T {

@@ -146,6 +146,24 @@ export const INTERFACE_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
+export const APP_FONT_DESCRIPTOR = msg({
+	message: 'App font',
+	comment:
+		'Settings section label for choosing the font used for text across the app. Also used as a search synonym in the settings search bar.',
+});
+
+export const USE_SYSTEM_FONT_DESCRIPTOR = msg({
+	message: 'Use system font',
+	comment:
+		"Switch label in the App font settings section. When on, app text uses the device's own interface font, such as Segoe UI on Windows or San Francisco on macOS.",
+});
+
+export const USES_YOUR_DEVICE_S_INTERFACE_FONT_INSTEAD_OF_FLUXER_SANS_DESCRIPTOR = msg({
+	message: "Uses your device's interface font instead of Fluxer Sans.",
+	comment:
+		'Description under the Use system font switch. Also the settings search description for the App font section. Fluxer Sans is a font name and must not be translated.',
+});
+
 export const STREAMER_MODE_DESCRIPTOR = msg({
 	message: 'Streaming privacy',
 	comment: 'Settings section label. Also used as a search synonym in the settings search bar.',
@@ -309,11 +327,6 @@ export const SHOW_FOCUS_RING_ON_CHAT_TEXTAREA_DESCRIPTOR = msg({
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
 });
 
-export const ESCAPE_KEY_EXITS_KEYBOARD_MODE_DESCRIPTOR = msg({
-	message: 'Escape key exits keyboard mode',
-	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
-});
-
 export const SHOW_CONTEXT_MENU_SHORTCUTS_DESCRIPTOR = msg({
 	message: 'Show context menu keybinds',
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
@@ -375,12 +388,7 @@ export const CONFIRM_BEFORE_JOINING_VOICE_CHANNELS_DESCRIPTOR = msg({
 });
 
 export const AUTOMATICALLY_SEND_GIFS_WHEN_SELECTED_DESCRIPTOR = msg({
-	message: 'Automatically send GIFs when selected',
-	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
-});
-
-export const SAVE_GIF_FAVORITES_AS_SAVED_MEDIA_DESCRIPTOR = msg({
-	message: 'Save GIF favorites as saved media',
+	message: 'Automatically send GIFs and favorites when selected',
 	comment: 'Settings search entry label. Names the settings search entry in the settings UI.',
 });
 
@@ -770,4 +778,10 @@ export const STREAM_PREVIEW_DESCRIPTOR = msg({
 export const GIFTS_DESCRIPTOR = msg({
 	message: 'Gifts',
 	comment: 'Settings search entry label. Also used as a search synonym in the settings search bar.',
+});
+
+export const OPERATORS_MEMBERS_SEE_YOU_DESCRIPTOR = msg({
+	message: "People in #operators can see that you're in it.",
+	comment:
+		'Sentence after a note about how Fluxer Labs shows a person with a hidden Operator Pass or Visionary badge, and in the "Show #operators" setting. #operators is a channel name, keep it as is. Everyone who can open the channel sees who else is in it.',
 });

@@ -52,7 +52,7 @@ export function MessageAdminController(app: HonoApp) {
 			operationId: 'search_admin_messages',
 			summary: 'Search messages',
 			description:
-				'Searches the messages of a channel by content, or resolves a single message by its ID or by one of its attachments. Passing message_id returns that message with the messages surrounding it; passing attachment_id together with filename returns the message with that attachment with its surrounding context. Requires MESSAGE_LOOKUP permission.',
+				'Searches the messages of a channel or looks up a single message. Requires the MESSAGE_LOOKUP permission.',
 			responseSchema: AdminMessageSearchResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -135,8 +135,7 @@ export function MessageAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_admin_message_shred',
 			summary: 'Get message shred job',
-			description:
-				'Returns the progress of a queued message shred job, including whether it is complete. Requires MESSAGE_SHRED permission.',
+			description: 'Returns the progress of a message shred job. Requires the MESSAGE_SHRED permission.',
 			responseSchema: MessageShredStatusResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -164,8 +163,7 @@ export function MessageAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'list_admin_channel_messages',
 			summary: 'List channel messages',
-			description:
-				'Pages through the messages of a channel, newest first, with cursor-based pagination. Requires MESSAGE_LOOKUP permission.',
+			description: 'Lists the messages of a channel, newest first. Requires the MESSAGE_LOOKUP permission.',
 			responseSchema: BrowseChannelResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -205,8 +203,7 @@ export function MessageAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_admin_message',
 			summary: 'Get message',
-			description:
-				'Retrieves complete message details including content, attachments, edits, and metadata, together with the messages surrounding it. Requires MESSAGE_LOOKUP permission.',
+			description: 'Returns a message with the messages around it. Requires the MESSAGE_LOOKUP permission.',
 			responseSchema: LookupMessageResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -244,8 +241,7 @@ export function MessageAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'delete_admin_message',
 			summary: 'Delete message',
-			description:
-				'Deletes a single message permanently and purges its attachments. The basis is holder_request or housekeeping, such as cleanup of webhook or system messages. To remove a message for breaking a rule, shred it with an enforcement basis so a decision records it. Logged to audit log with the basis. Requires MESSAGE_DELETE permission.',
+			description: 'Permanently deletes a single message and its attachments. Requires the MESSAGE_DELETE permission.',
 			responseSchema: DeleteMessageResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -277,7 +273,7 @@ export function MessageAdminController(app: HonoApp) {
 			operationId: 'preview_admin_user_message_shred',
 			summary: 'Preview a message shred',
 			description:
-				'Lists exactly the messages a shred of these entries removes: entries the user sent in that channel. Entries that are missing, sent by someone else or listed twice are returned in skipped and are never removed. Pass preview_token with the shred to remove exactly these messages. Nothing is removed and no decision is recorded. Requires MESSAGE_SHRED permission.',
+				'Lists the messages a shred would remove, without removing them. Requires the MESSAGE_SHRED permission.',
 			responseSchema: MessageShredPreviewResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -312,8 +308,7 @@ export function MessageAdminController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'shred_admin_user_messages',
 			summary: 'Shred user messages',
-			description:
-				'Queues bulk shredding of the given messages of a user, with attachment deletion. Only messages the user sent in the named channel are removed. With preview_token from the preview route, exactly the previewed messages are removed, and the request is refused with MESSAGE_SHRED_PREVIEW_CHANGED when they changed since. Returns a job ID to track progress asynchronously. With an enforcement basis the first 50 entries are snapshotted as the evidence of a content removal decision before the job is queued, every entry for child safety and violent extremism reasons, and the user is sent its notice. Requires MESSAGE_SHRED permission.',
+			description: 'Queues deletion of selected messages from a user. Requires the MESSAGE_SHRED permission.',
 			responseSchema: MessageShredResponse,
 			statusCode: 200,
 			security: 'adminApiKey',
@@ -339,7 +334,7 @@ export function MessageAdminController(app: HonoApp) {
 			operationId: 'delete_admin_user_messages',
 			summary: 'Delete all user messages',
 			description:
-				'Deletes all messages from a specific user across all channels. Pass dry_run=false to delete, with a basis in the body. The default counts without deleting and records nothing. An enforcement basis records a content removal decision and sends its notice, and is refused for child safety and violent extremism reasons, which must shred explicit entries instead. Requires MESSAGE_DELETE_ALL permission.',
+				'Deletes or counts all messages from a user across every channel. Requires the MESSAGE_DELETE_ALL permission.',
 			responseSchema: DeleteAllUserMessagesResponse,
 			statusCode: 200,
 			security: 'adminApiKey',

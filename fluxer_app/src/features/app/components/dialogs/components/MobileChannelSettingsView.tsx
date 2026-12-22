@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {MobileEntitySettingsView} from '@app/features/app/components/dialogs/shared/MobileEntitySettingsView';
-
 import {MobileSettingsDangerItem} from '@app/features/app/components/dialogs/shared/MobileSettingsComponents';
 import {resolveSettingsTitle} from '@app/features/app/components/dialogs/shared/SettingsContentPresentation';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 
 import {ChannelDeleteModal} from '@app/features/channel/components/modals/ChannelDeleteModal';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {DELETE_CATEGORY_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
-import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import channelStyles from '@app/features/guild/components/modals/GuildSettingsModal.module.css';
 import Permission from '@app/features/permissions/state/Permission';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
@@ -85,7 +84,11 @@ export const MobileChannelSettingsView: React.FC<MobileChannelSettingsViewProps>
 						className={channelStyles.channelNameWithIcon}
 						data-flx="app.mobile-channel-settings-view.channel-name-with-icon"
 					>
-						{ChannelUtils.getIcon(channel, {className: channelStyles.channelNameIcon, weight: 'bold'})}
+						<ChannelIcon
+							channel={channel}
+							className={channelStyles.channelNameIcon}
+							data-flx="app.mobile-channel-settings-view.channel-icon"
+						/>
 						<span className={channelStyles.channelNameText} data-flx="app.mobile-channel-settings-view.channel-name">
 							{channel.name}
 						</span>

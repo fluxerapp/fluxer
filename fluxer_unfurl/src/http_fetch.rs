@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::allowed_hosts::{ANY_HOST, AllowedHosts};
 use crate::network_policy;
+use anyhow::Context;
+use fluxer_common::metrics::OutboundResults;
 use reqwest::header::{HeaderMap, LOCATION};
 use std::time::Duration;
 use tokio::time::timeout;
@@ -12,6 +15,11 @@ pub const DEFAULT_HTML_MAX_BYTES: usize = DEFAULT_MAX_BYTES;
 
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 pub const DEFAULT_MAX_REDIRECTS: usize = 5;
+
+pub static EXTERNAL_FETCHES: OutboundResults = OutboundResults::new();
+
+const API_ATTEMPTS: u32 = 2;
+const API_RETRY_DELAY: Duration = Duration::from_millis(400);
 
 pub struct FetchResult {
     pub bytes: Vec<u8>,
@@ -36,12 +44,14 @@ pub struct FetchMaybeBodyResult {
 pub async fn fetch_url(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     max_bytes: usize,
     request_timeout: Duration,
 ) -> anyhow::Result<FetchResult> {
     fetch_url_with_headers(
         client,
         url,
+        allowed_hosts,
         |_| Ok(HeaderMap::new()),
         max_bytes,
         request_timeout,
@@ -49,9 +59,53 @@ pub async fn fetch_url(
     .await
 }
 
+pub async fn fetch_api_body(
+    client: &reqwest::Client,
+    url: &str,
+    max_bytes: usize,
+    request_timeout: Duration,
+) -> anyhow::Result<Option<Vec<u8>>> {
+    let mut attempts = 0;
+    loop {
+        attempts += 1;
+        let outcome = fetch_url(client, url, &ANY_HOST, max_bytes, request_timeout).await;
+        let retryable = match &outcome {
+            Ok(result) => is_transient_status(result.status),
+            Err(_) => true,
+        };
+        if retryable && attempts < API_ATTEMPTS {
+            tokio::time::sleep(API_RETRY_DELAY).await;
+            continue;
+        }
+        let result =
+            outcome.with_context(|| format!("API request failed after {attempts} attempts"))?;
+        if result.status == 200 {
+            return Ok(Some(result.bytes));
+        }
+        if retryable {
+            anyhow::bail!(
+                "API returned status {} after {attempts} attempts",
+                result.status
+            );
+        }
+        tracing::warn!(
+            url,
+            status = result.status,
+            attempts,
+            "API returned a non-success status"
+        );
+        return Ok(None);
+    }
+}
+
+pub fn is_transient_status(status: u16) -> bool {
+    status == 429 || (500..600).contains(&status)
+}
+
 pub async fn fetch_url_with_headers<H>(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     request_headers: H,
     max_bytes: usize,
     request_timeout: Duration,
@@ -62,6 +116,7 @@ where
     let result = fetch_url_with_headers_maybe_body(
         client,
         url,
+        allowed_hosts,
         request_headers,
         max_bytes,
         request_timeout,
@@ -79,6 +134,7 @@ where
 pub async fn fetch_url_maybe_body<F>(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     max_bytes: usize,
     request_timeout: Duration,
     should_read_body: F,
@@ -89,6 +145,7 @@ where
     fetch_url_with_headers_maybe_body(
         client,
         url,
+        allowed_hosts,
         |_| Ok(HeaderMap::new()),
         max_bytes,
         request_timeout,
@@ -100,6 +157,7 @@ where
 pub async fn fetch_url_with_headers_maybe_body<H, F>(
     client: &reqwest::Client,
     url: &str,
+    allowed_hosts: &AllowedHosts,
     request_headers: H,
     max_bytes: usize,
     request_timeout: Duration,
@@ -117,6 +175,9 @@ where
             return Err(anyhow::anyhow!("redirect loop detected"));
         }
         visited.push(current_str);
+        if !allowed_hosts.allows(&current_url) {
+            return Err(anyhow::anyhow!("not an allowed link preview host"));
+        }
         network_policy::validate_url(&current_url).await?;
         let hop_headers = request_headers(&current_url)?;
         let resp = timeout(
@@ -124,7 +185,10 @@ where
             client.get(current_url.clone()).headers(hop_headers).send(),
         )
         .await
-        .map_err(|_| anyhow::anyhow!("request timed out"))??;
+        .map_err(|_| anyhow::anyhow!("request timed out"))
+        .and_then(|sent| sent.map_err(|err| anyhow::Error::from(err.without_url())))
+        .inspect_err(|_| EXTERNAL_FETCHES.record_error())?;
+        EXTERNAL_FETCHES.record_status(resp.status().as_u16());
 
         let status = resp.status();
         let headers = resp.headers().clone();
@@ -189,7 +253,7 @@ pub async fn read_body(resp: reqwest::Response, max_bytes: usize) -> anyhow::Res
     let mut buf = Vec::with_capacity(max_bytes.min(64 * 1024));
     let mut stream = resp;
 
-    while let Some(chunk) = stream.chunk().await? {
+    while let Some(chunk) = stream.chunk().await.map_err(reqwest::Error::without_url)? {
         let next_len = buf
             .len()
             .checked_add(chunk.len())
@@ -208,6 +272,7 @@ pub async fn read_body(resp: reqwest::Response, max_bytes: usize) -> anyhow::Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::allowed_hosts::ANY_HOST;
 
     #[tokio::test]
     async fn rejects_blocked_ip_literal_before_fetch() {
@@ -218,6 +283,7 @@ mod tests {
         let result = fetch_url(
             &client,
             "http://127.0.0.1/",
+            &ANY_HOST,
             DEFAULT_MAX_BYTES,
             Duration::from_secs(1),
         )
@@ -238,9 +304,15 @@ mod tests {
             "http://[::1]/",
         ] {
             assert!(
-                fetch_url(&client, url, DEFAULT_MAX_BYTES, Duration::from_secs(1))
-                    .await
-                    .is_err(),
+                fetch_url(
+                    &client,
+                    url,
+                    &ANY_HOST,
+                    DEFAULT_MAX_BYTES,
+                    Duration::from_secs(1)
+                )
+                .await
+                .is_err(),
                 "should reject {url}"
             );
         }

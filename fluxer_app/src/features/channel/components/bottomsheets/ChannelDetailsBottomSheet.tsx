@@ -31,19 +31,15 @@ import {
 	DM_SETTINGS_DESCRIPTOR,
 	FAILED_TO_DELETE_CHANNEL_DESCRIPTOR,
 	FAILED_TO_PIN_DM_DESCRIPTOR,
-	FAILED_TO_PIN_GROUP_DESCRIPTOR,
 	FAILED_TO_UNPIN_DM_DESCRIPTOR,
-	FAILED_TO_UNPIN_GROUP_DESCRIPTOR,
 	GROUP_DIRECT_MESSAGE_DESCRIPTOR,
 	GROUP_SETTINGS_DESCRIPTOR,
 	logger,
 	MARKED_AS_READ_DESCRIPTOR,
 	MUTE_DESCRIPTOR,
-	PINNED_GROUP_DESCRIPTOR,
 	SEARCH_DESCRIPTOR,
 	THIS_CHANNEL_DESCRIPTOR,
 	UNMUTE_DESCRIPTOR,
-	UNPINNED_GROUP_DESCRIPTOR,
 	USER_ID_COPIED_TO_CLIPBOARD_DESCRIPTOR,
 } from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelDetailsBottomSheetShared';
 import {ChannelInfoHeader} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader';
@@ -51,6 +47,7 @@ import {DMMembersList} from '@app/features/channel/components/bottomsheets/chann
 import {MoreOptionsSheet} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/MoreOptionsSheet';
 import {NotificationSettingsSheet} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/NotificationSettingsSheet';
 import {QuickActionButton} from '@app/features/channel/components/bottomsheets/channel_details_bottom_sheet/QuickActionButton';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {createMuteConfig} from '@app/features/channel/components/MuteOptions';
 import {ChannelFollowModal} from '@app/features/channel/components/modals/ChannelFollowModal';
 import {CreateDMModal} from '@app/features/channel/components/modals/CreateDMModal';
@@ -70,7 +67,6 @@ import {
 	RecordDebugModal,
 	USER_RECORD_DESCRIPTOR,
 } from '@app/features/devtools/components/debug/RecordDebugModal';
-
 import {GuildNotificationSettingsModal} from '@app/features/guild/components/modals/GuildNotificationSettingsModal';
 import {GuildMemberActionsSheet} from '@app/features/guild/components/modals/guild_tabs/GuildMemberActionsSheet';
 import {useLeaveGroup} from '@app/features/guild/hooks/useLeaveGroup';
@@ -84,6 +80,7 @@ import {
 	PERSONAL_NOTES_DESCRIPTOR,
 	PINNED_DM_DESCRIPTOR,
 	REMOVED_FROM_FAVORITES_TOAST_DESCRIPTOR,
+	STAGE_CHANNEL_DESCRIPTOR,
 	TEXT_CHANNEL_DESCRIPTOR,
 	TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR,
 	UNPINNED_DM_DESCRIPTOR,
@@ -94,7 +91,6 @@ import type {GuildMember} from '@app/features/member/models/GuildMember';
 import * as MemberListUtils from '@app/features/member/utils/MemberListUtils';
 import Favorites from '@app/features/messaging/state/Favorites';
 import {buildChannelLink} from '@app/features/messaging/utils/MessageLinkUtils';
-
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
 import {ThreadMembersList} from '@app/features/threads/components/ThreadMembersPanel';
 import {
@@ -104,6 +100,12 @@ import {
 	PinIcon,
 	SearchIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {
+	FAILED_TO_PIN_GROUP_DM_DESCRIPTOR,
+	FAILED_TO_UNPIN_GROUP_DM_DESCRIPTOR,
+	PINNED_GROUP_DM_DESCRIPTOR,
+	UNPINNED_GROUP_DM_DESCRIPTOR,
+} from '@app/features/ui/action_menu/items/dm_menu_data/shared';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -120,14 +122,19 @@ import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {getMutedText} from '@app/lib/overlay/OverlayContextMenu';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
-
+import type {MessageDescriptor} from '@lingui/core';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {MegaphoneSimpleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 
 const CHANNEL_DETAILS_TAB_ORDER: ReadonlyArray<ChannelDetailsTab> = ['members', 'pins'];
+function deleteChannelTypeDescriptor(type: number): MessageDescriptor {
+	if (type === ChannelTypes.GUILD_VOICE) return VOICE_CHANNEL_DESCRIPTOR;
+	if (type === ChannelTypes.GUILD_STAGE_VOICE) return STAGE_CHANNEL_DESCRIPTOR;
+	return TEXT_CHANNEL_DESCRIPTOR;
+}
+
 export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps> = observer(
 	({isOpen, onClose, channel, initialTab = 'members'}) => {
 		const {i18n} = useLingui();
@@ -164,6 +171,8 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 					return i18n._(ANNOUNCEMENT_CHANNEL_DESCRIPTOR);
 				case ChannelTypes.GUILD_VOICE:
 					return i18n._(VOICE_CHANNEL_DESCRIPTOR);
+				case ChannelTypes.GUILD_STAGE_VOICE:
+					return i18n._(STAGE_CHANNEL_DESCRIPTOR);
 				case ChannelTypes.DM:
 					return i18n._(DIRECT_MESSAGE_DESCRIPTOR);
 				case ChannelTypes.DM_PERSONAL_NOTES:
@@ -286,12 +295,12 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 				await PrivateChannelCommands.pinDmChannel(channel.id);
 				ToastCommands.createToast({
 					type: 'success',
-					children: isGroupDM ? i18n._(PINNED_GROUP_DESCRIPTOR) : i18n._(PINNED_DM_DESCRIPTOR),
+					children: isGroupDM ? i18n._(PINNED_GROUP_DM_DESCRIPTOR) : i18n._(PINNED_DM_DESCRIPTOR),
 				});
 			} catch (error) {
 				logger.error('Failed to pin:', error);
 				showChannelErrorModal({
-					title: isGroupDM ? i18n._(FAILED_TO_PIN_GROUP_DESCRIPTOR) : i18n._(FAILED_TO_PIN_DM_DESCRIPTOR),
+					title: isGroupDM ? i18n._(FAILED_TO_PIN_GROUP_DM_DESCRIPTOR) : i18n._(FAILED_TO_PIN_DM_DESCRIPTOR),
 					message: i18n._(TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR),
 					dataFlx: 'channel.channel-details-bottom-sheet.pin-dm-failed.generic-error-modal',
 				});
@@ -303,12 +312,12 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 				await PrivateChannelCommands.unpinDmChannel(channel.id);
 				ToastCommands.createToast({
 					type: 'success',
-					children: isGroupDM ? i18n._(UNPINNED_GROUP_DESCRIPTOR) : i18n._(UNPINNED_DM_DESCRIPTOR),
+					children: isGroupDM ? i18n._(UNPINNED_GROUP_DM_DESCRIPTOR) : i18n._(UNPINNED_DM_DESCRIPTOR),
 				});
 			} catch (error) {
 				logger.error('Failed to unpin:', error);
 				showChannelErrorModal({
-					title: isGroupDM ? i18n._(FAILED_TO_UNPIN_GROUP_DESCRIPTOR) : i18n._(FAILED_TO_UNPIN_DM_DESCRIPTOR),
+					title: isGroupDM ? i18n._(FAILED_TO_UNPIN_GROUP_DM_DESCRIPTOR) : i18n._(FAILED_TO_UNPIN_DM_DESCRIPTOR),
 					message: i18n._(TRY_AGAIN_IN_A_MOMENT_DESCRIPTOR),
 					dataFlx: 'channel.channel-details-bottom-sheet.unpin-dm-failed.generic-error-modal',
 				});
@@ -391,8 +400,7 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 			);
 		}, [channel.id, onClose]);
 		const handleDeleteChannel = useCallback(() => {
-			const channelType =
-				channel.type === ChannelTypes.GUILD_VOICE ? i18n._(VOICE_CHANNEL_DESCRIPTOR) : i18n._(TEXT_CHANNEL_DESCRIPTOR);
+			const channelType = i18n._(deleteChannelTypeDescriptor(channel.type));
 			const channelLabel = channel.name ? `#${channel.name}` : i18n._(THIS_CHANNEL_DESCRIPTOR);
 			ModalCommands.pushAfterBottomSheetClose(
 				onClose,
@@ -538,7 +546,11 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 									{canFollowAnnouncementChannel(channel) && (
 										<QuickActionButton
 											icon={
-												<MegaphoneSimpleIcon size={20} data-flx="channel.channel-details-bottom-sheet.follow-icon" />
+												<ChannelIcon
+													channel={{type: ChannelTypes.GUILD_ANNOUNCEMENT}}
+													size={20}
+													data-flx="channel.channel-details-bottom-sheet.follow-icon"
+												/>
 											}
 											label={i18n._(FOLLOW_DESCRIPTOR)}
 											onClick={handleFollowChannel}
@@ -635,6 +647,7 @@ export const ChannelDetailsBottomSheet: React.FC<ChannelDetailsBottomSheetProps>
 												guild={guild}
 												channel={channel}
 												onMemberLongPress={handleMemberLongPress}
+												onClose={onClose}
 												enabled={isMemberTabVisible}
 												data-flx="channel.channel-details-bottom-sheet.guild-member-list"
 											/>

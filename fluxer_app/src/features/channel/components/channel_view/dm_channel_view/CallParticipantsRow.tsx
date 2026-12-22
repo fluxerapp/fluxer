@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import Authentication from '@app/features/auth/state/Authentication';
 import {
+	CALL_AVATAR_DEFAULT_GAP,
 	CALL_AVATAR_DEFAULT_SIZE,
 	CALL_AVATAR_SPRING,
 	CALL_PARTICIPANTS_DESCRIPTOR,
@@ -11,11 +13,12 @@ import {
 	getCallParticipantLayoutMetrics,
 } from '@app/features/channel/components/channel_view/dm_channel_view/shared';
 import dmStyles from '@app/features/channel/components/direct_message/DMChannelView.module.css';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {UserContextMenu} from '@app/features/ui/action_menu/UserContextMenu';
 import {VoiceParticipantContextMenu} from '@app/features/ui/action_menu/VoiceParticipantContextMenu';
 import {AvatarWithPresence} from '@app/features/ui/avatars/AvatarWithPresence';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
-import {appZoomLayoutPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
@@ -100,17 +103,19 @@ export const CallParticipantsRow = observer(
 		);
 		const [layoutMetrics, setLayoutMetrics] = useState<CallParticipantLayoutMetrics>({
 			avatarSize: CALL_AVATAR_DEFAULT_SIZE,
-			gap: 12,
+			gap: CALL_AVATAR_DEFAULT_GAP,
 		});
+		const zoomLevel = Accessibility.zoomLevel;
 		useLayoutEffect(() => {
 			const rowNode = rowRef.current;
 			if (!rowNode) return;
 			const recomputeLayoutMetrics = () => {
 				const rowRect = rowNode.getBoundingClientRect();
+				const remScale = getAppRemScale(rowNode.ownerDocument);
 				const nextMetrics = getCallParticipantLayoutMetrics(
 					participants.length,
-					appZoomLayoutPx(rowRect.width),
-					appZoomLayoutPx(rowRect.height),
+					rowRect.width / remScale,
+					rowRect.height / remScale,
 				);
 				setLayoutMetrics((previousMetrics) => {
 					if (previousMetrics.avatarSize === nextMetrics.avatarSize && previousMetrics.gap === nextMetrics.gap) {
@@ -129,15 +134,14 @@ export const CallParticipantsRow = observer(
 			});
 			resizeObserver.observe(rowNode);
 			return () => resizeObserver.disconnect();
-		}, [participants.length]);
+		}, [participants.length, zoomLevel]);
 		const avatarSize = layoutMetrics.avatarSize;
-		const scaledAvatarSize = avatarSize / getAppRemScale();
 		const callRippleStyle = useMemo(
 			() =>
 				({
-					'--call-participant-avatar-size': `${avatarSize}px`,
-					'--call-participant-gap': `${layoutMetrics.gap}px`,
-					'--call-participant-ring-pulse-spread': `${Math.max(8, Math.round(avatarSize * 0.18))}px`,
+					'--call-participant-avatar-size': remFromPx(avatarSize),
+					'--call-participant-gap': remFromPx(layoutMetrics.gap),
+					'--call-participant-ring-pulse-spread': remFromPx(Math.max(8, Math.round(avatarSize * 0.18))),
 				}) as React.CSSProperties,
 			[avatarSize, layoutMetrics.gap],
 		);
@@ -178,7 +182,7 @@ export const CallParticipantsRow = observer(
 								>
 									<AvatarWithPresence
 										user={user}
-										size={scaledAvatarSize}
+										size={avatarSize}
 										speaking={participantEntry?.speaking}
 										muted={participantEntry?.selfMute}
 										deafened={participantEntry?.selfDeaf}

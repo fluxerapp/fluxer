@@ -8,7 +8,7 @@ import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {Message} from '@app/api/models/Message';
 import {buildMessageSearchFilters} from '@app/api/search/BuildMessageSearchFilters';
 import type {IMessageSearchService} from '@app/api/search/IMessageSearchService';
-import {deleteMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
+import {queueMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import type {MessageSearchResponseMapper} from '@app/api/search/MessageSearchResponseMapper';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import type {SearchResult} from '@fluxer/schema/src/contracts/search/SearchAdapterTypes';
@@ -75,7 +75,7 @@ export async function searchExistingMessages({
 	}
 	if (cursor?.length) {
 		if (validated.lookupErrorCount === 0) {
-			await deleteStaleSearchDocuments(searchService, validated.staleMessageIds, result.hits.length);
+			deleteStaleSearchDocuments(searchService, validated.staleMessageIds, result.hits.length);
 		}
 		return {
 			...result,
@@ -114,6 +114,7 @@ export async function runMessageSearch({
 	userId,
 	viewer,
 	requestCache,
+	includeSaved,
 }: {
 	searchService: IMessageSearchService;
 	messageRepository: MessageLookupRepository;
@@ -124,6 +125,7 @@ export async function runMessageSearch({
 	userId: UserID;
 	viewer: ThreadViewer;
 	requestCache: RequestCache;
+	includeSaved: boolean;
 }): Promise<MessageSearchResultsResponse> {
 	const hitsPerPage = searchParams.hits_per_page ?? 25;
 	const page = searchParams.page ?? 1;
@@ -136,12 +138,13 @@ export async function runMessageSearch({
 		page,
 		cursor: searchParams.cursor,
 	});
-	const mappedResponses = await responseMapper.mapSearchResultToResponses(
-		result.messages,
+	const mappedResponses = await responseMapper.mapSearchResultToResponses({
+		messages: result.messages,
 		userId,
 		viewer,
 		requestCache,
-	);
+		includeSaved,
+	});
 	return {
 		messages: mappedResponses.messages,
 		channels: mappedResponses.channels,
@@ -199,7 +202,7 @@ async function reconcileOffsetSearchResult({
 		rawPage += 1;
 	}
 	if (lookupErrorCount === 0) {
-		await deleteStaleSearchDocuments(searchService, staleMessageIds, examinedCount);
+		deleteStaleSearchDocuments(searchService, staleMessageIds, examinedCount);
 	}
 	return {
 		hits: pageHits.map((entry) => entry.hit),
@@ -253,11 +256,11 @@ async function validateSearchHits(
 	return {validHits, staleMessageIds, lookupErrorCount};
 }
 
-async function deleteStaleSearchDocuments(
+function deleteStaleSearchDocuments(
 	searchService: IMessageSearchService,
 	messageIds: Array<MessageID>,
 	examinedCount: number,
-): Promise<void> {
+): void {
 	if (messageIds.length === 0) {
 		return;
 	}
@@ -271,7 +274,7 @@ async function deleteStaleSearchDocuments(
 		);
 		return;
 	}
-	await deleteMessageSearchDocuments(messageIds, {
+	queueMessageSearchDocumentDeletion(messageIds, {
 		searchService,
 		context: {source: 'message_search_read_repair', staleMessageCount: messageIds.length},
 	});

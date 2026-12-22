@@ -27,8 +27,11 @@ import {VoiceServerHealthMonitor} from '@app/api/voice/VoiceServerHealth';
 import {VoiceServerLoadTracker} from '@app/api/voice/VoiceServerLoad';
 import {VoiceTopology} from '@app/api/voice/VoiceTopology';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
+import {registerMetricsSection} from '@fluxer/hono/src/middleware/Metrics';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 import {KVClient} from '@pkgs/kv_client/src/KVClient';
+import type {KVConnectionStats} from '@pkgs/kv_client/src/KVConnectionPool';
+import {PostgresKVProvider} from '@pkgs/kv_client/src/PostgresKVProvider';
 import {NatsConnectionManager} from '@pkgs/nats/src/NatsConnectionManager';
 import type {IWorkerService} from '@pkgs/worker/src/contracts/IWorkerService';
 
@@ -48,7 +51,8 @@ export function createSnowflakeService(): SnowflakeService {
 	});
 }
 
-let _kvClient: KVClient | null = null;
+let _kvClient: KVClient | PostgresKVProvider | null = null;
+let _unregisterKVMetrics: (() => void) | null = null;
 let _injectedKVProvider: IKVProvider | undefined;
 
 export function setInjectedKVProvider(provider: IKVProvider | undefined): void {
@@ -59,22 +63,79 @@ export function getKVClient(): IKVProvider {
 	if (_injectedKVProvider) {
 		return _injectedKVProvider;
 	}
-	if (!_kvClient) {
-		_kvClient = new KVClient({
-			url: Config.kv.url,
-			mode: Config.kv.mode,
-		});
-	}
+	_kvClient ??= createKVClient();
 	return _kvClient;
 }
 
-export function closeOwnedKVClient(): void {
+function createKVClient(): KVClient | PostgresKVProvider {
+	const {kv, postgres} = Config;
+	if (kv.mode === 'postgres') {
+		return new PostgresKVProvider({
+			connection: {
+				url: postgres.url,
+				host: postgres.host,
+				port: postgres.port,
+				database: postgres.database,
+				username: postgres.username,
+				password: postgres.password,
+				ssl: postgres.ssl,
+				sslCa: postgres.sslCa,
+			},
+			maxConnections: kv.postgresMaxConnections,
+			maxBytes: kv.postgresMaxBytes,
+		});
+	}
+	const client = new KVClient({
+		url: kv.url,
+		mode: kv.mode,
+		poolSize: readOptionalIntegerEnv('FLUXER_KV_POOL_SIZE'),
+		commandTimeoutMs: readOptionalIntegerEnv('FLUXER_KV_COMMAND_TIMEOUT_MS'),
+	});
+	_unregisterKVMetrics = registerMetricsSection(() => renderKVConnectionMetrics(client));
+	return client;
+}
+
+function renderKVConnectionMetrics(client: KVClient): string {
+	const stats = client.connectionStats();
+	const gauge = (name: string, help: string, value: (entry: KVConnectionStats) => number): Array<string> => [
+		`# HELP ${name} ${help}`,
+		`# TYPE ${name} gauge`,
+		...stats.map((entry) => `${name}{lane="${entry.lane}",connection="${entry.index}"} ${value(entry)}`),
+	];
+	return [
+		...gauge('fluxer_api_kv_connection_ready', 'Whether each pooled KV connection is ready', (entry) =>
+			entry.ready ? 1 : 0,
+		),
+		...gauge('fluxer_api_kv_connection_stalled', 'Whether each pooled KV connection is skipped as stalled', (entry) =>
+			entry.stalled ? 1 : 0,
+		),
+		...gauge(
+			'fluxer_api_kv_connection_pending_calls',
+			'KV calls waiting on each pooled connection',
+			(entry) => entry.pending,
+		),
+		...gauge(
+			'fluxer_api_kv_connection_oldest_pending_seconds',
+			'Age of the oldest KV call waiting on each pooled connection',
+			(entry) => entry.oldestPendingMs / 1000,
+		),
+	].join('\n');
+}
+
+export function getPostgresKVProvider(): PostgresKVProvider | null {
+	const client = getKVClient();
+	return client instanceof PostgresKVProvider ? client : null;
+}
+
+export async function closeOwnedKVClient(): Promise<void> {
 	const client = _kvClient;
 	if (client === null) {
 		return;
 	}
-	client.close();
 	_kvClient = null;
+	_unregisterKVMetrics?.();
+	_unregisterKVMetrics = null;
+	await client.close();
 }
 
 let _injectedWorkerService: IWorkerService<WorkerTaskName> | undefined;

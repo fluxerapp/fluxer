@@ -36,10 +36,14 @@ export const PeerAddressMiddleware = createMiddleware<HonoEnv>(async (ctx, next)
 });
 
 function withPeerAddress(request: Request, options: ClientIpResolutionOptions) {
-	if (isOperatorRequest(request)) {
+	return {...options, peerAddress: peerAddresses.get(request) ?? null};
+}
+
+function withContextPeerAddress(ctx: Context<HonoEnv>, options: ClientIpResolutionOptions) {
+	if (isOperatorRequest(ctx)) {
 		return {...options, trustClientIpHeader: false, peerAddress: OPERATOR_PEER_ADDRESS};
 	}
-	return {...options, peerAddress: peerAddresses.get(request) ?? null};
+	return withPeerAddress(ctx.req.raw, options);
 }
 
 export function resolveClientIpWithOptions(ctx: Context<HonoEnv>, options: ClientIpResolutionOptions): string | null {
@@ -53,7 +57,7 @@ export function resolveClientIpWithOptions(ctx: Context<HonoEnv>, options: Clien
 	) {
 		return cached.ip;
 	}
-	const ip = extractClientIp(ctx.req.raw, withPeerAddress(ctx.req.raw, {trustClientIpHeader, clientIpHeaderName}));
+	const ip = extractClientIp(ctx.req.raw, withContextPeerAddress(ctx, {trustClientIpHeader, clientIpHeaderName}));
 	ctx.set('clientIpResolution', {trustClientIpHeader, clientIpHeaderName, ip});
 	return ip;
 }

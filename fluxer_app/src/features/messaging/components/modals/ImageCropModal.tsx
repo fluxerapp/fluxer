@@ -10,10 +10,12 @@ import styles from '@app/features/messaging/components/modals/ImageCropModal.mod
 import {resolveDesktopCrossOriginMediaURL} from '@app/features/messaging/utils/DesktopResourceUrl';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Slider} from '@app/features/ui/components/Slider';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {usePopOwningModal} from '@app/features/ui/utils/ModalUtils';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -425,7 +427,7 @@ function getCropErrorMessage(
 ): string | null {
 	if (error instanceof CropSizeLimitError) {
 		return i18n._(CROPPED_IMAGE_IS_TOO_LARGE_PLEASE_CHOOSE_A_DESCRIPTOR, {
-			maxSizeLabel: formatFileSize(i18n.locale, error.maxBytes),
+			maxSizeLabel: formatFileSize(getFormattingLocale(), error.maxBytes),
 		});
 	}
 	if (!(error instanceof CropPipelineError)) {
@@ -436,7 +438,7 @@ function getCropErrorMessage(
 			return null;
 		case 'too_large':
 			return i18n._(CROPPED_IMAGE_IS_TOO_LARGE_PLEASE_CHOOSE_A_DESCRIPTOR, {
-				maxSizeLabel: formatFileSize(i18n.locale, sizeLimitBytes),
+				maxSizeLabel: formatFileSize(getFormattingLocale(), sizeLimitBytes),
 			});
 		case 'budget_exceeded':
 			return i18n._(ANIMATION_TOO_LONG_OR_TOO_LARGE_DESCRIPTOR);
@@ -926,7 +928,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 									data-flx="messaging.image-crop-modal.zoom-slider-container.stop-propagation"
 								>
 									<ImageSquareIcon
-										size={12}
+										size={remFromPx(12)}
 										weight="fill"
 										className={styles.zoomIconSmall}
 										data-flx="messaging.image-crop-modal.zoom-icon-small"
@@ -946,7 +948,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 										/>
 									</div>
 									<ImageSquareIcon
-										size={24}
+										size={remFromPx(24)}
 										weight="fill"
 										className={styles.zoomIconLarge}
 										data-flx="messaging.image-crop-modal.zoom-icon-large"
@@ -1004,7 +1006,7 @@ export const ImageCropModal: React.FC<ImageCropModalProps> = observer(
 								data-flx="messaging.image-crop-modal.rotate-button"
 							>
 								<ArrowClockwiseIcon
-									size={24}
+									size={remFromPx(24)}
 									weight="regular"
 									className={styles.rotateIcon}
 									data-flx="messaging.image-crop-modal.rotate-icon"

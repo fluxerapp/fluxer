@@ -1,25 +1,21 @@
-/AGENTS.md
-/CLAUDE.md
-
 **/.env
 **/.env.*.local
 **/.env.local
 /config/env/local.env
 
-/.claude/
 /.direnv/
+/.envrc
 /.fluxer/
 /.pnpm-store/
-/.vscode/
 
 **/*.css.d.ts
 **/*.tsbuildinfo
 **/.cache/
 **/.swc/
 **/__pycache__/
-**/_build/
 **/coverage/
 **/dist/
+!/tools/dist/
 **/node_modules/
 **/target/
 **/test-results.json
@@ -28,17 +24,21 @@
 /fluxer_app/pkgs/libfluxcore/
 /fluxer_app/pkgs/libfluxwebp/
 /fluxer_app/src/features/i18n/locales/*/messages.mjs
-/fluxer_app/src/features/messaging/utils/markdown/parser/MarkdownParserWasmBytes.ts
+/fluxer_app/pkgs/markdown_parser/
 /fluxer_app/src/features/theme/styles/generated/
 /fluxer_app/src/features/ui/components/SVGMasks.tsx
 /fluxer_app/src/features/ui/constants/AvatarStatusGeometry.ts
+/fluxer_gateway/build/
+/fluxer_gateway/bouncer/build/
+/fluxer_gateway/bouncer_proto/build/
+/fluxer_gateway/lint/build/
 /fluxer_gateway/priv/
 /fluxer_static/desktop/spellcheck/dictionaries/*/*
 !/fluxer_static/desktop/spellcheck/dictionaries/dictionary-et@2.0.0/LICENSE
 !/fluxer_static/desktop/spellcheck/dictionaries/dictionary-eu@4.0.0/LICENSE
 
-/packages/markdown_parser/rust/fuzz/artifacts/
-/packages/markdown_parser/rust/fuzz/corpus/
+/fluxer_common/js/fluxer-markdown-parser/rust/fuzz/artifacts/
+/fluxer_common/js/fluxer-markdown-parser/rust/fuzz/corpus/
 
 /app-dist-output/
 /artifacts/
@@ -56,7 +56,6 @@
 **/*.log
 **/*.tmp
 **/erl_crash.dump
-**/rebar3.crashdump
 
 **/.DS_Store
 **/Thumbs.db

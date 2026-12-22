@@ -12,6 +12,7 @@ import {resolveNotificationIcon} from '@electron/main/NotificationIcon';
 import {shouldPlayNotificationSound} from '@electron/main/NotificationState';
 import {NotificationTargets, readNotificationAccountKey, readNotificationUrl} from '@electron/main/NotificationTargets';
 import {requirePrivilegedRendererDocumentSender} from '@electron/main/PrivilegedRendererDocuments';
+import {getTabsViewLookup, isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import {type BrowserWindow, ipcMain, Notification, nativeImage} from 'electron';
 
 const logger = createChildLogger('Notifications');
@@ -167,6 +168,7 @@ const activeNotifications = new Map<string, ActiveNotificationHandle>();
 
 let notificationIdCounter = 0;
 let linuxNativeClient: NativeNotificationClient | null = null;
+let linuxBodyMarkupSupported: Promise<boolean> | null = null;
 let linuxNativeWindowGetter: (() => BrowserWindow | null) | null = null;
 
 const linuxNativeIdToString = new Map<number, string>();
@@ -179,7 +181,52 @@ function sendNotificationClick(getMainWindow: () => BrowserWindow | null, id: st
 	if (mainWindow.isMinimized()) mainWindow.restore();
 	mainWindow.show();
 	mainWindow.focus();
+	const lookup = getTabsViewLookup();
+	if (lookup !== null) {
+		if (target?.accountKey == null) return;
+		lookup.deliverToAccount(target.accountKey, 'notification-click', target.rendererId, target.url, target.accountKey);
+		return;
+	}
 	mainWindow.webContents.send('notification-click', id, target?.url ?? null, target?.accountKey ?? null);
+}
+
+function notificationScope(sender: Electron.WebContents): string {
+	const binding = tabsBindingFor(sender);
+	return binding === null ? '' : `${binding.viewId}|`;
+}
+
+const OTHER_ACCOUNT_NOTIFICATION_LIMIT = 200;
+const otherAccountNotifications = new Map<string, string>();
+
+function otherAccountNotificationKey(sender: Electron.WebContents, rendererId: string): string {
+	return `${sender.id}|${rendererId}`;
+}
+
+export function allowOtherAccountNotification(
+	sender: Electron.WebContents,
+	rendererId: string,
+	accountKey: string,
+): void {
+	const key = otherAccountNotificationKey(sender, rendererId);
+	otherAccountNotifications.delete(key);
+	otherAccountNotifications.set(key, accountKey);
+	while (otherAccountNotifications.size > OTHER_ACCOUNT_NOTIFICATION_LIMIT) {
+		const oldest = otherAccountNotifications.keys().next().value;
+		if (oldest === undefined) break;
+		otherAccountNotifications.delete(oldest);
+	}
+}
+
+function notificationAccountKey(sender: Electron.WebContents, requested: unknown, rendererId: string): string | null {
+	if (!isTabsModeActive()) {
+		return readNotificationAccountKey(requested);
+	}
+	const own = tabsBindingFor(sender)?.accountKey ?? null;
+	const key = otherAccountNotificationKey(sender, rendererId);
+	const other = otherAccountNotifications.get(key);
+	if (other === undefined || readNotificationAccountKey(requested) !== other) return own;
+	otherAccountNotifications.delete(key);
+	return own === null ? null : other;
 }
 
 function getNotificationId(options: NotificationOptions): string {
@@ -273,6 +320,24 @@ async function resolveImageDataForLinux(iconSource: string | undefined): Promise
 	}
 }
 
+function linuxBodyMarkupSupport(client: NativeNotificationClient): Promise<boolean> {
+	if (!linuxBodyMarkupSupported) {
+		linuxBodyMarkupSupported = client
+			.getServerCapabilities()
+			.then((capabilities) => capabilities.includes('body-markup'))
+			.catch((error) => {
+				logger.warn('FreedesktopNotifications.getServerCapabilities failed', {error});
+				linuxBodyMarkupSupported = null;
+				return false;
+			});
+	}
+	return linuxBodyMarkupSupported;
+}
+
+function escapeNotificationMarkup(text: string): string {
+	return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
 async function showLinuxNativeNotification(
 	id: string,
 	options: NotificationOptions,
@@ -282,11 +347,12 @@ async function showLinuxNativeNotification(
 	const previousHandle = activeNotifications.get(id);
 	const replacesId = previousHandle?.type === 'linux-native' ? previousHandle.nativeId : undefined;
 	const imageData = await resolveImageDataForLinux(options.icon);
+	const bodyMarkupSupported = await linuxBodyMarkupSupport(client);
 	const payload: NativeNotifyPayload = {
 		appName: DESKTOP_APP_NAME,
 		...(replacesId !== undefined ? {replacesId} : {}),
 		summary: options.title,
-		body: options.body,
+		body: bodyMarkupSupported ? escapeNotificationMarkup(options.body) : options.body,
 		expireTimeoutMs: -1,
 		hints: {
 			urgency: 'normal',
@@ -331,14 +397,16 @@ export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWind
 			id: string;
 		}> => {
 			requirePrivilegedRendererDocumentSender(event, 'show-notification');
-			const id = getNotificationId(options);
-			notificationTargets.remember(id, {
-				accountKey: readNotificationAccountKey(options.accountKey),
-				url: readNotificationUrl(options.url),
-			});
+			const rendererId = getNotificationId(options);
+			const id = `${notificationScope(event.sender)}${rendererId}`;
+			const accountKey = notificationAccountKey(event.sender, options.accountKey, rendererId);
+			if (isTabsModeActive() && accountKey === null) {
+				return {id: rendererId};
+			}
+			notificationTargets.remember(id, {rendererId, accountKey, url: readNotificationUrl(options.url)});
 			if (process.platform === 'linux') {
 				await showLinuxNativeNotification(id, options, getMainWindow);
-				return {id};
+				return {id: rendererId};
 			}
 			const previousHandle = activeNotifications.get(id);
 			if (previousHandle) {
@@ -347,7 +415,7 @@ export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWind
 			}
 			if (!Notification.isSupported()) {
 				notificationTargets.forget(id);
-				return {id};
+				return {id: rendererId};
 			}
 			const notificationOpts: Electron.NotificationConstructorOptions = {
 				title: options.title,
@@ -379,16 +447,22 @@ export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWind
 				notificationTargets.forget(id);
 			});
 			notification.show();
-			return {id};
+			return {id: rendererId};
 		},
 	);
-	ipcMain.on('close-notification', (_event, id: string) => {
+	ipcMain.on('close-notification', (event, rendererId: unknown) => {
+		if (typeof rendererId !== 'string') return;
+		const id = `${notificationScope(event.sender)}${rendererId}`;
 		const handle = activeNotifications.get(id);
 		if (!handle) return;
 		closeNotificationHandle(id, handle);
 	});
-	ipcMain.on('close-notifications', (_event, ids: Array<string>) => {
-		for (const id of ids) {
+	ipcMain.on('close-notifications', (event, ids: unknown) => {
+		if (!Array.isArray(ids)) return;
+		const scope = notificationScope(event.sender);
+		for (const rendererId of ids) {
+			if (typeof rendererId !== 'string') continue;
+			const id = `${scope}${rendererId}`;
 			const handle = activeNotifications.get(id);
 			if (handle) closeNotificationHandle(id, handle);
 		}
@@ -408,4 +482,11 @@ function closeNotificationHandle(id: string, handle: ActiveNotificationHandle): 
 		});
 	}
 	cleanupLinuxNativeNotification(id, handle.nativeId);
+}
+
+export function closeNotificationsForScope(viewId: string): void {
+	const scope = `${viewId}|`;
+	for (const [id, handle] of [...activeNotifications]) {
+		if (id.startsWith(scope)) closeNotificationHandle(id, handle);
+	}
 }

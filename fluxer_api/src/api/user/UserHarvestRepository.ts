@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {ArchiveAttemptSupersededError} from '@app/api/archive/ArchiveAttemptSupersededError';
 import type {UserID} from '@app/api/BrandedTypes';
-import {executeConditional, fetchOne} from '@app/api/database/CassandraQueryExecution';
+import {executeConditional, fetchMany, fetchOne} from '@app/api/database/CassandraQueryExecution';
 import {Db, type DbOp} from '@app/api/database/CassandraTypes';
 import type {UserHarvestRow} from '@app/api/database/types/UserTypes';
 import {Logger} from '@app/api/Logger';
@@ -17,7 +17,14 @@ const FIND_HARVEST_CQL = UserHarvests.selectCql({
 
 const FIND_LATEST_HARVEST_CQL = UserHarvests.selectCql({
 	where: UserHarvests.where.eq('user_id'),
+	orderBy: {col: 'harvest_id', direction: 'DESC'},
 	limit: 1,
+});
+
+const LIST_RECENT_HARVESTS_CQL = UserHarvests.selectCql({
+	where: UserHarvests.where.eq('user_id'),
+	orderBy: {col: 'harvest_id', direction: 'DESC'},
+	limit: 5,
 });
 
 interface UserHarvestPatch {
@@ -52,6 +59,11 @@ export class UserHarvestRepository {
 			user_id: userId,
 		});
 		return row ? new UserHarvest(row) : null;
+	}
+
+	async listRecentByUserId(userId: UserID): Promise<Array<UserHarvest>> {
+		const rows = await fetchMany<UserHarvestRow>(LIST_RECENT_HARVESTS_CQL, {user_id: userId});
+		return rows.map((row) => new UserHarvest(row));
 	}
 
 	async markAsStarted(harvest: UserHarvest): Promise<UserHarvest> {
@@ -141,6 +153,31 @@ export class UserHarvestRepository {
 		Logger.error(
 			{userId: harvest.userId, harvestId: harvest.harvestId, errorMessage},
 			'Marked harvest as terminally failed',
+		);
+	}
+
+	async markUnqueuedAsTerminallyFailed(harvest: UserHarvest, errorMessage: string): Promise<void> {
+		const failedAt = new Date();
+		const applied = await executeConditional(
+			UserHarvests.conditionalPatchByPk(
+				{user_id: harvest.userId, harvest_id: harvest.harvestId},
+				{
+					failed_at: Db.set(failedAt),
+					terminal_failed_at: Db.set(failedAt),
+					error_message: Db.set(errorMessage),
+					progress_step: Db.set('Failed'),
+				},
+				{
+					requested_at: harvest.requestedAt,
+					attempt_id: null,
+					completed_at: null,
+					terminal_failed_at: null,
+				},
+			),
+		);
+		Logger.error(
+			{userId: harvest.userId, harvestId: harvest.harvestId, errorMessage, applied},
+			'Marked unqueued harvest as terminally failed',
 		);
 	}
 

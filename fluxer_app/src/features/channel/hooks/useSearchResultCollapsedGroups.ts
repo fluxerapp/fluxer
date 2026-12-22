@@ -6,15 +6,17 @@ import {
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
-import {getCollapsedMessageGroupKey} from '@app/features/messaging/utils/MessageGroupingUtils';
-import LocalUserSpamOverride from '@app/features/moderation/state/LocalUserSpamOverride';
+import {
+	getCollapsedGroupVersion,
+	getCollapsedMessageGroupKey,
+} from '@app/features/messaging/utils/MessageGroupingUtils';
 import {useCallback, useMemo, useState} from 'react';
 export function useSearchResultCollapsedGroups(results: Array<Message>, channels: Array<Channel>) {
 	const [revealedGroupKeys, setRevealedGroupKeys] = useState<Set<string>>(new Set());
 	const searchChannelsById = useMemo(() => new Map(channels.map((channel) => [channel.id, channel])), [channels]);
 	const resultGroups = useMemo(() => buildSearchResultGroups(results), [results]);
 	const resultGroupsByMessageId = useMemo(() => buildSearchResultGroupsByMessageId(resultGroups), [resultGroups]);
-	const spammerOverrideVersion = LocalUserSpamOverride.version;
+	const collapsedGroupVersion = getCollapsedGroupVersion();
 	const collapsedMessageVisibility = useMemo(
 		() => ({
 			isMessageRevealed: (message: Message) => {
@@ -31,7 +33,7 @@ export function useSearchResultCollapsedGroups(results: Array<Message>, channels
 				return groupKey != null && revealedGroupKeys.has(groupKey);
 			},
 		}),
-		[resultGroupsByMessageId, revealedGroupKeys, searchChannelsById, spammerOverrideVersion],
+		[resultGroupsByMessageId, revealedGroupKeys, searchChannelsById, collapsedGroupVersion],
 	);
 	const handleCollapsedGroupRevealChange = useCallback(
 		(groupKey: string, revealed: boolean) =>
@@ -44,7 +46,7 @@ export function useSearchResultCollapsedGroups(results: Array<Message>, channels
 		[],
 	);
 	return {
-		spammerOverrideVersion,
+		collapsedGroupVersion,
 		searchChannelsById,
 		resultGroups,
 		collapsedMessageVisibility,

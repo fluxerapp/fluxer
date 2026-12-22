@@ -1,25 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
 import {getUserSearchService} from '@app/api/SearchFactory';
+import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
 
 export class UserSearchRepository {
-	async indexUser(user: User): Promise<void> {
+	indexUser(user: User): void {
 		const userSearchService = getUserSearchService();
-		if (userSearchService) {
-			await userSearchService.indexUser(user).catch((error) => {
-				Logger.error({userId: user.id, error}, 'Failed to index user in search');
-			});
-		}
+		if (!userSearchService) return;
+		runSearchWrite('Failed to index user in search', () => userSearchService.indexUser(user), {
+			key: `user:${user.id}`,
+			context: {userId: user.id},
+		});
 	}
 
-	async updateUser(user: User): Promise<void> {
+	updateUser(user: User): void {
 		const userSearchService = getUserSearchService();
-		if (userSearchService) {
-			await userSearchService.updateUser(user).catch((error) => {
-				Logger.error({userId: user.id, error}, 'Failed to update user in search');
-			});
-		}
+		if (!userSearchService) return;
+		runSearchWrite('Failed to update user in search', () => userSearchService.updateUser(user), {
+			key: `user:${user.id}`,
+			context: {userId: user.id},
+		});
 	}
 }

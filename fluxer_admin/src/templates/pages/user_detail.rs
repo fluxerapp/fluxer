@@ -9,7 +9,9 @@ use crate::{
         components::{
             detail_tabs::{build_detail_tabs, detail_tabs},
             empty_state::not_found_state,
+            form::secondary_button_link,
             media::{user_avatar_url, user_banner_url},
+            support::{SupportOrigin, can_offer_support, support_href},
             user_profile_badges::{BadgeSize, user_profile_badges},
         },
         layout::admin_layout,
@@ -135,6 +137,14 @@ fn render_user_detail(
                 }
                 p class="break-all text-sm text-neutral-500" {
                     (user.id)
+                }
+                @if can_offer_support(admin_acls) {
+                    div class="flex justify-center pt-1 sm:justify-start" {
+                        (secondary_button_link(
+                            &format!("Offer support to {}", user.username),
+                            &support_href(base, &SupportOrigin { user_id: &user.id, report_id: None, message: None }),
+                        ))
+                    }
                 }
             }
         }

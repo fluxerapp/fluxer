@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {AttachmentID, ChannelID, GuildID, MessageID, RoleID, UserID} from '@app/api/BrandedTypes';
+import type {AttachmentID, ChannelID, GuildID, MessageID, RoleID, UserID, WebhookID} from '@app/api/BrandedTypes';
 import {
 	channelIdToMessageId,
 	createAttachmentID,
@@ -16,8 +16,8 @@ import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {MessageRequest, MessageUpdateRequest} from '@app/api/channel/MessageTypes';
 import type {AttachmentUploadTraceRepository} from '@app/api/channel/repositories/message/AttachmentUploadTraceRepository';
 import type {AuthenticatedChannel} from '@app/api/channel/services/AuthenticatedChannel';
+import {takeBulkMentionSlot} from '@app/api/channel/services/message/BulkMentionAdmission';
 import type {CrosspostPropagation} from '@app/api/channel/services/message/CrosspostPropagation';
-import {emitMessageCreated} from '@app/api/channel/services/message/MessageActivity';
 import type {MessageChannelAuthService} from '@app/api/channel/services/message/MessageChannelAuthService';
 import type {MessageEmbedAttachmentResolver} from '@app/api/channel/services/message/MessageEmbedAttachmentResolver';
 import {
@@ -35,6 +35,7 @@ import {assertMessageWithinHistoryCutoff} from '@app/api/channel/services/messag
 import type {MessageMentionService} from '@app/api/channel/services/message/MessageMentionService';
 import type {MessageOperationsHelpers} from '@app/api/channel/services/message/MessageOperationsHelpers';
 import type {MessagePersistenceService} from '@app/api/channel/services/message/MessagePersistenceService';
+import type {MessagePollBuilder} from '@app/api/channel/services/message/MessagePollBuilder';
 import type {MessageProcessingService} from '@app/api/channel/services/message/MessageProcessingService';
 import type {MessageSearchService} from '@app/api/channel/services/message/MessageSearchService';
 import type {MessageValidationService} from '@app/api/channel/services/message/MessageValidationService';
@@ -44,9 +45,11 @@ import {isPersonalNotesChannelId} from '@app/api/channel/services/PersonalNotesC
 import {assertThreadAllowed} from '@app/api/channel/services/thread/ThreadDenials';
 import {enqueueThreadSearchSync} from '@app/api/channel/threads/ThreadJobs';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
-import type {MessageAttachment, MessageReference} from '@app/api/database/types/MessageTypes';
+import type {MessageAttachment, MessageEmbed, MessageReference} from '@app/api/database/types/MessageTypes';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRepository';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
+import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {GatewayChannelMention, IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
@@ -67,16 +70,20 @@ import {startEarly} from '@app/api/utils/ConcurrencyUtils';
 import {assertGuildMemberCanCommunicate} from '@app/api/utils/GuildCommunicationUtils';
 import {checkGuildVerificationWithResponse} from '@app/api/utils/GuildVerificationUtils';
 import {
+	AllowedMentionParseTypes,
 	ChannelTypes,
 	MessageReferenceTypes,
 	MessageTypes,
+	type MessageTypeValue,
 	Permissions,
 	SENDABLE_MESSAGE_FLAGS,
 } from '@fluxer/constants/src/ChannelConstants';
-import {GuildNSFWLevel, GuildOperations} from '@fluxer/constants/src/GuildConstants';
+import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {threadWriteBlock} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {DELETED_USER_ID, UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
+import {CannotForwardPollError} from '@fluxer/errors/src/domains/channel/CannotForwardPollError';
+import {CannotSendPollInPersonalNotesError} from '@fluxer/errors/src/domains/channel/CannotSendPollInPersonalNotesError';
 import {DirectMessagesDisabledError} from '@fluxer/errors/src/domains/channel/DirectMessagesDisabledError';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
@@ -84,11 +91,16 @@ import {CannotExecuteOnDmError} from '@fluxer/errors/src/domains/core/CannotExec
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
+import {RateLimitError} from '@fluxer/errors/src/domains/core/RateLimitError';
 import {SlowmodeRateLimitError} from '@fluxer/errors/src/domains/core/SlowmodeRateLimitError';
-import {NsfwContentRequiresAgeVerificationError} from '@fluxer/errors/src/domains/moderation/NsfwContentRequiresAgeVerificationError';
+import {NsfwContentAgeRestrictedError} from '@fluxer/errors/src/domains/moderation/NsfwContentAgeRestrictedError';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
+import type {AllowedMentionsRequest} from '@fluxer/schema/src/domains/message/SharedMessageSchemas';
+import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
+
+const WEBHOOK_DEFAULT_ALLOWED_MENTIONS: AllowedMentionsRequest = {parse: [AllowedMentionParseTypes.USERS]};
 
 interface MessageSendServiceDeps {
 	threadActivity: ThreadMessageActivity;
@@ -111,6 +123,7 @@ interface MessageSendServiceDeps {
 	limitConfigService: LimitConfigService;
 	messageWriteLock: MessageWriteLock;
 	crosspostPropagation: CrosspostPropagation;
+	pollBuilder: MessagePollBuilder;
 }
 
 interface SendMessageResult {
@@ -130,6 +143,26 @@ interface SendMentionData {
 
 export class MessageSendService {
 	constructor(private readonly deps: MessageSendServiceDeps) {}
+
+	private async admitBulkMention(
+		guildId: GuildID | null,
+		guild: GuildResponse | null | undefined,
+		mentionData: SendMentionData,
+	): Promise<void> {
+		const isBulk = mentionData.mentionEveryone || mentionData.mentionRoleIds.length > 0;
+		if (guildId === null || !isBulk) return;
+		const memberCount = guild?.member_count ?? guild?.approximate_member_count ?? 0;
+		const result = await takeBulkMentionSlot(this.deps.rateLimitService, guildId, memberCount);
+		if (result === null) return;
+		throw new RateLimitError({
+			retryAfter: result.retryAfter,
+			retryAfterDecimal: result.retryAfterDecimal,
+			limit: result.limit,
+			resetTime: result.resetTime,
+			resetAfterDecimal: result.resetAfterDecimal,
+			scope: 'shared',
+		});
+	}
 
 	private cacheMentionChannels(params: {
 		requestCache: RequestCache;
@@ -217,7 +250,7 @@ export class MessageSendService {
 			hasPermission(Permissions.MENTION_EVERYONE),
 			hasPermission(Permissions.ATTACH_FILES),
 		]);
-		const hasFavoriteMeme = data.favorite_meme_id != null;
+		const hasFavoriteMeme = data.favorite_meme_id != null || data.favorite_item_id != null;
 		const hasUploadedAttachments = this.attachmentsToProcess(data.attachments) !== undefined;
 		if (data.embeds && data.embeds.length > 0 && !canEmbedLinks) {
 			throw new MissingPermissionsError();
@@ -226,6 +259,9 @@ export class MessageSendService {
 			throw new MissingPermissionsError();
 		}
 		if ((hasFavoriteMeme || hasUploadedAttachments) && !canAttachFiles) {
+			throw new MissingPermissionsError();
+		}
+		if (data.poll && guild && !(await hasPermission(Permissions.SEND_POLLS))) {
 			throw new MissingPermissionsError();
 		}
 		if (guild) {
@@ -257,6 +293,14 @@ export class MessageSendService {
 	}
 
 	private assertForwardableReference(isForwardMessage: boolean, referencedMessage: Message | null): void {
+		if (
+			isForwardMessage &&
+			(referencedMessage?.poll ||
+				referencedMessage?.type === MessageTypes.POLL_RESULT ||
+				referencedMessage?.messageSnapshots?.[0]?.type === MessageTypes.POLL_RESULT)
+		) {
+			throw new CannotForwardPollError();
+		}
 		if (isForwardMessage && referencedMessage?.type === MessageTypes.THREAD_CREATED) {
 			throw InputValidationError.fromCode('message_reference', ValidationErrorCodes.CANNOT_REPLY_TO_SYSTEM_MESSAGE);
 		}
@@ -428,6 +472,8 @@ export class MessageSendService {
 		isForwardMessage,
 		user,
 		viewer,
+		forwardCopyKeys,
+		assertForwardMediaAllowed,
 	}: {
 		data: MessageRequest;
 		channelId: ChannelID;
@@ -435,10 +481,13 @@ export class MessageSendService {
 		isForwardMessage: boolean;
 		user: User;
 		viewer: ThreadViewer;
+		forwardCopyKeys: Array<string>;
+		assertForwardMediaAllowed?: (media: {hasAttachments: boolean; hasEmbeds: boolean}) => void;
 	}): Promise<{
 		referencedMessage: Message | null;
 		referencedChannelGuildId?: GuildID | null;
 		messageSnapshots?: Array<MessageSnapshot>;
+		forwardSource?: AuthenticatedChannel;
 	}> {
 		let referenceChannelId = channelId;
 		let forwardReferenceAuthChannel: AuthenticatedChannel | null = null;
@@ -452,6 +501,7 @@ export class MessageSendService {
 			await this.ensureForwardSourceAccess(forwardReferenceAuthChannel);
 			referenceChannelId = forwardReferenceAuthChannel.channel.id;
 			referencedChannelGuildId = forwardReferenceAuthChannel.channel.guildId ?? null;
+			this.ensureForwardGuildMatches({data, referencedChannelGuildId});
 		}
 		const referencedMessage = data.message_reference
 			? await this.deps.channelRepository.messages.getMessage(
@@ -467,6 +517,7 @@ export class MessageSendService {
 			);
 			throw new UnknownMessageError();
 		}
+		this.assertForwardableReference(isForwardMessage, referencedMessage);
 		let messageSnapshots: Array<MessageSnapshot> | undefined;
 		if (isForwardMessage && referencedMessage) {
 			messageSnapshots = await createMessageSnapshotsForForward(
@@ -476,10 +527,17 @@ export class MessageSendService {
 				this.deps.storageService,
 				this.deps.snowflakeService,
 				this.deps.limitConfigService,
+				forwardCopyKeys,
 				this.getForwardMediaSelection(data),
+				assertForwardMediaAllowed,
 			);
 		}
-		return {referencedMessage, referencedChannelGuildId, messageSnapshots};
+		return {
+			referencedMessage,
+			referencedChannelGuildId,
+			messageSnapshots,
+			forwardSource: forwardReferenceAuthChannel ?? undefined,
+		};
 	}
 
 	private getForwardMediaSelection(data: MessageRequest): ForwardMediaSelection | undefined {
@@ -523,12 +581,9 @@ export class MessageSendService {
 		referencedChannelGuildId,
 	}: {
 		data: MessageRequest;
-		referencedChannelGuildId?: GuildID | null;
+		referencedChannelGuildId: GuildID | null;
 	}): void {
-		if (data.message_reference?.type !== MessageReferenceTypes.FORWARD) {
-			return;
-		}
-		if (referencedChannelGuildId === undefined || data.message_reference?.guild_id === undefined) {
+		if (data.message_reference?.guild_id === undefined) {
 			return;
 		}
 		const providedGuildId = createGuildID(data.message_reference.guild_id);
@@ -554,11 +609,13 @@ export class MessageSendService {
 	}> {
 		const attachmentsToProcess = this.attachmentsToProcess(data.attachments);
 		let favoriteMemeAttachment: MessageAttachment | undefined;
-		if (data.favorite_meme_id) {
+		const savedItemId = data.favorite_item_id ?? data.favorite_meme_id;
+		if (savedItemId) {
 			favoriteMemeAttachment = await this.deps.operationsHelpers.processFavoriteMeme({
 				user,
 				channelId,
-				favoriteMemeId: data.favorite_meme_id,
+				favoriteMemeId: savedItemId,
+				viaFavorites: data.favorite_item_id != null,
 			});
 		}
 		return {attachmentsToProcess, favoriteMemeAttachment};
@@ -668,305 +725,342 @@ export class MessageSendService {
 			nonce: data.nonce,
 			expectedChannelId: channelId,
 			existing: (message) => ({message, authChannel}),
-			send: async (recordNonce) => {
-				const referenceContextTask = startEarly(
-					this.resolveReferenceContext({
-						data,
-						channelId,
-						channelIsThread: channel.isThread(),
-						isForwardMessage,
-						user,
-						viewer,
-					}),
-				);
-				const dmRecipientId = this.getOneToOneDmRecipientId(channel, user.id);
-				const conversationTask = startEarly(
-					dmRecipientId !== null
-						? assertMayStartConversation({
-								user,
-								targetId: dmRecipientId,
-								users: this.deps.userRepository,
-								messages: this.deps.channelRepository.messages,
-								channel,
-							})
-						: Promise.resolve(),
-				);
-				const attachmentsExistTask = startEarly(
-					this.ensureAttachmentsExist({
-						attachments: data.attachments,
-						user,
-						channelId: uploadChannelId,
-						guildFeatures: guild?.features ?? null,
-					}),
-				);
-				const dmNsfwContextTask = startEarly(
-					guild ? Promise.resolve(undefined) : this.deps.persistenceService.resolveDmNsfwContext(channel, user.id),
-				);
-				const messageIdTask = startEarly(
-					forumStarter ? Promise.resolve(channelIdToMessageId(channel.id)) : this.generateMessageId(channel),
-				);
-				const referenceContext = await referenceContextTask;
-				const {referencedMessage, referencedChannelGuildId, messageSnapshots} = referenceContext;
-				this.assertForwardableReference(isForwardMessage, referencedMessage);
-				if (isForwardMessage && messageSnapshots && guild) {
-					const snapshotHasEmbeds = messageSnapshots.some((s) => s.embeds.length > 0);
-					const snapshotHasAttachments = messageSnapshots.some((s) => s.attachments.length > 0);
-					if (snapshotHasEmbeds && !canEmbedLinks) {
-						throw new MissingPermissionsError();
-					}
-					if (snapshotHasAttachments && !canAttachFiles) {
-						throw new MissingPermissionsError();
-					}
-				}
-				if (isForwardMessage && messageSnapshots && this.snapshotsContainNsfwContent(messageSnapshots)) {
-					const guildNsfw = guild != null && guild.nsfw_level === GuildNSFWLevel.AGE_RESTRICTED;
-					const destAllowsNsfw = (authChannel.thread?.parent ?? channel).isNsfw || guildNsfw;
-					if (!destAllowsNsfw) {
-						throw new NsfwContentRequiresAgeVerificationError();
-					}
-				}
-				if (data.message_reference && guild && !isForwardMessage) {
-					const hasReadHistory = await hasPermission(Permissions.READ_MESSAGE_HISTORY);
-					if (!hasReadHistory) {
-						assertMessageWithinHistoryCutoff({
-							message: referencedMessage,
-							guild,
-						});
-					}
-				}
-				if (data.message_reference && referencedMessage && !isForwardMessage) {
-					const replyableTypes: ReadonlySet<Message['type']> = new Set([MessageTypes.DEFAULT, MessageTypes.REPLY]);
-					if (!replyableTypes.has(referencedMessage.type)) {
-						throw InputValidationError.fromCode(
-							'message_reference',
-							ValidationErrorCodes.CANNOT_REPLY_TO_SYSTEM_MESSAGE,
-						);
-					}
-				}
-				this.ensureForwardGuildMatches({data, referencedChannelGuildId});
-				await conversationTask;
-				await attachmentsExistTask;
-				const {attachmentsToProcess, favoriteMemeAttachment} = await this.prepareMessageAttachments({
-					user,
-					channelId,
-					data,
-				});
-				const dmNsfwContext = await dmNsfwContextTask;
-				const messageId = await messageIdTask;
-				let mentionData: SendMentionData | undefined;
-				const shouldExtractMentions =
-					channel && !isForwardMessage && (data.content !== undefined || data.message_reference != null);
-				if (shouldExtractMentions) {
-					const mentionContent = data.content ?? '';
-					const mentions = await this.deps.mentionService.extractMentions({
-						content: mentionContent,
-						referencedMessage: referencedMessage || null,
-						message: {
-							id: messageId,
+			send: (recordNonce) =>
+				this.deleteForwardCopiesOnFailure(async (forwardCopyKeys, keepForwardCopies) => {
+					const referenceContextTask = startEarly(
+						this.resolveReferenceContext({
+							data,
 							channelId,
-							authorId: user.id,
+							channelIsThread: channel.isThread(),
+							isForwardMessage,
+							user,
+							viewer,
+							forwardCopyKeys,
+							assertForwardMediaAllowed: guild
+								? ({hasAttachments, hasEmbeds}) => {
+										if ((hasEmbeds && !canEmbedLinks) || (hasAttachments && !canAttachFiles)) {
+											throw new MissingPermissionsError();
+										}
+									}
+								: undefined,
+						}),
+					);
+					const dmRecipientId = this.getOneToOneDmRecipientId(channel, user.id);
+					const conversationTask = startEarly(
+						dmRecipientId !== null
+							? assertMayStartConversation({
+									user,
+									targetId: dmRecipientId,
+									users: this.deps.userRepository,
+									messages: this.deps.channelRepository.messages,
+									channel,
+								})
+							: Promise.resolve(),
+					);
+					const attachmentsExistTask = startEarly(
+						this.ensureAttachmentsExist({
+							attachments: data.attachments,
+							user,
+							channelId: uploadChannelId,
+							guildFeatures: guild?.features ?? null,
+						}),
+					);
+					const dmNsfwContextTask = startEarly(
+						guild ? Promise.resolve(undefined) : this.deps.persistenceService.resolveDmNsfwContext(channel, user.id),
+					);
+					const messageIdTask = startEarly(
+						forumStarter ? Promise.resolve(channelIdToMessageId(channel.id)) : this.generateMessageId(channel),
+					);
+					const referenceContext = await referenceContextTask;
+					const {referencedMessage, referencedChannelGuildId, forwardSource} = referenceContext;
+					const messageId = await messageIdTask;
+					const poll = data.poll
+						? await this.deps.pollBuilder.build({
+								poll: data.poll,
+								channel,
+								guildFeatures: guild?.features ?? null,
+								author: user,
+								hasPermission: guild ? hasPermission : undefined,
+								createdAt: snowflakeToDate(messageId),
+							})
+						: undefined;
+					const messageSnapshots =
+						isForwardMessage && referenceContext.messageSnapshots && forwardSource
+							? await this.deps.persistenceService.screenForwardSnapshots({
+									snapshots: referenceContext.messageSnapshots,
+									source: forwardSource,
+									destination: {channel, guild},
+									channelId,
+								})
+							: referenceContext.messageSnapshots;
+					if (isForwardMessage && messageSnapshots && this.snapshotsContainNsfwContent(messageSnapshots)) {
+						const scopeChannel = authChannel.thread?.parent ?? channel;
+						const destAllowsNsfw =
+							guild != null
+								? await this.deps.persistenceService.isEffectivelyNsfw(scopeChannel, guild)
+								: scopeChannel.isNsfw;
+						if (!destAllowsNsfw) {
+							throw new NsfwContentAgeRestrictedError();
+						}
+					}
+					if (data.message_reference && guild && !isForwardMessage) {
+						const hasReadHistory = await hasPermission(Permissions.READ_MESSAGE_HISTORY);
+						if (!hasReadHistory) {
+							assertMessageWithinHistoryCutoff({
+								message: referencedMessage,
+								guild,
+							});
+						}
+					}
+					if (data.message_reference && referencedMessage && !isForwardMessage) {
+						const replyableTypes: ReadonlySet<Message['type']> = new Set([MessageTypes.DEFAULT, MessageTypes.REPLY]);
+						if (!replyableTypes.has(referencedMessage.type)) {
+							throw InputValidationError.fromCode(
+								'message_reference',
+								ValidationErrorCodes.CANNOT_REPLY_TO_SYSTEM_MESSAGE,
+							);
+						}
+					}
+					await conversationTask;
+					await attachmentsExistTask;
+					const {attachmentsToProcess, favoriteMemeAttachment} = await this.prepareMessageAttachments({
+						user,
+						channelId,
+						data,
+					});
+					const dmNsfwContext = await dmNsfwContextTask;
+					let mentionData: SendMentionData | undefined;
+					const shouldExtractMentions =
+						channel && !isForwardMessage && (data.content !== undefined || data.message_reference != null);
+					if (shouldExtractMentions) {
+						const mentionContent = data.content ?? '';
+						const mentions = await this.deps.mentionService.extractMentions({
 							content: mentionContent,
-							flags: this.deps.validationService.calculateMessageFlags(data),
-						} as Message,
-						channelType: channel.type,
-						allowedMentions: data.allowed_mentions || null,
+							referencedMessage: referencedMessage || null,
+							message: {
+								id: messageId,
+								channelId,
+								authorId: user.id,
+								content: mentionContent,
+								flags: this.deps.validationService.calculateMessageFlags(data),
+							} as Message,
+							channelType: channel.type,
+							allowedMentions: data.allowed_mentions || null,
+							guild,
+							canMentionEveryone,
+						});
+						const {validUserIds, validRoleIds, validChannelMentions} = await this.deps.mentionService.validateMentions({
+							userMentions: mentions.userMentions,
+							roleMentions: mentions.roleMentions,
+							channelMentions: mentions.channelMentions,
+							channel,
+							message: {authorId: user.id, webhookId: null},
+							guild,
+							canMentionRoles: canMentionEveryone,
+						});
+						mentionData = {
+							flags: mentions.flags,
+							mentionUserIds: validUserIds,
+							mentionRoleIds: validRoleIds,
+							mentionChannelIds: validChannelMentions.map((mentionedChannel) =>
+								createChannelID(BigInt(mentionedChannel.id)),
+							),
+							mentionChannels: validChannelMentions,
+							mentionEveryone: mentions.mentionsEveryone || mentions.mentionsHere,
+							mentionHere: mentions.mentionsHere,
+						};
+					}
+					const messageReference = this.buildMessageReferencePayload({
+						data,
+						referencedMessage,
 						guild,
-						canMentionEveryone,
+						isForwardMessage,
+						referencedChannelGuildId,
 					});
-					const {validUserIds, validRoleIds, validChannelMentions} = await this.deps.mentionService.validateMentions({
-						userMentions: mentions.userMentions,
-						roleMentions: mentions.roleMentions,
-						channelMentions: mentions.channelMentions,
-						channel,
-						message: {authorId: user.id, webhookId: null},
-						guild,
-						canMentionRoles: canMentionEveryone,
-					});
-					mentionData = {
-						flags: mentions.flags,
-						mentionUserIds: validUserIds,
-						mentionRoleIds: validRoleIds,
-						mentionChannelIds: validChannelMentions.map((mentionedChannel) =>
-							createChannelID(BigInt(mentionedChannel.id)),
-						),
-						mentionChannels: validChannelMentions,
-						mentionEveryone: mentions.mentionsEveryone || mentions.mentionsHere,
-						mentionHere: mentions.mentionsHere,
-					};
-				}
-				const messageReference = this.buildMessageReferencePayload({
-					data,
-					referencedMessage,
-					guild,
-					isForwardMessage,
-					referencedChannelGuildId,
-				});
-				if (slowmodeKey) {
-					const slowmodeResult = await this.deps.rateLimitService.checkLimit({
-						identifier: slowmodeKey,
-						maxAttempts: 1,
-						windowMs: channel.rateLimitPerUser! * 1000,
-					});
-					if (!slowmodeResult.allowed) {
-						throw new SlowmodeRateLimitError({
-							retryAfter: slowmodeResult.retryAfter,
-							retryAfterDecimal: slowmodeResult.retryAfterDecimal,
+					if (slowmodeKey) {
+						const slowmodeResult = await this.deps.rateLimitService.checkLimit({
+							identifier: slowmodeKey,
+							maxAttempts: 1,
+							windowMs: channel.rateLimitPerUser! * 1000,
+						});
+						if (!slowmodeResult.allowed) {
+							throw new SlowmodeRateLimitError({
+								retryAfter: slowmodeResult.retryAfter,
+								retryAfterDecimal: slowmodeResult.retryAfterDecimal,
+							});
+						}
+					}
+					if (authChannel.thread && !forumStarter) {
+						await this.deps.threadActivity.beforeUserSend({
+							channel,
+							parent: authChannel.thread.parent,
+							state: authChannel.thread.state,
+							member: authChannel.thread.member,
+							userId: user.id,
+							isBot: user.isBot,
 						});
 					}
-				}
-				if (authChannel.thread && !forumStarter) {
-					await this.deps.threadActivity.beforeUserSend({
+					if (mentionData) await this.admitBulkMention(channel.guildId, guild, mentionData);
+					const suppressDmRecipientDelivery = dmRecipientId !== null && isDirectDeliverySuppressed(user);
+					const suppressDelivery = suppressDmRecipientDelivery || isContentHidden(user, messageId);
+					keepForwardCopies();
+					const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
+						messageId,
+						channelId,
+						user,
+						type: this.getMessageTypeForRequest(data),
+						content: data.content,
+						flags: this.deps.validationService.calculateMessageFlags(data),
+						embeds: data.embeds,
+						poll,
+						attachments: attachmentsToProcess,
+						attachmentUploadUserId: user.id,
+						uploadChannelId,
+						favoriteMemeAttachment,
+						stickerIds: data.sticker_ids
+							? data.sticker_ids.flatMap((stickerId) => createStickerID(stickerId))
+							: undefined,
+						messageReference,
+						messageSnapshots,
+						guildId: guild?.id ? createGuildID(BigInt(guild.id)) : null,
 						channel,
-						parent: authChannel.thread.parent,
-						state: authChannel.thread.state,
-						member: authChannel.thread.member,
-						userId: user.id,
-						isBot: user.isBot,
+						referencedMessage,
+						allowedMentions: data.allowed_mentions,
+						guild,
+						member,
+						hasPermission: guild ? hasPermission : undefined,
+						mentionData,
+						allowEmbeds: canEmbedLinks,
+						dmNsfwContext,
+						threadInsert: authChannel.thread !== undefined,
 					});
-				}
-				const suppressDmRecipientDelivery = dmRecipientId !== null && isDirectDeliverySuppressed(user);
-				const suppressDelivery = suppressDmRecipientDelivery || isContentHidden(user, messageId);
-				const channelHadMessages = channel.lastMessageId !== null;
-				const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
-					messageId,
-					channelId,
-					user,
-					type: this.getMessageTypeForRequest(data),
-					content: data.content,
-					flags: this.deps.validationService.calculateMessageFlags(data),
-					embeds: data.embeds,
-					attachments: attachmentsToProcess,
-					attachmentUploadUserId: user.id,
-					uploadChannelId,
-					processedAttachments: favoriteMemeAttachment ? [favoriteMemeAttachment] : undefined,
-					stickerIds: data.sticker_ids
-						? data.sticker_ids.flatMap((stickerId) => createStickerID(stickerId))
-						: undefined,
-					messageReference,
-					messageSnapshots,
-					guildId: guild?.id ? createGuildID(BigInt(guild.id)) : null,
-					channel,
-					referencedMessage,
-					allowedMentions: data.allowed_mentions,
-					guild,
-					member,
-					hasPermission: guild ? hasPermission : undefined,
-					mentionData,
-					allowEmbeds: canEmbedLinks,
-					dmNsfwContext,
-					threadInsert: authChannel.thread !== undefined,
-				});
-				await recordNonce(messageId);
-				this.cacheMentionChannels({
-					requestCache,
-					messageId,
-					mentionChannels: mentionData?.mentionChannels,
-				});
-				if (!suppressDelivery) {
-					await this.settlePostCreateWork(messageId, [
-						{
-							step: 'update_dm_recipients',
-							promise: this.deps.processingService.updateDMRecipients({channel, channelId, messageId, requestCache}),
-						},
-						{
-							step: 'process_message_after_creation',
-							promise: this.deps.processingService.processMessageAfterCreation({
-								message,
-								channel,
-								guild,
-								user,
-								data,
-								referencedMessage,
-								mentionHere: mentionData?.mentionHere ?? false,
-							}),
-						},
-						{
-							step: 'update_read_states',
-							promise: this.deps.processingService.updateReadStates({user, guild, channel, channelId, messageId}),
-						},
-						...(authChannel.thread && mentionData && mentionData.mentionUserIds.length > 0
-							? [
-									{
-										step: 'thread_mention_members',
-										promise: this.deps.threadActivity.addMentionedUsers({
-											channel,
-											parent: authChannel.thread.parent,
-											isModerator: authChannel.thread.isModerator,
-											authorId: user.id,
-											mentionUserIds: mentionData.mentionUserIds,
-										}),
-									},
-								]
-							: []),
-					]);
-				}
-				await this.settlePostCreateWork(messageId, [
-					{
-						step: 'dispatch',
-						promise: suppressDelivery
-							? dispatchMessageCreateToUser({
-									gatewayService: this.deps.gatewayService,
-									channel,
+					await recordNonce(messageId);
+					this.cacheMentionChannels({
+						requestCache,
+						messageId,
+						mentionChannels: mentionData?.mentionChannels,
+					});
+					if (!suppressDelivery) {
+						await this.settlePostCreateWork(messageId, [
+							{
+								step: 'update_dm_recipients',
+								promise: this.deps.processingService.updateDMRecipients({channel, channelId, messageId, requestCache}),
+							},
+							{
+								step: 'process_message_after_creation',
+								promise: this.deps.processingService.processMessageAfterCreation({
 									message,
-									userId: user.id,
-									currentUserId: user.id,
-									nonce: data.nonce,
-									tts: data.tts,
-									mentionHere: mentionData?.mentionHere ?? false,
-								})
-							: dispatchMessageCreateBroadcast({
-									gatewayService: this.deps.gatewayService,
 									channel,
-									message,
-									currentUserId: user.id,
-									nonce: data.nonce,
-									tts: data.tts,
+									guild,
+									user,
+									data,
+									referencedMessage,
 									mentionHere: mentionData?.mentionHere ?? false,
 								}),
-					},
-				]);
-				emitMessageCreated({
-					user,
-					message,
-					channel,
-					guildId: guild?.id ? createGuildID(BigInt(guild.id)) : null,
-					guildOwnerId: guild?.owner_id ? createUserID(BigInt(guild.owner_id)) : null,
-					dmRecipientId,
-					channelHadMessages,
-					delivered: !suppressDelivery,
-					userRepository: this.deps.userRepository,
-				});
-				void enqueueDeferredEmbeds().catch((error) => {
-					Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
-				});
-				if (authChannel.thread) enqueueThreadSearchSync(channel.id, {activity: true});
-				if (channel.indexedAt != null && !suppressDmRecipientDelivery) {
-					void this.deps.searchService.indexMessage(message, user.isBot);
-				}
-				return {message, authChannel};
-			},
+							},
+							{
+								step: 'update_read_states',
+								promise: this.deps.processingService.updateReadStates({user, guild, channel, channelId, messageId}),
+							},
+							...(authChannel.thread && mentionData && mentionData.mentionUserIds.length > 0
+								? [
+										{
+											step: 'thread_mention_members',
+											promise: this.deps.mentionService
+												.withoutUsersBlockingAuthor(user.id, mentionData.mentionUserIds)
+												.then((mentionUserIds) =>
+													this.deps.threadActivity.addMentionedUsers({
+														channel,
+														parent: authChannel.thread!.parent,
+														isModerator: authChannel.thread!.isModerator,
+														authorId: user.id,
+														mentionUserIds,
+													}),
+												),
+										},
+									]
+								: []),
+						]);
+					}
+					await this.settlePostCreateWork(messageId, [
+						{
+							step: 'dispatch',
+							promise: suppressDelivery
+								? dispatchMessageCreateToUser({
+										gatewayService: this.deps.gatewayService,
+										channel,
+										message,
+										userId: user.id,
+										currentUserId: user.id,
+										nonce: data.nonce,
+										tts: data.tts,
+										mentionHere: mentionData?.mentionHere ?? false,
+									})
+								: dispatchMessageCreateBroadcast({
+										gatewayService: this.deps.gatewayService,
+										channel,
+										message,
+										currentUserId: user.id,
+										nonce: data.nonce,
+										tts: data.tts,
+										mentionHere: mentionData?.mentionHere ?? false,
+									}),
+						},
+					]);
+					emitProductEvent(
+						'message.created',
+						{
+							message_id: message.id.toString(),
+							channel_id: channel.id.toString(),
+							guild_id: guild?.id ?? null,
+							author_id: user.id.toString(),
+							delivered: !suppressDelivery,
+						},
+						{naturalId: message.id.toString()},
+					);
+					void enqueueDeferredEmbeds().catch((error) => {
+						Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
+					});
+					void Promise.resolve()
+						.then(() => getFavorites().service.touchSentCopies(user.id, data.content))
+						.catch((error) => {
+							Logger.warn({error, messageId: messageId.toString()}, 'Failed to keep sent favorite copies');
+						});
+					if (authChannel.thread) enqueueThreadSearchSync(channel.id, {activity: true});
+					if (channel.indexedAt != null && !suppressDmRecipientDelivery) {
+						this.deps.searchService.indexMessage(message, user.isBot);
+					}
+					return {message, authChannel};
+				}),
 		});
 	}
 
-	async sendSystemGuildMessage(params: {
+	async sendSystemMessage(params: {
 		channel: Channel;
 		messageId: MessageID;
-		content: string;
+		authorId: UserID | null;
+		webhook?: {id: WebhookID; name: string | null; avatarHash: string | null};
+		type: MessageTypeValue;
+		content: string | null;
+		embeds?: Array<MessageEmbed>;
+		messageReference?: MessageReference;
 		mentionUserIds: Array<UserID>;
 	}): Promise<Message> {
-		const {channel, messageId, content, mentionUserIds} = params;
-		if (!channel.guildId) {
-			throw new CannotExecuteOnDmError();
-		}
+		const {channel, messageId, authorId, webhook, type, content, embeds, messageReference, mentionUserIds} = params;
 		const {message} = await this.deps.persistenceService.createMessage({
 			messageId,
 			channelId: channel.id,
-			userId: SYSTEM_USER_ID,
-			type: MessageTypes.DEFAULT,
+			userId: authorId ?? undefined,
+			webhookId: webhook?.id,
+			webhookName: webhook?.name ?? undefined,
+			webhookAvatar: webhook?.avatarHash,
+			type,
 			content,
 			flags: 0,
 			guildId: channel.guildId,
 			channel,
+			messageReference,
+			processedEmbeds: embeds,
 			mentionData: {
 				flags: 0,
 				mentionUserIds,
@@ -974,14 +1068,45 @@ export class MessageSendService {
 				mentionChannelIds: [],
 				mentionEveryone: false,
 			},
-			allowEmbeds: false,
+			allowEmbeds: embeds !== undefined,
+			skipDeferredEmbeds: true,
+			skipAuthorAck: true,
+			threadInsert: channel.isThread(),
 		});
 		await this.deps.mentionService.handleMentionTasks({guildId: channel.guildId, message, authorId: SYSTEM_USER_ID});
 		await dispatchMessageCreateBroadcast({gatewayService: this.deps.gatewayService, channel, message});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.indexMessage(message, false);
+			this.deps.searchService.indexMessage(message, false);
 		}
 		return message;
+	}
+
+	async editSystemGuildMessage(params: {
+		channel: Channel;
+		messageId: MessageID;
+		content: string;
+		mentionUserIds: Array<UserID>;
+	}): Promise<Message | null> {
+		const {channel, messageId, content, mentionUserIds} = params;
+		const updated = await this.deps.messageWriteLock.withFreshMessage(channel.id, messageId, async (fresh) => {
+			if (!fresh || fresh.authorId !== SYSTEM_USER_ID) return null;
+			const previous = fresh.toRow();
+			return this.deps.channelRepository.messages.upsertMessage(
+				{
+					...previous,
+					content,
+					edited_timestamp: new Date(),
+					mention_users: mentionUserIds.length > 0 ? new Set(mentionUserIds) : null,
+				},
+				previous,
+			);
+		});
+		if (!updated) return null;
+		await dispatchMessageUpdateBroadcast({gatewayService: this.deps.gatewayService, channel, message: updated});
+		if (channel.indexedAt != null) {
+			this.deps.searchService.updateMessageIndex(updated);
+		}
+		return updated;
 	}
 
 	async sendWebhookMessage({
@@ -1025,153 +1150,172 @@ export class MessageSendService {
 			userId: webhookActorId,
 			nonce: data.nonce,
 			expectedChannelId: channelId,
+			forumParentId: forumStarter ? (thread?.parentId ?? undefined) : undefined,
 			existing: (message) => message,
-			send: async (recordNonce) => {
-				const messageIdTask = startEarly(
-					thread && forumStarter ? Promise.resolve(channelIdToMessageId(thread.id)) : this.generateMessageId(channel),
-				);
-				const attachmentUploadUserIdTask = startEarly(
-					this.resolveWebhookAttachmentUploadUserId(webhook, data.attachments),
-				);
-				let referencedMessage: Message | null = null;
-				let messageSnapshots: Array<MessageSnapshot> | undefined;
-				if (data.message_reference) {
-					const referenceChannelId = isForwardMessage ? createChannelID(data.message_reference.channel_id!) : channelId;
-					if (referenceChannelId !== channelId) {
-						throw new UnknownMessageError();
-					}
-					referencedMessage = await this.deps.channelRepository.messages.getMessage(
-						referenceChannelId,
-						createMessageID(data.message_reference.message_id),
+			send: (recordNonce) =>
+				this.deleteForwardCopiesOnFailure(async (forwardCopyKeys, keepForwardCopies) => {
+					const messageIdTask = startEarly(
+						thread && forumStarter ? Promise.resolve(channelIdToMessageId(thread.id)) : this.generateMessageId(channel),
 					);
-					if (!referencedMessage) {
-						throw new UnknownMessageError();
-					}
-					if (isForwardMessage) {
-						messageSnapshots = await createMessageSnapshotsForForward(
-							referencedMessage,
-							null,
-							channelId,
-							this.deps.storageService,
-							this.deps.snowflakeService,
-							this.deps.limitConfigService,
-							this.getForwardMediaSelection(data),
+					const attachmentUploadUserIdTask = startEarly(
+						this.resolveWebhookAttachmentUploadUserId(webhook, data.attachments),
+					);
+					let referencedMessage: Message | null = null;
+					let messageSnapshots: Array<MessageSnapshot> | undefined;
+					if (data.message_reference) {
+						const referenceChannelId = isForwardMessage
+							? createChannelID(data.message_reference.channel_id!)
+							: channelId;
+						if (referenceChannelId !== channelId) {
+							throw new UnknownMessageError();
+						}
+						referencedMessage = await this.deps.channelRepository.messages.getMessage(
+							referenceChannelId,
+							createMessageID(data.message_reference.message_id),
 						);
-					} else {
-						const replyableTypes: ReadonlySet<Message['type']> = new Set([MessageTypes.DEFAULT, MessageTypes.REPLY]);
-						if (!replyableTypes.has(referencedMessage.type)) {
-							throw InputValidationError.fromCode(
-								'message_reference',
-								ValidationErrorCodes.CANNOT_REPLY_TO_SYSTEM_MESSAGE,
+						if (!referencedMessage || (isForwardMessage && referencedMessage.webhookId !== webhook.id)) {
+							throw new UnknownMessageError();
+						}
+						this.assertForwardableReference(isForwardMessage, referencedMessage);
+						if (isForwardMessage) {
+							messageSnapshots = await createMessageSnapshotsForForward(
+								referencedMessage,
+								null,
+								channelId,
+								this.deps.storageService,
+								this.deps.snowflakeService,
+								this.deps.limitConfigService,
+								forwardCopyKeys,
+								this.getForwardMediaSelection(data),
 							);
+						} else {
+							const replyableTypes: ReadonlySet<Message['type']> = new Set([MessageTypes.DEFAULT, MessageTypes.REPLY]);
+							if (!replyableTypes.has(referencedMessage.type)) {
+								throw InputValidationError.fromCode(
+									'message_reference',
+									ValidationErrorCodes.CANNOT_REPLY_TO_SYSTEM_MESSAGE,
+								);
+							}
 						}
 					}
-					this.assertForwardableReference(isForwardMessage, referencedMessage);
-				}
-				const messageReference = this.buildMessageReferencePayload({
-					data,
-					referencedMessage,
-					guild,
-					isForwardMessage,
-					referencedChannelGuildId: channel.guildId,
-				});
-				if (thread && !forumStarter) {
-					await this.deps.threadActivity.beforeWebhookSend(thread);
-				}
-				const messageId = await messageIdTask;
-				let mentionData: SendMentionData | undefined;
-				const shouldExtractWebhookMentions =
-					channel && !isForwardMessage && (data.content !== undefined || data.message_reference != null);
-				if (shouldExtractWebhookMentions) {
-					const mentionContent = data.content ?? '';
-					const mentions = await this.deps.mentionService.extractMentions({
-						content: mentionContent,
-						referencedMessage: referencedMessage,
-						message: {
-							id: messageId,
-							channelId,
-							webhookId: webhook.id,
+					const messageReference = this.buildMessageReferencePayload({
+						data,
+						referencedMessage,
+						guild,
+						isForwardMessage,
+						referencedChannelGuildId: channel.guildId,
+					});
+					if (thread && !forumStarter) {
+						await this.deps.threadActivity.beforeWebhookSend(thread);
+					}
+					const messageId = await messageIdTask;
+					const poll = data.poll
+						? await this.deps.pollBuilder.build({
+								poll: data.poll,
+								channel,
+								guildFeatures: guild?.features ?? null,
+								author: null,
+								webhookId: webhook.id,
+								createdAt: snowflakeToDate(messageId),
+							})
+						: undefined;
+					let mentionData: SendMentionData | undefined;
+					const shouldExtractWebhookMentions =
+						channel && !isForwardMessage && (data.content !== undefined || data.message_reference != null);
+					if (shouldExtractWebhookMentions) {
+						const mentionContent = data.content ?? '';
+						const mentions = await this.deps.mentionService.extractMentions({
 							content: mentionContent,
-							flags: this.deps.validationService.calculateMessageFlags(data),
-						} as Message,
-						channelType: channel.type,
-						allowedMentions: data.allowed_mentions || null,
-						guild,
-					});
-					const {validUserIds, validRoleIds, validChannelMentions} = await this.deps.mentionService.validateMentions({
-						userMentions: mentions.userMentions,
-						roleMentions: mentions.roleMentions,
-						channelMentions: mentions.channelMentions,
+							referencedMessage: referencedMessage,
+							message: {
+								id: messageId,
+								channelId,
+								webhookId: webhook.id,
+								content: mentionContent,
+								flags: this.deps.validationService.calculateMessageFlags(data),
+							} as Message,
+							channelType: channel.type,
+							allowedMentions: data.allowed_mentions ?? WEBHOOK_DEFAULT_ALLOWED_MENTIONS,
+							guild,
+						});
+						const {validUserIds, validRoleIds, validChannelMentions} = await this.deps.mentionService.validateMentions({
+							userMentions: mentions.userMentions,
+							roleMentions: mentions.roleMentions,
+							channelMentions: mentions.channelMentions,
+							channel,
+							message: {authorId: null, webhookId: webhook.id},
+							guild,
+						});
+						mentionData = {
+							flags: mentions.flags,
+							mentionUserIds: validUserIds,
+							mentionRoleIds: validRoleIds,
+							mentionChannelIds: validChannelMentions.map((mentionedChannel) =>
+								createChannelID(BigInt(mentionedChannel.id)),
+							),
+							mentionChannels: validChannelMentions,
+							mentionEveryone: mentions.mentionsEveryone || mentions.mentionsHere,
+							mentionHere: mentions.mentionsHere,
+						};
+						await this.admitBulkMention(channel.guildId, guild, mentionData);
+					}
+					const attachmentUploadUserId = await attachmentUploadUserIdTask;
+					keepForwardCopies();
+					const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
+						messageId,
+						channelId,
+						webhookId: webhook.id,
+						webhookName: username ?? webhook.name!,
+						webhookAvatar: avatar ?? webhook.avatarHash,
+						type: this.getMessageTypeForRequest(data),
+						content: data.content,
+						flags: this.deps.validationService.calculateMessageFlags(data),
+						embeds: data.embeds,
+						poll,
+						attachments: this.attachmentsToProcess(data.attachments),
+						attachmentUploadUserId,
+						uploadChannelId: thread ? (webhook.channelId ?? undefined) : undefined,
+						stickerIds: data.sticker_ids
+							? data.sticker_ids.flatMap((stickerId) => createStickerID(stickerId))
+							: undefined,
+						messageReference,
+						messageSnapshots,
+						guildId: channel.guildId,
 						channel,
-						message: {authorId: null, webhookId: webhook.id},
 						guild,
+						referencedMessage,
+						mentionData,
+						allowEmbeds: true,
+						threadInsert: thread != null,
 					});
-					mentionData = {
-						flags: mentions.flags,
-						mentionUserIds: validUserIds,
-						mentionRoleIds: validRoleIds,
-						mentionChannelIds: validChannelMentions.map((mentionedChannel) =>
-							createChannelID(BigInt(mentionedChannel.id)),
-						),
-						mentionChannels: validChannelMentions,
-						mentionEveryone: mentions.mentionsEveryone || mentions.mentionsHere,
-						mentionHere: mentions.mentionsHere,
-					};
-				}
-				const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
-					messageId,
-					channelId,
-					webhookId: webhook.id,
-					webhookName: username ?? webhook.name!,
-					webhookAvatar: avatar ?? webhook.avatarHash,
-					type: this.getMessageTypeForRequest(data),
-					content: data.content,
-					flags: this.deps.validationService.calculateMessageFlags(data),
-					embeds: data.embeds,
-					attachments: this.attachmentsToProcess(data.attachments),
-					attachmentUploadUserId: await attachmentUploadUserIdTask,
-					uploadChannelId: thread ? (webhook.channelId ?? undefined) : undefined,
-					stickerIds: data.sticker_ids
-						? data.sticker_ids.flatMap((stickerId) => createStickerID(stickerId))
-						: undefined,
-					messageReference,
-					messageSnapshots,
-					guildId: channel.guildId,
-					channel,
-					guild,
-					referencedMessage,
-					mentionData,
-					allowEmbeds: true,
-					threadInsert: thread != null,
-				});
-				await recordNonce(messageId);
-				this.cacheMentionChannels({
-					requestCache,
-					messageId,
-					mentionChannels: mentionData?.mentionChannels,
-				});
-				await this.deps.mentionService.handleMentionTasks({
-					guildId: channel.guildId,
-					message,
-					authorId: webhookActorId,
-					mentionHere: mentionData?.mentionHere ?? false,
-				});
-				await dispatchMessageCreateBroadcast({
-					gatewayService: this.deps.gatewayService,
-					channel,
-					message,
-					nonce: data.nonce,
-					mentionHere: mentionData?.mentionHere ?? false,
-				});
-				void enqueueDeferredEmbeds().catch((error) => {
-					Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
-				});
-				if (thread) enqueueThreadSearchSync(thread.id, {activity: true});
-				if (channel.indexedAt != null) {
-					void this.deps.searchService.indexMessage(message, false);
-				}
-				return message;
-			},
+					await recordNonce(messageId);
+					this.cacheMentionChannels({
+						requestCache,
+						messageId,
+						mentionChannels: mentionData?.mentionChannels,
+					});
+					await this.deps.mentionService.handleMentionTasks({
+						guildId: channel.guildId,
+						message,
+						authorId: webhookActorId,
+						mentionHere: mentionData?.mentionHere ?? false,
+					});
+					await dispatchMessageCreateBroadcast({
+						gatewayService: this.deps.gatewayService,
+						channel,
+						message,
+						nonce: data.nonce,
+						mentionHere: mentionData?.mentionHere ?? false,
+					});
+					void enqueueDeferredEmbeds().catch((error) => {
+						Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
+					});
+					if (thread) enqueueThreadSearchSync(thread.id, {activity: true});
+					if (channel.indexedAt != null) {
+						this.deps.searchService.indexMessage(message, false);
+					}
+					return message;
+				}),
 		});
 	}
 
@@ -1180,6 +1324,7 @@ export class MessageSendService {
 		thread,
 		messageId,
 		data,
+		requestCache,
 	}: {
 		webhook: Webhook;
 		thread?: Channel | null;
@@ -1193,10 +1338,7 @@ export class MessageSendService {
 			throw new CannotExecuteOnDmError();
 		}
 		const existingMessage = await this.deps.channelRepository.messages.getMessage(channelId, messageId);
-		if (!existingMessage) throw new UnknownMessageError();
-		if (existingMessage.webhookId !== webhook.id) {
-			throw new MissingPermissionsError();
-		}
+		if (existingMessage?.webhookId !== webhook.id) throw new UnknownMessageError();
 		if (thread) {
 			await this.deps.threadActivity.assertWebhookCanEdit(thread);
 		}
@@ -1219,14 +1361,11 @@ export class MessageSendService {
 			});
 		}
 		const attachmentUploadUserId = await this.resolveWebhookAttachmentUploadUserId(webhook, data.attachments);
-		const {message: updatedMessage, enqueueDeferredEmbeds} = await this.deps.messageWriteLock.withFreshMessage(
+		const {message: editedMessage, enqueueDeferredEmbeds} = await this.deps.messageWriteLock.withFreshMessage(
 			channelId,
 			messageId,
 			async (fresh) => {
-				if (!fresh) throw new UnknownMessageError();
-				if (fresh.webhookId !== webhook.id) {
-					throw new MissingPermissionsError();
-				}
+				if (fresh?.webhookId !== webhook.id) throw new UnknownMessageError();
 				return this.deps.crosspostPropagation.withPublishedEditBudget({fresh, actor: 'webhook'}, () =>
 					this.deps.persistenceService.updateMessage({
 						message: fresh,
@@ -1240,15 +1379,56 @@ export class MessageSendService {
 				);
 			},
 		);
+		const updatedMessage = await this.reparseWebhookEditMentions({
+			channel,
+			guild,
+			message: editedMessage,
+			data,
+			requestCache,
+		});
 		await dispatchMessageUpdateBroadcast({gatewayService: this.deps.gatewayService, channel, message: updatedMessage});
 		await this.deps.crosspostPropagation.propagateEdit(updatedMessage);
 		void enqueueDeferredEmbeds().catch((error) => {
 			Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction after edit');
 		});
 		if (channel.indexedAt != null) {
-			void this.deps.searchService.updateMessageIndex(updatedMessage);
+			this.deps.searchService.updateMessageIndex(updatedMessage);
 		}
 		return updatedMessage;
+	}
+
+	private async reparseWebhookEditMentions({
+		channel,
+		guild,
+		message,
+		data,
+		requestCache,
+	}: {
+		channel: Channel;
+		guild: GuildResponse | null;
+		message: Message;
+		data: MessageUpdateRequest;
+		requestCache: RequestCache;
+	}): Promise<Message> {
+		if (data.content === undefined && data.allowed_mentions === undefined && data.embeds === undefined) return message;
+		const referencedMessage = message.reference?.messageId
+			? await this.deps.channelRepository.messages.getMessage(message.channelId, message.reference.messageId)
+			: null;
+		const repliedAuthorId = referencedMessage?.authorId;
+		const result = await this.deps.processingService.handleMentions({
+			channel,
+			message,
+			referencedMessageOnSend: referencedMessage,
+			allowedMentions: data.allowed_mentions ?? {
+				...WEBHOOK_DEFAULT_ALLOWED_MENTIONS,
+				replied_user: repliedAuthorId != null && message.mentionedUserIds.has(repliedAuthorId),
+			},
+			guild,
+			canMentionEveryone: true,
+			canMentionRoles: true,
+		});
+		this.cacheMentionChannels({requestCache, messageId: message.id, mentionChannels: result.mentionChannels});
+		return result.message;
 	}
 
 	private async sendPersonalNoteMessage({
@@ -1266,6 +1446,7 @@ export class MessageSendService {
 		requestCache: RequestCache;
 	}): Promise<Message> {
 		const {channel} = authChannel;
+		if (data.poll) throw new CannotSendPollInPersonalNotesError();
 		const isForwardMessage = this.ensureMessageRequestIsValid({user, data, guildFeatures: null});
 		this.deps.embedAttachmentResolver.validateAttachmentReferences({
 			embeds: data.embeds,
@@ -1276,71 +1457,97 @@ export class MessageSendService {
 			nonce: data.nonce,
 			expectedChannelId: channelId,
 			existing: (message) => message,
-			send: async (recordNonce) => {
-				const {referencedMessage, referencedChannelGuildId, messageSnapshots} = await this.resolveReferenceContext({
-					data,
-					channelId,
-					channelIsThread: channel.isThread(),
-					isForwardMessage,
-					user,
-					viewer,
-				});
-				this.ensureForwardGuildMatches({data, referencedChannelGuildId});
-				await this.ensureAttachmentsExist({
-					attachments: data.attachments,
-					user,
-					channelId,
-					guildFeatures: null,
-				});
-				const {attachmentsToProcess, favoriteMemeAttachment} = await this.prepareMessageAttachments({
-					user,
-					channelId,
-					data,
-				});
-				const messageId = createMessageID(await this.deps.snowflakeService.generateForChannel(channelId));
-				const messageReference = this.buildMessageReferencePayload({
-					data,
-					referencedMessage,
-					guild: null,
-					isForwardMessage,
-					referencedChannelGuildId,
-				});
-				const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
-					messageId,
-					channelId,
-					user,
-					type: this.getMessageTypeForRequest(data),
-					content: data.content,
-					flags: data.flags ? data.flags & SENDABLE_MESSAGE_FLAGS : 0,
-					embeds: data.embeds,
-					attachments: attachmentsToProcess,
-					attachmentUploadUserId: user.id,
-					processedAttachments: favoriteMemeAttachment ? [favoriteMemeAttachment] : undefined,
-					stickerIds: data.sticker_ids
-						? data.sticker_ids.flatMap((stickerId) => createStickerID(stickerId))
-						: undefined,
-					messageReference,
-					messageSnapshots,
-					guildId: null,
-					channel,
-				});
-				await recordNonce(messageId);
-				await dispatchMessageCreateBroadcast({
-					gatewayService: this.deps.gatewayService,
-					channel,
-					message,
-					currentUserId: user.id,
-					nonce: data.nonce,
-					tts: data.tts,
-				});
-				void enqueueDeferredEmbeds().catch((error) => {
-					Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
-				});
-				if (channel.indexedAt != null) {
-					void this.deps.searchService.indexMessage(message, user.isBot);
-				}
-				return message;
-			},
+			send: (recordNonce) =>
+				this.deleteForwardCopiesOnFailure(async (forwardCopyKeys, keepForwardCopies) => {
+					const {referencedMessage, referencedChannelGuildId, messageSnapshots} = await this.resolveReferenceContext({
+						data,
+						channelId,
+						channelIsThread: channel.isThread(),
+						isForwardMessage,
+						user,
+						viewer,
+						forwardCopyKeys,
+					});
+					await this.ensureAttachmentsExist({
+						attachments: data.attachments,
+						user,
+						channelId,
+						guildFeatures: null,
+					});
+					const {attachmentsToProcess, favoriteMemeAttachment} = await this.prepareMessageAttachments({
+						user,
+						channelId,
+						data,
+					});
+					const messageId = createMessageID(await this.deps.snowflakeService.generateForChannel(channelId));
+					const messageReference = this.buildMessageReferencePayload({
+						data,
+						referencedMessage,
+						guild: null,
+						isForwardMessage,
+						referencedChannelGuildId,
+					});
+					keepForwardCopies();
+					const {message, enqueueDeferredEmbeds} = await this.deps.persistenceService.createMessage({
+						messageId,
+						channelId,
+						user,
+						type: this.getMessageTypeForRequest(data),
+						content: data.content,
+						flags: data.flags ? data.flags & SENDABLE_MESSAGE_FLAGS : 0,
+						embeds: data.embeds,
+						attachments: attachmentsToProcess,
+						attachmentUploadUserId: user.id,
+						favoriteMemeAttachment,
+						stickerIds: data.sticker_ids
+							? data.sticker_ids.flatMap((stickerId) => createStickerID(stickerId))
+							: undefined,
+						messageReference,
+						messageSnapshots,
+						guildId: null,
+						channel,
+					});
+					await recordNonce(messageId);
+					await dispatchMessageCreateBroadcast({
+						gatewayService: this.deps.gatewayService,
+						channel,
+						message,
+						currentUserId: user.id,
+						nonce: data.nonce,
+						tts: data.tts,
+					});
+					void enqueueDeferredEmbeds().catch((error) => {
+						Logger.warn({error, messageId: messageId.toString()}, 'Failed to enqueue deferred embed extraction');
+					});
+					if (channel.indexedAt != null) {
+						this.deps.searchService.indexMessage(message, user.isBot);
+					}
+					return message;
+				}),
 		});
+	}
+
+	private async deleteForwardCopiesOnFailure<T>(
+		send: (forwardCopyKeys: Array<string>, keepForwardCopies: () => void) => Promise<T>,
+	): Promise<T> {
+		const forwardCopyKeys: Array<string> = [];
+		let kept = false;
+		try {
+			return await send(forwardCopyKeys, () => {
+				kept = true;
+			});
+		} catch (error) {
+			if (!kept) {
+				const results = await Promise.allSettled(
+					forwardCopyKeys.map((key) => this.deps.storageService.deleteObject(Config.s3.buckets.cdn, key)),
+				);
+				for (const result of results) {
+					if (result.status === 'rejected') {
+						Logger.warn({error: result.reason}, 'Failed to delete a forwarded copy after the forward failed');
+					}
+				}
+			}
+			throw error;
+		}
 	}
 }

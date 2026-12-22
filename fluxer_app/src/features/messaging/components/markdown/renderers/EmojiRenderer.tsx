@@ -182,20 +182,24 @@ export const EmojiRenderer = observer(function EmojiRenderer({
 	);
 	const hasFailed = emojiUrl != null && failedUrl === emojiUrl;
 	const accessibleName = hasFailed
-		? i18n._(EMOJI_FAILED_TO_LOAD_DESCRIPTOR, {emojiName: emojiData.name})
-		: emojiData.name;
+		? i18n._(EMOJI_FAILED_TO_LOAD_DESCRIPTOR, {emojiName: emojiData.label})
+		: emojiData.label;
 	const emojiIdentityAttributes = {
 		'data-message-id': messageId,
 		'data-message-emoji': 'true',
 		'data-emoji-id': emojiData.id,
 		'data-animated': emojiData.isAnimated,
 	};
+	const emojiCopyText =
+		node.kind.kind === EmojiKind.Custom
+			? `<${node.kind.animated ? 'a' : ''}:${node.kind.name}:${node.kind.id}>`
+			: node.kind.raw;
 	const renderEmojiElement = (contextMenu: boolean, dataFlx: string) =>
 		emojiUrl ? (
 			<img
 				draggable={false}
 				className={className}
-				alt={accessibleName}
+				alt={emojiCopyText}
 				aria-label={accessibleName}
 				src={emojiUrl}
 				style={hasFailed ? FAILED_EMOJI_STYLE : undefined}
@@ -219,7 +223,7 @@ export const EmojiRenderer = observer(function EmojiRenderer({
 		);
 	const renderHoverTooltip = () => (
 		<ExpressionHoverTooltipContent
-			displayName={emojiData.name}
+			displayName={emojiData.label}
 			previewUrl={previewUrl}
 			data-flx="messaging.markdown.renderers.emoji-renderer.expression-hover-tooltip-content"
 		/>
@@ -274,7 +278,7 @@ export const EmojiRenderer = observer(function EmojiRenderer({
 		return (
 			<Tooltip
 				key={id}
-				text={emojiData.name}
+				text={emojiData.label}
 				delay={EXPRESSION_TOOLTIP_DELAY_MS}
 				data-flx="messaging.markdown.renderers.emoji-renderer.tooltip.plain"
 			>

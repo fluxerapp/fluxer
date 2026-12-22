@@ -3,16 +3,22 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {LimitResolver} from '@app/features/app/utils/LimitResolverAdapter';
 import styles from '@app/features/channel/components/VoiceMessageRecorder.module.css';
+import {MEDIA_NEEDS_HTTPS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {isInsecureBrowserContext} from '@app/features/platform/utils/SecureContext';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {getReducedMotionProps} from '@app/features/ui/utils/ReducedMotionAnimation';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {resolveAudioContextConstructor} from '@app/features/voice/engine/VoiceSharedAudioContext';
+import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {
 	computeVoiceWaveformFromAudioBuffer,
 	type PreparedVoiceMessage,
 	prepareVoiceMessageWav,
 } from '@app/features/voice/utils/VoiceMessageRecordingUtils';
 import {sendVoiceMessage} from '@app/features/voice/utils/VoiceMessageSendUtils';
+import {buildRecordingAudioConstraints} from '@app/features/voice/utils/VoiceProcessingProfile';
 import {autoUpdate, FloatingPortal, flip, offset, shift, useFloating} from '@floating-ui/react';
 import {
 	VOICE_MESSAGE_HOLD_TOOLTIP_DURATION_MS,
@@ -148,7 +154,11 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 	} = useFloating({
 		open: tooltipText !== null,
 		placement: 'top',
-		middleware: [offset(8), flip(), shift({padding: 8})],
+		middleware: [
+			offset(({elements}) => appZoomPx(8, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+		],
 		whileElementsMounted: autoUpdate,
 	});
 	const {
@@ -158,7 +168,11 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 	} = useFloating({
 		open: isRecording && !isSending,
 		placement: 'top',
-		middleware: [offset(8), flip(), shift({padding: 8})],
+		middleware: [
+			offset(({elements}) => appZoomPx(8, elements.floating.ownerDocument)),
+			flip(),
+			shift(({elements}) => ({padding: appZoomPx(8, elements.floating.ownerDocument)})),
+		],
 		whileElementsMounted: autoUpdate,
 	});
 	const maxRecordingSeconds = useMemo(
@@ -167,7 +181,7 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 	);
 	const maxRecordingMs = useMemo(() => maxRecordingSeconds * 1000, [maxRecordingSeconds]);
 	const formattedDuration = useMemo(
-		() => formatDuration(recordingDurationMs / 1000, i18n.locale),
+		() => formatDuration(recordingDurationMs / 1000, getFormattingLocale()),
 		[recordingDurationMs, i18n.locale],
 	);
 	const reducedMotion = Accessibility.useReducedMotion;
@@ -390,7 +404,13 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 	const startRecording = useCallback(async () => {
 		if (isRecording || isSending || disabled) return;
 		if (typeof navigator.mediaDevices === 'undefined' || typeof MediaRecorder === 'undefined') {
-			showTooltip(i18n._(VOICE_RECORDING_IS_NOT_SUPPORTED_IN_THIS_BROWSER_DESCRIPTOR));
+			showTooltip(
+				i18n._(
+					isInsecureBrowserContext()
+						? MEDIA_NEEDS_HTTPS_DESCRIPTOR
+						: VOICE_RECORDING_IS_NOT_SUPPORTED_IN_THIS_BROWSER_DESCRIPTOR,
+				),
+			);
 			return;
 		}
 		const preferredType = selectRecordingMimeType((candidate) => MediaRecorder.isTypeSupported(candidate));
@@ -400,7 +420,7 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 		}
 		let acquiredStream: MediaStream | null = null;
 		try {
-			const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+			const stream = await navigator.mediaDevices.getUserMedia({audio: buildRecordingAudioConstraints(VoiceSettings)});
 			acquiredStream = stream;
 			const recorder = new MediaRecorder(stream, {mimeType: preferredType});
 			chunksRef.current = [];

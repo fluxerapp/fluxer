@@ -9,32 +9,15 @@ export interface GifProviderInfo {
 }
 
 export interface GifProviderInfoInput {
-	name?: GifProvider | null;
-	provider?: GifProvider | null;
+	name: GifProvider;
+	displayName?: string | null;
 	attributionRequired?: boolean | null;
 }
 
-type KnownGifProvider = 'klipy' | 'tenor';
-
-const GIF_PROVIDER_DISPLAY_NAMES: Record<KnownGifProvider, string> = {
-	klipy: 'Klipy',
-	tenor: 'Tenor',
-};
-
-const GIF_PROVIDER_DEFAULT_ATTRIBUTION: Record<KnownGifProvider, boolean> = {
-	klipy: false,
-	tenor: false,
-};
-
-function normalizeGifProviderName(provider: GifProvider | null | undefined): KnownGifProvider {
-	return provider === 'tenor' ? 'tenor' : 'klipy';
-}
-
-export function normalizeGifProviderInfo(input: GifProviderInfoInput = {}): GifProviderInfo {
-	const name = normalizeGifProviderName(input.name ?? input.provider);
+export function normalizeGifProviderInfo(input: GifProviderInfoInput): GifProviderInfo {
 	return {
-		name,
-		displayName: GIF_PROVIDER_DISPLAY_NAMES[name],
-		attributionRequired: input.attributionRequired ?? GIF_PROVIDER_DEFAULT_ATTRIBUTION[name],
+		name: input.name,
+		displayName: input.displayName || input.name,
+		attributionRequired: input.attributionRequired ?? false,
 	};
 }

@@ -1,18 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {AuthTokenKind} from '@fluxer/constants/src/AuthTokenPatterns';
 import {assign, initialTransition, type SnapshotFrom, setup, transition} from 'xstate';
 
 export type MentionType = '@everyone' | '@here' | 'role';
 
-export interface MentionConfirmationInfo {
-	mentionType: MentionType;
-	memberCount: number;
+interface SendConfirmationBase {
 	content: string;
 	sourceContent: string;
 	tts?: boolean;
+}
+
+interface MassMentionConfirmationInfo extends SendConfirmationBase {
+	kind: 'mention';
+	mentionType: MentionType;
+	memberCount: number;
 	roleId?: string;
 	roleName?: string;
 }
+
+interface TokenConfirmationInfo extends SendConfirmationBase {
+	kind: 'token';
+	tokenKind: AuthTokenKind;
+}
+
+export type MentionConfirmationInfo = MassMentionConfirmationInfo | TokenConfirmationInfo;
 
 interface MentionConfirmationContext {
 	pending: MentionConfirmationInfo | null;

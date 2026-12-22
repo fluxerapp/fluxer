@@ -33,6 +33,7 @@ export const GuildSidebar = observer(({header, content, roundTopLeft = true}: Gu
 				showBottomNav && styles.guildNavbarReserveMobileBottomNav,
 			)}
 			style={roundTopLeft ? undefined : {borderTopLeftRadius: 0}}
+			data-jump-section="channels"
 			data-flx="app.guild-sidebar.guild-navbar"
 		>
 			{header}

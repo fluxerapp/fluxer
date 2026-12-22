@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {AttachmentDecayPayload} from '@app/api/attachment/AttachmentDecayService';
-import type {AttachmentID, ChannelID, MessageID} from '@app/api/BrandedTypes';
+import type {AttachmentID, ChannelID, MessageID, UserID} from '@app/api/BrandedTypes';
 import {createAttachmentID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
@@ -12,9 +12,10 @@ import type {
 	MessageEmbed,
 	MessageEmbedMedia,
 } from '@app/api/database/types/MessageTypes';
+import {keepOwnFavoritesBeforeDelete, noteFavoriteSourcesGone} from '@app/api/favorites/FavoritesJobs';
 import type {IPurgeQueue} from '@app/api/infrastructure/CachePurgeQueue';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
-import type {IStorageService} from '@app/api/infrastructure/IStorageService';
+import {type IStorageService, isStorageObjectMissing} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
@@ -24,10 +25,9 @@ import type {Channel} from '@app/api/models/Channel';
 import type {Message} from '@app/api/models/Message';
 import {MessageSnapshot as MessageSnapshotModel} from '@app/api/models/MessageSnapshot';
 import type {User} from '@app/api/models/User';
-import {S3ServiceException} from '@aws-sdk/client-s3';
 import {MessageFlags, SENDABLE_MESSAGE_FLAGS, TEXT_BASED_CHANNEL_TYPES} from '@fluxer/constants/src/ChannelConstants';
 import {ATTACHMENT_MAX_SIZE_NON_PREMIUM} from '@fluxer/constants/src/LimitConstants';
-import {THREAD_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
+import {ServerMessageFlags, THREAD_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {CannotSendMessageToNonTextChannelError} from '@fluxer/errors/src/domains/channel/CannotSendMessageToNonTextChannelError';
 import {UnknownMessageError} from '@fluxer/errors/src/domains/channel/UnknownMessageError';
@@ -142,6 +142,15 @@ export function makeAttachmentCdnUrl(
 	return `${Config.endpoints.media}/${makeAttachmentCdnKey(channelId, attachmentId, filename)}`;
 }
 
+export function embedsKeptOnLinkChange(message: Pick<Message, 'flags' | 'embeds'>): Array<MessageEmbed> {
+	if ((message.flags & ServerMessageFlags.EMBEDS_FROM_LINKS) !== 0) return [];
+	return message.embeds.map((embed) => embed.toMessageEmbed()).filter((embed) => embed.type === 'rich');
+}
+
+export function withEmbedsFromLinks(flags: number, embedsFromLinks: boolean): number {
+	return embedsFromLinks ? flags | ServerMessageFlags.EMBEDS_FROM_LINKS : flags & ~ServerMessageFlags.EMBEDS_FROM_LINKS;
+}
+
 export function isCrosspostCopy(message: Pick<Message, 'flags'>): boolean {
 	return (message.flags & MessageFlags.IS_CROSSPOST) !== 0;
 }
@@ -153,19 +162,14 @@ export function attachmentStorageChannelId(message: Pick<Message, 'flags' | 'cha
 	return message.channelId;
 }
 
-function isMissingStorageObjectError(error: unknown): boolean {
-	return (
-		(error instanceof S3ServiceException && (error.name === 'NoSuchKey' || error.name === 'NotFound')) ||
-		(error instanceof Error && (error.name === 'NoSuchKey' || error.name === 'NotFound'))
-	);
-}
-
 async function copyCdnObject(
 	storageService: IStorageService,
 	sourceKey: string,
 	destinationKey: string,
 	contentType: string | null | undefined,
+	copyKeys: Array<string>,
 ): Promise<boolean> {
+	copyKeys.push(destinationKey);
 	try {
 		await storageService.copyObject({
 			sourceBucket: Config.s3.buckets.cdn,
@@ -176,7 +180,7 @@ async function copyCdnObject(
 		});
 		return true;
 	} catch (error) {
-		if (isMissingStorageObjectError(error)) {
+		if (isStorageObjectMissing(error)) {
 			Logger.warn({error, sourceKey, destinationKey}, 'Skipping missing attachment while cloning message');
 			return false;
 		}
@@ -190,6 +194,7 @@ async function cloneAttachments(
 	destinationChannelId: ChannelID,
 	storageService: IStorageService,
 	snowflakeService: ISnowflakeService,
+	copyKeys: Array<string>,
 ): Promise<Array<MessageAttachment>> {
 	const clonedAttachments: Array<MessageAttachment> = [];
 	for (const attachment of attachments) {
@@ -199,6 +204,7 @@ async function cloneAttachments(
 			makeAttachmentCdnKey(sourceChannelId, attachment.id, attachment.filename),
 			makeAttachmentCdnKey(destinationChannelId, newAttachmentId, attachment.filename),
 			attachment.contentType,
+			copyKeys,
 		);
 		if (!copied) {
 			continue;
@@ -230,7 +236,9 @@ export async function createMessageSnapshotsForForward(
 	storageService: IStorageService,
 	snowflakeService: ISnowflakeService,
 	limitConfigService: LimitConfigService,
+	copyKeys: Array<string>,
 	selection?: ForwardMediaSelection,
+	assertMediaAllowed?: (media: {hasAttachments: boolean; hasEmbeds: boolean}) => void,
 ): Promise<Array<MessageSnapshotModel>> {
 	if ((referencedMessage.flags & MessageFlags.SOURCE_MESSAGE_DELETED) !== 0) {
 		throw new UnknownMessageError();
@@ -249,6 +257,7 @@ export async function createMessageSnapshotsForForward(
 			throw InputValidationError.fromCode('message_reference', ValidationErrorCodes.NO_VALID_MEDIA_IN_MESSAGE);
 		}
 		validateTotalAttachmentSize(snapshotAttachments, user, limitConfigService);
+		assertMediaAllowed?.({hasAttachments: snapshotAttachments.length > 0, hasEmbeds: snapshotEmbeds.length > 0});
 		const attachmentsForClone = snapshotAttachments.map((att) =>
 			att instanceof Attachment ? att : new Attachment(att),
 		);
@@ -258,6 +267,7 @@ export async function createMessageSnapshotsForForward(
 			destinationChannelId,
 			storageService,
 			snowflakeService,
+			copyKeys,
 		);
 		await cloneOwnedEmbedAttachments(
 			snapshotEmbeds,
@@ -265,6 +275,7 @@ export async function createMessageSnapshotsForForward(
 			destinationChannelId,
 			storageService,
 			snowflakeService,
+			copyKeys,
 		);
 		const snapshotData: CassandraMessageSnapshot = {
 			content: isMediaOnlyForward ? null : snapshot.content,
@@ -282,14 +293,6 @@ export async function createMessageSnapshotsForForward(
 		return [new MessageSnapshotModel(snapshotData)];
 	}
 	const selectedAttachments = selectForwardAttachments(referencedMessage.attachments, selection);
-	validateTotalAttachmentSize(selectedAttachments, user, limitConfigService);
-	const clonedAttachments = await cloneAttachments(
-		selectedAttachments,
-		attachmentStorageChannelId(referencedMessage),
-		destinationChannelId,
-		storageService,
-		snowflakeService,
-	);
 	const referencedMessageEmbeds = selectForwardEmbeds(
 		(referencedMessage.flags & MessageFlags.SUPPRESS_EMBEDS) === 0
 			? referencedMessage.embeds.map((embed) => embed.toMessageEmbed())
@@ -299,12 +302,26 @@ export async function createMessageSnapshotsForForward(
 	if (isMediaOnlyForward && selectedAttachments.length === 0 && referencedMessageEmbeds.length === 0) {
 		throw InputValidationError.fromCode('message_reference', ValidationErrorCodes.NO_VALID_MEDIA_IN_MESSAGE);
 	}
+	validateTotalAttachmentSize(selectedAttachments, user, limitConfigService);
+	assertMediaAllowed?.({
+		hasAttachments: selectedAttachments.length > 0,
+		hasEmbeds: referencedMessageEmbeds.length > 0,
+	});
+	const clonedAttachments = await cloneAttachments(
+		selectedAttachments,
+		attachmentStorageChannelId(referencedMessage),
+		destinationChannelId,
+		storageService,
+		snowflakeService,
+		copyKeys,
+	);
 	await cloneOwnedEmbedAttachments(
 		referencedMessageEmbeds,
 		attachmentStorageChannelId(referencedMessage),
 		destinationChannelId,
 		storageService,
 		snowflakeService,
+		copyKeys,
 	);
 	const snapshotData: CassandraMessageSnapshot = {
 		content: isMediaOnlyForward ? null : referencedMessage.content,
@@ -332,7 +349,7 @@ export async function createMessageSnapshotsForForward(
 
 export const EMBED_MEDIA_OWNED_ATTACHMENT_FLAG = 1 << 30;
 
-function isOwnedEmbedAttachment(media: Pick<MessageEmbedMedia, 'flags'>): boolean {
+export function isOwnedEmbedAttachment(media: Pick<MessageEmbedMedia, 'flags'>): boolean {
 	return (media.flags & EMBED_MEDIA_OWNED_ATTACHMENT_FLAG) !== 0;
 }
 
@@ -358,6 +375,7 @@ async function cloneOwnedEmbedAttachments(
 	destinationChannelId: ChannelID,
 	storageService: IStorageService,
 	snowflakeService: ISnowflakeService,
+	copyKeys: Array<string>,
 ): Promise<void> {
 	const mediaPrefix = `${Config.endpoints.media}/`;
 	const sourcePrefix = `${mediaPrefix}attachments/${sourceChannelId}/`;
@@ -378,6 +396,7 @@ async function cloneOwnedEmbedAttachments(
 				url.slice(mediaPrefix.length),
 				makeAttachmentCdnKey(destinationChannelId, clonedId, filename),
 				media.content_type,
+				copyKeys,
 			);
 			clonedUrls.set(url, copied ? makeAttachmentCdnUrl(destinationChannelId, clonedId, filename) : null);
 		}
@@ -387,6 +406,18 @@ async function cloneOwnedEmbedAttachments(
 			media.flags |= EMBED_MEDIA_OWNED_ATTACHMENT_FLAG;
 		}
 	}
+}
+
+export function ownedEmbedAttachmentKeys(embeds: ReadonlyArray<MessageEmbed>, channelId: ChannelID): Set<string> {
+	const mediaPrefix = `${Config.endpoints.media}/`;
+	const ownPrefix = `${mediaPrefix}attachments/${channelId}/`;
+	const keys = new Set<string>();
+	forEachEmbedMedia(embeds, (media) => {
+		if (media.url?.startsWith(ownPrefix) && isOwnedEmbedAttachment(media)) {
+			keys.add(media.url.slice(mediaPrefix.length));
+		}
+	});
+	return keys;
 }
 
 export function collectOwnedEmbedAttachments(message: Message): Array<{key: string; media: MessageEmbedMedia}> {
@@ -412,6 +443,7 @@ export async function purgeMessageAttachments(
 	message: Message,
 	storageService: IStorageService,
 	purgeQueue: IPurgeQueue,
+	keepFavoritesOf: UserID | null = null,
 ): Promise<void> {
 	if (isCrosspostCopy(message)) {
 		return;
@@ -433,10 +465,12 @@ export async function purgeMessageAttachments(
 		cdnKeys.add(embedKey);
 		cdnUrls.push(`${Config.endpoints.media}/${embedKey}`);
 	}
+	if (keepFavoritesOf !== null && cdnKeys.size > 0) await keepOwnFavoritesBeforeDelete(keepFavoritesOf, cdnKeys);
 	await Promise.all([...cdnKeys].map((cdnKey) => storageService.deleteObject(Config.s3.buckets.cdn, cdnKey)));
 	if (cdnUrls.length > 0) {
 		await purgeQueue.addUrls(cdnUrls);
 	}
+	await noteFavoriteSourcesGone(cdnKeys);
 }
 
 export function isOperationDisabled(guild: GuildResponse | null, operation: number): boolean {

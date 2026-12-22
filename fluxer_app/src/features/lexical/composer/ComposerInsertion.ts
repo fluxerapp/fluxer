@@ -23,12 +23,12 @@ interface ComposerReplacementPlan {
 	selectionAfter: number;
 }
 
-export interface ComposerReplacementLimit {
+interface ComposerReplacementLimit {
 	maxWireLength?: number;
 	onExceedMaxLength?: () => void;
 }
 
-export interface ComposerEmojiInsertOptions extends ComposerReplacementLimit {
+interface ComposerEmojiInsertOptions extends ComposerReplacementLimit {
 	reactionShorthand?: boolean;
 }
 
@@ -117,6 +117,11 @@ function createComposerReplacementPlan(
 		segments: manager.getSegmentsCopy(),
 		selectionAfter: suffixPosition + suffix.length,
 	};
+}
+
+export function getEmojiWireText(emoji: FlatEmoji): string {
+	if (emoji.id) return Emoji.getEmojiMarkdown(emoji);
+	return getSkinTonedSurrogate(emoji);
 }
 
 export function createComposerEmojiPayload(emoji: FlatEmoji): ComposerInsertPayload {

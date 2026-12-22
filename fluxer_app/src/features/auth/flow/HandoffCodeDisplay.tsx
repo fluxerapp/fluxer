@@ -2,6 +2,7 @@
 
 import styles from '@app/features/auth/flow/HandoffCodeDisplay.module.css';
 import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -154,9 +155,13 @@ export function HandoffCodeDisplay({
 					onClick={handleCopyCode}
 					leftIcon={
 						copied ? (
-							<CheckCircleIcon size={16} weight="bold" data-flx="auth.flow.handoff-code-display.check-circle-icon" />
+							<CheckCircleIcon
+								size={remFromPx(16)}
+								weight="bold"
+								data-flx="auth.flow.handoff-code-display.check-circle-icon"
+							/>
 						) : (
-							<ClipboardIcon size={16} data-flx="auth.flow.handoff-code-display.clipboard-icon" />
+							<ClipboardIcon size={remFromPx(16)} data-flx="auth.flow.handoff-code-display.clipboard-icon" />
 						)
 					}
 					variant="secondary"

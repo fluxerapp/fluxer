@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ownMediaFacts} from '@app/api/attachment/AttachmentMediaAccess';
+import {isGuardedAttachmentUrl} from '@app/api/attachment/AttachmentPublicUrl';
 import {stripOwnAttachmentSignature} from '@app/api/attachment/AttachmentUrls';
 import type {ChannelID, MessageID} from '@app/api/BrandedTypes';
 import type {RichEmbedMediaWithMetadata} from '@app/api/channel/EmbedTypes';
-import type {MessageEmbed, MessageEmbedChild} from '@app/api/database/types/MessageTypes';
+import type {MessageEmbed, MessageEmbedChild, MessageEmbedMedia} from '@app/api/database/types/MessageTypes';
 import {
 	type IMediaService,
 	type MediaProxyMetadataResponse,
@@ -21,7 +23,7 @@ import * as UnfurlerUtils from '@app/api/utils/UnfurlerUtils';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {WorkerQueueOverflowError} from '@app/api/worker/WorkerQueueOverflowError';
 import {EmbedMediaFlags} from '@fluxer/constants/src/ChannelConstants';
-import {MAX_EMBEDS_PER_MESSAGE} from '@fluxer/constants/src/LimitConstants';
+import {MAX_UNFURLED_EMBEDS_PER_MESSAGE} from '@fluxer/constants/src/LimitConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {MessageEmbedChildResponse, MessageEmbedResponse} from '@fluxer/schema/src/domains/message/EmbedSchemas';
@@ -47,13 +49,22 @@ type RichEmbedRequestWithMedia = RichEmbedRequest & {
 	thumbnail?: RichEmbedMediaWithMetadata | null;
 };
 
+const GIF_PROVIDER_MEDIA_HOSTS = new Set(['static.klipy.com', 'media.tenor.com']);
+
 function canonicalUrl(url: string | null | undefined): string | null {
 	return url == null ? null : stripOwnAttachmentSignature(url);
 }
 
+function isGifProviderMedia(url: string): boolean {
+	return URL.canParse(url) && GIF_PROVIDER_MEDIA_HOSTS.has(new URL(url).hostname);
+}
+
+function asGifv(embed: MessageEmbed): MessageEmbed {
+	return {...embed, type: 'gifv', thumbnail: embed.thumbnail ?? embed.video};
+}
+
 export class EmbedService {
 	private readonly MAX_EMBED_CHARACTERS = 6000;
-	private readonly MAX_EMBED_CHARACTERS_BUG_HUNTER = 12000;
 
 	constructor(
 		private unfurlerService: IUnfurlerService,
@@ -65,20 +76,19 @@ export class EmbedService {
 		content: string | null;
 		customEmbeds?: Array<RichEmbedRequest>;
 		nsfwMode: MediaProxyNsfwMode;
-		isBugHunterBot?: boolean;
 	}): Promise<{
 		embeds: Array<MessageEmbed> | null;
 		hasUncachedUrls: boolean;
 	}> {
 		if (params.customEmbeds?.length) {
-			this.validateEmbedSize(params.customEmbeds, params.isBugHunterBot ?? false);
+			this.validateEmbedSize(params.customEmbeds);
 			const embeds = await Promise.all(params.customEmbeds.map((embed) => this.createEmbed(embed, params.nsfwMode)));
 			return {embeds: embeds.map((embed) => embed.toMessageEmbed()), hasUncachedUrls: false};
 		}
-		if (!params.content) {
+		if (!params.content || !this.unfurlerService.enabled) {
 			return {embeds: null, hasUncachedUrls: false};
 		}
-		const urls = UnfurlerUtils.extractURLs(params.content);
+		const urls = await UnfurlerUtils.extractURLs(params.content);
 		if (!urls.length) {
 			return {embeds: null, hasUncachedUrls: false};
 		}
@@ -101,9 +111,32 @@ export class EmbedService {
 		options: UnfurlOptions = {},
 	): Promise<ProcessedUrlEmbeds> {
 		const result = await this.unfurlerService.unfurlWithCachePolicy(url, nsfwMode, options);
-		return {
-			embeds: result.embeds.map((embedData) => new Embed(this.mapResponseEmbed(embedData))),
+		const embeds = await Promise.all(
+			result.embeds.map(async (embedData) => new Embed(await this.withOwnMediaFacts(this.mapResponseEmbed(embedData)))),
+		);
+		return {embeds};
+	}
+
+	private async withOwnMediaFacts(embed: MessageEmbed): Promise<MessageEmbed> {
+		if (embed.type !== 'image' && embed.type !== 'video') return embed;
+		const media = embed.video ?? embed.thumbnail;
+		if (!media?.url) return embed;
+		if (embed.type === 'video' && isGifProviderMedia(media.url)) return asGifv(embed);
+		const facts = await ownMediaFacts(media.url).catch((error: unknown) => {
+			Logger.warn({error, url: media.url}, 'Failed to read the facts of an own media link');
+			return null;
+		});
+		if (facts === null) return embed;
+		const describe = (item: MessageEmbedMedia | null): MessageEmbedMedia | null =>
+			item && facts.description && !item.description ? {...item, description: facts.description} : item;
+		const described: MessageEmbed = {
+			...embed,
+			image: describe(embed.image),
+			thumbnail: describe(embed.thumbnail),
+			video: describe(embed.video),
 		};
+		if (embed.type !== 'video' || !facts.animated) return described;
+		return asGifv(described);
 	}
 
 	private async getInitialUrlEmbeds(
@@ -121,9 +154,9 @@ export class EmbedService {
 				hasUncachedUrls = true;
 			}
 			orderedEmbeds.push(...result.embeds);
-			if (orderedEmbeds.length >= MAX_EMBEDS_PER_MESSAGE) {
+			if (orderedEmbeds.length >= MAX_UNFURLED_EMBEDS_PER_MESSAGE) {
 				return {
-					embeds: orderedEmbeds.slice(0, MAX_EMBEDS_PER_MESSAGE),
+					embeds: orderedEmbeds.slice(0, MAX_UNFURLED_EMBEDS_PER_MESSAGE),
 					hasUncachedUrls,
 				};
 			}
@@ -142,7 +175,7 @@ export class EmbedService {
 			}
 			const messageEmbeds = embeds.map((embed) => embed.toMessageEmbed());
 			const safeEmbeds =
-				nsfwMode === 'allow' ? messageEmbeds : messageEmbeds.filter((embed) => !this.isEmbedNsfw(embed));
+				nsfwMode === 'block' ? messageEmbeds.filter((embed) => !this.isEmbedNsfw(embed)) : messageEmbeds;
 			return {embeds: safeEmbeds, hasUncachedUrls: false};
 		} catch (error) {
 			Logger.warn({error, url}, 'Failed to read cached URL embeds during message creation');
@@ -229,7 +262,7 @@ export class EmbedService {
 		};
 	}
 
-	private validateEmbedSize(embeds: Array<RichEmbedRequest>, isBugHunterBot: boolean = false): void {
+	private validateEmbedSize(embeds: Array<RichEmbedRequest>): void {
 		const totalChars = embeds.reduce<number>((sum, embed) => {
 			return (
 				sum +
@@ -240,10 +273,9 @@ export class EmbedService {
 				(embed.fields?.reduce((fieldSum, field) => fieldSum + field.name.length + field.value.length, 0) || 0)
 			);
 		}, 0);
-		const maxCharacters = isBugHunterBot ? this.MAX_EMBED_CHARACTERS_BUG_HUNTER : this.MAX_EMBED_CHARACTERS;
-		if (totalChars > maxCharacters) {
+		if (totalChars > this.MAX_EMBED_CHARACTERS) {
 			throw InputValidationError.fromCode('embeds', ValidationErrorCodes.EMBEDS_EXCEED_MAX_CHARACTERS, {
-				maxCharacters,
+				maxCharacters: this.MAX_EMBED_CHARACTERS,
 			});
 		}
 	}
@@ -358,6 +390,7 @@ export class EmbedService {
 		metadata: MediaProxyMetadataResponse | null;
 	}> {
 		const stored = stripOwnAttachmentSignature(url);
+		if (isGuardedAttachmentUrl(url)) return {url: stored, metadata: null};
 		const directMetadata = await this.mediaService.getMetadata({
 			type: 'external',
 			url,
@@ -366,11 +399,14 @@ export class EmbedService {
 		if (this.isRenderableMediaType(directMetadata?.content_type)) {
 			return {url: stored, metadata: directMetadata};
 		}
-		const unfurled = await this.unfurlerService.unfurl(url, nsfwMode);
+		const unfurled = await this.unfurlerService.unfurl(url, nsfwMode).catch((error: unknown) => {
+			Logger.warn({error, url}, 'Failed to unfurl embed media URL, keeping it without metadata');
+			return [];
+		});
 		for (const embed of unfurled) {
 			const candidates = [embed.video?.url, embed.audio?.url, embed.image?.url, embed.thumbnail?.url];
 			for (const candidate of candidates) {
-				if (!candidate || candidate === url) continue;
+				if (!candidate || candidate === url || isGuardedAttachmentUrl(candidate)) continue;
 				const candidateMetadata = await this.mediaService.getMetadata({
 					type: 'external',
 					url: candidate,
@@ -395,7 +431,9 @@ export class EmbedService {
 	): Promise<EmbedAuthor | null> {
 		if (!author) return null;
 		let iconUrl: string | null = null;
-		if (author.icon_url) {
+		if (author.icon_url && isGuardedAttachmentUrl(author.icon_url)) {
+			iconUrl = stripOwnAttachmentSignature(author.icon_url);
+		} else if (author.icon_url) {
 			const metadata = await this.mediaService.getMetadata({
 				type: 'external',
 				url: author.icon_url,
@@ -416,7 +454,9 @@ export class EmbedService {
 	): Promise<EmbedFooter | null> {
 		if (!footer) return null;
 		let iconUrl: string | null = null;
-		if (footer.icon_url) {
+		if (footer.icon_url && isGuardedAttachmentUrl(footer.icon_url)) {
+			iconUrl = stripOwnAttachmentSignature(footer.icon_url);
+		} else if (footer.icon_url) {
 			const metadata = await this.mediaService.getMetadata({
 				type: 'external',
 				url: footer.icon_url,

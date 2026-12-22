@@ -13,7 +13,7 @@ use crate::{
         CLEANUP_INACTIVE_DAYS_RANGE, CaptchaProvider, CleanupMode, DateOfBirthPolicy,
         EmailDeliveryState, GuildJoinGate, INACTIVITY_WARNING_LEAD_DAYS_RANGE,
         INSTANT_ACCOUNTS_ESCALATION_RANGE, InstantAccountAvailability, InteractionTierMode,
-        SCHEDULED_DELETION_GRACE_HOURS, TagStyle, VerificationBasis,
+        MINIMUM_AGE_RANGE, SCHEDULED_DELETION_GRACE_HOURS, VerificationBasis,
     },
     templates::components::{
         badge::{BadgeVariant, badge},
@@ -63,29 +63,8 @@ pub(super) fn account_identity_section(account_identity: &AccountIdentityConfigR
                         })
                     }
                 }
-                @if !account_identity.mode.is_username() {
-                    div class="flex flex-wrap items-center gap-2" {
-                        h3 class="text-sm font-semibold text-neutral-900" {
-                            (account_identity.tag_style.label())
-                        }
-                    }
-                    p class="text-sm text-neutral-600" {
-                        @match account_identity.tag_style {
-                            TagStyle::None => {
-                                "Each name belongs to one person and is shown without a tag."
-                            }
-                            TagStyle::Random => {
-                                "Names have a random tag, like alex#4821, so several people can share a name."
-                            }
-                        }
-                    }
-                }
                 p class="text-xs text-neutral-500" {
-                    @if account_identity.mode.is_username() {
-                        "The sign-in method is chosen during setup. It cannot be changed once setup is complete or the first account exists."
-                    } @else {
-                        "The sign-in method and the username tags are chosen during setup. They cannot be changed once setup is complete or the first account exists."
-                    }
+                    "The sign-in method is chosen during setup. It cannot be changed once setup is complete or the first account exists."
                 }
             }
         },
@@ -148,6 +127,9 @@ fn instant_account_inactive_reason(
         InstantAccountAvailability::RegistrationClosed => Some("Inactive: registration is closed"),
         InstantAccountAvailability::ApprovalRequired => {
             Some("Inactive: new accounts need approval")
+        }
+        InstantAccountAvailability::EmailDomainsRestricted => {
+            Some("Inactive: sign-ups need an allowed email domain")
         }
     }
 }
@@ -265,7 +247,8 @@ pub(super) fn accounts_section(
                             (format!(
                                 "New people type the name others see and start right away. {name_source}, \
                                  and they {} later to keep the account. This works while registration \
-                                 is open, or through a registration link that does not need approval.",
+                                 is open and no allowed email domains are set, or through a registration \
+                                 link that does not need approval.",
                                 wording.step
                             ))
                         } @else {
@@ -290,7 +273,23 @@ pub(super) fn accounts_section(
                     ))
                     p class="text-xs text-neutral-500" {
                         "With \u{201c}Don't ask\u{201d}, new accounts do not store a date of birth and \
-                         are treated as adults."
+                         are treated as adults. Accounts that gave a date of birth under 18 still \
+                         cannot see mature content."
+                    }
+                    div class="flex flex-col gap-2" {
+                        (NumberField {
+                            name: "accounts_minimum_age",
+                            label: "Minimum age",
+                            value: &accounts.minimum_age.to_string(),
+                            min: Some(*MINIMUM_AGE_RANGE.start()),
+                            max: Some(*MINIMUM_AGE_RANGE.end()),
+                            step: "1",
+                            helper: Some("People younger than this cannot sign up, in any region. Regions with a higher legal minimum, such as 16 in parts of Europe, keep theirs. It needs the date of birth to be asked for. An account that enters a date of birth under it later is closed and deleted after 72 hours. Dates of birth already saved are not checked again."),
+                            placeholder: None,
+                        }.render())
+                        @if accounts.minimum_age > i64::from(*MINIMUM_AGE_RANGE.start()) && accounts.date_of_birth == DateOfBirthPolicy::Off {
+                            div { (badge("Inactive: the date of birth is not asked for", BadgeVariant::Warning)) }
+                        }
                     }
                     @if !identity.mode.is_username() {
                         (choice_select(

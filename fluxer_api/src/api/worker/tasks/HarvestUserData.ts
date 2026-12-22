@@ -31,18 +31,25 @@ import {
 	type SelfMessageEligibilityContext,
 	type SelfMessageFilter,
 } from '@app/api/channel/services/message/SelfMessageFilter';
-import type {OperatorPassCertificateRow, OperatorPassUnitRow} from '@app/api/database/types/OperatorPassTypes';
+import type {FavoriteItemRow} from '@app/api/database/types/FavoritesTypes';
+import type {MessagePoll} from '@app/api/database/types/MessageTypes';
 import {isTainted} from '@app/api/experiment/ChannelThreadsGate';
+import {
+	collectExtensionExport,
+	EXTENSION_WAIT_DELAYS_MS,
+	type ExtensionExportFile,
+} from '@app/api/extension/ExtensionLifecycle';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
-import {getOperatorPassRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Application} from '@app/api/models/Application';
 import type {Attachment} from '@app/api/models/Attachment';
 import type {Channel} from '@app/api/models/Channel';
 import type {Payment} from '@app/api/models/Payment';
 import type {ThreadMember} from '@app/api/models/ThreadMember';
 import type {User} from '@app/api/models/User';
-import {getOperatorPassVisionaryPassId} from '@app/api/operator_pass/OperatorPassVisionaryService';
+import {savedMessageIndexRows, savedMessagesExport} from '@app/api/saved_messages/SavedMessageAccount';
+import {getSavedMessages} from '@app/api/saved_messages/SavedMessageModule';
 import {buildHarvestDownloadUrl} from '@app/api/user/services/HarvestDownloadUrl';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {writeZipArchive} from '@app/api/worker/utils/ArchiveFile';
@@ -55,7 +62,6 @@ import {
 import {ContentAddressedAttachmentCollector} from '@app/api/worker/utils/ContentAddressedAttachmentCollector';
 import {
 	buildUserDataJson,
-	getOperatorPassCertificateArchivePath,
 	mapOAuthApplication,
 	mapPayment,
 	mapSecurityData,
@@ -66,6 +72,13 @@ import type {WorkerDependencies} from '@app/api/worker/WorkerDependencies';
 
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 import {ms} from 'itty-time';
+
+async function collectFavoriteItems(userId: UserID): Promise<Array<FavoriteItemRow>> {
+	const items: Array<FavoriteItemRow> = [];
+	for await (const rows of getFavorites().service.repository.walkItems(userId)) items.push(...rows);
+	return items;
+}
+
 import {z} from 'zod';
 
 const PayloadSchema = z.object({
@@ -74,6 +87,7 @@ const PayloadSchema = z.object({
 	adminRequestedBy: z.string().optional(),
 	includeAttachments: z.boolean().default(false),
 	filter: SelfMessageFilterPayload.optional(),
+	extensionRetry: z.number().int().nonnegative().optional(),
 });
 
 interface HarvestedAttachment {
@@ -92,6 +106,7 @@ interface HarvestedMessage {
 	id: string;
 	timestamp: string;
 	content: string;
+	poll?: {question: string; answers: Array<string>; expiry: string | null; anonymous: boolean};
 	attachments: Array<HarvestedAttachment>;
 }
 
@@ -117,14 +132,12 @@ interface ArchiveParams {
 	channelMessagesMap: Map<string, Array<HarvestedMessage>>;
 	payments: Array<Payment>;
 	oauthClients: Array<Application>;
-	authorizedIps: Array<{
-		ip: string;
-	}>;
+	authorizedNetworks: Array<{lastUsedAt: Date}>;
 	activityData: {
 		last_active_at: Date | null;
 		last_active_ip: string | null;
 	};
-	operatorPassCertificates: Array<OperatorPassCertificateRow>;
+	extensionFiles: Array<ExtensionExportFile>;
 	storageService: IStorageService;
 }
 
@@ -215,7 +228,7 @@ interface HarvestMessageRepository {
 	getMessage(
 		channelId: ChannelID,
 		messageId: MessageID,
-	): Promise<{content: string | null; attachments?: Array<Attachment>} | null>;
+	): Promise<{content: string | null; poll?: MessagePoll | null; attachments?: Array<Attachment>} | null>;
 }
 
 async function harvestMessages(
@@ -247,6 +260,16 @@ async function harvestMessages(
 				id: messageId.toString(),
 				timestamp: snowflakeToDate(messageId).toISOString(),
 				content: message.content ?? '',
+				...(message.poll
+					? {
+							poll: {
+								question: message.poll.question?.text ?? '',
+								answers: (message.poll.answers ?? []).map((answer) => answer.poll_media?.text ?? ''),
+								expiry: message.poll.expiry?.toISOString() ?? null,
+								anonymous: message.poll.anonymous_voting ?? false,
+							},
+						}
+					: {}),
 				attachments: (message.attachments ?? []).map((attachment) => ({
 					attachment_id: attachment.id.toString(),
 					filename: attachment.filename,
@@ -348,9 +371,9 @@ async function createAndUploadArchive(params: ArchiveParams): Promise<ArchiveRes
 		channelMessagesMap,
 		payments,
 		oauthClients,
-		authorizedIps,
+		authorizedNetworks,
 		activityData,
-		operatorPassCertificates,
+		extensionFiles,
 		storageService,
 	} = params;
 	const userIdString = userId.toString();
@@ -358,6 +381,7 @@ async function createAndUploadArchive(params: ArchiveParams): Promise<ArchiveRes
 	const zipPath = path.join(tempDir.path, `user-data-${userId}.zip`);
 	await writeZipArchive(zipPath, async (archive) => {
 		await archive.append(userDataJsonBuffer, {name: 'user.json'});
+		await archive.append(savedMessagesExport(userId, getSavedMessages()), {name: 'saved_messages.json'});
 		if (user.avatarHash) {
 			const avatarArchiveName = `assets/user/avatar.${getAnimatedAssetExtension(user.avatarHash)}`;
 			const avatarStorageKey = buildHashedAssetKey('avatars', userIdString, user.avatarHash);
@@ -408,10 +432,8 @@ async function createAndUploadArchive(params: ArchiveParams): Promise<ArchiveRes
 			const manifest = collector.getManifest();
 			await archive.append(createArchiveJsonBuffer(manifest), {name: 'attachments_manifest.json'});
 		}
-		for (const certificate of operatorPassCertificates) {
-			if (certificate.pdf.length > 0) {
-				await archive.append(Buffer.from(certificate.pdf), {name: getOperatorPassCertificateArchivePath(certificate)});
-			}
+		for (const file of extensionFiles) {
+			await archive.append(file.content, {name: file.path});
 		}
 		await archive.append(createArchiveJsonBuffer(payments.map(mapPayment)), {
 			name: 'payments/payment_history.json',
@@ -419,7 +441,7 @@ async function createAndUploadArchive(params: ArchiveParams): Promise<ArchiveRes
 		await archive.append(createArchiveJsonBuffer({applications: oauthClients.map(mapOAuthApplication)}), {
 			name: 'integrations/oauth.json',
 		});
-		await archive.append(createArchiveJsonBuffer(mapSecurityData({authorizedIps, activityData})), {
+		await archive.append(createArchiveJsonBuffer(mapSecurityData({authorizedNetworks, activityData})), {
 			name: 'account/security.json',
 		});
 	});
@@ -465,10 +487,25 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 		storageService,
 		emailService,
 		instanceConfigRepository,
-		storeEntitlementService,
 	} = dependencies;
 	const adminRequestedBy = validated.adminRequestedBy ? BigInt(validated.adminRequestedBy) : null;
 	const isAdminArchive = adminRequestedBy !== null;
+	const retry = validated.extensionRetry ?? 0;
+	let earlyExtensionExport: Awaited<ReturnType<typeof collectExtensionExport>> | null = null;
+	try {
+		earlyExtensionExport = await collectExtensionExport(userId);
+	} catch (error) {
+		const delay = EXTENSION_WAIT_DELAYS_MS[retry];
+		if (delay !== undefined) {
+			helpers.logger.warn({userId, harvestId, retry, error}, 'Hook export failed, trying the archive later');
+			await helpers.addJob(
+				'harvestUserData',
+				{...payload, extensionRetry: retry + 1},
+				{runAt: new Date(Date.now() + delay)},
+			);
+			return;
+		}
+	}
 	const progressReporter = await claimUserArchive(userId, harvestId, isAdminArchive, dependencies);
 	if (progressReporter === null) {
 		Logger.info({userId, harvestId}, 'Harvest already completed, skipping');
@@ -524,22 +561,18 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			savedMessages,
 			privateChannels,
 			favoriteMemes,
+			favoriteItems,
 			pushSubscriptions,
 			webAuthnCredentials,
 			mfaBackupCodes,
 			recoveryKitCreatedAt,
+			extensionExport,
 			createdGiftCodes,
 			payments,
-			storePurchases,
-			operatorPass,
-			operatorPassPurchases,
-			operatorPassWaitlistEntry,
-			operatorPassWall,
-			operatorPassWallEvents,
 			oauthClients,
 			connections,
 			pinnedDms,
-			authorizedIps,
+			authorizedNetworks,
 			activityData,
 		] = await Promise.all([
 			userRepository.listAuthSessions(userId),
@@ -547,55 +580,23 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			userRepository.getUserNotes(userId),
 			userRepository.findSettings(userId),
 			userRepository.getUserGuildIds(userId),
-			userRepository.listSavedMessages(userId, 1000),
+			savedMessageIndexRows(userId),
 			userRepository.listPrivateChannels(userId),
 			favoriteMemeRepository.findByUserId(userId),
+			collectFavoriteItems(userId),
 			userRepository.listPushSubscriptions(userId),
 			userRepository.listWebAuthnCredentials(userId),
 			userRepository.listMfaBackupCodes(userId),
 			findRecoveryKitCreatedAt(userId),
+			earlyExtensionExport ?? collectExtensionExport(userId),
 			userRepository.findGiftCodesByCreator(userId),
 			paymentRepository.findPaymentsByUserId(userId),
-			storeEntitlementService.listStorePurchases(userId),
-			getOperatorPassRepository().findOperatorPass(userId),
-			getOperatorPassRepository().listPurchasesByPurchaser(userId),
-			user.email ? getOperatorPassRepository().findWaitlistEntryByEmail(user.email.trim().toLowerCase()) : null,
-			getOperatorPassRepository().findWallEntry(userId),
-			getOperatorPassRepository().listWallEvents(userId),
 			applicationRepository.listApplicationsByOwner(userId),
 			connectionRepository.findByUserId(userId),
 			userRepository.getPinnedDmsWithDetails(userId),
-			userRepository.getAuthorizedIps(userId),
+			userRepository.listAuthorizedNetworks(userId),
 			userRepository.getActivityTracking(userId),
 		]);
-		const operatorPassRepository = getOperatorPassRepository();
-		const operatorPassUnitRows = new Map<string, OperatorPassUnitRow>();
-		for (const unit of await operatorPassRepository.listUnitsByHolder(userId)) {
-			operatorPassUnitRows.set(unit.pass_id, unit);
-		}
-		for (const purchase of operatorPassPurchases) {
-			for (const unit of await operatorPassRepository.listUnitsByPurchase(purchase.checkout_session_id)) {
-				operatorPassUnitRows.set(unit.pass_id, unit);
-			}
-		}
-		const operatorPassUnits = await Promise.all(
-			[...operatorPassUnitRows.values()].map(async (unit) => ({
-				unit,
-				events: await operatorPassRepository.listUnitEvents(unit.pass_id),
-			})),
-		);
-		const operatorPassOffers = await operatorPassRepository.listOffersByUser(userId);
-		const operatorPassCertificates: Array<OperatorPassCertificateRow> = [];
-		for (const purchase of operatorPassPurchases) {
-			for (const page of await operatorPassRepository.listCertificatesByPurchase(purchase.checkout_session_id)) {
-				operatorPassCertificates.push(...(await operatorPassRepository.listCertificateVersions(page.pass_id)));
-			}
-		}
-		const operatorPassVisionaryActivation = await operatorPassRepository.findVisionaryActivation(userId);
-		const operatorPassLabs = await operatorPassRepository.findLabsMember(userId);
-		operatorPassCertificates.push(
-			...(await operatorPassRepository.listCertificateVersions(getOperatorPassVisionaryPassId(userId))),
-		);
 		const guilds = await guildRepository.listGuilds(guildIds);
 		const guildsMap = new Map(guilds.map((guild) => [guild.id.toString(), guild]));
 		const guildMemberships = await mapWithConcurrency(guildIds, HARVEST_READ_CONCURRENCY, async (guildId) => {
@@ -622,27 +623,18 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			savedMessages,
 			privateChannels,
 			favoriteMemes,
+			favoriteItems,
 			pushSubscriptions,
 			webAuthnCredentials,
 			mfaBackupCodes,
 			recoveryKitCreatedAt,
+			extensionSections: extensionExport.sections,
 			createdGiftCodes,
 			payments,
-			storePurchases,
-			operatorPass,
-			operatorPassPurchases,
-			operatorPassWaitlistEntry,
-			operatorPassWall,
-			operatorPassWallEvents,
-			operatorPassUnits,
-			operatorPassOffers,
-			operatorPassCertificates,
-			operatorPassVisionaryActivation,
-			operatorPassLabs,
 			oauthClients,
 			connections,
 			pinnedDms,
-			authorizedIps,
+			authorizedNetworks,
 			activityData,
 		});
 		const userDataJsonBuffer = createArchiveJsonBuffer(userData);
@@ -662,9 +654,9 @@ const harvestUserData: ArchiveTaskHandler = async (payload, helpers, attempt) =>
 			channelMessagesMap,
 			payments,
 			oauthClients,
-			authorizedIps,
+			authorizedNetworks,
 			activityData,
-			operatorPassCertificates,
+			extensionFiles: extensionExport.files,
 			storageService,
 		});
 		Logger.debug(

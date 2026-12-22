@@ -21,6 +21,7 @@ import Initialization from '@app/features/app/state/Initialization';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {resolveAvatarStackGeometry, resolveAvatarStackWidthRem} from '@app/features/ui/avatars/AvatarStackGeometry';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {
 	VOICE_ACTIVITY_AVATAR_MAX_VISIBLE,
 	VOICE_ACTIVITY_AVATAR_SIZE_PX,
@@ -99,7 +100,7 @@ function resolveViewportRowCount(): number {
 	if (typeof window === 'undefined') {
 		return MAX_FALLBACK_ROW_COUNT;
 	}
-	return Math.min(MAX_FALLBACK_ROW_COUNT, Math.max(1, Math.ceil(window.innerHeight / ROW_HEIGHT_PX)));
+	return Math.min(MAX_FALLBACK_ROW_COUNT, Math.max(1, Math.ceil(window.innerHeight / appZoomPx(ROW_HEIGHT_PX))));
 }
 
 function resolveTabRowCount(layout: RememberedSkeletonFriendsLayout): number {

@@ -15,6 +15,7 @@ import type {
 import {isPortableMode} from '@electron/common/UserDataPath';
 import {getFlatpakAppId, isFlatpakRuntime} from '@electron/main/LinuxSandbox';
 import {isWaylandSession} from '@electron/main/LinuxSession';
+import {resolveShellUpdateSource} from '@electron/main/ShellUpdateCapability';
 import {app} from 'electron';
 
 const requireModule = createRequire(import.meta.url);
@@ -107,6 +108,7 @@ function loadNativePlatformInfo(): NativePlatformInfoModule | null {
 }
 
 async function detectRosettaMode(): Promise<boolean> {
+	if (process.arch === 'arm64') return false;
 	const mod = loadMacSysctl();
 	if (!mod?.sysctlByNameInt) return false;
 	try {
@@ -118,6 +120,7 @@ async function detectRosettaMode(): Promise<boolean> {
 }
 
 async function detectHardwareArch(): Promise<string> {
+	if (process.arch === 'arm64') return 'arm64';
 	const mod = loadMacSysctl();
 	if (!mod?.sysctlByNameInt) return os.arch();
 	try {
@@ -148,6 +151,7 @@ export async function getDesktopInfo(options: DesktopInfoOptions = {}): Promise<
 		portable: isPortableMode(),
 		flatpak: isFlatpakRuntime(),
 		flatpakAppId: getFlatpakAppId(),
+		shellUpdates: resolveShellUpdateSource(),
 		chromiumRuntime: getChromiumRuntimeInfo(),
 	};
 }

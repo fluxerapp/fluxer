@@ -21,6 +21,7 @@ import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
 import {formatFileSize} from '@app/features/messaging/utils/FileUtils';
 import {toReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
 import {readBlobAsDataUrl} from '@app/features/platform/utils/BlobDataUrl';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -28,6 +29,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {
 	formatAssetUploadExtensions,
@@ -255,7 +257,7 @@ export const RoleIconField = observer(function RoleIconField({role, disabled, on
 	const uploadHint = i18n._(ROLE_ICON_UPLOAD_HINT_DESCRIPTOR, {
 		formats,
 		minimumSize: `${ROLE_ICON_MIN_DIMENSION}×${ROLE_ICON_MIN_DIMENSION}px`,
-		maxSize: formatFileSize(i18n.locale, ROLE_ICON_MAX_BYTES),
+		maxSize: formatFileSize(getFormattingLocale(), ROLE_ICON_MAX_BYTES),
 	});
 	const stageImage = (dataUrl: string) => {
 		stageTokenRef.current += 1;
@@ -395,7 +397,7 @@ export const RoleIconField = observer(function RoleIconField({role, disabled, on
 							/>
 						) : (
 							<ImageIcon
-								size={24}
+								size={remFromPx(24)}
 								aria-hidden="true"
 								data-flx="guild.guild-tabs.guild-roles-tab.role-icon-field.image-icon"
 							/>

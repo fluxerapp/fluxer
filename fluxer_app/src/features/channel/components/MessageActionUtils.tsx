@@ -8,11 +8,13 @@ import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {isSystemDmChannel} from '@app/features/channel/utils/ChannelUtils';
 import type {UnicodeEmoji} from '@app/features/emoji/types/EmojiTypes';
+import {getPostForum} from '@app/features/forum/utils/ForumChannelUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import GuildVerification from '@app/features/guild/state/GuildVerification';
 import {UNPIN_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
+import * as PollCommands from '@app/features/messaging/commands/PollCommands';
 import * as ReactionCommands from '@app/features/messaging/commands/ReactionCommands';
 import * as SavedMessageCommands from '@app/features/messaging/commands/SavedMessageCommands';
 import {ForwardModal, type ForwardModalSuccess} from '@app/features/messaging/components/modals/ForwardModal';
@@ -21,7 +23,7 @@ import type {Message} from '@app/features/messaging/models/MessagingMessage';
 import MessageEdit from '@app/features/messaging/state/MessageEdit';
 import MessageReply from '@app/features/messaging/state/MessageReply';
 import Messages from '@app/features/messaging/state/MessagingMessages';
-import SavedMessages from '@app/features/messaging/state/SavedMessages';
+import SavedMessageState from '@app/features/messaging/state/SavedMessageState';
 import {refreshAttachmentUrlsInText} from '@app/features/messaging/utils/MessageCopyTextUtils';
 import {buildMessageJumpLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import {retryFailedMessage} from '@app/features/messaging/utils/MessageRetryUtils';
@@ -33,7 +35,13 @@ import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateC
 import Relationships from '@app/features/relationship/state/Relationships';
 import ChannelThreads from '@app/features/threads/state/ChannelThreads';
 import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
-import {canCreateThreadIn, canWriteInThread} from '@app/features/threads/utils/ThreadActionRules';
+import {canCreateThreadIn, canWriteInThread, threadWriteDenial} from '@app/features/threads/utils/ThreadActionRules';
+import {
+	POST_CLOSED_EDIT_BLOCKED_DESCRIPTOR,
+	POST_LOCKED_EDIT_BLOCKED_DESCRIPTOR,
+	THREAD_CLOSED_EDIT_BLOCKED_DESCRIPTOR,
+	THREAD_LOCKED_EDIT_BLOCKED_DESCRIPTOR,
+} from '@app/features/threads/utils/ThreadMessageDescriptors';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -42,6 +50,7 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Users from '@app/features/user/state/Users';
 import {blockIfAccountLimited} from '@app/features/user/utils/AccountLimitUtils';
 import TtsUtils from '@app/features/voice/utils/VoiceTtsUtils';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {
 	ChannelTypes,
 	isMessageTypeDeletable,
@@ -52,6 +61,7 @@ import {
 } from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
+import type {ThreadDenial} from '@fluxer/constants/src/ThreadPermissionUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -164,12 +174,36 @@ export function triggerAddReaction(message: Message): boolean {
 	return true;
 }
 
+export type MessageEditBlock = typeof APIErrorCodes.THREAD_ARCHIVED | typeof APIErrorCodes.THREAD_LOCKED;
+
+export function isMessageEditBlock(code: string | null | undefined): code is MessageEditBlock {
+	return code === APIErrorCodes.THREAD_ARCHIVED || code === APIErrorCodes.THREAD_LOCKED;
+}
+
+export function getMessageEditBlockText(i18n: I18n, channel: Channel, block: MessageEditBlock): string {
+	const post = getPostForum(channel) !== undefined;
+	if (block === APIErrorCodes.THREAD_LOCKED) {
+		return i18n._(post ? POST_LOCKED_EDIT_BLOCKED_DESCRIPTOR : THREAD_LOCKED_EDIT_BLOCKED_DESCRIPTOR);
+	}
+	return i18n._(post ? POST_CLOSED_EDIT_BLOCKED_DESCRIPTOR : THREAD_CLOSED_EDIT_BLOCKED_DESCRIPTOR);
+}
+
+function threadEditDenial(channel: Channel): ThreadDenial | null {
+	if (!channel.isThread()) return null;
+	const denial = threadWriteDenial(channel, 'edit');
+	if (denial === APIErrorCodes.THREAD_ARCHIVED && !canWriteInThread(channel, 'send')) {
+		return APIErrorCodes.THREAD_LOCKED;
+	}
+	return denial;
+}
+
 export interface MessagePermissions {
 	channel: Channel;
 	isDM: boolean;
 	canSendMessages: boolean;
 	canAddReactions: boolean;
 	canEditMessage: boolean;
+	editBlock: MessageEditBlock | null;
 	canDeleteMessage: boolean;
 	canDeleteAttachment: boolean;
 	canPinMessage: boolean;
@@ -188,7 +222,12 @@ function canCreateThreadFromMessage(message: Message, channel: Channel): boolean
 }
 
 function canForwardMessageFromChannel(message: Message, channel: Channel, isDM: boolean): boolean {
-	if (isClientSystemMessage(message)) {
+	if (
+		!message.isUserMessage() ||
+		isClientSystemMessage(message) ||
+		message.poll ||
+		message.messageSnapshots?.[0]?.type === MessageTypes.POLL_RESULT
+	) {
 		return false;
 	}
 	if (isDM) {
@@ -221,6 +260,7 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 				passesVerification));
 	const canAddReactions =
 		!isClientSystem &&
+		message.type !== MessageTypes.THREAD_STARTER_MESSAGE &&
 		!interactionsBlocked &&
 		!isAuthorBlocked &&
 		(isDM ||
@@ -228,7 +268,14 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 				Permission.can(Permissions.ADD_REACTIONS, {channelId: message.channelId}) &&
 				passesVerification &&
 				!isCurrentUserTimedOut));
-	const canEditMessage = !interactionsBlocked && !sendMessageDisabled && message.isCurrentUserAuthor();
+	const canEditMessageInChannel =
+		!interactionsBlocked &&
+		!sendMessageDisabled &&
+		message.isCurrentUserAuthor() &&
+		message.isUserMessage() &&
+		!message.messageSnapshots &&
+		message.poll === null;
+	const editDenial = canEditMessageInChannel ? threadEditDenial(channel) : null;
 	const canDeleteMessage =
 		!interactionsBlocked &&
 		messageTypeDeletable &&
@@ -251,6 +298,7 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 		!isDM &&
 		channel.type === ChannelTypes.GUILD_ANNOUNCEMENT &&
 		message.type === MessageTypes.DEFAULT &&
+		message.poll === null &&
 		message.state === MessageStates.SENT &&
 		!message.messageSnapshots?.length &&
 		!message.isCrosspostCopy &&
@@ -270,7 +318,8 @@ function getMessagePermissionsForChannel(message: Message, channel: Channel): Me
 		isDM,
 		canSendMessages,
 		canAddReactions: canAddReactions && (!isThread || canWriteInThread(channel, 'react')),
-		canEditMessage: canEditMessage && (!isThread || canWriteInThread(channel, 'edit')),
+		canEditMessage: canEditMessageInChannel && editDenial === null,
+		editBlock: isMessageEditBlock(editDenial) ? editDenial : null,
 		canDeleteMessage,
 		canDeleteAttachment,
 		canPinMessage: canPinMessage && (!isThread || canWriteInThread(channel, 'pin')),
@@ -318,11 +367,12 @@ export interface MessageActionHandlers {
 	handleCopyMessageId: () => void;
 	handleCopyMessage: () => void;
 	handleCopyMessageLink: () => void;
-	handleSaveMessage: (isSaved: boolean) => (event?: React.MouseEvent | React.KeyboardEvent) => void;
+	handleSaveMessage: (isSaved: boolean | undefined) => (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handleToggleSuppressEmbeds: () => void;
 	handleReply: (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handlePinMessage: (event?: React.MouseEvent | React.KeyboardEvent) => void;
 	handleEditMessage: () => void;
+	handleEndPoll: () => void;
 	handleRetryMessage: () => void;
 	handleFailedMessageDelete: () => void;
 	handleForward: () => void;
@@ -362,12 +412,14 @@ export function createMessageActionHandlers(
 		requestCopyMessageLink(message, i18n, sourceChannel);
 		onClose?.();
 	};
-	const handleSaveMessage = (isSaved: boolean) => () => {
+	const handleSaveMessage = (isSaved: boolean | undefined) => () => {
 		if (isClientSystemMessage(message)) {
 			onClose?.();
 			return;
 		}
-		if (isSaved) {
+		if (isSaved === undefined) {
+			void requestToggleBookmark(message, i18n);
+		} else if (isSaved) {
 			SavedMessageCommands.remove(i18n, message.id);
 		} else {
 			void SavedMessageCommands.create(i18n, message.channelId, message.id);
@@ -380,7 +432,7 @@ export function createMessageActionHandlers(
 	};
 	const handleReply = (event?: React.MouseEvent | React.KeyboardEvent) => {
 		requestMessageReply(message, {
-			mention: !event?.shiftKey && !message.isCurrentUserAuthor() && sourceChannel?.guildId != null,
+			suppressMention: Boolean(event?.shiftKey),
 			sourceChannel,
 		});
 		onClose?.();
@@ -394,7 +446,11 @@ export function createMessageActionHandlers(
 		pinMessage();
 	};
 	const handleEditMessage = () => {
-		startMessageEdit(message);
+		startMessageEdit(message, sourceChannel);
+		onClose?.();
+	};
+	const handleEndPoll = () => {
+		PollCommands.confirmEndPoll(i18n, message);
 		onClose?.();
 	};
 	const handleRetryMessage = () => {
@@ -441,6 +497,7 @@ export function createMessageActionHandlers(
 		handleReply,
 		handlePinMessage,
 		handleEditMessage,
+		handleEndPoll,
 		handleRetryMessage,
 		handleFailedMessageDelete,
 		handleForward,
@@ -450,8 +507,8 @@ export function createMessageActionHandlers(
 	};
 }
 
-export function startMessageEdit(message: Message): void {
-	if (message.messageSnapshots) {
+export function startMessageEdit(message: Message, sourceChannel?: Channel | null): void {
+	if (!getMessagePermissions(message, sourceChannel)?.canEditMessage) {
 		return;
 	}
 	if (MobileLayout.isEnabled()) {
@@ -545,7 +602,7 @@ function requestRemoveAllReactions(message: Message, i18n: I18n): void {
 }
 
 interface RequestMessageReplyOptions {
-	mention?: boolean;
+	suppressMention?: boolean;
 	sourceChannel?: Channel | null;
 }
 
@@ -562,7 +619,7 @@ export function requestMessageReply(message: Message, options?: RequestMessageRe
 		authorId: message.author.id,
 		isOwnMessage: message.isCurrentUserAuthor(),
 		guildId: channel.guildId,
-		fallbackMention: options?.mention,
+		suppressMention: options?.suppressMention === true,
 	});
 	startReply(shouldMention);
 }
@@ -638,7 +695,7 @@ export function requestMessageForward(
 	sourceChannel?: Channel | null,
 	options?: RequestMessageForwardOptions,
 ): void {
-	if (isClientSystemMessage(message)) {
+	if (!getMessagePermissions(message, sourceChannel)?.canForwardMessage) {
 		return;
 	}
 	const currentUser = Users.currentUser;
@@ -688,15 +745,22 @@ export function requestCopyMessageId(message: Message, i18n: I18n): void {
 	void TextCopyCommands.copy(i18n, message.id);
 }
 
-export function requestToggleBookmark(message: Message, i18n: I18n): void {
+export async function requestToggleBookmark(message: Message, i18n: I18n): Promise<void> {
 	if (isClientSystemMessage(message)) {
 		return;
 	}
-	if (SavedMessages.isSaved(message.id)) {
-		SavedMessageCommands.remove(i18n, message.id);
+	if (SavedMessageState.needsRefresh(message.id)) {
+		await SavedMessageCommands.refreshSavedState(message.channelId, message.id);
+	}
+	const saved = SavedMessageState.get(message.id);
+	if (saved === undefined) {
+		throw new Error(`Saved state of message ${message.id} is unknown after a refresh`);
+	}
+	if (saved) {
+		await SavedMessageCommands.remove(i18n, message.id);
 		return;
 	}
-	void SavedMessageCommands.create(i18n, message.channelId, message.id);
+	await SavedMessageCommands.create(i18n, message.channelId, message.id);
 }
 
 export function requestToggleSuppressEmbeds(message: Message, i18n: I18n): void {
@@ -722,5 +786,5 @@ export function requestToggleSuppressEmbeds(message: Message, i18n: I18n): void 
 }
 
 export function requestSpeakMessage(message: Message): void {
-	TtsUtils.speakMessage(getEffectiveContent(message));
+	TtsUtils.speakMessage(getEffectiveContent(message), Channels.getChannel(message.channelId)?.guildId ?? null);
 }

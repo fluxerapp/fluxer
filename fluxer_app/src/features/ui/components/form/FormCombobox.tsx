@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {PASSWORD_MANAGER_IGNORE_ATTRIBUTES} from '@app/features/platform/utils/PasswordManagerAutocomplete';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import styles from '@app/features/ui/components/form/FormCombobox.module.css';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useAppZoomPositionerSpacing} from '@app/features/ui/hooks/useAppRemScale';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
+import LayerManager from '@app/features/ui/state/LayerManager';
+import {isInsideNonDismissingLayer} from '@app/lib/overlay/DismissGuard';
 import {Combobox as BaseCombobox} from '@base-ui/react/combobox';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -12,7 +16,7 @@ import {CaretDownIcon, CheckIcon, CircleNotchIcon, XIcon} from '@phosphor-icons/
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useId, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 
 type Primitive = string | number | null;
 export interface ComboboxOption<V extends Primitive = string> {
@@ -52,6 +56,7 @@ export interface ComboboxProps<V extends Primitive = string, O extends ComboboxO
 	id?: string;
 	className?: string;
 	isSearchable?: boolean;
+	onInputValueChange?: (inputValue: string) => void;
 	tabIndex?: number;
 	blurInputOnSelect?: boolean;
 	openMenuOnFocus?: boolean;
@@ -95,6 +100,8 @@ const OPEN_POPUP_DESCRIPTOR = msg({
 });
 
 const COMBOBOX_DEFAULT_MAX_HEIGHT = 300;
+const COMBOBOX_SIDE_OFFSET_PX = 4;
+const COMBOBOX_COLLISION_PADDING_PX = 12;
 const COMBOBOX_SCROLL_ITEM_THRESHOLD = 15;
 
 const densityInputGroupClass: Record<NonNullable<ComboboxProps['density']>, string> = {
@@ -145,6 +152,7 @@ export const Combobox = observer(function Combobox<
 	placeholder,
 	className,
 	isSearchable = true,
+	onInputValueChange,
 	tabIndex,
 	blurInputOnSelect = true,
 	openMenuOnFocus = false,
@@ -167,12 +175,31 @@ export const Combobox = observer(function Combobox<
 }: ComboboxProps<V, O>) {
 	const {i18n} = useLingui();
 	const portalHost = usePortalHost();
+	const positionerSpacing = useAppZoomPositionerSpacing(
+		COMBOBOX_SIDE_OFFSET_PX,
+		COMBOBOX_COLLISION_PADDING_PX,
+		portalHost?.ownerDocument,
+	);
 	const generatedId = useId();
 	const inputId = id ?? generatedId;
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const controlRef = useRef<HTMLDivElement | null>(null);
 	const [open, setOpen] = useState(false);
 	const [isTyping, setIsTyping] = useState(false);
+	useEffect(() => {
+		if (!open) return;
+		const layerKey = `form-combobox-${inputId}`;
+		LayerManager.addLayer(
+			'popout',
+			layerKey,
+			() => {
+				setIsTyping(false);
+				setOpen(false);
+			},
+			inputRef.current?.ownerDocument ?? document,
+		);
+		return () => LayerManager.removeLayer('popout', layerKey);
+	}, [open, inputId]);
 	const selectedOptions = useMemo(() => {
 		return options.find((option) => Object.is(option.value, value as V)) ?? null;
 	}, [options, value]);
@@ -180,9 +207,10 @@ export const Combobox = observer(function Combobox<
 	const comboboxValue = selectedOptions as O | null;
 	const popupMaxHeight = useMemo(() => {
 		if (maxMenuHeightProp === null || options.length < COMBOBOX_SCROLL_ITEM_THRESHOLD) return 'var(--available-height)';
-		return `min(var(--available-height), ${maxMenuHeightProp ?? COMBOBOX_DEFAULT_MAX_HEIGHT}px)`;
+		return `min(var(--available-height), ${remFromPx(maxMenuHeightProp ?? COMBOBOX_DEFAULT_MAX_HEIGHT)})`;
 	}, [maxMenuHeightProp, options.length]);
-	const popupMinWidth = menuMinWidth == null ? 'var(--anchor-width)' : `max(var(--anchor-width), ${menuMinWidth}px)`;
+	const popupMinWidth =
+		menuMinWidth == null ? 'var(--anchor-width)' : `max(var(--anchor-width), ${remFromPx(menuMinWidth)})`;
 	const popupStyle = useMemo<React.CSSProperties>(
 		() => ({
 			maxHeight: popupMaxHeight,
@@ -246,10 +274,11 @@ export const Combobox = observer(function Combobox<
 		selectSelectedLabel();
 	}, [disabled, openMenuOnFocus, selectSelectedLabel]);
 	const handleInputValueChange = useCallback(
-		(_inputValue: string, eventDetails: BaseCombobox.Root.ChangeEventDetails) => {
+		(inputValue: string, eventDetails: BaseCombobox.Root.ChangeEventDetails) => {
 			if (eventDetails.reason === 'input-change') setIsTyping(true);
+			onInputValueChange?.(inputValue);
 		},
-		[],
+		[onInputValueChange],
 	);
 	const handleInputPointerDown = useCallback(
 		(event: React.PointerEvent<HTMLInputElement>) => {
@@ -263,6 +292,10 @@ export const Combobox = observer(function Combobox<
 	const handleOpenChange = useCallback(
 		(nextOpen: boolean, eventDetails: BaseCombobox.Root.ChangeEventDetails) => {
 			if (!nextOpen && !closeMenuOnSelect && eventDetails.reason === 'item-press') {
+				eventDetails.cancel();
+				return;
+			}
+			if (!nextOpen && isInsideNonDismissingLayer(eventDetails.event?.target ?? null)) {
 				eventDetails.cancel();
 				return;
 			}
@@ -431,8 +464,8 @@ export const Combobox = observer(function Combobox<
 							positionMethod="fixed"
 							side={menuPlacementProp === 'top' ? 'top' : 'bottom'}
 							align="start"
-							sideOffset={4}
-							collisionPadding={12}
+							sideOffset={positionerSpacing.sideOffset}
+							collisionPadding={positionerSpacing.collisionPadding}
 							collisionAvoidance={{
 								side: menuPlacementProp === 'auto' ? 'flip' : 'shift',
 								align: 'shift',

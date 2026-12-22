@@ -8,7 +8,7 @@ interface UseMasonryGridNavigationOptions {
 	navGrid: TileFlowSolver['navGrid'] | null;
 	itemKeys: ReadonlyArray<string>;
 	columns: number;
-	onSelect?: (itemKey: string) => void;
+	onSelect?: (itemKey: string, shiftKey: boolean) => void;
 	containerRef?: React.RefObject<HTMLElement | null> | React.RefObject<HTMLElement>;
 	isEnabled?: boolean;
 	checkSuspension?: () => boolean;
@@ -80,7 +80,7 @@ export const useMasonryGridNavigation = (options: UseMasonryGridNavigationOption
 	);
 	const handleKeyDown = useCallback(
 		(event: KeyboardEvent) => {
-			if (!isEnabled || checkSuspension()) return;
+			if (event.defaultPrevented || !isEnabled || checkSuspension()) return;
 			if (!navGrid || itemKeys.length === 0) return;
 			const target = event.target as HTMLElement;
 			if (
@@ -108,7 +108,7 @@ export const useMasonryGridNavigation = (options: UseMasonryGridNavigationOption
 			if (isKeyboardActivationKey(event.key) && currentKey && onSelect) {
 				event.preventDefault();
 				event.stopPropagation();
-				onSelect(currentKey);
+				onSelect(currentKey, event.shiftKey);
 				return;
 			}
 			const currentCoords = currentKey ? getItemCoordinates(currentKey) : null;

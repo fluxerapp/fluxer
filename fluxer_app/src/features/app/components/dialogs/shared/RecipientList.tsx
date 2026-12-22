@@ -15,6 +15,7 @@ import {
 import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import Relationships from '@app/features/relationship/state/Relationships';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {Scroller} from '@app/features/ui/components/Scroller';
@@ -165,7 +166,7 @@ export const RecipientList = observer((props: RecipientListProps) => {
 					placeholder={props.searchPlaceholder ?? i18n._(SEARCH_FRIENDS_DESCRIPTOR)}
 					leftIcon={
 						<MagnifyingGlassIcon
-							size={20}
+							size={remFromPx(20)}
 							weight="bold"
 							className={styles.searchIcon}
 							data-flx="app.recipient-list.search-icon"
@@ -197,7 +198,7 @@ export const RecipientList = observer((props: RecipientListProps) => {
 								const secondaryText = (() => {
 									if (item.type === 'dm') return i18n._(DIRECT_MESSAGE_DESCRIPTOR);
 									if (item.type === 'group_dm') return i18n._(GROUP_DM_DESCRIPTOR);
-									return item.user.username;
+									return NicknameUtils.formatNameForStreamerMode(item.user.username);
 								})();
 								const groupChannel =
 									item.type === 'group_dm' && item.channelId ? Channels.getChannel(item.channelId) : null;

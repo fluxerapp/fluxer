@@ -15,8 +15,8 @@
 	align-items: center;
 	justify-content: center;
 	flex-shrink: 0;
-	width: 3.5rem;
-	height: 3.5rem;
+	width: 4rem;
+	height: 4rem;
 	border-radius: var(--radius-full);
 	background-color: var(--guild-list-foreground);
 	color: var(--text-primary);

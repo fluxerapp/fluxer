@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {LongPressable} from '@app/features/app/components/LongPressable';
 import guildStyles from '@app/features/app/components/layout/GuildsLayout.module.css';
@@ -15,8 +16,10 @@ import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHo
 import {useHover} from '@app/features/app/hooks/useHover';
 import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import {DMBottomSheet} from '@app/features/channel/components/bottomsheets/DMBottomSheet';
+import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
+import {locationTabLinkProps} from '@app/features/desktop_tabs/utils/OpenInLocationTab';
 import {MENTION_COUNT_ARIA_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import ReadStates from '@app/features/read_state/state/ReadStates';
@@ -38,13 +41,13 @@ import {
 	createVoiceParticipantSortSnapshot,
 	sortVoiceParticipantItemsWithSnapshot,
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MonitorPlayIcon, SpeakerHighIcon} from '@phosphor-icons/react';
+import {MonitorPlayIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {AnimatePresence, motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
@@ -135,7 +138,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 	const voiceUserSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
 	const streamingUserSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
 	const dmChannelVoiceStates =
-		hasActiveCall || voiceCallActive ? MediaEngine.getAllVoiceStatesInChannel(ME, channel.id) : null;
+		hasActiveCall || voiceCallActive ? VoiceRuntime.getAllVoiceStatesInChannel(ME, channel.id) : null;
 	const voiceSummary = useMemo<DMVoiceSummary>(() => {
 		if (!dmChannelVoiceStates) {
 			return {
@@ -302,12 +305,13 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 					>
 						{row.key === 'screenshare' ? (
 							<MonitorPlayIcon
-								weight="fill"
+								weight="bold"
 								className={guildStyles.guildVoiceIcon}
 								data-flx="app.sidebar-nav.guild-list-dm-item.tooltip-content.monitor-play-icon"
 							/>
 						) : (
-							<SpeakerHighIcon
+							<ChannelIcon
+								channel={{type: ChannelTypes.GUILD_VOICE}}
 								className={guildStyles.guildVoiceIcon}
 								data-flx="app.sidebar-nav.guild-list-dm-item.tooltip-content.speaker-high-icon"
 							/>
@@ -356,6 +360,7 @@ const ResolvedDMListItem = observer(function ResolvedDMListItem({
 							aria-current={isSelected ? 'page' : undefined}
 							data-guild-list-focus-item="true"
 							onClick={handleSelect}
+							{...locationTabLinkProps(Routes.dmChannel(channel.id))}
 							onContextMenu={handleContextMenu}
 							onMouseEnter={handleHoverStart}
 							onMouseLeave={handleHoverEnd}

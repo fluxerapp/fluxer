@@ -5,7 +5,7 @@ import {FavoritesGuildHeaderPopout} from '@app/features/app/components/floating/
 import styles from '@app/features/app/components/layout/FavoritesGuildHeader.module.css';
 import guildHeaderStyles from '@app/features/app/components/layout/GuildHeader.module.css';
 import {GuildHeaderShell} from '@app/features/app/components/layout/GuildHeaderShell';
-import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {favoriteChannelsDescriptor} from '@app/features/favorites/utils/FavoriteChannelsLabels';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {FavoritesGuildContextMenu} from '@app/features/ui/action_menu/FavoritesGuildContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
@@ -20,8 +20,8 @@ import type React from 'react';
 import {useCallback, useRef} from 'react';
 
 const OPEN_FAVORITES_MENU_DESCRIPTOR = msg({
-	message: 'Open favorites menu',
-	comment: 'Short label in the app layout favorites guild header.',
+	message: 'Open Favorite channels menu',
+	comment: 'Accessible label of the button in the Favorite channels header that opens its menu.',
 });
 export const FavoritesGuildHeader = observer(() => {
 	const {i18n} = useLingui();
@@ -74,7 +74,7 @@ export const FavoritesGuildHeader = observer(() => {
 								data-flx="app.favorites-guild-header.header-icon"
 							/>
 							<span className={guildHeaderStyles.guildNameDefault} data-flx="app.favorites-guild-header.span">
-								{i18n._(FAVORITES_DESCRIPTOR)}
+								{i18n._(favoriteChannelsDescriptor())}
 							</span>
 						</div>
 						{isMobile ? (

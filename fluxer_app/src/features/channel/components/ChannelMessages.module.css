@@ -10,7 +10,6 @@
 	height: 100%;
 	font-size: var(--font-size, 1rem);
 	--scrollbar-track-bg: var(--background-secondary-lighter);
-	--message-group-spacing: 1rem;
 }
 
 .scrollerContainer {
@@ -40,6 +39,16 @@
 		to bottom,
 		transparent,
 		var(--messages-bottom-fade-fill) var(--composer-status-safe-gap),
+		var(--messages-bottom-fade-fill) 100%
+	);
+}
+
+.bottomFadeStatusAtBottomFullHeight {
+	height: 5rem;
+	background: linear-gradient(
+		to bottom,
+		transparent 4rem,
+		var(--messages-bottom-fade-fill) calc(4rem + var(--composer-status-safe-gap)),
 		var(--messages-bottom-fade-fill) 100%
 	);
 }
@@ -102,7 +111,7 @@
 	position: relative;
 }
 
-@media (min-width: 768px) {
+@container app-viewport (min-width: 48rem) {
 	.scrollerInner {
 		padding-inline-start: var(--chat-horizontal-padding);
 		padding-inline-end: var(--chat-horizontal-padding);
@@ -218,12 +227,15 @@
 }
 
 .newMessagesBarAction {
-	border-radius: var(--radius-full);
 	flex: 0 0 auto;
 	white-space: nowrap;
 }
 
-@media (max-width: 520px) {
+.newMessagesBar button.newMessagesBarAction {
+	border-radius: var(--radius-full);
+}
+
+@container app-viewport (max-width: 32.5rem) {
 	.newMessagesBar {
 		max-width: calc(100% - 1rem);
 		padding-inline-start: 0.75rem;
@@ -242,4 +254,8 @@
 
 .unreadSlot[data-visible='1'] {
 	display: block;
+}
+
+.welcomeListItem {
+	display: contents;
 }

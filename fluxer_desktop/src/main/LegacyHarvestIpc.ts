@@ -3,6 +3,7 @@ import {isRecord as isPlainObject} from '@fluxer/record_utils/src/RecordGuards';
 
 import {createChildLogger} from '@electron/common/Logger';
 import {getDesktopAppStorage} from '@electron/main/DesktopAppStorage';
+import {exportSingleWindowStores} from '@electron/main/LegacyOriginHarvest';
 import {
 	discardStagedHarvest,
 	isStagedHarvestReplanted,
@@ -15,6 +16,7 @@ import {
 	isPrivilegedRendererDocumentSender,
 	requirePrivilegedRendererDocumentSender,
 } from '@electron/main/PrivilegedRendererDocuments';
+import {isTabsModeActive, tabsBindingFor} from '@electron/main/TabsViewLookup';
 import type {
 	DesktopLegacyHarvestRecord,
 	DesktopLegacyHarvestStore,
@@ -37,6 +39,7 @@ const logger = createChildLogger('LegacyHarvest');
 type BlobReader = (blobId: string) => Promise<Uint8Array | null>;
 
 let handlersRegistered = false;
+let singleWindowExports: Promise<unknown> = Promise.resolve();
 
 function readBlobId(value: unknown): string | null {
 	if (!isPlainObject(value)) return null;
@@ -76,19 +79,37 @@ async function inlineBlobs(value: unknown, readBlob: BlobReader): Promise<unknow
 	return inlined;
 }
 
+async function inlineStoreBlobs(
+	stores: ReadonlyArray<DesktopLegacyHarvestStore>,
+	readBlob: BlobReader,
+): Promise<Array<DesktopLegacyHarvestStore>> {
+	const inlined: Array<DesktopLegacyHarvestStore> = [];
+	for (const store of stores) {
+		const records: Array<DesktopLegacyHarvestRecord> = [];
+		for (const record of store.records) {
+			records.push({key: record.key, value: await inlineBlobs(record.value, readBlob)});
+		}
+		inlined.push({...store, records});
+	}
+	return inlined;
+}
+
 async function readHarvestForRenderer(): Promise<StagedLegacyHarvest | null> {
 	if (await isStagedHarvestReplanted()) return null;
 	const staged = await readStagedHarvest();
 	if (staged === null) return null;
-	const stores: Array<DesktopLegacyHarvestStore> = [];
-	for (const store of staged.harvest.stores) {
-		const records: Array<DesktopLegacyHarvestRecord> = [];
-		for (const record of store.records) {
-			records.push({key: record.key, value: await inlineBlobs(record.value, staged.readBlob)});
-		}
-		stores.push({...store, records});
-	}
-	return {...staged.harvest, stores};
+	return {...staged.harvest, stores: await inlineStoreBlobs(staged.harvest.stores, staged.readBlob)};
+}
+
+async function readSingleWindowStoresForRenderer(): Promise<Array<DesktopLegacyHarvestStore>> {
+	const {stores, blobs} = await exportSingleWindowStores();
+	return inlineStoreBlobs(stores, async (blobId) => blobs.get(blobId) ?? null);
+}
+
+function queueSingleWindowExport(): Promise<Array<DesktopLegacyHarvestStore>> {
+	const exported = singleWindowExports.then(readSingleWindowStoresForRenderer);
+	singleWindowExports = exported.catch(() => undefined);
+	return exported;
 }
 
 async function markHarvestReplanted(): Promise<void> {
@@ -118,18 +139,25 @@ export function registerLegacyHarvestHandlers(): void {
 	handlersRegistered = true;
 	ipcMain.handle(DESKTOP_LEGACY_HARVEST_CHANNELS.read, (event) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_LEGACY_HARVEST_CHANNELS.read);
-		return readHarvestForRenderer();
+		return isTabsModeActive() ? null : readHarvestForRenderer();
 	});
 	ipcMain.handle(DESKTOP_LEGACY_HARVEST_CHANNELS.markReplanted, (event) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_LEGACY_HARVEST_CHANNELS.markReplanted);
+		if (isTabsModeActive()) return;
 		return markHarvestReplanted();
 	});
 	ipcMain.handle(DESKTOP_LEGACY_HARVEST_CHANNELS.discard, (event) => {
 		requirePrivilegedRendererDocumentSender(event, DESKTOP_LEGACY_HARVEST_CHANNELS.discard);
+		if (isTabsModeActive()) return;
 		return discardHarvestWhenComplete();
 	});
+	ipcMain.handle(DESKTOP_LEGACY_HARVEST_CHANNELS.readSingleWindow, (event) => {
+		requirePrivilegedRendererDocumentSender(event, DESKTOP_LEGACY_HARVEST_CHANNELS.readSingleWindow);
+		return tabsBindingFor(event.sender)?.state === 'bound' ? queueSingleWindowExport() : null;
+	});
 	ipcMain.on(DESKTOP_LEGACY_HARVEST_CHANNELS.readRawSync, (event) => {
-		event.returnValue = isPrivilegedRendererDocumentSender(event) ? readPrebootLocalStorage() : null;
+		event.returnValue =
+			!isTabsModeActive() && isPrivilegedRendererDocumentSender(event) ? readPrebootLocalStorage() : null;
 	});
 }
 
@@ -139,5 +167,6 @@ export function cleanupLegacyHarvestHandlers(): void {
 	ipcMain.removeHandler(DESKTOP_LEGACY_HARVEST_CHANNELS.read);
 	ipcMain.removeHandler(DESKTOP_LEGACY_HARVEST_CHANNELS.markReplanted);
 	ipcMain.removeHandler(DESKTOP_LEGACY_HARVEST_CHANNELS.discard);
+	ipcMain.removeHandler(DESKTOP_LEGACY_HARVEST_CHANNELS.readSingleWindow);
 	ipcMain.removeAllListeners(DESKTOP_LEGACY_HARVEST_CHANNELS.readRawSync);
 }

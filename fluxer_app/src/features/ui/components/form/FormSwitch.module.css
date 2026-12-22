@@ -102,7 +102,6 @@
 	transition-property: transform, box-shadow;
 	transition-duration: 150ms;
 	transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-	will-change: transform;
 	transform: translateX(calc(0.125rem * var(--switch-travel-sign, 1)));
 }
 
@@ -123,9 +122,13 @@
 }
 
 .iconChecked {
+	width: 0.75rem;
+	height: 0.75rem;
 	color: var(--brand-primary);
 }
 
 .iconUnchecked {
+	width: 0.625rem;
+	height: 0.625rem;
 	color: rgb(107 114 128);
 }

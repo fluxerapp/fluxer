@@ -18,6 +18,9 @@ pub const THEME_INIT_SCRIPT: &str = r#"
 })();
 "#;
 
+pub const HISTORY_CACHE_CLEAR_SCRIPT: &str =
+    "try { localStorage.removeItem('htmx-history-cache'); } catch (e) {}";
+
 pub const THEME_TOGGLE_SCRIPT: &str = r#"
 (function () {
 	if (window.__fluxerAdminThemeToggle) return;
@@ -653,6 +656,13 @@ pub const HTMX_FLASH_SCRIPT: &str = r#"
 			showResult(serverToast);
 			markToastHandled(event.detail);
 			refreshAfterSuccess(event.detail, serverToast.level);
+			return;
+		}
+		var elt = (event.detail.requestConfig && event.detail.requestConfig.elt) || mutationElement(event.detail);
+		var form = elt && elt.closest ? elt.closest('form') : null;
+		if (form && form.dataset.adminToast === 'false' && event.detail.successful && !isLoginResponse(xhr)) {
+			hideToast();
+			markToastHandled(event.detail);
 			return;
 		}
 		var failed = !event.detail.successful || (xhr && xhr.status >= 400) || isLoginResponse(xhr);

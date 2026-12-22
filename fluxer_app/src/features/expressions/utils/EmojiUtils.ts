@@ -2,6 +2,7 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {convertToCodePoints} from '@app/features/expressions/utils/EmojiCodepointUtils';
+import {resolveDesktopDisplayResourceURL} from '@app/features/messaging/utils/DesktopResourceUrl';
 import {MODE} from '@app/features/platform/types/Env';
 
 const TWEMOJI_VERSION = '2';
@@ -37,7 +38,7 @@ export function getTwemojiURL(codePoints: string): string | null {
 	if (cached !== undefined) {
 		return cached;
 	}
-	const url = `${origin}/emoji/${codePoints}.svg?v=${TWEMOJI_VERSION}`;
+	const url = resolveDesktopDisplayResourceURL(`${origin}/emoji/${codePoints}.svg?v=${TWEMOJI_VERSION}`);
 	if (TWEMOJI_URL_CACHE.size >= TWEMOJI_URL_CACHE_LIMIT) {
 		const oldest = TWEMOJI_URL_CACHE.keys().next();
 		if (!oldest.done) {

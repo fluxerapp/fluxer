@@ -8,6 +8,7 @@ import {CategoryCreateModal} from '@app/features/channel/components/modals/Categ
 import {ChannelCreateModal} from '@app/features/channel/components/modals/ChannelCreateModal';
 import Channels from '@app/features/channel/state/Channels';
 import {DELETE_MY_MESSAGES_DESCRIPTOR} from '@app/features/channel/utils/ChannelMessageDescriptors';
+import {isLocationTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {COMMUNITY_RECORD_DESCRIPTOR, RecordDebugModal} from '@app/features/devtools/components/debug/RecordDebugModal';
 
 import {hasForumUnread} from '@app/features/forum/state/ForumReadState';
@@ -27,17 +28,22 @@ import {
 	COPY_COMMUNITY_ID_DESCRIPTOR,
 	CREATE_CATEGORY_DESCRIPTOR,
 	CREATE_CHANNEL_DESCRIPTOR,
+	DEFAULT_UNREAD_BADGES_OPTION_DESCRIPTOR,
 	HIDE_MUTED_CHANNELS_DESCRIPTOR,
 	LEAVE_COMMUNITY_DESCRIPTOR,
 	MARK_AS_READ_DESCRIPTOR,
 	MUTE_COMMUNITY_DESCRIPTOR,
 	NOTIFICATION_SETTINGS_DESCRIPTOR,
+	OPEN_IN_ADMIN_PANEL_DESCRIPTOR,
 	PRIVACY_SETTINGS_DESCRIPTOR,
 	RESET_MATURE_CONTENT_AGREE_STATE_DESCRIPTOR,
 	UNMUTE_COMMUNITY_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {InviteModal} from '@app/features/invite/components/modals/InviteModal';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
+import {REPORT_COMMUNITY_DESCRIPTOR} from '@app/features/moderation/utils/ModerationMessageDescriptors';
+import {openReportGuildModal} from '@app/features/moderation/utils/ReportActionUtils';
+import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import * as ReadStateCommands from '@app/features/read_state/commands/ReadStateCommands';
@@ -55,9 +61,14 @@ import {
 	MarkAsReadIcon,
 	MuteIcon,
 	NotificationSettingsIcon,
+	OpenLinkIcon,
 	PrivacySettingsIcon,
+	ReportMessageIcon,
 	SettingsIcon,
 } from '@app/features/ui/action_menu/ContextMenuIcons';
+import {canOpenGuildsInAdminPanel, openGuildInAdminPanel} from '@app/features/ui/action_menu/items/AdminPanelMenuItems';
+import {openInNewTabMenuItem} from '@app/features/ui/action_menu/items/OpenInNewTabMenuData';
+import {unreadBadgesSubmenu} from '@app/features/ui/action_menu/items/UnreadBadgesMenuData';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
@@ -65,6 +76,7 @@ import type {
 	MenuCheckboxType,
 	MenuGroupType,
 	MenuItemType,
+	MenuSheetItem,
 	MenuSubmenuItemType,
 } from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import * as UserGuildSettingsCommands from '@app/features/user/commands/UserGuildSettingsCommands';
@@ -72,6 +84,7 @@ import {
 	GUILD_SETTINGS_LABEL_DESCRIPTOR,
 	getGuildSettingsTabs,
 } from '@app/features/user/components/settings_utils/GuildSettingsConstants';
+import AdvancedSettings from '@app/features/user/state/AdvancedSettings';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
@@ -79,6 +92,7 @@ import {canOpenProfileEditor} from '@app/features/user/utils/ProfileEditAccess';
 import {getMutedText} from '@app/lib/overlay/OverlayContextMenu';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {ContentWarningLevel} from '@fluxer/constants/src/GuildConstants';
+import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useMemo} from 'react';
@@ -143,6 +157,8 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 	const settings = UserGuildSettings.getSettingsForScope(guild.id);
 	const hideMutedChannels = settings?.hide_muted_channels ?? false;
 	const isMuted = settings?.muted ?? false;
+	const unreadBadgeCustomizationEnabled = AdvancedSettings.unreadBadgeCustomizationEnabled;
+	const unreadBadgesLevel = settings?.unread_badges ?? MessageNotifications.INHERIT;
 	const muteConfig = settings?.mute_config;
 	const mutedText = getMutedText(isMuted, muteConfig);
 	const hasCurrentGuildMatureContentGate =
@@ -259,12 +275,21 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			handleLeaveCommunity: () => {
 				ModalCommands.runAfterBottomSheetClose(onClose, () => leaveGuild(guild.id));
 			},
+			handleReportCommunity: () => {
+				ModalCommands.runAfterBottomSheetClose(onClose, () =>
+					openReportGuildModal({guild: {id: guild.id, name: guild.name, icon: guild.icon}}),
+				);
+			},
 			handleDeleteMyMessagesInCommunity: () => {
 				ModalCommands.runAfterBottomSheetClose(onClose, () => deleteMyMessagesInGuild(guild.id));
 			},
 			handleCopyGuildId: () => {
 				void TextCopyCommands.copy(i18n, guild.id);
 				onClose();
+			},
+			handleOpenGuildInAdminPanel: () => {
+				onClose();
+				openGuildInAdminPanel(guild.id);
 			},
 			handleDebugGuild: () => {
 				ModalCommands.pushAfterBottomSheetClose(
@@ -311,6 +336,9 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 			return true;
 		});
 	}, [discoveryEnabled, guild.features, guild.id, i18n.locale]);
+	const newTabRoute = isLocationTabsActive()
+		? Routes.guildChannel(guild.id, SelectedChannel.selectedChannelIds.get(guild.id))
+		: null;
 	const groups = useMemo(() => {
 		if (guild.visiting) {
 			return [
@@ -345,6 +373,8 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 				onClick: handlers.handleMarkAsRead,
 			});
 		}
+		const newTabItem = openInNewTabMenuItem(i18n, newTabRoute, onClose);
+		if (newTabItem !== null) quickActions.push(newTabItem);
 		if (canInvite) {
 			quickActions.push({
 				icon: <InviteIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.invite-icon" />,
@@ -404,7 +434,7 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 		if (quickActions.length > 0) {
 			menuGroups.push({items: quickActions});
 		}
-		const settingsItems: Array<MenuItemType> = [
+		const settingsItems: Array<MenuSheetItem> = [
 			{
 				icon: (
 					<NotificationSettingsIcon
@@ -416,6 +446,13 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 				onClick: handlers.handleNotificationSettings,
 			},
 		];
+		if (unreadBadgeCustomizationEnabled) {
+			settingsItems.push(
+				unreadBadgesSubmenu(i18n, unreadBadgesLevel, i18n._(DEFAULT_UNREAD_BADGES_OPTION_DESCRIPTOR), (level) =>
+					UserGuildSettingsCommands.updateUnreadBadgesLevel(guild.id, level, undefined, {persistImmediately: true}),
+				),
+			);
+		}
 		if (!directMessagesDisabled) {
 			settingsItems.push({
 				icon: (
@@ -456,6 +493,14 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 				danger: true,
 			},
 		];
+		if (!isOwner) {
+			dangerActions.push({
+				icon: <ReportMessageIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.report-icon" />,
+				label: i18n._(REPORT_COMMUNITY_DESCRIPTOR),
+				onClick: handlers.handleReportCommunity,
+				danger: true,
+			});
+		}
 		if (!isOwner && !isStockCommunityGuild(guild.id)) {
 			dangerActions.push({
 				icon: <LeaveIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.leave-icon" />,
@@ -493,9 +538,17 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 				onClick: handlers.handleCopyGuildId,
 			},
 		];
+		if (canOpenGuildsInAdminPanel()) {
+			utilityItems.push({
+				icon: <OpenLinkIcon size={20} data-flx="ui.action-menu.items.guild-menu-data.groups.open-link-icon" />,
+				label: i18n._(OPEN_IN_ADMIN_PANEL_DESCRIPTOR),
+				onClick: handlers.handleOpenGuildInAdminPanel,
+			});
+		}
 		menuGroups.push({items: utilityItems});
 		return menuGroups;
 	}, [
+		newTabRoute,
 		hasGuildUnread,
 		canInvite,
 		canAccessGuildSettings,
@@ -507,6 +560,8 @@ export function useGuildMenuData(guild: Guild, options: UseGuildMenuDataOptions)
 		guild.visiting,
 		isMuted,
 		hideMutedChannels,
+		unreadBadgeCustomizationEnabled,
+		unreadBadgesLevel,
 		hasCurrentGuildMatureContentGate,
 		isOwner,
 		developerMode,

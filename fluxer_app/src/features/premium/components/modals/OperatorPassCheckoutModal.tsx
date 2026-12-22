@@ -142,6 +142,16 @@ const START_AGAIN_DESCRIPTOR = msg({
 	comment:
 		'Primary button in the Operator Pass checkout dialog after the payment page expired. It goes back to the step with the checkboxes to open a new payment page.',
 });
+const OPEN_PAYMENT_PAGE_DESCRIPTOR = msg({
+	message: 'Open payment page again',
+	comment:
+		'Button in the Operator Pass checkout dialog while the app waits for the payment. It opens the same payment page again in the web browser.',
+});
+const START_OVER_DESCRIPTOR = msg({
+	message: 'Start over',
+	comment:
+		'Button in the Operator Pass checkout dialog while the app waits for the payment. It goes back to the step with the checkboxes so the person can start a new payment page. Nothing was charged on the old page unless they paid there.',
+});
 const RETRY_DESCRIPTOR = msg({
 	message: 'Try again',
 	comment: 'Button in the Operator Pass checkout dialog to reload the price after a failed load.',
@@ -157,7 +167,7 @@ const CANCELED_NOTICE_DESCRIPTOR = msg({
 const PRICE_CHANGED_NOTICE_DESCRIPTOR = msg({
 	message: 'The price is now {price}.',
 	comment:
-		'Notice in the Operator Pass checkout dialog when the price changed before payment, usually because the early bird price ended. {price} is a price with currency.',
+		'Notice in the Operator Pass checkout dialog when the price changed before payment, for example because checkout now uses another currency. {price} is a price with currency.',
 });
 const RATE_LIMITED_NOTICE_DESCRIPTOR = msg({
 	message: 'Too many tries. Wait a minute and try again.',
@@ -637,17 +647,10 @@ export const OperatorPassCheckoutModal = observer(function OperatorPassCheckoutM
 						data-flx="premium.operator-pass-checkout-modal.render-step-body.checkout-agree-stage"
 					/>
 				) : null;
-			case 'waiting': {
-				const url = OperatorPassCheckoutSession.run?.url ?? '';
+			case 'waiting':
 				return (
-					<CheckoutWaitingStage
-						canReopen={url !== ''}
-						onReopen={() => void openExternalUrl(url)}
-						onStartOver={handleStartOver}
-						data-flx="premium.operator-pass-checkout-modal.render-step-body.checkout-waiting-stage"
-					/>
+					<CheckoutWaitingStage data-flx="premium.operator-pass-checkout-modal.render-step-body.checkout-waiting-stage" />
 				);
-			}
 			case 'done':
 				return (
 					<CheckoutDoneStage
@@ -775,6 +778,30 @@ export const OperatorPassCheckoutModal = observer(function OperatorPassCheckoutM
 						</Button>
 					</>
 				);
+			case 'waiting': {
+				const url = OperatorPassCheckoutSession.run?.url ?? '';
+				return (
+					<>
+						<Button
+							variant="secondary"
+							className={styles.back}
+							onClick={handleStartOver}
+							data-flx="premium.operator-pass-checkout-modal.button.start-over"
+						>
+							{i18n._(START_OVER_DESCRIPTOR)}
+						</Button>
+						{url !== '' && (
+							<Button
+								variant="primary"
+								onClick={() => void openExternalUrl(url)}
+								data-flx="premium.operator-pass-checkout-modal.button.reopen"
+							>
+								{i18n._(OPEN_PAYMENT_PAGE_DESCRIPTOR)}
+							</Button>
+						)}
+					</>
+				);
+			}
 			case 'done': {
 				const pages = stage.purchase.pages;
 				const certificateUrl = pages.length === 1 ? pages[0].certificate_url : null;

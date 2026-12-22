@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {createChildLogger} from '@electron/common/Logger';
-import {type DesktopLocalAppProxyClient, emitLocalAppUploadFailure} from '@electron/main/LocalAppProxyClient';
+import {type ApiAttachmentAuthorization, ATTACHMENT_WINDOW_HEADER} from '@electron/main/ApiAttachmentAuthorization';
+import type {DesktopLocalAppProxyClient} from '@electron/main/LocalAppProxyClient';
 import {
 	buildProxyResponseHeaders,
 	buildRemoteResourceRequestHeaders,
@@ -30,6 +31,8 @@ interface LocalAppRemoteResourceRuntimePlans {
 interface DesktopLocalAppRemoteResourceRequestHandlerDependencies {
 	readonly proxyClient: DesktopLocalAppProxyClient;
 	readonly runtimePlans: LocalAppRemoteResourceRuntimePlans;
+	readonly attachmentAuthorization: ApiAttachmentAuthorization;
+	readonly acceptsAttachmentWindow: (webContentsId: number) => boolean;
 }
 
 interface ForwardRemoteResourceRequest {
@@ -51,10 +54,14 @@ function isRefusedMidFileRead(request: Request, response: Response): boolean {
 export class DesktopLocalAppRemoteResourceRequestHandler {
 	private readonly proxyClient: DesktopLocalAppProxyClient;
 	private readonly runtimePlans: LocalAppRemoteResourceRuntimePlans;
+	private readonly attachmentAuthorization: ApiAttachmentAuthorization;
+	private readonly acceptsAttachmentWindow: (webContentsId: number) => boolean;
 
 	public constructor(dependencies: DesktopLocalAppRemoteResourceRequestHandlerDependencies) {
 		this.proxyClient = dependencies.proxyClient;
 		this.runtimePlans = dependencies.runtimePlans;
+		this.attachmentAuthorization = dependencies.attachmentAuthorization;
+		this.acceptsAttachmentWindow = dependencies.acceptsAttachmentWindow;
 	}
 
 	public async handle(request: Request, signal: AbortSignal): Promise<Response> {
@@ -94,12 +101,21 @@ export class DesktopLocalAppRemoteResourceRequestHandler {
 			});
 		}
 		const uploadId = readLocalAppUploadId(request.headers);
+		const requestHeaders = buildRemoteResourceRequestHeaders(request.headers);
+		requestHeaders.delete(ATTACHMENT_WINDOW_HEADER);
+		const authorization = this.attachmentAuthorization.authorizationForProxiedRequest(
+			request.headers.get(ATTACHMENT_WINDOW_HEADER),
+			request.method,
+			targetURL,
+			this.acceptsAttachmentWindow,
+		);
+		if (authorization !== null) requestHeaders.set('Authorization', authorization);
 		let response: Response | null = null;
 		try {
 			response = await this.proxyClient.fetch({
 				targetURL,
 				method: request.method,
-				headers: buildRemoteResourceRequestHeaders(request.headers),
+				headers: requestHeaders,
 				body: request.body,
 				signal,
 				acceptEncoding: null,
@@ -129,7 +145,7 @@ export class DesktopLocalAppRemoteResourceRequestHandler {
 				headers,
 			});
 		} catch (error) {
-			emitLocalAppUploadFailure(uploadId);
+			this.proxyClient.emitUploadFailure(uploadId);
 			return await this.failureResponse(response, error);
 		}
 	}

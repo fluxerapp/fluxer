@@ -1,0 +1,13 @@
+name = "fluxer_lint"
+version = "0.1.0"
+description = "Structural lint for the Fluxer gateway Gleam packages"
+licences = ["AGPL-3.0-or-later"]
+target = "erlang"
+gleam = ">= 1.11.0"
+
+[dependencies]
+gleam_stdlib = ">= 1.0.5 and < 2.0.0"
+glance = ">= 7.0.1 and < 8.0.0"
+simplifile = ">= 2.7.0 and < 3.0.0"
+argv = ">= 1.1.0 and < 2.0.0"
+tom = ">= 2.0.0 and < 3.0.0"

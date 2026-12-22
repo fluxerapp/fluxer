@@ -3,51 +3,14 @@
 package stack
 
 import (
-	_ "embed"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path"
 	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v4"
 )
-
-const ImageSetEnv = "REXCTL_IMAGE_SET"
-
-//go:embed imageset.json
-var imageSetJSON []byte
-
-type ImageSet struct {
-	Release string            `json:"release"`
-	Images  map[string]string `json:"images"`
-}
-
-func EmbeddedImages() (ImageSet, error) {
-	var s ImageSet
-	data := imageSetJSON
-	if p := os.Getenv(ImageSetEnv); p != "" {
-		b, err := os.ReadFile(p)
-		if err != nil {
-			return s, err
-		}
-		data = b
-	}
-	if err := json.Unmarshal(data, &s); err != nil {
-		return s, err
-	}
-	return s, nil
-}
-
-func (s ImageSet) Image(service string) (string, error) {
-	ref, ok := s.Images[service]
-	if !ok {
-		return "", errors.New("stack: no image for " + service)
-	}
-	return ref, nil
-}
 
 type imageLine struct {
 	service string
@@ -65,7 +28,10 @@ func imageLines(compose []byte) ([]imageLine, error) {
 		return nil, errors.New("stack: the compose file is empty")
 	}
 	services := mappingValue(doc.Content[0], "services")
-	if services == nil || services.Kind != yaml.MappingNode {
+	if services == nil {
+		return nil, nil
+	}
+	if services.Kind != yaml.MappingNode {
 		return nil, errors.New("stack: the compose file has no services")
 	}
 	var out []imageLine
@@ -77,18 +43,6 @@ func imageLines(compose []byte) ([]imageLine, error) {
 		out = append(out, imageLine{service: services.Content[i].Value, line: image.Line, column: image.Column, value: image.Value})
 	}
 	return out, nil
-}
-
-func ComposeImages(compose []byte) map[string]string {
-	found, err := imageLines(compose)
-	if err != nil {
-		return nil
-	}
-	out := make(map[string]string, len(found))
-	for _, img := range found {
-		out[img.service] = img.value
-	}
-	return out
 }
 
 func mappingValue(n *yaml.Node, key string) *yaml.Node {
@@ -103,6 +57,8 @@ func mappingValue(n *yaml.Node, key string) *yaml.Node {
 	return nil
 }
 
+var imageSource = map[string]string{ObjectsInitService: "media-proxy"}
+
 func pinImages(compose []byte, release string, images map[string]string) ([]byte, error) {
 	if len(images) == 0 {
 		return compose, nil
@@ -114,6 +70,9 @@ func pinImages(compose []byte, release string, images map[string]string) ([]byte
 	lines := strings.Split(string(compose), "\n")
 	for _, img := range found {
 		ref, pinned := images[img.service]
+		if src, ok := imageSource[img.service]; ok && !pinned {
+			ref, pinned = images[src]
+		}
 		var value string
 		switch {
 		case strings.HasPrefix(img.value, "${FLUXER_REGISTRY"):
@@ -124,7 +83,14 @@ func pinImages(compose []byte, release string, images map[string]string) ([]byte
 		case !pinned:
 			continue
 		default:
-			if name, _, ok := defaultedVar(img.value); ok {
+			name, def, ok := defaultedVar(img.value)
+			if !ok {
+				def = img.value
+			}
+			if withoutDigest(ref) != withoutDigest(def) {
+				continue
+			}
+			if ok {
 				value = "${" + name + ":-" + ref + "}"
 			} else {
 				value = ref
@@ -139,37 +105,9 @@ func pinImages(compose []byte, release string, images map[string]string) ([]byte
 	return []byte(strings.Join(lines, "\n")), nil
 }
 
-func UnpinImages(compose []byte) []byte {
-	shipped, err := ReadFile(Embedded(), ComposeFile)
-	if err != nil {
-		return compose
-	}
-	templates, err := imageLines(shipped)
-	if err != nil {
-		return compose
-	}
-	var prefix, suffix string
-	for _, t := range templates {
-		head, tag, ok := strings.Cut(t.value, ":${")
-		if slash := strings.LastIndex(head, "/"); ok && slash >= 0 && strings.HasPrefix(t.value, "${FLUXER_REGISTRY") {
-			prefix, suffix = head[:slash+1], ":${"+tag
-			break
-		}
-	}
-	found, err := imageLines(compose)
-	if err != nil || prefix == "" {
-		return compose
-	}
-	lines := strings.Split(string(compose), "\n")
-	for _, img := range found {
-		repo, digest, pinned := strings.Cut(img.value, "@sha256:")
-		i := img.line - 1
-		if !pinned || len(digest) != 64 || i < 0 || i >= len(lines) || img.column-1 > len(lines[i]) {
-			continue
-		}
-		lines[i] = lines[i][:img.column-1] + prefix + path.Base(repo) + suffix
-	}
-	return []byte(strings.Join(lines, "\n"))
+func withoutDigest(ref string) string {
+	name, _, _ := strings.Cut(ref, "@")
+	return name
 }
 
 func defaultedVar(value string) (name, def string, ok bool) {

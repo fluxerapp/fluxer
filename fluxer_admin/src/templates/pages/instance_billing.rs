@@ -3,8 +3,8 @@
 use crate::templates::pages::instance_config::ConfigForm;
 use crate::{
     api::types::{
-        AppBrandingConfigResponse, BillingCatalogMode, BillingPriceSet, InstanceBillingResponse,
-        PremiumMode, TRI_STATE_DEFAULT, TRI_STATE_OFF, TRI_STATE_ON,
+        AppBrandingConfigResponse, BillingPriceSet, InstanceBillingResponse, PremiumMode,
+        TRI_STATE_DEFAULT, TRI_STATE_OFF, TRI_STATE_ON,
     },
     templates::components::{
         badge::{BadgeVariant, badge},
@@ -17,10 +17,11 @@ use crate::{
 };
 use maud::{Markup, html};
 
-const PRICE_COLUMNS: [(&str, &str); 4] = [
+const PRICE_COLUMNS: [(&str, &str); 5] = [
     ("billing_price_monthly", "Monthly"),
     ("billing_price_yearly", "Yearly"),
     ("billing_price_gift_1_month", "Gift 1 month"),
+    ("billing_price_gift_6_month", "Gift 6 months"),
     ("billing_price_gift_1_year", "Gift 1 year"),
 ];
 
@@ -45,16 +46,13 @@ pub fn billing_blockers(
         .prices
         .as_ref()
         .is_some_and(|prices| prices.values().any(BillingPriceSet::has_recurring_pair));
-    if billing.catalog_mode == BillingCatalogMode::Operator && !has_pair {
+    if billing.prices.is_some() && !has_pair {
         blockers.push("no currency has both a monthly and a yearly price ID");
     }
     if blockers.is_empty() {
-        blockers.push(match billing.catalog_mode {
-            BillingCatalogMode::Env => {
-                "the environment price catalog has no currency with both a monthly and a yearly price ID"
-            }
-            BillingCatalogMode::Operator => "the API reports billing as inactive",
-        });
+        blockers.push(
+            "no currency in the price table or in FLUXER_STRIPE_PRICES has both a monthly and a yearly price ID",
+        );
     }
     blockers
 }
@@ -69,13 +67,10 @@ fn billing_status(billing: &InstanceBillingResponse, premium_mode: PremiumMode) 
                 } @else {
                     (badge("Billing inactive", BadgeVariant::Default))
                 }
-                @match billing.catalog_mode {
-                    BillingCatalogMode::Operator => {
-                        (badge("Catalog: price table", BadgeVariant::Default))
-                    }
-                    BillingCatalogMode::Env => {
-                        (badge("Catalog: environment", BadgeVariant::Default))
-                    }
+                @if billing.prices.is_some() {
+                    (badge("Prices: price table", BadgeVariant::Default))
+                } @else {
+                    (badge("Prices: environment", BadgeVariant::Default))
                 }
                 (secret_badge(
                     "Stripe secret key",
@@ -194,6 +189,14 @@ fn on_off(value: bool) -> &'static str {
     if value { "on" } else { "off" }
 }
 
+fn stripe_default(value: Option<bool>) -> &'static str {
+    match value {
+        None => "your Stripe account setting",
+        Some(true) => "on",
+        Some(false) => "off",
+    }
+}
+
 fn checkout_options(billing: &InstanceBillingResponse) -> Markup {
     let automatic_tax = format!(
         "Calculates tax at checkout. Needs Stripe Tax activated and a head office address in the Stripe dashboard. Currently {}.",
@@ -246,6 +249,41 @@ fn checkout_options(billing: &InstanceBillingResponse) -> Markup {
                     billing.billing_emails,
                     &billing_emails,
                 ))
+                (tri_state_select(
+                    "billing_adaptive_pricing",
+                    "Adaptive pricing",
+                    "Use default",
+                    billing.adaptive_pricing,
+                    &format!(
+                        "Lets Stripe show prices converted to the buyer's local currency. Currently {}.",
+                        stripe_default(billing.effective_adaptive_pricing)
+                    ),
+                ))
+                (tri_state_select(
+                    "billing_lifetime_gift_codes",
+                    "Lifetime gift codes",
+                    "Use default",
+                    billing.lifetime_gift_codes,
+                    &format!(
+                        "Lets staff create gift codes that give the paid tier for life. Currently {}.",
+                        on_off(billing.effective_lifetime_gift_codes)
+                    ),
+                ))
+            }
+            div class="grid grid-cols-1 gap-4 sm:grid-cols-2" {
+                (text_input(
+                    "billing_seller_line",
+                    "Seller line",
+                    billing.seller_line.as_deref().unwrap_or(""),
+                    "Example Ltd, 12345678",
+                ))
+            }
+            p class="text-xs text-neutral-500" {
+                "Billing emails and the purchase screen show it. Leave blank to use the environment setting"
+                @if let Some(line) = &billing.effective_seller_line {
+                    ", now \"" (line) "\""
+                }
+                "."
             }
             p class="text-xs text-neutral-500" {
                 "Members manage and cancel subscriptions in the Stripe customer portal. It only opens after you save its \
@@ -271,6 +309,7 @@ fn price_row(currency: &str, set: &BillingPriceSet) -> Markup {
         set.monthly.as_deref(),
         set.yearly.as_deref(),
         set.gift_1_month.as_deref(),
+        set.gift_6_month.as_deref(),
         set.gift_1_year.as_deref(),
     ];
     html! {
@@ -296,7 +335,7 @@ fn price_table(billing: &InstanceBillingResponse) -> Markup {
             p class="text-xs text-neutral-500" {
                 "One row per currency, using Stripe price IDs from your own account. Monthly and yearly are the \
                  subscription prices; the gift prices are one-time prices for buying gifts. Clear a currency to \
-                 remove its row. Leave the table empty to use the prices from environment variables."
+                 remove its row. Leave the table empty to use FLUXER_STRIPE_PRICES."
             }
             div class="overflow-x-auto" {
                 table class="min-w-full text-sm" {
@@ -328,6 +367,26 @@ fn country_currencies_text(billing: &InstanceBillingResponse) -> String {
         .iter()
         .flatten()
         .map(|(country, currency)| format!("{country}={currency}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn payment_methods_text(billing: &InstanceBillingResponse) -> String {
+    billing
+        .payment_methods
+        .iter()
+        .flatten()
+        .map(|(currency, methods)| format!("{currency}={}", methods.join(",")))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn checkout_notices_text(billing: &InstanceBillingResponse) -> String {
+    billing
+        .checkout_notices
+        .iter()
+        .flatten()
+        .map(|(key, notice)| format!("{key}={notice}"))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -380,7 +439,8 @@ pub(crate) fn premium_billing_section(
                         }
                         p class="text-xs text-neutral-500" {
                             "Clients show this name wherever the premium tier is mentioned. Clear it to use the default. \
-                             The info URL is an optional page that describes the tier."
+                             The info URL is an optional page about the tier. The premium page and the premium badge on \
+                             profiles link to it. The comparison chart on the premium page comes from your limit settings."
                         }
                         @if matches!(premium_mode, PremiumMode::Everyone) {
                             p class="text-sm text-amber-700" {
@@ -447,7 +507,24 @@ pub(crate) fn premium_billing_section(
                             ))
                         }
                         p class="text-xs text-neutral-500" {
-                            "Used when a buyer's country has no mapping below. Leave blank to use the first currency in the table."
+                            "Used when a buyer's country has no mapping below. Leave blank to use the environment setting"
+                            @if let Some(currency) = &billing.effective_default_currency {
+                                ", now " (currency)
+                            }
+                            ", or the first currency in the table."
+                        }
+                        div class="grid grid-cols-1 gap-4 sm:grid-cols-2" {
+                            (text_input(
+                                "billing_gift_max_quantity",
+                                "Most gifts per checkout",
+                                &billing.gift_max_quantity.map(|value| value.to_string()).unwrap_or_default(),
+                                "1",
+                            ))
+                        }
+                        p class="text-xs text-neutral-500" {
+                            "How many gifts of one length a buyer can get in one checkout, from 1 to 99. \
+                             1 hides the quantity choice. Leave blank to use the environment setting, now "
+                            (billing.effective_gift_max_quantity) "."
                         }
                         (price_table(billing))
                         div class="grid grid-cols-1 gap-4 lg:grid-cols-2" {
@@ -475,8 +552,39 @@ pub(crate) fn premium_billing_section(
                                 ))
                                 p class="text-xs text-neutral-500" {
                                     "Older price IDs that existing subscribers may still be on, one SLOT_CURRENCY=price ID per line. \
-                                     Repeat a slot for several IDs. Slots are monthly, yearly, gift_1_month and gift_1_year."
+                                     Repeat a slot for several IDs. Slots are monthly, yearly, gift_1_month, gift_6_month and gift_1_year."
                                 }
+                            }
+                        }
+                    }
+
+                    div class="grid grid-cols-1 gap-4 lg:grid-cols-2" {
+                        div class="space-y-2" {
+                            (textarea_input(
+                                "billing_payment_methods",
+                                "Payment methods",
+                                "BRL=pix\nINR=card,upi",
+                                &payment_methods_text(billing),
+                                4,
+                                false,
+                            ))
+                            p class="text-xs text-neutral-500" {
+                                "Stripe payment method types for subscription checkout, one CURRENCY=type,type per line. \
+                                 Currencies without a line use the methods Stripe picks."
+                            }
+                        }
+                        div class="space-y-2" {
+                            (textarea_input(
+                                "billing_checkout_notices",
+                                "Checkout notices",
+                                "BR.subscription=...\n*=...",
+                                &checkout_notices_text(billing),
+                                4,
+                                false,
+                            ))
+                            p class="text-xs text-neutral-500" {
+                                "Short text above the pay button, one KEY=text per line. A key is a 2-letter country code \
+                                 or * for every country. Add .subscription or .payment to show it only for one kind of purchase."
                             }
                         }
                     }

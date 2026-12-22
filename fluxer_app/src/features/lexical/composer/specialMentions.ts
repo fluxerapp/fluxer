@@ -1,22 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
-import {hasOpenInlineCode} from '@app/features/lexical/composer/codeBlockIndent';
 import type {ComposerInsertPayload} from '@app/features/lexical/composer/composerOffsets';
+import {analyzeComposerMarkdown, isInsideMarkdownCode} from '@app/features/lexical/composer/markdownSpans';
 import {isAutocompleteTriggerAllowed, type TriggerType} from '@app/features/messaging/utils/AutocompleteTriggerPolicy';
-import {findUrlSpans, isInsideSpan, type TextSpan} from '@app/features/messaging/utils/markdown/UrlSpanUtils';
+import type {Node} from '@app/features/messaging/utils/markdown/parser/Nodes';
 
-export type SpecialMentionKind = '@everyone' | '@here';
+type SpecialMentionKind = '@everyone' | '@here';
 
-export interface TypedSpecialMention {
+interface TypedSpecialMention {
 	start: number;
 	end: number;
 	kind: SpecialMentionKind;
 }
-
-export const SPECIAL_MENTION_PATTERN = /@(?:everyone|here)/;
-
-const WORD_CHARACTER = /[\p{L}\p{N}]/u;
 
 export function isSpecialMentionKind(value: string): value is SpecialMentionKind {
 	return value === '@everyone' || value === '@here';
@@ -38,41 +34,35 @@ export function areSpecialMentionsAllowed(
 	return channel.guildId == null ? channel.isGroupDM() : canMentionEveryone;
 }
 
-export function hasOpenCodeFence(text: string): boolean {
-	const fences = text.match(/```/g);
-	return fences != null && fences.length % 2 === 1;
+export function hasOpenCodeBefore(text: string, index: number): boolean {
+	return isInsideMarkdownCode(text.slice(0, index), index, index);
 }
 
-export function findTypedSpecialMention(
-	text: string,
-	from: number,
-	to: number,
-	caret: number | null,
-): TypedSpecialMention | null {
-	const pattern = new RegExp(SPECIAL_MENTION_PATTERN.source, 'g');
-	pattern.lastIndex = from;
-	let urlSpans: Array<TextSpan> | null = null;
-	let match = pattern.exec(text);
-	while (match != null && match.index + match[0].length <= to) {
-		const start = match.index;
-		const end = start + match[0].length;
-		const previous = text.charAt(start - 1);
-		if (
-			end !== caret &&
-			previous !== '\\' &&
-			!WORD_CHARACTER.test(previous) &&
-			!WORD_CHARACTER.test(text.charAt(end)) &&
-			!hasOpenCodeFence(text.slice(0, start)) &&
-			!hasOpenInlineCode(text.slice(text.lastIndexOf('\n', start - 1) + 1, start))
-		) {
-			if (urlSpans === null) {
-				urlSpans = findUrlSpans(text);
-			}
-			if (!isInsideSpan(urlSpans, start)) {
-				return {start, end, kind: match[0] as SpecialMentionKind};
-			}
-		}
-		match = pattern.exec(text);
+function specialMentionKind(node: Node): SpecialMentionKind | null {
+	if (node.type !== 'Mention') {
+		return null;
 	}
-	return null;
+	if (node.kind.kind === 'Everyone') {
+		return '@everyone';
+	}
+	return node.kind.kind === 'Here' ? '@here' : null;
+}
+
+export function findTypedSpecialMentions(text: string, caret: number | null): Array<TypedSpecialMention> {
+	if (!text.includes('@')) {
+		return [];
+	}
+	const mentions: Array<TypedSpecialMention> = [];
+	for (const token of analyzeComposerMarkdown(text).tokens) {
+		const kind = specialMentionKind(token.node);
+		if (
+			kind != null &&
+			token.end !== caret &&
+			text.slice(token.start, token.end) === kind &&
+			!isInsideMarkdownCode(text, token.start, token.end)
+		) {
+			mentions.push({start: token.start, end: token.end, kind});
+		}
+	}
+	return mentions;
 }

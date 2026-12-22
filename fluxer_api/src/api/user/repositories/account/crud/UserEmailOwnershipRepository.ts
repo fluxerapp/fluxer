@@ -2,8 +2,7 @@
 
 import {createHash, randomUUID} from 'node:crypto';
 import {createUserID, type UserID} from '@app/api/BrandedTypes';
-import {fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
-import {Db} from '@app/api/database/CassandraTypes';
+import {deleteOneOrMany, fetchMany, fetchOne, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import type {UserByEmailRow, UserEmailOwnerRow} from '@app/api/database/types/UserTypes';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
@@ -297,14 +296,30 @@ export class UserEmailOwnershipRepository {
 		};
 	}
 
-	async finalizeEmailClaim(reservation: EmailClaimReservation | null): Promise<void> {
+	async finalizeEmailClaim(reservation: EmailClaimReservation | null): Promise<boolean> {
 		if (!reservation?.newlyClaimed) {
-			return;
+			return true;
 		}
-		const result = await this.finalizeValkeyOwner(reservation.emailLower, reservation.userId, reservation.token);
-		if (result.status !== 'finalized') {
-			throw new Error(`Failed to finalize email claim for ${reservation.emailLower}: ${result.status}`);
+		const {emailLower, userId} = reservation;
+		const result = await this.finalizeValkeyOwner(emailLower, userId, reservation.token);
+		if (result.status === 'finalized') {
+			return true;
 		}
+		if (await this.findConflictingOwnerId(emailLower, userId)) {
+			return false;
+		}
+		const claimResult = await this.claimValkeyOwner(emailLower, userId);
+		if (claimResult.status === 'conflict') {
+			return false;
+		}
+		if (claimResult.status === 'pending') {
+			const reclaimed = await this.finalizeValkeyOwner(emailLower, userId, claimResult.token ?? '');
+			if (reclaimed.status !== 'finalized') {
+				throw new Error(`Failed to finalize email claim for ${emailLower}: ${reclaimed.status}`);
+			}
+		}
+		await this.acquireOwnership(emailLower, userId);
+		return true;
 	}
 
 	async abortEmailClaim(reservation: EmailClaimReservation | null): Promise<void> {
@@ -459,16 +474,7 @@ export class UserEmailOwnershipRepository {
 			);
 			return;
 		}
-		await upsertOne(
-			UserEmailOwners.patchByPk(
-				{email_lower: emailLower},
-				{
-					user_id: Db.clear(),
-					claimed_at: Db.clear(),
-					claimed: Db.set(false),
-				},
-			),
-		);
+		await deleteOneOrMany(UserEmailOwners.deleteByPk({email_lower: emailLower}));
 	}
 
 	private async acquireOwnership(emailLower: string, userId: UserID): Promise<void> {

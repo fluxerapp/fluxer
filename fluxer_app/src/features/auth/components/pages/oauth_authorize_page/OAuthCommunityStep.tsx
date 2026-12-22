@@ -42,6 +42,11 @@ const LOADING_COMMUNITIES_DESCRIPTOR = msg({
 	message: 'Loading destinations…',
 	comment: 'OAuth bot invite destination selector placeholder while eligible destinations load.',
 });
+const BOT_BANNED_IN_COMMUNITY_DESCRIPTOR = msg({
+	message: 'This app is banned from this community. Adding it again removes the ban.',
+	comment:
+		'OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.',
+});
 const CHOOSE_A_COMMUNITY_DESCRIPTOR = msg({
 	message: 'Choose a destination',
 	comment: 'OAuth bot invite destination selector placeholder.',
@@ -49,6 +54,7 @@ const CHOOSE_A_COMMUNITY_DESCRIPTOR = msg({
 
 interface OAuthCommunityStepProps {
 	authParams: AuthorizeParams;
+	botBannedInDestination: boolean;
 	cannotSubmit: boolean;
 	destinationOptions: ReadonlyArray<BotInviteDestinationOption>;
 	destinationsError: string | null;
@@ -69,6 +75,7 @@ interface OAuthCommunityStepProps {
 
 export const OAuthCommunityStep: React.FC<OAuthCommunityStepProps> = ({
 	authParams,
+	botBannedInDestination,
 	cannotSubmit,
 	destinationOptions,
 	destinationsError,
@@ -148,6 +155,11 @@ export const OAuthCommunityStep: React.FC<OAuthCommunityStepProps> = ({
 				{destinationsError && (
 					<div className={styles.sectionDescription} data-flx="auth.o-auth-authorize-page.community-step.error">
 						{destinationsError}
+					</div>
+				)}
+				{botBannedInDestination && (
+					<div className={styles.caution} data-flx="auth.o-auth-authorize-page.community-step.bot-banned">
+						{i18n._(BOT_BANNED_IN_COMMUNITY_DESCRIPTOR)}
 					</div>
 				)}
 				{!destinationsLoading && !destinationsError && destinationOptions.length === 0 && (
