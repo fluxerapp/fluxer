@@ -98,6 +98,10 @@ export const UserAdminResponseSchema = z.object({
 	temp_banned_until: z.string().nullable(),
 	pending_deletion_at: z.string().nullable(),
 	pending_bulk_message_deletion_at: z.string().nullable(),
+	content_hidden_since: z
+		.string()
+		.nullable()
+		.describe('Messages the user sent from this time on are hidden from everyone else, null when none are hidden'),
 	deletion_reason_code: DeletionReasonCodeType.nullable(),
 	deletion_public_reason: z
 		.string()

@@ -72,6 +72,26 @@ describe('Admin User Change Log and Flags', () => {
 			expect(result.user.email_bounced).toBe(false);
 		});
 	});
+	describe('PATCH /admin/users/{user_id}/restrictions', () => {
+		test('shows hidden messages on the user and clears them', async () => {
+			const admin = await createTestAccount(harness);
+			await setUserACLs(harness, admin, [AdminACLs.AUTHENTICATE, AdminACLs.WILDCARD]);
+			const target = await createTestAccount(harness);
+			const since = new Date(Date.now() - 3_600_000).toISOString();
+			const hidden = await createBuilder<{user: {content_hidden_since: string | null}}>(harness, `${admin.token}`)
+				.patch(`/admin/users/${target.userId}/restrictions`)
+				.body({content_hidden_since: since})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			expect(hidden.user.content_hidden_since).toBe(since);
+			const shown = await createBuilder<{user: {content_hidden_since: string | null}}>(harness, `${admin.token}`)
+				.patch(`/admin/users/${target.userId}/restrictions`)
+				.body({content_hidden_since: null})
+				.expect(HTTP_STATUS.OK)
+				.execute();
+			expect(shown.user.content_hidden_since).toBeNull();
+		});
+	});
 	describe('POST /admin/users/{user_id}/verification-email', () => {
 		test('requires USER_UPDATE_EMAIL ACL', async () => {
 			const admin = await createTestAccount(harness);
