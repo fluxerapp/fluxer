@@ -153,7 +153,6 @@ export class GuildModerationService {
 				seconds: effectiveDeleteMessageSeconds,
 			});
 		}
-		await enqueueOpenPollVoteRemoval(this.workerService, targetId, guildId);
 		const targetIp = isIpBanExempt(targetUser.moderationIp) ? null : targetUser.moderationIp || null;
 		const targetEmail = targetUser.email?.trim() || null;
 		let expiresAt: Date | null = null;
@@ -173,6 +172,7 @@ export class GuildModerationService {
 			},
 			targetIp ? hashGuildBanIp(guildId, targetIp) : null,
 		);
+		await enqueueOpenPollVoteRemoval(this.workerService, targetId, guildId);
 		if (targetMember) {
 			await this.guildRepository.deleteMember(guildId, targetId);
 			await this.guildRepository.syncMemberCount(guildId);

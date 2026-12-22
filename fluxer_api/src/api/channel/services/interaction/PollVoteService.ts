@@ -162,17 +162,22 @@ export class PollVoteService {
 		});
 	}
 
-	async removeOpenVotes(userId: UserID, guildId: GuildID | null): Promise<number> {
+	async removeOpenVotes(userId: UserID, guildId: GuildID | null, castBefore: Date | null): Promise<number> {
 		const indexed = await this.channelRepository.polls.listIndexedVotes(userId);
 		let removed = 0;
 		for (const entry of indexed) {
 			if (guildId !== null && entry.guild_id !== guildId) continue;
-			removed += await this.removeVotesOnPoll(entry.channel_id, entry.message_id, userId);
+			removed += await this.removeVotesOnPoll(entry.channel_id, entry.message_id, userId, castBefore);
 		}
 		return removed;
 	}
 
-	private async removeVotesOnPoll(channelId: ChannelID, messageId: MessageID, userId: UserID): Promise<number> {
+	private async removeVotesOnPoll(
+		channelId: ChannelID,
+		messageId: MessageID,
+		userId: UserID,
+		castBefore: Date | null,
+	): Promise<number> {
 		const polls = this.channelRepository.polls;
 		const channel = await this.channelRepository.channelData.findUnique(channelId);
 		const poll = channel
@@ -190,9 +195,12 @@ export class PollVoteService {
 			markForRecount: () => polls.markForRecount(channelId, messageId),
 			run: async (): Promise<Array<VoteChange>> => {
 				const current = await polls.getUserVotes(channelId, messageId, userId, answerIds);
-				await Promise.all(current.map((vote) => polls.removeVote(channelId, messageId, userId, vote)));
-				await polls.unindexVoter(channelId, messageId, userId);
-				return current.map((vote): VoteChange => ({event: 'MESSAGE_POLL_VOTE_REMOVE', answerId: vote.answerId}));
+				const stale = current.filter(
+					(vote) => castBefore === null || vote.createdAt === null || vote.createdAt <= castBefore,
+				);
+				await Promise.all(stale.map((vote) => polls.removeVote(channelId, messageId, userId, vote)));
+				if (stale.length === current.length) await polls.unindexVoter(channelId, messageId, userId);
+				return stale.map((vote): VoteChange => ({event: 'MESSAGE_POLL_VOTE_REMOVE', answerId: vote.answerId}));
 			},
 		});
 		await this.dispatchChanges({channel, messageId, userId, poll, changes, answerIds: []});

@@ -1,13 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createChannelID, createGuildID, createMessageID, createUserID} from '@app/api/BrandedTypes';
+import {
+	createChannelID,
+	createGuildID,
+	createMessageID,
+	createUserID,
+	type GuildID,
+	type UserID,
+} from '@app/api/BrandedTypes';
 import {type PollExpiryCursor, pollExpiryMinuteBucket} from '@app/api/channel/repositories/MessagePollRepository';
 import {buildBroadcastMessageData} from '@app/api/channel/services/message/MessageGatewayDispatch';
 import {finalizePollJobKey} from '@app/api/channel/services/message/MessagePollService';
 import {Logger} from '@app/api/Logger';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
+import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {MAX_POLL_DURATION_HOURS} from '@fluxer/constants/src/LimitConstants';
 import {POLL_FINALIZE_GRACE_MS} from '@fluxer/constants/src/PollConstants';
+import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {registerCounter} from '@fluxer/hono/src/middleware/Metrics';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {z} from 'zod';
@@ -40,14 +49,34 @@ interface ScanCursor {
 const RemoveOpenPollVotesPayload = z.object({
 	userId: z.string().regex(/^\d+$/),
 	guildId: z.string().regex(/^\d+$/).nullable(),
+	requestedAt: z.iso.datetime().optional(),
 });
 
+async function stillBarredFromVoting(userId: UserID, guildId: GuildID | null): Promise<boolean> {
+	const {guildRepository, userRepository} = getWorkerDependencies();
+	if (guildId !== null) {
+		const ban = await guildRepository.getBan(guildId, userId);
+		return ban !== null && (ban.expiresAt === null || ban.expiresAt.getTime() > Date.now());
+	}
+	const user = await userRepository.findUnique(userId);
+	if (!user) return true;
+	if ((user.flags & (UserFlags.SPAMMER | UserFlags.DELETED)) !== 0n) return true;
+	return user.pendingDeletionAt !== null && user.deletionReasonCode === DeletionReasons.SPAM;
+}
+
 export const removeOpenPollVotes: WorkerTaskHandler = async (payload) => {
-	const {userId, guildId} = RemoveOpenPollVotesPayload.parse(payload);
+	const {userId, guildId, requestedAt} = RemoveOpenPollVotesPayload.parse(payload);
+	const user = createUserID(BigInt(userId));
+	const guild = guildId === null ? null : createGuildID(BigInt(guildId));
+	if (!(await stillBarredFromVoting(user, guild))) {
+		Logger.info({userId, guildId}, 'Skipped open poll vote removal, the user is no longer barred');
+		return;
+	}
 	const {channelService} = getWorkerDependencies();
 	const removed = await channelService.interactions.removeOpenPollVotes(
-		createUserID(BigInt(userId)),
-		guildId === null ? null : createGuildID(BigInt(guildId)),
+		user,
+		guild,
+		requestedAt === undefined ? null : new Date(requestedAt),
 	);
 	if (removed > 0) Logger.info({userId, guildId, removed}, 'Removed open poll votes');
 };

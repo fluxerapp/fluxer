@@ -12,6 +12,7 @@ import {FavoritesLeaseBusyError, isBackfilled} from '@app/api/favorites/Favorite
 import {Logger} from '@app/api/Logger';
 import {getFavoritesSearchService} from '@app/api/SearchFactory';
 import {FavoriteMemes, UserSettings} from '@app/api/Tables';
+import {JOBS_STREAM_MAX_AGE_SECONDS} from '@app/api/worker/JetStreamWorkerQueue';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {z} from 'zod';
@@ -26,6 +27,7 @@ const SourcesGonePayload = z.object({attachmentIds: z.array(SnowflakeString).min
 const LEASE_RETRY_MS = 2000;
 const SWEEP_PAGE = 200;
 const SWEEP_RUN_MS = 60_000;
+const SWEEP_DONE_KEY = 'favorites:backfill_sweep:done';
 const REINDEX_CHUNK = 500;
 
 function favorites() {
@@ -99,6 +101,8 @@ async function sweepPage(
 }
 
 export const favoritesBackfillSweep: WorkerTaskHandler = async (payload) => {
+	const {kvClient} = getWorkerDependencies();
+	if ((await kvClient.exists(SWEEP_DONE_KEY)) > 0) return;
 	const startedAt = Date.now();
 	const [sourceRaw, afterRaw] = (SweepPayload.parse(payload).cursor ?? 'm:').split(':');
 	let source: 'm' | 's' = sourceRaw === 's' ? 's' : 'm';
@@ -121,6 +125,7 @@ export const favoritesBackfillSweep: WorkerTaskHandler = async (payload) => {
 		}
 		if (page.last === null) {
 			if (source === 's') {
+				await kvClient.set(SWEEP_DONE_KEY, '1', 'EX', JOBS_STREAM_MAX_AGE_SECONDS);
 				Logger.info('Favorites backfill sweep finished');
 				return;
 			}

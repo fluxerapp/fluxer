@@ -9,7 +9,11 @@ export async function enqueueOpenPollVoteRemoval(
 	userId: UserID,
 	guildId: GuildID | null,
 ): Promise<void> {
-	const payload = {userId: userId.toString(), guildId: guildId?.toString() ?? null};
+	const payload = {
+		userId: userId.toString(),
+		guildId: guildId?.toString() ?? null,
+		requestedAt: new Date().toISOString(),
+	};
 	await workerService.addJob('removeOpenPollVotes', payload, {
 		jobKey: `poll-votes-remove:${payload.guildId ?? 'all'}:${payload.userId}`,
 	});

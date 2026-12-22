@@ -230,7 +230,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 			},
 			'Worker runtime configuration resolved',
 		);
-		await queue.ensureInfrastructure(activeWorkerLanes);
+		const readyLanes = await queue.ensureInfrastructure(activeWorkerLanes);
 		Logger.info('JetStream stream and lane consumers verified');
 		await queueBlocklistFeedStartupJobs(dependencies.kvClient, workerService, Config.blocklistFeeds.enabled);
 		await queueSendPollsBackfill(dependencies.kvClient, workerService).catch((error: unknown) => {
@@ -247,13 +247,13 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		await finalizeFavorites(getInstanceConfigRepository()).catch((error: unknown) => {
 			Logger.warn({err: error}, 'Failed to move Favorites to its final state');
 		});
-		const emailLane = activeWorkerLanes.find((lane) => lane.name === 'email');
+		const emailLane = readyLanes.find((lane) => lane.name === 'email');
 		if (emailLane) {
 			stopEmailOutboxSampler = startEmailOutboxSampler(queue, emailLane.consumerName, dependencies.cacheService);
 		}
 		cron = new CronScheduler(workerService, Logger, dependencies.kvClient, heartbeat);
 		registerCronJobs(cron, queue.getJobsStreamMaxAgeMs(), dependencies.kvClient);
-		for (const lane of activeWorkerLanes) {
+		for (const lane of readyLanes) {
 			const laneTasks: Record<string, WorkerTaskHandler> = {};
 			for (const taskType of lane.taskTypes) {
 				const handler = workerTasks[taskType];
@@ -284,10 +284,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 			Logger.info('Cron scheduler disabled for this worker process');
 		}
 		await Promise.all(runners.map((runner) => runner.start()));
-		Logger.info(
-			{lanes: activeWorkerLanes.map((l) => `${l.name}(${l.concurrency})`).join(', ')},
-			'Worker runners started',
-		);
+		Logger.info({lanes: readyLanes.map((l) => `${l.name}(${l.concurrency})`).join(', ')}, 'Worker runners started');
 		heartbeat.start();
 		return runtime;
 	} catch (error) {
