@@ -58,6 +58,10 @@ import {
 } from '@app/features/user/utils/UserMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 
+const STREAMER_PREVIOUS_MODE_DESCRIPTOR = msg({
+	message: 'Streamer mode',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
 const SYSTEM_FONT_DESCRIPTOR = msg({
 	message: 'System font',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
@@ -521,6 +525,7 @@ export const appearanceSections = [
 		label: STREAMER_MODE_DESCRIPTOR,
 		description: HIDE_PERSONAL_INFO_WHILE_STREAMING_DESCRIPTOR,
 		keywords: [
+			STREAMER_PREVIOUS_MODE_DESCRIPTOR,
 			STREAMER_MODE_DESCRIPTOR,
 			STREAMING_DESCRIPTOR,
 			'OBS',
