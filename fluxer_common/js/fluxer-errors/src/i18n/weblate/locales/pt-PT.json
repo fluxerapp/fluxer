@@ -10,7 +10,7 @@
 	"account.limited": "O envio de mensagens está em pausa na tua conta. Consulta o teu e-mail para concluíres um passo rápido e continuares.",
 	"account.mfa_email_verification_required": "Confirma o teu endereço de e-mail para usares a autenticação de dois fatores ou chaves de acesso.",
 	"account.password_required_to_claim": "{reason, select, email_delivery_off {Define uma palavra-passe para manteres esta conta. Esta instância não consegue enviar códigos por e-mail.} local_credential_basis {Define uma palavra-passe para manteres esta conta. Esta instância exige uma palavra-passe ou uma chave de acesso em todas as contas.} other {Define uma palavra-passe para manteres esta conta.}}",
-	"account.play_integrity_app_not_recognized": "",
+	"account.play_integrity_app_not_recognized": "Instala a aplicação pelo Google Play e inicia sessão no Google Play para desbloqueares o conteúdo para adultos.",
 	"account.sensitive_content_filter_age_restricted": "Este filtro de conteúdo sensível não está disponível para a tua faixa etária.",
 	"account.session_timeout": "A sessão expirou. Atualiza a página e inicia sessão novamente.",
 	"account.session_token_mismatch": "O token de sessão não corresponde.",
