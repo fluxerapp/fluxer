@@ -351,10 +351,12 @@ func (b containerBackups) Restore(ctx context.Context, s *ui.Step, archive strin
 }
 
 type sharedArchive struct {
-	path    string
-	group   string
-	mode    fs.FileMode
-	widened bool
+	path      string
+	group     string
+	gid       int
+	mode      fs.FileMode
+	widened   bool
+	regrouped bool
 }
 
 func (r *containerRT) shareArchive(archive string) (*sharedArchive, error) {
@@ -373,12 +375,22 @@ func (r *containerRT) shareArchive(archive string) (*sharedArchive, error) {
 	if !ok {
 		return nil, fmt.Errorf("rexctl couldn't read who owns %s", abs)
 	}
-	a := &sharedArchive{path: abs, group: strconv.Itoa(gid), mode: info.Mode().Perm()}
-	if r.rootless() {
+	a := &sharedArchive{path: abs, group: strconv.Itoa(gid), gid: gid, mode: info.Mode().Perm()}
+	switch remap := r.remapGID(); {
+	case r.rootless():
+		a.group = "0"
+	case remap > 0:
+		if remap != gid {
+			if err := os.Chown(abs, -1, remap); err != nil {
+				return nil, err
+			}
+			a.regrouped = true
+		}
 		a.group = "0"
 	}
 	if a.mode&0o040 == 0 {
 		if err := os.Chmod(abs, a.mode|0o040); err != nil {
+			a.undo()
 			return nil, err
 		}
 		a.widened = true
@@ -386,9 +398,19 @@ func (r *containerRT) shareArchive(archive string) (*sharedArchive, error) {
 	return a, nil
 }
 
+func (r *containerRT) remapGID() int {
+	if e, ok := r.eng.(*engine.Engine); ok {
+		return e.RemapGID
+	}
+	return 0
+}
+
 func (a *sharedArchive) undo() {
 	if a.widened {
 		os.Chmod(a.path, a.mode)
+	}
+	if a.regrouped {
+		os.Chown(a.path, -1, a.gid)
 	}
 }
 
