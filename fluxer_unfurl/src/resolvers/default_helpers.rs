@@ -101,6 +101,9 @@ static SIZE_SUFFIX: LazyLock<Regex> = LazyLock::new(|| {
         .expect("valid size suffix pattern")
 });
 
+static MEDIAWIKI_THUMB_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^\d+px-(.+)$").expect("valid mediawiki thumb pattern"));
+
 pub fn merge_same_pictures(media: Vec<EmbedMedia>) -> Vec<EmbedMedia> {
     let mut merged: Vec<EmbedMedia> = Vec::new();
     for item in media {
@@ -127,37 +130,66 @@ fn same_picture(a: &EmbedMedia, b: &EmbedMedia) -> bool {
     if picture_query(&x) != picture_query(&y) {
         return false;
     }
+    let (x_path, y_path) = (picture_path(&x), picture_path(&y));
     let same_host =
         x.host_str() == y.host_str() && x.port_or_known_default() == y.port_or_known_default();
-    if same_host && picture_dir(&x) != picture_dir(&y) {
+    if same_host && picture_dir(&x_path) != picture_dir(&y_path) {
         return false;
     }
-    match (picture_file_name(&x), picture_file_name(&y)) {
+    match (picture_file_name(&x_path), picture_file_name(&y_path)) {
         (Some(x), Some(y)) => x == y,
-        _ => same_host && x.path().trim_end_matches('/') == y.path().trim_end_matches('/'),
+        _ => same_host && x_path == y_path,
     }
 }
 
 fn picture_query(url: &Url) -> Vec<(String, String)> {
     let mut pairs: Vec<(String, String)> = url
         .query_pairs()
-        .filter(|(key, _)| !SIZE_AND_CACHE_PARAMS.contains(&key.to_ascii_lowercase().as_str()))
+        .filter(|(key, _)| {
+            let key = key.to_ascii_lowercase();
+            !key.starts_with("utm_") && !SIZE_AND_CACHE_PARAMS.contains(&key.as_str())
+        })
         .map(|(key, value)| (key.into_owned(), value.into_owned()))
         .collect();
     pairs.sort();
     pairs
 }
 
-fn picture_dir(url: &Url) -> &str {
+fn picture_path(url: &Url) -> String {
     let path = url.path().trim_end_matches('/');
+    let segments: Vec<&str> = path.split('/').collect();
+    let Some(thumb) = segments.iter().position(|segment| *segment == "thumb") else {
+        return path.to_owned();
+    };
+    let [.., original, thumb_name] = segments.as_slice() else {
+        return path.to_owned();
+    };
+    let is_mediawiki_thumb = thumb + 3 <= segments.len()
+        && MEDIAWIKI_THUMB_NAME
+            .captures(thumb_name)
+            .and_then(|captures| captures.get(1))
+            .is_some_and(|name| {
+                name.as_str()
+                    .strip_prefix(*original)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+            });
+    if !is_mediawiki_thumb {
+        return path.to_owned();
+    }
+    segments[..thumb]
+        .iter()
+        .chain(&segments[thumb + 1..segments.len() - 1])
+        .copied()
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+fn picture_dir(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(dir, _)| dir)
 }
 
-fn picture_file_name(url: &Url) -> Option<String> {
-    let name = url
-        .path_segments()?
-        .next_back()
-        .filter(|name| name.contains('.'))?;
+fn picture_file_name(path: &str) -> Option<String> {
+    let name = path.rsplit('/').next().filter(|name| name.contains('.'))?;
     Some(
         SIZE_SUFFIX
             .replace(&name.to_ascii_lowercase(), "$1")
