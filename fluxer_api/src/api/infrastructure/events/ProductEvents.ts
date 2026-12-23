@@ -28,6 +28,7 @@ export interface ProductEventData {
 	'user.profile.updated': {
 		user_id: Id;
 		before?: {username: string; global_name: string | null; avatar_hash: string | null};
+		changed?: Array<'username' | 'global_name' | 'bio' | 'avatar' | 'pronouns'>;
 	};
 	'user.preferences.changed': {user_id: Id; fields: Array<string>};
 	'user.state.changed': {
