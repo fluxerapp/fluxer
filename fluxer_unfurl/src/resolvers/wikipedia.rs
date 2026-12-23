@@ -80,28 +80,9 @@ impl Resolver for WikipediaResolver {
 
             let summary: WikiSummary = serde_json::from_slice(&body)?;
             let nsfw_str = MediaProxyClient::nsfw_mode_str(ctx.nsfw_mode);
-            let thumbnail = match process_thumbnail(ctx, summary.thumbnail.as_ref(), nsfw_str).await
-            {
-                Ok(thumbnail) => thumbnail,
-                Err(err) => {
-                    tracing::warn!(error = %err, "failed to enrich Wikipedia thumbnail metadata");
-                    return Ok(ResolverResult { embeds: vec![] });
-                }
+            let Ok(image) = article_image(ctx, &summary, nsfw_str).await else {
+                return Ok(ResolverResult { embeds: vec![] });
             };
-            let original_image = match process_thumbnail(
-                ctx,
-                summary.originalimage.as_ref(),
-                nsfw_str,
-            )
-            .await
-            {
-                Ok(original_image) => original_image,
-                Err(err) => {
-                    tracing::warn!(error = %err, "failed to enrich Wikipedia original image metadata");
-                    return Ok(ResolverResult { embeds: vec![] });
-                }
-            };
-            let unique_images = deduplicate_thumbnails(vec![thumbnail, original_image]);
 
             let mut embed = MessageEmbed::new("article");
             embed.url = Some(ctx.url.to_string());
@@ -113,53 +94,40 @@ impl Resolver for WikipediaResolver {
                 embed.description = Some(parse_text(e, 350));
             }
 
-            embed.thumbnail = unique_images.first().cloned();
+            embed.thumbnail = image;
 
-            let mut embeds = vec![embed];
-            for image in unique_images.into_iter().skip(1) {
-                let mut extra = MessageEmbed::new("rich");
-                extra.url = Some(ctx.url.to_string());
-                extra.image = Some(image);
-                embeds.push(extra);
-            }
-
-            Ok(ResolverResult { embeds })
+            Ok(ResolverResult {
+                embeds: vec![embed],
+            })
         })
     }
 }
 
-async fn process_thumbnail(
+async fn article_image(
     ctx: &ResolveContext<'_>,
-    thumbnail_data: Option<&WikiImage>,
+    summary: &WikiSummary,
     nsfw_mode: &str,
 ) -> anyhow::Result<Option<EmbedMedia>> {
-    let Some(thumbnail) = thumbnail_data else {
-        return Ok(None);
-    };
-    let meta = ctx
-        .media_proxy
-        .get_metadata(&thumbnail.source, nsfw_mode)
-        .await?;
-    Ok(Some(meta.to_embed_media_sized(
-        &thumbnail.source,
-        thumbnail.width,
-        thumbnail.height,
-    )))
-}
-
-fn deduplicate_thumbnails(images: Vec<Option<EmbedMedia>>) -> Vec<EmbedMedia> {
-    let mut seen = std::collections::HashSet::new();
-    let mut unique = Vec::new();
-    for image in images.into_iter().flatten() {
-        let Some(normalized) = image.url.as_deref().map(normalize_wiki_url) else {
-            unique.push(image);
-            continue;
-        };
-        if seen.insert(normalized) {
-            unique.push(image);
+    let mut last_error = None;
+    for image in [summary.originalimage.as_ref(), summary.thumbnail.as_ref()]
+        .into_iter()
+        .flatten()
+    {
+        match ctx.media_proxy.get_metadata(&image.source, nsfw_mode).await {
+            Ok(meta) => {
+                return Ok(Some(meta.to_embed_media_sized(
+                    &image.source,
+                    image.width,
+                    image.height,
+                )));
+            }
+            Err(err) => {
+                tracing::warn!(error = %err, url = %image.source, "failed to enrich Wikipedia image metadata");
+                last_error = Some(err);
+            }
         }
     }
-    unique
+    last_error.map_or(Ok(None), Err)
 }
 
 fn is_wikipedia_host(host: &str) -> bool {
@@ -176,33 +144,6 @@ fn extract_language(host: &str) -> &str {
         subdomain
     } else {
         "en"
-    }
-}
-
-fn normalize_wiki_url(url_str: &str) -> String {
-    if let Ok(mut parsed) = Url::parse(url_str) {
-        if parsed.host_str() == Some("upload.wikimedia.org")
-            && parsed.path().contains("/wikipedia/commons/thumb/")
-        {
-            let segments: Vec<&str> = parsed.path().split('/').collect();
-            if let Some(thumb_idx) = segments.iter().position(|s| *s == "thumb")
-                && segments.len() > thumb_idx + 2
-            {
-                let mut normalized: Vec<&str> = Vec::new();
-                normalized.extend_from_slice(&segments[..thumb_idx]);
-                normalized.extend_from_slice(&segments[thumb_idx + 1..segments.len() - 1]);
-                let path = normalized.join("/");
-                let path = if path.starts_with('/') {
-                    path
-                } else {
-                    format!("/{path}")
-                };
-                parsed.set_path(&path);
-            }
-        }
-        parsed.as_str().trim_end_matches('/').to_owned()
-    } else {
-        url_str.trim_end_matches('/').to_owned()
     }
 }
 
