@@ -16,6 +16,7 @@ import {AllowedMentionsRequest, MessageReferenceRequest} from '@fluxer/schema/sr
 import {createQueryIntegerType, DateTimeType, QueryBooleanType} from '@fluxer/schema/src/primitives/QueryValidators';
 import {
 	ColorType,
+	coerceNumberFromString,
 	createBitflagInt32Type,
 	createNamedStringLiteralUnion,
 	createStringType,
@@ -107,7 +108,7 @@ export const RichEmbedRequest = z.object({
 	title: createStringType(0, RICH_EMBED_TITLE_MAX_LENGTH)
 		.nullish()
 		.describe(`Title of the embed (0-${RICH_EMBED_TITLE_MAX_LENGTH} characters)`),
-	color: ColorType.nullish().describe('Color code of the embed (hex integer)'),
+	color: coerceNumberFromString(ColorType).nullish().describe('Color code of the embed (hex integer)'),
 	timestamp: DateTimeType.nullish().describe('ISO8601 timestamp for the embed'),
 	description: z
 		.preprocess(omitEmptyString, createStringType(1, RICH_EMBED_DESCRIPTION_MAX_LENGTH).nullish())
