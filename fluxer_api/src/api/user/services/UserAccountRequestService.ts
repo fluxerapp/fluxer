@@ -284,7 +284,11 @@ export class UserAccountRequestService {
 			!!updatedUser.email &&
 			(oldEmail == null || oldEmail.toLowerCase() !== updatedUser.email.toLowerCase());
 		if (emailActuallyChanged && updatedUser.email) {
-			emitProductEvent('user.email.changed', {user_id: updatedUser.id.toString(), was_unclaimed: isUnclaimed});
+			emitProductEvent('user.email.changed', {
+				user_id: updatedUser.id.toString(),
+				was_unclaimed: isUnclaimed,
+				origin: 'user',
+			});
 		}
 		if (profileFieldsChanged(user, updatedUser)) {
 			emitProductEvent('user.profile.updated', {

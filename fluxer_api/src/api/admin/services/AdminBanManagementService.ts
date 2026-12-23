@@ -32,6 +32,7 @@ import {
 import {IP_BAN_REFRESH_CHANNEL} from '@app/api/constants/IpBan';
 import type {BannedProfileSubstringScope} from '@app/api/database/types/AdminArchiveTypes';
 import {stripAnimationPrefix} from '@app/api/infrastructure/AssetEntitlementUtils';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import {bannedAvatarHashCache} from '@app/api/middleware/BannedAvatarHashCache';
 import {fileShaCache} from '@app/api/middleware/FileShaCache';
 import {ipBanCache} from '@app/api/middleware/IpBanMiddleware';
@@ -239,6 +240,7 @@ export class AdminBanManagementService {
 			auditLogReason,
 			metadata,
 		});
+		emitAdminAction(adminUserId, 0n, 'ban_ip', {targetType: 'ip', durationHours});
 	}
 
 	async unbanIp(
@@ -264,6 +266,7 @@ export class AdminBanManagementService {
 			auditLogReason,
 			metadata: new Map([['ip', data.ip]]),
 		});
+		emitAdminAction(adminUserId, 0n, 'unban_ip', {targetType: 'ip'});
 	}
 
 	async checkIpBan(data: {ip: string}): Promise<{

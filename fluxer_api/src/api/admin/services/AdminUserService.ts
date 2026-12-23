@@ -17,6 +17,7 @@ import type {EnforcementNoticeDelivery} from '@app/api/enforcement/EnforcementNo
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {DiscriminatorService} from '@app/api/infrastructure/DiscriminatorService';
 import type {EntityAssetService} from '@app/api/infrastructure/EntityAssetService';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {KVAccountDeletionQueueService} from '@app/api/infrastructure/KVAccountDeletionQueueService';
 import type {KVBulkMessageDeletionQueueService} from '@app/api/infrastructure/KVBulkMessageDeletionQueueService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
@@ -289,6 +290,7 @@ export class AdminUserService {
 			auditLogReason,
 			metadata: new Map(),
 		});
+		emitAdminAction(adminUserId, userId, 'cancel_bulk_message_deletion');
 		return {
 			user: await mapUserToAdminResponse(updatedUser, this.cacheService, acls),
 		};

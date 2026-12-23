@@ -72,7 +72,7 @@ export async function setFeatureLimit(
 		await clearNewConversationLimit(user.id, {cache});
 	}
 	if (userFlag !== undefined) {
-		emitAdminAction(actorId, user.id, 'update_flags');
+		emitAdminAction(actorId, user.id, 'update_flags', {flagsBefore: user.flags, flagsAfter: updated.flags});
 	}
 	return updated;
 }
