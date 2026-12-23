@@ -35,6 +35,7 @@ type Engine struct {
 	APIVersion string
 	OSType     string
 	Rootless   bool
+	RemapGID   int
 	Desktop    string
 	DataRoot   string
 	ImageRoot  string

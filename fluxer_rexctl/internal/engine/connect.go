@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -307,6 +308,9 @@ func dial(ctx context.Context, host string) (*Engine, *conn, error) {
 		if strings.Contains(opt, "name=rootless") {
 			e.Rootless = true
 		}
+		if strings.Contains(opt, "name=userns") {
+			e.RemapGID = remapGID(info.Info.DockerRootDir)
+		}
 	}
 	if _, local := socketPath(host); local && runtime.GOOS == "linux" && e.Desktop == "" {
 		e.DataRoot = info.Info.DockerRootDir
@@ -325,6 +329,15 @@ func dial(ctx context.Context, host string) (*Engine, *conn, error) {
 		e.ID = "podman:" + hex.EncodeToString(sum[:12])
 	}
 	return e, c, nil
+}
+
+func remapGID(root string) int {
+	_, id, _ := strings.Cut(path.Base(root), ".")
+	gid, err := strconv.Atoi(id)
+	if err != nil || gid <= 0 {
+		return 0
+	}
+	return gid
 }
 
 func clientOptions(host string) *flags.ClientOptions {
