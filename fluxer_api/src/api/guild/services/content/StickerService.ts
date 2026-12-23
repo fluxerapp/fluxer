@@ -78,13 +78,13 @@ export class StickerService {
 		if (allStickers.length >= maxStickers) {
 			throw new MaxGuildStickersStaticError(maxStickers);
 		}
-		const {animated, imageBuffer} = await this.avatarService.processSticker({
+		const {animated, imageBuffer, format} = await this.avatarService.processSticker({
 			errorPath: 'image',
 			base64Image: image,
 			guildFeatures,
 		});
 		const stickerId = createStickerID(await this.snowflakeService.generate());
-		await this.avatarService.uploadSticker({prefix: 'stickers', stickerId, imageBuffer});
+		await this.avatarService.uploadSticker({prefix: 'stickers', stickerId, imageBuffer, format});
 		const sticker = await this.guildRepository.upsertSticker({
 			guild_id: guildId,
 			sticker_id: stickerId,
@@ -181,13 +181,13 @@ export class StickerService {
 				contentModerationService.scanText(stickerData.name, bulkStickerModCtx);
 				contentModerationService.scanText(stickerData.description, bulkStickerModCtx);
 				contentModerationService.scanText(stickerData.tags.join(' '), bulkStickerModCtx);
-				const {animated, imageBuffer} = await this.avatarService.processSticker({
+				const {animated, imageBuffer, format} = await this.avatarService.processSticker({
 					errorPath: `stickers[${success.length + failed.length}].image`,
 					base64Image: stickerData.image,
 					guildFeatures,
 				});
 				const stickerId = createStickerID(await this.snowflakeService.generate());
-				await this.avatarService.uploadSticker({prefix: 'stickers', stickerId, imageBuffer});
+				await this.avatarService.uploadSticker({prefix: 'stickers', stickerId, imageBuffer, format});
 				const sticker = await this.guildRepository.upsertSticker({
 					guild_id: guildId,
 					sticker_id: stickerId,
