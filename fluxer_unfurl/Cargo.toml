@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 fluxer-common = { path = "../fluxer_common/rs/fluxer-common", features = ["public-dns"] }
-ammonia = "4.2.6"
+ammonia = "4.2.7"
 anyhow = "1.0.105"
 base64 = "0.23.1"
 chrono = { version = "0.4.45", default-features = false, features = ["std"] }
