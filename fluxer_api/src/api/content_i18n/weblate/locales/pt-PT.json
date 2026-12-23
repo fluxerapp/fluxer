@@ -34,7 +34,7 @@
 	"enforcement.how_we_decided_automated_limit": "{source, select, report {Na sequência de uma denúncia, a nossa proteção contra spam limitou a tua conta, e uma pessoa da nossa equipa está a analisar a decisão.} other {A nossa proteção contra spam limitou a tua conta, e uma pessoa da nossa equipa está a analisar a decisão.}}",
 	"enforcement.how_we_decided_automated_purchase_limit": "{source, select, report {Na sequência de uma denúncia, a nossa proteção de pagamentos limitou a tua conta, e uma pessoa da nossa equipa está a analisar a decisão.} other {A nossa proteção de pagamentos limitou a tua conta, e uma pessoa da nossa equipa está a analisar a decisão.}}",
 	"enforcement.lead.adult_content": "Detetámos conteúdo sexual da tua conta fora de um espaço marcado como 18+.",
-	"enforcement.lead.age_requirement": "Tens de ter a idade mínima do teu país para usares o {product_name}. Isto não é um castigo, e és bem-vindo de volta quando tiveres idade suficiente.",
+	"enforcement.lead.age_requirement": "Tens de ter a idade mínima do teu país para usares o {product_name}. Isto não é um castigo, e damos-te as boas-vindas de volta quando tiveres idade suficiente.",
 	"enforcement.lead.automation": "Detetámos atividade automatizada da tua conta que perturbou a utilização normal do serviço.",
 	"enforcement.lead.ban_evasion": "Detetámos que esta conta foi usada para contornar uma restrição noutra conta.",
 	"enforcement.lead.bot": "Detetámos atividade do teu bot que viola esta regra.",
