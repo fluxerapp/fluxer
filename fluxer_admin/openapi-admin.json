@@ -26584,6 +26584,11 @@
 					"temp_banned_until": {"nullable": true, "type": "string"},
 					"pending_deletion_at": {"nullable": true, "type": "string"},
 					"pending_bulk_message_deletion_at": {"nullable": true, "type": "string"},
+					"content_hidden_since": {
+						"nullable": true,
+						"description": "Messages the user sent from this time on are hidden from everyone else, null when none are hidden",
+						"type": "string"
+					},
 					"deletion_reason_code": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/DeletionReasonCode"}]},
 					"deletion_public_reason": {
 						"nullable": true,
@@ -26656,6 +26661,7 @@
 					"temp_banned_until",
 					"pending_deletion_at",
 					"pending_bulk_message_deletion_at",
+					"content_hidden_since",
 					"deletion_reason_code",
 					"deletion_public_reason",
 					"deletion_audit_log_reason",

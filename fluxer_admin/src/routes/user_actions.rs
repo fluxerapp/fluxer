@@ -578,6 +578,18 @@ pub async fn dispatch(
             "Bulk message deletion canceled successfully",
             "Failed to cancel bulk message deletion",
         ),
+        "show_hidden_messages" => {
+            let Some(internal_note) = get("internal_note") else {
+                return DispatchOutcome::error("Add an internal note");
+            };
+            DispatchOutcome::from_result(
+                client
+                    .show_hidden_messages(user_id, Some(&internal_note))
+                    .await,
+                "Hidden messages are shown again",
+                "Failed to show hidden messages",
+            )
+        }
         "message_shred" => message_shred(client, user_id, form).await,
         _ => DispatchOutcome::error(format!("Unknown user action: {action}")),
     }

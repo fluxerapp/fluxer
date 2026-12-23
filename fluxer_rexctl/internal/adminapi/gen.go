@@ -3900,8 +3900,11 @@ type UserAdminResponseSchema struct {
 	Bot                bool                      `json:"bot"`
 
 	// Claimed Whether the account can be signed in to from another device
-	Claimed     bool    `json:"claimed"`
-	DateOfBirth *string `json:"date_of_birth"`
+	Claimed bool `json:"claimed"`
+
+	// ContentHiddenSince Messages the user sent from this time on are hidden from everyone else, null when none are hidden
+	ContentHiddenSince *string `json:"content_hidden_since"`
+	DateOfBirth        *string `json:"date_of_birth"`
 
 	// DateOfBirthRequired Whether the account still has to enter its date of birth, which clients ask for before anything else
 	DateOfBirthRequired bool `json:"date_of_birth_required"`

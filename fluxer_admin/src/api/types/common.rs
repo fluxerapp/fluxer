@@ -129,6 +129,8 @@ pub struct AdminUser {
     pub temp_banned_until: Option<String>,
     pub pending_deletion_at: Option<String>,
     pub pending_bulk_message_deletion_at: Option<String>,
+    #[serde(default)]
+    pub content_hidden_since: Option<String>,
     pub deletion_reason_code: Option<i32>,
     pub deletion_public_reason: Option<String>,
     #[serde(default)]

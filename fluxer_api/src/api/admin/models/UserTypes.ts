@@ -113,6 +113,7 @@ export async function mapUserToAdminResponse(
 			user.tempBannedUntil && user.tempBannedUntil.getTime() > Date.now() ? user.tempBannedUntil.toISOString() : null,
 		pending_deletion_at: user.pendingDeletionAt?.toISOString() ?? null,
 		pending_bulk_message_deletion_at: user.pendingBulkMessageDeletionAt?.toISOString() ?? null,
+		content_hidden_since: user.contentHiddenSince?.toISOString() ?? null,
 		deletion_reason_code: deletionReasonCode(user.deletionReasonCode),
 		deletion_public_reason: user.deletionPublicReason,
 		deletion_audit_log_reason: canViewAuditLog ? user.deletionAuditLogReason : null,

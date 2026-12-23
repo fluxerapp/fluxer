@@ -579,6 +579,23 @@ impl AdminApiClient {
         self.generated_value(response.into_inner())
     }
 
+    pub async fn show_hidden_messages(
+        &self,
+        user_id: &str,
+        audit_log_reason: Option<&str>,
+    ) -> ApiResult<AdminUser> {
+        let body = serde_json::json!({"content_hidden_since": null});
+        let resp: UserMutationResponse = self
+            .send(
+                Method::PATCH,
+                &format!("/admin/users/{}/restrictions", urlencoding::encode(user_id)),
+                Some(&body),
+                audit_log_reason,
+            )
+            .await?;
+        Ok(resp.user)
+    }
+
     pub async fn cancel_bulk_message_deletion(&self, user_id: &str) -> ApiResult<AdminUser> {
         let response = self
             .generated()

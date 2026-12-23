@@ -141,6 +141,9 @@ fn render_overview_tab(
                     }
                 }
             }
+            @if let Some(since) = &user.content_hidden_since {
+                (hidden_messages_banner(config, user, admin_acls, csrf_token, since))
+            }
             (card_with_header("Account Information", html! {
                 dl class="divide-y divide-neutral-100" {
                     (detail_row("User ID", html! {
@@ -392,6 +395,35 @@ fn flags_card(
 fn has_premium(user: &AdminUser) -> bool {
     user.premium_type.is_some_and(|value| value > 0)
         || user.premium_flags & admin_flags::PREMIUM_ENABLED_OVERRIDE != 0
+}
+
+fn hidden_messages_banner(
+    config: &AdminConfig,
+    user: &AdminUser,
+    admin_acls: &[String],
+    csrf_token: &str,
+    since: &str,
+) -> Markup {
+    html! {
+        div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-hidden-messages="" {
+            div class="font-medium" {
+                "Messages sent since " (format_admin_timestamp(since)) " are hidden from everyone else."
+            }
+            div class="mt-1" {
+                "Removing the hidden profile flag does not show them again."
+            }
+            @if acl::has_permission(admin_acls, acl::USER_UPDATE_FLAGS) {
+                form method="post"
+                    action={(config.base_path) "/users/" (user.id) "?action=show_hidden_messages&tab=overview"}
+                    onsubmit="return confirm('Show this account\'s hidden messages to everyone again?')"
+                    class="mt-3 space-y-3" {
+                    (csrf_input(csrf_token))
+                    (internal_note_field("show-hidden-messages", "Staff only. Saved in the audit log."))
+                    (form_actions(submit_button("Show messages again")))
+                }
+            }
+        }
+    }
 }
 
 fn remove_premium_card(config: &AdminConfig, user: &AdminUser, csrf_token: &str) -> Markup {

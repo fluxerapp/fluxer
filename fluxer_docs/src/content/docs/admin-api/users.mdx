@@ -46,6 +46,7 @@ The full admin view of one account, with the flags, lifecycle, contact and netwo
 | temp_banned_until | ?ISO8601 timestamp | When the current suspension ends, or null when none is in force |
 | pending_deletion_at | ?ISO8601 timestamp | When the scheduled deletion runs |
 | pending_bulk_message_deletion_at | ?ISO8601 timestamp | When the account holder's own scheduled message deletion runs |
+| content_hidden_since | ?ISO8601 timestamp | Messages the account sent from this time on are hidden from everyone else |
 | deletion_reason_code | ?integer | [Deletion reason](#deletion-reasons) |
 | deletion_public_reason | ?string | The reason shown to the account holder, set only on older deletions |
 | deletion_audit_log_reason | ?string | The private deletion reason, null without `audit_log:view` |
