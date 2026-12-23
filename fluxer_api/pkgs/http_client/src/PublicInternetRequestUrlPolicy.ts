@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import type {LookupFunction} from 'node:net';
-import {BlockList, isIP} from 'node:net';
-import {ipToBytes} from '@fluxer/ip_utils/src/IpAddress';
+import {isIP} from 'node:net';
+import {isPublicIpAddress} from '@fluxer/ip_utils/src/IpAddress';
 import {isFqdnHostname, isSingleLabelHostname} from '@fluxer/schema/src/primitives/UrlValidators';
 import {formatUrlForDiagnostics} from '@pkgs/http_client/src/HttpClientDiagnostics';
 import type {
@@ -18,12 +18,6 @@ import {Dispatcher1Wrapper, EnvHttpProxyAgent} from 'undici';
 const DEFAULT_DNS_CACHE_TTL_MS = 60000;
 const DNS_CACHE_MAX_ENTRIES = 10000;
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);
-interface BlockedSubnet {
-	address: string;
-	prefixLength: number;
-	family: 'ipv4' | 'ipv6';
-}
-
 interface CachedLookupResult {
 	addresses: Array<string>;
 	expiresAt: number;
@@ -33,44 +27,6 @@ interface PublicInternetRequestUrlPolicyOptions {
 	dnsCacheTtlMs?: number;
 	lookupHost?: (hostname: string) => Promise<Array<string>>;
 	allowPrivateAddresses?: boolean;
-}
-
-const BLOCKED_IPV4_SUBNETS: Array<BlockedSubnet> = [
-	{address: '0.0.0.0', prefixLength: 8, family: 'ipv4'},
-	{address: '10.0.0.0', prefixLength: 8, family: 'ipv4'},
-	{address: '100.64.0.0', prefixLength: 10, family: 'ipv4'},
-	{address: '127.0.0.0', prefixLength: 8, family: 'ipv4'},
-	{address: '169.254.0.0', prefixLength: 16, family: 'ipv4'},
-	{address: '172.16.0.0', prefixLength: 12, family: 'ipv4'},
-	{address: '192.0.0.0', prefixLength: 24, family: 'ipv4'},
-	{address: '192.0.2.0', prefixLength: 24, family: 'ipv4'},
-	{address: '192.88.99.0', prefixLength: 24, family: 'ipv4'},
-	{address: '192.168.0.0', prefixLength: 16, family: 'ipv4'},
-	{address: '198.18.0.0', prefixLength: 15, family: 'ipv4'},
-	{address: '198.51.100.0', prefixLength: 24, family: 'ipv4'},
-	{address: '203.0.113.0', prefixLength: 24, family: 'ipv4'},
-	{address: '224.0.0.0', prefixLength: 4, family: 'ipv4'},
-	{address: '240.0.0.0', prefixLength: 4, family: 'ipv4'},
-	{address: '255.255.255.255', prefixLength: 32, family: 'ipv4'},
-];
-const BLOCKED_IPV6_SUBNETS: Array<BlockedSubnet> = [
-	{address: '::', prefixLength: 128, family: 'ipv6'},
-	{address: '::1', prefixLength: 128, family: 'ipv6'},
-	{address: '2001:db8::', prefixLength: 32, family: 'ipv6'},
-	{address: 'fc00::', prefixLength: 7, family: 'ipv6'},
-	{address: 'fe80::', prefixLength: 10, family: 'ipv6'},
-	{address: 'fec0::', prefixLength: 10, family: 'ipv6'},
-	{address: 'ff00::', prefixLength: 8, family: 'ipv6'},
-];
-const blockedIpv4List = createBlockList(BLOCKED_IPV4_SUBNETS);
-const blockedIpv6List = createBlockList(BLOCKED_IPV6_SUBNETS);
-
-function createBlockList(subnets: Array<BlockedSubnet>): BlockList {
-	const blockList = new BlockList();
-	for (const subnet of subnets) {
-		blockList.addSubnet(subnet.address, subnet.prefixLength, subnet.family);
-	}
-	return blockList;
 }
 
 function stripIpv6Brackets(value: string): string {
@@ -85,44 +41,8 @@ function normalizeHostname(hostname: string): string {
 	return trimmed.endsWith('.') ? trimmed.slice(0, -1) : trimmed;
 }
 
-function parseEmbeddedIpv4Address(ipv6Address: string): string | null {
-	const parsed = ipToBytes(ipv6Address);
-	const bytes = parsed?.family === 'ipv6' ? parsed.bytes : null;
-	if (!bytes) {
-		return null;
-	}
-	const hasPrefix = (prefix: Array<number>): boolean => prefix.every((byte, index) => bytes[index] === byte);
-	const dottedQuadAt = (start: number): string =>
-		`${bytes[start]}.${bytes[start + 1]}.${bytes[start + 2]}.${bytes[start + 3]}`;
-	if (hasPrefix([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff])) {
-		return dottedQuadAt(12);
-	}
-	if (hasPrefix([0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0])) {
-		return dottedQuadAt(12);
-	}
-	if (hasPrefix([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])) {
-		return dottedQuadAt(12);
-	}
-	if (hasPrefix([0x20, 0x02])) {
-		return dottedQuadAt(2);
-	}
-	return null;
-}
-
 function isBlockedIpAddress(address: string): boolean {
-	const normalizedAddress = stripIpv6Brackets(address.trim().toLowerCase());
-	const family = isIP(normalizedAddress);
-	if (family === 4) {
-		return blockedIpv4List.check(normalizedAddress, 'ipv4');
-	}
-	if (family === 6) {
-		const embeddedIpv4 = parseEmbeddedIpv4Address(normalizedAddress);
-		if (embeddedIpv4) {
-			return blockedIpv4List.check(embeddedIpv4, 'ipv4');
-		}
-		return blockedIpv6List.check(normalizedAddress, 'ipv6');
-	}
-	return true;
+	return !isPublicIpAddress(address);
 }
 
 export function isPubliclyRoutableUrlShape(url: URL): boolean {

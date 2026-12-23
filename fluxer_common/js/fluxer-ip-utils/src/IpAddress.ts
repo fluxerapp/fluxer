@@ -30,12 +30,44 @@ const RESERVED_IPV4_RANGES: ReadonlyArray<readonly [base: number, prefixLength: 
 	[0xac100000, 12],
 	[0xc0000000, 24],
 	[0xc0000200, 24],
+	[0xc0586300, 24],
 	[0xc0a80000, 16],
 	[0xc6120000, 15],
 	[0xc6336400, 24],
 	[0xcb007100, 24],
 	[0xe0000000, 4],
 	[0xf0000000, 4],
+];
+
+const PUBLIC_IPV4_SPECIAL_USE_EXCEPTIONS: ReadonlyArray<readonly [base: number, prefixLength: number]> = [
+	[0xc0000009, 32],
+	[0xc000000a, 32],
+];
+
+type Ipv6Cidr = readonly [base: bigint, prefixLength: number];
+
+function ipv6Cidr(address: string, prefixLength: number): Ipv6Cidr {
+	return [ipv6ToBigInt(address), prefixLength];
+}
+
+const IPV6_GLOBAL_UNICAST: Ipv6Cidr = ipv6Cidr('2000::', 3);
+const IPV6_NAT64_WELL_KNOWN_PREFIX: Ipv6Cidr = ipv6Cidr('64:ff9b::', 96);
+
+const RESERVED_IPV6_RANGES: ReadonlyArray<Ipv6Cidr> = [
+	ipv6Cidr('2001::', 23),
+	ipv6Cidr('2001:db8::', 32),
+	ipv6Cidr('2002::', 16),
+	ipv6Cidr('3fff::', 20),
+];
+
+const PUBLIC_IPV6_SPECIAL_USE_EXCEPTIONS: ReadonlyArray<Ipv6Cidr> = [
+	ipv6Cidr('2001:1::1', 128),
+	ipv6Cidr('2001:1::2', 128),
+	ipv6Cidr('2001:1::3', 128),
+	ipv6Cidr('2001:3::', 32),
+	ipv6Cidr('2001:4:112::', 48),
+	ipv6Cidr('2001:20::', 28),
+	ipv6Cidr('2001:30::', 28),
 ];
 
 function stripIpv6Brackets(value: string): string {
@@ -265,6 +297,9 @@ function isPublicIpv4Address(address: string): boolean {
 	if (!octets) {
 		return false;
 	}
+	if (PUBLIC_IPV4_SPECIAL_USE_EXCEPTIONS.some(([base, prefixLength]) => isIpv4InCidr(octets, base, prefixLength))) {
+		return true;
+	}
 	return !RESERVED_IPV4_RANGES.some(([base, prefixLength]) => isIpv4InCidr(octets, base, prefixLength));
 }
 
@@ -275,18 +310,32 @@ function getIpv4MappedIpv6(groups: ReadonlyArray<string>): string | null {
 	return ipv4FromMappedIpv6Groups(groups);
 }
 
+function ipv6ToBigInt(address: string): bigint {
+	return BigInt(`0x${expandIpv6ToGroups(address).join('')}`);
+}
+
+function isIpv6InCidr(value: bigint, [base, prefixLength]: Ipv6Cidr): boolean {
+	const shift = BigInt(128 - prefixLength);
+	return value >> shift === base >> shift;
+}
+
 function isPublicIpv6Address(address: string): boolean {
 	const groups = expandIpv6ToGroups(address);
 	const mappedIpv4 = getIpv4MappedIpv6(groups);
 	if (mappedIpv4) {
 		return isPublicIpv4Address(mappedIpv4);
 	}
-	const first = Number.parseInt(groups[0], 16);
-	const second = Number.parseInt(groups[1], 16);
-	if ((first & 0xe000) !== 0x2000) {
+	const value = ipv6ToBigInt(address);
+	if (isIpv6InCidr(value, IPV6_NAT64_WELL_KNOWN_PREFIX)) {
+		return isPublicIpv4Address(ipv4FromMappedIpv6Groups(groups));
+	}
+	if (PUBLIC_IPV6_SPECIAL_USE_EXCEPTIONS.some((cidr) => isIpv6InCidr(value, cidr))) {
+		return true;
+	}
+	if (!isIpv6InCidr(value, IPV6_GLOBAL_UNICAST)) {
 		return false;
 	}
-	return first !== 0x2001 || second !== 0x0db8;
+	return !RESERVED_IPV6_RANGES.some((cidr) => isIpv6InCidr(value, cidr));
 }
 
 export function isPublicIpAddress(ip: string): boolean {
