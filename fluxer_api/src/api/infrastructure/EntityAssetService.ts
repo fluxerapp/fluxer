@@ -225,15 +225,17 @@ export class EntityAssetService {
 		};
 		if (newHash === previousHash) return prepared;
 		let uploadBuffer: Uint8Array = imageBuffer;
-		try {
-			const stripped = await this.mediaService.stripImageMetadata(imageBuffer);
-			if (stripped) {
-				uploadBuffer = stripped;
-			} else {
-				Logger.error({assetType, entityType}, 'Failed to strip metadata from entity asset, uploading original');
+		if (format.toLowerCase() !== 'svg') {
+			try {
+				const stripped = await this.mediaService.stripImageMetadata(imageBuffer);
+				if (stripped) {
+					uploadBuffer = stripped;
+				} else {
+					Logger.error({assetType, entityType}, 'Failed to strip metadata from entity asset, uploading original');
+				}
+			} catch (error) {
+				Logger.error({error, assetType, entityType}, 'Failed to strip metadata from entity asset, uploading original');
 			}
-		} catch (error) {
-			Logger.error({error, assetType, entityType}, 'Failed to strip metadata from entity asset, uploading original');
 		}
 		if (uploadBuffer !== imageBuffer) {
 			contentModerationService.scanFileBuffer(uploadBuffer, moderationContext);

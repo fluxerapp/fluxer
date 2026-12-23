@@ -42,7 +42,8 @@ export class AvatarService {
 		}
 	}
 
-	private async stripImageMetadata(buffer: Uint8Array): Promise<Uint8Array> {
+	private async stripImageMetadata(buffer: Uint8Array, format: string): Promise<Uint8Array> {
+		if (format.toLowerCase() === 'svg') return buffer;
 		try {
 			const stripped = await this.mediaService.stripImageMetadata(buffer);
 			if (stripped) {
@@ -88,7 +89,7 @@ export class AvatarService {
 		if (bannedAvatarHashCache.isBanned(imageHashShort)) {
 			throw new ContentBlockedError();
 		}
-		const uploadBuffer = await this.stripImageMetadata(imageBuffer);
+		const uploadBuffer = await this.stripImageMetadata(imageBuffer, metadata.format);
 		this.scanAndBlockBannedSha({
 			imageBuffer,
 			uploadBuffer,
@@ -141,10 +142,11 @@ export class AvatarService {
 		prefix: 'emojis';
 		emojiId: bigint;
 		imageBuffer: Uint8Array;
+		format: string;
 		animated?: boolean;
 	}): Promise<void> {
-		const {prefix, emojiId, imageBuffer} = params;
-		const uploadBuffer = await this.stripImageMetadata(imageBuffer);
+		const {prefix, emojiId, imageBuffer, format} = params;
+		const uploadBuffer = await this.stripImageMetadata(imageBuffer, format);
 		this.scanAndBlockBannedSha({
 			imageBuffer,
 			uploadBuffer,
@@ -214,10 +216,11 @@ export class AvatarService {
 		prefix: 'stickers';
 		stickerId: bigint;
 		imageBuffer: Uint8Array;
+		format: string;
 		animated?: boolean;
 	}): Promise<void> {
-		const {prefix, stickerId, imageBuffer} = params;
-		const uploadBuffer = await this.stripImageMetadata(imageBuffer);
+		const {prefix, stickerId, imageBuffer, format} = params;
+		const uploadBuffer = await this.stripImageMetadata(imageBuffer, format);
 		this.scanAndBlockBannedSha({
 			imageBuffer,
 			uploadBuffer,
