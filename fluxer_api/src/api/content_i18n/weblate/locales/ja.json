@@ -1,5 +1,5 @@
 {
-	"auth.unknown_location": "不明な場所",
+	"auth.unknown_location": "不明な位置情報",
 	"billing.eu_withdrawal_checkout_pro_rata": "EUまたはEEAの消費者である場合、{product_name} {premium_tier_name}をすぐに開始するよう依頼します。14日以内に撤回した場合、利用した日数分を支払い、残りの金額が返金されること、またサービスが完全に提供された後は撤回できなくなることを理解しています。[利用規約]({terms_url})をご覧ください。",
 	"billing.terms_checkout": "[利用規約]({terms_url})に同意します。",
 	"billing.uk_withdrawal_checkout": "英国の消費者である場合、{product_name} {premium_tier_name}をすぐに開始するよう依頼します。14日以内に撤回した場合、利用した日数分を支払い、残りの金額が返金されること、またサービスが完全に提供された後は撤回できなくなることを理解しています。[利用規約]({terms_url})をご覧ください。",
