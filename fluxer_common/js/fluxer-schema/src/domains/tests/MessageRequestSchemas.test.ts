@@ -126,6 +126,24 @@ describe('RichEmbedRequest', () => {
 		}
 		expect(result.data.title).toBe('');
 	});
+	it('accepts a string of digits color', () => {
+		const result = RichEmbedRequest.safeParse({
+			color: '2003199',
+			description: 'Webhook embed body',
+		});
+		expect(result.success).toBe(true);
+		if (!result.success) {
+			return;
+		}
+		expect(result.data.color).toBe(2003199);
+	});
+	it('rejects invalid color', () => {
+		const result = RichEmbedRequest.safeParse({
+			color: '',
+			description: 'Webhook embed body',
+		});
+		expect(result.success).toBe(false);
+	});
 });
 
 describe('RichEmbedRequest author', () => {
