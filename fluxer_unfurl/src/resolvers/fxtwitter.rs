@@ -48,7 +48,7 @@ pub(super) async fn resolve_mirror(
     if !url
         .host_str()
         .is_some_and(|host| matches!(host, "x.com" | "twitter.com"))
-        || !FXSTATUS_REGEX.is_match(&ctx.original_url.to_string())
+        || !FXSTATUS_REGEX.is_match(ctx.original_url.as_ref())
     {
         return None;
     }
