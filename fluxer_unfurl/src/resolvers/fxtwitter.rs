@@ -95,6 +95,11 @@ fn fxtwitter_host_prefixes(host: Option<&str>) -> Option<Vec<String>> {
     )
 }
 
+struct Branding {
+    text: String,
+    icon_url: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct FxUrlFlags {
     direct: bool,
@@ -185,12 +190,6 @@ fn parse_status_request(url: &Url) -> Option<FxStatusRequest> {
         direct_media_name: query_name.or(parsed_id.direct_media_name),
         flags,
     })
-}
-
-
-struct Branding {
-    text: String,
-    icon_url: String,
 }
 
 fn build_api_branding(url: &Url, page: Option<&PageMetadata>) -> Branding {
