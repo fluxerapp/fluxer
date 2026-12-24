@@ -16,12 +16,19 @@ import {createMiddleware} from 'hono/factory';
 
 type Id = string;
 
+export type ProductEventSource = 'admin' | 'bulk' | 'api_key' | 'extension' | 'user' | 'system';
+
 export interface ProductEventData {
 	'user.registered': {user_id: Id; method: string; invite_code: string | null; username_user_chosen: boolean};
-	'user.email.changed': {user_id: Id; was_unclaimed: boolean};
+	'user.email.changed': {
+		user_id: Id;
+		was_unclaimed: boolean;
+		origin: 'user' | 'pending_superseded' | 'admin' | 'sso';
+	};
 	'user.profile.updated': {
 		user_id: Id;
 		before?: {username: string; global_name: string | null; avatar_hash: string | null};
+		changed?: Array<'username' | 'global_name' | 'bio' | 'avatar' | 'pronouns'>;
 	};
 	'user.preferences.changed': {user_id: Id; fields: Array<string>};
 	'user.state.changed': {
@@ -31,6 +38,9 @@ export interface ProductEventData {
 		temp_banned_until_ms: number | null;
 		pending_deletion_at_ms: number | null;
 		deletion_reason_code: number | null;
+		content_hidden_since_ms: number | null;
+		source: ProductEventSource;
+		extension: string | null;
 	};
 	'user.deleted': {user_id: Id};
 	'user.claimed': {user_id: Id};
@@ -41,9 +51,14 @@ export interface ProductEventData {
 		action: string;
 		reason_code: number | null;
 		duration_h: number | null;
+		source: ProductEventSource;
+		extension: string | null;
+		target_type: 'user' | 'guild' | 'ip';
+		flags_before: string | null;
+		flags_after: string | null;
 	};
-	'report.created': {report_id: Id};
-	'report.resolved': {report_id: Id; outcome: string; resolved_by: string};
+	'report.created': {report_id: Id; reported_user_id: Id | null; category: string};
+	'report.resolved': {report_id: Id; reported_user_id: Id | null; outcome: string; resolved_by: string};
 	'email.bounced': {address: string; bucket: string; permanent: boolean};
 	'auth.sign_in': {
 		user_id: Id | null;
@@ -55,7 +70,13 @@ export interface ProductEventData {
 	};
 	'auth.identifier.checked': {outcome: 'existing' | 'new'};
 	'auth.email_code.sent': {user_id: Id | null; purpose: string; email_domain: string};
-	'session.started': {user_id: Id; flags: string};
+	'session.started': {
+		user_id: Id;
+		flags: string;
+		app_platform: string | null;
+		app_version: string | null;
+		user_agent: string | null;
+	};
 	'http.request.outcomes': RequestOutcomesData;
 	'guild.created': {guild_id: Id; owner_id: Id};
 	'guild.updated': {
@@ -104,7 +125,15 @@ export interface ProductEventData {
 
 export type ProductEventType = keyof ProductEventData;
 
-export type ProductEventCause = 'request' | 'admin' | 'system' | 'deletion';
+export type ProductEventCause = 'request' | 'admin' | 'system' | 'deletion' | 'extension';
+
+export interface ProductEventActor {
+	cause: ProductEventCause;
+	source: ProductEventSource;
+	extension: string | null;
+	op: string | null;
+	requestId: string | null;
+}
 
 type PublishResult = 'published' | 'spooled' | 'dropped';
 type SpoolStore = Pick<IKVProvider, 'rpush' | 'llen' | 'lrange' | 'ltrim'>;
@@ -136,6 +165,7 @@ const UA_MAX_CHARS = 512;
 const SUBJECT_PREFIX_PATTERN = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/;
 
 const requestContext = new AsyncLocalStorage<Context<HonoEnv>>();
+const actorContext = new AsyncLocalStorage<ProductEventActor>();
 let runtime: Runtime | null = null;
 const queue: Array<SpoolEntry> = [];
 let inFlight = 0;
@@ -241,8 +271,23 @@ function freshId(nowMs: number): string {
 
 function currentCause(ctx: Context<HonoEnv> | undefined, override: ProductEventCause | undefined): ProductEventCause {
 	if (override) return override;
+	const actor = actorContext.getStore();
+	if (actor) return actor.cause;
 	if (!ctx) return 'system';
 	return stripApiPrefix(ctx.req.path).startsWith('/admin/') ? 'admin' : 'request';
+}
+
+export function runWithProductEventActor<T>(actor: ProductEventActor, fn: () => T): T {
+	return actorContext.run(actor, fn);
+}
+
+export function currentProductEventActor(): {source: ProductEventSource; extension: string | null} {
+	const actor = actorContext.getStore();
+	if (actor) return {source: actor.source, extension: actor.extension};
+	const ctx = requestContext.getStore();
+	if (!ctx) return {source: 'system', extension: null};
+	if (!stripApiPrefix(ctx.req.path).startsWith('/admin/')) return {source: 'user', extension: null};
+	return {source: ctx.get('authTokenType') === 'admin_api_key' ? 'api_key' : 'admin', extension: null};
 }
 
 function operationOf(ctx: Context<HonoEnv>): string | null {
@@ -256,6 +301,7 @@ function requestIp(ctx: Context<HonoEnv> | undefined): string | null {
 
 function currentContext(ipOverride: string | null | undefined, causeOverride: ProductEventCause | undefined) {
 	const ctx = requestContext.getStore();
+	const actor = actorContext.getStore();
 	const ua = ctx?.req.header('user-agent');
 	const acceptLanguage = ctx?.req.header('accept-language');
 	return {
@@ -263,8 +309,8 @@ function currentContext(ipOverride: string | null | undefined, causeOverride: Pr
 		ua: ua ? ua.slice(0, UA_MAX_CHARS) : null,
 		locale: acceptLanguage ? parseAcceptLanguage(acceptLanguage) : null,
 		origin: ctx?.req.header('origin') ?? null,
-		request_id: ctx?.get('requestId') ?? null,
-		op: ctx ? operationOf(ctx) : null,
+		request_id: actor?.requestId ?? ctx?.get('requestId') ?? null,
+		op: actor?.op ?? (ctx ? operationOf(ctx) : null),
 		cause: currentCause(ctx, causeOverride),
 	};
 }

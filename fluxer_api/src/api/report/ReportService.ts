@@ -168,6 +168,14 @@ type ReportFlowColumns = Pick<
 	'reason' | 'flow_revision' | 'flow_steps' | 'flow_locale' | 'flow_surface' | 'reporter_good_faith_confirmed'
 >;
 
+function reportCreatedEvent(row: Pick<IARSubmissionRow, 'report_id' | 'reported_user_id' | 'category'>) {
+	return {
+		report_id: row.report_id.toString(),
+		reported_user_id: row.reported_user_id?.toString() ?? null,
+		category: row.category,
+	};
+}
+
 function buildReportFlowColumns(flow: ReportFlowRecord | null): ReportFlowColumns {
 	return {
 		reason: flow?.reason ?? null,
@@ -385,11 +393,7 @@ export class ReportService {
 				memberGuildId: channel.guildId,
 			});
 			const report = await this.reportRepository.createReport(reportData);
-			emitProductEvent(
-				'report.created',
-				{report_id: reportData.report_id.toString()},
-				{naturalId: reportData.report_id.toString()},
-			);
+			emitProductEvent('report.created', reportCreatedEvent(reportData), {naturalId: reportData.report_id.toString()});
 			this.writeReportToSearch('Failed to index message report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
@@ -468,11 +472,7 @@ export class ReportService {
 		try {
 			await this.ensureReporterAllowance(reporter, true);
 			const report = await this.reportRepository.createReport(reportData);
-			emitProductEvent(
-				'report.created',
-				{report_id: reportData.report_id.toString()},
-				{naturalId: reportData.report_id.toString()},
-			);
+			emitProductEvent('report.created', reportCreatedEvent(reportData), {naturalId: reportData.report_id.toString()});
 			this.writeReportToSearch('Failed to index saved message report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
@@ -562,11 +562,7 @@ export class ReportService {
 				memberGuildId: guildId,
 			});
 			const report = await this.reportRepository.createReport(reportData);
-			emitProductEvent(
-				'report.created',
-				{report_id: reportData.report_id.toString()},
-				{naturalId: reportData.report_id.toString()},
-			);
+			emitProductEvent('report.created', reportCreatedEvent(reportData), {naturalId: reportData.report_id.toString()});
 			this.writeReportToSearch('Failed to index user report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
@@ -652,11 +648,7 @@ export class ReportService {
 			await this.ensureReporterAllowance(reporter, true);
 			reportData.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, {guild});
 			const report = await this.reportRepository.createReport(reportData);
-			emitProductEvent(
-				'report.created',
-				{report_id: reportData.report_id.toString()},
-				{naturalId: reportData.report_id.toString()},
-			);
+			emitProductEvent('report.created', reportCreatedEvent(reportData), {naturalId: reportData.report_id.toString()});
 			this.writeReportToSearch('Failed to index guild report in search', report, 'indexReport');
 			return report;
 		} catch (error) {
@@ -825,11 +817,7 @@ export class ReportService {
 		}
 		reportRow.reported_profile_snapshot = await this.captureProfileSnapshot(reportId, profileSubject);
 		const createdReport = await this.reportRepository.createReport(reportRow);
-		emitProductEvent(
-			'report.created',
-			{report_id: reportRow.report_id.toString()},
-			{naturalId: reportRow.report_id.toString()},
-		);
+		emitProductEvent('report.created', reportCreatedEvent(reportRow), {naturalId: reportRow.report_id.toString()});
 		this.writeReportToSearch('Failed to index DSA report in search', createdReport, 'indexReport');
 		await this.sendDsaReportReceipt(
 			ticket.email_lower,
@@ -1420,7 +1408,12 @@ export class ReportService {
 		this.writeReportToSearch('Failed to update report in search index', report, 'updateReport');
 		emitProductEvent(
 			'report.resolved',
-			{report_id: report.reportId.toString(), outcome: resolution.outcome, resolved_by: resolution.resolvedBy},
+			{
+				report_id: report.reportId.toString(),
+				reported_user_id: report.reportedUserId?.toString() ?? null,
+				outcome: resolution.outcome,
+				resolved_by: resolution.resolvedBy,
+			},
 			{naturalId: report.reportId.toString()},
 		);
 		return report;

@@ -48,8 +48,10 @@ import {UserController} from '@app/api/user/controllers/UserController';
 import {VoiceNodeController} from '@app/api/voice/VoiceNodeController';
 import {VoiceP2pConnectionReportController} from '@app/api/voice/VoiceP2pConnectionReportController';
 import {WebhookController} from '@app/api/webhook/WebhookController';
+import {plugins} from '@app/plugin/PluginRegistry';
 
 export function registerControllers(routes: HonoApp, config: APIConfig): void {
+	plugins.routes(routes);
 	registerExtensionRoutes(routes);
 	InternalRpcController(routes);
 	GatewayController(routes);
@@ -98,4 +100,5 @@ export function registerControllers(routes: HonoApp, config: APIConfig): void {
 	StripeController(routes);
 	DonationController(routes);
 	AttachmentMediaController(routes);
+	plugins.assertNoOverlap(routes);
 }

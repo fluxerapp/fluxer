@@ -1167,6 +1167,7 @@ export class RpcService {
 			userData,
 			requestCache,
 			clientIp: ip ?? null,
+			authSession,
 		});
 		timings.record('process_session_start', sessionStartStartedAtNs, sessionStartResult.timings.steps);
 		user = sessionStartResult.user;

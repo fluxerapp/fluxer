@@ -50,6 +50,7 @@ import {warmupAdminSearchIndexes} from '@app/api/search/SearchWarmup';
 import {VoiceDataInitializer} from '@app/api/voice/VoiceDataInitializer';
 import {JetStreamWorkerQueue} from '@app/api/worker/JetStreamWorkerQueue';
 import {WorkerService} from '@app/api/worker/WorkerService';
+import {plugins} from '@app/plugin/PluginRegistry';
 import {registerMetricsSection} from '@fluxer/hono/src/middleware/Metrics';
 import type {LoggerInterface} from '@fluxer/logger/src/LoggerInterface';
 import {getClient, initCassandra, shutdownCassandra} from '@pkgs/cassandra/src/Client';
@@ -298,6 +299,7 @@ export function createInitializer(config: APIConfig, logger: LoggerInterface): (
 			await ensureDeletionQueueState(getKVAccountDeletionQueue(), logger);
 			const effectListeners = await startExtensionEffectsResponders();
 			if (effectListeners > 0) logger.info({count: effectListeners}, 'Hook effects listeners started');
+			await plugins.start({mode: 'api', nats: jsConnectionManager});
 			logger.info('Initializing search indexes...');
 			searchInitStopped = false;
 			try {
@@ -351,6 +353,11 @@ export function createShutdown(config: APIConfig, logger: LoggerInterface): () =
 		stopRequestOutcomeCounts();
 		await shutdownProductEvents();
 		stopExtensionEffectsResponders();
+		try {
+			await plugins.stop('api');
+		} catch (error) {
+			logger.error({error}, 'Error stopping plugins');
+		}
 		jobQueue = null;
 		if (jsConnectionManager) {
 			try {

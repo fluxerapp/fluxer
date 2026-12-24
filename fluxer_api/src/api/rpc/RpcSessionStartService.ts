@@ -10,6 +10,7 @@ import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import {getCachedTagStyle} from '@app/api/instance/AccountIdentityModeCache';
 import {Logger} from '@app/api/Logger';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import type {AuthSession} from '@app/api/models/AuthSession';
 import type {User} from '@app/api/models/User';
 import {RpcTimingRecorder, type RpcTimingSteps, startRpcTiming, timeRpcStep} from '@app/api/rpc/RpcTimings';
 import type {UserData} from '@app/api/rpc/RpcTypes';
@@ -43,7 +44,10 @@ interface ProcessSessionStartParams {
 	userData: UserData;
 	requestCache: RequestCache;
 	clientIp: string | null;
+	authSession: AuthSession | null;
 }
+
+const SESSION_USER_AGENT_MAX_CHARS = 512;
 
 interface ProcessSessionStartResult {
 	user: User;
@@ -55,12 +59,18 @@ export class RpcSessionStartService {
 
 	async processSessionStart(params: ProcessSessionStartParams): Promise<ProcessSessionStartResult> {
 		const timings = new RpcTimingRecorder();
-		const {userData, requestCache, clientIp} = params;
+		const {userData, requestCache, clientIp, authSession} = params;
 		let user = userData.user;
 		const startedUser = user;
 		emitProductEvent(
 			'session.started',
-			{user_id: startedUser.id.toString(), flags: startedUser.flags.toString()},
+			{
+				user_id: startedUser.id.toString(),
+				flags: startedUser.flags.toString(),
+				app_platform: authSession?.appPlatform ?? null,
+				app_version: authSession?.appVersion ?? null,
+				user_agent: authSession?.clientUserAgent?.slice(0, SESSION_USER_AGENT_MAX_CHARS) ?? null,
+			},
 			{ip: clientIp},
 		);
 		timings.timeSync('clear_expired_custom_status', () => {
