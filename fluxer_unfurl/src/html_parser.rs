@@ -282,6 +282,7 @@ pub struct PageMetadata {
     pub canonical_url: Option<String>,
     pub apple_touch_icon: Option<String>,
     pub oembed_endpoints: Vec<crate::oembed::OEmbedEndpoint>,
+    pub icon: Option<String>,
 }
 
 pub fn parse_page(html: &str, base_url: &url::Url) -> PageMetadata {
@@ -294,8 +295,9 @@ pub fn parse_page(html: &str, base_url: &url::Url) -> PageMetadata {
             activity_pub_link: activity_pub_link(doc),
             has_fediverse_profile_username: has_fediverse_profile_username(&meta),
             canonical_url: canonical_url(doc, base_url),
-            apple_touch_icon: apple_touch_icon(doc, base_url),
+            apple_touch_icon: link_icon(doc, base_url, "apple-touch-icon", "180x180"),
             oembed_endpoints: crate::oembed::discover_oembed_endpoints(doc),
+            icon: link_icon(doc, base_url, "icon", "64x64"),
         }
     })
 }
@@ -464,12 +466,12 @@ fn canonical_url(doc: &Html, base_url: &url::Url) -> Option<String> {
     base_url.join(href).ok().map(|u| u.to_string())
 }
 
-fn apple_touch_icon(doc: &Html, base_url: &url::Url) -> Option<String> {
+fn link_icon(doc: &Html, base_url: &url::Url, rel: &str, sizes: &str) -> Option<String> {
     for selector in [
-        r#"link[rel="apple-touch-icon"][sizes="180x180"]"#,
-        r#"link[rel="apple-touch-icon"]"#,
+        format!(r#"link[rel="{rel}"][sizes="{sizes}"]"#),
+        format!(r#"link[rel="{rel}"]"#),
     ] {
-        let sel = Selector::parse(selector).ok()?;
+        let sel = Selector::parse(&selector).ok()?;
         if let Some(el) = doc.select(&sel).next()
             && let Some(href) = el.value().attr("href")
             && !href.is_empty()

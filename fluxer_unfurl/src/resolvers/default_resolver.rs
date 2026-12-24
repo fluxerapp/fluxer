@@ -135,6 +135,10 @@ async fn resolve_html(ctx: &ResolveContext<'_>) -> anyhow::Result<ResolverResult
         return Ok(ResolverResult { embeds });
     }
 
+    if let Some(result) = super::fxtwitter::resolve_mirror(ctx, &page).await {
+        return Ok(result);
+    }
+
     let mediawiki_article = fetch_mediawiki_article(&final_ctx, &page).await;
     let oembed_data = fetch_oembed_data(&final_ctx, &page).await;
     let html_parser::PageMetadata {

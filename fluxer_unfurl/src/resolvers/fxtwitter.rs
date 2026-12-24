@@ -2,20 +2,21 @@
 
 use super::default_helpers::format_timestamp;
 use super::{ResolveContext, Resolver, ResolverResult};
+use crate::html_parser::PageMetadata;
 use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, EmbedMedia, MessageEmbed};
 use fluxer_markdown_parser::escape_markdown;
+use regex::Regex;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::LazyLock;
 use std::time::Duration;
 use url::Url;
 
 const FXTWITTER_COLOR: u32 = 0x6364FF;
-const FXTWITTER_FOOTER_TEXT: &str = "FxTwitter";
-const FXTWITTER_FOOTER_ICON: &str = "https://assets.fxembed.com/logos/fxtwitter64.png";
 const FXTWITTER_API_BASE: &str = "https://api.fxtwitter.com";
 const API_MAX_BYTES: usize = 512 * 1024;
 const API_TIMEOUT: Duration = Duration::from_secs(8);
@@ -30,6 +31,36 @@ const EMOJI_LIKE: &str = "\u{2764}\u{FE0F}";
 const EMOJI_VIEWS: &str = "\u{1F441}\u{FE0F}";
 const STAT_SEP: &str = "\u{2002}";
 const QUOTE_EMPTY_LINE: &str = "> \u{FE00}";
+
+static FXSTATUS_REGEX: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^https?://[A-Za-z0-9-]+\.[A-Za-z0-9]+/[A-Za-z0-9_]{3,15}/status/[0-9]{1,20}($|/)")
+        .unwrap()
+});
+
+pub(super) async fn resolve_mirror(
+    ctx: &ResolveContext<'_>,
+    page: &PageMetadata,
+) -> Option<ResolverResult> {
+    let url = page
+        .canonical_url
+        .as_deref()
+        .and_then(|value| Url::parse(value).ok())?;
+    if !url
+        .host_str()
+        .is_some_and(|host| matches!(host, "x.com" | "twitter.com"))
+        || !FXSTATUS_REGEX.is_match(ctx.original_url.as_ref())
+    {
+        return None;
+    }
+
+    let request = parse_status_request(&ctx.original_url)?;
+    let branding = build_api_branding(&ctx.original_url, Some(page));
+
+    resolve_status(ctx, &request, &branding)
+        .await
+        .ok()
+        .filter(|result| !result.embeds.is_empty())
+}
 
 pub struct FxTwitterResolver;
 
@@ -46,7 +77,8 @@ impl Resolver for FxTwitterResolver {
             let Some(request) = parse_status_request(&ctx.original_url) else {
                 return Ok(ResolverResult { embeds: vec![] });
             };
-            resolve_status(ctx, &request).await
+            let branding = build_api_branding(&ctx.original_url, None);
+            resolve_status(ctx, &request, &branding).await
         })
     }
 }
@@ -71,6 +103,11 @@ fn fxtwitter_host_prefixes(host: Option<&str>) -> Option<Vec<String>> {
             .map(str::to_owned)
             .collect(),
     )
+}
+
+struct Branding {
+    text: String,
+    icon_url: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -163,6 +200,41 @@ fn parse_status_request(url: &Url) -> Option<FxStatusRequest> {
         direct_media_name: query_name.or(parsed_id.direct_media_name),
         flags,
     })
+}
+
+fn build_api_branding(url: &Url, page: Option<&PageMetadata>) -> Branding {
+    let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
+    let is = |domains: &[&str]| domains.contains(&host.as_str());
+
+    let default = Branding {
+        text: "FixupX".to_owned(),
+        icon_url: "https://assets.fxembed.com/logos/fixupx64.png".to_owned(),
+    };
+
+    if is(&["fixupx.com", "xfixup.com"]) {
+        return Branding {
+            text: "FixupX".to_owned(),
+            icon_url: "https://assets.fxembed.com/logos/fixupx64.png".to_owned(),
+        };
+    }
+
+    if is(&["fxtwitter.com", "twittpr.com"]) {
+        return default;
+    }
+
+    let Some(page) = page else {
+        return default;
+    };
+
+    Branding {
+        text: page
+            .og
+            .site_name
+            .as_deref()
+            .unwrap_or(&default.text)
+            .to_owned(),
+        icon_url: page.icon.as_deref().unwrap_or(&default.icon_url).to_owned(),
+    }
 }
 
 fn flags_from_host(url: &Url) -> FxUrlFlags {
@@ -413,6 +485,7 @@ enum MediaChoice<'a> {
 async fn resolve_status(
     ctx: &ResolveContext<'_>,
     request: &FxStatusRequest,
+    branding: &Branding,
 ) -> anyhow::Result<ResolverResult> {
     let api_url = fxtwitter_api_url(request);
     let Some(body) =
@@ -442,7 +515,7 @@ async fn resolve_status(
         embed.color = Some(FXTWITTER_COLOR);
         embed.description = Some(build_description(&tweet));
         embed.timestamp = tweet.created_timestamp.and_then(format_timestamp);
-        embed.footer = Some(build_fxtwitter_footer(ctx));
+        embed.footer = Some(build_fxtwitter_footer(ctx, branding));
     }
 
     if let Some(author) = tweet.author.as_ref() {
@@ -470,11 +543,11 @@ async fn resolve_status(
     Ok(ResolverResult { embeds })
 }
 
-fn build_fxtwitter_footer(ctx: &ResolveContext<'_>) -> EmbedFooter {
+fn build_fxtwitter_footer(ctx: &ResolveContext<'_>, branding: &Branding) -> EmbedFooter {
     EmbedFooter {
-        text: FXTWITTER_FOOTER_TEXT.to_owned(),
-        icon_url: Some(FXTWITTER_FOOTER_ICON.to_owned()),
-        proxy_icon_url: ctx.media_proxy.external_proxy_url(FXTWITTER_FOOTER_ICON),
+        text: branding.text.to_owned(),
+        icon_url: Some(branding.icon_url.to_owned()),
+        proxy_icon_url: ctx.media_proxy.external_proxy_url(&branding.icon_url),
     }
 }
 
