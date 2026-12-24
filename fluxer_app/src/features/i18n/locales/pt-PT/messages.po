@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-11-06 22:43+0100\n"
-"PO-Revision-Date: 2026-12-12 21:22+0000\n"
+"PO-Revision-Date: 2026-12-23 23:01+0000\n"
 "Last-Translator: Entecks <entecks@users.noreply.weblate.fluxer.tools>\n"
 "Language-Team: Portuguese <https://weblate.fluxer.tools/projects/fluxer/app/pt/>\n"
 "Language: pt-PT\n"
@@ -10,7 +10,7 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.2\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -1642,7 +1642,7 @@ msgstr "{count, plural, one {# pessoa está no palco.} many {# pessoas estão no
 #. Short label in the composer typing row when the names of the people typing do not fit. count is how many people are typing. Keep it as short as possible.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{count, plural, one {# person is typing...} other {# people are typing...}}"
-msgstr "{count, plural, one {# pessoa escreve…} many {# pessoas escrevem…} other {# pessoas escrevem…}}"
+msgstr "{count, plural, one {# pessoa está a escrever…} many {# pessoas estão a escrever…} other {# pessoas estão a escrever…}}"
 
 #. Label on the collapsed block in the message list that hides suspected spam. count is how many messages are hidden; clicking the label reveals them.
 #: src/features/channel/components/BlockedMessageGroups.tsx
@@ -20769,12 +20769,12 @@ msgstr "Dá um título à tua publicação"
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Glad you made it, {username}!"
-msgstr "Que bom que vieste, {username}!"
+msgstr "Que bom teres vindo, {username}!"
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Glad you're here, {username}!"
-msgstr "Que bom que estás aqui, {username}!"
+msgstr "Que bom estares aqui, {username}!"
 
 #. Toggle in the keybinds tab. When on, the shortcut works even when Fluxer is not focused. Keep it concise.
 #: src/features/user/components/modals/tabs/keybinds_tab/CustomKeybindRow.tsx
@@ -21099,7 +21099,7 @@ msgstr "Avatares de grupos"
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx
 msgid "Group DM avatars using the same status masks as regular avatars, including stacked layouts and typing states."
-msgstr "Avatares de grupos com as mesmas máscaras de estado dos avatares normais, incluindo esquemas empilhados e estados de escrita."
+msgstr "Avatares de DMs de grupo com as mesmas máscaras de estado que os avatares normais, incluindo esquemas empilhados e estados de escrita."
 
 #. Switch label for including group DMs (3+ participants) in a data export / deletion scope.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -21369,7 +21369,7 @@ msgstr "Olá, {username}! Esperamos que gostes de estar cá."
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Hey, {username}, welcome aboard!"
-msgstr "Olá, {username}, sê bem-vindo a bordo!"
+msgstr "Olá, {username}, damos-te as boas-vindas a bordo!"
 
 #. Activity log detail line under a community settings update, shown when the Hide join messages setting was turned on, so the system channel no longer announces new members. It continues the entry summary, so it has no subject. It is a past tense record of a change the actor in the summary already made, never an instruction to the reader. Do not write it as a command, a button label or in first or second person.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogGuildMessages.ts
@@ -26088,7 +26088,7 @@ msgstr "Caixa de mensagem"
 #. Label in the channel and chat reply preview.
 #: src/features/channel/components/ReplyPreview.tsx
 msgid "Message contains attached media"
-msgstr "A mensagem contém multimédia anexada"
+msgstr "Mensagem com multimédia anexada"
 
 #. Title of the developer-mode message debug modal opened from the message action bar.
 #. Title of the developer-mode message debug modal opened from the message context menu.
@@ -45598,7 +45598,7 @@ msgstr "Fonte"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Typing"
-msgstr "Escrita"
+msgstr "A escrever"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
@@ -49084,12 +49084,12 @@ msgstr "Pré-visualizações de sites"
 #. Hidden heading of the first setup wizard screen, read by screen readers while the greeting rotates.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "Welcome"
-msgstr "Bem-vindo"
+msgstr "Damos-te as boas-vindas"
 
 #. Heading on the standard sign-in form.
 #: src/features/auth/flow/AuthLoginLayout.tsx
 msgid "Welcome back"
-msgstr "Bem-vindo de volta"
+msgstr "Bem-vindo(a) de volta"
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
@@ -49103,89 +49103,89 @@ msgstr "Dar-me as boas-vindas em #operators"
 
 #: src/features/channel/components/ChannelWelcomeSection.tsx
 msgid "Welcome to {channelDisplayName}"
-msgstr "Bem-vindo a {channelDisplayName}"
+msgstr "Bem-vindo(a) a {channelDisplayName}"
 
 #. Premium onboarding nagbar body. {premiumProductFullName} is the full premium product name, such as Fluxer Plutonium. {premiumProductName} is the short product name.
 #: src/features/app/components/layout/app_layout/nagbars/PremiumOnboardingNagbar.tsx
 msgid "Welcome to {premiumProductFullName}. See all {premiumProductName} features and manage your subscription."
-msgstr "Bem-vindo ao {premiumProductFullName}. Vê todas as funcionalidades do {premiumProductName} e gere a tua subscrição."
+msgstr "Bem-vindo(a) ao {premiumProductFullName}. Vê todas as funcionalidades do {premiumProductName} e gere a tua subscrição."
 
 #. Premium onboarding nagbar body for lifetime premium users. Visionary is the lifetime premium tier name. {premiumProductFullName} is the full premium product name. {premiumProductName} is the short product name.
 #: src/features/app/components/layout/app_layout/nagbars/PremiumOnboardingNagbar.tsx
 msgid "Welcome to {premiumProductFullName}. You have lifetime access as a Visionary. See all {premiumProductName} features."
-msgstr "Bem-vindo ao {premiumProductFullName}. Tens acesso vitalício como Visionary. Vê todas as funcionalidades do {premiumProductName}."
+msgstr "Bem-vindo(a) ao {premiumProductFullName}. Tens acesso vitalício como Visionary. Vê todas as funcionalidades do {premiumProductName}."
 
 #. Premium onboarding nagbar body for lifetime premium users on a self-hosted instance. {premiumProductFullName} is the full premium product name. {premiumProductName} is the short product name.
 #: src/features/app/components/layout/app_layout/nagbars/PremiumOnboardingNagbar.tsx
 msgid "Welcome to {premiumProductFullName}. You have lifetime access. See all {premiumProductName} features."
-msgstr "Bem-vindo ao {premiumProductFullName}. Tens acesso vitalício. Vê todas as funcionalidades do {premiumProductName}."
+msgstr "Bem-vindo(a) ao {premiumProductFullName}. Tens acesso vitalício. Vê todas as funcionalidades do {premiumProductName}."
 
 #. Premium onboarding nagbar body for a gift subscription. {premiumProductFullName} is the full premium product name, {premiumProductName} is the short product name, and {formattedDate} is already localized.
 #: src/features/app/components/layout/app_layout/nagbars/PremiumOnboardingNagbar.tsx
 msgid "Welcome to {premiumProductFullName}. Your gift subscription runs until {formattedDate}. See all {premiumProductName} features."
-msgstr "Bem-vindo ao {premiumProductFullName}. A tua subscrição oferecida é válida até {formattedDate}. Vê todas as funcionalidades do {premiumProductName}."
+msgstr "Bem-vindo(a) ao {premiumProductFullName}. A tua subscrição oferecida é válida até {formattedDate}. Vê todas as funcionalidades do {premiumProductName}."
 
 #. Premium onboarding nagbar body for a monthly subscription. {premiumProductFullName} is the full premium product name, {premiumProductName} is the short product name, and {formattedDate} is already localized.
 #: src/features/app/components/layout/app_layout/nagbars/PremiumOnboardingNagbar.tsx
 msgid "Welcome to {premiumProductFullName}. Your monthly subscription renews on {formattedDate}. See all {premiumProductName} features and manage your subscription."
-msgstr "Bem-vindo ao {premiumProductFullName}. A tua subscrição mensal é renovada a {formattedDate}. Vê todas as funcionalidades do {premiumProductName} e gere a tua subscrição."
+msgstr "Bem-vindo(a) ao {premiumProductFullName}. A tua subscrição mensal é renovada a {formattedDate}. Vê todas as funcionalidades do {premiumProductName} e gere a tua subscrição."
 
 #. Premium onboarding nagbar body for a subscription that will cancel. {premiumProductFullName} is the full premium product name, {premiumProductName} is the short product name, and {formattedDate} is already localized.
 #: src/features/app/components/layout/app_layout/nagbars/PremiumOnboardingNagbar.tsx
 msgid "Welcome to {premiumProductFullName}. Your subscription is active until {formattedDate}. See all {premiumProductName} features and manage your subscription."
-msgstr "Bem-vindo ao {premiumProductFullName}. A tua subscrição está ativa até {formattedDate}. Vê todas as funcionalidades do {premiumProductName} e gere a tua subscrição."
+msgstr "Bem-vindo(a) ao {premiumProductFullName}. A tua subscrição está ativa até {formattedDate}. Vê todas as funcionalidades do {premiumProductName} e gere a tua subscrição."
 
 #. Premium onboarding nagbar body for a yearly subscription. {premiumProductFullName} is the full premium product name, {premiumProductName} is the short product name, and {formattedDate} is already localized.
 #: src/features/app/components/layout/app_layout/nagbars/PremiumOnboardingNagbar.tsx
 msgid "Welcome to {premiumProductFullName}. Your yearly subscription renews on {formattedDate}. See all {premiumProductName} features and manage your subscription."
-msgstr "Bem-vindo ao {premiumProductFullName}. A tua subscrição anual é renovada a {formattedDate}. Vê todas as funcionalidades do {premiumProductName} e gere a tua subscrição."
+msgstr "Bem-vindo(a) ao {premiumProductFullName}. A tua subscrição anual é renovada a {formattedDate}. Vê todas as funcionalidades do {premiumProductName} e gere a tua subscrição."
 
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
 msgid "Welcome to <0>{displayName}</0>."
-msgstr "Bem-vindo a <0>{displayName}</0>."
+msgstr "Bem-vindo(a) a <0>{displayName}</0>."
 
 #: src/features/channel/components/direct_message/GroupDMWelcomeSection.tsx
 msgid "Welcome to <0>{displayName}</0>. Add friends to get the group going."
-msgstr "Bem-vindo a <0>{displayName}</0>. Adiciona amigos para pôr o grupo a mexer."
+msgstr "Bem-vindo(a) a <0>{displayName}</0>. Adiciona amigos para pôr o grupo a mexer."
 
 #: src/features/expressions/components/FavoritesWelcomeSection.tsx
 msgid "Welcome to Favorite channels"
-msgstr "Bem-vindo aos Canais favoritos"
+msgstr "Bem-vindo(a) aos Canais favoritos"
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Welcome, {username}!"
-msgstr "Bem-vindo, {username}!"
+msgstr "Bem-vindo(a), {username}!"
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Welcome, {username}! Hope you enjoy your time here."
-msgstr "Bem-vindo, {username}! Esperamos que gostes de estar por cá."
+msgstr "Bem-vindo(a), {username}! Esperamos que gostes de estar por cá."
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Welcome, {username}! Make yourself at home."
-msgstr "Bem-vindo, {username}! Faz como se estivesses em casa."
+msgstr "Bem-vindo(a), {username}! Faz como se estivesses em casa."
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Welcome, {username}! We're glad you're here."
-msgstr "Bem-vindo, {username}! Ainda bem que estás aqui."
+msgstr "Bem-vindo(a), {username}! Ainda bem que estás aqui."
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Welcome, {username}! Your next conversation starts here."
-msgstr "Bem-vindo, {username}! A tua próxima conversa começa aqui."
+msgstr "Bem-vindo(a), {username}! A tua próxima conversa começa aqui."
 
 #. Randomly selected welcome message that appears as a system message when a user joins a community. Plural placeholder is the new member username. Tone is friendly and warm; keep variety across these strings.
 #: src/features/messaging/utils/SystemMessageUtils.tsx
 msgid "Welcome, {username}. We're happy to have you here."
-msgstr "Bem-vindo, {username}. É um prazer ter-te por cá."
+msgstr "Bem-vindo(a), {username}. É um prazer ter-te por cá."
 
 #. Heading of the sign-up step where a new person picks their display name and username, before their account is created.
 #: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
 msgid "Welcome! Let's set up your profile"
-msgstr "Bem-vindo! Vamos configurar o teu perfil"
+msgstr "Damos-te as boas-vindas! Vamos configurar o teu perfil"
 
 #. Heading of the Plutonium page list of everything the paid tier changes on your account. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts

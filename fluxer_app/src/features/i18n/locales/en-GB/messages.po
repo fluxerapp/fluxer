@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-10-05 17:08+0200\n"
-"PO-Revision-Date: 2026-12-09 21:44+0000\n"
+"PO-Revision-Date: 2026-12-24 19:38+0000\n"
 "Last-Translator: mesub <49169805+mesub7@users.noreply.github.com>\n"
 "Language-Team: English (United Kingdom) <https://weblate.fluxer.tools/projects/fluxer/app/en_GB/>\n"
 "Language: en-GB\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.2\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -40966,7 +40966,7 @@ msgstr "Stream volume"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Streamer mode"
-msgstr ""
+msgstr "Streamer mode"
 
 #. Community category in Explore tabs, search filters and community settings. Communities run by a streamer, video maker or artist for their audience.
 #: src/features/discovery/utils/DiscoveryCategoryLabels.ts
