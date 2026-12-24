@@ -282,6 +282,7 @@ pub struct PageMetadata {
     pub canonical_url: Option<String>,
     pub apple_touch_icon: Option<String>,
     pub oembed_endpoints: Vec<crate::oembed::OEmbedEndpoint>,
+    pub icon: Option<String>
 }
 
 pub fn parse_page(html: &str, base_url: &url::Url) -> PageMetadata {
@@ -296,8 +297,27 @@ pub fn parse_page(html: &str, base_url: &url::Url) -> PageMetadata {
             canonical_url: canonical_url(doc, base_url),
             apple_touch_icon: apple_touch_icon(doc, base_url),
             oembed_endpoints: crate::oembed::discover_oembed_endpoints(doc),
+            icon: get_icon(doc, base_url)
         }
     })
+}
+
+
+fn get_icon(doc: &Html, base_url: &url::Url) -> Option<String> {
+    for selector in [
+        r#"link[rel="icon"][sizes="64x64"]"#,
+        r#"link[rel="icon"]"#,
+    ] {
+        let sel = Selector::parse(selector).ok()?;
+        if let Some(el) = doc.select(&sel).next()
+            && let Some(href) = el.value().attr("href")
+            && !href.is_empty()
+            && let Ok(resolved) = base_url.join(href)
+        {
+            return Some(resolved.to_string());
+        }
+    }
+    None
 }
 
 pub(crate) fn opengraph_of(doc: &Html) -> OgMetadata {
