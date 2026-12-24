@@ -58,6 +58,7 @@ import {WorkerRunner} from '@app/api/worker/WorkerRunner';
 import {WorkerService} from '@app/api/worker/WorkerService';
 import {drainWorkerRuntime, WORKER_JOB_DRAIN_MS, WORKER_SHUTDOWN_TIMEOUT_MS} from '@app/api/worker/WorkerShutdown';
 import {workerTasks} from '@app/api/worker/WorkerTaskRegistry';
+import {plugins} from '@app/plugin/PluginRegistry';
 import {createMetricsPortApp, renderRegisteredMetricsText} from '@fluxer/hono/src/middleware/Metrics';
 import {createServer, setupGracefulShutdown} from '@fluxer/hono/src/Server';
 import type {ServerType} from '@hono/node-server';
@@ -190,6 +191,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 	};
 
 	const performStop = async (): Promise<void> => {
+		await cleanupStep('plugins', () => plugins.stop('worker'));
 		await cleanupStep('heartbeat', () => heartbeat.stop());
 		await cleanupStep('email outbox sampler', () => stopEmailOutboxSampler?.());
 		await cleanupStep('cron', () => cron?.stop());
@@ -284,6 +286,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 			Logger.info('Cron scheduler disabled for this worker process');
 		}
 		await Promise.all(runners.map((runner) => runner.start()));
+		await plugins.start({mode: 'worker', nats: queue.getConnectionManager()});
 		Logger.info({lanes: readyLanes.map((l) => `${l.name}(${l.concurrency})`).join(', ')}, 'Worker runners started');
 		heartbeat.start();
 		return runtime;
