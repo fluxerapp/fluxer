@@ -134,9 +134,8 @@ async fn resolve_html(ctx: &ResolveContext<'_>) -> anyhow::Result<ResolverResult
     {
         return Ok(ResolverResult { embeds });
     }
-    
-   if let Some(result) = super::fxtwitter::resolve_mirror(ctx, &page).await
-    {
+
+    if let Some(result) = super::fxtwitter::resolve_mirror(ctx, &page).await {
         return Ok(result);
     }
 

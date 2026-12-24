@@ -282,7 +282,7 @@ pub struct PageMetadata {
     pub canonical_url: Option<String>,
     pub apple_touch_icon: Option<String>,
     pub oembed_endpoints: Vec<crate::oembed::OEmbedEndpoint>,
-    pub icon: Option<String>
+    pub icon: Option<String>,
 }
 
 pub fn parse_page(html: &str, base_url: &url::Url) -> PageMetadata {
@@ -297,7 +297,7 @@ pub fn parse_page(html: &str, base_url: &url::Url) -> PageMetadata {
             canonical_url: canonical_url(doc, base_url),
             apple_touch_icon: link_icon(doc, base_url, "apple-touch-icon", "180x180"),
             oembed_endpoints: crate::oembed::discover_oembed_endpoints(doc),
-            icon: link_icon(doc, base_url, "icon", "64x64")
+            icon: link_icon(doc, base_url, "icon", "64x64"),
         }
     })
 }

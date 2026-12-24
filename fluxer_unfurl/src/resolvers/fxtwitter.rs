@@ -7,14 +7,14 @@ use crate::http_fetch;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, EmbedMedia, MessageEmbed};
 use fluxer_markdown_parser::escape_markdown;
+use regex::Regex;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::LazyLock;
 use std::time::Duration;
 use url::Url;
-use regex::Regex;
-use std::sync::LazyLock;
 
 const FXTWITTER_COLOR: u32 = 0x6364FF;
 const FXTWITTER_API_BASE: &str = "https://api.fxtwitter.com";
@@ -33,23 +33,33 @@ const STAT_SEP: &str = "\u{2002}";
 const QUOTE_EMPTY_LINE: &str = "> \u{FE00}";
 
 static FXSTATUS_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^https?://[A-Za-z0-9-]+\.[A-Za-z0-9]+/[A-Za-z0-9_]{3,15}/status/[0-9]{1,20}($|/)").unwrap()
-    });
+    Regex::new(r"^https?://[A-Za-z0-9-]+\.[A-Za-z0-9]+/[A-Za-z0-9_]{3,15}/status/[0-9]{1,20}($|/)")
+        .unwrap()
+});
 
 pub(super) async fn resolve_mirror(
     ctx: &ResolveContext<'_>,
-    page: &PageMetadata
+    page: &PageMetadata,
 ) -> Option<ResolverResult> {
-    let url = page.canonical_url.as_deref().and_then(|value| Url::parse(value).ok())?;
-    if !url.host_str().is_some_and(|host| { matches!(host, "x.com" | "twitter.com") }) || !FXSTATUS_REGEX.is_match(&ctx.original_url.to_string()) {
+    let url = page
+        .canonical_url
+        .as_deref()
+        .and_then(|value| Url::parse(value).ok())?;
+    if !url
+        .host_str()
+        .is_some_and(|host| matches!(host, "x.com" | "twitter.com"))
+        || !FXSTATUS_REGEX.is_match(&ctx.original_url.to_string())
+    {
         return None;
     }
 
     let request = parse_status_request(&ctx.original_url)?;
     let branding = build_api_branding(&ctx.original_url, Some(page));
 
-    resolve_status(ctx, &request, &branding).await
-        .ok().filter(|result| !result.embeds.is_empty())
+    resolve_status(ctx, &request, &branding)
+        .await
+        .ok()
+        .filter(|result| !result.embeds.is_empty())
 }
 
 pub struct FxTwitterResolver;
@@ -197,25 +207,32 @@ fn build_api_branding(url: &Url, page: Option<&PageMetadata>) -> Branding {
     let is = |domains: &[&str]| domains.contains(&host.as_str());
 
     let default = Branding {
-        text: "FxTwitter".to_owned(),
-        icon_url: "https://assets.fxembed.com/logos/fxtwitter64.png".to_owned(),
+        text: "FixupX".to_owned(),
+        icon_url: "https://assets.fxembed.com/logos/fixupx64.png".to_owned(),
     };
 
     if is(&["fixupx.com", "xfixup.com"]) {
         return Branding {
-        text: "FixupX".to_owned(),
-        icon_url: "https://assets.fxembed.com/logos/fixupx64.png".to_owned(),
-    };
+            text: "FixupX".to_owned(),
+            icon_url: "https://assets.fxembed.com/logos/fixupx64.png".to_owned(),
+        };
     }
 
     if is(&["fxtwitter.com", "twittpr.com"]) {
         return default;
     }
 
-    let Some(page) = page else { return default; };
+    let Some(page) = page else {
+        return default;
+    };
 
     Branding {
-        text: page.og.site_name.as_deref().unwrap_or(&default.text).to_owned(),
+        text: page
+            .og
+            .site_name
+            .as_deref()
+            .unwrap_or(&default.text)
+            .to_owned(),
         icon_url: page.icon.as_deref().unwrap_or(&default.icon_url).to_owned(),
     }
 }
@@ -468,7 +485,7 @@ enum MediaChoice<'a> {
 async fn resolve_status(
     ctx: &ResolveContext<'_>,
     request: &FxStatusRequest,
-    branding: &Branding
+    branding: &Branding,
 ) -> anyhow::Result<ResolverResult> {
     let api_url = fxtwitter_api_url(request);
     let Some(body) =
