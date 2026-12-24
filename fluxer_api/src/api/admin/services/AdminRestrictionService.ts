@@ -12,6 +12,7 @@ import {
 	type InvitePauseResult,
 	pauseGuildInvites,
 } from '@app/api/guild/services/GuildInvitePauseApplier';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {KVBulkMessageDeletionQueueService} from '@app/api/infrastructure/KVBulkMessageDeletionQueueService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import type {User} from '@app/api/models/User';
@@ -78,6 +79,7 @@ export class AdminRestrictionService {
 			auditLogReason: actor.auditLogReason,
 			metadata,
 		});
+		emitAdminAction(actor.adminUserId, userId, 'update_restrictions');
 		return {user: await mapUserToAdminResponse(user, this.deps.apiContext.services.cache, actor.acls)};
 	}
 
@@ -114,6 +116,7 @@ export class AdminRestrictionService {
 				...(archiveId ? ([['archive_id', archiveId]] as Array<[string, string]>) : []),
 			]),
 		});
+		emitAdminAction(actor.adminUserId, userId, 'schedule_bulk_message_deletion');
 		return {user: await mapUserToAdminResponse(scheduled, this.deps.apiContext.services.cache, actor.acls)};
 	}
 
@@ -140,6 +143,7 @@ export class AdminRestrictionService {
 				['invites_paused_until', pausedUntil ?? 'none'],
 			]),
 		});
+		emitAdminAction(actor.adminUserId, guildId, 'pause_guild_invites', {targetType: 'guild'});
 		return {status: result.status, invites_paused_until: pausedUntil};
 	}
 

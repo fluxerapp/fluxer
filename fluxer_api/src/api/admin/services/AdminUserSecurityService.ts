@@ -278,7 +278,7 @@ export class AdminUserSecurityService {
 				newFlags,
 			}),
 		});
-		emitAdminAction(adminUserId, userId, 'update_flags');
+		emitAdminAction(adminUserId, userId, 'update_flags', {flagsBefore: previousFlags, flagsAfter: newFlags});
 		return {
 			user: await mapUserToAdminResponse(updatedUser, cacheService, acls),
 		};

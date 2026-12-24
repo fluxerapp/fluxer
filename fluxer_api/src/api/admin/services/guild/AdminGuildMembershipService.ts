@@ -11,6 +11,7 @@ import {
 } from '@app/api/enforcement/EnforcementDecisionService';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {GuildService} from '@app/api/guild/services/GuildService';
+import {emitAdminAction} from '@app/api/infrastructure/events/DomainEvents';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -211,5 +212,6 @@ export class AdminGuildMembershipService {
 			auditLogReason,
 			metadata,
 		});
+		emitAdminAction(adminUserId, targetId, 'kick_member');
 	}
 }

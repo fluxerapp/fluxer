@@ -2,6 +2,7 @@
 
 import type {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
 import type {UserID} from '@app/api/BrandedTypes';
+import {runWithProductEventActor} from '@app/api/infrastructure/events/ProductEvents';
 import {JobCancelledError, type WorkerTaskHelpers, type WorkerTaskResult} from '@pkgs/worker/src/contracts/WorkerTask';
 
 const MAX_RECORDED_FAILURES = 100;
@@ -50,7 +51,10 @@ export async function runAdminBulkJob({
 			break;
 		}
 		try {
-			await apply(id);
+			await runWithProductEventActor(
+				{cause: 'system', source: 'bulk', extension: null, op: null, requestId: null},
+				() => apply(id),
+			);
 			successfulCount++;
 		} catch (error) {
 			failed.push({id, error: describeError(error)});

@@ -204,7 +204,7 @@ async function completeClaim(
 function emitClaimed(before: User, user: User): void {
 	emitProductEvent('user.claimed', {user_id: user.id.toString()});
 	if (user.email === null || before.email?.toLowerCase() === user.email.toLowerCase()) return;
-	emitProductEvent('user.email.changed', {user_id: user.id.toString(), was_unclaimed: true});
+	emitProductEvent('user.email.changed', {user_id: user.id.toString(), was_unclaimed: true, origin: 'user'});
 }
 
 export async function sendEmailVerificationCode(

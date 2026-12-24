@@ -3,7 +3,11 @@
 import {createHash} from 'node:crypto';
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import type {UserRow} from '@app/api/database/types/UserTypes';
-import {emitProductEvent, type ProductEventCause} from '@app/api/infrastructure/events/ProductEvents';
+import {
+	currentProductEventActor,
+	emitProductEvent,
+	type ProductEventCause,
+} from '@app/api/infrastructure/events/ProductEvents';
 import type {Guild} from '@app/api/models/Guild';
 import type {Invite} from '@app/api/models/Invite';
 
@@ -13,31 +17,43 @@ function timeMs(value: Date | null | undefined): number | null {
 
 export function emitUserStateChanged(previous: UserRow | null, updated: UserRow, cause?: ProductEventCause): void {
 	if (!previous) return;
-	const data = {
+	const state = {
 		user_id: updated.user_id.toString(),
 		flags: (updated.flags ?? 0n).toString(),
 		flags_before: (previous.flags ?? 0n).toString(),
 		temp_banned_until_ms: timeMs(updated.temp_banned_until),
 		pending_deletion_at_ms: timeMs(updated.pending_deletion_at),
 		deletion_reason_code: updated.deletion_reason_code ?? null,
+		content_hidden_since_ms: timeMs(updated.content_hidden_since),
 	};
 	if (
-		data.flags === data.flags_before &&
-		data.temp_banned_until_ms === timeMs(previous.temp_banned_until) &&
-		data.pending_deletion_at_ms === timeMs(previous.pending_deletion_at) &&
-		data.deletion_reason_code === (previous.deletion_reason_code ?? null)
+		state.flags === state.flags_before &&
+		state.temp_banned_until_ms === timeMs(previous.temp_banned_until) &&
+		state.pending_deletion_at_ms === timeMs(previous.pending_deletion_at) &&
+		state.deletion_reason_code === (previous.deletion_reason_code ?? null) &&
+		state.content_hidden_since_ms === timeMs(previous.content_hidden_since)
 	) {
 		return;
 	}
-	const digest = createHash('sha256').update(JSON.stringify(data)).digest('base64url').slice(0, 16);
-	emitProductEvent('user.state.changed', data, {naturalId: `${data.user_id}:${updated.version}:${digest}`, cause});
+	const digest = createHash('sha256').update(JSON.stringify(state)).digest('base64url').slice(0, 16);
+	emitProductEvent(
+		'user.state.changed',
+		{...state, ...currentProductEventActor()},
+		{naturalId: `${state.user_id}:${updated.version}:${digest}`, cause},
+	);
 }
 
 export function emitAdminAction(
 	adminId: bigint,
 	targetId: bigint,
 	action: string,
-	details: {reasonCode?: number | null; durationHours?: number | null} = {},
+	details: {
+		reasonCode?: number | null;
+		durationHours?: number | null;
+		targetType?: 'user' | 'guild' | 'ip';
+		flagsBefore?: bigint | null;
+		flagsAfter?: bigint | null;
+	} = {},
 ): void {
 	emitProductEvent('admin.action', {
 		admin_id: adminId.toString(),
@@ -45,6 +61,10 @@ export function emitAdminAction(
 		action,
 		reason_code: details.reasonCode ?? null,
 		duration_h: details.durationHours ?? null,
+		...currentProductEventActor(),
+		target_type: details.targetType ?? 'user',
+		flags_before: details.flagsBefore?.toString() ?? null,
+		flags_after: details.flagsAfter?.toString() ?? null,
 	});
 }
 

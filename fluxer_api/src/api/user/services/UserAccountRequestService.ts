@@ -129,14 +129,16 @@ function hasDefinedUserUpdatePayload(data: UserUpdatePayload): boolean {
 	return Object.values(data).some((value) => value !== undefined);
 }
 
-function profileFieldsChanged(before: User, after: User): boolean {
-	return (
-		before.username !== after.username ||
-		before.globalName !== after.globalName ||
-		before.bio !== after.bio ||
-		before.avatarHash !== after.avatarHash ||
-		before.pronouns !== after.pronouns
-	);
+type ProfileField = 'username' | 'global_name' | 'bio' | 'avatar' | 'pronouns';
+
+function changedProfileFields(before: User, after: User): Array<ProfileField> {
+	const changed: Array<ProfileField> = [];
+	if (before.username !== after.username) changed.push('username');
+	if (before.globalName !== after.globalName) changed.push('global_name');
+	if (before.bio !== after.bio) changed.push('bio');
+	if (before.avatarHash !== after.avatarHash) changed.push('avatar');
+	if (before.pronouns !== after.pronouns) changed.push('pronouns');
+	return changed;
 }
 
 interface UserProfileParams {
@@ -284,12 +286,18 @@ export class UserAccountRequestService {
 			!!updatedUser.email &&
 			(oldEmail == null || oldEmail.toLowerCase() !== updatedUser.email.toLowerCase());
 		if (emailActuallyChanged && updatedUser.email) {
-			emitProductEvent('user.email.changed', {user_id: updatedUser.id.toString(), was_unclaimed: isUnclaimed});
+			emitProductEvent('user.email.changed', {
+				user_id: updatedUser.id.toString(),
+				was_unclaimed: isUnclaimed,
+				origin: 'user',
+			});
 		}
-		if (profileFieldsChanged(user, updatedUser)) {
+		const changedFields = changedProfileFields(user, updatedUser);
+		if (changedFields.length > 0) {
 			emitProductEvent('user.profile.updated', {
 				user_id: updatedUser.id.toString(),
 				before: {username: user.username, global_name: user.globalName, avatar_hash: user.avatarHash},
+				changed: changedFields,
 			});
 		}
 		if (emailActuallyChanged && oldEmail) {
