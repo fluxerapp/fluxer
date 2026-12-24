@@ -1,0 +1,48 @@
+[package]
+edition = "2018"
+name = "nnnoiseless"
+version = "0.5.2"
+authors = ["Joe Neeman <joeneeman@gmail.com>"]
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Audio denoising, derived from Xiph's RNNoise library"
+readme = "README.md"
+license = "BSD-3-Clause"
+repository = "https://github.com/jneem/nnnoiseless"
+
+[features]
+capi = ["libc"]
+default = ["dasp"]
+train = []
+
+[lib]
+name = "nnnoiseless"
+path = "src/lib.rs"
+bench = false
+
+[dependencies.dasp]
+version = "0.11.0"
+features = ["signal"]
+optional = true
+
+[dependencies.num-complex]
+version = "0.4.6"
+default-features = false
+
+[dependencies.sonora-fft]
+version = "=0.2.0"
+
+[dependencies.libc]
+version = "0.2.119"
+optional = true
+
+[dependencies.once_cell]
+version = "1.9.0"
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ["cfg(cargo_c)"]

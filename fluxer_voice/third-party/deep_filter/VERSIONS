@@ -1,0 +1,9 @@
+deep_filter 0.5.7-pre from https://github.com/chsotelo/DeepFilterNet at 9b8790dca0fbc6e3625b5d0b9aef7b90740f3563
+Upstream: https://github.com/Rikorose/DeepFilterNet, MIT OR Apache-2.0
+The fork is upstream d375b2d8309e0935d165700c91da9de862a99c31 plus one commit that moves libDF from tract 0.21.4 to tract 0.23.
+Vendored: libDF/src/lib.rs, tract.rs, transforms.rs and logging.rs, the libDF license files, the root LICENSE-MIT and LICENSE-APACHE, and models/DeepFilterNet3_ll_onnx.tar.gz (SHA-256 5998e58e8ba0e09bb76986ef97b84afa065a571ef282d4a1222f341e3251cf3a), all unchanged except as listed below.
+Wired in as a path dependency of fluxer_voice/client-core and fluxer_voice/eval and kept out of the workspace members, so no build fetches a git source.
+
+libDF/src/lib.rs and transforms.rs: the test modules are removed, the vendored copy has no tests.
+libDF/Cargo.toml: only the tract, transforms, logging, timings and default-model-ll features remain, with the dependencies they use. The binaries, dev-dependencies, the dataset, capi, wasm, wav-utils and audio file features with their sources, the hdf5 git dependency, the deb metadata and the extra crate types are removed. default-model is removed with its model archive, default-model-ll is the bundled model. The removed feature names are listed under check-cfg so the cfg attributes left in the sources compile without warnings, and the deprecated and mismatched_lifetime_syntaxes lints are allowed for the upstream code.
+rustfmt.toml: added, it turns formatting off for the vendored sources, which are kept as upstream wrote them and declare modules for sources that are not vendored.
