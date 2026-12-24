@@ -106,6 +106,10 @@ const FETCH_MEMBERSHIP_METADATA_QUERY = GuildMembershipMetadata.selectCql({
 	limit: 1,
 });
 
+function isMemberRow(row: GuildMemberRow): boolean {
+	return row.joined_at != null;
+}
+
 function createPaginatedFirstPageQuery(limit: number) {
 	return GuildMembers.select({
 		where: GuildMembers.where.eq('guild_id'),
@@ -294,14 +298,14 @@ export class GuildRepository {
 			guild_id: guildId,
 			user_id: userId,
 		});
-		return member ? new GuildMember(member) : null;
+		return member && isMemberRow(member) ? new GuildMember(member) : null;
 	}
 
 	async listMembers(guildId: GuildID): Promise<Array<GuildMember>> {
 		const members = await fetchMany<GuildMemberRow>(FETCH_GUILD_MEMBERS_BY_GUILD_ID_QUERY, {
 			guild_id: guildId,
 		});
-		return members.map((member) => new GuildMember(member));
+		return members.filter(isMemberRow).map((member) => new GuildMember(member));
 	}
 
 	async countMembers(guildId: GuildID): Promise<number> {
@@ -328,11 +332,13 @@ export class GuildRepository {
 		const guildId = data.guild_id;
 		const userId = data.user_id;
 		const result = await executeVersionedUpdate<GuildMemberRow, 'guild_id' | 'user_id'>(
-			async () =>
-				fetchOne<GuildMemberRow>(FETCH_GUILD_MEMBER_BY_GUILD_AND_USER_ID_QUERY, {
+			async () => {
+				const row = await fetchOne<GuildMemberRow>(FETCH_GUILD_MEMBER_BY_GUILD_AND_USER_ID_QUERY, {
 					guild_id: guildId,
 					user_id: userId,
-				}),
+				});
+				return row && isMemberRow(row) ? row : null;
+			},
 			(current) => ({
 				pk: {guild_id: guildId, user_id: userId},
 				patch: buildPatchFromData(data, current, GUILD_MEMBER_COLUMNS, ['guild_id', 'user_id']),
@@ -350,22 +356,23 @@ export class GuildRepository {
 	}
 
 	async listMembersPaginated(guildId: GuildID, limit: number, afterUserId?: UserID): Promise<Array<GuildMember>> {
-		let rows: Array<GuildMemberRow>;
-		if (afterUserId) {
-			rows = await fetchMany<GuildMemberRow>(
-				createPaginatedQuery(limit).bind({
-					guild_id: guildId,
-					user_id: afterUserId,
-				}),
+		const members: Array<GuildMember> = [];
+		let cursor = afterUserId;
+		while (members.length < limit) {
+			const wanted = limit - members.length;
+			const rows = await fetchMany<GuildMemberRow>(
+				cursor
+					? createPaginatedQuery(wanted).bind({guild_id: guildId, user_id: cursor})
+					: createPaginatedFirstPageQuery(wanted).bind({guild_id: guildId}),
 			);
-		} else {
-			rows = await fetchMany<GuildMemberRow>(
-				createPaginatedFirstPageQuery(limit).bind({
-					guild_id: guildId,
-				}),
-			);
+			for (const row of rows) {
+				if (isMemberRow(row)) members.push(new GuildMember(row));
+			}
+			const last = rows[rows.length - 1];
+			if (rows.length < wanted || !last) break;
+			cursor = last.user_id;
 		}
-		return rows.map((row) => new GuildMember(row));
+		return members;
 	}
 
 	private async deleteMemberRows(guildId: GuildID, userId: UserID): Promise<void> {
