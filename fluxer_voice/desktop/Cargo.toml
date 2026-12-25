@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "fluxer-voice-desktop"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[lib]
+name = "fluxer_voice_desktop"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+virtual-audio = ["cpal/custom", "dep:serde", "dep:serde_json"]
+
+[dependencies]
+arc-swap = "1.9.3"
+base64 = "0.23.1"
+cpal = { version = "0.18.1", features = ["pipewire"] }
+crossbeam-queue = "0.3.13"
+ffmpeg-sys-next = { version = "9.0.1", default-features = false, features = ["avcodec", "swscale"] }
+fluxer-voice-client-core = { path = "../client-core", features = ["deepfilternet-bundled", "native"] }
+fluxer-voice-dave = { path = "../dave", features = ["static-link"] }
+fluxer-voice-protocol = { path = "../protocol", features = ["transport"] }
+napi = { version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8"] }
+napi-derive = "3.7.0"
+opusic-c = { version = "=1.6.1", features = ["dred"] }
+parking_lot = "0.12.5"
+rtrb = "0.3.6"
+rubato = "4.0.0"
+serde = { version = "1.0.229", features = ["derive"], optional = true }
+serde_json = { version = "1.0.154", optional = true }
+thiserror = "2.0.21"
+zeroize = "1.9.1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.191"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+bytes = "1.12.1"
+dispatch2 = "0.3.1"
+mach2 = "0.6.0"
+objc2 = "0.6.5"
+objc2-audio-toolbox = { version = "0.3.2", default-features = false, features = [
+	"AUComponent",
+	"AudioComponent",
+	"AudioOutputUnit",
+	"AudioUnitProperties",
+	"objc2-core-audio-types",
+] }
+objc2-core-audio = { version = "0.3.2", features = [
+	"AudioHardware",
+	"HostTime",
+	"objc2",
+	"objc2-core-audio-types",
+	"objc2-foundation",
+] }
+objc2-core-audio-types = "0.3.2"
+objc2-core-foundation = { version = "0.3.2", features = ["CFBase", "CFString"] }
+objc2-core-media = "0.3.2"
+objc2-core-video = { version = "0.3.2", features = ["CVPixelBufferIOSurface", "objc2-io-surface"] }
+objc2-foundation = "0.3.2"
+objc2-io-surface = "0.3.2"
+objc2-screen-capture-kit = "0.3.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+async-io = "2.6.0"
+dcv-color-primitives = "1.0.0"
+futures-lite = "2.6.1"
+getrandom = "0.4.3"
+pipewire = { version = "0.10.1", features = ["v0_3_33"] }
+zbus = "5.19.0"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62.2", features = [
+	"Foundation",
+	"Foundation_Metadata",
+	"Graphics",
+	"Graphics_Capture",
+	"Graphics_DirectX",
+	"Graphics_DirectX_Direct3D11",
+	"Security_Authorization_AppCapabilityAccess",
+	"Wdk_Graphics_Direct3D",
+	"Wdk_System_SystemServices",
+	"Win32_Devices_Display",
+	"Win32_Foundation",
+	"Win32_Graphics_Direct3D",
+	"Win32_Graphics_Direct3D11",
+	"Win32_Graphics_Direct3D_Fxc",
+	"Win32_Graphics_Dwm",
+	"Win32_Graphics_Dxgi",
+	"Win32_Graphics_Dxgi_Common",
+	"Win32_Graphics_Gdi",
+	"Win32_Media",
+	"Win32_Media_Audio",
+	"Win32_Media_KernelStreaming",
+	"Win32_Media_MediaFoundation",
+	"Win32_Media_Multimedia",
+	"Win32_Security",
+	"Win32_Storage_EnhancedStorage",
+	"Win32_System_Com",
+	"Win32_System_Com_StructuredStorage",
+	"Win32_System_Ole",
+	"Win32_System_Power",
+	"Win32_System_Registry",
+	"Win32_System_SystemInformation",
+	"Win32_System_Threading",
+	"Win32_System_Variant",
+	"Win32_System_WinRT",
+	"Win32_System_WinRT_Direct3D11",
+	"Win32_System_WinRT_Graphics_Capture",
+	"Win32_UI_Shell",
+	"Win32_UI_Shell_PropertiesSystem",
+	"Win32_UI_WindowsAndMessaging",
+] }
+windows-core = "0.62.2"
+
+[build-dependencies]
+napi-build = "2.6.0"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+await_holding_lock = "warn"
+dbg_macro = "deny"
+large_stack_arrays = "warn"

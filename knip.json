@@ -20,6 +20,7 @@
 	},
 	"workspaces": {
 		".": {
+			"entry": ["fluxer_voice/desktop/index.{js,d.ts}", "fluxer_voice/desktop/loader-diagnostics.cjs"],
 			"ignoreDependencies": ["vite"]
 		},
 		"fluxer_api": {
