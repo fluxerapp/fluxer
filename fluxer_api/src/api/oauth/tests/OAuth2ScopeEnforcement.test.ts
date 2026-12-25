@@ -14,6 +14,7 @@ import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHa
 import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilder} from '@app/api/test/TestRequestBuilder';
 import {ADMIN_OAUTH2_APPLICATION_ID} from '@fluxer/constants/src/Core';
+import {UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
 interface OAuth2TokenResponse {
@@ -215,7 +216,7 @@ describe('OAuth2 Scope Enforcement', () => {
 				.execute();
 			expect(json.email).toBeNull();
 			expect(json.verified).toBe(false);
-			expect(json.premium_type).toBeNull();
+			expect(json.premium_type).toBe(UserPremiumTypes.NONE);
 			expect(json.terms_agreed_at).toBeNull();
 			expect(json).not.toHaveProperty('timezone');
 			expect(json).not.toHaveProperty('account_tier');
