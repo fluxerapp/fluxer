@@ -10,6 +10,7 @@ export interface ProcessLoopbackOptions {
 	sampleRate?: 48000;
 	channels?: 2;
 	endpoints?: Array<string>;
+	ownerPid?: number;
 }
 
 export interface AudioFrame {
@@ -68,7 +69,7 @@ export declare function getBackendInfo(): WinProcessLoopbackBackendInfo;
 
 export declare function pidFromHwnd(hwnd: bigint): number;
 
-export declare function resolveAudioRootPid(pid: number): number;
+export declare function resolveAudioRootPid(pid: number, ownerPid?: number): number;
 
 export interface PlaybackDeviceSession {
 	pid: number;
@@ -85,4 +86,4 @@ export interface PlaybackDevice {
 	sessions: Array<PlaybackDeviceSession>;
 }
 
-export declare function listPlaybackDevices(): Promise<Array<PlaybackDevice>>;
+export declare function listPlaybackDevices(ownerPid?: number): Promise<Array<PlaybackDevice>>;

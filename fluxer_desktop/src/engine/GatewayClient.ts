@@ -71,6 +71,7 @@ export type GatewayClientExit =
 export interface GatewayResumeState {
 	readonly sessionId: string;
 	readonly sequence: number;
+	readonly stageVoiceStates: boolean;
 }
 
 interface GatewayClientHandlers {

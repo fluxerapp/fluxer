@@ -251,7 +251,7 @@ export function registerLegacyGlobalKeyHookHandlers(
 			if (keyName === null && code === null) {
 				return;
 			}
-			binding = {sourceId: id, action: id, trigger: {kind: 'key', layoutKey: keyName, code}, modifiers};
+			binding = {sourceId: id, action: id, trigger: {kind: 'key', layoutKey: keyName, code, chord: []}, modifiers};
 		}
 		ensureClient(event.sender);
 		adapter.register(event.sender.id, binding);

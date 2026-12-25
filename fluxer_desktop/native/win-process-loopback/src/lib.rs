@@ -3,8 +3,9 @@
 mod audio_contract;
 #[cfg(target_os = "windows")]
 mod process_tree;
-#[cfg(target_os = "windows")]
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 mod session_mixer;
+mod session_watch_activity;
 mod windows_version;
 
 use std::sync::Arc;
@@ -92,6 +93,7 @@ struct LoopbackOptions {
     include_tree: bool,
     capture_scope: CaptureScope,
     endpoints: EndpointSelector,
+    owner_pid: Option<u32>,
 }
 
 #[derive(Debug, Clone)]
@@ -108,6 +110,7 @@ impl Default for LoopbackOptions {
             include_tree: true,
             capture_scope: CaptureScope::Process,
             endpoints: EndpointSelector::All,
+            owner_pid: None,
         }
     }
 }
@@ -151,10 +154,14 @@ fn validate_options(raw: RawOptions) -> Result<LoopbackOptions> {
             "endpoints require session-mixer scope",
         ));
     }
+    if raw.owner_pid == Some(0) {
+        return Err(Error::new(Status::InvalidArg, "invalid ownerPid"));
+    }
     Ok(LoopbackOptions {
         include_tree,
         capture_scope,
         endpoints,
+        owner_pid: raw.owner_pid,
     })
 }
 
@@ -165,6 +172,7 @@ struct RawOptions {
     sample_rate: Option<u32>,
     channels: Option<u32>,
     endpoints: Option<Vec<String>>,
+    owner_pid: Option<u32>,
 }
 
 fn read_raw_options(env: &Env, value: Unknown) -> Result<RawOptions> {
@@ -180,6 +188,7 @@ fn read_raw_options(env: &Env, value: Unknown) -> Result<RawOptions> {
         sample_rate: object.get("sampleRate").ok().flatten(),
         channels: object.get("channels").ok().flatten(),
         endpoints: object.get("endpoints")?,
+        owner_pid: object.get("ownerPid")?,
     })
     .map(|mut opts| {
         let _ = env;
@@ -664,8 +673,8 @@ pub fn pid_from_hwnd(hwnd: napi::bindgen_prelude::BigInt) -> u32 {
 }
 
 #[napi(js_name = "resolveAudioRootPid")]
-pub fn resolve_audio_root_pid(pid: u32) -> u32 {
-    platform::resolve_audio_root_pid(pid)
+pub fn resolve_audio_root_pid(pid: u32, owner_pid: Option<u32>) -> u32 {
+    platform::resolve_audio_root_pid(pid, owner_pid.filter(|owner| *owner != 0))
 }
 
 #[napi(object)]
@@ -685,14 +694,16 @@ pub struct PlaybackDevice {
     pub sessions: Vec<PlaybackDeviceSession>,
 }
 
-pub struct ListPlaybackDevicesTask;
+pub struct ListPlaybackDevicesTask {
+    owner_pid: Option<u32>,
+}
 
 impl Task for ListPlaybackDevicesTask {
     type Output = Vec<PlaybackDevice>;
     type JsValue = Vec<PlaybackDevice>;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        platform::list_playback_devices()
+        platform::list_playback_devices(self.owner_pid)
     }
 
     fn resolve(&mut self, _env: Env, output: Self::Output) -> Result<Self::JsValue> {
@@ -701,8 +712,10 @@ impl Task for ListPlaybackDevicesTask {
 }
 
 #[napi(js_name = "listPlaybackDevices")]
-pub fn list_playback_devices() -> AsyncTask<ListPlaybackDevicesTask> {
-    AsyncTask::new(ListPlaybackDevicesTask)
+pub fn list_playback_devices(owner_pid: Option<u32>) -> AsyncTask<ListPlaybackDevicesTask> {
+    AsyncTask::new(ListPlaybackDevicesTask {
+        owner_pid: owner_pid.filter(|pid| *pid != 0),
+    })
 }
 
 #[cfg(target_os = "windows")]
@@ -768,6 +781,8 @@ mod platform {
     use windows::Win32::System::Variant::VT_BLOB;
     use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
     use windows::core::{Interface, PCWSTR, PWSTR, implement};
+
+    mod session_watch;
 
     const PROCESS_LOOPBACK_DEVICE: &[u16] = &[
         b'V' as u16,
@@ -898,7 +913,10 @@ mod platform {
                 options.capture_scope,
                 CaptureScope::System | CaptureScope::SessionMixer
             ) && !options.include_tree;
-            if is_self_or_descendant_pid(pid) && !is_excluding_self_system_scope {
+            let owner_pid = options
+                .owner_pid
+                .unwrap_or_else(|| unsafe { GetCurrentProcessId() });
+            if is_self_or_descendant_pid(pid, owner_pid) && !is_excluding_self_system_scope {
                 return Err(Error::new(
                     Status::GenericFailure,
                     "ProcessLoopback refuses to capture Fluxer's own process tree",
@@ -947,6 +965,7 @@ mod platform {
             let pid = self.pid;
             let include_tree = self.options.include_tree;
             let capture_scope = self.options.capture_scope;
+            let owner_pid = self.options.owner_pid;
             let stop_signal = self.stop_signal.clone();
             let stop_event_for_thread = stop_event.clone();
             let callbacks = self.callbacks.clone();
@@ -960,6 +979,7 @@ mod platform {
                         pid,
                         include_tree,
                         capture_scope,
+                        owner_pid,
                         &callbacks,
                         stop_event_for_thread.raw(),
                         stop_signal.as_ref(),
@@ -1244,10 +1264,12 @@ mod platform {
         outcome.map_err(|hr| hresult_error("GetActivateResult", hr))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn capture_thread(
         pid: u32,
         include_tree: bool,
         capture_scope: CaptureScope,
+        owner_pid: Option<u32>,
         callbacks: &Callbacks,
         stop_event: HANDLE,
         stop_signal: &AtomicBool,
@@ -1256,7 +1278,16 @@ mod platform {
         let _com = ComApartment::initialize().map_err(|err| err.reason.to_string())?;
         let _rt_guard = RealtimePriorityGuard::acquire(PriorityProfile::Audio).ok();
         if capture_scope == CaptureScope::SessionMixer {
-            return session_mixer_capture_thread(callbacks, stop_event, stop_signal, endpoints);
+            return match owner_pid {
+                None => session_mixer_capture_thread(callbacks, stop_event, stop_signal, endpoints),
+                Some(owner_pid) => session_watch::session_watch_capture_thread(
+                    callbacks,
+                    stop_event,
+                    stop_signal,
+                    endpoints,
+                    owner_pid,
+                ),
+            };
         }
 
         let client = match activate_loopback_client(pid, include_tree, capture_scope, stop_event) {
@@ -1824,26 +1855,26 @@ mod platform {
         out
     }
 
-    pub(crate) fn list_playback_devices() -> Result<Vec<PlaybackDevice>> {
+    pub(crate) fn list_playback_devices(owner_pid: Option<u32>) -> Result<Vec<PlaybackDevice>> {
+        let self_pid = owner_pid.unwrap_or_else(|| unsafe { GetCurrentProcessId() });
         let (tx, rx) = std::sync::mpsc::channel();
         thread::Builder::new()
             .name("fluxer-win-loopback-devices".to_owned())
             .spawn(move || {
-                let _ = tx.send(list_playback_devices_on_thread());
+                let _ = tx.send(list_playback_devices_on_thread(self_pid));
             })
             .map_err(|err| generic(format!("failed to spawn playback device listing: {err}")))?;
         rx.recv_timeout(PLAYBACK_DEVICE_LISTING_TIMEOUT)
             .map_err(|_| generic("playback device listing timed out"))?
     }
 
-    fn list_playback_devices_on_thread() -> Result<Vec<PlaybackDevice>> {
+    fn list_playback_devices_on_thread(self_pid: u32) -> Result<Vec<PlaybackDevice>> {
         let _com = ComApartment::initialize()?;
         let enumerator = create_device_enumerator()?;
         let default_id = default_render_device(&enumerator).and_then(|device| device_id(&device));
         let processes =
             snapshot_processes_with_exe().ok_or_else(|| generic("process snapshot failed"))?;
         let process_entries = process_entries_from(&processes);
-        let self_pid = unsafe { GetCurrentProcessId() };
         let mut out = Vec::new();
         for device in active_render_devices(&enumerator)? {
             let Some(id) = device_id(&device) else {
@@ -2261,11 +2292,10 @@ mod platform {
         if tid == 0 { 0 } else { pid }
     }
 
-    pub(crate) fn resolve_audio_root_pid(pid: u32) -> u32 {
+    pub(crate) fn resolve_audio_root_pid(pid: u32, owner_pid: Option<u32>) -> u32 {
+        let self_pid = owner_pid.unwrap_or_else(|| unsafe { GetCurrentProcessId() });
         match snapshot_processes_with_exe() {
-            Some(entries) => {
-                resolve_audio_root_pid_in(&entries, pid, unsafe { GetCurrentProcessId() })
-            }
+            Some(entries) => resolve_audio_root_pid_in(&entries, pid, self_pid),
             None => pid,
         }
     }
@@ -2383,8 +2413,7 @@ mod platform {
         }
     }
 
-    fn is_self_or_descendant_pid(target: u32) -> bool {
-        let self_pid = unsafe { GetCurrentProcessId() };
+    fn is_self_or_descendant_pid(target: u32, self_pid: u32) -> bool {
         if target == 0 {
             return false;
         }
@@ -2432,7 +2461,7 @@ mod platform {
         }
     }
 
-    pub(crate) fn list_playback_devices() -> Result<Vec<PlaybackDevice>> {
+    pub(crate) fn list_playback_devices(_owner_pid: Option<u32>) -> Result<Vec<PlaybackDevice>> {
         Ok(Vec::new())
     }
 
@@ -2461,7 +2490,7 @@ mod platform {
         0
     }
 
-    pub(crate) fn resolve_audio_root_pid(pid: u32) -> u32 {
+    pub(crate) fn resolve_audio_root_pid(pid: u32, _owner_pid: Option<u32>) -> u32 {
         pid
     }
 }

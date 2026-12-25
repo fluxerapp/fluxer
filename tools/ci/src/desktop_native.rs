@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::common::{CommandSpec, command_succeeds, output_text, run_command};
+use crate::common::{
+    CommandSpec, command_succeeds, env_string, output_text, output_text_with_live_stderr,
+    run_command,
+};
 use crate::desktop::{MACOS_MINIMUM_SYSTEM_VERSION, MACOS_UNIVERSAL_ARCH};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use clap::Args;
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::env;
 use std::ffi::{OsStr, OsString};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 #[derive(Debug, Args, Clone)]
 pub struct BuildDesktopNativeAddonArgs {
@@ -20,15 +24,26 @@ pub struct BuildDesktopNativeAddonArgs {
     addon_root: Option<PathBuf>,
 }
 
+#[derive(Debug, Args, Clone)]
+pub struct VerifyDesktopNativeAddonArgs {
+    #[arg(
+        required = true,
+        help = "Built addon files named <stem>.<platform tag>.node, for example fluxer-voice.win32-x64-msvc.node"
+    )]
+    files: Vec<PathBuf>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DesktopNativeSpecialBuild {
     None,
     Webauthn,
     WinGameCapture,
+    FluxerVoice,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct PkgConfigRequirement {
+    platform: &'static str,
     package: &'static str,
     message: &'static str,
 }
@@ -36,6 +51,7 @@ struct PkgConfigRequirement {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct DesktopNativeAddon {
     package_dir: &'static str,
+    package_root: Option<&'static str>,
     package_name: &'static str,
     crate_name: &'static str,
     node_file_stem: &'static str,
@@ -43,6 +59,12 @@ struct DesktopNativeAddon {
     features: &'static [&'static str],
     pkg_config: &'static [PkgConfigRequirement],
     special: DesktopNativeSpecialBuild,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct AddonSizeBudget {
+    code_bytes: u64,
+    model_bytes: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,14 +75,52 @@ struct BuiltNodeAddon {
 }
 
 const NATIVE_PROFILE: &str = "desktop-native";
+const DESKTOP_PROJECT_ROOT: &str = "fluxer_desktop";
+const DESKTOP_NATIVE_ROOT: &str = "fluxer_desktop/native";
 const LINUX_AUDIO_CAPTURE_PKG_CONFIG: &[PkgConfigRequirement] = &[PkgConfigRequirement {
+    platform: "linux",
     package: "libpipewire-0.3",
     message: "@fluxer/linux-audio-capture requires libpipewire-0.3-dev (or your distro's equivalent: `apt install libpipewire-0.3-dev`, `dnf install pipewire-devel`, `apk add pipewire-dev`) to build. Install it on the build host, then re-run `pnpm build`.",
 }];
+const FLUXER_VOICE_PKG_CONFIG: &[PkgConfigRequirement] = &[
+    PkgConfigRequirement {
+        platform: "linux",
+        package: "libpipewire-0.3",
+        message: "@fluxer/fluxer-voice requires libpipewire-0.3-dev (or your distro's equivalent: `apt install libpipewire-0.3-dev`, `dnf install pipewire-devel`, `apk add pipewire-dev`) to build. Install it on the build host, then re-run `pnpm build`.",
+    },
+    PkgConfigRequirement {
+        platform: "linux",
+        package: "libva",
+        message: "@fluxer/fluxer-voice requires libva-dev (or your distro's equivalent: `apt install libva-dev`, `dnf install libva-devel`, `apk add libva-dev`) to build. Install it on the build host, then re-run `pnpm build`.",
+    },
+    PkgConfigRequirement {
+        platform: "linux",
+        package: "libdrm",
+        message: "@fluxer/fluxer-voice requires libdrm-dev (or your distro's equivalent: `apt install libdrm-dev`, `dnf install libdrm-devel`, `apk add libdrm-dev`) to build. Install it on the build host, then re-run `pnpm build`.",
+    },
+    PkgConfigRequirement {
+        platform: "linux",
+        package: "alsa",
+        message: "@fluxer/fluxer-voice requires libasound2-dev (or your distro's equivalent: `apt install libasound2-dev`, `dnf install alsa-lib-devel`, `apk add alsa-lib-dev`) to build. Install it on the build host, then re-run `pnpm build`.",
+    },
+];
+const FLUXER_VOICE_NATIVE_DEPS_SCRIPT: &str = "third-party/build-ffmpeg.sh";
+const FLUXER_FFMPEG_DIR_ENV: &str = "FLUXER_FFMPEG_DIR";
+const FLUXER_OPENSSL_DIR_ENV: &str = "FLUXER_OPENSSL_DIR";
+const FLUXER_MSYS2_BASH_ENV: &str = "FLUXER_MSYS2_BASH";
+const DEFAULT_MSYS2_BASH: &str = r"C:\msys64\usr\bin\bash.exe";
+const FLUXER_VOICE_ADDON_SIZE_BUDGET: AddonSizeBudget = AddonSizeBudget {
+    code_bytes: 64_000_000,
+    model_bytes: 40_000_000,
+};
+const DEEP_FILTER_PACKAGE: &str = "deep_filter";
+const DEEP_FILTER_MODELS_DIR: &str = "models";
+const DEEP_FILTER_ARCHIVE_SUFFIX: &str = ".tar.gz";
 
 const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     DesktopNativeAddon {
         package_dir: "app-store",
+        package_root: None,
         package_name: "@fluxer/app-store",
         crate_name: "fluxer_app_store",
         node_file_stem: "app-store",
@@ -70,7 +130,19 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
         special: DesktopNativeSpecialBuild::None,
     },
     DesktopNativeAddon {
+        package_dir: "fluxer-voice",
+        package_root: Some("../fluxer_voice/desktop"),
+        package_name: "@fluxer/fluxer-voice",
+        crate_name: "fluxer_voice_desktop",
+        node_file_stem: "fluxer-voice",
+        required_platform: None,
+        features: &[],
+        pkg_config: FLUXER_VOICE_PKG_CONFIG,
+        special: DesktopNativeSpecialBuild::FluxerVoice,
+    },
+    DesktopNativeAddon {
         package_dir: "gateway-socket",
+        package_root: None,
         package_name: "@fluxer/gateway-socket",
         crate_name: "fluxer_gateway_socket",
         node_file_stem: "gateway-socket",
@@ -81,6 +153,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "hardware-encoder",
+        package_root: None,
         package_name: "@fluxer/hardware-encoder",
         crate_name: "fluxer_hardware_encoder",
         node_file_stem: "hardware-encoder",
@@ -91,6 +164,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "linux-audio-capture",
+        package_root: None,
         package_name: "@fluxer/linux-audio-capture",
         crate_name: "fluxer_linux_audio_capture",
         node_file_stem: "linux-audio-capture",
@@ -101,6 +175,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "linux-evdev",
+        package_root: None,
         package_name: "@fluxer/linux-evdev",
         crate_name: "fluxer_linux_evdev",
         node_file_stem: "linux-evdev",
@@ -111,6 +186,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "linux-input-hook",
+        package_root: None,
         package_name: "@fluxer/linux-input-hook",
         crate_name: "fluxer_linux_input_hook",
         node_file_stem: "linux-input-hook",
@@ -121,6 +197,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "linux-notifications",
+        package_root: None,
         package_name: "@fluxer/linux-notifications",
         crate_name: "fluxer_linux_notifications",
         node_file_stem: "linux-notifications",
@@ -131,6 +208,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "linux-portals",
+        package_root: None,
         package_name: "@fluxer/linux-portals",
         crate_name: "fluxer_linux_portals",
         node_file_stem: "linux-portals",
@@ -141,6 +219,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "mac-app-audio",
+        package_root: None,
         package_name: "@fluxer/mac-app-audio",
         crate_name: "fluxer_mac_app_audio",
         node_file_stem: "mac-app-audio",
@@ -151,6 +230,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "mac-clipboard",
+        package_root: None,
         package_name: "@fluxer/mac-clipboard",
         crate_name: "fluxer_mac_clipboard",
         node_file_stem: "mac-clipboard",
@@ -161,6 +241,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "mac-screen-capture",
+        package_root: None,
         package_name: "@fluxer/mac-screen-capture",
         crate_name: "fluxer_mac_screen_capture",
         node_file_stem: "mac-screen-capture",
@@ -171,6 +252,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "mac-sysctl",
+        package_root: None,
         package_name: "@fluxer/mac-sysctl",
         crate_name: "fluxer_mac_sysctl",
         node_file_stem: "mac-sysctl",
@@ -181,6 +263,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "mac-tcc",
+        package_root: None,
         package_name: "@fluxer/mac-tcc",
         crate_name: "fluxer_mac_tcc",
         node_file_stem: "mac-tcc",
@@ -191,6 +274,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "macos-input-hook",
+        package_root: None,
         package_name: "@fluxer/macos-input-hook",
         crate_name: "fluxer_macos_input_hook",
         node_file_stem: "macos-input-hook",
@@ -201,6 +285,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "platform-info",
+        package_root: None,
         package_name: "@fluxer/platform-info",
         crate_name: "fluxer_platform_info",
         node_file_stem: "platform-info",
@@ -211,6 +296,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "system-hunspell",
+        package_root: None,
         package_name: "@fluxer/system-hunspell",
         crate_name: "fluxer_system_hunspell",
         node_file_stem: "system-hunspell",
@@ -221,6 +307,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "webauthn",
+        package_root: None,
         package_name: "@fluxer/webauthn",
         crate_name: "fluxer_webauthn",
         node_file_stem: "webauthn",
@@ -231,6 +318,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "win-clipboard",
+        package_root: None,
         package_name: "@fluxer/win-clipboard",
         crate_name: "fluxer_win_clipboard",
         node_file_stem: "win-clipboard",
@@ -241,6 +329,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "win-game-capture",
+        package_root: None,
         package_name: "@fluxer/win-game-capture",
         crate_name: "fluxer_win_game_capture",
         node_file_stem: "win-game-capture",
@@ -251,6 +340,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "win-process-loopback",
+        package_root: None,
         package_name: "@fluxer/win-process-loopback",
         crate_name: "fluxer_win_process_loopback",
         node_file_stem: "win-process-loopback",
@@ -261,6 +351,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "win-shell",
+        package_root: None,
         package_name: "@fluxer/win-shell",
         crate_name: "fluxer_win_shell",
         node_file_stem: "win-shell",
@@ -271,6 +362,7 @@ const DESKTOP_NATIVE_ADDONS: &[DesktopNativeAddon] = &[
     },
     DesktopNativeAddon {
         package_dir: "windows-input-hook",
+        package_root: None,
         package_name: "@fluxer/windows-input-hook",
         crate_name: "fluxer_windows_input_hook",
         node_file_stem: "windows-input-hook",
@@ -286,8 +378,51 @@ pub fn run_build_desktop_native_addon(args: BuildDesktopNativeAddonArgs) -> Resu
         .addon_root
         .map(Ok)
         .unwrap_or_else(|| env::current_dir().context("Failed to resolve current directory"))?;
+    let addon_root = std::path::absolute(&addon_root)
+        .with_context(|| format!("Failed to resolve {}", addon_root.display()))?;
     let addon = resolve_addon(&addon_root)?;
     build_desktop_native_addon(&addon_root, addon)
+}
+
+pub fn run_verify_desktop_native_addon(args: VerifyDesktopNativeAddonArgs) -> Result<()> {
+    let cargo_dir = env::current_dir().context("Failed to resolve current directory")?;
+    for file in &args.files {
+        let (addon, platform, target) = addon_for_node_file(file)?;
+        verify_node_addon(file, file, addon, platform, &target, &cargo_dir)?;
+        println!(
+            "[verifyDesktopNativeAddon] {} passed the {platform} gates of {}",
+            file.display(),
+            addon.package_name
+        );
+    }
+    Ok(())
+}
+
+fn addon_for_node_file(file: &Path) -> Result<(&'static DesktopNativeAddon, &'static str, String)> {
+    let stem_and_tag = file
+        .file_name()
+        .and_then(OsStr::to_str)
+        .and_then(|name| name.strip_suffix(".node"))
+        .ok_or_else(|| anyhow!("{} is not a .node file", file.display()))?;
+    for addon in DESKTOP_NATIVE_ADDONS {
+        let Some(tag) = stem_and_tag
+            .strip_prefix(addon.node_file_stem)
+            .and_then(|rest| rest.strip_prefix('.'))
+        else {
+            continue;
+        };
+        for platform in ["darwin", "linux", "win32"] {
+            for arch in ["arm64", "x64"] {
+                if platform_tag(platform, arch)? == tag {
+                    return Ok((addon, platform, rust_target_for_platform(platform, arch)?));
+                }
+            }
+        }
+    }
+    bail!(
+        "{} is not named <registered addon stem>.<platform tag>.node",
+        file.display()
+    )
 }
 
 fn build_desktop_native_addon(addon_root: &Path, addon: &DesktopNativeAddon) -> Result<()> {
@@ -301,7 +436,11 @@ fn build_desktop_native_addon(addon_root: &Path, addon: &DesktopNativeAddon) -> 
             platform
         );
     }
-    for requirement in addon.pkg_config {
+    for requirement in addon
+        .pkg_config
+        .iter()
+        .filter(|requirement| requirement.platform == platform)
+    {
         ensure_pkg_config(requirement)?;
     }
 
@@ -314,11 +453,19 @@ fn build_desktop_native_addon(addon_root: &Path, addon: &DesktopNativeAddon) -> 
         DesktopNativeSpecialBuild::WinGameCapture => {
             remove_stale_win_game_capture_outputs(addon_root, &built.out_file)?
         }
+        DesktopNativeSpecialBuild::FluxerVoice => {}
     }
     Ok(())
 }
 
 fn resolve_addon(addon_root: &Path) -> Result<&'static DesktopNativeAddon> {
+    let resolved = fs::canonicalize(addon_root).unwrap_or_else(|_| addon_root.to_path_buf());
+    if let Some(addon) = DESKTOP_NATIVE_ADDONS
+        .iter()
+        .find(|addon| resolved.ends_with(addon_dir(addon)))
+    {
+        return Ok(addon);
+    }
     let package_dir = addon_root
         .file_name()
         .and_then(OsStr::to_str)
@@ -330,8 +477,25 @@ fn resolve_addon(addon_root: &Path) -> Result<&'static DesktopNativeAddon> {
         })?;
     DESKTOP_NATIVE_ADDONS
         .iter()
-        .find(|addon| addon.package_dir == package_dir)
+        .find(|addon| addon.package_root.is_none() && addon.package_dir == package_dir)
         .ok_or_else(|| anyhow!("Unsupported desktop native addon: {package_dir}"))
+}
+
+fn addon_dir(addon: &DesktopNativeAddon) -> PathBuf {
+    let Some(package_root) = addon.package_root else {
+        return Path::new(DESKTOP_NATIVE_ROOT).join(addon.package_dir);
+    };
+    let mut dir = PathBuf::from(DESKTOP_PROJECT_ROOT);
+    for component in Path::new(package_root).components() {
+        match component {
+            Component::ParentDir => {
+                dir.pop();
+            }
+            Component::Normal(part) => dir.push(part),
+            Component::CurDir | Component::RootDir | Component::Prefix(_) => {}
+        }
+    }
+    dir
 }
 
 fn ensure_pkg_config(requirement: &PkgConfigRequirement) -> Result<()> {
@@ -386,6 +550,9 @@ fn build_rust_node_addon_for_arch(
     if platform == "darwin" {
         command = command.env("MACOSX_DEPLOYMENT_TARGET", MACOS_MINIMUM_SYSTEM_VERSION);
     }
+    if addon.special == DesktopNativeSpecialBuild::FluxerVoice {
+        command = configure_fluxer_voice_native_deps(command, addon_root, &target)?;
+    }
 
     println!("[buildRustNodeAddon] cwd={}", addon_root.display());
     println!(
@@ -416,16 +583,164 @@ fn build_rust_node_addon_for_arch(
         "expected {} to exist after copy",
         out_file.display()
     );
+    if let Some(command) = strip_local_symbols_command(&out_file, platform) {
+        run_command(command).with_context(|| {
+            format!("Failed to strip local symbols from {}", out_file.display())
+        })?;
+        println!(
+            "[buildRustNodeAddon] {} keeps the unstripped build with the same image id for symbolication",
+            source.display()
+        );
+    }
     sign_macos_node_addon(&out_file, platform)?;
-    assert_macos_addon_loads_on_minimum_system(&out_file, &source, platform)?;
-    assert_no_redistributable_runtime_imports(&out_file, platform)?;
-    assert_system32_dependent_load_flag(&out_file, platform)?;
-    assert_no_disabled_win_game_capture_capabilities(&out_file, addon, platform)?;
+    verify_node_addon(&out_file, &source, addon, platform, &target, addon_root)?;
     Ok(BuiltNodeAddon {
         out_file,
         source,
         target,
     })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct NativeDepPrefixes {
+    ffmpeg: PathBuf,
+    openssl: PathBuf,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NativeDepsBuild {
+    FfmpegAndOpenssl,
+    FfmpegOnly,
+    OpensslOnly,
+}
+
+impl NativeDepsBuild {
+    fn script_mode(self) -> Option<&'static str> {
+        match self {
+            Self::FfmpegAndOpenssl => None,
+            Self::FfmpegOnly => Some("ffmpeg"),
+            Self::OpensslOnly => Some("openssl"),
+        }
+    }
+}
+
+fn configure_fluxer_voice_native_deps(
+    command: CommandSpec,
+    addon_root: &Path,
+    target: &str,
+) -> Result<CommandSpec> {
+    let prefixes = resolve_native_dep_prefixes(
+        env_string(FLUXER_FFMPEG_DIR_ENV).map(PathBuf::from),
+        env_string(FLUXER_OPENSSL_DIR_ENV).map(PathBuf::from),
+        |build| build_fluxer_voice_native_deps(addon_root, target, build),
+    )?;
+    println!("[fluxer-voice] FFMPEG_DIR={}", prefixes.ffmpeg.display());
+    println!(
+        "[fluxer-voice] OPENSSL_ROOT_DIR={}",
+        prefixes.openssl.display()
+    );
+    Ok(command
+        .env("FFMPEG_DIR", prefixes.ffmpeg.as_os_str())
+        .env("OPENSSL_ROOT_DIR", prefixes.openssl.as_os_str())
+        .env("OPENSSL_STATIC", "1"))
+}
+
+fn resolve_native_dep_prefixes(
+    ffmpeg: Option<PathBuf>,
+    openssl: Option<PathBuf>,
+    build: impl FnOnce(NativeDepsBuild) -> Result<String>,
+) -> Result<NativeDepPrefixes> {
+    let needed = match (&ffmpeg, &openssl) {
+        (Some(ffmpeg), Some(openssl)) => {
+            return Ok(NativeDepPrefixes {
+                ffmpeg: ffmpeg.clone(),
+                openssl: openssl.clone(),
+            });
+        }
+        (Some(_), None) => NativeDepsBuild::OpensslOnly,
+        (None, Some(_)) => NativeDepsBuild::FfmpegOnly,
+        (None, None) => NativeDepsBuild::FfmpegAndOpenssl,
+    };
+    let output = build(needed)?;
+    let (built_ffmpeg, built_openssl) = parse_native_dep_prefixes(&output)?;
+    Ok(NativeDepPrefixes {
+        ffmpeg: ffmpeg
+            .or(built_ffmpeg)
+            .ok_or_else(|| anyhow!("the native deps build printed no FFMPEG_DIR"))?,
+        openssl: openssl
+            .or(built_openssl)
+            .ok_or_else(|| anyhow!("the native deps build printed no OPENSSL_ROOT_DIR"))?,
+    })
+}
+
+fn build_fluxer_voice_native_deps(
+    addon_root: &Path,
+    target: &str,
+    build: NativeDepsBuild,
+) -> Result<String> {
+    let script = addon_root.join(FLUXER_VOICE_NATIVE_DEPS_SCRIPT);
+    let what = match build {
+        NativeDepsBuild::FfmpegAndOpenssl => "FFmpeg and OpenSSL",
+        NativeDepsBuild::FfmpegOnly => "FFmpeg, OpenSSL from FLUXER_OPENSSL_DIR",
+        NativeDepsBuild::OpensslOnly => "OpenSSL, FFmpeg from FLUXER_FFMPEG_DIR",
+    };
+    println!(
+        "[fluxer-voice] building or reusing the static {what} for {target} with {}",
+        script.display()
+    );
+    output_text_with_live_stderr(native_deps_script_command(
+        &script,
+        build,
+        target,
+        addon_root,
+        &current_platform(),
+    ))
+    .with_context(|| format!("{} {target} failed", script.display()))
+}
+
+fn native_deps_script_command(
+    script: &Path,
+    build: NativeDepsBuild,
+    target: &str,
+    addon_root: &Path,
+    platform: &str,
+) -> CommandSpec {
+    let command = if platform == "win32" {
+        CommandSpec::new(
+            env_string(FLUXER_MSYS2_BASH_ENV).unwrap_or_else(|| DEFAULT_MSYS2_BASH.into()),
+        )
+        .arg("--login")
+        .arg(script.to_string_lossy().replace('\\', "/"))
+        .env("MSYSTEM", "MSYS")
+        .env("MSYS2_PATH_TYPE", "inherit")
+        .env("CHERE_INVOKING", "1")
+    } else {
+        CommandSpec::new("bash").arg(script.as_os_str())
+    };
+    command
+        .args(build.script_mode())
+        .arg(target)
+        .current_dir(addon_root)
+}
+
+fn parse_native_dep_prefixes(output: &str) -> Result<(Option<PathBuf>, Option<PathBuf>)> {
+    let mut ffmpeg = None;
+    let mut openssl = None;
+    for line in output.lines() {
+        let (slot, value) = if let Some(value) = line.strip_prefix("FFMPEG_DIR=") {
+            (&mut ffmpeg, value)
+        } else if let Some(value) = line.strip_prefix("OPENSSL_ROOT_DIR=") {
+            (&mut openssl, value)
+        } else {
+            continue;
+        };
+        ensure!(
+            slot.replace(PathBuf::from(value)).is_none(),
+            "the native deps build printed {} twice",
+            line.split('=').next().unwrap_or_default()
+        );
+    }
+    Ok((ffmpeg, openssl))
 }
 
 fn configure_windows_arm64_msvc_cc(command: CommandSpec) -> CommandSpec {
@@ -446,6 +761,24 @@ fn windows_llvm_tool(file_name: &str) -> PathBuf {
         candidate
     } else {
         PathBuf::from(file_name)
+    }
+}
+
+fn strip_local_symbols_command(out_file: &Path, platform: &str) -> Option<CommandSpec> {
+    let out_file = out_file.as_os_str();
+    match platform {
+        "darwin" => Some(CommandSpec::new("xcrun").args([
+            OsStr::new("strip"),
+            OsStr::new("-x"),
+            OsStr::new("-S"),
+            out_file,
+        ])),
+        "linux" => Some(CommandSpec::new("strip").args([
+            OsStr::new("--strip-debug"),
+            OsStr::new("--discard-all"),
+            out_file,
+        ])),
+        _ => None,
     }
 }
 
@@ -532,7 +865,7 @@ fn cargo_dynamic_library_file_name(crate_name: &str, platform: &str) -> Result<S
     }
 }
 
-fn resolve_cargo_bin() -> OsString {
+pub(crate) fn resolve_cargo_bin() -> OsString {
     if let Some(cargo) = env::var_os("CARGO").filter(|value| !value.is_empty()) {
         return cargo;
     }
@@ -880,14 +1213,14 @@ fn assert_macos_addon_loads_on_minimum_system(
     Ok(())
 }
 
-const DISABLED_WIN_GAME_CAPTURE_BINARY_MARKERS: &[&[u8]] = &[
+const WINDOWS_PROCESS_INJECTION_MARKERS: &[&[u8]] = &[
     b"CreateRemoteThread",
     b"VirtualAllocEx",
     b"VirtualFreeEx",
     b"WriteProcessMemory",
-    b"SetWindowsHookExW",
     b"fluxer-inject-helper.",
 ];
+const WINDOWS_GLOBAL_HOOK_MARKERS: &[&[u8]] = &[b"SetWindowsHookExW"];
 
 const LOAD_LIBRARY_SEARCH_SYSTEM32: u16 = 0x0800;
 
@@ -927,29 +1260,342 @@ fn assert_system32_dependent_load_flag(node_file_path: &Path, platform: &str) ->
     Ok(())
 }
 
-fn assert_no_disabled_win_game_capture_capabilities(
+fn verify_node_addon(
+    node_file_path: &Path,
+    cargo_output_path: &Path,
+    addon: &DesktopNativeAddon,
+    platform: &str,
+    target: &str,
+    cargo_dir: &Path,
+) -> Result<()> {
+    assert_macos_addon_loads_on_minimum_system(node_file_path, cargo_output_path, platform)?;
+    assert_no_redistributable_runtime_imports(node_file_path, platform)?;
+    assert_system32_dependent_load_flag(node_file_path, platform)?;
+    assert_no_injection_markers(node_file_path, addon, platform)?;
+    if addon.special == DesktopNativeSpecialBuild::FluxerVoice {
+        assert_no_openssl_library_imports(node_file_path, platform)?;
+        assert_no_vaapi_library_imports(node_file_path, platform)?;
+        let archives = deep_filter_model_archives(cargo_dir, target)?;
+        assert_within_size_budget(node_file_path, &archives, FLUXER_VOICE_ADDON_SIZE_BUDGET)?;
+    }
+    Ok(())
+}
+
+fn injection_markers(addon: &DesktopNativeAddon) -> Vec<&'static [u8]> {
+    let mut markers = WINDOWS_PROCESS_INJECTION_MARKERS.to_vec();
+    if matches!(
+        addon.special,
+        DesktopNativeSpecialBuild::WinGameCapture | DesktopNativeSpecialBuild::FluxerVoice
+    ) {
+        markers.extend_from_slice(WINDOWS_GLOBAL_HOOK_MARKERS);
+    }
+    markers
+}
+
+fn assert_no_injection_markers(
     node_file_path: &Path,
     addon: &DesktopNativeAddon,
     platform: &str,
 ) -> Result<()> {
-    if platform != "win32" || addon.special != DesktopNativeSpecialBuild::WinGameCapture {
+    if platform != "win32" {
         return Ok(());
     }
     let binary = fs::read(node_file_path)
         .with_context(|| format!("Failed to read {}", node_file_path.display()))?;
-    let present = DISABLED_WIN_GAME_CAPTURE_BINARY_MARKERS
-        .iter()
-        .copied()
+    let present = injection_markers(addon)
+        .into_iter()
         .filter(|marker| binary.windows(marker.len()).any(|window| window == *marker))
-        .map(|marker| String::from_utf8_lossy(marker).into_owned())
+        .map(|marker| format!("  - {}", String::from_utf8_lossy(marker)))
         .collect::<Vec<_>>();
     ensure!(
         present.is_empty(),
-        "{} contains disabled game-capture injection capabilities:\n{}",
+        "{} contains process injection or global hook markers that no shipped addon may have:\n{}",
         node_file_path.display(),
         present.join("\n")
     );
     Ok(())
+}
+
+fn linked_libraries(buffer: Vec<u8>, platform: &str) -> Option<Vec<String>> {
+    match platform {
+        "darwin" => read_macho_load_info(&buffer).map(|info| info.dylibs),
+        "linux" => read_elf_needed(&buffer),
+        "win32" => pe_import_names(&PeFile { buffer }),
+        _ => None,
+    }
+}
+
+fn is_openssl_library(name: &str) -> bool {
+    let file_name = name
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(name)
+        .to_ascii_lowercase();
+    file_name.starts_with("libcrypto") || file_name.starts_with("libssl")
+}
+
+fn assert_no_openssl_library_imports(node_file_path: &Path, platform: &str) -> Result<()> {
+    let buffer = fs::read(node_file_path)
+        .with_context(|| format!("Failed to read {}", node_file_path.display()))?;
+    let libraries = linked_libraries(buffer, platform).ok_or_else(|| {
+        anyhow!(
+            "{} is not a {platform} shared library whose imports can be read",
+            node_file_path.display()
+        )
+    })?;
+    let offenders = libraries
+        .iter()
+        .filter(|library| is_openssl_library(library))
+        .map(|library| format!("  - {library}"))
+        .collect::<Vec<_>>();
+    ensure!(
+        offenders.is_empty(),
+        "{} loads OpenSSL from a shared library:\n{}\nfluxer-voice links the static OpenSSL that fluxer_voice/desktop/third-party/build-ffmpeg.sh builds, so neither libcrypto nor libssl may be imported.",
+        node_file_path.display(),
+        offenders.join("\n")
+    );
+    Ok(())
+}
+
+fn is_vaapi_library(name: &str) -> bool {
+    let file_name = name.rsplit('/').next().unwrap_or(name);
+    ["libva.so", "libva-drm.so", "libdrm.so"]
+        .iter()
+        .any(|prefix| file_name.starts_with(prefix))
+}
+
+fn assert_no_vaapi_library_imports(node_file_path: &Path, platform: &str) -> Result<()> {
+    if platform != "linux" {
+        return Ok(());
+    }
+    let buffer = fs::read(node_file_path)
+        .with_context(|| format!("Failed to read {}", node_file_path.display()))?;
+    let libraries = linked_libraries(buffer, platform).ok_or_else(|| {
+        anyhow!(
+            "{} is not a {platform} shared library whose imports can be read",
+            node_file_path.display()
+        )
+    })?;
+    let offenders = libraries
+        .iter()
+        .filter(|library| is_vaapi_library(library))
+        .map(|library| format!("  - {library}"))
+        .collect::<Vec<_>>();
+    ensure!(
+        offenders.is_empty(),
+        "{} links VA-API or DRM directly:\n{}\nfluxer-voice opens libva, libva-drm and libdrm at run time through the libfluxer-va loader that fluxer_voice/desktop/third-party/build-ffmpeg.sh builds, so a host without them loses only VA-API encoding.",
+        node_file_path.display(),
+        offenders.join("\n")
+    );
+    Ok(())
+}
+
+#[derive(Debug, Deserialize)]
+struct CargoMetadata {
+    packages: Vec<CargoMetadataPackage>,
+}
+
+#[derive(Debug, Deserialize)]
+struct CargoMetadataPackage {
+    name: String,
+    manifest_path: PathBuf,
+}
+
+fn cargo_metadata_args(target: &str) -> [&str; 6] {
+    [
+        "metadata",
+        "--format-version",
+        "1",
+        "--locked",
+        "--filter-platform",
+        target,
+    ]
+}
+
+fn deep_filter_model_archives(cargo_dir: &Path, target: &str) -> Result<Vec<PathBuf>> {
+    let output = CommandSpec::new(resolve_cargo_bin())
+        .args(cargo_metadata_args(target))
+        .current_dir(cargo_dir)
+        .to_command()
+        .output()
+        .with_context(|| format!("Failed to run cargo metadata in {}", cargo_dir.display()))?;
+    ensure!(
+        output.status.success(),
+        "cargo metadata failed in {}: {}",
+        cargo_dir.display(),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let metadata =
+        String::from_utf8(output.stdout).context("cargo metadata output is not UTF-8")?;
+    let models_dir = deep_filter_models_dir(&metadata)?;
+    let mut archives = Vec::new();
+    for entry in fs::read_dir(&models_dir)
+        .with_context(|| format!("Failed to list {}", models_dir.display()))?
+    {
+        let path = entry?.path();
+        if path
+            .file_name()
+            .and_then(OsStr::to_str)
+            .is_some_and(|name| name.ends_with(DEEP_FILTER_ARCHIVE_SUFFIX))
+        {
+            archives.push(path);
+        }
+    }
+    archives.sort();
+    ensure!(
+        !archives.is_empty(),
+        "{} contains no {DEEP_FILTER_ARCHIVE_SUFFIX} model archive",
+        models_dir.display()
+    );
+    Ok(archives)
+}
+
+fn deep_filter_models_dir(metadata: &str) -> Result<PathBuf> {
+    let metadata: CargoMetadata =
+        serde_json::from_str(metadata).context("cargo metadata output is not valid")?;
+    let mut manifests = metadata
+        .packages
+        .iter()
+        .filter(|package| package.name == DEEP_FILTER_PACKAGE)
+        .map(|package| package.manifest_path.as_path());
+    let manifest = manifests
+        .next()
+        .ok_or_else(|| anyhow!("cargo metadata lists no {DEEP_FILTER_PACKAGE} package"))?;
+    ensure!(
+        manifests.next().is_none(),
+        "cargo metadata lists more than one {DEEP_FILTER_PACKAGE} package"
+    );
+    let checkout = manifest
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(|| anyhow!("{} has no checkout directory", manifest.display()))?;
+    Ok(checkout.join(DEEP_FILTER_MODELS_DIR))
+}
+
+fn assert_within_size_budget(
+    node_file_path: &Path,
+    model_archives: &[PathBuf],
+    budget: AddonSizeBudget,
+) -> Result<()> {
+    let addon = fs::read(node_file_path)
+        .with_context(|| format!("Failed to read {}", node_file_path.display()))?;
+    let size = addon.len() as u64;
+    let mut model_bytes = 0u64;
+    for archive_path in model_archives {
+        let archive = fs::read(archive_path)
+            .with_context(|| format!("Failed to read {}", archive_path.display()))?;
+        if !archive.is_empty() && memchr::memmem::find(&addon, &archive).is_some() {
+            println!(
+                "[addonSize] {} embeds {} ({} bytes)",
+                node_file_path.display(),
+                archive_path.display(),
+                archive.len()
+            );
+            model_bytes += archive.len() as u64;
+        }
+    }
+    let code_bytes = size.checked_sub(model_bytes).ok_or_else(|| {
+        anyhow!(
+            "{} counts {model_bytes} bytes of noise models in {size} bytes",
+            node_file_path.display()
+        )
+    })?;
+    let megabyte = 1_000_000.0;
+    let code_budget_bytes = budget.code_bytes;
+    let model_budget_bytes = budget.model_bytes;
+    println!(
+        "[addonSize] {} is {size} bytes ({:.1} MB) uncompressed: bundled noise models {model_bytes} bytes ({:.1} MB) against their cap of {model_budget_bytes} bytes ({:.1} MB), the rest {code_bytes} bytes ({:.1} MB) against its budget of {code_budget_bytes} bytes ({:.1} MB)",
+        node_file_path.display(),
+        size as f64 / megabyte,
+        model_bytes as f64 / megabyte,
+        model_budget_bytes as f64 / megabyte,
+        code_bytes as f64 / megabyte,
+        code_budget_bytes as f64 / megabyte
+    );
+    ensure!(
+        model_bytes <= model_budget_bytes,
+        "{} bundles {model_bytes} bytes of noise models, above their {model_budget_bytes} byte cap",
+        node_file_path.display()
+    );
+    ensure!(
+        code_bytes <= code_budget_bytes,
+        "{} is {size} bytes uncompressed, and {code_bytes} bytes besides its {model_bytes} bytes of bundled noise models are above the {code_budget_bytes} byte budget",
+        node_file_path.display()
+    );
+    Ok(())
+}
+
+const ELF_CLASS_64: u8 = 2;
+const ELF_DATA_LITTLE_ENDIAN: u8 = 1;
+const ELF64_PROGRAM_HEADER_SIZE: usize = 56;
+const ELF64_DYNAMIC_ENTRY_SIZE: usize = 16;
+const ELF_PT_LOAD: u32 = 1;
+const ELF_PT_DYNAMIC: u32 = 2;
+const ELF_DT_NULL: u64 = 0;
+const ELF_DT_NEEDED: u64 = 1;
+const ELF_DT_STRTAB: u64 = 5;
+
+fn read_elf_needed(buffer: &[u8]) -> Option<Vec<String>> {
+    let bytes_at = |offset: usize, length: usize| buffer.get(offset..offset.checked_add(length)?);
+    let u16_at = |offset: usize| Some(u16::from_le_bytes(bytes_at(offset, 2)?.try_into().ok()?));
+    let u32_at = |offset: usize| Some(u32::from_le_bytes(bytes_at(offset, 4)?.try_into().ok()?));
+    let u64_at = |offset: usize| Some(u64::from_le_bytes(bytes_at(offset, 8)?.try_into().ok()?));
+    if bytes_at(0, 4)? != b"\x7fELF"
+        || *buffer.get(4)? != ELF_CLASS_64
+        || *buffer.get(5)? != ELF_DATA_LITTLE_ENDIAN
+    {
+        return None;
+    }
+    let program_headers = usize::try_from(u64_at(0x20)?).ok()?;
+    let entry_size = usize::from(u16_at(0x36)?);
+    if entry_size < ELF64_PROGRAM_HEADER_SIZE {
+        return None;
+    }
+    let mut loads = Vec::new();
+    let mut dynamic = None;
+    for index in 0..usize::from(u16_at(0x38)?) {
+        let header = program_headers.checked_add(index.checked_mul(entry_size)?)?;
+        let field = |offset: usize| u64_at(header.checked_add(offset)?);
+        let (offset, address, file_size) = (field(8)?, field(16)?, field(32)?);
+        match u32_at(header)? {
+            ELF_PT_LOAD => loads.push((address, offset, file_size)),
+            ELF_PT_DYNAMIC => dynamic = Some((offset, file_size)),
+            _ => {}
+        }
+    }
+    let Some((dynamic_offset, dynamic_size)) = dynamic else {
+        return Some(Vec::new());
+    };
+    let dynamic_offset = usize::try_from(dynamic_offset).ok()?;
+    let mut needed = Vec::new();
+    let mut string_table = None;
+    for index in 0..usize::try_from(dynamic_size).ok()? / ELF64_DYNAMIC_ENTRY_SIZE {
+        let entry = dynamic_offset.checked_add(index * ELF64_DYNAMIC_ENTRY_SIZE)?;
+        let value = u64_at(entry.checked_add(8)?)?;
+        match u64_at(entry)? {
+            ELF_DT_NULL => break,
+            ELF_DT_NEEDED => needed.push(value),
+            ELF_DT_STRTAB => string_table = Some(value),
+            _ => {}
+        }
+    }
+    if needed.is_empty() {
+        return Some(Vec::new());
+    }
+    let string_table = string_table?;
+    let (address, offset, _) = loads.into_iter().find(|(address, _, file_size)| {
+        string_table >= *address && string_table - *address < *file_size
+    })?;
+    let string_table = usize::try_from(string_table - address + offset).ok()?;
+    needed
+        .into_iter()
+        .map(|name| {
+            let start = string_table.checked_add(usize::try_from(name).ok()?)?;
+            let bytes = buffer.get(start..)?;
+            let end = bytes.iter().position(|byte| *byte == 0)?;
+            Some(String::from_utf8_lossy(&bytes[..end]).into_owned())
+        })
+        .collect()
 }
 
 fn find_redistributable_runtime_imports(file_path: &Path) -> Vec<String> {
@@ -1009,20 +1655,18 @@ struct PeSection {
 }
 
 fn read_pe_imports(file_path: &Path) -> Vec<String> {
-    let Ok(buffer) = fs::read(file_path) else {
-        return Vec::new();
-    };
-    let pe = PeFile { buffer };
-    let Some(header) = pe.parse_header() else {
-        return Vec::new();
-    };
+    fs::read(file_path)
+        .ok()
+        .and_then(|buffer| pe_import_names(&PeFile { buffer }))
+        .unwrap_or_default()
+}
+
+fn pe_import_names(pe: &PeFile) -> Option<Vec<String>> {
+    let header = pe.parse_header()?;
     if header.import_directory_rva == 0 {
-        return Vec::new();
+        return Some(Vec::new());
     }
-    let Some(import_table_offset) = pe.rva_to_offset(&header.sections, header.import_directory_rva)
-    else {
-        return Vec::new();
-    };
+    let import_table_offset = pe.rva_to_offset(&header.sections, header.import_directory_rva)?;
     let mut imports = Vec::new();
     for index in 0..1024 {
         let base = import_table_offset + index * 20;
@@ -1043,7 +1687,7 @@ fn read_pe_imports(file_path: &Path) -> Vec<String> {
             imports.push(name);
         }
     }
-    imports
+    Some(imports)
 }
 
 impl PeFile {
@@ -1111,11 +1755,12 @@ impl PeFile {
     }
 
     fn read_c_string(&self, offset: usize) -> String {
-        let mut end = offset;
-        while end < self.buffer.len() && self.buffer[end] != 0 {
-            end += 1;
-        }
-        String::from_utf8_lossy(&self.buffer[offset..end]).to_string()
+        let bytes = self.buffer.get(offset..).unwrap_or_default();
+        let end = bytes
+            .iter()
+            .position(|byte| *byte == 0)
+            .unwrap_or(bytes.len());
+        String::from_utf8_lossy(&bytes[..end]).into_owned()
     }
 
     fn u16(&self, offset: usize) -> u16 {
@@ -1138,8 +1783,7 @@ mod tests {
 
     #[test]
     fn the_desktop_build_script_builds_and_verifies_every_registered_addon() {
-        let build_script =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fluxer_desktop/scripts/build.mjs");
+        let build_script = repo_root().join("fluxer_desktop/scripts/build.mjs");
         let source = fs::read_to_string(&build_script)
             .unwrap_or_else(|error| panic!("failed to read {}: {error}", build_script.display()));
         for addon in DESKTOP_NATIVE_ADDONS {
@@ -1170,9 +1814,13 @@ mod tests {
         }
     }
 
+    fn repo_root() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    }
+
     #[test]
     fn the_registry_covers_every_shipped_addon_package() {
-        let native_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fluxer_desktop/native");
+        let native_root = repo_root().join(DESKTOP_NATIVE_ROOT);
         let mut shipped = Vec::new();
         for entry in fs::read_dir(&native_root).expect("failed to read the native addon root") {
             let entry = entry.expect("failed to read a native addon directory entry");
@@ -1183,6 +1831,7 @@ mod tests {
         shipped.sort();
         let mut registered = DESKTOP_NATIVE_ADDONS
             .iter()
+            .filter(|addon| addon.package_root.is_none())
             .map(|addon| addon.package_dir.to_string())
             .collect::<Vec<_>>();
         registered.sort();
@@ -1192,14 +1841,14 @@ mod tests {
         );
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn every_addon_ships_a_byte_identical_loader_diagnostics_copy() {
-        let native_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fluxer_desktop/native");
         let mut canonical: Option<(String, Vec<u8>)> = None;
         let mut checked = 0;
         for addon in DESKTOP_NATIVE_ADDONS {
-            let path = native_root
-                .join(addon.package_dir)
+            let path = repo_root()
+                .join(addon_dir(addon))
                 .join("loader-diagnostics.cjs");
             if !path.exists() {
                 continue;

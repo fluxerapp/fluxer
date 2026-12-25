@@ -31,7 +31,7 @@ The version isn't stored in the source tree, and you pass it to the build as `BU
 | clang that can target wasm32, plus llvm-ar | Any recent LLVM | The C code inside the WebAssembly crates (zstd and libwebp) |
 | libclang | Any recent LLVM | bindgen in the PipeWire, libfido2 and hunspell crates |
 | C and C++ compiler | GCC or clang | Bundled SQLite and hunspell, and ring |
-| pkg-config | | Finding PipeWire, libfido2 and libudev |
+| pkg-config | | Finding PipeWire, ALSA, libva, libdrm, libfido2 and libudev |
 
 The build looks for a wasm32-capable clang on its own. If your default clang can't target wasm32, set `CC_wasm32_unknown_unknown` and `AR_wasm32_unknown_unknown` to a clang and llvm-ar that can.
 
@@ -42,6 +42,9 @@ These are the development headers you need, with the Debian and Fedora packages 
 | Library | Debian | Fedora |
 | --- | --- | --- |
 | PipeWire 0.3.65 or newer | `libpipewire-0.3-dev` | `pipewire-devel` |
+| ALSA | `libasound2-dev` | `alsa-lib-devel` |
+| libva | `libva-dev` | `libva-devel` |
+| libdrm | `libdrm-dev` | `libdrm-devel` |
 | libfido2 | `libfido2-dev` | `libfido2-devel` |
 | libudev | `libudev-dev` | `systemd-devel` |
 
@@ -73,6 +76,17 @@ Rust dependencies come from one lockfile, `Cargo.lock` in the repository root. I
 Every cargo build in the desktop build uses `--locked`. For an offline build, vendor the crates from that one lockfile or fill the cargo cache beforehand (for example with `cargo fetch --locked` in the repository root) and set `CARGO_NET_OFFLINE=true`.
 
 In nixpkgs, write the cargo source replacement for the vendored crates yourself. `rustPlatform.cargoSetupHook` also sets `ZSTD_SYS_USE_PKG_CONFIG=1`, which makes the WebAssembly build link the system zstd and fail, and `LIBSQLITE3_SYS_USE_PKG_CONFIG=1`, which swaps the SQLite that the app-store module bundles for the system one.
+
+The voice module links a static FFmpeg and a static OpenSSL, which `fluxer_voice/desktop/third-party/build-ffmpeg.sh` builds during the build. OpenSSL comes from `fluxer_voice/dave/wasm/vendor/openssl-3.5.7.tar.gz` in the repository. FFmpeg, x264, libvpx, SVT-AV1 and nasm, plus libvpl and nv-codec-headers on x64, are downloaded from our source mirror at `https://pkgs.fluxer.com/sources/ffmpeg-desktop/<sha256>/<file>`, or from the upstream address in `fluxer_voice/desktop/third-party/tarballs.lock` when the mirror doesn't have the archive. Upstream archives that GitHub and GitLab generate on the fly can change their bytes, and the mirror keeps the exact ones. `FLUXER_NATIVE_SOURCE_MIRROR` sets another mirror address, and an empty value skips the mirror. For an offline build, fetch them beforehand into `ffmpeg/src/` in the native cache, named as in the fifth column of the lock file. The native cache is `$FLUXER_NATIVE_CACHE_DIR`, or `target/native-cache` in the repository root when that isn't set. The script checks the SHA-256 of each archive and doesn't download one that is already there.
+
+You can build the voice module against your own FFmpeg, your own OpenSSL or both. Each setting replaces one of the two, and the script then builds only the other one.
+
+| Setting | What it does |
+| --- | --- |
+| `FLUXER_FFMPEG_DIR` | Prefix of your FFmpeg, with `include/` and `lib/`. The script builds only OpenSSL, from the archive in the repository, so nothing is downloaded. |
+| `FLUXER_OPENSSL_DIR` | Prefix of your OpenSSL 3.5 or later, with `include/` and a static `lib/libcrypto.a`. The build fails if the voice module would load libcrypto from a shared library. The script builds only FFmpeg and its codec libraries. |
+
+With both set, the script doesn't run.
 
 ## Building
 
@@ -132,7 +146,7 @@ With `FLUXER_ALLOW_STOCK_ELECTRON=1` you can use any Electron 44, such as nixpkg
 
 ## Native modules
 
-Each module is a Rust crate in `fluxer_desktop/native/<module>`, built with napi-rs and cargo. The app checks the modules at startup. When a module marked "required" fails to load, the app stops at startup. Modules marked "optional" only turn off their feature.
+Each module is a Rust crate in `fluxer_desktop/native/<module>`, built with napi-rs and cargo. The voice module is the one exception, and its crate is `fluxer_voice/desktop`. The app checks the modules at startup. When a module marked "required" fails to load, the app stops at startup. Modules marked "optional" only turn off their feature.
 
 | Module | Feature | Links against | Build needs | At startup |
 | --- | --- | --- | --- | --- |
@@ -147,8 +161,11 @@ Each module is a Rust crate in `fluxer_desktop/native/<module>`, built with napi
 | `app-store` | Local storage for app state | Nothing extra (bundled SQLite) | C compiler | Optional |
 | `gateway-socket` | Native connection to the Fluxer gateway | Nothing extra (rustls and ring) | C compiler | Optional |
 | `hardware-encoder` | NVIDIA video encoding | Nothing at link time. It opens `libcuda.so.1` and `libnvidia-encode.so.1` with dlopen when they're installed, so the driver's library directory has to be on the search path. On NixOS that's `/run/opengl-driver/lib`, which `addDriverRunpath` adds. | | Optional |
+| `fluxer-voice` | Voice and screen share on the new voice system | `libasound.so.2` and `libpipewire-0.3.so.0`. FFmpeg with x264, libvpx and SVT-AV1 (and libvpl on x64), and OpenSSL are linked statically. It opens `libva.so.2`, `libva-drm.so.2` and `libdrm.so.2` with dlopen for VA-API video encoding, and without them only VA-API encoding is off | The static FFmpeg and OpenSSL build from `fluxer_voice/desktop/third-party/build-ffmpeg.sh` (cmake, perl, C and C++ compiler, libva and libdrm headers), PipeWire headers, libclang | Optional |
 
 By default the build copies libfido2 and its dependencies next to `webauthn.linux-<arch>-gnu.node` and sets its runpath to `$ORIGIN`. Our own packages need that to run on older distributions. With `FLUXER_SYSTEM_LIBS=1` the build skips the copy, and the module uses the system libraries through the normal search path or your runpath.
+
+Our AppImage and tar.gz releases declare no dependencies, so the host has to provide what the modules link. For `fluxer-voice` that's `libasound.so.2` and `libpipewire-0.3.so.0`, and without them the voice module doesn't load. `libva.so.2`, `libva-drm.so.2`, `libdrm.so.2` and a VA-API driver are only needed for VA-API video encoding.
 
 `FLUXER_SKIP_NATIVE=true` skips all native modules. Use it only for debugging, because the result won't start on Linux.
 
@@ -169,7 +186,7 @@ Electron and Chromium open these with dlopen. When one is missing, the app still
 | libpulse | Audio on systems without the PipeWire Pulse server |
 | speech-dispatcher | Text to speech |
 
-Our deb and rpm packages also depend on GTK 3, NSS, libXScrnSaver, libXtst, at-spi2, libuuid and xdg-utils, which every Electron app needs.
+Our deb, rpm and pacman packages also depend on GTK 3, NSS, libXScrnSaver, libXtst, at-spi2, libuuid and xdg-utils, which every Electron app needs, on ALSA, which `fluxer-voice` links, and on libva, libva-drm and libdrm, which `fluxer-voice` opens for VA-API video encoding. On Arch, the libva package also ships libva-drm and util-linux-libs ships libuuid. Our Flatpak gets the libraries from the freedesktop runtime and the Electron base app.
 
 ## Prebuilt files in the source tree
 
@@ -180,8 +197,29 @@ A few binary files are in the repository or come from npm, and the web app loads
 | `fluxer_app/src/features/voice/utils/noise_suppression/deepfilternet3/df_bg.wasm` and `DeepFilterNet3_onnx.tar.gz` | DeepFilterNet 3 | Noise suppression |
 | `fluxer_app/src/features/voice/utils/camera-effects/models/selfie_segmentation_256x256.onnx` | MediaPipe selfie segmentation | Camera background effects |
 | `hunspell-asm` from npm | hunspell compiled with emscripten | Spellcheck fallback |
+| `fluxer_voice/client/wasm/libdave/libdave.wasm` | libdave and mlspp compiled with emscripten, build script `fluxer_voice/dave/wasm/build.sh` | End-to-end encrypted voice on the new voice system |
+| `fluxer_voice/client/wasm/deepfilternet3/DeepFilterNet3_ll_onnx.tar.gz` | DeepFilterNet 3 zero-lookahead model, as vendored by the `deep_filter` crate | Noise suppression on the new voice system in the browser |
 
-The two `.wasm` files are prebuilt bytecode that the app runs, so in nixpkgs terms the package is `fromSource` and `binaryBytecode`. The ONNX files are model weights.
+The three `.wasm` files are prebuilt bytecode that the app runs, so in nixpkgs terms the package is `fromSource` and `binaryBytecode`. The ONNX files are model weights.
+
+## Voice audio processing crates
+
+`fluxer_voice/client-core` is the voice engine shared by the web and desktop builds. Cargo fetches these audio processing crates for it, and their code is compiled into the engine. `fluxer_voice/client-core/NOTICE.md` lists every crate they compile into the engine, with its license and the targets that build it.
+
+| Crate | Version | License (SPDX) | Used for |
+| --- | --- | --- | --- |
+| `sonora`, with `sonora-aec3`, `sonora-agc2`, `sonora-common-audio`, `sonora-fft`, `sonora-ns` and `sonora-simd` | 0.2.0 | BSD-3-Clause | Echo cancellation, noise suppression and automatic gain control |
+| `nnnoiseless` | 0.5.2 | BSD-3-Clause | RNNoise noise suppression |
+| `deep_filter`, with `tract-core`, `tract-onnx` and the other tract crates | 0.5.7-pre and 0.23.4 | MIT OR Apache-2.0 | DeepFilterNet3 noise suppression and its bundled zero-lookahead model |
+| `biquad` | 0.6.0 | MIT OR Apache-2.0 | High-pass filter before noise suppression |
+
+## Third-party notices for the voice module
+
+`fluxer_voice/desktop/THIRD_PARTY_NOTICES.md` lists every C library, vendored C++ library and Rust crate inside the voice module, with its license and the full license texts. It also gives the address where the exact source archive of each C library is mirrored, which the GPL needs for FFmpeg and x264. The app ships the file in its `resources` directory, and your package should ship it too.
+
+`cargo run -p fluxer-ci -- desktop-native-notices` writes the file from `fluxer_voice/desktop/third-party/tarballs.lock`, the source archives and the crates the module links. With `--check` it fails when the file is out of date, and with `--check-mirror` it fails unless every mirrored archive is there with the right SHA-256. Both commands also fail when the FFmpeg build enables a library that the file doesn't list, or a library under a license the module can't ship, such as x265, OpenH264 or anything that needs `--enable-nonfree` or `--enable-version3`.
+
+When you set `FLUXER_FFMPEG_DIR` to build the voice module against your own FFmpeg, the license of that FFmpeg build is your choice, and the notices file describes our FFmpeg build, not yours.
 
 ## Desktop integration
 

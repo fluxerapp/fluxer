@@ -105,6 +105,16 @@ function reuseWindowCaptureItems() {
 	}
 }
 
+function queryHardwareGpuScheduling() {
+	if (!binding) return 'unknown';
+	try {
+		return binding.queryHardwareGpuScheduling();
+	} catch (error) {
+		console.warn('[win-game-capture] queryHardwareGpuScheduling failed:', error?.message || error);
+		return 'unknown';
+	}
+}
+
 function windowCaptureItemCalls() {
 	if (!binding) return null;
 	return binding.windowCaptureItemCalls();
@@ -113,6 +123,7 @@ function windowCaptureItemCalls() {
 module.exports = {
 	elevateGpuSchedulingPriority,
 	restoreGpuSchedulingPriority,
+	queryHardwareGpuScheduling,
 	reuseWindowCaptureItems,
 	windowCaptureItemCalls,
 	get loadError() {

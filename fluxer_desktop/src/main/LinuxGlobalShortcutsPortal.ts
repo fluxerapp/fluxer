@@ -150,7 +150,7 @@ export class LinuxPortalShortcutsManager {
 			recovering: this.recovering,
 			canRecheck: !this.deps.plasma5 && (this.state === 'unsupported' || this.state === 'error'),
 			portalAppId: this.registered ? this.deps.portalAppId : null,
-			shortcuts: GLOBAL_SHORTCUT_ACTIONS.map((action) => ({
+			shortcuts: this.portalActions().map((action) => ({
 				action,
 				triggerDescription: this.triggers.get(action) ?? null,
 			})),
@@ -235,6 +235,15 @@ export class LinuxPortalShortcutsManager {
 		return task;
 	}
 
+	rebind(): Promise<void> {
+		if (!this.active || this.deps.plasma5) return this.queue.then(() => undefined);
+		return this.enqueue(async () => {
+			if (!this.active || this.state !== 'bound' || this.deps.getConsent() !== 'granted') return;
+			if (!(await this.openSession())) return;
+			await this.bind();
+		});
+	}
+
 	configure(): Promise<void> {
 		return this.enqueue(async () => {
 			if (!this.active || !this.opened || this.recovering || this.portal === null) return;
@@ -257,7 +266,14 @@ export class LinuxPortalShortcutsManager {
 	}
 
 	private everyTriggerEmpty(): boolean {
-		return GLOBAL_SHORTCUT_ACTIONS.every((action) => (this.triggers.get(action) ?? null) === null);
+		return this.portalActions().every((action) => (this.triggers.get(action) ?? null) === null);
+	}
+
+	private portalActions(): Array<GlobalShortcutAction> {
+		return this.deps
+			.getDefinitions()
+			.map((definition) => definition.id)
+			.filter(isKnownAction);
 	}
 
 	private async runStartupSequence(): Promise<void> {
@@ -280,7 +296,7 @@ export class LinuxPortalShortcutsManager {
 		}
 		const version = this.version ?? 0;
 		if (version < 2) {
-			if (GLOBAL_SHORTCUT_ACTIONS.every((action) => this.listedActions.has(action))) {
+			if (this.portalActions().every((action) => this.listedActions.has(action))) {
 				this.setState('bound', null);
 				return;
 			}

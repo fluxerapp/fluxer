@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {BUILD_CHANNEL, type BuildChannel} from '@electron/common/BuildChannel';
 import {IS_OFFLINE_BUILD} from '@electron/common/OfflineBuild';
+import {getPortableDataRoot} from '@electron/main/LaunchOptions';
 import {app} from 'electron';
 
 interface UserDataPaths {
@@ -32,6 +33,8 @@ let portableMode = false;
 let configuredPaths: UserDataPaths | null = null;
 
 function getPortableBasePath(): string {
+	const dataRoot = getPortableDataRoot(process.argv, app.isPackaged);
+	if (dataRoot !== null) return dataRoot;
 	let appDir: string;
 	if (process.platform === 'darwin') {
 		const match = process.execPath.match(/^(.+?)\.app\//);
@@ -46,6 +49,7 @@ function getPortableBasePath(): string {
 
 function detectPortableMode(): boolean {
 	if (process.argv.includes('--fluxer-portable')) return true;
+	if (getPortableDataRoot(process.argv, app.isPackaged) !== null) return true;
 	const envValue = process.env.FLUXER_PORTABLE;
 	if (envValue && ['1', 'true', 'yes', 'on'].includes(envValue.trim().toLowerCase())) return true;
 	const markerLocations = [path.join(path.dirname(process.execPath), '.portable')];

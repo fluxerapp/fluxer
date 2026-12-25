@@ -45,6 +45,10 @@ windows_crates=(
 	"windows-input-hook:fluxer_windows_input_hook"
 )
 
+inventory_only_crates=(
+	"fluxer_voice/desktop:fluxer_voice_desktop"
+)
+
 fail() {
 	printf '%s\n' "$1" >&2
 	exit 1
@@ -93,8 +97,25 @@ while IFS= read -r crate_dir; do
 	fi
 done <"$discovered_inventory"
 
+for entry in "${inventory_only_crates[@]}"; do
+	crate_dir="${entry%%:*}"
+	manifest="$repo_root/$crate_dir/Cargo.toml"
+	if [ ! -f "$manifest" ]; then
+		fail "Inventory-only desktop native crate is missing: $crate_dir"
+	fi
+	if grep -Eq '^[[:space:]]*\[workspace\][[:space:]]*$' "$manifest"; then
+		fail "Desktop native crate declares its own workspace: $manifest"
+	fi
+	if [ -e "$repo_root/$crate_dir/Cargo.lock" ]; then
+		fail "Desktop native crate has its own Cargo.lock, the root Cargo.lock is the only one: $crate_dir"
+	fi
+	if ! grep -Fq "\"$crate_dir\"" "$workspace_manifest"; then
+		fail "Desktop native crate is not a member of the root workspace: $crate_dir"
+	fi
+done
+
 if [ "$mode" = inventory ]; then
-	printf 'Desktop native crates: %s, all in the root workspace\n' "$(wc -l <"$discovered_inventory" | tr -d ' ')"
+	printf 'Desktop native crates: %s, all in the root workspace\n' "$(($(wc -l <"$discovered_inventory") + ${#inventory_only_crates[@]}))"
 	exit 0
 fi
 
@@ -120,6 +141,10 @@ run_clippy() {
 }
 
 cd "$native_root"
+
+for entry in "${inventory_only_crates[@]}"; do
+	printf 'Clippy skipped, the desktop native check workflow (build-desktop-native-check.yaml) runs it for each target: %s\n' "${entry%%:*}"
+done
 
 for entry in "${linux_crates[@]}"; do
 	printf 'Clippy full Linux/shared coverage: %s\n' "${entry%%:*}"

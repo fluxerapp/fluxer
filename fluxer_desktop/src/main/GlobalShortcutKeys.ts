@@ -696,6 +696,7 @@ function xdgKeysymForCombo(combo: {key: string; code?: string}): string | null {
 export interface XdgTriggerCombo {
 	key: string;
 	code?: string;
+	chord?: ReadonlyArray<string>;
 	ctrl: boolean;
 	alt: boolean;
 	shift: boolean;
@@ -707,6 +708,7 @@ export interface XdgTriggerCombo {
 
 export function comboToXdgTrigger(combo: XdgTriggerCombo): string | null {
 	if (combo.mouseButton !== undefined || combo.modifierOnly || combo.bothSides) return null;
+	if ((combo.chord?.length ?? 0) > 0) return null;
 	const keysym = xdgKeysymForCombo(combo);
 	if (keysym === null) return null;
 	const parts: Array<string> = [];

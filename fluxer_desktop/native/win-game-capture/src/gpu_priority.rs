@@ -163,6 +163,38 @@ pub fn restore(process_id: Option<u32>) -> Result<(), String> {
     })
 }
 
+#[cfg(target_os = "windows")]
+pub fn hardware_scheduling() -> &'static str {
+    use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RegGetValueW};
+
+    let mut value = 0u32;
+    let mut size = size_of::<u32>() as u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            w!("SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers"),
+            w!("HwSchMode"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&raw mut value).cast()),
+            Some(&mut size),
+        )
+    };
+    if status.is_err() {
+        return "unknown";
+    }
+    match value {
+        2 => "enabled",
+        1 => "disabled",
+        _ => "unknown",
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn hardware_scheduling() -> &'static str {
+    "unknown"
+}
+
 #[cfg(not(target_os = "windows"))]
 pub fn elevate(_process_id: Option<u32>, _priority_class: Option<String>) -> Result<(), String> {
     Ok(())

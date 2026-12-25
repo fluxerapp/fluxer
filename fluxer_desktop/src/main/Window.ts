@@ -29,6 +29,7 @@ import {hasActiveDesktopTray, refreshDesktopTrayMenu} from '@electron/main/Deskt
 import {wakeDesktopUpdatePoll} from '@electron/main/DesktopUpdatePoll';
 import {drainPendingDisplayMediaRequests, registerDisplayMediaRequestHandler} from '@electron/main/DisplayMedia';
 import {isNativeGatewayPermitted} from '@electron/main/GatewaySocketNativeBoundary';
+import {isHeadless, withHeadlessWindowOptions} from '@electron/main/HeadlessLaunch';
 import {armHiddenWindowMemoryRelease} from '@electron/main/HiddenWindowMemory';
 import {shouldDisableV8CodeCache} from '@electron/main/LaunchOptions';
 import {reemitLinuxLauncherBadge} from '@electron/main/LinuxLauncherBadge';
@@ -54,6 +55,7 @@ import {
 	sendToAppContentsOf,
 	tabsBindingFor,
 } from '@electron/main/TabsViewLookup';
+import {resetViewerDisplayAwake, trackViewerDisplayWindow} from '@electron/main/ViewerDisplayAwake';
 import {getMainWindowRendererGoneAction} from '@electron/main/WindowRendererLifecycle';
 import {forwardWindowShownChanges} from '@electron/main/WindowShown';
 import {refreshWindowsBadgeOverlay} from '@electron/main/WindowsBadge';
@@ -478,6 +480,7 @@ function getQuickCssEditorWindow(ownerId: number): BrowserWindow | null {
 }
 
 export function focusWindow(window: BrowserWindow): void {
+	if (isHeadless()) return;
 	if (window.isMinimized()) {
 		window.restore();
 	}
@@ -570,6 +573,7 @@ function trackVoicePopoutWindow(key: string, window: BrowserWindow): void {
 	voicePopoutWindows.set(key, window);
 	window.setMinimumSize(VOICE_POPOUT_MIN_WIDTH, VOICE_POPOUT_MIN_HEIGHT);
 	forwardMaximizeChanges(window);
+	trackViewerDisplayWindow(window);
 	window.once('closed', () => {
 		if (voicePopoutWindows.get(key) === window) {
 			voicePopoutWindows.delete(key);
@@ -920,7 +924,7 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	} else {
 		windowOptions.center = true;
 	}
-	mainWindow = new BrowserWindow(windowOptions);
+	mainWindow = new BrowserWindow(withHeadlessWindowOptions(windowOptions, isHeadless()));
 	armHiddenWindowMemoryRelease(mainWindow);
 	forwardWindowShownChanges(mainWindow);
 	signalMainWindowCreated(mainWindow);
@@ -936,7 +940,7 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	};
 	const createdWindow = mainWindow;
 	createdWindow.once('show', () => applyPendingMaximize(createdWindow));
-	let revealShowsWindow = !options.startHidden;
+	let revealShowsWindow = !options.startHidden && !isHeadless();
 	const releasePendingReveal = (): void => {
 		if (pendingMainWindowReveal?.window === createdWindow) {
 			pendingMainWindowReveal = null;
@@ -976,7 +980,7 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 	pendingMainWindowReveal = {
 		window: createdWindow,
 		requestShow: () => {
-			revealShowsWindow = true;
+			revealShowsWindow = !isHeadless();
 		},
 	};
 	const isTopFrameOfCreatedWindow = (event: Electron.IpcMainEvent): boolean =>
@@ -1174,6 +1178,7 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 		logger.error('Render process gone', {url: webContents.getURL(), details});
 		drainPendingDisplayMediaRequests(`render-process-gone:${details.reason}`);
 		resetStreamingPriority();
+		resetViewerDisplayAwake();
 		const now = Date.now();
 		const repeated = now - lastRendererGoneAt < RENDERER_GONE_REPEAT_WINDOW_MS;
 		lastRendererGoneAt = now;
@@ -1207,6 +1212,7 @@ export function createWindow(options: CreateWindowOptions = {}): BrowserWindow {
 		if (isMainFrame && !isSameDoc) {
 			drainPendingDisplayMediaRequests('did-start-navigation');
 			resetStreamingPriority();
+			resetViewerDisplayAwake();
 			if (firstDocumentLoaded) {
 				allowRememberedRuntimePlans();
 				void prepareBootStateReload();
@@ -1474,6 +1480,7 @@ export function attachAppContentsHandlers(webContents: Electron.WebContents): vo
 }
 
 export function showWindow(): void {
+	if (isHeadless()) return;
 	if (mainWindow && pendingMainWindowReveal?.window === mainWindow && !mainWindow.isVisible()) {
 		pendingMainWindowReveal.requestShow();
 		return;

@@ -26,6 +26,15 @@ const DISABLE_NATIVE_GATEWAY_ARGS = new Set(['--fluxer-disable-native-gateway'])
 const DESKTOP_UPDATE_ARGS = new Set(['--fluxer-update']);
 const DISABLE_MODULE_UPDATES_ARGS = new Set(['--fluxer-disable-module-updates', '--disable-module-updates']);
 const DISABLE_UPDATE_CHECK_ARGS = new Set(['--fluxer-disable-update-check']);
+const VOICE_VIRTUAL_AUDIO_ARGS = new Set(['--fluxer-voice-virtual-audio']);
+const HEADLESS_ARGS = new Set(['--fluxer-headless']);
+export const FLUXER_VOICE_VIRTUAL_AUDIO_ENV = 'FLUXER_VOICE_VIRTUAL_AUDIO';
+const AUDIO_ISOLATION_CHROMIUM_SWITCHES: ReadonlyArray<readonly [string, string?]> = Object.freeze([
+	['mute-audio'],
+	['disable-audio-output'],
+	['use-fake-ui-for-media-stream'],
+	['use-fake-device-for-media-stream'],
+]);
 
 export function hasFlag(argv: ReadonlyArray<string>, flags: ReadonlySet<string>): boolean {
 	return argv.some((arg) => flags.has(arg) || [...flags].some((flag) => arg.startsWith(`${flag}=`)));
@@ -150,13 +159,67 @@ export function prefersAccountEngineWebSocketTransport(argv: ReadonlyArray<strin
 	return getNativeGatewayDisableReason(argv) !== null || process.env.FLUXER_ACCOUNT_ENGINE_TRANSPORT === 'websocket';
 }
 
+function requireAbsolutePath(value: string | null, optionName: string): string | null {
+	if (value == null) return null;
+	const trimmed = value.trim();
+	if (trimmed === '') throw new Error(`${optionName} requires an absolute path`);
+	if (!trimmed.startsWith('/') && !/^[A-Za-z]:[\\/]/.test(trimmed)) {
+		throw new Error(`${optionName} must be an absolute path, got ${trimmed}`);
+	}
+	return trimmed;
+}
+
+export function getVoiceVirtualAudioConfig(argv: ReadonlyArray<string>, isPackaged: boolean): string | null {
+	if (isPackaged) return null;
+	return requireAbsolutePath(getArgValue(argv, VOICE_VIRTUAL_AUDIO_ARGS), '--fluxer-voice-virtual-audio');
+}
+
+export function isHeadlessLaunch(argv: ReadonlyArray<string>, isPackaged: boolean): boolean {
+	return !isPackaged && hasFlag(argv, HEADLESS_ARGS);
+}
+
+export function getPortableDataRoot(argv: ReadonlyArray<string>, isPackaged: boolean): string | null {
+	if (isPackaged) return null;
+	const value = getArgValue(argv, PORTABLE_MODE_ARGS);
+	if (value == null || value === '') return null;
+	return requireAbsolutePath(value, '--fluxer-portable');
+}
+
+export const HEADLESS_WINDOW_OPTIONS = Object.freeze({
+	show: false,
+	paintWhenInitiallyHidden: true,
+	focusable: false,
+	skipTaskbar: true,
+} as const);
+
+export const HEADLESS_WEB_PREFERENCES = Object.freeze({backgroundThrottling: false} as const);
+
+export function requiresVoiceVirtualAudio(argv: ReadonlyArray<string>, isPackaged: boolean): boolean {
+	return !isPackaged && hasFlag(argv, VOICE_VIRTUAL_AUDIO_ARGS);
+}
+
+export function getAudioIsolationChromiumSwitches(
+	argv: ReadonlyArray<string>,
+	isPackaged: boolean,
+): ReadonlyArray<readonly [string, string?]> {
+	return isHeadlessLaunch(argv, isPackaged) || requiresVoiceVirtualAudio(argv, isPackaged)
+		? AUDIO_ISOLATION_CHROMIUM_SWITCHES
+		: [];
+}
+
 function isPortableLaunchFlag(argv: ReadonlyArray<string> = process.argv): boolean {
 	return hasFlag(argv, PORTABLE_MODE_ARGS);
 }
 
-export function describeLaunchDiagnosticOptions(argv: ReadonlyArray<string> = process.argv): Record<string, unknown> {
+export function describeLaunchDiagnosticOptions(
+	argv: ReadonlyArray<string> = process.argv,
+	isPackaged = true,
+): Record<string, unknown> {
 	return {
 		portableFlag: isPortableLaunchFlag(argv),
+		portableDataRoot: getPortableDataRoot(argv, isPackaged),
+		headless: isHeadlessLaunch(argv, isPackaged),
+		voiceVirtualAudio: getVoiceVirtualAudioConfig(argv, isPackaged),
 		safeMode: isSafeModeLaunch(argv),
 		linuxInputHook: getLinuxInputHookMode(argv),
 		linuxPortals: getLinuxPortalsMode(argv),

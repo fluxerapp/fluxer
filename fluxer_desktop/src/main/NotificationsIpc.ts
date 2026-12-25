@@ -5,10 +5,12 @@ import {DESKTOP_APP_NAME} from '@electron/common/DesktopIdentity';
 import {errorMessage} from '@electron/common/ErrorMessage';
 import {createChildLogger} from '@electron/common/Logger';
 import type {NotificationOptions} from '@electron/common/Types';
+import {isHeadless} from '@electron/main/HeadlessLaunch';
 import {getNativeNotificationsMode} from '@electron/main/LaunchOptions';
 import {getLinuxDesktopId} from '@electron/main/LinuxSandbox';
 import {t} from '@electron/main/MainI18n';
 import {resolveNotificationIcon} from '@electron/main/NotificationIcon';
+import {notificationSoundAllowed} from '@electron/main/NotificationSoundPurpose';
 import {shouldPlayNotificationSound} from '@electron/main/NotificationState';
 import {NotificationTargets, readNotificationAccountKey, readNotificationUrl} from '@electron/main/NotificationTargets';
 import {requirePrivilegedRendererDocumentSender} from '@electron/main/PrivilegedRendererDocuments';
@@ -387,7 +389,11 @@ async function showLinuxNativeNotification(
 }
 
 export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWindow | null): void {
-	ipcMain.handle('notification-sound-allowed', async (): Promise<boolean> => shouldPlayNotificationSound());
+	ipcMain.handle(
+		'notification-sound-allowed',
+		async (_event, purpose: unknown): Promise<boolean> =>
+			notificationSoundAllowed(purpose, shouldPlayNotificationSound),
+	);
 	ipcMain.handle(
 		'show-notification',
 		async (
@@ -399,6 +405,7 @@ export function registerNotificationIpcHandlers(getMainWindow: () => BrowserWind
 			requirePrivilegedRendererDocumentSender(event, 'show-notification');
 			const rendererId = getNotificationId(options);
 			const id = `${notificationScope(event.sender)}${rendererId}`;
+			if (isHeadless()) return {id: rendererId};
 			const accountKey = notificationAccountKey(event.sender, options.accountKey, rendererId);
 			if (isTabsModeActive() && accountKey === null) {
 				return {id: rendererId};

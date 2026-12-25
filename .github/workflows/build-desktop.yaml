@@ -359,6 +359,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ matrix.arch }}-pnpm-store-
 
+      - name: Cache voice addon FFmpeg and OpenSSL
+        if: env.BUILD_CHANNEL != 'stable'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: source/target/native-cache
+          key: ${{ runner.os }}-${{ matrix.arch }}-fluxer-voice-native-${{ hashFiles('source/fluxer_voice/desktop/third-party/build-ffmpeg.sh', 'source/fluxer_voice/desktop/third-party/tarballs.lock', 'source/fluxer_voice/desktop/third-party/check-ffmpeg.c', 'source/fluxer_voice/dave/src/link_lines.rs') }}
+
       - name: Install Python setuptools (Windows ARM64)
         if: matrix.platform == 'windows' && matrix.arch == 'arm64'
         run: >-
@@ -397,6 +404,12 @@ jobs:
         uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8
         with:
           arch: ${{ matrix.arch == 'arm64' && 'amd64_arm64' || 'amd64' }}
+
+      - name: Install MSYS2 build tools (Windows)
+        if: matrix.platform == 'windows' && env.BUILD_CHANNEL != 'stable'
+        run: >-
+          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
+          --step install_msys2_build_tools_windows
 
       - name: Set up Rust toolchain (Windows)
         if: matrix.platform == 'windows'

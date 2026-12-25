@@ -78,7 +78,15 @@ function parseResumeSession(value: unknown): AccountEngineResumeSession | null {
 	if (typeof session.gatewayUrl !== 'string' || session.gatewayUrl.length > ACCOUNT_ENGINE_LIMITS.endpointMaxChars) {
 		invalid('session.gatewayUrl must be a string');
 	}
-	return {sessionId: session.sessionId, sequence: session.sequence, gatewayUrl: session.gatewayUrl};
+	if (session.stageVoiceStates !== undefined && typeof session.stageVoiceStates !== 'boolean') {
+		invalid('session.stageVoiceStates must be a boolean');
+	}
+	return {
+		sessionId: session.sessionId,
+		sequence: session.sequence,
+		gatewayUrl: session.gatewayUrl,
+		stageVoiceStates: session.stageVoiceStates === true,
+	};
 }
 
 const RELEASE_GUILDS_MAX = 512;

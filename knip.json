@@ -64,6 +64,8 @@
 				"src/preload/strip.ts",
 				"src/preload/overlay.ts",
 				"src/engine/AccountEngineMain.ts",
+				"src/voice-host/FluxerVoiceHost.ts",
+				"src/loopback-host/FluxerLoopbackHost.ts",
 				"native/*/index.{js,d.ts}",
 				"native/*/loader-diagnostics.cjs",
 				"scripts/generate-windows-badges.mjs"

@@ -21,6 +21,7 @@ import {prewarmSystemCertificateStore} from '@electron/main/DesktopTrustedCertif
 import {armDesktopUpdate, checkDesktopUpdateNow} from '@electron/main/DesktopUpdateGate';
 import {armDesktopUpdatePoll, wakeDesktopUpdatePoll} from '@electron/main/DesktopUpdatePoll';
 import {DesktopUpdateRun, type DesktopUpdateTakeover} from '@electron/main/DesktopUpdateRun';
+import {hideDockWhenHeadless} from '@electron/main/HeadlessLaunch';
 import {isDesktopUpdateRequested, shouldDisableModuleUpdatesForLaunch} from '@electron/main/LaunchOptions';
 import {relaunchStableLaunchPath} from '@electron/main/LinuxLaunchPath';
 import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
@@ -243,6 +244,7 @@ async function runBootstrap(): Promise<void> {
 	const whenReadyMs = process.uptime() * 1000;
 	if (hasQuitStarted()) return;
 	if (userDataConfig.portable) confirmPortableUpdate();
+	hideDockWhenHeadless();
 	mainApp.initializeMainWindowStartup();
 	decryptBootStatePrewarm();
 	prewarmSystemCertificateStore();
