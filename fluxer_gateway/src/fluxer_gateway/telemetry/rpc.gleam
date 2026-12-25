@@ -7,6 +7,7 @@ import fluxer_gateway/core/error.{type RpcError}
 import fluxer_gateway/core/id
 import fluxer_gateway/core/node.{type Node}
 import fluxer_gateway/core/raw_json.{type RawJson}
+import fluxer_gateway/core/voice_key
 import fluxer_gateway/guild/manager as guild_manager
 import fluxer_gateway/guild/manager/shard as guild_shard
 import fluxer_gateway/telemetry/memory_stats.{type GuildMemory, GuildMemory}
@@ -15,12 +16,14 @@ import fluxer_gateway/telemetry/multicall
 import fluxer_gateway/telemetry/prometheus
 import fluxer_gateway/telemetry/vm
 import fluxer_gateway/util/decode as id_decode
+import fluxer_gateway/voice/count_table
 import gleam/dict.{type Dict}
 import gleam/dynamic/decode.{type Decoder}
 import gleam/erlang/atom
 import gleam/int
 import gleam/json.{type Json}
 import gleam/list
+import gleam/option.{type Option}
 import gleam/order
 import gleam/result
 import gleam/string
@@ -84,6 +87,17 @@ pub type VoiceCounts {
   )
 }
 
+pub type FluxerVoiceConnection {
+  FluxerVoiceConnection(
+    connection_id: String,
+    user_id: String,
+    channel_id: String,
+    guild_id: Option(String),
+    region_id: Option(String),
+    server_id: Option(String),
+  )
+}
+
 type PeerReply(a) =
   #(Node, Result(a, Nil))
 
@@ -95,6 +109,7 @@ pub fn handle(method: String, params: RawJson) -> Result(Json, RpcError) {
     }
     "process.node_stats" -> Ok(node_stats())
     "process.voice_state_counts" -> Ok(voice_state_counts())
+    "process.fluxer_voice_connections" -> Ok(fluxer_voice_connections())
     "process.reconcile_unowned" -> {
       use dry_run <- result.try(bool_param(params, "dry_run"))
       Ok(reconcile_unowned(dry_run))
@@ -790,4 +805,77 @@ fn entry_decoder(id_key: String) -> Decoder(#(String, Int)) {
   use id <- decode.field(id_key, decode.string)
   use count <- decode.field("voice_state_count", decode.int)
   decode.success(#(id, count))
+}
+
+fn fluxer_voice_connections() -> Json {
+  let replies =
+    voice_count_nodes()
+    |> gather(
+      "local_fluxer_voice_connections_json",
+      [],
+      node_rpc_timeout_ms(),
+      decode.list(fluxer_voice_connection_decoder()),
+      local_fluxer_voice_connections,
+    )
+  json.object([
+    #(
+      "complete",
+      json.bool(list.all(replies, fn(reply) { result.is_ok(reply.1) })),
+    ),
+    #(
+      "connections",
+      replies
+        |> list.flat_map(fn(reply) { result.unwrap(reply.1, []) })
+        |> json.array(fluxer_voice_connection_json),
+    ),
+  ])
+}
+
+pub fn local_fluxer_voice_connections() -> List(FluxerVoiceConnection) {
+  count_table.rows()
+  |> list.filter(fn(row) { row.fluxer_voice })
+  |> list.map(fn(row) {
+    FluxerVoiceConnection(
+      connection_id: voice_key.connection_text(voice_key.connection(row.key)),
+      user_id: id.user_id_to_string(voice_key.user(row.key)),
+      channel_id: id.channel_id_to_string(voice_key.channel(row.key)),
+      guild_id: option.map(row.guild, id.guild_id_to_string),
+      region_id: row.region,
+      server_id: row.server,
+    )
+  })
+}
+
+pub fn local_fluxer_voice_connections_json() -> String {
+  local_fluxer_voice_connections()
+  |> json.array(fluxer_voice_connection_json)
+  |> json.to_string
+}
+
+fn fluxer_voice_connection_json(connection: FluxerVoiceConnection) -> Json {
+  json.object([
+    #("connection_id", json.string(connection.connection_id)),
+    #("user_id", json.string(connection.user_id)),
+    #("channel_id", json.string(connection.channel_id)),
+    #("guild_id", json.nullable(connection.guild_id, json.string)),
+    #("region_id", json.nullable(connection.region_id, json.string)),
+    #("server_id", json.nullable(connection.server_id, json.string)),
+  ])
+}
+
+fn fluxer_voice_connection_decoder() -> Decoder(FluxerVoiceConnection) {
+  use connection_id <- decode.field("connection_id", decode.string)
+  use user_id <- decode.field("user_id", decode.string)
+  use channel_id <- decode.field("channel_id", decode.string)
+  use guild_id <- decode.field("guild_id", decode.optional(decode.string))
+  use region_id <- decode.field("region_id", decode.optional(decode.string))
+  use server_id <- decode.field("server_id", decode.optional(decode.string))
+  decode.success(FluxerVoiceConnection(
+    connection_id:,
+    user_id:,
+    channel_id:,
+    guild_id:,
+    region_id:,
+    server_id:,
+  ))
 }

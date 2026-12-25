@@ -22,8 +22,8 @@ pub const request_types = [
   "guild_collection", "guild_member", "guild_thread_flip_data",
   "kick_temporary_member", "list_thread_members", "prune_missing_guild_member",
   "session", "validate_custom_status", "voice_force_disconnect_participant",
-  "voice_get_token", "voice_state_remove", "voice_state_upsert",
-  "voice_update_participant",
+  "voice_get_token", "voice_participants_present", "voice_state_remove",
+  "voice_state_upsert", "voice_update_participant",
 ]
 
 pub const breaker_states = ["closed", "open", "half_open"]

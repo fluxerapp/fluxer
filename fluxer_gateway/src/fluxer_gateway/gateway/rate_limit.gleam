@@ -44,12 +44,17 @@ fn connection_window_ms() -> Int {
 
 const connection_max_events = 600
 
+const stream_window_ms = 10_000
+
+const stream_max_events = 20
+
 pub opaque type RateLimits {
   RateLimits(
     events: List(Int),
     presence: List(Int),
     forum_unreads: List(Int),
     voice_signal: List(Int),
+    stream: List(Int),
   )
 }
 
@@ -60,7 +65,13 @@ pub type Verdict {
 }
 
 pub fn new() -> RateLimits {
-  RateLimits(events: [], presence: [], forum_unreads: [], voice_signal: [])
+  RateLimits(
+    events: [],
+    presence: [],
+    forum_unreads: [],
+    voice_signal: [],
+    stream: [],
+  )
 }
 
 pub fn create_tables() -> Nil {
@@ -111,6 +122,15 @@ fn check_opcode(rates: RateLimits, op: Opcode, now: Int) -> Verdict {
     opcode.VoiceSignal ->
       case window(rates.voice_signal, now, voice_signal_window_ms(), 240) {
         Ok(voice_signal) -> Allowed(RateLimits(..rates, voice_signal:))
+        Error(Nil) -> OpcodeLimited(rates)
+      }
+    opcode.StreamCreate
+    | opcode.StreamDelete
+    | opcode.StreamWatch
+    | opcode.StreamPing
+    | opcode.StreamSetPaused ->
+      case window(rates.stream, now, stream_window_ms, stream_max_events) {
+        Ok(stream) -> Allowed(RateLimits(..rates, stream:))
         Error(Nil) -> OpcodeLimited(rates)
       }
     _ -> Allowed(rates)

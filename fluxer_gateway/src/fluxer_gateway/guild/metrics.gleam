@@ -378,6 +378,7 @@ fn family_index(event: String) -> Int {
     "GUILD_MEMBER_LIST_UPDATE" -> 5
     "WEBHOOKS_UPDATE" -> 8
     "GUILD_EMOJIS_UPDATE" | "GUILD_STICKERS_UPDATE" -> 11
+    "GUILD_SOUNDBOARD_" <> _ -> 11
     "MESSAGE_REACTION_" <> _ | "MESSAGE_POLL_VOTE_" <> _ -> 2
     "MESSAGE_" <> _ -> 1
     "GUILD_MEMBER" <> _ -> 6

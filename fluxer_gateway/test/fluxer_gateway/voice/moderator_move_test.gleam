@@ -95,10 +95,12 @@ fn context(features: List(String)) -> guild_state.Ctx {
       }
     },
     sessions_of: fn(_) { [] },
+    adult: fn(_) { None },
     now_ms: 1000,
     notify: fn(_) { Nil },
     notify_after: fn(_, _) { Nil },
     stage: guild_state.no_stage(),
+    server_down: fn(_) { False },
   )
 }
 
@@ -129,6 +131,7 @@ fn full_channel_with_pending(moved: Bool) -> guild_state.State {
       created_at: 1000,
       expires_at: 60_000,
       moved:,
+      sources: [],
     )
   State(
     ..guild_state.new(guild_id()),
@@ -213,6 +216,8 @@ fn reissue_as(
       nonce: "n1",
       moved:,
       suppress: None,
+      restore: None,
+      sources: [],
     )
   let granted =
     token.Token(
@@ -276,6 +281,8 @@ pub fn plain_region_switch_for_a_gone_connection_sends_nothing_test() {
       nonce: "n1",
       moved: False,
       suppress: None,
+      restore: None,
+      sources: [],
     )
   let granted =
     token.Token(
@@ -318,6 +325,7 @@ fn moved_into_deleted_channel() -> guild_state.State {
         created_at: 1000,
         expires_at: 60_000,
         moved: True,
+        sources: [],
       ),
     ]),
     access: virtual_access.new()
@@ -349,6 +357,8 @@ pub fn reissue_into_deleted_channel_stores_nothing_test() {
       nonce: "n1",
       moved: True,
       suppress: None,
+      restore: None,
+      sources: [],
     )
   let granted =
     token.Token(

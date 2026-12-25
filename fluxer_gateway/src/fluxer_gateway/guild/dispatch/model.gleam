@@ -152,6 +152,7 @@ fn rebuild_list(
     data.Loaded(
       data: guild_state.guild_data(state),
       members: members.to_list(guild_state.members_table(state)),
+      voice_states: [],
     )
   case
     member_list.rebuild(

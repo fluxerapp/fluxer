@@ -38,6 +38,10 @@ pub fn count_owners_table() -> Atom {
   atom.create("fluxer_voice_count_owners")
 }
 
+pub fn count_removed_table() -> Atom {
+  atom.create("fluxer_voice_count_removed")
+}
+
 pub fn exists(table: Atom) -> Bool {
   is_reference(ets_whereis(table))
 }
@@ -48,6 +52,7 @@ pub fn create_tables() -> Nil {
     dm_sessions_table(),
     connections_table(),
     count_owners_table(),
+    count_removed_table(),
   ]
   |> list.each(fn(table) {
     case exists(table) {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/config/build_info
 import fluxer_gateway/config/settings
 import fluxer_gateway/core/id
 import fluxer_gateway/core/node
@@ -71,6 +72,7 @@ fn sample_seed() -> Seed {
         guild_visits: False,
         stage_channels: False,
         favorites: False,
+        stage_voice_states: False,
       ),
       ignored_events: [],
       initial_guild_id: None,
@@ -78,6 +80,7 @@ fn sample_seed() -> Seed {
       mobile: False,
       latitude: None,
       longitude: None,
+      fluxer_voice_capable: False,
     )
   let data = <<"{\"user\":{\"id\":\"123456789012345678\"}}">>
   let assert Ok(found) =
@@ -129,7 +132,8 @@ fn commit_seed_through_fake_shard(
   })
   let assert Ok(hold) = process.receive(ready, 1000)
 
-  let assert Ok(pushed) = transfer.push(node.self(), found)
+  let assert Ok(pushed) =
+    transfer.push(node.self(), found, build_info.wire_epoch)
   let committed = process.new_subject()
   process.spawn_unlinked(fn() {
     process.send(committed, transfer.commit(pushed))
@@ -187,7 +191,8 @@ pub fn silent_shard_leaves_the_commit_unconfirmed_test() {
     fake_shard(names.shard(shards.index(key)), ready, forwarded)
   })
   let assert Ok(hold) = process.receive(ready, 1000)
-  let assert Ok(pushed) = transfer.push(node.self(), found)
+  let assert Ok(pushed) =
+    transfer.push(node.self(), found, build_info.wire_epoch)
   transfer.commit(pushed) |> should.equal(transfer.Unconfirmed)
   let assert Ok(shards.Adopt(_, _)) = process.receive(forwarded, 1000)
   process.send(hold, Nil)
@@ -203,7 +208,8 @@ pub fn shard_dying_before_it_answers_refuses_the_commit_at_once_test() {
     fake_shard(names.shard(shards.index(key)), ready, forwarded)
   })
   let assert Ok(hold) = process.receive(ready, 1000)
-  let assert Ok(pushed) = transfer.push(node.self(), found)
+  let assert Ok(pushed) =
+    transfer.push(node.self(), found, build_info.wire_epoch)
   let committed = process.new_subject()
   process.spawn_unlinked(fn() {
     process.send(committed, transfer.commit(pushed))

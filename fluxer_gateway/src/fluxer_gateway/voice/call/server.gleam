@@ -2,12 +2,14 @@
 
 import bouncer_proto/epoch.{type Epoch}
 import bouncer_proto/message.{type MoveId}
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
+import fluxer_gateway/config/rollout
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/error.{type GatewayError}
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/raw_json.{type RawJson}
-import fluxer_gateway/core/session
+import fluxer_gateway/core/session.{type SessionRef}
 import fluxer_gateway/core/voice_key.{type ConnectionId, type VoiceKey}
 import fluxer_gateway/handoff/codec as handoff_codec
 import fluxer_gateway/handoff/move as handoff_move
@@ -16,20 +18,31 @@ import fluxer_gateway/push/job
 import fluxer_gateway/push/publisher
 import fluxer_gateway/push/recipients as push_recipients
 import fluxer_gateway/session/control
+import fluxer_gateway/voice/api_work
 import fluxer_gateway/voice/call/handoff/codec as call_codec
 import fluxer_gateway/voice/call/state.{
-  type Call, type Caller, type Init, type Member, type View, Call, PendingJoin,
-  Slot,
+  type Call, type Caller, type Init, type Member, type PendingJoin, type View,
+  Call, PendingJoin, Slot,
 }
 import fluxer_gateway/voice/count_table
+import fluxer_gateway/voice/dispatch_lane.{type Lane}
 import fluxer_gateway/voice/e2ee
+import fluxer_gateway/voice/engine
 import fluxer_gateway/voice/entry.{type Entry}
 import fluxer_gateway/voice/geo.{type Geo}
+import fluxer_gateway/voice/guild_state.{type Fence}
 import fluxer_gateway/voice/metrics as voice_metrics
 import fluxer_gateway/voice/p2p
+import fluxer_gateway/voice/replace
+import fluxer_gateway/voice/server_health
 import fluxer_gateway/voice/store
+import fluxer_gateway/voice/stream/call as stream_call
+import fluxer_gateway/voice/stream/close as stream_close
+import fluxer_gateway/voice/stream/model.{type StreamCall} as stream
+import fluxer_gateway/voice/swept_join
 import fluxer_gateway/voice/token
 import gleam/dict.{type Dict}
+import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode.{type Decoder}
 import gleam/erlang/atom
 import gleam/erlang/process.{type Pid, type Subject}
@@ -58,7 +71,11 @@ fn idle_timeout_ms() -> Int {
 }
 
 fn pending_timeout_ms() -> Int {
-  durations.voice().server_pending_timeout_ms
+  let voice = durations.voice()
+  case rollout.fluxer_voice_enabled() {
+    True -> voice.server_pending_timeout_ms + voice.connection_pending_grace_ms
+    False -> voice.server_pending_timeout_ms
+  }
 }
 
 fn handoff_timeout_ms() -> Int {
@@ -76,6 +93,7 @@ fn rebind_timeout_ms() -> Int {
 pub opaque type Message {
   GetState(reply: Subject(View))
   UpdateRegion(region: Option(String), reply: Subject(Nil))
+  UpdateRegionByMove(region: Option(String), reply: Subject(Nil))
   Ring(users: List(UserId), caller: Option(Caller), reply: Subject(Nil))
   StopRinging(users: List(UserId), reply: Subject(Nil))
   Join(
@@ -95,15 +113,43 @@ pub opaque type Message {
     connection: Option(ConnectionId),
     reply: Subject(Json),
   )
+  DisconnectUserBound(
+    user: UserId,
+    channel: ChannelId,
+    connection: Option(ConnectionId),
+    nonce: String,
+    reply: Subject(Json),
+  )
   Leave(session_id: String, reply: Subject(Result(Nil, Nil)))
   DropConnection(
     session_id: String,
     connection: ConnectionId,
     reply: Subject(Result(Nil, Nil)),
   )
+  Announce(recipients: List(UserId), value: Entry, reply: Subject(Lane))
+  Part(
+    session_id: String,
+    connection: Option(ConnectionId),
+    recipients: List(UserId),
+    parting: List(Entry),
+    reply: Subject(Lane),
+  )
+  LaneOf(reply: Subject(Lane))
+  Introduce(session: SessionRef, reply: Subject(Option(View)))
   Rebind(session_id: String, member: Member)
+  HoldSession(session_id: String)
+  Reassign(connection: ConnectionId, from: String, to: String, member: Member)
   UpdateVoiceState(user: UserId, value: Entry, reply: Subject(Result(Nil, Nil)))
+  Rejoin(user: UserId, connection: ConnectionId, session_id: String)
+  ClearStreams(
+    user: UserId,
+    connection: ConnectionId,
+    stream: Bool,
+    video: Bool,
+    reply: Subject(Int),
+  )
   Signal(session_id: String, to: String, data: RawJson)
+  Stream(call: StreamCall, reply: Subject(Json))
   RoomKey(reply: Subject(String))
   Reissued(
     session_id: String,
@@ -113,6 +159,33 @@ pub opaque type Message {
   )
   Reissuer(redirect: Subject(Subject(Message)))
   ReissuerDone(redirect: Subject(Subject(Message)))
+  Replace(
+    user: UserId,
+    connection: ConnectionId,
+    move_id: Option(String),
+    epoch: Int,
+    reply: Subject(Json),
+  )
+  Rerouted(
+    session_id: String,
+    connection: ConnectionId,
+    payload: RawJson,
+    region_id: Option(String),
+    server_id: Option(String),
+    epoch: Option(Int),
+    nonce: Option(String),
+    ack: Subject(Bool),
+  )
+  ReplaceEnded(connection: ConnectionId, epoch: Int, server_id: Option(String))
+  RejoinRefused(connection: ConnectionId, epoch: Int, reason: GatewayError)
+  ServerMoved(
+    user: UserId,
+    connection: ConnectionId,
+    region_id: String,
+    server_id: String,
+    epoch: Int,
+    reply: Subject(Json),
+  )
   Export(reply: Subject(Call))
   Absorb(call: Call)
   StopForHandoff(target: Subject(Message))
@@ -174,13 +247,27 @@ type Server {
     reissuers: List(Subject(Subject(Message))),
     located: Dict(ConnectionId, Geo),
     mode: Mode,
+    fence: Option(Fence),
+    replacing: Dict(ConnectionId, #(Int, Option(String))),
+    bound: Dict(ConnectionId, #(String, Option(String))),
   )
 }
 
-type Delivery {
-  Acked
+type Delivery(a) {
+  Acked(a)
   Moved(Subject(Message))
   Gone
+}
+
+type Undelivered {
+  Behind
+  Lost
+}
+
+type Rerouting {
+  Applied
+  Dropped
+  Unconfirmed
 }
 
 type Outcome {
@@ -219,6 +306,9 @@ pub fn start(
       reissuers: [],
       located:,
       mode:,
+      fence: None,
+      replacing: dict.new(),
+      bound: dict.new(),
     ))
     |> actor.selecting(selector)
     |> actor.returning(self)
@@ -252,6 +342,15 @@ fn ask_watched(
   timeout: Int,
   make: fn(Subject(a)) -> Message,
 ) -> Result(a, AskError) {
+  ask_watched_with(subject, timeout, make, CallFailed)
+}
+
+fn ask_watched_with(
+  subject: Subject(Message),
+  timeout: Int,
+  make: fn(Subject(a)) -> Message,
+  on_crash: AskError,
+) -> Result(a, AskError) {
   case process.subject_owner(subject) {
     Error(Nil) ->
       ask(subject, timeout, make) |> result.replace_error(CallFailed)
@@ -276,7 +375,7 @@ fn ask_watched(
                 int.max(deadline - clock.monotonic_ms(), 0),
               )
               |> result.replace_error(CallFailed)
-            False -> Error(down_error(down))
+            False -> Error(down_error(down, on_crash))
           }
         Error(Nil) -> Error(CallFailed)
       }
@@ -318,12 +417,12 @@ fn handed_off_reason(reason: process.ExitReason) -> Bool {
   }
 }
 
-fn down_error(down: process.Down) -> AskError {
+fn down_error(down: process.Down, on_crash: AskError) -> AskError {
   case down {
     process.ProcessDown(reason:, ..) ->
       case noproc(reason) {
         True -> CallGone
-        False -> CallFailed
+        False -> on_crash
       }
     process.PortDown(..) -> CallFailed
   }
@@ -346,6 +445,17 @@ pub fn update_region(
   timeout: Int,
 ) -> Result(Nil, Nil) {
   ask(subject, timeout, UpdateRegion(region, _))
+}
+
+pub fn update_region_by_move(
+  subject: Subject(Message),
+  region: Option(String),
+  timeout: Int,
+) -> Result(Nil, Nil) {
+  case speaks(subject, wire.replace_epoch) {
+    True -> ask(subject, timeout, UpdateRegionByMove(region, _))
+    False -> update_region(subject, region, timeout)
+  }
 }
 
 pub fn ring(
@@ -400,9 +510,31 @@ pub fn disconnect_user(
   user: UserId,
   channel: ChannelId,
   connection: Option(ConnectionId),
+  nonce: Option(String),
   timeout: Int,
 ) -> Result(Json, AskError) {
-  ask_watched(subject, timeout, DisconnectUser(user, channel, connection, _))
+  case nonce {
+    Some(nonce) if nonce != "" ->
+      case speaks(subject, wire.leave_nonce_epoch) {
+        True ->
+          ask_watched(subject, timeout, DisconnectUserBound(
+            user,
+            channel,
+            connection,
+            nonce,
+            _,
+          ))
+        False ->
+          ask_watched(subject, timeout, DisconnectUser(
+            user,
+            channel,
+            connection,
+            _,
+          ))
+      }
+    _ ->
+      ask_watched(subject, timeout, DisconnectUser(user, channel, connection, _))
+  }
 }
 
 pub fn leave(subject: Subject(Message), session_id: String) -> Nil {
@@ -420,12 +552,109 @@ pub fn drop_connection(
   Nil
 }
 
+pub fn announce(
+  subject: Subject(Message),
+  recipients: List(UserId),
+  value: Entry,
+) -> Result(Lane, AskError) {
+  case speaks(subject, wire.call_lane_epoch) {
+    True ->
+      ask_watched_with(
+        subject,
+        ask_timeout_ms(),
+        Announce(recipients, value, _),
+        CallGone,
+      )
+    False -> Error(CallGone)
+  }
+}
+
+pub fn part(
+  subject: Subject(Message),
+  session_id: String,
+  connection: Option(ConnectionId),
+  recipients: List(UserId),
+  parting: List(Entry),
+) -> Result(Lane, AskError) {
+  case speaks(subject, wire.call_lane_epoch), connection {
+    True, _ ->
+      ask_watched_with(
+        subject,
+        ask_timeout_ms(),
+        Part(session_id, connection, recipients, parting, _),
+        CallGone,
+      )
+    False, None -> {
+      leave(subject, session_id)
+      Error(CallGone)
+    }
+    False, Some(conn) -> {
+      drop_connection(subject, session_id, conn)
+      Error(CallGone)
+    }
+  }
+}
+
+pub fn lane(subject: Subject(Message)) -> Result(Lane, AskError) {
+  case speaks(subject, wire.call_lane_epoch) {
+    True -> ask_watched(subject, ask_timeout_ms(), LaneOf)
+    False -> Error(CallGone)
+  }
+}
+
+pub type Introduction {
+  Introduced
+  Viewed(View)
+  Unanswered
+  Unsupported
+}
+
+pub fn introduce(
+  subject: Subject(Message),
+  session: SessionRef,
+  timeout: Int,
+) -> Introduction {
+  case speaks(subject, wire.call_lane_epoch) {
+    True ->
+      case ask(subject, timeout, Introduce(session, _)) {
+        Ok(None) -> Introduced
+        Ok(Some(view)) -> Viewed(view)
+        Error(Nil) -> Unanswered
+      }
+    False -> Unsupported
+  }
+}
+
 pub fn rebind(
   subject: Subject(Message),
   session_id: String,
   member: Member,
 ) -> Nil {
   process.send(subject, Rebind(session_id, member))
+}
+
+pub fn keeps_orphans(subject: Subject(Message)) -> Bool {
+  speaks(subject, wire.call_hold_epoch)
+}
+
+pub fn hold_session(subject: Subject(Message), session_id: String) -> Nil {
+  case keeps_orphans(subject) {
+    True -> process.send(subject, HoldSession(session_id))
+    False -> Nil
+  }
+}
+
+pub fn reassign(
+  subject: Subject(Message),
+  connection: ConnectionId,
+  from: String,
+  to: String,
+  member: Member,
+) -> Nil {
+  case keeps_orphans(subject) {
+    True -> process.send(subject, Reassign(connection, from, to, member))
+    False -> Nil
+  }
 }
 
 pub fn update_voice_state(
@@ -436,6 +665,101 @@ pub fn update_voice_state(
 ) -> Result(Nil, Nil) {
   ask(subject, timeout, UpdateVoiceState(user, value, _))
   |> result.flatten
+}
+
+pub fn rejoin(
+  subject: Subject(Message),
+  user: UserId,
+  connection: ConnectionId,
+  session_id: String,
+) -> Nil {
+  case speaks(subject, wire.server_moved_epoch) {
+    True -> process.send(subject, Rejoin(user, connection, session_id))
+    False -> Nil
+  }
+}
+
+pub fn clear_streams(
+  subject: Subject(Message),
+  user: UserId,
+  connection: ConnectionId,
+  stream: Bool,
+  video: Bool,
+  timeout: Int,
+) -> Result(Int, AskError) {
+  case speaks_voice_forms(subject) {
+    True ->
+      ask_watched(subject, timeout, ClearStreams(
+        user,
+        connection,
+        stream,
+        video,
+        _,
+      ))
+    False -> Error(CallFailed)
+  }
+}
+
+pub fn stream(
+  subject: Subject(Message),
+  call: StreamCall,
+  timeout: Int,
+) -> Result(Json, AskError) {
+  case speaks(subject, wire.stream_epoch) {
+    True -> ask_watched(subject, timeout, Stream(call, _))
+    False -> Error(CallFailed)
+  }
+}
+
+pub fn replace(
+  subject: Subject(Message),
+  user: UserId,
+  connection: ConnectionId,
+  move_id: Option(String),
+  epoch: Int,
+  timeout: Int,
+) -> Result(Json, AskError) {
+  case speaks(subject, wire.replace_epoch) {
+    True ->
+      ask_watched(subject, timeout, Replace(user, connection, move_id, epoch, _))
+    False -> Error(CallFailed)
+  }
+}
+
+pub fn server_moved(
+  subject: Subject(Message),
+  user: UserId,
+  connection: ConnectionId,
+  routing: #(String, String),
+  epoch: Int,
+  timeout: Int,
+) -> Result(Json, AskError) {
+  case speaks(subject, wire.server_moved_epoch) {
+    True ->
+      ask_watched(subject, timeout, ServerMoved(
+        user,
+        connection,
+        routing.0,
+        routing.1,
+        epoch,
+        _,
+      ))
+    False -> Error(CallFailed)
+  }
+}
+
+fn speaks(subject: Subject(Message), epoch: Int) -> Bool {
+  case process.subject_owner(subject) {
+    Ok(pid) -> wire.pid_speaks(pid, epoch)
+    Error(Nil) -> True
+  }
+}
+
+fn speaks_voice_forms(subject: Subject(Message)) -> Bool {
+  case process.subject_owner(subject) {
+    Ok(pid) -> wire.pid_speaks(pid, wire.voice_forms_epoch)
+    Error(Nil) -> True
+  }
 }
 
 pub fn signal(
@@ -502,7 +826,7 @@ fn restore(self: Subject(Message), call: Call) -> Call {
       ring_timers: dict.new(),
       idle_timer: None,
     )
-    |> start_ring_timers(self, _, call.ringing)
+    |> start_ring_timers(self, _, call.ringing, now())
   dict.each(call.pending, fn(conn, pending) {
     let elapsed = now() - pending.joined_at
     let delay = int.max(pending_timeout_ms() - elapsed, 0)
@@ -605,7 +929,7 @@ fn merge(self: Subject(Message), call: Call, imported: Call) -> Call {
     })
   let merged =
     Call(..cancel_ring_timers(merged, answered), ringing:, pending_ringing:)
-    |> start_ring_timers(self, _, ringing)
+    |> start_ring_timers(self, _, ringing, now())
   sync_table(call, merged)
   let #(merged, _) = dispatch_pending_ringing(self, merged, False)
   merged
@@ -791,7 +1115,7 @@ fn freeze_move(
     )
   {
     Ok(tail) -> {
-      process.send(reply, Ok(tail))
+      dispatch_lane.after_queued(fn() { process.send(reply, Ok(tail)) })
       Server(
         ..server,
         mode: Frozen(move:, version:, epoch: epoch.to_int(at), held: []),
@@ -826,10 +1150,63 @@ fn forward_moved(
   epoch: Int,
   message: Message,
 ) -> Nil {
-  case handoff_codec.encode(call_codec.inbox(), message, version, epoch) {
-    Ok(bytes) -> handoff_move.forward(move, bytes)
-    Error(_) -> Nil
+  case moved_for(message, version) {
+    Ok(found) ->
+      case handoff_codec.encode(call_codec.inbox(), found, version, epoch) {
+        Ok(bytes) -> handoff_move.forward(move, bytes)
+        Error(_) -> Nil
+      }
+    Error(Nil) -> Nil
   }
+}
+
+fn moved_for(message: Message, version: Int) -> Result(Message, Nil) {
+  case version >= call_codec.voice_messages_from {
+    True -> Ok(message)
+    False -> moved_for_peer(message)
+  }
+}
+
+fn moved_for_peer(message: Message) -> Result(Message, Nil) {
+  case message {
+    UpdateRegionByMove(region, reply) -> Ok(UpdateRegion(region, reply))
+    DisconnectUserBound(user:, channel:, connection:, reply:, ..) ->
+      Ok(DisconnectUser(user, channel, connection, reply))
+    Part(session_id:, connection: None, ..) ->
+      Ok(Leave(session_id, process.new_subject()))
+    Part(session_id:, connection: Some(conn), ..) ->
+      Ok(DropConnection(session_id, conn, process.new_subject()))
+    Replace(reply:, ..) -> {
+      process.send(reply, replace.refused(replace.Busy))
+      Error(Nil)
+    }
+    Introduce(reply:, ..) -> Ok(GetState(view_relay(reply)))
+    Announce(..)
+    | LaneOf(..)
+    | HoldSession(..)
+    | Reassign(..)
+    | Rejoin(..)
+    | ClearStreams(..)
+    | Stream(..)
+    | ServerMoved(..) -> Error(Nil)
+    _ -> Ok(message)
+  }
+}
+
+@external(erlang, "erlang", "make_ref")
+fn relay_tag() -> Dynamic
+
+fn view_relay(reply: Subject(Option(View))) -> Subject(View) {
+  let tag = relay_tag()
+  let relay =
+    process.spawn_unlinked(fn() {
+      let views = process.unsafely_create_subject(process.self(), tag)
+      case process.receive(views, ask_timeout_ms()) {
+        Ok(view) -> process.send(reply, Some(view))
+        Error(Nil) -> Nil
+      }
+    })
+  process.unsafely_create_subject(relay, tag)
 }
 
 fn commit_move_to(server: Server, target: Subject(Message)) -> Server {
@@ -864,12 +1241,17 @@ fn commit_move_to(server: Server, target: Subject(Message)) -> Server {
 }
 
 fn pass_on(target: Subject(Message), message: Message) -> Nil {
-  case message {
-    Reissuer(redirect) -> process.send(redirect, target)
-    _ ->
-      case forwardable(message) {
+  case message, forwardable(message) {
+    Reissuer(redirect), _ -> process.send(redirect, target)
+    _, False -> Nil
+    _, True ->
+      case speaks(target, wire.voice_forms_epoch) {
         True -> process.send(target, message)
-        False -> Nil
+        False ->
+          case moved_for_peer(message) {
+            Ok(found) -> process.send(target, found)
+            Error(Nil) -> Nil
+          }
       }
   }
 }
@@ -940,15 +1322,28 @@ fn frozen(
       process.send(reply, state.view(server.call))
       actor.continue(server)
     }
+    LaneOf(reply) -> {
+      process.send(reply, dispatch_lane.own())
+      actor.continue(server)
+    }
+    Introduce(target, reply) ->
+      case ordered(server.call, []) {
+        True ->
+          actor.continue(Server(..server, frozen: Some([message, ..deferred])))
+        False -> {
+          introduce_to(server.call, target, reply)
+          actor.continue(server)
+        }
+      }
     Export(reply) -> {
-      process.send(reply, server.call)
+      let call = server.call
+      dispatch_lane.after_queued(fn() { process.send(reply, call) })
       actor.continue(server)
     }
     StopForHandoff(target) -> {
       deferred
       |> list.reverse
-      |> list.filter(forwardable)
-      |> list.each(process.send(target, _))
+      |> list.each(pass_on(target, _))
       redirect_reissuers(server, target)
       process.send_abnormal_exit(process.self(), handoff_reason())
       actor.stop()
@@ -968,6 +1363,26 @@ fn frozen(
   }
 }
 
+fn introduce_to(
+  call: Call,
+  target: SessionRef,
+  reply: Subject(Option(View)),
+) -> Nil {
+  let view = state.view(call)
+  case ordered(call, []) {
+    True -> {
+      dispatch_lane.introduce(
+        target,
+        call.channel,
+        process.self(),
+        state.view_event(view),
+      )
+      process.send(reply, None)
+    }
+    False -> process.send(reply, Some(view))
+  }
+}
+
 fn forwardable(message: Message) -> Bool {
   case message {
     SessionDown(_)
@@ -976,6 +1391,9 @@ fn forwardable(message: Message) -> Bool {
     | RebindTimeout(..)
     | IdleTimeout
     | Reissued(..)
+    | Rerouted(..)
+    | ReplaceEnded(..)
+    | RejoinRefused(..)
     | Reissuer(_)
     | ReissuerDone(_) -> False
     _ -> True
@@ -1008,6 +1426,49 @@ fn replay(server: Server, messages: List(Message)) -> Outcome {
 }
 
 fn step(server: Server, message: Message) -> Outcome {
+  let before = state.entries(server.call)
+  let rung = server.call.ringing
+  case step_inner(server, message) {
+    Running(after) -> {
+      let #(rewrites, notices, closes) =
+        stream.reconcile(before, state.entries(after.call))
+      stream_call.deliver(after.call, notices)
+      stream_close.send(closes)
+      revoke_rings(
+        server.call,
+        list.filter(rung, fn(user) { !list.contains(after.call.ringing, user) }),
+        list.any(
+          list.append(before, state.entries(after.call)),
+          entry.is_fluxer_voice,
+        ),
+      )
+      let #(call, shown) = stream_call.apply(after.call, rewrites)
+      list.each(shown, dispatch_voice_state(call, _))
+      let call = case shown {
+        [] -> call
+        _ -> publish_update(call)
+      }
+      Running(Server(..after, call:))
+    }
+    Ended -> {
+      let #(_, notices, closes) = stream.reconcile(before, [])
+      stream_call.deliver(server.call, notices)
+      stream_close.send(closes)
+      case message {
+        StopForHandoff(_) -> Nil
+        _ ->
+          revoke_rings(
+            server.call,
+            rung,
+            list.any(before, entry.is_fluxer_voice),
+          )
+      }
+      Ended
+    }
+  }
+}
+
+fn step_inner(server: Server, message: Message) -> Outcome {
   let self = server.self
   let call = server.call
   case message {
@@ -1016,28 +1477,17 @@ fn step(server: Server, message: Message) -> Outcome {
       Running(server)
     }
     UpdateRegion(region, reply) -> {
-      let old = call.region
-      let call = Call(..call, region:)
-      let call = case p2p.mode(state.entries(call)) {
-        p2p.AllP2p ->
-          convert_to_sfu(self, call, [], server.located) |> publish_update
-        _ -> {
-          let call = publish_update(call)
-          case old != region && !store.is_empty(call.voice_states), region {
-            True, Some(_) ->
-              reissue(
-                self,
-                call,
-                store.keys(call.voice_states),
-                region,
-                server.located,
-              )
-            _, _ -> call
-          }
-        }
-      }
       process.send(reply, Nil)
-      continue(server, call)
+      continue(server, change_region(server, region, fn(_) { True }))
+    }
+    UpdateRegionByMove(region, reply) -> {
+      process.send(reply, Nil)
+      continue(
+        server,
+        change_region(server, region, fn(value) {
+          !entry.is_fluxer_voice(value)
+        }),
+      )
     }
     Ring(users, caller, reply) -> {
       let call = state.put_caller(call, caller)
@@ -1065,19 +1515,28 @@ fn step(server: Server, message: Message) -> Outcome {
       process.send(reply, Nil)
       continue(server, call)
     }
+    Rejoin(user, conn, session_id) ->
+      Running(rejoin_kept(server, user, conn, session_id))
     Join(user, value, session_id, member, connection, max, geo, reply) ->
-      Server(..server, located: locate(server.located, value, geo))
+      Server(
+        ..cancel_rejoins(server, session_id, entry.connection_id(value)),
+        located: locate(server.located, value, geo),
+      )
       |> join_session(user, value, session_id, member, connection, max)
       |> reply_with(reply)
     Confirm(conn, reply) -> {
       let found = dict.has_key(call.pending, conn)
       case found || state.has_connection(call, conn) {
         False -> {
+          let refusal = case swept_join.recently_swept(conn, None, now()) {
+            True -> "voice_pending_expired"
+            False -> "connection_not_found"
+          }
           process.send(
             reply,
             json.object([
               #("success", json.bool(False)),
-              #("error", json.string("connection_not_found")),
+              #("error", json.string(refusal)),
             ]),
           )
           Running(server)
@@ -1103,33 +1562,41 @@ fn step(server: Server, message: Message) -> Outcome {
       }
     }
     DisconnectUser(user, channel, conn, reply) ->
-      disconnect_user_in(server, user, channel, conn, reply)
+      disconnect_user_in(server, user, channel, conn, None, process.send(
+        reply,
+        _,
+      ))
+    DisconnectUserBound(user, channel, conn, nonce, reply) ->
+      disconnect_user_in(server, user, channel, conn, Some(nonce), process.send(
+        reply,
+        _,
+      ))
     Leave(session_id, reply) ->
-      case dict.get(call.sessions, session_id) {
-        Error(Nil) -> {
-          process.send(reply, Error(Nil))
-          Running(server)
-        }
-        Ok(member) -> {
-          process.send(reply, Ok(Nil))
-          drop_session(server, session_id, member)
-        }
-      }
+      leave_in(server, session_id, process.send(reply, _))
     DropConnection(session_id, conn, reply) ->
-      case
-        state.session_entries(call, session_id)
-        |> list.find(fn(pair) { voice_key.connection(pair.0) == conn }),
-        dict.get(call.sessions, session_id)
-      {
-        Ok(#(key, _)), Ok(member) -> {
-          process.send(reply, Ok(Nil))
-          drop_slot(server, session_id, member, key)
-        }
-        _, _ -> {
-          process.send(reply, Error(Nil))
-          Running(server)
-        }
+      drop_connection_in(server, session_id, conn, process.send(reply, _))
+    Announce(recipients, value, reply) -> {
+      dispatch_voice_state_to(recipients, value)
+      process.send(reply, dispatch_lane.own())
+      Running(server)
+    }
+    Part(session_id, connection, recipients, parting, reply) -> {
+      list.each(parting, dispatch_voice_state_to(recipients, _))
+      process.send(reply, dispatch_lane.own())
+      case connection {
+        None -> leave_in(server, session_id, fn(_) { Nil })
+        Some(conn) ->
+          drop_connection_in(server, session_id, conn, fn(_) { Nil })
       }
+    }
+    LaneOf(reply) -> {
+      process.send(reply, dispatch_lane.own())
+      Running(server)
+    }
+    Introduce(target, reply) -> {
+      introduce_to(call, target, reply)
+      Running(server)
+    }
     UpdateVoiceState(user, value, reply) -> {
       case
         state.entry_at(call, entry.connection_id(value))
@@ -1142,6 +1609,10 @@ fn step(server: Server, message: Message) -> Outcome {
             True -> {
               let next =
                 apply_update(self, call, key, old, value, server.located)
+              case entry.is_fluxer_voice(value) {
+                True -> dispatch_voice_state(next, value)
+                False -> Nil
+              }
               sync_counts(call, next)
               process.send(reply, Ok(Nil))
               continue(server, publish_update(next))
@@ -1164,6 +1635,47 @@ fn step(server: Server, message: Message) -> Outcome {
         }
       }
     }
+    Stream(found, reply) -> {
+      let #(next, answer, shown) = stream_call.handle(call, found)
+      process.send(reply, answer)
+      list.each(shown, dispatch_voice_state(next, _))
+      case shown {
+        [] -> continue(server, next)
+        _ -> continue(server, publish_update(next))
+      }
+    }
+    ClearStreams(user, conn, stream, video, reply) ->
+      case
+        state.entry_at(call, conn)
+        |> result.try(fn(pair) {
+          case entry.user(pair.1) == user {
+            True -> Ok(pair)
+            False -> Error(Nil)
+          }
+        })
+      {
+        Ok(#(key, old)) -> {
+          let value = entry.without_streams(old, stream, video)
+          case value == old {
+            True -> {
+              process.send(reply, 0)
+              Running(server)
+            }
+            False -> {
+              let next =
+                apply_update(self, call, key, old, value, server.located)
+              sync_counts(call, next)
+              dispatch_voice_state(next, value)
+              process.send(reply, 1)
+              continue(server, publish_update(next))
+            }
+          }
+        }
+        Error(Nil) -> {
+          process.send(reply, 0)
+          Running(server)
+        }
+      }
     Signal(session_id, to, data) -> {
       case p2p.signal_route(state.entries(call), session_id, to) {
         Ok(#(sender, target)) ->
@@ -1204,13 +1716,93 @@ fn step(server: Server, message: Message) -> Outcome {
       }
       Running(server)
     }
+    Rerouted(session_id, conn, payload, region_id, server_id, epoch, nonce, ack) -> {
+      let current = case epoch {
+        Some(epoch) ->
+          case epoch == replace.rejoin_epoch {
+            True ->
+              dict.get(server.replacing, conn)
+              == Ok(#(replace.rejoin_epoch, None))
+            False -> replace.admits_epoch(server.fence, epoch, now())
+          }
+        None -> True
+      }
+      case
+        current,
+        state.entry_at(call, conn),
+        dict.get(call.sessions, session_id)
+      {
+        True, Ok(#(_, value)), Ok(member) ->
+          case entry.session_id(value) == Some(session_id) {
+            True -> {
+              voice_metrics.server_updates(voice_metrics.CallScope, 1)
+              process.send(
+                member.inbox,
+                session.Dispatch("VOICE_SERVER_UPDATE", payload),
+              )
+              process.send(ack, True)
+              let next =
+                state.replace_entry(
+                  call,
+                  entry.set_routing(value, region_id, server_id),
+                )
+              sync_counts(call, next)
+              continue(bind_nonce(server, conn, nonce, server_id), next)
+            }
+            False -> {
+              process.send(ack, False)
+              Running(server)
+            }
+          }
+        _, _, _ -> {
+          process.send(ack, False)
+          Running(server)
+        }
+      }
+    }
+    ReplaceEnded(conn, epoch, server_id) -> {
+      let #(current, server) = end_replace(server, conn, epoch, server_id)
+      case current, server_id, state.entry_at(call, conn) {
+        True, None, Ok(#(_, value)) ->
+          case replace.off_down_node(value, server_health.is_down) {
+            True -> drop_lost(server, value)
+            False -> Running(server)
+          }
+        _, _, _ -> Running(server)
+      }
+    }
+    RejoinRefused(conn, epoch, reason) -> {
+      let #(current, server) = end_replace(server, conn, epoch, None)
+      case current, state.entry_at(call, conn) {
+        True, Ok(#(_, value)) ->
+          case
+            token.keeps_rejoin(reason),
+            replace.off_down_node(value, server_health.is_down)
+          {
+            True, _ -> {
+              refuse_rejoin(call, value, reason)
+              Running(server)
+            }
+            False, True -> {
+              tell_rejoin(call, value, reason)
+              drop_lost(server, value)
+            }
+            False, False -> Running(server)
+          }
+        _, _ -> Running(server)
+      }
+    }
+    Replace(user, conn, move_id, epoch, reply) ->
+      Running(start_replace(server, user, conn, move_id, epoch, reply))
+    ServerMoved(user, conn, region_id, server_id, epoch, reply) ->
+      move_server(server, user, conn, #(region_id, server_id), epoch, reply)
     RoomKey(reply) -> {
       let #(key, call) = state.room_key(call)
       process.send(reply, key)
       continue(server, call)
     }
     Export(reply) -> {
-      process.send(reply, call)
+      dispatch_lane.after_queued(fn() { process.send(reply, call) })
       let generation = server.generation + 1
       process.send_after(self, handoff_timeout_ms(), Thaw(Some(generation)))
       Running(Server(..server, frozen: Some([]), generation:))
@@ -1236,6 +1828,37 @@ fn step(server: Server, message: Message) -> Outcome {
         }
       }
     }
+    HoldSession(session_id) ->
+      case dict.get(call.sessions, session_id) {
+        Ok(member) -> {
+          option.map(member.monitor, process.demonitor_process)
+          let sessions =
+            dict.insert(
+              call.sessions,
+              session_id,
+              state.Member(..member, monitor: None),
+            )
+          let detached = dict.delete(call.detached, session_id)
+          Running(Server(..server, call: Call(..call, sessions:, detached:)))
+        }
+        Error(Nil) -> Running(server)
+      }
+    Reassign(connection:, from:, to:, member:) ->
+      case state.entry_at(call, connection) {
+        Ok(#(_, value)) ->
+          case
+            entry.session_id(value) == Some(from)
+            && entry.user(value) == member.user
+          {
+            True ->
+              continue(
+                server,
+                reassign_connection(call, value, from, to, member),
+              )
+            False -> Running(server)
+          }
+        Error(Nil) -> Running(server)
+      }
     SessionDown(process.ProcessDown(pid:, reason:, ..)) ->
       case
         dict.to_list(call.sessions)
@@ -1246,7 +1869,11 @@ fn step(server: Server, message: Message) -> Outcome {
         })
       {
         Ok(#(session_id, member)) ->
-          case reason == process.Normal || handed_off_reason(reason) {
+          case
+            reason == process.Normal
+            || handed_off_reason(reason)
+            || option.is_some(member.owner_monitor)
+          {
             True -> {
               let detached_at = now()
               process.send_after(
@@ -1306,15 +1933,20 @@ fn step(server: Server, message: Message) -> Outcome {
     PendingTimeout(conn) ->
       case dict.get(call.pending, conn) {
         Error(Nil) -> Running(server)
-        Ok(pending) -> {
-          let call = Call(..call, pending: dict.delete(call.pending, conn))
-          let held = state.session_held(call, pending)
-          let in_voice = state.has_session_entries(call, pending.session_id)
-          case held || in_voice {
-            True -> continue(server, call)
-            False -> continue(server, remove_session(call, pending.session_id))
+        Ok(pending) ->
+          case unconfirmed(call, conn, pending) {
+            Some(value) -> expire_unconfirmed(server, value)
+            None -> {
+              let call = Call(..call, pending: dict.delete(call.pending, conn))
+              let held = state.session_held(call, pending)
+              let in_voice = state.has_session_entries(call, pending.session_id)
+              case held || in_voice {
+                True -> continue(server, call)
+                False ->
+                  continue(server, remove_session(call, pending.session_id))
+              }
+            }
           }
-        }
       }
     Moving(_) -> Running(server)
     IdleTimeout ->
@@ -1325,6 +1957,34 @@ fn step(server: Server, message: Message) -> Outcome {
           Ended
         }
       }
+  }
+}
+
+fn reassign_connection(
+  call: Call,
+  value: Entry,
+  from: String,
+  to: String,
+  member: Member,
+) -> Call {
+  let conn = entry.connection_id(value)
+  let sessions = case dict.has_key(call.sessions, to) {
+    True -> call.sessions
+    False -> dict.insert(call.sessions, to, watch(member))
+  }
+  let pending =
+    dict.map_values(call.pending, fn(pending_conn, pending) {
+      case pending_conn == conn {
+        True -> PendingJoin(..pending, session_id: to)
+        False -> pending
+      }
+    })
+  let call =
+    Call(..call, sessions:, pending:)
+    |> state.replace_entry(entry.with_session(value, Some(to)))
+  case state.has_session_entries(call, from) {
+    True -> call
+    False -> remove_session(call, from)
   }
 }
 
@@ -1341,7 +2001,39 @@ fn continue(server: Server, call: Call) -> Outcome {
     state.entries(call)
     |> list.map(entry.connection_id)
     |> list.append(dict.keys(call.pending))
-  Running(Server(..server, call:, located: dict.take(server.located, live)))
+  Running(
+    Server(
+      ..server,
+      call:,
+      located: dict.take(server.located, live),
+      bound: dict.take(server.bound, live),
+    ),
+  )
+}
+
+fn bind_nonce(
+  server: Server,
+  conn: ConnectionId,
+  nonce: Option(String),
+  server_id: Option(String),
+) -> Server {
+  let bound = case nonce {
+    Some(nonce) if nonce != "" ->
+      dict.insert(server.bound, conn, #(nonce, server_id))
+    _ -> dict.delete(server.bound, conn)
+  }
+  Server(..server, bound:)
+}
+
+fn bound_nonce(server: Server, value: Entry) -> Option(String) {
+  let routed = entry.server_id(value)
+  case
+    entry.is_fluxer_voice(value),
+    dict.get(server.bound, entry.connection_id(value))
+  {
+    True, Ok(#(nonce, server_id)) if server_id == routed -> Some(nonce)
+    _, _ -> None
+  }
 }
 
 fn locate(
@@ -1415,6 +2107,7 @@ fn join_session(
 
 fn join_violation(call: Call, max: Option(Int)) -> Result(Nil, GatewayError) {
   let connections = state.entries(call)
+  use Nil <- result.try(engine.invariant_violation(connections))
   case p2p.mode(connections) {
     p2p.Mixed -> p2p.invariant_violation(connections, max)
     _ ->
@@ -1432,6 +2125,7 @@ fn keep_routing(value: Entry, old: Entry) -> Entry {
     option.or(entry.region_id(value), entry.region_id(old)),
     option.or(entry.server_id(value), entry.server_id(old)),
   )
+  |> entry.keep_stream_state(old)
 }
 
 fn apply_update(
@@ -1472,6 +2166,7 @@ fn admit(
   let base = remove_session(base, session_id)
   let pending = case entry.is_p2p(value), connection {
     False, Some(conn) -> {
+      swept_join.forget(conn)
       process.send_after(self, pending_timeout_ms(), PendingTimeout(conn))
       dict.insert(base.pending, conn, PendingJoin(user, session_id, now()))
     }
@@ -1487,16 +2182,33 @@ fn admit(
     |> state.put_entry(value)
     |> reset_idle(self, _)
   sync_counts(call, next)
+  announce_join(member, value)
   publish_update(next)
 }
 
+fn announce_join(member: Member, value: Entry) -> Nil {
+  case entry.is_fluxer_voice(value) {
+    True -> {
+      let payload = entry.to_raw(value, entry.Broadcast)
+      process.send(
+        member.inbox,
+        session.Dispatch("VOICE_STATE_UPDATE", payload),
+      )
+    }
+    False -> Nil
+  }
+}
+
 fn watch(member: Member) -> Member {
+  let session = process.subject_owner(member.inbox) |> option.from_result
+  let owner = case member.owner == session {
+    True -> None
+    False -> member.owner
+  }
   state.Member(
     ..member,
-    monitor: process.subject_owner(member.inbox)
-      |> result.map(process.monitor)
-      |> option.from_result,
-    owner_monitor: option.map(member.owner, process.monitor),
+    monitor: option.map(session, process.monitor),
+    owner_monitor: option.map(owner, process.monitor),
   )
 }
 
@@ -1537,6 +2249,45 @@ fn drop_pending_for(call: Call, session_ids: List(String)) -> Call {
   )
 }
 
+fn leave_in(
+  server: Server,
+  session_id: String,
+  reply: fn(Result(Nil, Nil)) -> Nil,
+) -> Outcome {
+  case dict.get(server.call.sessions, session_id) {
+    Error(Nil) -> {
+      reply(Error(Nil))
+      Running(server)
+    }
+    Ok(member) -> {
+      reply(Ok(Nil))
+      drop_session(server, session_id, member)
+    }
+  }
+}
+
+fn drop_connection_in(
+  server: Server,
+  session_id: String,
+  conn: ConnectionId,
+  reply: fn(Result(Nil, Nil)) -> Nil,
+) -> Outcome {
+  case
+    state.session_entries(server.call, session_id)
+    |> list.find(fn(pair) { voice_key.connection(pair.0) == conn }),
+    dict.get(server.call.sessions, session_id)
+  {
+    Ok(#(key, _)), Ok(member) -> {
+      reply(Ok(Nil))
+      drop_slot(server, session_id, member, key)
+    }
+    _, _ -> {
+      reply(Error(Nil))
+      Running(server)
+    }
+  }
+}
+
 fn drop_session(server: Server, session_id: String, member: Member) -> Outcome {
   let call = server.call
   let next =
@@ -1575,7 +2326,8 @@ fn disconnect_user_in(
   user: UserId,
   channel: ChannelId,
   conn: Option(ConnectionId),
-  reply: Subject(Json),
+  nonce: Option(String),
+  reply: fn(Json) -> Nil,
 ) -> Outcome {
   let call = server.call
   let ignored = fn(reason) {
@@ -1601,16 +2353,27 @@ fn disconnect_user_in(
   }
   let in_channel =
     list.any(targets, fn(pair) { entry.in_channel(pair.1, channel) })
-  case targets, in_channel {
-    [], _ -> {
-      process.send(reply, ignored("not_in_call"))
+  let stale = case conn {
+    Some(_) ->
+      list.any(targets, fn(pair) {
+        guild_state.stale_nonce(bound_nonce(server, pair.1), nonce)
+      })
+    None -> False
+  }
+  case targets, in_channel, stale {
+    [], _, _ -> {
+      reply(ignored("not_in_call"))
       continue(server, drop_pending(call))
     }
-    _, False -> {
-      process.send(reply, ignored("channel_mismatch"))
+    _, False, _ -> {
+      reply(ignored("channel_mismatch"))
       Running(server)
     }
-    _, True -> {
+    _, True, True -> {
+      reply(ignored("stale_nonce"))
+      Running(server)
+    }
+    _, True, False -> {
       let dropped = list.map(targets, fn(pair) { pair.0 })
       let remaining = state.drop_entries(call, dropped)
       let target_sessions =
@@ -1666,7 +2429,7 @@ fn disconnect_user_in(
         False -> next
       }
       sync_counts(call, next)
-      process.send(reply, json.object([#("success", json.bool(True))]))
+      reply(json.object([#("success", json.bool(True))]))
       stop_or_update(server, next)
     }
   }
@@ -1734,6 +2497,7 @@ fn start_ring_timers(
   self: Subject(Message),
   call: Call,
   users: List(UserId),
+  started_at: Int,
 ) -> Call {
   list.fold(users, call, fn(acc, user) {
     let key = id.user_id_to_int(user)
@@ -1745,7 +2509,14 @@ fn start_ring_timers(
           ring_timers: dict.insert(
             acc.ring_timers,
             key,
-            process.send_after(self, ring_timeout_ms(), RingTimeout(user)),
+            state.RingTimer(
+              timer: process.send_after(
+                self,
+                ring_timeout_ms(),
+                RingTimeout(user),
+              ),
+              started_at:,
+            ),
           ),
         )
     }
@@ -1756,8 +2527,8 @@ fn cancel_ring_timers(call: Call, users: List(UserId)) -> Call {
   list.fold(users, call, fn(acc, user) {
     let key = id.user_id_to_int(user)
     case dict.get(acc.ring_timers, key) {
-      Ok(timer) -> {
-        process.cancel_timer(timer)
+      Ok(ring) -> {
+        process.cancel_timer(ring.timer)
         Call(..acc, ring_timers: dict.delete(acc.ring_timers, key))
       }
       Error(Nil) -> acc
@@ -1784,8 +2555,9 @@ fn dispatch_pending_ringing(
           [] -> call.ringing
           _ -> state.unique_users(list.append(call.ringing, to_add))
         })
-      publish_rings(call, to_add)
-      let call = start_ring_timers(self, call, to_add)
+      let started = now()
+      publish_rings(call, to_add, started)
+      let call = start_ring_timers(self, call, to_add, started)
       case to_add, dispatch {
         [], _ | _, False -> #(call, False)
         _, True -> #(publish_update(call), True)
@@ -1794,11 +2566,10 @@ fn dispatch_pending_ringing(
   }
 }
 
-fn publish_rings(call: Call, users: List(UserId)) -> Nil {
+fn publish_rings(call: Call, users: List(UserId), started: Int) -> Nil {
   case users {
     [] -> Nil
     _ -> {
-      let started = now()
       let recipients = call.recipients
       let caller = call.caller
       let channel = call.channel
@@ -1855,8 +2626,60 @@ fn ring_caller(found: Caller) -> job.Caller {
   )
 }
 
+fn ring_cancels(
+  rung: Call,
+  users: List(UserId),
+  fluxer_voice: Bool,
+) -> List(#(UserId, Int)) {
+  case fluxer_voice {
+    False -> []
+    True ->
+      list.filter_map(users, fn(user) {
+        dict.get(rung.ring_timers, id.user_id_to_int(user))
+        |> result.map(fn(ring) { #(user, ring.started_at) })
+      })
+  }
+}
+
+fn revoke_rings(rung: Call, users: List(UserId), fluxer_voice: Bool) -> Nil {
+  case ring_cancels(rung, users, fluxer_voice) {
+    [] -> Nil
+    revoked -> {
+      let channel = rung.channel
+      let message = rung.message
+      process.spawn_unlinked(fn() {
+        list.each(revoked, fn(found) {
+          let #(user, started_at_ms) = found
+          let _ =
+            publisher.publish_ring_cancel(
+              user:,
+              channel:,
+              message:,
+              started_at_ms:,
+            )
+          Nil
+        })
+      })
+      Nil
+    }
+  }
+}
+
 fn to_recipients(call: Call, event: String, payload: RawJson) -> Nil {
-  let recipients = call.recipients
+  case ordered(call, []) {
+    True -> dispatch_lane.to_users(call.recipients, event, payload)
+    False -> spread(call.recipients, event, payload)
+  }
+}
+
+fn ordered(call: Call, values: List(Entry)) -> Bool {
+  rollout.fluxer_voice_enabled()
+  || dispatch_lane.running()
+  || list.any(values, entry.is_fluxer_voice)
+  || list.any(state.entries(call), entry.is_fluxer_voice)
+}
+
+fn spread(recipients: List(UserId), event: String, payload: RawJson) -> Nil {
   process.spawn_unlinked(fn() {
     list.each(recipients, fn(user) {
       presence.dispatch_to_user(user, event, payload)
@@ -1884,8 +2707,20 @@ fn publish_update(call: Call) -> Call {
 }
 
 fn dispatch_voice_state(call: Call, value: Entry) -> Nil {
-  to_recipients(
-    call,
+  case ordered(call, [value]) {
+    True -> dispatch_voice_state_to(call.recipients, value)
+    False ->
+      spread(
+        call.recipients,
+        "VOICE_STATE_UPDATE",
+        entry.to_raw(value, entry.Broadcast),
+      )
+  }
+}
+
+fn dispatch_voice_state_to(recipients: List(UserId), value: Entry) -> Nil {
+  dispatch_lane.to_users(
+    recipients,
     "VOICE_STATE_UPDATE",
     entry.to_raw(value, entry.Broadcast),
   )
@@ -1901,8 +2736,8 @@ fn end_call(call: Call) -> Nil {
     ])
       |> raw_json.from_json,
   )
-  dict.each(call.ring_timers, fn(_user, timer) {
-    process.cancel_timer(timer)
+  dict.each(call.ring_timers, fn(_user, ring) {
+    process.cancel_timer(ring.timer)
     Nil
   })
   let fields = [
@@ -1914,7 +2749,7 @@ fn end_call(call: Call) -> Nil {
     ),
     #("ended_timestamp", json.int(now())),
   ]
-  process.spawn_unlinked(fn() { token.api_send("call_ended", fields) })
+  api_work.spawn(fn() { token.api_send("call_ended", fields) })
   list.each(store.keys(call.voice_states), count_table.remove)
 }
 
@@ -1993,39 +2828,579 @@ fn reissue(
     Some("automatic") -> None
     other -> other
   }
-  process.spawn_unlinked(fn() {
+  let room = state.entries(call)
+  let requests =
+    list.filter_map(targets, fn(target) {
+      let #(session_id, user, value) = target
+      let conn = entry.connection_id(value)
+      use facts <- result.map(reissue_facts(room, value))
+      let request =
+        token.Request(
+          ..token.request(
+            guild: None,
+            channel:,
+            user:,
+            connection_id: Some(conn),
+          ),
+          region: rtc_region,
+          geo: dict.get(located, conn) |> result.unwrap(geo.unknown()),
+          nonce: case entry.is_fluxer_voice(value) {
+            True -> Some(token.nonce())
+            False -> None
+          },
+          facts:,
+        )
+      #(session_id, value, request)
+    })
+  api_work.spawn(fn() {
     let redirect = process.new_subject()
     process.send(self, Reissuer(redirect))
     let last =
-      list.fold(targets, self, fn(current, target) {
-        let #(session_id, user, value) = target
+      list.fold(requests, self, fn(current, target) {
+        let #(session_id, value, request) = target
         let conn = entry.connection_id(value)
-        let request =
-          token.Request(
-            ..token.request(
-              guild: None,
-              channel:,
-              user:,
-              connection_id: Some(conn),
-            ),
-            region: rtc_region,
-            geo: dict.get(located, conn) |> result.unwrap(geo.unknown()),
+        case
+          reissue_update(
+            channel,
+            value,
+            key,
+            token.fetch_reissue(request, False),
           )
-        case token.fetch_sfu(request, False) {
-          Ok(granted) -> {
-            let payload =
-              server_update(channel, granted, case entry.e2ee_capable(value) {
-                True -> key
-                False -> None
-              })
-            deliver(current, redirect, Reissued(session_id, conn, payload, _))
-          }
-          Error(_) -> current
+        {
+          Some(#(payload, routing)) ->
+            deliver_rerouted(
+              current,
+              redirect,
+              session_id,
+              conn,
+              payload,
+              routing,
+              None,
+              request.nonce,
+            ).0
+          None -> current
         }
       })
     process.send(latest(last, redirect), ReissuerDone(redirect))
   })
   call
+}
+
+fn change_region(
+  server: Server,
+  region: Option(String),
+  reissued: fn(Entry) -> Bool,
+) -> Call {
+  let self = server.self
+  let old = server.call.region
+  let call = Call(..server.call, region:)
+  case p2p.mode(state.entries(call)) {
+    p2p.AllP2p ->
+      convert_to_sfu(self, call, [], server.located) |> publish_update
+    _ -> {
+      let call = publish_update(call)
+      let keys =
+        state.keyed_entries(call)
+        |> list.filter(fn(pair) { reissued(pair.1) })
+        |> list.map(fn(pair) { pair.0 })
+      case old != region && keys != [], region {
+        True, Some(_) -> reissue(self, call, keys, region, server.located)
+        _, _ -> call
+      }
+    }
+  }
+}
+
+fn start_replace(
+  server: Server,
+  user: UserId,
+  conn: ConnectionId,
+  move_id: Option(String),
+  epoch: Int,
+  reply: Subject(Json),
+) -> Server {
+  let call = server.call
+  let found = case state.entry_at(call, conn) {
+    Ok(#(_, value)) ->
+      case entry.user(value) == user {
+        True -> Ok(value)
+        False -> Error(replace.NotConnected)
+      }
+    Error(Nil) -> Error(replace.NotConnected)
+  }
+  let checked = {
+    use value <- result.try(found)
+    use <- bool_guard(
+      !replace.admits_epoch(server.fence, epoch, now()),
+      Error(replace.StaleEpoch),
+    )
+    use <- bool_guard(
+      !entry.is_fluxer_voice(value),
+      Error(replace.NotFluxerVoice),
+    )
+    use session_id <- result.try(option.to_result(
+      entry.session_id(value),
+      replace.NoSession,
+    ))
+    Ok(#(value, session_id))
+  }
+  case checked {
+    Error(reason) -> {
+      process.send(reply, replace.refused(reason))
+      server
+    }
+    Ok(#(value, session_id)) ->
+      case dict.get(server.replacing, conn) {
+        Ok(running) if running == #(epoch, move_id) -> {
+          process.send(reply, replace.accepted())
+          server
+        }
+        _ ->
+          case retoken(server, value, session_id, move_id, epoch, True) {
+            Error(Nil) -> {
+              process.send(reply, replace.refused(replace.Busy))
+              server
+            }
+            Ok(server) -> {
+              process.send(reply, replace.accepted())
+              Server(
+                ..server,
+                fence: Some(replace.raise(
+                  server.fence,
+                  epoch,
+                  clock.system_ms(),
+                )),
+              )
+            }
+          }
+      }
+  }
+}
+
+fn retoken(
+  server: Server,
+  value: Entry,
+  session_id: String,
+  move_id: Option(String),
+  epoch: Int,
+  lost: Bool,
+) -> Result(Server, Nil) {
+  let call = server.call
+  let conn = entry.connection_id(value)
+  let user = entry.user(value)
+  use facts <- result.map(facts_for_replace(call, value))
+  case lost {
+    True -> announce_lost(call, value, session_id)
+    False -> Nil
+  }
+  let job =
+    guild_state.Replace(
+      connection_id: conn,
+      channel: call.channel,
+      user:,
+      move_id:,
+      epoch:,
+    )
+  let request =
+    token.Request(
+      ..token.request(
+        guild: None,
+        channel: call.channel,
+        user:,
+        connection_id: Some(conn),
+      ),
+      region: case call.region {
+        Some("automatic") -> None
+        other -> other
+      },
+      geo: dict.get(server.located, conn) |> result.unwrap(geo.unknown()),
+      nonce: Some(token.nonce()),
+      facts:,
+    )
+  spawn_replace(server.self, session_id, job, request)
+  Server(
+    ..server,
+    replacing: dict.insert(server.replacing, conn, #(epoch, move_id)),
+  )
+}
+
+fn rejoin_kept(
+  server: Server,
+  user: UserId,
+  conn: ConnectionId,
+  session_id: String,
+) -> Server {
+  case state.entry_at(server.call, conn) {
+    Ok(#(_, value)) ->
+      case
+        replace.rejoins(value, user, server.call.channel, session_id)
+        && !dict.has_key(server.replacing, conn)
+      {
+        True ->
+          retoken(server, value, session_id, None, replace.rejoin_epoch, False)
+          |> result.unwrap(server)
+        False -> server
+      }
+    Error(Nil) -> server
+  }
+}
+
+fn cancel_rejoins(
+  server: Server,
+  session_id: String,
+  joining: ConnectionId,
+) -> Server {
+  let replacing =
+    dict.filter(server.replacing, fn(conn, running) {
+      running.0 != replace.rejoin_epoch
+      || conn == joining
+      || case state.entry_at(server.call, conn) {
+        Ok(#(_, value)) -> entry.session_id(value) != Some(session_id)
+        Error(Nil) -> True
+      }
+    })
+  Server(..server, replacing:)
+}
+
+fn move_server(
+  server: Server,
+  user: UserId,
+  conn: ConnectionId,
+  routing: #(String, String),
+  epoch: Int,
+  reply: Subject(Json),
+) -> Outcome {
+  let call = server.call
+  let found = case state.entry_at(call, conn) {
+    Ok(#(_, value)) -> replace.moved_entry(value, user, call.channel)
+    Error(Nil) -> Error(replace.NotConnected)
+  }
+  case replace.admits_epoch(server.fence, epoch, now()), found {
+    False, _ -> {
+      process.send(reply, replace.refused(replace.StaleEpoch))
+      Running(server)
+    }
+    True, Error(reason) -> {
+      process.send(reply, replace.refused(reason))
+      Running(server)
+    }
+    True, Ok(value) -> {
+      let next =
+        state.replace_entry(
+          call,
+          entry.set_routing(value, Some(routing.0), Some(routing.1)),
+        )
+      sync_counts(call, next)
+      process.send(reply, replace.accepted())
+      continue(
+        Server(
+          ..server,
+          fence: Some(replace.land(
+            replace.raise(server.fence, epoch, clock.system_ms()),
+            Some(routing.1),
+          )),
+        ),
+        next,
+      )
+    }
+  }
+}
+
+fn unconfirmed(
+  call: Call,
+  conn: ConnectionId,
+  pending: PendingJoin,
+) -> Option(Entry) {
+  case state.entry_at(call, conn) {
+    Ok(#(_, value)) ->
+      case
+        guild_state.v2_rules(value)
+        && entry.user(value) == pending.user
+        && entry.session_id(value) == Some(pending.session_id)
+      {
+        True -> Some(value)
+        False -> None
+      }
+    Error(Nil) -> None
+  }
+}
+
+fn expire_unconfirmed(server: Server, value: Entry) -> Outcome {
+  let user = entry.user(value)
+  let channel = server.call.channel
+  let conn = entry.connection_id(value)
+  let nonce = bound_nonce(server, value)
+  swept_join.remember([#(conn, None)], now())
+  api_work.spawn(fn() {
+    guild_state.force_disconnect_expired(None, channel, user, conn, nonce)
+  })
+  disconnect_user_in(server, user, channel, Some(conn), None, fn(_) { Nil })
+}
+
+fn announce_lost(call: Call, value: Entry, session_id: String) -> Nil {
+  case entry.server_id(value), dict.get(call.sessions, session_id) {
+    Some(server), Ok(member) ->
+      case server_health.is_down(server) {
+        True ->
+          process.send(
+            member.inbox,
+            session.Dispatch(
+              "VOICE_SERVER_UPDATE",
+              engine.lost_server_update(
+                call.channel,
+                None,
+                entry.connection_id(value),
+              ),
+            ),
+          )
+        False -> Nil
+      }
+    _, _ -> Nil
+  }
+}
+
+fn end_replace(
+  server: Server,
+  conn: ConnectionId,
+  epoch: Int,
+  server_id: Option(String),
+) -> #(Bool, Server) {
+  let #(current, replacing) = case dict.get(server.replacing, conn) {
+    Ok(#(running, _)) if running == epoch -> #(
+      True,
+      dict.delete(server.replacing, conn),
+    )
+    _ -> #(False, server.replacing)
+  }
+  let fence = case server.fence {
+    Some(found) if found.epoch == epoch -> Some(replace.land(found, server_id))
+    other -> other
+  }
+  #(current, Server(..server, replacing:, fence:))
+}
+
+fn refuse_rejoin(call: Call, value: Entry, reason: GatewayError) -> Nil {
+  case engine.reports_rejection(reason) {
+    True -> tell_rejoin(call, value, reason)
+    False -> Nil
+  }
+}
+
+fn tell_rejoin(call: Call, value: Entry, reason: GatewayError) -> Nil {
+  let member =
+    entry.session_id(value)
+    |> option.to_result(Nil)
+    |> result.try(dict.get(call.sessions, _))
+    |> result.try(fn(member) { process.subject_owner(member.inbox) })
+  case member {
+    Ok(pid) -> process.send(control.subject(pid), control.VoiceRejected(reason))
+    Error(Nil) -> Nil
+  }
+}
+
+fn bool_guard(when: Bool, otherwise: b, then: fn() -> b) -> b {
+  case when {
+    True -> otherwise
+    False -> then()
+  }
+}
+
+fn facts_for_replace(
+  call: Call,
+  value: Entry,
+) -> Result(Option(engine.Facts), Nil) {
+  reissue_facts(state.entries(call), value)
+}
+
+fn spawn_replace(
+  self: Subject(Message),
+  session_id: String,
+  job: guild_state.Replace,
+  request: token.Request,
+) -> Nil {
+  let channel = job.channel
+  let conn = job.connection_id
+  api_work.spawn(fn() {
+    let redirect = process.new_subject()
+    process.send(self, Reissuer(redirect))
+    let fetched = token.fetch_reissue(request, False)
+    let #(last, server_id) = case fetched {
+      Ok(token.GrantedFluxerVoice(grant)) -> {
+        let payload = engine.server_update(grant, channel, None)
+        let #(last, rerouting) =
+          deliver_rerouted(
+            self,
+            redirect,
+            session_id,
+            conn,
+            payload,
+            #(Some(grant.region_id), grant.server_id),
+            Some(job.epoch),
+            request.nonce,
+          )
+        case rerouting {
+          Applied -> {
+            replace.report(None, job, replace.Replaced(grant))
+            #(last, grant.server_id)
+          }
+          Dropped -> {
+            release_fluxer_voice(job, grant, request.nonce)
+            replace.report(None, job, replace.ReplaceFailed)
+            #(last, None)
+          }
+          Unconfirmed -> #(last, grant.server_id)
+        }
+      }
+      Ok(token.Granted(granted)) -> {
+        release_livekit(channel, job, granted)
+        replace.report(None, job, replace.ReplaceFailed)
+        #(self, None)
+      }
+      _ -> {
+        replace.report(None, job, replace.ReplaceFailed)
+        #(self, None)
+      }
+    }
+    let target = latest(last, redirect)
+    let refused = case job.epoch == replace.rejoin_epoch, fetched {
+      True, Ok(token.GrantedFluxerVoice(_)) | False, _ -> None
+      True, _ ->
+        case token.rejoin_refusal(fetched) {
+          token.KeepRejoin(reason) | token.DropRejoin(reason) -> Some(reason)
+        }
+    }
+    case
+      refused,
+      speaks(target, wire.rejoin_refused_epoch),
+      speaks(target, wire.replace_epoch)
+    {
+      Some(reason), True, _ ->
+        process.send(target, RejoinRefused(conn, job.epoch, reason))
+      _, _, True ->
+        process.send(target, ReplaceEnded(conn, job.epoch, server_id))
+      _, _, False -> Nil
+    }
+    process.send(target, ReissuerDone(redirect))
+  })
+}
+
+fn drop_lost(server: Server, value: Entry) -> Outcome {
+  let user = entry.user(value)
+  let channel = server.call.channel
+  let conn = entry.connection_id(value)
+  api_work.spawn(fn() {
+    guild_state.force_disconnect_bound(
+      None,
+      channel,
+      user,
+      conn,
+      bound_nonce(server, value),
+    )
+  })
+  disconnect_user_in(server, user, channel, Some(conn), None, fn(_) { Nil })
+}
+
+fn release_fluxer_voice(
+  job: guild_state.Replace,
+  grant: engine.FluxerVoiceGrant,
+  nonce: Option(String),
+) -> Nil {
+  let _ =
+    guild_state.force_disconnect_bound(
+      None,
+      job.channel,
+      job.user,
+      grant.connection_id,
+      nonce,
+    )
+  Nil
+}
+
+fn release_livekit(
+  channel: ChannelId,
+  job: guild_state.Replace,
+  granted: token.Token,
+) -> Nil {
+  let _ =
+    guild_state.force_disconnect(None, channel, job.user, granted.connection_id)
+  Nil
+}
+
+fn deliver_rerouted(
+  self: Subject(Message),
+  redirect: Subject(Subject(Message)),
+  session_id: String,
+  conn: ConnectionId,
+  payload: RawJson,
+  routing: #(Option(String), Option(String)),
+  epoch: Option(Int),
+  nonce: Option(String),
+) -> #(Subject(Message), Rerouting) {
+  let #(target, acked) =
+    deliver(latest(self, redirect), redirect, wire.replace_epoch, Rerouted(
+      session_id,
+      conn,
+      payload,
+      routing.0,
+      routing.1,
+      epoch,
+      nonce,
+      _,
+    ))
+  case acked {
+    Ok(True) -> #(target, Applied)
+    Ok(False) | Error(Lost) -> #(target, Dropped)
+    Error(Behind) -> {
+      let #(target, acked) =
+        deliver(target, redirect, 0, Reissued(session_id, conn, payload, _))
+      case acked {
+        Ok(Nil) -> #(target, Unconfirmed)
+        Error(_) -> #(target, Dropped)
+      }
+    }
+  }
+}
+
+fn reissue_facts(
+  room: List(Entry),
+  value: Entry,
+) -> Result(Option(engine.Facts), Nil) {
+  case engine.room_engine(room) {
+    engine.Other -> Ok(None)
+    _ ->
+      engine.facts(
+        engine.capable_entry(value),
+        room,
+        entry.user(value),
+        Some(entry.connection_id(value)),
+      )
+      |> result.map(Some)
+      |> result.replace_error(Nil)
+  }
+}
+
+fn reissue_update(
+  channel: ChannelId,
+  value: Entry,
+  key: Option(String),
+  outcome: Result(token.Outcome, GatewayError),
+) -> Option(#(RawJson, #(Option(String), Option(String)))) {
+  case outcome, entry.is_fluxer_voice(value) {
+    Ok(token.Granted(granted)), False ->
+      Some(#(
+        server_update(channel, granted, case entry.e2ee_capable(value) {
+          True -> key
+          False -> None
+        }),
+        #(granted.region_id, granted.server_id),
+      ))
+    Ok(token.GrantedFluxerVoice(grant)), True ->
+      Some(#(
+        engine.server_update(grant, channel, None),
+        #(Some(grant.region_id), grant.server_id),
+      ))
+    _, _ -> None
+  }
 }
 
 fn latest(
@@ -2044,18 +3419,20 @@ fn latest(
 fn deliver(
   target: Subject(Message),
   redirect: Subject(Subject(Message)),
-  make: fn(Subject(Nil)) -> Message,
-) -> Subject(Message) {
+  since: Int,
+  make: fn(Subject(a)) -> Message,
+) -> #(Subject(Message), Result(a, Undelivered)) {
   let target = latest(target, redirect)
-  case process.subject_owner(target) {
-    Error(Nil) -> target
-    Ok(pid) -> {
+  case process.subject_owner(target), speaks(target, since) {
+    Error(Nil), _ -> #(target, Error(Lost))
+    Ok(_), False -> #(target, Error(Behind))
+    Ok(pid), True -> {
       let ack = process.new_subject()
       let monitor = process.monitor(pid)
       process.send(target, make(ack))
       let outcome =
         process.new_selector()
-        |> process.select_map(ack, fn(_) { Acked })
+        |> process.select_map(ack, Acked)
         |> process.select_map(redirect, Moved)
         |> process.select_specific_monitor(monitor, fn(_) { Gone })
         |> process.selector_receive_forever
@@ -2063,9 +3440,10 @@ fn deliver(
       case outcome {
         Moved(moved) -> {
           process.send(moved, Reissuer(redirect))
-          deliver(moved, redirect, make)
+          deliver(moved, redirect, since, make)
         }
-        Acked | Gone -> target
+        Acked(value) -> #(target, Ok(value))
+        Gone -> #(target, Error(Lost))
       }
     }
   }

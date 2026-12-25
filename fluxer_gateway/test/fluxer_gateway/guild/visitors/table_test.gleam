@@ -27,6 +27,7 @@ fn visitor(user: Int, tier: table.Tier, since: Int, ip: option.Option(String)) {
     since_ms: since,
     focus: [],
     view: set.from_list([1, 2]),
+    flags: session.no_flags(),
   )
 }
 

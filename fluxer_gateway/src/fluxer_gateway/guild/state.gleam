@@ -20,6 +20,7 @@ import fluxer_gateway/perms/cutoff
 import fluxer_gateway/threads/context.{type Context, Context}
 import fluxer_gateway/threads/message.{type ThreadMsg}
 import fluxer_gateway/threads/store.{type ThreadStore}
+import fluxer_gateway/voice/engine as voice_engine
 import fluxer_gateway/voice/guild_handler.{type GuildVoice, type VoiceRequest}
 import fluxer_gateway/voice/guild_state
 import fluxer_gateway/voice/stage/model.{type StageState} as stage_model
@@ -64,6 +65,7 @@ pub opaque type GuildState {
     pacer: list_pacer.Pacer,
     channel_wires: Option(ChannelWires),
     stage: StageState,
+    voice_adults: Dict(Int, Bool),
   )
 }
 
@@ -119,7 +121,31 @@ pub fn new(
     pacer:,
     channel_wires: None,
     stage: stage_model.new(),
+    voice_adults: dict.new(),
   )
+}
+
+pub fn note_voice_adult(
+  state: GuildState,
+  user: UserId,
+  adult: Option(Bool),
+) -> GuildState {
+  case adult {
+    Some(value) ->
+      GuildState(
+        ..state,
+        voice_adults: dict.insert(
+          state.voice_adults,
+          id.user_id_to_int(user),
+          value,
+        ),
+      )
+    None -> state
+  }
+}
+
+pub fn voice_adult(state: GuildState, user: UserId) -> Option(Bool) {
+  dict.get(state.voice_adults, id.user_id_to_int(user)) |> option.from_result
 }
 
 pub fn stage(state: GuildState) -> StageState {
@@ -142,6 +168,14 @@ pub fn stage_participants(state: GuildState, channel: ChannelId) -> Int {
     Error(Nil) -> 0
   }
   listeners + list.length(guild_handler.channel_users(state.voice, channel))
+}
+
+pub fn stage_uncapped(state: GuildState, channel: ChannelId) -> Bool {
+  voice_engine.stage_engine(
+    guild_handler.speaker_entries(state.voice, channel),
+    stage_model.listening_engine(stage_model.audience(state.stage, channel, 0)),
+  )
+  |> voice_engine.stage_uncapped
 }
 
 pub fn channel_wires(state: GuildState) -> #(GuildState, ChannelWires) {
@@ -392,11 +426,13 @@ pub fn voice_context(
     sessions_of: fn(user) {
       guild_sessions.keys_of(sessions, id.user_id_to_int(user))
     },
+    adult: voice_adult(state, _),
     self_voice: state.voice_inbox,
     now_ms:,
     stage: guild_state.StageView(
       participants: fn(channel) { stage_participants(state, channel) },
       max_video: max_stage_video_users(state),
+      uncapped: fn(channel) { stage_uncapped(state, channel) },
     ),
   )
 }

@@ -30,12 +30,14 @@ pub type Tail {
   Tail(call: Call, located: Dict(ConnectionId, Geo))
 }
 
+pub const voice_messages_from = 2
+
 pub fn range() -> CodecRange {
   CodecRange(
     ns: key.call,
     oldest_read: wire_v1.version,
-    max_read: wire_v1.version,
-    max_write: wire_v1.version,
+    max_read: voice_messages_from,
+    max_write: voice_messages_from,
   )
 }
 
@@ -74,15 +76,19 @@ pub fn decode_target(bytes: BitArray) -> Result(Subject(message), Nil) {
   codec.term_of(wire.subject) |> result.replace_error(Nil)
 }
 
+fn known(version: Int) -> Bool {
+  version >= wire_v1.version && version <= voice_messages_from
+}
+
 fn writable(version: Int) -> Result(Nil, CodecError) {
-  case version == wire_v1.version {
+  case known(version) {
     True -> Ok(Nil)
     False -> Error(codec.UnwritableVersion(version))
   }
 }
 
 fn readable(version: Int) -> Result(Nil, CodecError) {
-  case version == wire_v1.version {
+  case known(version) {
     True -> Ok(Nil)
     False -> Error(codec.UnreadableVersion(version))
   }

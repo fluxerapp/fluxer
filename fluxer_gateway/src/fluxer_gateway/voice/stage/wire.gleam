@@ -184,7 +184,15 @@ pub fn listener_json(
         json.string(timestamp(at))
       }),
     ),
+    ..engine_field(value)
   ])
+}
+
+fn engine_field(value: Listener) -> List(#(String, Json)) {
+  case value.fluxer_voice {
+    True -> [#("fluxer_voice", json.bool(True))]
+    False -> []
+  }
 }
 
 pub fn listener_raw(

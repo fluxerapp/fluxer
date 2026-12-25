@@ -943,7 +943,7 @@ fn load_and_start(
     Ok(permit) -> {
       let began = clock.monotonic_ms()
       let loaded =
-        fetch.load(guild, clock.deadline_in(fetch.fetch_timeout_ms()))
+        fetch.load_cold(guild, clock.deadline_in(fetch.fetch_timeout_ms()))
       guild_metrics.loaded(result.is_ok(loaded), clock.monotonic_ms() - began)
       let result = case loaded {
         Error(error) -> Error(FetchFailed(error))

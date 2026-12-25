@@ -128,3 +128,18 @@ pub fn publish_ring(
     )
   enqueue(ring)
 }
+
+pub fn publish_ring_cancel(
+  user user: UserId,
+  channel channel: ChannelId,
+  message message: MessageId,
+  started_at_ms started_at_ms: Int,
+) -> Result(Nil, PublishError) {
+  job.ring_cancel_job(
+    user: id.user_id_to_int(user),
+    channel: id.channel_id_to_int(channel),
+    message: id.message_id_to_int(message),
+    started_at_ms:,
+  )
+  |> enqueue
+}

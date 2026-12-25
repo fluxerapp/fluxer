@@ -33,7 +33,10 @@ pub fn encode(
   epoch: Int,
 ) -> Result(BitArray, CodecError) {
   case
-    version >= codec.range.max_write - 1 && version <= codec.range.max_write
+    version <= codec.range.max_write
+    && {
+      version >= codec.range.max_write - 1 || version >= codec.range.oldest_read
+    }
   {
     False -> Error(UnwritableVersion(version))
     True -> {

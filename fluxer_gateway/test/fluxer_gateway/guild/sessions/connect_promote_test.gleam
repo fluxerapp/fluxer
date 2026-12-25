@@ -26,6 +26,7 @@ fn visitor(thread_viewer: Bool) -> visitor_table.Visitor {
     since_ms: 0,
     focus: [],
     view: set.new(),
+    flags: session.no_flags(),
   )
 }
 

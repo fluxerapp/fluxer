@@ -7,22 +7,29 @@ import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/session.{
-  type ClientOp, LazyRequest, RequestGuildMembers, VoiceSignal, VoiceStateUpdate,
+  type ClientOp, LazyRequest, RequestGuildMembers, RequestSoundboardSounds,
+  VoiceSignal, VoiceStateUpdate,
 }
 import fluxer_gateway/session/guilds
 import fluxer_gateway/session/links.{Linked}
 import fluxer_gateway/session/member_requests_limit
 import fluxer_gateway/session/relations
-import fluxer_gateway/session/state.{type State, Watched}
+import fluxer_gateway/session/state.{type State, State, Watched}
 import fluxer_gateway/session/visits
 import fluxer_gateway/util/decode as edge
 import fluxer_gateway/voice/client as voice_client
 import fluxer_gateway/voice/client_update
+import fluxer_gateway/voice/engine
+import fluxer_gateway/voice/stream/lanes as stream_lanes
+import fluxer_gateway/voice/stream/request as stream_request
+import fluxer_gateway/voice/stream/wire as stream_wire
+import fluxer_gateway/voice/stream/worker as stream_worker
+import fluxer_gateway/voice/stream_key
 import gleam/dict
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode.{type Decoder}
 import gleam/erlang/atom
-import gleam/erlang/process.{type Subject}
+import gleam/erlang/process.{type Monitor, type Subject}
 import gleam/int
 import gleam/json
 import gleam/list
@@ -124,9 +131,15 @@ fn ignored(state: State, reason: String) -> Nil {
   )
 }
 
-pub fn session_closed(state: State) -> Nil {
-  disconnect_all(state)
-  voice_client.session_closed(state.me)
+pub fn session_closed(state: State, keep_calls keep_calls: Bool) -> Nil {
+  let request = case keep_calls {
+    True -> closed_request(state)
+    False -> disconnect_request(state)
+  }
+  list.each(links.guild_ids(state.links), fn(guild) {
+    guilds.send_op(state, guild, VoiceStateUpdate(request))
+  })
+  voice_client.session_closed(state.me, keep_calls:)
 }
 
 pub fn session_handed_off(state: State) -> Nil {
@@ -162,6 +175,15 @@ fn watched_calls(state: State) -> List(id.ChannelId) {
   })
 }
 
+fn closed_request(state: State) -> Dynamic {
+  merge(
+    disconnect_request(state),
+    dynamic.properties([
+      #(dynamic.string(client_update.session_closed_field), dynamic.bool(True)),
+    ]),
+  )
+}
+
 fn disconnect_request(state: State) -> Dynamic {
   dynamic.properties([
     #(dynamic.string("guild_id"), null()),
@@ -181,6 +203,14 @@ fn session_facts(state: State) -> List(#(Dynamic, Dynamic)) {
   [
     #(dynamic.string("e2ee_capable"), dynamic.bool(state.e2ee_capable)),
     #(dynamic.string("bot"), dynamic.bool(state.bot)),
+    #(
+      dynamic.string(client_update.adult_field),
+      dynamic.bool(state.visits.adult_content_allowed),
+    ),
+    #(
+      dynamic.string("client_os"),
+      dynamic.string(engine.client_os_text(state.voice_client.os)),
+    ),
     #(dynamic.string("country_code"), case state.country_code {
       Some(code) -> dynamic.string(code)
       None -> null()
@@ -190,7 +220,17 @@ fn session_facts(state: State) -> List(#(Dynamic, Dynamic)) {
 
 fn enrich(state: State, data: Dynamic) -> Dynamic {
   case is_map(data) {
-    True -> merge(data, dynamic.properties(session_facts(state)))
+    True ->
+      merge(
+        data,
+        dynamic.properties([
+          #(
+            dynamic.string(client_update.session_closed_field),
+            dynamic.bool(False),
+          ),
+          ..session_facts(state)
+        ]),
+      )
     False -> data
   }
 }
@@ -269,9 +309,93 @@ pub fn signal(state: State, data: RawJson) -> Nil {
   }
 }
 
+pub fn stream(state: State, op: session.StreamOp, data: Dynamic) -> State {
+  case stream_request.decode(op, data, state.user_id) {
+    Error(refusal) -> {
+      stream_worker.refuse(state.me, refusal.key, refusal.reason)
+      state
+    }
+    Ok(found) -> {
+      let key = stream_request.key(found)
+      let text = stream_key.owned_text(key)
+      case reachable(state, key) {
+        True ->
+          case
+            stream_lanes.submit(
+              state.stream_lanes,
+              text,
+              found,
+              repeatable(found),
+              stream_run(state),
+            )
+          {
+            Ok(lanes) -> State(..state, stream_lanes: lanes)
+            Error(Nil) -> {
+              stream_worker.outage(state.me, text)
+              state
+            }
+          }
+        False -> {
+          stream_worker.refuse(state.me, text, stream_wire.Unauthorized)
+          state
+        }
+      }
+    }
+  }
+}
+
+pub fn stream_finished(state: State, monitor: Monitor) -> Option(State) {
+  stream_lanes.finished(state.stream_lanes, monitor, stream_run(state))
+  |> option.map(fn(lanes) { State(..state, stream_lanes: lanes) })
+}
+
+fn stream_run(state: State) -> fn(stream_request.Request) -> Nil {
+  let me = state.me
+  fn(found) { stream_worker.run(me, found) }
+}
+
+fn repeatable(found: stream_request.Request) -> Bool {
+  case found {
+    stream_request.Ping(..) -> True
+    _ -> False
+  }
+}
+
+fn reachable(state: State, key: stream_key.Owned) -> Bool {
+  case key {
+    stream_key.GuildStream(guild:, ..) ->
+      case links.get(state.links, guild) {
+        Some(Linked(_, _)) -> True
+        _ -> False
+      }
+    stream_key.CallStream(channel:, ..) ->
+      case dict.get(state.calls, id.channel_id_to_int(channel)) {
+        Ok(Watched(..)) -> True
+        _ -> False
+      }
+  }
+}
+
 pub fn request_members(state: State, op: ClientOp, data: Dynamic) -> Nil {
   case
     target_guilds(op, data) != [] && member_requests_limit.admit(state.user_id)
+  {
+    True -> {
+      let _ = forward(state, op, data)
+      Nil
+    }
+    False -> Nil
+  }
+}
+
+pub fn request_soundboard_sounds(
+  state: State,
+  op: ClientOp,
+  data: Dynamic,
+) -> Nil {
+  case
+    target_guilds(op, data) != []
+    && member_requests_limit.admit_soundboard(state.user_id)
   {
     True -> {
       let _ = forward(state, op, data)
@@ -437,6 +561,7 @@ fn target_guilds(op: ClientOp, data: Dynamic) -> List(Int) {
           }),
         [single_guild()],
       )
+    RequestSoundboardSounds(_) -> many_guilds()
     _ -> single_guild()
   }
   decode.run(data, decoder)

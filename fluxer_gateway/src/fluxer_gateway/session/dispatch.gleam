@@ -19,6 +19,7 @@ import fluxer_gateway/session/presence_view
 import fluxer_gateway/session/reactions.{Buffered}
 import fluxer_gateway/session/relations
 import fluxer_gateway/session/state.{type State, FlushReactions, State} as st
+import fluxer_gateway/session/visits
 import gleam/dict
 import gleam/list
 import gleam/option.{None, Some}
@@ -45,7 +46,9 @@ pub fn incoming(
   payload: RawJson,
   facts: DispatchFacts,
 ) -> State {
-  let state = track_user(state, facts)
+  let state =
+    track_user(state, facts)
+    |> track_adult(event, payload)
   case
     stage_backstop(state, event)
     |> result.try(fn(_) { thread_backstop(state, event, payload, facts) })
@@ -69,6 +72,8 @@ fn stage_backstop(state: State, event: String) -> Result(Nil, Nil) {
   case
     !session.stage_capable(state.flags, state.bot)
     && stage_event.is_stage(event)
+    || session.stage_voice_states(state.flags)
+    && stage_event.is_fluxer_only(event)
   {
     True -> Error(Nil)
     False -> Ok(Nil)
@@ -121,6 +126,28 @@ fn track_user(state: State, facts: DispatchFacts) -> State {
       )
     _ -> state
   }
+}
+
+fn track_adult(state: State, event: String, payload: RawJson) -> State {
+  let own =
+    raw_json.field(payload, "id")
+    |> result.try(raw_json.snowflake)
+    == Ok(id.user_id_to_int(state.user_id))
+  case event == "USER_UPDATE" && own {
+    False -> state
+    True ->
+      case
+        raw_json.field(payload, "nsfw_allowed") |> result.map(raw_json.to_bits)
+      {
+        Ok(<<"true">>) -> adult(state, True)
+        Ok(<<"false">>) -> adult(state, False)
+        _ -> state
+      }
+  }
+}
+
+fn adult(state: State, adult_content_allowed: Bool) -> State {
+  State(..state, visits: visits.Visits(..state.visits, adult_content_allowed:))
 }
 
 fn shard_filter_active(state: State) -> Bool {

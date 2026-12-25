@@ -3,15 +3,18 @@
 import fluxer_gateway/core/id.{type ChannelId}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
 import fluxer_gateway/core/voice_state
-import fluxer_gateway/voice/connection as voice_connection
-import fluxer_gateway/voice/entry
-import fluxer_gateway/voice/guild_state.{type Ctx, type Step, ReissueJob}
+import fluxer_gateway/voice/engine
+import fluxer_gateway/voice/entry.{type Entry}
+import fluxer_gateway/voice/guild_state.{
+  type Ctx, type Source, type Step, ReissueJob, State,
+}
 import fluxer_gateway/voice/lifecycle
 import fluxer_gateway/voice/permission_sync
 import fluxer_gateway/voice/region
 import fluxer_gateway/voice/stage/model.{type Listener, Confirmed}
 import fluxer_gateway/voice/store
 import fluxer_gateway/voice/token
+import gleam/dict
 import gleam/option.{None, Some}
 
 pub fn admit(
@@ -19,6 +22,7 @@ pub fn admit(
   ctx: Ctx,
   channel: ChannelId,
   value: Listener,
+  on_fluxer_voice: Bool,
 ) -> Step {
   let #(mute, deaf, member_raw) = case ctx.member(value.user) {
     Some(current) -> {
@@ -49,12 +53,35 @@ pub fn admit(
     )
     |> entry.set_member(member_raw)
     |> entry.set_routing(value.region_id, value.server_id)
+    |> entry.set_fluxer_voice_capable(voice_capable(value))
+    |> entry.set_fluxer_voice(on_fluxer_voice)
+    |> engine.with_client_os(value.client.os)
+    |> mark_minor(ctx, value)
+    |> entry.succeed(value.version)
   let step =
     step
     |> guild_state.map_state(guild_state.place(_, created, value.geo))
     |> guild_state.broadcast(created, Some(channel))
-  case model.in_origin(value), value.phase {
-    True, Confirmed -> {
+  case value.fluxer_voice, model.in_origin(value), value.phase {
+    True, _, _ -> {
+      permission_sync.enqueue_stage(
+        step.state.guild,
+        channel,
+        value.user,
+        permission_sync.StageTarget(
+          connection: value.connection,
+          room: None,
+          region_id: value.region_id,
+          server_id: value.server_id,
+        ),
+        mute,
+        deaf,
+        perms,
+        permission_sync.Speaker,
+      )
+      bind_nonce(step, value)
+    }
+    False, True, Confirmed -> {
       permission_sync.enqueue_stage(
         step.state.guild,
         channel,
@@ -72,7 +99,7 @@ pub fn admit(
       )
       step
     }
-    _, _ ->
+    _, _, _ ->
       region.reissue(
         step,
         ctx,
@@ -85,8 +112,23 @@ pub fn admit(
           nonce: token.nonce(),
           moved: False,
           suppress: Some(False),
+          restore: None,
+          sources: [],
         ),
       )
+  }
+}
+
+fn bind_nonce(step: Step, value: Listener) -> Step {
+  case value.nonce {
+    "" -> step
+    nonce ->
+      guild_state.map_state(step, fn(state) {
+        State(
+          ..state,
+          nonces: dict.insert(state.nonces, value.connection, nonce),
+        )
+      })
   }
 }
 
@@ -133,6 +175,13 @@ pub fn demote(step: Step, ctx: Ctx, connection: ConnectionId) -> Step {
           ))
           |> lifecycle.remove_states([#(key, current)])
           |> lifecycle.clear_recent([connection])
+          |> fn(step) {
+            case entry.is_fluxer_voice(current) {
+              True ->
+                lifecycle.forget_recent_in(step, entry.user(current), channel)
+              False -> step
+            }
+          }
         }
       }
   }
@@ -163,7 +212,7 @@ pub fn disconnect_all(step: Step, ctx: Ctx, channel: ChannelId) -> Step {
 
 pub fn release(step: Step, ctx: Ctx, connection: ConnectionId) -> Step {
   case store.by_connection(step.state.states, connection) {
-    Ok(#(key, old)) -> voice_connection.release_one(step, ctx, key, old)
+    Ok(#(key, old)) -> lifecycle.release_one(step, ctx, key, old)
     Error(Nil) -> step
   }
 }
@@ -172,9 +221,15 @@ pub fn move_into_voice(
   step: Step,
   ctx: Ctx,
   value: Listener,
+  from: ChannelId,
   target: ChannelId,
+  sources: List(Source),
 ) -> Step {
   let perms = guild_state.voice_permissions(ctx, step.state, value.user, target)
+  let #(mute, deaf) = case ctx.member(value.user) {
+    Some(current) -> guild_state.member_mute_deaf(step.state, current)
+    None -> #(value.mute, value.deaf)
+  }
   let base =
     entry.new(
       user: value.user,
@@ -190,9 +245,14 @@ pub fn move_into_voice(
         is_mobile: value.is_mobile,
         suppress: !perms.can_speak,
       ),
-      mute: value.mute,
-      deaf: value.deaf,
+      mute:,
+      deaf:,
     )
+    |> entry.set_fluxer_voice_capable(voice_capable(value))
+    |> entry.set_fluxer_voice(value.fluxer_voice)
+    |> engine.with_client_os(value.client.os)
+    |> mark_minor(ctx, value)
+    |> entry.succeed(value.version)
   let step = lifecycle.mark_transition(step, value.user, target)
   let step = case
     option.is_some(ctx.member(value.user))
@@ -201,6 +261,8 @@ pub fn move_into_voice(
     True -> lifecycle.grant_access(step, ctx, value.user, target)
     False -> step
   }
+  let step =
+    guild_state.broadcast_move(step, with_member(base, step, ctx), Some(from))
   region.reissue(
     step,
     ctx,
@@ -213,6 +275,34 @@ pub fn move_into_voice(
       nonce: token.nonce(),
       moved: True,
       suppress: Some(!perms.can_speak),
+      restore: None,
+      sources:,
     ),
   )
+}
+
+fn with_member(value: Entry, step: Step, ctx: Ctx) -> Entry {
+  case ctx.member(entry.user(value)) {
+    Some(current) ->
+      entry.set_member(value, Some(guild_state.member_raw(step.state, current)))
+    None -> value
+  }
+}
+
+pub fn voice_capable(value: Listener) -> Bool {
+  value.client.declared || value.fluxer_voice
+}
+
+fn mark_minor(built: Entry, ctx: Ctx, value: Listener) -> Entry {
+  case guild_state.v2_rules(built) {
+    True -> entry.set_minor(built, minor_of(ctx, value))
+    False -> built
+  }
+}
+
+fn minor_of(ctx: Ctx, value: Listener) -> Bool {
+  case ctx.adult(value.user) {
+    Some(adult) -> !adult
+    None -> value.minor
+  }
 }

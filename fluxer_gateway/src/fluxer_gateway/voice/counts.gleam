@@ -109,6 +109,7 @@ fn reports() -> List(Report) {
 }
 
 fn rebuild() -> Nil {
+  count_table.begin_rebuild()
   let known = count_table.rows()
   let reports = reports()
   let answered =
@@ -148,4 +149,5 @@ fn rebuild() -> Nil {
   live
   |> list.filter(fn(pair) { !set.contains(present, pair.1.0) })
   |> list.each(fn(pair) { count_table.adopt_missing(pair.1.1, pair.0) })
+  count_table.end_rebuild()
 }

@@ -2,6 +2,7 @@
 
 import fluxer_gateway/cluster/remote
 import fluxer_gateway/cluster/router
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/draining
 import fluxer_gateway/config/durations
 import fluxer_gateway/config/settings.{type Settings}
@@ -330,6 +331,16 @@ fn apply(server: Server, effect: state.Effect) -> Server {
   }
 }
 
+fn adopted_by(
+  target: node.Node,
+  jobs: List(state.Carried),
+) -> List(state.Carried) {
+  case wire.speaks(target, wire.ring_cancel_epoch) {
+    True -> jobs
+    False -> state.for_main_peer(jobs)
+  }
+}
+
 fn hand_over(
   to: state.Target,
   carried: List(state.Carried),
@@ -339,7 +350,7 @@ fn hand_over(
   let sent = case target == node.self() {
     True -> named.send(outbox, Adopt(carried))
     False ->
-      remote.send_named(target, outbox, Adopt(carried))
+      remote.send_named(target, outbox, Adopt(adopted_by(target, carried)))
       |> result.replace_error(Nil)
   }
   case sent {

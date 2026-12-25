@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
+import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
-import fluxer_gateway/voice/stage/env.{type Env, type Run, Send} as stage_env
+import fluxer_gateway/voice/stage/env.{type Env, type Run, AudienceState, Send} as stage_env
 import fluxer_gateway/voice/stage/model.{
   type Listener, Audience, CountsFlush, ListFlush, ModeratorFlush, PersistFlush,
-  StageState,
+  Queued, StageState,
 }
 import fluxer_gateway/voice/stage/settings
 import fluxer_gateway/voice/stage/wire
@@ -19,13 +20,33 @@ pub fn own_sessions(env: Env, user: UserId) -> List(String) {
   env.sessions_of(user) |> list.filter(env.capable)
 }
 
-pub fn send_own(
+pub fn publish(
   run: Run,
   env: Env,
-  channel: Option(ChannelId),
+  stage: ChannelId,
+  value: Listener,
+  present: Bool,
+) -> Run {
+  let channel = case present {
+    True -> Some(stage)
+    False -> None
+  }
+  let payload =
+    wire.listener_raw(env.guild, channel, value, env.member(value.user))
+  case own_sessions(env, value.user) {
+    [] -> run
+    sessions -> stage_env.emit(run, Send(sessions, event, payload))
+  }
+  |> announce(stage, value, present, payload)
+}
+
+pub fn publish_held(
+  run: Run,
+  env: Env,
+  stage: ChannelId,
   value: Listener,
 ) -> Run {
-  case own_sessions(env, value.user) {
+  case own_sessions(env, value.user) |> list.filter(env.stage_states) {
     [] -> run
     sessions ->
       stage_env.emit(
@@ -33,7 +54,45 @@ pub fn send_own(
         Send(
           sessions,
           event,
-          wire.listener_raw(env.guild, channel, value, env.member(value.user)),
+          wire.listener_raw(
+            env.guild,
+            Some(stage),
+            value,
+            env.member(value.user),
+          ),
+        ),
+      )
+  }
+}
+
+pub fn retract(run: Run, env: Env, stage: ChannelId, value: Listener) -> Run {
+  announce(
+    run,
+    stage,
+    value,
+    False,
+    wire.listener_raw(env.guild, None, value, env.member(value.user)),
+  )
+}
+
+fn announce(
+  run: Run,
+  stage: ChannelId,
+  value: Listener,
+  present: Bool,
+  payload: RawJson,
+) -> Run {
+  case value.phase {
+    Queued -> run
+    _ ->
+      stage_env.emit(
+        run,
+        AudienceState(
+          channel: stage,
+          user: value.user,
+          connection: value.connection,
+          present:,
+          payload:,
         ),
       )
   }

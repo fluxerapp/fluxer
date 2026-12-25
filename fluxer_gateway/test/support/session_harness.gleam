@@ -328,6 +328,7 @@ pub fn identify(token: String) -> Identify {
     mobile: False,
     latitude: None,
     longitude: None,
+    fluxer_voice_capable: False,
   )
 }
 

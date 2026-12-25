@@ -2,29 +2,34 @@
 
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/channel
+import fluxer_gateway/core/guild
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/permissions
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/voice_key.{type ConnectionId, type VoiceKey}
+import fluxer_gateway/core/voice_state
 import fluxer_gateway/voice/e2ee
 import fluxer_gateway/voice/entry.{type Entry}
 import fluxer_gateway/voice/guild_state.{
   type Ctx, type Pending, type State, type Step, Recent, State,
 }
 import fluxer_gateway/voice/store
+import fluxer_gateway/voice/swept_join
 import fluxer_gateway/voice/virtual_access
 import gleam/dict.{type Dict}
 import gleam/erlang/process
+import gleam/int
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
+import logging
 
 fn force_disconnect_retry_ms() -> Int {
   durations.voice().lifecycle_force_disconnect_retry_ms
 }
 
-const max_pending = 1000
+const pending_floor = 1000
 
 const max_recent = 500
 
@@ -43,10 +48,21 @@ pub type Visibility {
   Remove
 }
 
-pub fn store_pending(step: Step, pending: Pending) -> Result(Step, Nil) {
+pub fn store_pending(
+  step: Step,
+  ctx: Ctx,
+  pending: Pending,
+) -> Result(Step, Nil) {
+  case guild_state.v2_rules(pending.entry) {
+    True -> store_v2_pending(step, ctx, pending)
+    False -> store_livekit_pending(step, pending)
+  }
+}
+
+fn store_livekit_pending(step: Step, pending: Pending) -> Result(Step, Nil) {
   let key = guild_state.pending_key(pending)
   let full =
-    store.size(step.state.pending) >= max_pending
+    store.size(step.state.pending) >= pending_floor
     && !store.has_connection(step.state.pending, voice_key.connection(key))
   case full {
     True -> Error(Nil)
@@ -56,6 +72,75 @@ pub fn store_pending(step: Step, pending: Pending) -> Result(Step, Nil) {
           State(..state, pending: store.put(state.pending, key, pending))
         }),
       )
+  }
+}
+
+fn store_v2_pending(
+  step: Step,
+  ctx: Ctx,
+  pending: Pending,
+) -> Result(Step, Nil) {
+  let key = guild_state.pending_key(pending)
+  let connection = voice_key.connection(key)
+  let held = store.key_of(step.state.pending, connection)
+  let room = case held {
+    Ok(_) -> Ok(step)
+    Error(Nil) -> pending_room(step, ctx)
+  }
+  case room {
+    Error(Nil) -> Error(Nil)
+    Ok(step) -> {
+      let step = case held {
+        Ok(old) if old != key ->
+          release_pending_connection(
+            step,
+            ctx,
+            connection,
+            voice_key.user(old),
+            None,
+          )
+        _ -> step
+      }
+      Ok(
+        guild_state.map_state(step, fn(state) {
+          State(..state, pending: store.put(state.pending, key, pending))
+        }),
+      )
+    }
+  }
+}
+
+pub fn pending_bound(ctx: Ctx, state: State) -> Int {
+  let members = guild.member_count(ctx.facts) + store.size(state.states)
+  int.max(pending_floor, members * channel.default_connection_limit)
+}
+
+fn pending_room(step: Step, ctx: Ctx) -> Result(Step, Nil) {
+  let bound = pending_bound(ctx, step.state)
+  case store.size(step.state.pending) < bound {
+    True -> Ok(step)
+    False -> {
+      let held =
+        store.filter(step.state.pending, fn(_key, pending) {
+          !guild_state.pending_lapsed(pending, ctx.now_ms)
+        })
+        |> store.size
+      case held < bound {
+        True -> Ok(step)
+        False -> {
+          logging.log(
+            logging.Warning,
+            "voice: pending join envelope reached in guild "
+              <> int.to_string(id.guild_id_to_int(step.state.guild))
+              <> " with "
+              <> int.to_string(held)
+              <> " of "
+              <> int.to_string(bound),
+          )
+          Error(Nil)
+        }
+      }
+    }
   }
 }
 
@@ -89,11 +174,25 @@ pub fn forget_key_if_idle(step: Step, channel: Option(ChannelId)) -> Step {
             state.room_keys,
             channel,
             guild_state.entries(state),
-            pending_e2ee,
+            pending_e2ee || restoring_e2ee(state, channel),
           ),
         )
       })
   }
+}
+
+fn restoring_e2ee(state: State, channel: ChannelId) -> Bool {
+  dict.values(state.fetches)
+  |> list.any(fn(fetch) {
+    case fetch.job {
+      guild_state.ReissueJob(
+        base:,
+        restore: Some(guild_state.Restore(channel: old, ..)),
+        ..,
+      ) -> old == channel && entry.e2ee_capable(base)
+      _ -> False
+    }
+  })
 }
 
 pub fn forget_keys_for(step: Step, removed: List(#(VoiceKey, Entry))) -> Step {
@@ -129,23 +228,70 @@ pub fn cache_recent(
   })
 }
 
+pub fn rejoining_speakers(
+  state: State,
+  channel: ChannelId,
+  now: Int,
+) -> List(UserId) {
+  store.in_channel(state.recent, channel)
+  |> list.filter(fn(pair) {
+    let recent = pair.1
+    now - recent.disconnected_at < recent_ttl_ms()
+    && !entry.has(recent.entry, voice_state.Suppress)
+  })
+  |> list.map(fn(pair) { voice_key.user(pair.0) })
+}
+
+pub fn forget_recent_in(step: Step, user: UserId, channel: ChannelId) -> Step {
+  guild_state.map_state(step, fn(state) {
+    State(
+      ..state,
+      recent: store.filter(state.recent, fn(key, _recent) {
+        !{ voice_key.user(key) == user && voice_key.channel(key) == channel }
+      }),
+    )
+  })
+}
+
+pub fn forget_recent_of_user(
+  step: Step,
+  user: UserId,
+  session_id: Option(String),
+) -> Step {
+  guild_state.map_state(step, fn(state) {
+    State(
+      ..state,
+      recent: store.filter(state.recent, fn(key, recent) {
+        !{
+          voice_key.user(key) == user
+          && entry.is_fluxer_voice(recent.entry)
+          && session_matches(entry.session_id(recent.entry), session_id)
+        }
+      }),
+    )
+  })
+}
+
 pub fn clear_recent(step: Step, connections: List(ConnectionId)) -> Step {
   guild_state.map_state(step, fn(state) {
     State(
       ..state,
       recent: list.fold(connections, state.recent, store.delete_connection),
     )
+    |> guild_state.release_nonces(connections)
   })
 }
 
 pub fn remove_states(step: Step, removed: List(#(VoiceKey, Entry))) -> Step {
   guild_state.map_state(step, fn(state) {
     let gone = list.map(removed, fn(pair) { pair.0 })
+    let connections = list.map(gone, voice_key.connection)
     State(
       ..state,
       states: store.drop(state.states, gone),
-      geo: dict.drop(state.geo, list.map(gone, voice_key.connection)),
+      geo: dict.drop(state.geo, connections),
     )
+    |> guild_state.release_nonces(connections)
   })
 }
 
@@ -154,18 +300,20 @@ pub fn connections_of(removed: List(#(VoiceKey, Entry))) -> List(ConnectionId) {
 }
 
 fn clear_pending_for_channel(step: Step, ctx: Ctx, channel: ChannelId) -> Step {
-  release_pending(step, ctx, fn(key, _pending) {
+  release_pending(step, ctx, guild_state.retract_join, fn(key, _pending) {
     voice_key.channel(key) != channel
   })
 }
 
 fn clear_recent_for_channel(step: Step, channel: ChannelId) -> Step {
   guild_state.map_state(step, fn(state) {
-    State(
-      ..state,
-      recent: store.filter(state.recent, fn(key, _recent) {
+    let #(kept, removed) =
+      store.partition(state.recent, fn(key, _recent) {
         voice_key.channel(key) != channel
-      }),
+      })
+    State(..state, recent: kept)
+    |> guild_state.release_nonces(
+      list.map(removed, fn(pair) { voice_key.connection(pair.0) }),
     )
   })
 }
@@ -177,7 +325,11 @@ pub fn disconnect_channel(step: Step, ctx: Ctx, channel: ChannelId) -> Step {
     [] -> forget_key_if_idle(step, Some(channel))
     _ -> {
       list.each(removed, fn(pair) {
-        guild_state.spawn_force_disconnect(step.state.guild, pair.1)
+        guild_state.spawn_force_disconnect_bound(
+          step.state.guild,
+          pair.1,
+          guild_state.nonce_of(step.state, pair.1),
+        )
       })
       let step =
         step
@@ -196,18 +348,37 @@ pub fn disconnect_channel(step: Step, ctx: Ctx, channel: ChannelId) -> Step {
 fn release_pending(
   step: Step,
   ctx: Ctx,
+  retract: fn(Step, Ctx, Pending) -> Step,
   keep: fn(VoiceKey, Pending) -> Bool,
 ) -> Step {
   let #(kept, removed) = store.partition(step.state.pending, keep)
+  list.each(removed, fn(pair) {
+    let #(_, pending) = pair
+    guild_state.spawn_evict_sources(
+      step.state.guild,
+      pending.user,
+      pending.sources,
+      False,
+    )
+  })
+  let connections = list.map(removed, fn(pair) { voice_key.connection(pair.0) })
+  let left = guild_state.source_left_states(step.state, connections)
   let step =
-    guild_state.map_state(step, fn(state) { State(..state, pending: kept) })
+    guild_state.map_state(step, fn(state) {
+      State(..state, pending: kept)
+      |> guild_state.release_nonces(connections)
+      |> guild_state.forget_source_left(connections)
+    })
   let step = broadcast_moved_removals(step, removed)
+  let step =
+    list.fold(removed, step, fn(acc, pair) { retract(acc, ctx, pair.1) })
   let step =
     list.fold(removed, step, fn(acc, pair) {
       let #(_, pending) = pair
       forget_key_if_idle(acc, Some(pending.channel))
     })
   release_transitions(step, ctx, list.map(removed, fn(pair) { pair.1 }))
+  |> remove_source_left(ctx, left)
 }
 
 fn release_transitions(step: Step, ctx: Ctx, released: List(Pending)) -> Step {
@@ -257,11 +428,65 @@ pub fn clear_pending_connection(
   connection_id: ConnectionId,
   user: UserId,
 ) -> Step {
-  release_pending(step, ctx, fn(key, _pending) {
+  release_pending(step, ctx, guild_state.retract_join, fn(key, _pending) {
     !{
       voice_key.connection(key) == connection_id && voice_key.user(key) == user
     }
   })
+}
+
+fn remove_source_left(
+  step: Step,
+  ctx: Ctx,
+  left: List(#(VoiceKey, Entry)),
+) -> Step {
+  list.fold(left, step, fn(acc, pair) {
+    remove_with_recent(acc, ctx, voice_key.user(pair.0), [pair])
+  })
+}
+
+pub fn remove_with_recent(
+  step: Step,
+  ctx: Ctx,
+  user: UserId,
+  removed: List(#(VoiceKey, Entry)),
+) -> Step {
+  step
+  |> cache_recent(removed, ctx.now_ms)
+  |> remove_states(removed)
+  |> forget_keys_for(removed)
+  |> guild_state.broadcast_disconnects(removed)
+  |> cleanup_access(ctx, user)
+}
+
+pub fn release_pending_connection(
+  step: Step,
+  ctx: Ctx,
+  connection_id: ConnectionId,
+  user: UserId,
+  event_nonce: Option(String),
+) -> Step {
+  case guild_state.pending_of(step.state, connection_id) {
+    Ok(pending) if pending.user == user ->
+      case guild_state.stale_nonce(pending.nonce, event_nonce) {
+        True -> step
+        False -> {
+          guild_state.spawn_force_disconnect_bound(
+            step.state.guild,
+            pending.entry,
+            guild_state.pending_nonce(pending),
+          )
+          step
+          |> guild_state.map_state(
+            guild_state.forget_source_left(_, [
+              connection_id,
+            ]),
+          )
+          |> clear_pending_connection(ctx, connection_id, user)
+        }
+      }
+    _ -> step
+  }
 }
 
 pub fn clear_pending_for_user(
@@ -270,10 +495,21 @@ pub fn clear_pending_for_user(
   user: UserId,
   session_id: Option(String),
 ) -> Step {
-  release_pending(step, ctx, fn(key, pending) {
+  clear_pending_sparing(step, ctx, user, session_id, [])
+}
+
+pub fn clear_pending_sparing(
+  step: Step,
+  ctx: Ctx,
+  user: UserId,
+  session_id: Option(String),
+  spared: List(ConnectionId),
+) -> Step {
+  release_pending(step, ctx, guild_state.retract_join, fn(key, pending) {
     !{
       voice_key.user(key) == user
       && session_matches(pending.session_id, session_id)
+      && !list.contains(spared, voice_key.connection(key))
     }
   })
 }
@@ -284,7 +520,7 @@ pub fn clear_pending_for_user_channel(
   user: UserId,
   channel: ChannelId,
 ) -> Step {
-  release_pending(step, ctx, fn(key, _pending) {
+  release_pending(step, ctx, guild_state.retract_join, fn(key, _pending) {
     !{ voice_key.user(key) == user && voice_key.channel(key) == channel }
   })
 }
@@ -309,7 +545,7 @@ pub fn sweep(state: State, now: Int) -> State {
     |> list.take(max_recent)
     |> store.from_list
   let room_keys = cap(state.room_keys, max_room_keys)
-  State(..state, recent:, room_keys:)
+  State(..state, recent:, room_keys:) |> guild_state.retain_nonces
 }
 
 fn cap(map: Dict(k, v), max: Int) -> Dict(k, v) {
@@ -324,57 +560,104 @@ fn cap(map: Dict(k, v), max: Int) -> Dict(k, v) {
 }
 
 pub fn sweep_pending(step: Step, ctx: Ctx) -> Step {
+  step
+  |> evict_late_move_sources(ctx)
+  |> sweep_lapsed_pending(ctx)
+}
+
+fn evict_late_move_sources(step: Step, ctx: Ctx) -> Step {
+  let late = fn(pending: Pending) {
+    pending.sources != []
+    && ctx.now_ms - pending.created_at >= durations.voice().move_source_grace_ms
+  }
+  store.fold(step.state.pending, Nil, fn(_, _key, pending) {
+    case late(pending) {
+      True ->
+        guild_state.spawn_evict_sources(
+          step.state.guild,
+          pending.user,
+          pending.sources,
+          True,
+        )
+      False -> Nil
+    }
+  })
+  guild_state.map_state(step, fn(state) {
+    State(
+      ..state,
+      pending: store.map_values(state.pending, fn(_key, pending) {
+        case late(pending) {
+          True -> guild_state.Pending(..pending, sources: [])
+          False -> pending
+        }
+      }),
+    )
+  })
+}
+
+fn sweep_lapsed_pending(step: Step, ctx: Ctx) -> Step {
   let now = ctx.now_ms
-  let #(kept, expired) =
-    store.partition(step.state.pending, fn(_key, pending) {
-      now < pending.expires_at
+  let expired =
+    store.filter(step.state.pending, fn(_key, pending) {
+      guild_state.pending_lapsed(pending, now)
     })
+    |> store.to_list
   case expired {
     [] -> step
     _ -> {
       let guild = step.state.guild
       list.each(expired, fn(pair) {
-        let #(key, _pending) = pair
-        process_force_disconnect(guild, key)
+        let #(key, pending) = pair
+        process_force_disconnect(guild, key, guild_state.pending_nonce(pending))
       })
-      let step =
-        broadcast_moved_removals(step, expired)
-        |> guild_state.map_state(fn(state) { State(..state, pending: kept) })
-      let step =
-        list.fold(expired, step, fn(acc, pair) {
-          let #(_, pending) = pair
-          forget_key_if_idle(acc, Some(pending.channel))
-        })
-      release_transitions(step, ctx, list.map(expired, fn(pair) { pair.1 }))
+      swept_join.remember(
+        list.filter_map(expired, fn(pair) {
+          let #(key, pending) = pair
+          case guild_state.v2_rules(pending.entry) {
+            True -> Ok(#(voice_key.connection(key), pending.nonce))
+            False -> Error(Nil)
+          }
+        }),
+        now,
+      )
+      release_pending(step, ctx, guild_state.expire_join, fn(_key, pending) {
+        !guild_state.pending_lapsed(pending, now)
+      })
     }
   }
 }
 
-fn process_force_disconnect(guild: id.GuildId, key: VoiceKey) -> Nil {
-  process.spawn_unlinked(fn() { retry_force_disconnect(guild, key, 3) })
+fn process_force_disconnect(
+  guild: id.GuildId,
+  key: VoiceKey,
+  nonce: Option(String),
+) -> Nil {
+  process.spawn_unlinked(fn() { retry_force_disconnect(guild, key, nonce, 3) })
   Nil
 }
 
 fn retry_force_disconnect(
   guild: id.GuildId,
   key: VoiceKey,
+  nonce: Option(String),
   retries: Int,
 ) -> Nil {
   case retries {
     0 -> Nil
     _ ->
       case
-        guild_state.force_disconnect(
+        guild_state.force_disconnect_expired(
           Some(guild),
           voice_key.channel(key),
           voice_key.user(key),
           voice_key.connection(key),
+          nonce,
         )
       {
         Ok(Nil) -> Nil
         Error(Nil) -> {
           process.sleep(force_disconnect_retry_ms())
-          retry_force_disconnect(guild, key, retries - 1)
+          retry_force_disconnect(guild, key, nonce, retries - 1)
         }
       }
   }
@@ -527,4 +810,34 @@ pub fn mark_transition(step: Step, user: UserId, channel: ChannelId) -> Step {
       access: virtual_access.mark_transition(state.access, user, channel),
     )
   })
+}
+
+pub fn remove_one(step: Step, ctx: Ctx, key: VoiceKey, old: Entry) -> Step {
+  guild_state.spawn_force_disconnect_bound(
+    step.state.guild,
+    old,
+    guild_state.nonce_of(step.state, old),
+  )
+  release_one(step, ctx, key, old)
+}
+
+pub fn release_one(step: Step, ctx: Ctx, key: VoiceKey, old: Entry) -> Step {
+  let removed = [#(key, old)]
+  let step = case guild_state.v2_rules(old) {
+    True ->
+      release_pending_connection(
+        step,
+        ctx,
+        voice_key.connection(key),
+        entry.user(old),
+        None,
+      )
+    False -> step
+  }
+  step
+  |> remove_states(removed)
+  |> clear_recent([voice_key.connection(key)])
+  |> forget_key_if_idle(entry.channel(old))
+  |> guild_state.broadcast_disconnects(removed)
+  |> cleanup_after_disconnect(ctx, entry.user(old), entry.channel(old))
 }

@@ -255,7 +255,8 @@
 			"!fluxer_common/js/fluxer-errors/src/i18n/weblate",
 			"!fluxer_rexctl/internal/adminapi/configschema.json",
 			"!fluxer_rexctl/internal/settings/catalog.json",
-			"!fluxer_rexctl/internal/stack/profiles.json"
+			"!fluxer_rexctl/internal/stack/profiles.json",
+			"!fluxer_gateway/test/fixtures"
 		],
 		"ignoreUnknown": true
 	}

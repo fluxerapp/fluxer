@@ -28,6 +28,9 @@ import fluxer_gateway/session/replay_buffer.{
 import fluxer_gateway/session/subscriptions.{type Subscriptions}
 import fluxer_gateway/session/visits.{type Visits}
 import fluxer_gateway/telemetry/timings.{type Timing}
+import fluxer_gateway/voice/engine.{type VoiceClient}
+import fluxer_gateway/voice/stream/lanes.{type Lanes}
+import fluxer_gateway/voice/stream/request.{type Request}
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Monitor, type Pid, type Subject, type Timer}
 import gleam/int
@@ -103,6 +106,7 @@ pub type State {
     flags: IdentifyFlags,
     shard: Option(#(Int, Int)),
     e2ee_capable: Bool,
+    voice_client: VoiceClient,
     country_code: Option(String),
     ignored: Set(String),
     initial_guild: Option(GuildId),
@@ -137,6 +141,7 @@ pub type State {
     health: Dict(Int, Bool),
     calls: Dict(Int, CallSlot),
     call_timers: Dict(Int, Timer),
+    stream_lanes: Lanes(Request),
     fenced: Bool,
     arrival: Arrival,
     ready_deadline_ms: Int,

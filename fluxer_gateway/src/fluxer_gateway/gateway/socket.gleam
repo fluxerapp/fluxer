@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/draining
 import fluxer_gateway/config/durations
 import fluxer_gateway/config/rollout
@@ -34,6 +35,7 @@ import fluxer_gateway/session/manager
 import fluxer_gateway/telemetry/metrics
 import fluxer_gateway/telemetry/rollout_metrics
 import fluxer_gateway/util/table
+import fluxer_gateway/voice/stream/worker as stream_worker
 import gleam/bit_array
 import gleam/bool
 import gleam/bytes_tree.{type BytesTree}
@@ -491,7 +493,8 @@ fn decoded(state: State, bytes: BitArray) -> State {
     Error(codec.DecodeFailed) ->
       close(state, error.DecodeError, "Decode failed")
     Error(codec.MissingOp) -> close(state, error.DecodeError, "Invalid payload")
-    Ok(codec.Frame(op:, body:)) -> {
+    Ok(frame) -> {
+      let codec.Frame(op:, body:) = served_frame(frame)
       socket_metrics.op_received(op)
       case
         rate_limit.check(
@@ -513,6 +516,13 @@ fn decoded(state: State, bytes: BitArray) -> State {
         }
       }
     }
+  }
+}
+
+fn served_frame(frame: codec.Frame) -> codec.Frame {
+  case rollout.fluxer_voice_enabled() {
+    True -> frame
+    False -> codec.without_streams(frame)
   }
 }
 
@@ -614,13 +624,34 @@ fn handle_open_op(state: State, body: Body) -> State {
 
 fn handle_route(state: State, attached: Attached, route: codec.Route) -> State {
   case route {
-    codec.Forward(message) -> {
-      forward(attached, message)
-      state
-    }
+    codec.Forward(message) ->
+      case session_takes(attached, message) {
+        True -> {
+          forward(attached, message)
+          state
+        }
+        False -> unserved(state, attached, message)
+      }
     codec.QueueVoice(update) -> voice_update(state, attached, update)
     codec.Reject(code:, reason:) -> close(state, code, reason)
     codec.Ignore -> state
+  }
+}
+
+fn session_takes(attached: Attached, op: ClientOp) -> Bool {
+  case process.subject_owner(attached.ref.inbox) {
+    Ok(pid) -> wire.pid_speaks(pid, wire.client_op_epoch(op))
+    Error(Nil) -> True
+  }
+}
+
+fn unserved(state: State, attached: Attached, op: ClientOp) -> State {
+  case op {
+    session.StreamRequest(op: stream, data:) -> {
+      stream_worker.unserved(attached.ref, stream, data)
+      state
+    }
+    _ -> close(state, error.UnknownOpcode, "Unknown opcode")
   }
 }
 

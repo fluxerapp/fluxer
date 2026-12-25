@@ -36,6 +36,7 @@ pub type Build {
     collected: List(GuildCreate),
     presences: List(Presence),
     timings: Option(Json),
+    static_client_session_id: Option(String),
   )
 }
 
@@ -46,7 +47,7 @@ pub type Built {
 const replaced_fields = [
   "guilds", "sessions", "presences", "users", "version", "session_id",
   "relationships", "shard", "_timings_gw", "stage_channels",
-  "stage_channels_everyone",
+  "stage_channels_everyone", "static_client_session_id",
 ]
 
 pub fn empty() -> ReadyData {
@@ -120,6 +121,12 @@ pub fn assemble(build: Build) -> Built {
         #("version", raw_json.from_json(json.int(build.version))),
         #("session_id", raw_json.from_json(json.string(build.session_id))),
       ],
+      case build.static_client_session_id {
+        Some(id) -> [
+          #("static_client_session_id", raw_json.from_json(json.string(id))),
+        ]
+        None -> []
+      },
       case build.shard {
         Some(shard) -> [
           #("shard", raw_json.from_json(sharding.shard_to_json(shard))),

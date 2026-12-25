@@ -178,6 +178,7 @@ fn disconnect(
       user(target),
       channel(),
       option.map(conn, voice_ids.conn),
+      None,
       1000,
     )
   json.to_string(reply)

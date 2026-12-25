@@ -95,13 +95,17 @@ pub type Call {
     detached: Dict(String, Int),
     pending: Dict(ConnectionId, PendingJoin),
     initiator_ready: Bool,
-    ring_timers: Dict(Int, Timer),
+    ring_timers: Dict(Int, RingTimer),
     idle_timer: Option(Timer),
     created_at: Int,
     history: Set(UserId),
     last_event: Option(EventKey),
     room_key: Option(String),
   )
+}
+
+pub type RingTimer {
+  RingTimer(timer: Timer, started_at: Int)
 }
 
 pub opaque type EventKey {

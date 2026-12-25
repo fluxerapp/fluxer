@@ -110,21 +110,27 @@ pub fn build(state: GuildState, visitor: Visitor) -> RawJson {
       |> mask_channel(visitor, _)
       |> json_tree.to_json
     })
-  let base = [
-    #("id", id.guild_json(guild)),
-    #("properties", data.properties_json(guild_data, [])),
-    #("roles", roles_json(visitor, guild_data)),
-    #("channels", json.preprocessed_array(channels)),
-    #("emojis", raw_json.to_json(guild_data.emojis)),
-    #("stickers", raw_json.to_json(guild_data.stickers)),
-    #("members", json.preprocessed_array([])),
-    #("member_count", json.int(guild_state.member_count(state))),
-    #("online_count", json.int(guild_state.online_count(state))),
-    #("presences", json.preprocessed_array([])),
-    #("voice_states", json.preprocessed_array([])),
-    #("joined_at", json.null()),
-    #("visiting", json.bool(True)),
-  ]
+  let base =
+    list.flatten([
+      [
+        #("id", id.guild_json(guild)),
+        #("properties", data.properties_json(guild_data, [])),
+        #("roles", roles_json(visitor, guild_data)),
+        #("channels", json.preprocessed_array(channels)),
+        #("emojis", raw_json.to_json(guild_data.emojis)),
+        #("stickers", raw_json.to_json(guild_data.stickers)),
+      ],
+      data.soundboard_sounds_fields(guild_data),
+      [
+        #("members", json.preprocessed_array([])),
+        #("member_count", json.int(guild_state.member_count(state))),
+        #("online_count", json.int(guild_state.online_count(state))),
+        #("presences", json.preprocessed_array([])),
+        #("voice_states", json.preprocessed_array([])),
+        #("joined_at", json.null()),
+        #("visiting", json.bool(True)),
+      ],
+    ])
   case visitor.thread_viewer {
     True -> list.append(base, [#("threads", visitor_threads(state, visitor))])
     False -> base

@@ -149,37 +149,37 @@ const compressions = ["none", "zstd_stream"]
 
 const ops_offset = 0
 
-const families_offset = 12
+const families_offset = 13
 
-const received_wire_offset = 26
+const received_wire_offset = 27
 
-const received_payload_offset = 28
+const received_payload_offset = 29
 
-const sent_wire_offset = 30
+const sent_wire_offset = 31
 
-const sent_payload_offset = 32
+const sent_payload_offset = 33
 
-const rate_limited_offset = 34
+const rate_limited_offset = 35
 
-const overflows_offset = 39
+const overflows_offset = 40
 
-const send_failures_slot = 42
+const send_failures_slot = 43
 
-const heartbeat_offset = 42
+const heartbeat_offset = 43
 
-const connects_offset = 45
+const connects_offset = 46
 
-const disconnects_offset = 48
+const disconnects_offset = 49
 
-const identifies_offset = 53
+const identifies_offset = 54
 
-const holds_offset = 59
+const holds_offset = 60
 
-const starts_offset = 64
+const starts_offset = 65
 
-const resumes_offset = 72
+const resumes_offset = 73
 
-const slots = 81
+const slots = 82
 
 pub fn counter_families() -> List(#(Family, Int)) {
   [
@@ -188,7 +188,7 @@ pub fn counter_families() -> List(#(Family, Int)) {
         "heartbeat", "identify", "presence_update", "voice_state_update",
         "resume", "request_guild_members", "voice_signal", "lazy_request",
         "request_guild_counts", "request_channel_member_counts",
-        "request_forum_unreads", "other",
+        "request_forum_unreads", "request_soundboard_sounds", "other",
       ]),
       ops_offset,
     ),
@@ -361,7 +361,8 @@ fn op_position(op: Opcode) -> Int {
     opcode.RequestGuildCounts -> 9
     opcode.RequestChannelMemberCounts -> 10
     opcode.RequestForumUnreads -> 11
-    _ -> 12
+    opcode.RequestSoundboardSounds -> 12
+    _ -> 13
   }
 }
 

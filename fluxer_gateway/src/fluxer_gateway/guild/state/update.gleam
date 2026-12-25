@@ -6,6 +6,7 @@ import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import fluxer_gateway/guild/state/channels as channel_events
 import fluxer_gateway/guild/state/members as member_events
 import fluxer_gateway/guild/state/roles as role_events
+import fluxer_gateway/guild/state/soundboard as soundboard_events
 import fluxer_gateway/guild/user_data
 import gleam/dynamic.{type Dynamic}
 import gleam/option.{type Option}
@@ -68,6 +69,12 @@ fn other_event(
     "CHANNEL_PINS_UPDATE" -> channel_events.pins_update(current, event)
     "GUILD_EMOJIS_UPDATE" -> channel_events.emojis_update(current, event)
     "GUILD_STICKERS_UPDATE" -> channel_events.stickers_update(current, event)
+    "GUILD_SOUNDBOARD_SOUND_CREATE" | "GUILD_SOUNDBOARD_SOUND_UPDATE" ->
+      soundboard_events.sound_upsert(current, event)
+    "GUILD_SOUNDBOARD_SOUND_DELETE" ->
+      soundboard_events.sound_delete(current, event)
+    "GUILD_SOUNDBOARD_SOUNDS_UPDATE" ->
+      soundboard_events.sounds_update(current, event)
     _ -> current
   }
 }
@@ -87,7 +94,11 @@ fn mutates_guild_data(event_name: String) -> Bool {
     | "CHANNEL_DELETE"
     | "GUILD_UPDATE"
     | "GUILD_EMOJIS_UPDATE"
-    | "GUILD_STICKERS_UPDATE" -> True
+    | "GUILD_STICKERS_UPDATE"
+    | "GUILD_SOUNDBOARD_SOUND_CREATE"
+    | "GUILD_SOUNDBOARD_SOUND_UPDATE"
+    | "GUILD_SOUNDBOARD_SOUND_DELETE"
+    | "GUILD_SOUNDBOARD_SOUNDS_UPDATE" -> True
     _ -> False
   }
 }

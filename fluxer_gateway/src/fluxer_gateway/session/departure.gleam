@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/guild as core_guild
@@ -12,6 +13,10 @@ import fluxer_gateway/presence/client
 import fluxer_gateway/session/control.{type Control}
 import fluxer_gateway/session/links
 import fluxer_gateway/session/state.{type State, Attached, Detached, PresenceUp}
+import fluxer_gateway/voice/stream/lanes.{type Lanes}
+import fluxer_gateway/voice/stream/request.{type Request}
+import fluxer_gateway/voice/stream/worker as stream_worker
+import fluxer_gateway/voice/stream_key
 import gleam/erlang/process.{type Monitor}
 import gleam/int
 import gleam/list
@@ -47,6 +52,7 @@ type Departure {
     rebound: List(GuildId),
     presence: PresenceWait,
     socket: SocketWait,
+    streams: Lanes(Request),
     deadline: Int,
   )
 }
@@ -107,6 +113,7 @@ pub fn run(state: State, target: SessionRef) -> Nil {
       rebound: [],
       presence:,
       socket:,
+      streams: state.stream_lanes,
       deadline: now + relay_ms(),
     )
   wait(state, departure)
@@ -129,6 +136,7 @@ fn settled(departure: Departure) -> Bool {
   set.is_empty(departure.pending)
   && departure.presence != AwaitingPresence
   && departure.socket == NoSocket
+  && lanes.idle(departure.streams)
 }
 
 fn wait(state: State, departure: Departure) -> Nil {
@@ -189,7 +197,14 @@ fn pass(state: State, departure: Departure, incoming: Incoming) -> Departure {
             ..departure,
             pending: set.delete(departure.pending, id.guild_id_to_int(guild)),
           )
-        None -> departure
+        None ->
+          case lanes.handed(departure.streams, monitor) {
+            Some(#(streams, queued)) -> {
+              list.each(queued, hand_stream(departure, _))
+              Departure(..departure, streams:)
+            }
+            None -> departure
+          }
       }
     Inbox(SocketDown(_)) -> departure
     Inbox(GuildRebound(guild, kept)) -> {
@@ -221,7 +236,10 @@ fn pass(state: State, departure: Departure, incoming: Incoming) -> Departure {
       departure
     }
     Inbox(message) -> {
-      relay(departure, message)
+      case peer_takes(departure, message) {
+        True -> relay(departure, message)
+        False -> Nil
+      }
       departure
     }
     Ctl(control.HandOff(_, reply)) -> {
@@ -235,6 +253,14 @@ fn pass(state: State, departure: Departure, incoming: Incoming) -> Departure {
   }
 }
 
+fn peer_takes(departure: Departure, message: SessionInbox) -> Bool {
+  case message, process.subject_owner(departure.target.inbox) {
+    session.SocketOp(op), Ok(pid) ->
+      wire.pid_speaks(pid, wire.client_op_epoch(op))
+    _, _ -> True
+  }
+}
+
 fn relay(departure: Departure, message: SessionInbox) -> Nil {
   control.send(departure.target, control.Relayed(message))
 }
@@ -243,8 +269,24 @@ fn relay_control(departure: Departure, message: Control) -> Nil {
   control.send(departure.target, control.RelayedControl(message))
 }
 
+fn hand_stream(departure: Departure, found: Request) -> Nil {
+  case process.subject_owner(departure.target.inbox) {
+    Ok(pid) ->
+      case wire.pid_speaks(pid, wire.stream_epoch) {
+        True -> relay(departure, request.message(found))
+        False ->
+          stream_worker.outage(
+            departure.target,
+            stream_key.owned_text(request.key(found)),
+          )
+      }
+    Error(Nil) -> Nil
+  }
+}
+
 fn finish(state: State, departure: Departure) -> Nil {
   let departure = drain(state, selector(state), departure)
+  list.each(lanes.abandon(departure.streams), hand_stream(departure, _))
   control.send(
     departure.target,
     control.MoveDone(

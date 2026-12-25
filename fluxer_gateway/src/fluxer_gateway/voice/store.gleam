@@ -13,15 +13,25 @@ pub opaque type Store(value) {
     primary: Dict(VoiceKey, value),
     by_connection: Dict(ConnectionId, VoiceKey),
     by_user: Dict(UserId, Set(VoiceKey)),
+    by_channel: Dict(ChannelId, Set(VoiceKey)),
   )
 }
 
 pub fn new() -> Store(value) {
-  Store(primary: dict.new(), by_connection: dict.new(), by_user: dict.new())
+  Store(
+    primary: dict.new(),
+    by_connection: dict.new(),
+    by_user: dict.new(),
+    by_channel: dict.new(),
+  )
 }
 
 pub fn from_list(pairs: List(#(VoiceKey, value))) -> Store(value) {
   list.fold(pairs, new(), fn(acc, pair) { put(acc, pair.0, pair.1) })
+}
+
+pub fn reindex(store: Store(value)) -> Store(value) {
+  dict.fold(store.primary, new(), put)
 }
 
 pub fn put(store: Store(value), key: VoiceKey, value: value) -> Store(value) {
@@ -36,13 +46,31 @@ pub fn put(store: Store(value), key: VoiceKey, value: value) -> Store(value) {
       voice_key.connection(key),
       key,
     ),
-    by_user: dict.upsert(store.by_user, voice_key.user(key), fn(found) {
-      case found {
-        Some(keys) -> set.insert(keys, key)
-        None -> set.from_list([key])
-      }
-    }),
+    by_user: add(store.by_user, voice_key.user(key), key),
+    by_channel: add(store.by_channel, voice_key.channel(key), key),
   )
+}
+
+fn add(index: Dict(group, Set(VoiceKey)), group: group, key: VoiceKey) {
+  dict.upsert(index, group, fn(found) {
+    case found {
+      Some(keys) -> set.insert(keys, key)
+      None -> set.from_list([key])
+    }
+  })
+}
+
+fn remove(index: Dict(group, Set(VoiceKey)), group: group, key: VoiceKey) {
+  case dict.get(index, group) {
+    Ok(keys) -> {
+      let rest = set.delete(keys, key)
+      case set.is_empty(rest) {
+        True -> dict.delete(index, group)
+        False -> dict.insert(index, group, rest)
+      }
+    }
+    Error(Nil) -> index
+  }
 }
 
 pub fn rekey(
@@ -78,17 +106,6 @@ pub fn drop(store: Store(value), keys: List(VoiceKey)) -> Store(value) {
 }
 
 fn unindex(store: Store(value), key: VoiceKey) -> Store(value) {
-  let user = voice_key.user(key)
-  let by_user = case dict.get(store.by_user, user) {
-    Ok(keys) -> {
-      let rest = set.delete(keys, key)
-      case set.is_empty(rest) {
-        True -> dict.delete(store.by_user, user)
-        False -> dict.insert(store.by_user, user, rest)
-      }
-    }
-    Error(Nil) -> store.by_user
-  }
   let by_connection = case
     dict.get(store.by_connection, voice_key.connection(key))
   {
@@ -96,7 +113,12 @@ fn unindex(store: Store(value), key: VoiceKey) -> Store(value) {
       dict.delete(store.by_connection, voice_key.connection(key))
     _ -> store.by_connection
   }
-  Store(primary: dict.delete(store.primary, key), by_connection:, by_user:)
+  Store(
+    primary: dict.delete(store.primary, key),
+    by_connection:,
+    by_user: remove(store.by_user, voice_key.user(key), key),
+    by_channel: remove(store.by_channel, voice_key.channel(key), key),
+  )
 }
 
 pub fn get(store: Store(value), key: VoiceKey) -> Result(value, Nil) {
@@ -181,12 +203,16 @@ pub fn in_channel(
   store: Store(value),
   channel: ChannelId,
 ) -> List(#(VoiceKey, value)) {
-  dict.fold(store.primary, [], fn(acc, key, value) {
-    case voice_key.channel(key) == channel {
-      True -> [#(key, value), ..acc]
-      False -> acc
-    }
-  })
+  case dict.get(store.by_channel, channel) {
+    Ok(keys) ->
+      set.fold(keys, [], fn(acc, key) {
+        case dict.get(store.primary, key) {
+          Ok(value) -> [#(key, value), ..acc]
+          Error(Nil) -> acc
+        }
+      })
+    Error(Nil) -> []
+  }
 }
 
 pub fn filter(

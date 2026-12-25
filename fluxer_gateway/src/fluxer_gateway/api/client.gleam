@@ -19,8 +19,6 @@ import gleam/result
 import gleam/string
 import logging
 
-const rpc_path = "/internal/rpc"
-
 const auth_header = "x-fluxer-rpc-auth"
 
 const default_client_ip = "127.0.0.1"
@@ -43,6 +41,10 @@ pub type ApiError {
   ApiBadReply
 }
 
+pub type Refused {
+  Refused(reason: ApiError, retry_after_ms: Option(Int))
+}
+
 pub fn is_open() -> Bool {
   http.is_open()
 }
@@ -61,8 +63,24 @@ pub fn call(
   fields: List(#(String, Json)),
   deadline: Deadline,
 ) -> Result(Dynamic, ApiError) {
+  call_refused(kind, fields, deadline)
+  |> result.map_error(fn(refused) { refused.reason })
+}
+
+pub fn call_refused(
+  kind: String,
+  fields: List(#(String, Json)),
+  deadline: Deadline,
+) -> Result(Dynamic, Refused) {
   attempt(request(kind, fields), deadline, reply_data)
-  |> result.map_error(fn(failure) { failure.reason })
+  |> result.map_error(refused)
+}
+
+fn refused(failure: Failure) -> Refused {
+  case failure {
+    Retryable(reason, hint) -> Refused(reason:, retry_after_ms: hint)
+    Final(reason) -> Refused(reason:, retry_after_ms: None)
+  }
 }
 
 pub fn call_with_retry(
@@ -90,9 +108,13 @@ pub fn call_raw_with_retry(
   retry_loop(request(kind, fields), deadline, reply_raw, 1, retry_base_ms())
 }
 
+pub fn body(kind: String, fields: List(#(String, Json))) -> Json {
+  json.object([#("type", json.string(kind)), ..fields])
+}
+
 fn request(kind: String, fields: List(#(String, Json))) -> Request {
   let body =
-    json.object([#("type", json.string(kind)), ..fields])
+    body(kind, fields)
     |> json.to_string
     |> bit_array.from_string
   Request(kind:, body:, ip: client_ip(body))
@@ -198,7 +220,7 @@ fn attempt(
       let started = clock.monotonic_ms()
       let sent =
         http.post(
-          rpc_url(current),
+          http.rpc_url(current),
           headers(current, call.ip),
           call.body,
           timeout_ms,
@@ -322,24 +344,6 @@ fn status_error(status: Int, body: BitArray) -> Result(a, ApiError) {
 
 fn empty_object() -> Dynamic {
   dynamic.properties([])
-}
-
-fn rpc_url(current: Settings) -> String {
-  case current.api_rpc_endpoint {
-    Some(endpoint) ->
-      case string.trim(endpoint) {
-        "" -> trim_trailing_slash(current.api_internal_url) <> rpc_path
-        trimmed -> trim_trailing_slash(trimmed)
-      }
-    None -> trim_trailing_slash(current.api_internal_url) <> rpc_path
-  }
-}
-
-pub fn trim_trailing_slash(url: String) -> String {
-  case string.ends_with(url, "/") {
-    True -> trim_trailing_slash(string.drop_end(url, 1))
-    False -> url
-  }
 }
 
 fn headers(current: Settings, ip: String) -> List(#(String, String)) {

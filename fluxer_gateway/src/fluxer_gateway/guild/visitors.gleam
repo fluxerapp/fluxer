@@ -71,6 +71,7 @@ pub fn admit(
               since_ms: clock.system_ms(),
               focus: [],
               view: snapshot.view(state, adult, thread_viewer),
+              flags: request.flags,
             )
           within_caps(state, request, reply, candidate)
         }

@@ -47,10 +47,12 @@ fn context() -> guild_state.Ctx {
     member: fn(_) { None },
     channel: fn(_) { None },
     sessions_of: fn(_) { [] },
+    adult: fn(_) { None },
     now_ms: 1000,
     notify: fn(_) { Nil },
     notify_after: fn(_, _) { Nil },
     stage: guild_state.no_stage(),
+    server_down: fn(_) { False },
   )
 }
 
@@ -91,6 +93,8 @@ pub fn leave_during_moderator_move_cancels_the_reissue_test() {
       nonce: "n1",
       moved: True,
       suppress: None,
+      restore: None,
+      sources: [],
     )
   let fetch =
     guild_state.Fetch(

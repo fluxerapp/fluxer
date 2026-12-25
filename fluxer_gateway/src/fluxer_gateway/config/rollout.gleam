@@ -51,6 +51,8 @@ pub opaque type RolloutConfig {
     relay_shards: Int,
     relay_max_queue: Int,
     voice_e2ee_scope: VoiceE2eeScope,
+    soundboard_enabled: Bool,
+    fluxer_voice_enabled: Bool,
   )
 }
 
@@ -76,7 +78,7 @@ type State {
   )
 }
 
-type Change {
+pub type Change {
   Updated
   Unchanged
   Rejected
@@ -178,6 +180,8 @@ pub fn default_config() -> RolloutConfig {
     relay_shards: 32,
     relay_max_queue: 50_000,
     voice_e2ee_scope: GuildFeatureOnly,
+    soundboard_enabled: False,
+    fluxer_voice_enabled: False,
   )
 }
 
@@ -210,6 +214,14 @@ pub fn session_rollout_percentage() -> Int {
 
 pub fn voice_e2ee_scope() -> VoiceE2eeScope {
   current().voice_e2ee_scope
+}
+
+pub fn soundboard_enabled() -> Bool {
+  current().soundboard_enabled
+}
+
+pub fn fluxer_voice_enabled() -> Bool {
+  current().fluxer_voice_enabled
 }
 
 pub fn max_concurrent_session_starts() -> Int {
@@ -310,6 +322,18 @@ pub fn validate(
     d.voice_e2ee_scope,
     voice_e2ee_scope_decoder(),
   ))
+  use soundboard_enabled <- result.try(field(
+    fields,
+    "soundboard_enabled",
+    d.soundboard_enabled,
+    decode.bool,
+  ))
+  use fluxer_voice_enabled <- result.try(field(
+    fields,
+    "fluxer_voice_enabled",
+    d.fluxer_voice_enabled,
+    decode.bool,
+  ))
   Ok(RolloutConfig(
     session_percentage:,
     session_mode:,
@@ -320,6 +344,8 @@ pub fn validate(
     relay_shards:,
     relay_max_queue:,
     voice_e2ee_scope:,
+    soundboard_enabled:,
+    fluxer_voice_enabled:,
   ))
 }
 
@@ -471,7 +497,7 @@ fn fetch_from_api() -> Change {
   }
 }
 
-fn apply_payload(payload: BitArray) -> Change {
+pub fn apply_payload(payload: BitArray) -> Change {
   case payload_config(payload) {
     Ok(fields) -> store(fields, FromNats)
     Error(Nil) -> {

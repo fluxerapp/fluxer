@@ -21,6 +21,10 @@ const fetch_module = "fluxer_gateway@push@fetch"
 
 const recipients_module = "fluxer_gateway@push@recipients"
 
+const reap_steps = 100
+
+const reap_step_ms = 10
+
 fn settings_rows(call: Call) -> stub.Reply {
   stub.data(
     json.object([
@@ -134,37 +138,78 @@ pub fn a_fetch_past_its_deadline_reaps_its_workers_test() {
       push: PushDurations(..durations.push, fetch_result_slack_ms: 50),
     )
   })
-  let held = probe.held_count()
   let seen = process.new_subject()
-  let api =
-    stub.start({
-      use call <- stub.only("get_user_guild_settings")
-      process.send(seen, Seen(call.kind, stub.user_ids(call)))
-      let _ = push_crash.freeze_running(fetch_module, "fetch_chunk")
-      settings_rows(call)
-    })
-  let started = clock.monotonic_ms()
-  let rows = resolve(7_200_002, [93], 200)
-  assert clock.monotonic_ms() - started < 1000
-  assert reason(rows, 93) == Ok(fetch.Timeout)
-  assert push_crash.running(fetch_module, "fetch_chunk") == []
-  let assert True = probe.eventually(fn() { probe.held_count() == held }, 100)
-  let assert Ok(_) = process.receive(seen, 100)
-  stub.stop(api)
+  let guild = reap_frozen_fetch(7_200_002, 200, 6, seen)
   let api =
     stub.start({
       use call <- stub.only("get_user_guild_settings")
       process.send(seen, Seen(call.kind, stub.user_ids(call)))
       settings_rows(call)
     })
-  let again = resolve(7_200_002, [93], 3000)
+  let again = resolve(guild, [93], 3000)
   assert resolved(again, 93)
   let assert Ok(Seen(_, [93])) = process.receive(seen, 100)
-  let cached = resolve(7_200_002, [93], 3000)
+  let cached = resolve(guild, [93], 3000)
   assert resolved(cached, 93)
   let assert Error(Nil) = process.receive(seen, 100)
   assert push_crash.mailbox_size(process.self()) == 0
   stub.stop(api)
+}
+
+fn reap_frozen_fetch(
+  guild: Int,
+  wait_ms: Int,
+  attempts: Int,
+  seen: Subject(Seen),
+) -> Int {
+  let held = probe.held_count()
+  let froze = process.new_subject()
+  let freeze_by = clock.monotonic_ms() + wait_ms
+  let api =
+    stub.start({
+      use call <- stub.only("get_user_guild_settings")
+      process.send(seen, Seen(call.kind, stub.user_ids(call)))
+      let frozen = push_crash.freeze_running(fetch_module, "fetch_chunk")
+      process.send(froze, frozen > 0 && clock.monotonic_ms() < freeze_by)
+      settings_rows(call)
+    })
+  let started = clock.monotonic_ms()
+  let deadline = clock.deadline_in(wait_ms)
+  let out = process.new_subject()
+  let _ =
+    process.spawn_unlinked(fn() {
+      let rows = fetch.resolve(guild:, users: [93], author: 0, deadline:)
+      process.send(out, #(rows, clock.monotonic_ms()))
+    })
+  let assert Ok(#(rows, finished)) = await_reap(out, deadline, reap_steps)
+  let elapsed = finished - started
+  let left = push_crash.running(fetch_module, "fetch_chunk")
+  let assert Ok(_) = process.receive(seen, 5000)
+  let in_time = process.receive(froze, 5000) == Ok(True)
+  stub.stop(api)
+  let assert True = probe.eventually(fn() { probe.held_count() == held }, 100)
+  case in_time || attempts <= 1 {
+    False -> reap_frozen_fetch(guild + 1, wait_ms * 2, attempts - 1, seen)
+    True -> {
+      assert in_time
+      assert elapsed >= wait_ms
+      assert reason(rows, 93) == Ok(fetch.Timeout)
+      assert left == []
+      guild
+    }
+  }
+}
+
+fn await_reap(
+  out: Subject(#(Dict(Int, fetch.Row), Int)),
+  deadline: clock.Deadline,
+  steps: Int,
+) -> Result(#(Dict(Int, fetch.Row), Int), Nil) {
+  case process.receive(out, clock.remaining_ms(deadline) + reap_step_ms) {
+    Ok(reaped) -> Ok(reaped)
+    Error(Nil) if steps <= 1 -> Error(Nil)
+    Error(Nil) -> await_reap(out, deadline, steps - 1)
+  }
 }
 
 pub fn a_blocked_ids_fetcher_that_dies_spares_the_caller_test() {
