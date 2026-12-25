@@ -48,6 +48,9 @@ depends=(
 	'systemd-libs'
 	'xdg-utils'
 )
+if [[ $_channel == canary ]]; then
+	depends+=('libdrm' 'libva')
+fi
 optdepends=(
 	'libdbusmenu-glib: tray icon menu support'
 	'libspeechd: text to speech support'

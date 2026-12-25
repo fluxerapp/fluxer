@@ -98,6 +98,14 @@ const DESKTOP_CONTENT_MODULE_BUILD_VERSION: &str = "0.0.0";
 const DESKTOP_RENDERER_VERSION_FILE_NAME: &str = "version.json";
 const DESKTOP_REQUIRED_MODULES: &[&str] = &[DESKTOP_RENDERER_MODULE];
 const DESKTOP_MODULES_ENV: &str = "FLUXER_MODULES";
+const MSYS2_ROOT_WINDOWS: &str = r"C:\msys64";
+const FLUXER_VOICE_ADDON_LINUX_BUILD_DEPS: &[&str] = &["libasound2-dev", "libva-dev", "libdrm-dev"];
+
+pub(crate) fn ships_fluxer_voice_addon(build_channel: &str) -> bool {
+    build_channel != "stable"
+}
+const MSYS2_VOICE_NATIVE_DEPS_PACKAGES: &[&str] =
+    &["make", "pkgconf", "perl", "diffutils", "tar", "xz", "bzip2"];
 
 #[derive(Debug, Args, Clone)]
 pub struct BuildDesktopArgs {
@@ -124,6 +132,7 @@ enum DesktopStep {
     InstallSetuptoolsMacos,
     InstallLinuxDeps,
     InstallMsvcArm64Tools,
+    InstallMsys2BuildToolsWindows,
     InstallRustWindowsTargets,
     InstallDependencies,
     UpdateVersion,
@@ -230,6 +239,7 @@ pub async fn run(args: BuildDesktopArgs) -> Result<()> {
         DesktopStep::InstallSetuptoolsMacos => install_setuptools_macos_step(),
         DesktopStep::InstallLinuxDeps => install_linux_deps_step().await,
         DesktopStep::InstallMsvcArm64Tools => install_msvc_arm64_tools_step(),
+        DesktopStep::InstallMsys2BuildToolsWindows => install_msys2_build_tools_windows_step(),
         DesktopStep::InstallRustWindowsTargets => install_rust_windows_targets_step(),
         DesktopStep::InstallDependencies => {
             run_command(pnpm_command()?.args(["install", "--frozen-lockfile"]))
@@ -404,7 +414,7 @@ fn workdir() -> PathBuf {
         .unwrap_or_else(|_| workspace_dir())
 }
 
-fn workdir_path(value: &str) -> PathBuf {
+pub(crate) fn workdir_path(value: &str) -> PathBuf {
     let bytes = value.as_bytes();
     if bytes.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
         return PathBuf::from(format!("{value}\\"));
@@ -727,6 +737,12 @@ DPkg::Lock::Timeout "120";
         "libpulse-dev",
         "xvfb",
     ])?;
+    let build_channel = env::var("BUILD_CHANNEL").unwrap_or_else(|_| "stable".to_string());
+    if ships_fluxer_voice_addon(&build_channel) {
+        let mut install = vec!["install", "-y", "--no-install-recommends"];
+        install.extend_from_slice(FLUXER_VOICE_ADDON_LINUX_BUILD_DEPS);
+        apt_get(&install)?;
+    }
     install_linux_pipewire_headers().await?;
     install_linux_libfido2().await?;
     run_command(CommandSpec::new("sudo").args(["gem", "install", "--no-document", "fpm"]))
@@ -1184,6 +1200,46 @@ fn apt_get(args: &[&str]) -> Result<()> {
         }
     }
     Err(last_error.unwrap_or_else(|| anyhow!("apt-get failed")))
+}
+
+fn install_msys2_build_tools_windows_step() -> Result<()> {
+    let pacman = Path::new(MSYS2_ROOT_WINDOWS).join(r"usr\bin\pacman.exe");
+    ensure!(
+        pacman.is_file(),
+        "MSYS2 pacman not found at {}",
+        pacman.display()
+    );
+    let [core_upgrade, full_upgrade, install] = msys2_pacman_commands(&pacman);
+    let core = capture(core_upgrade)?;
+    if core.status != 0 {
+        println!(
+            "MSYS2 core upgrade exited with {}, finishing the upgrade in a fresh pacman",
+            core.status
+        );
+    }
+    run_command(full_upgrade)?;
+    run_command(install)
+}
+
+fn msys2_pacman_commands(pacman: &Path) -> [CommandSpec; 3] {
+    let upgrade = || {
+        CommandSpec::new(pacman).args([
+            "--sync",
+            "--refresh",
+            "--sysupgrade",
+            "--sysupgrade",
+            "--overwrite",
+            "*",
+            "--noconfirm",
+        ])
+    };
+    [
+        upgrade(),
+        upgrade(),
+        CommandSpec::new(pacman)
+            .args(["--sync", "--needed", "--noconfirm"])
+            .args(MSYS2_VOICE_NATIVE_DEPS_PACKAGES.iter().copied()),
+    ]
 }
 
 fn install_msvc_arm64_tools_step() -> Result<()> {
@@ -2680,7 +2736,9 @@ fn verify_bundle_id_step() -> Result<()> {
         "Unexpected provisioning profile app id: {profile_app_id}"
     );
 
-    for (rel, expected_macho_arch) in macos_native_runtime_targets(&electron_arch) {
+    for (rel, expected_macho_arch) in
+        macos_native_runtime_targets(&electron_arch, ships_fluxer_voice_addon(&build_channel))
+    {
         let native_file = app
             .join("Contents")
             .join("Resources")
@@ -2717,10 +2775,13 @@ fn verify_bundle_id_step() -> Result<()> {
     ]))
 }
 
-fn macos_native_runtime_targets(electron_arch: &str) -> Vec<(String, &'static str)> {
+fn macos_native_runtime_targets(
+    electron_arch: &str,
+    voice_addon: bool,
+) -> Vec<(String, &'static str)> {
     if electron_arch == MACOS_UNIVERSAL_ARCH {
-        let mut targets = macos_native_runtime_targets("arm64");
-        targets.extend(macos_native_runtime_targets("x64"));
+        let mut targets = macos_native_runtime_targets("arm64", voice_addon);
+        targets.extend(macos_native_runtime_targets("x64", voice_addon));
         return targets;
     }
     let expected_macho_arch = if electron_arch == "arm64" {
@@ -2740,6 +2801,7 @@ fn macos_native_runtime_targets(electron_arch: &str) -> Vec<(String, &'static st
         "@fluxer/gateway-socket/gateway-socket",
     ]
     .into_iter()
+    .chain(voice_addon.then_some("@fluxer/fluxer-voice/fluxer-voice"))
     .map(|prefix| {
         (
             format!("{prefix}.darwin-{electron_arch}.node"),
@@ -3378,7 +3440,7 @@ const WINDOWS_NATIVE_ADDON_STEMS: &[&str] = &[
     "platform-info",
 ];
 
-fn expected_windows_pe_inventory(arch: &str, main_exe: &str) -> Vec<String> {
+fn expected_windows_pe_inventory(arch: &str, main_exe: &str, voice_addon: bool) -> Vec<String> {
     let tag = format!("win32-{arch}-msvc");
     let mut names = vec![
         main_exe.to_string(),
@@ -3388,6 +3450,7 @@ fn expected_windows_pe_inventory(arch: &str, main_exe: &str) -> Vec<String> {
     names.extend(
         WINDOWS_NATIVE_ADDON_STEMS
             .iter()
+            .chain(voice_addon.then_some(&"fluxer-voice"))
             .map(|stem| format!("{stem}.{tag}.node")),
     );
     names.sort();
@@ -3548,13 +3611,14 @@ fn assert_expected_windows_pe_inventory(
     files: &[PathBuf],
     arch: &str,
     main_exe: &str,
+    voice_addon: bool,
 ) -> Result<()> {
     let present = files
         .iter()
         .filter_map(|path| path.file_name().and_then(OsStr::to_str))
         .map(percent_decode_archive_name)
         .collect::<BTreeSet<_>>();
-    let expected = expected_windows_pe_inventory(arch, main_exe);
+    let expected = expected_windows_pe_inventory(arch, main_exe, voice_addon);
     let missing = expected
         .iter()
         .filter(|name| !present.contains(*name))
@@ -3578,7 +3642,7 @@ fn assert_expected_windows_pe_inventory(
         forbidden.len(),
         forbidden.join("\n")
     );
-    let contradictory = contradictory_optional_windows_pe_inventory(arch, main_exe);
+    let contradictory = contradictory_optional_windows_pe_inventory(arch, main_exe, voice_addon);
     ensure!(
         contradictory.is_empty(),
         "KNOWN_OPTIONAL_WINDOWS_PE_INVENTORY lists {} binary/binaries that {arch} also requires, so the inventory contradicts itself:\n{}",
@@ -3840,8 +3904,12 @@ fn windows_native_pe_arch(name: &str) -> Option<&'static str> {
     None
 }
 
-fn contradictory_optional_windows_pe_inventory(arch: &str, main_exe: &str) -> Vec<String> {
-    let expected = expected_windows_pe_inventory(arch, main_exe);
+fn contradictory_optional_windows_pe_inventory(
+    arch: &str,
+    main_exe: &str,
+    voice_addon: bool,
+) -> Vec<String> {
+    let expected = expected_windows_pe_inventory(arch, main_exe, voice_addon);
     KNOWN_OPTIONAL_WINDOWS_PE_INVENTORY
         .iter()
         .filter(|name| expected.iter().any(|value| value == *name))
@@ -4198,7 +4266,13 @@ fn verify_windows_unpacked_signatures_step() -> Result<()> {
     let files = collect_pe_files(&pack_dir)?;
     assert_windows_package_file_policy(&pack_dir, &arch)?;
     assert_windows_native_pe_machines(&pack_dir, &files, &arch, &config.main_exe)?;
-    assert_expected_windows_pe_inventory(&pack_dir, &files, &arch, &config.main_exe)?;
+    assert_expected_windows_pe_inventory(
+        &pack_dir,
+        &files,
+        &arch,
+        &config.main_exe,
+        ships_fluxer_voice_addon(&build_channel),
+    )?;
     ensure!(
         files.iter().any(|file| extension_is(file, "node")),
         "No .node addon was detected as a PE file under {}; the exe,dll,node signing filter would have been a silent no-op.",
@@ -4344,7 +4418,13 @@ fn verify_windows_signed_artifacts_step() -> Result<()> {
     let nupkg_files = collect_pe_files(&lib_app)?;
     assert_windows_package_file_policy(&lib_app, &arch)?;
     assert_windows_native_pe_machines(&lib_app, &nupkg_files, &arch, &config.main_exe)?;
-    assert_expected_windows_pe_inventory(&lib_app, &nupkg_files, &arch, &config.main_exe)?;
+    assert_expected_windows_pe_inventory(
+        &lib_app,
+        &nupkg_files,
+        &arch,
+        &config.main_exe,
+        ships_fluxer_voice_addon(&build_channel),
+    )?;
     verify_windows_pe_signatures(&signtool, "nupkg lib/app", &lib_app, &nupkg_files)?;
 
     let portable_root = root.join("p");
@@ -4352,7 +4432,13 @@ fn verify_windows_signed_artifacts_step() -> Result<()> {
     let portable_files = collect_pe_files(&portable_root)?;
     assert_windows_package_file_policy(&portable_root, &arch)?;
     assert_windows_native_pe_machines(&portable_root, &portable_files, &arch, &config.main_exe)?;
-    assert_expected_windows_pe_inventory(&portable_root, &portable_files, &arch, &config.main_exe)?;
+    assert_expected_windows_pe_inventory(
+        &portable_root,
+        &portable_files,
+        &arch,
+        &config.main_exe,
+        ships_fluxer_voice_addon(&build_channel),
+    )?;
     verify_windows_pe_signatures(&signtool, "portable zip", &portable_root, &portable_files)?;
 
     let staged_installers = collect_pe_files(&config.output_dir)?;
@@ -8145,8 +8231,13 @@ mod tests {
 
     #[test]
     fn shipped_account_switching_addons_are_required_windows_binaries() {
-        for arch in ["x64", "arm64"] {
-            let inventory = expected_windows_pe_inventory(arch, "Fluxer.exe");
+        for (arch, voice_addon) in [
+            ("x64", false),
+            ("x64", true),
+            ("arm64", false),
+            ("arm64", true),
+        ] {
+            let inventory = expected_windows_pe_inventory(arch, "Fluxer.exe", voice_addon);
             for stem in ["app-store", "gateway-socket"] {
                 let expected = format!("{stem}.win32-{arch}-msvc.node");
                 assert!(
@@ -8160,7 +8251,7 @@ mod tests {
     #[test]
     fn shipped_account_switching_addons_are_architecture_verified_on_macos() {
         for arch in ["x64", "arm64"] {
-            let targets = macos_native_runtime_targets(arch);
+            let targets = macos_native_runtime_targets(arch, false);
             for stem in ["app-store", "gateway-socket"] {
                 let expected = format!("@fluxer/{stem}/{stem}.darwin-{arch}.node");
                 assert!(

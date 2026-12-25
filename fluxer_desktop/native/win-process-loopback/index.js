@@ -121,15 +121,15 @@ function pidFromHwnd(hwnd) {
 	}
 }
 
-function listPlaybackDevices() {
+function listPlaybackDevices(ownerPid) {
 	if (!binding) return Promise.resolve([]);
-	return binding.listPlaybackDevices();
+	return binding.listPlaybackDevices(ownerPid);
 }
 
-function resolveAudioRootPid(pid) {
+function resolveAudioRootPid(pid, ownerPid) {
 	if (!binding) return pid;
 	try {
-		return binding.resolveAudioRootPid(pid);
+		return binding.resolveAudioRootPid(pid, ownerPid);
 	} catch {
 		return pid;
 	}
@@ -153,7 +153,7 @@ class ProcessLoopback extends EventEmitter {
 		this._rejectStart = null;
 		this._native = new binding.ProcessLoopback(
 			pid,
-			{includeProcessTree, sampleRate, channels, captureScope, endpoints: opts.endpoints},
+			{includeProcessTree, sampleRate, channels, captureScope, endpoints: opts.endpoints, ownerPid: opts.ownerPid},
 			(frame) => this.emit('frame', frame),
 			(err) => {
 				if (!this._started && this._rejectStart) {

@@ -1,0 +1,433 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: desktop native check
+
+run-name: desktop native check ${{ inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to build the voice addon from
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-native-check-${{ inputs.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_PROFILE_TEST_DEBUG: line-tables-only
+  REPORT_DIR: native-check
+
+jobs:
+  build:
+    name: Check ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            platform: windows
+            arch: x64
+            os: windows-2025
+            msvc_arch: amd64
+            tag: win32-x64-msvc
+            tests: run
+          - target: aarch64-pc-windows-msvc
+            platform: windows
+            arch: arm64
+            os: windows-2025
+            msvc_arch: amd64_arm64
+            tag: win32-arm64-msvc
+            tests: relay
+          - target: x86_64-unknown-linux-gnu
+            platform: linux
+            arch: x64
+            os: ubuntu-22.04
+            msvc_arch: ""
+            tag: linux-x64-gnu
+            tests: run
+          - target: aarch64-unknown-linux-gnu
+            platform: linux
+            arch: arm64
+            os: ubuntu-22.04-arm
+            msvc_arch: ""
+            tag: linux-arm64-gnu
+            tests: run
+    env:
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+      ELECTRON_ARCH: ${{ matrix.arch }}
+      NODE_TAG: ${{ matrix.tag }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.ref }}
+          path: source
+          persist-credentials: false
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: "1.100.1"
+          targets: ${{ matrix.target }}
+          components: clippy, rustfmt
+
+      - name: Shorten Windows paths
+        if: runner.os == 'Windows'
+        working-directory: ${{ github.workspace }}/source
+        env:
+          SUBST_TARGET: ${{ github.workspace }}/source
+        run: >-
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- build-desktop
+          --step windows_paths
+
+      - name: Set workdir (Linux)
+        if: runner.os == 'Linux'
+        working-directory: ${{ github.workspace }}/source
+        env:
+          SUBST_TARGET: ${{ github.workspace }}/source
+        run: >-
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- build-desktop
+          --step set_workdir_unix
+
+      - name: Start the report
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          mkdir -p "$REPORT_DIR"
+          {
+            echo "ref $(git rev-parse HEAD)"
+            echo "target $TARGET"
+            echo "runner $RUNNER_OS $RUNNER_ARCH ${ImageOS:-} ${ImageVersion:-}"
+            rustc -vV
+            cargo -V
+          } | tee "$REPORT_DIR/toolchain.txt"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+
+      - name: Cache cargo registry
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-${{ matrix.arch }}-native-check-cargo-registry-${{ hashFiles('source/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.arch }}-native-check-cargo-registry-
+
+      - name: Restore voice addon FFmpeg and OpenSSL
+        id: native-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: source/target/native-cache
+          key: ${{ runner.os }}-${{ matrix.arch }}-native-check-fluxer-voice-native-${{ hashFiles('source/fluxer_voice/desktop/third-party/build-ffmpeg.sh', 'source/fluxer_voice/desktop/third-party/tarballs.lock', 'source/fluxer_voice/desktop/third-party/check-ffmpeg.c', 'source/fluxer_voice/dave/src/link_lines.rs') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.arch }}-fluxer-voice-native-${{ hashFiles('source/fluxer_voice/desktop/third-party/build-ffmpeg.sh', 'source/fluxer_voice/desktop/third-party/tarballs.lock', 'source/fluxer_voice/desktop/third-party/check-ffmpeg.c', 'source/fluxer_voice/dave/src/link_lines.rs') }}
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.WORKDIR }}/
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: >-
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- build-desktop
+          --step install_linux_deps
+
+      - name: Install MSVC ARM64 build tools
+        if: runner.os == 'Windows' && matrix.arch == 'arm64'
+        working-directory: ${{ env.WORKDIR }}/
+        run: >-
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- build-desktop
+          --step install_msvc_arm64_tools
+
+      - name: Set up MSVC env
+        if: runner.os == 'Windows'
+        uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8
+        with:
+          arch: ${{ matrix.msvc_arch }}
+
+      - name: Install MSYS2 build tools
+        if: runner.os == 'Windows'
+        working-directory: ${{ env.WORKDIR }}/
+        run: >-
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- build-desktop
+          --step install_msys2_build_tools_windows
+
+      - name: Build static FFmpeg and OpenSSL (Linux)
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          bash fluxer_voice/desktop/third-party/build-ffmpeg.sh "$TARGET" | tee "$REPORT_DIR/native-deps.txt"
+
+      - name: Build static FFmpeg and OpenSSL (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: ${{ env.WORKDIR }}/
+        env:
+          MSYSTEM: MSYS
+          MSYS2_PATH_TYPE: inherit
+          CHERE_INVOKING: "1"
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $output = & 'C:\msys64\usr\bin\bash.exe' --login fluxer_voice/desktop/third-party/build-ffmpeg.sh $env:TARGET
+          if ($LASTEXITCODE -ne 0) { throw "build-ffmpeg.sh $env:TARGET failed with exit code $LASTEXITCODE" }
+          $output | Set-Content -Path (Join-Path $env:REPORT_DIR 'native-deps.txt')
+          $output | ForEach-Object { Write-Host $_ }
+
+      - name: Save voice addon FFmpeg and OpenSSL
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: source/target/native-cache
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
+
+      - name: Point the voice build at the static prefixes
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          ffmpeg=$(sed -n 's/^FFMPEG_DIR=//p' "$REPORT_DIR/native-deps.txt" | tr -d '\r')
+          openssl=$(sed -n 's/^OPENSSL_ROOT_DIR=//p' "$REPORT_DIR/native-deps.txt" | tr -d '\r')
+          [ "$(wc -l <<<"$ffmpeg")" = 1 ] && [ -n "$ffmpeg" ] || { echo "build-ffmpeg.sh printed no single FFMPEG_DIR" >&2; exit 1; }
+          [ "$(wc -l <<<"$openssl")" = 1 ] && [ -n "$openssl" ] || { echo "build-ffmpeg.sh printed no single OPENSSL_ROOT_DIR" >&2; exit 1; }
+          cp "$ffmpeg/check-ffmpeg.txt" "$ffmpeg/LICENSES.json" "$REPORT_DIR/"
+          {
+            echo "FLUXER_FFMPEG_DIR=$ffmpeg"
+            echo "FLUXER_OPENSSL_DIR=$openssl"
+          } >>"$GITHUB_ENV"
+          wrapper="$REPORT_DIR/voice-cargo.sh"
+          {
+            echo '#!/usr/bin/env bash'
+            echo 'set -euo pipefail'
+            printf "export FFMPEG_DIR='%s'\n" "$ffmpeg"
+            printf "export OPENSSL_ROOT_DIR='%s'\n" "$openssl"
+            echo "export OPENSSL_STATIC=1"
+            if [ "$TARGET" = aarch64-pc-windows-msvc ]; then
+              echo "export CC_aarch64_pc_windows_msvc='C:/Program Files/LLVM/bin/clang.exe'"
+              echo "export CRATE_CC_NO_DEFAULTS=1"
+              echo "export CFLAGS_aarch64_pc_windows_msvc='--target=aarch64-pc-windows-msvc -DHAVE_BUILTIN_CTZL=1'"
+            fi
+            echo 'exec cargo "$@"'
+          } >"$wrapper"
+          chmod +x "$wrapper"
+          echo "VOICE_CARGO=$PWD/$wrapper" >>"$GITHUB_ENV"
+          cat "$wrapper"
+
+      - name: Read the static libavcodec symbols
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Windows ]; then
+            dumpbin.exe -nologo -symbols "$FLUXER_FFMPEG_DIR/lib/avcodec.lib" >"$REPORT_DIR-avcodec-symbols.txt"
+          else
+            nm -g "$FLUXER_FFMPEG_DIR/lib/libavcodec.a" >"$REPORT_DIR-avcodec-symbols.txt"
+          fi
+          { grep -oE '[A-Za-z0-9_]*(x264_encoder_open|svt_av1_enc_init|x265_|WelsCreate|dav1d_)[A-Za-z0-9_]*' "$REPORT_DIR-avcodec-symbols.txt" || true; } | sort -u | tee "$REPORT_DIR/avcodec-symbols.txt"
+          rm "$REPORT_DIR-avcodec-symbols.txt"
+          for required in x264_encoder_open svt_av1_enc_init; do
+            grep -q "$required" "$REPORT_DIR/avcodec-symbols.txt" || { echo "libavcodec does not reference $required" >&2; exit 1; }
+          done
+          if grep -E 'x265_|WelsCreate|dav1d_' "$REPORT_DIR/avcodec-symbols.txt"; then
+            echo "libavcodec references an encoder or decoder the voice addon never ships" >&2
+            exit 1
+          fi
+
+      - name: Check the addon licence notices
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- desktop-native-notices --check 2>&1 | tee "$REPORT_DIR/notices.log"
+
+      - name: Run the desktop native gates
+        if: matrix.tests == 'run'
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          cargo test -p fluxer-ci desktop_native --locked 2>&1 | tee "$REPORT_DIR/desktop-native-gates.log"
+
+      - name: Check formatting
+        working-directory: ${{ env.WORKDIR }}/fluxer_voice/desktop
+        run: cargo fmt -p fluxer-voice-desktop -- --check
+
+      - name: Clippy
+        working-directory: ${{ env.WORKDIR }}/fluxer_voice/desktop
+        run: |
+          set -euo pipefail
+          "$VOICE_CARGO" clippy -p fluxer-voice-desktop --target "$TARGET" --all-targets --locked -- -D warnings 2>&1 | tee "../../$REPORT_DIR/clippy.log"
+
+      - name: Check the dependency tree
+        working-directory: ${{ env.WORKDIR }}/fluxer_voice/desktop
+        run: |
+          set -euo pipefail
+          tree=$(cargo tree -p fluxer-voice-desktop --target "$TARGET" --locked)
+          printf '%s\n' "$tree" >"../../$REPORT_DIR/cargo-tree.txt"
+          if grep -E 'ort |iroh|webrtc-audio-processing|fluxer-video-compositor' <<<"$tree"; then
+            echo "the voice addon pulls a crate the native engine must not have" >&2
+            exit 1
+          fi
+
+      - name: Test
+        if: matrix.tests == 'run'
+        working-directory: ${{ env.WORKDIR }}/fluxer_voice/desktop
+        run: |
+          set -euo pipefail
+          "$VOICE_CARGO" test -p fluxer-voice-desktop --target "$TARGET" --locked 2>&1 | tee "../../$REPORT_DIR/test.log"
+
+      - name: Build the test executables for the native runner
+        if: matrix.tests == 'relay'
+        working-directory: ${{ env.WORKDIR }}/fluxer_voice/desktop
+        run: |
+          set -euo pipefail
+          relay="../../$REPORT_DIR-tests"
+          mkdir -p "$relay"
+          "$VOICE_CARGO" test -p fluxer-voice-desktop --target "$TARGET" --locked --no-run --message-format=json-render-diagnostics >"$relay/cargo.json"
+          node -e "for (const line of require('node:fs').readFileSync(process.argv[1], 'utf8').split('\\n')) { if (!line.startsWith('{')) continue; const message = JSON.parse(line); if (message.reason === 'compiler-artifact' && message.profile.test && message.executable) console.log(message.executable) }" "$relay/cargo.json" >"$relay/executables.txt"
+          [ -s "$relay/executables.txt" ] || { echo "cargo test --no-run produced no test executable" >&2; exit 1; }
+          while IFS= read -r executable; do
+            cp "$(cygpath -u "$executable")" "$relay/"
+          done < <(tr -d '\r' <"$relay/executables.txt")
+          rm "$relay/cargo.json"
+          ls -l "$relay"
+
+      - name: Build the addon
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- build-desktop-native-addon --addon-root fluxer_voice/desktop 2>&1 | tee "$REPORT_DIR/addon-build.log"
+          cp "fluxer_voice/desktop/fluxer-voice.$NODE_TAG.node" "$REPORT_DIR/"
+
+      - name: Verify the addon
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          cargo run --locked --quiet --manifest-path tools/ci/Cargo.toml -- verify-desktop-native-addon "$REPORT_DIR/fluxer-voice.$NODE_TAG.node" 2>&1 | tee "$REPORT_DIR/verify.log"
+
+      - name: Read the addon imports (Windows)
+        if: runner.os == 'Windows'
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          node="$REPORT_DIR/fluxer-voice.$NODE_TAG.node"
+          dumpbin.exe -nologo -headers "$node" | tr -d '\r' >"$REPORT_DIR/dumpbin-headers.txt"
+          dumpbin.exe -nologo -dependents "$node" | tr -d '\r' | tee "$REPORT_DIR/dumpbin-dependents.txt"
+          dumpbin.exe -nologo -symbols "$node" | tr -d '\r' >"$REPORT_DIR/dumpbin-symbols.txt"
+          case "$ARCH" in
+            x64) machine='machine (x64)' ;;
+            arm64) machine='machine (ARM64)' ;;
+          esac
+          grep -qF "$machine" "$REPORT_DIR/dumpbin-headers.txt" || { echo "the addon is not a $ARCH image" >&2; exit 1; }
+          static=$(awk '/Image has the following dependencies:/ { on = 1; next } /Image has the following delay load dependencies:|Summary/ { on = 0 } on && NF { print tolower($1) }' "$REPORT_DIR/dumpbin-dependents.txt")
+          [ -n "$static" ] || { echo "dumpbin printed no static import list" >&2; exit 1; }
+          if grep -E '^(mfplat|mf|mfreadwrite|mfcore|libcrypto[-_0-9a-z]*|libssl[-_0-9a-z]*)\.dll$' <<<"$static"; then
+            echo "the addon imports Media Foundation or OpenSSL at load time, Windows N editions without the Media Feature Pack would fail to load it" >&2
+            exit 1
+          fi
+
+      - name: Read the addon imports (Linux)
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          readelf -h -d "$REPORT_DIR/fluxer-voice.$NODE_TAG.node" | tee "$REPORT_DIR/readelf.txt"
+
+      - name: Load the addon
+        if: matrix.tests == 'run'
+        working-directory: ${{ env.WORKDIR }}/
+        run: |
+          set -euo pipefail
+          node -e "const m = require(require('node:path').resolve(process.argv[1])); console.log(Object.keys(m).sort().join('\n'))" "$REPORT_DIR/fluxer-voice.$NODE_TAG.node" | tee "$REPORT_DIR/exports.txt"
+
+      - name: Upload the test executables
+        if: matrix.tests == 'relay'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fluxer-voice-tests-${{ matrix.tag }}
+          path: source/${{ env.REPORT_DIR }}-tests
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload the addon and its report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fluxer-voice-${{ matrix.tag }}
+          path: source/${{ env.REPORT_DIR }}
+          if-no-files-found: warn
+          retention-days: 7
+
+  test_windows_arm64:
+    name: Test aarch64-pc-windows-msvc on arm64
+    needs:
+      - build
+    if: ${{ !cancelled() }}
+    runs-on: windows-11-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Download the test executables
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: fluxer-voice-tests-win32-arm64-msvc
+          path: tests
+
+      - name: Download the addon
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: fluxer-voice-win32-arm64-msvc
+          path: addon
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+
+      - name: Run the tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path report | Out-Null
+          $failed = @()
+          $executables = Get-ChildItem -Path tests -Filter '*.exe'
+          if ($executables.Count -eq 0) { throw 'no test executable was relayed' }
+          foreach ($exe in $executables) {
+            Write-Host "== $($exe.Name)"
+            & $exe.FullName 2>&1 | Tee-Object -FilePath (Join-Path 'report' "$($exe.BaseName).log")
+            if ($LASTEXITCODE -ne 0) { $failed += $exe.Name }
+          }
+          if ($failed.Count -gt 0) { throw "failed on arm64: $($failed -join ', ')" }
+
+      - name: Load the addon
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $node = (Resolve-Path 'addon/fluxer-voice.win32-arm64-msvc.node').Path
+          node -e "const m = require(process.argv[1]); console.log(Object.keys(m).sort().join('\n'))" $node | Tee-Object -FilePath 'report/exports.txt'
+          if ($LASTEXITCODE -ne 0) { throw 'the addon did not load on arm64' }
+
+      - name: Upload the arm64 report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fluxer-voice-win32-arm64-msvc-tests
+          path: report
+          if-no-files-found: warn
+          retention-days: 7

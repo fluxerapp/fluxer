@@ -14,7 +14,7 @@ import type {
 } from '@electron/common/Types';
 import {isPortableMode} from '@electron/common/UserDataPath';
 import {getFlatpakAppId, isFlatpakRuntime} from '@electron/main/LinuxSandbox';
-import {isWaylandSession} from '@electron/main/LinuxSession';
+import {isGamescopeSession, isWaylandSession} from '@electron/main/LinuxSession';
 import {resolveShellUpdateSource} from '@electron/main/ShellUpdateCapability';
 import {app} from 'electron';
 
@@ -148,6 +148,7 @@ export async function getDesktopInfo(options: DesktopInfoOptions = {}): Promise<
 		chromeVersion: process.versions.chrome ?? 'unknown',
 		nodeVersion: process.versions.node ?? 'unknown',
 		waylandSession: isWaylandSession(),
+		gamescopeSession: isGamescopeSession(),
 		portable: isPortableMode(),
 		flatpak: isFlatpakRuntime(),
 		flatpakAppId: getFlatpakAppId(),

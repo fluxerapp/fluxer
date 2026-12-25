@@ -9,16 +9,32 @@ import type {
 	NativeAudioAvailability,
 	NativeAudioEndReason,
 	NativeAudioPlaybackDevice,
+	NativeAudioSinkKind,
 	NativeAudioStartOptions,
 	NativeAudioStartResult,
-	VirtmicLinkOptions,
-	VirtmicNode,
 } from '@electron/common/Types';
+import {
+	FLUXER_LOOPBACK_HOST_OUTPUT_FILE_NAME,
+	FLUXER_LOOPBACK_HOST_SERVICE_NAME,
+	FLUXER_LOOPBACK_HOST_SINK_REFUSED,
+	type FluxerLoopbackBackendInfo,
+	type FluxerLoopbackCaptureScope,
+	type FluxerLoopbackDescription,
+} from '@electron/loopback-host/FluxerLoopbackHostProtocol';
+import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
 import {buildFluxerAudioExcludePatterns, isKnownFluxerAudioProcessPid} from '@electron/main/FluxerAudioIdentity';
-import {getNativeAudioMode} from '@electron/main/LaunchOptions';
+import {fluxerVoiceScreenAudioTarget} from '@electron/main/FluxerVoiceHostIpc';
+import {getNativeAudioMode, getVoiceVirtualAudioConfig} from '@electron/main/LaunchOptions';
 import {resolveVirtmicWindowPid} from '@electron/main/LinuxAudioCapture';
 import {parseWindowSourceToken as parseDesktopWindowSourceToken} from '@electron/main/LinuxAudioCaptureHelpers';
+import {type LinuxRoutingRule, normalizeLinuxRoutingRule} from '@electron/main/LinuxRoutingRule';
 import {refreshTccStatus} from '@electron/main/MacTcc';
+import {
+	NativeAudioLoopbackHost,
+	type NativeAudioLoopbackHostDependencies,
+	type NativeAudioLoopbackHostProcess,
+} from '@electron/main/NativeAudioLoopbackHost';
+import {createRendererAudioSink, createVoiceHostAudioSink, type NativeAudioSink} from '@electron/main/NativeAudioSink';
 import {
 	audioFrameDebugDetails,
 	isValidAudioFrame,
@@ -29,51 +45,48 @@ import {
 	resolveWindowsCaptureScope,
 } from '@electron/main/NativeAudioValidation';
 import {getTabsViewLookup} from '@electron/main/TabsViewLookup';
-import {ipcMain} from 'electron';
+import {app, ipcMain, MessageChannelMain, type MessagePortMain, utilityProcess} from 'electron';
 
 const logger = createChildLogger('NativeAudio');
+const loopbackHostLogger = createChildLogger('FluxerLoopbackHost');
 const requireModule = createRequire(import.meta.url);
 
 interface NativeCaptureInstance {
 	on(event: 'frame', listener: (frame: unknown) => void): this;
 	on(event: 'error', listener: (error: Error) => void): this;
 	on(event: 'closed', listener: () => void): this;
+	on(event: 'refused', listener: () => void): this;
 	removeListener(event: 'frame', listener: (frame: unknown) => void): this;
 	removeListener(event: 'error', listener: (error: Error) => void): this;
 	removeListener(event: 'closed', listener: () => void): this;
+	removeListener(event: 'refused', listener: () => void): this;
 	start(): Promise<void> | void;
 	stop(): Promise<void> | void;
 	setRoutingRule?: (target: {linuxRule: NonNullable<NativeAudioStartOptions['linuxRule']>}) => boolean;
-	setEndpoints?: (endpoints: Array<string>) => boolean;
+	setEndpoints?: (endpoints: Array<string>) => boolean | Promise<boolean>;
 }
 
 interface WindowsNativeAudioModule {
+	pidFromHwnd: (hwnd: bigint) => Promise<number>;
+	resolveAudioRootPid: (pid: number) => Promise<number>;
+	listPlaybackDevices: () => Promise<Array<NativeAudioPlaybackDevice>>;
+	createCapture: (
+		captureId: string,
+		pid: number,
+		options: {includeProcessTree: boolean; captureScope: FluxerLoopbackCaptureScope; endpoints?: Array<string>},
+		sinkPort: MessagePortMain | null,
+	) => NativeCaptureInstance;
+}
+
+interface WindowsInProcessAudioAddon {
 	isSupported: () => boolean;
-	getBackendInfo?: () => {
-		supported: boolean;
-		reason?: string;
-		processSupported?: boolean;
-		systemSupported?: boolean;
-		systemExcludesSelf?: boolean;
-		processIncludeSupported?: boolean;
-		processExcludeSupported?: boolean;
-		sessionMixerSupported?: boolean;
-		systemLoopbackMode?: string;
-		minWindowsBuild?: number;
-		minWindowsVersionLabel?: string;
-		detectedWindowsBuild?: number;
-	};
+	getBackendInfo?: () => FluxerLoopbackBackendInfo;
 	pidFromHwnd: (hwnd: bigint) => number;
 	resolveAudioRootPid: (pid: number) => number;
 	listPlaybackDevices?: () => Promise<Array<NativeAudioPlaybackDevice>>;
 	ProcessLoopback: new (
 		pid: number,
-		options?: {
-			includeProcessTree?: boolean;
-			captureScope?: 'process' | 'system' | 'session-mixer';
-			winCaptureScope?: 'process' | 'system' | 'session-mixer';
-			endpoints?: Array<string>;
-		},
+		options: {includeProcessTree: boolean; captureScope: FluxerLoopbackCaptureScope; endpoints?: Array<string>},
 	) => NativeCaptureInstance;
 	loadError?: Error | null;
 }
@@ -105,13 +118,6 @@ interface MacNativeAudioModule {
 	loadError?: Error | null;
 }
 
-interface LinuxRoutingRule extends VirtmicLinkOptions {
-	include?: Array<VirtmicNode>;
-	exclude?: Array<VirtmicNode>;
-	onlySpeakers?: boolean;
-	onlyDefaultSpeakers?: boolean;
-}
-
 interface LinuxNativeAudioModule {
 	pipeWireAvailable: () => boolean;
 	audioBackend?: () => 'pipewire' | 'none';
@@ -138,9 +144,11 @@ interface ActiveNativeAudioSession {
 	captureId: string;
 	capture: NativeCaptureInstance;
 	sender: Electron.WebContents;
+	sink: NativeAudioSink;
 	onFrame: (frame: unknown) => void;
 	onError: (error: Error) => void;
 	onClosed: () => void;
+	onRefused: () => void;
 	onSenderDestroyed: () => void;
 	finalized: boolean;
 	stopping?: Promise<void>;
@@ -151,6 +159,8 @@ interface ActiveNativeAudioSession {
 const MAX_NATIVE_AUDIO_SESSIONS_PER_SENDER = 2;
 
 let cachedLoadResult: NativeAddonLoadResult | undefined;
+let windowsLoadResult: Promise<NativeAddonLoadResult> | null = null;
+let loopbackHost: NativeAudioLoopbackHost | null = null;
 let handlersRegistered = false;
 
 const activeSessions = new Map<string, ActiveNativeAudioSession>();
@@ -169,41 +179,6 @@ function isModuleNotFoundError(error: unknown): boolean {
 	return message.includes('cannot find module') || message.includes('module_not_found');
 }
 
-type LinuxRoutingPattern = Record<string, string>;
-
-function appendUniquePattern(out: Array<LinuxRoutingPattern>, pattern: LinuxRoutingPattern): void {
-	if (Object.keys(pattern).length === 0) return;
-	const key = JSON.stringify(pattern);
-	if (!out.some((existing) => JSON.stringify(existing) === key)) {
-		out.push(pattern);
-	}
-}
-
-function normalizeLinuxRoutingRule(rule: LinuxRoutingRule): LinuxRoutingRule {
-	const include = rule.include?.map((pattern) => ({...pattern})) ?? [];
-	if (include.length === 0 && rule.onlySpeakers === false) {
-		appendUniquePattern(include, {'media.class': 'Stream/Output/Audio'});
-	}
-	const exclude: Array<LinuxRoutingPattern> = [];
-	for (const pattern of rule.exclude ?? []) {
-		appendUniquePattern(exclude, {...pattern});
-	}
-	for (const pattern of buildFluxerAudioExcludePatterns()) {
-		appendUniquePattern(exclude, pattern);
-	}
-	if (rule.ignoreInputMedia ?? true) {
-		appendUniquePattern(exclude, {'media.class': 'Stream/Input/Audio'});
-	}
-	if (rule.ignoreVirtual) {
-		appendUniquePattern(exclude, {'node.virtual': 'true'});
-	}
-	return {
-		...rule,
-		include,
-		exclude,
-	};
-}
-
 function describeAddonLoadError(error: unknown): string {
 	if (error instanceof Error) {
 		const code = (error as Error & {code?: string}).code;
@@ -213,7 +188,224 @@ function describeAddonLoadError(error: unknown): string {
 	return String(error);
 }
 
-function loadNativeAudioAddon(): NativeAddonLoadResult {
+function forkLoopbackHost(): NativeAudioLoopbackHostProcess {
+	const child = utilityProcess.fork(
+		getDesktopDistributionPath('loopback-host', FLUXER_LOOPBACK_HOST_OUTPUT_FILE_NAME),
+		[],
+		{serviceName: FLUXER_LOOPBACK_HOST_SERVICE_NAME, stdio: 'pipe'},
+	);
+	child.stdout?.on('data', (chunk: Buffer) => loopbackHostLogger.info(chunk.toString('utf8').trimEnd()));
+	child.stderr?.on('data', (chunk: Buffer) => loopbackHostLogger.warn(chunk.toString('utf8').trimEnd()));
+	return {
+		postMessage: (message, transfer) => child.postMessage(message, (transfer ?? []) as Array<MessagePortMain>),
+		onExit: (listener) => {
+			child.on('exit', listener);
+		},
+		onMessage: (listener) => {
+			child.on('message', listener);
+		},
+		kill: () => {
+			child.kill();
+		},
+	};
+}
+
+function nativeAudioLoopbackHostDependencies(): NativeAudioLoopbackHostDependencies {
+	return {
+		fork: forkLoopbackHost,
+		log: (level, message, detail) => (detail === undefined ? logger[level](message) : logger[level](message, detail)),
+		setTimeout: (callback, delayMs) => setTimeout(callback, delayMs),
+		clearTimeout: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+	};
+}
+
+function getLoopbackHost(): NativeAudioLoopbackHost {
+	loopbackHost ??= new NativeAudioLoopbackHost(nativeAudioLoopbackHostDependencies());
+	return loopbackHost;
+}
+
+function windowsLoopbackModule(host: NativeAudioLoopbackHost): WindowsNativeAudioModule {
+	return {
+		pidFromHwnd: async (hwnd) => Number(await host.request({type: 'pidFromHwnd', hwnd})),
+		resolveAudioRootPid: async (pid) =>
+			Number(await host.request({type: 'resolveAudioRootPid', pid, ownerPid: process.pid})),
+		listPlaybackDevices: async () => {
+			const devices = await host.request({type: 'listPlaybackDevices', ownerPid: process.pid});
+			return Array.isArray(devices) ? (devices as Array<NativeAudioPlaybackDevice>) : [];
+		},
+		createCapture: (captureId, pid, options, sinkPort) =>
+			host.createCapture(captureId, pid, {...options, ownerPid: process.pid}, sinkPort),
+	};
+}
+
+function windowsAddonUnavailable(notInstalled: boolean, detail: string): NativeAddonLoadResult {
+	return {
+		platform: 'win32',
+		availability: {
+			available: false,
+			backend: 'windows-wasapi-loopback',
+			reason: notInstalled ? 'addon-not-installed' : 'load-failed',
+			detail,
+		},
+	};
+}
+
+function windowsLoadResultFromDescription(
+	description: FluxerLoopbackDescription,
+	addon: WindowsNativeAudioModule,
+): NativeAddonLoadResult {
+	if (!description.loaded) {
+		return windowsAddonUnavailable(description.notInstalled, description.detail);
+	}
+	const backendInfo = description.backendInfo;
+	const processInclude =
+		backendInfo?.processIncludeSupported ?? backendInfo?.processSupported ?? description.isSupported;
+	const processExclude = backendInfo?.processExcludeSupported ?? backendInfo?.systemLoopbackMode === 'process-exclude';
+	const sessionMixer = backendInfo?.sessionMixerSupported ?? processInclude;
+	const processSupported = backendInfo?.processSupported ?? processInclude;
+	const systemSupported = backendInfo?.systemSupported ?? (processExclude || sessionMixer);
+	const systemExcludesSelf = backendInfo?.systemExcludesSelf ?? (processExclude || sessionMixer);
+	let systemLoopbackMode = backendInfo?.systemLoopbackMode;
+	if (systemLoopbackMode == null && processExclude) {
+		systemLoopbackMode = 'process-exclude';
+	} else if (systemLoopbackMode == null) {
+		systemLoopbackMode = sessionMixer ? 'session-mixer' : 'unavailable';
+	}
+	if (!processSupported && !systemSupported) {
+		return {
+			platform: 'win32',
+			availability: {
+				available: false,
+				backend: 'windows-wasapi-loopback',
+				reason: 'os-version-too-old',
+				detail: backendInfo?.reason,
+				capabilities: {
+					process: false,
+					system: false,
+					systemExcludesSelf: false,
+					processInclude: false,
+					processExclude: false,
+					sessionMixer: false,
+					endpointSelect: false,
+					systemLoopbackMode: 'unavailable',
+				},
+			},
+		};
+	}
+	return {
+		platform: 'win32',
+		addon,
+		availability: {
+			available: true,
+			backend: 'windows-wasapi-loopback',
+			detail: backendInfo?.reason,
+			capabilities: {
+				process: processSupported,
+				system: systemSupported,
+				systemExcludesSelf,
+				processInclude,
+				processExclude,
+				sessionMixer,
+				endpointSelect: sessionMixer,
+				systemLoopbackMode:
+					systemLoopbackMode === 'process-exclude' || systemLoopbackMode === 'session-mixer'
+						? systemLoopbackMode
+						: 'unavailable',
+			},
+		},
+	};
+}
+
+async function describeWindowsNativeAudio(): Promise<{result: NativeAddonLoadResult; settled: boolean}> {
+	const host = getLoopbackHost();
+	try {
+		const description = (await host.request({type: 'describe'})) as FluxerLoopbackDescription;
+		const result = windowsLoadResultFromDescription(description, windowsLoopbackModule(host));
+		if (!result.availability.available) {
+			logger.warn('Windows native audio addon is unavailable', result.availability);
+		}
+		return {result, settled: true};
+	} catch (error) {
+		logger.warn('The audio capture host could not describe the Windows native audio addon', error);
+		return {
+			settled: false,
+			result: {
+				platform: 'win32',
+				availability: {
+					available: false,
+					backend: 'windows-wasapi-loopback',
+					reason: 'load-failed',
+					detail: errorMessage(error),
+				},
+			},
+		};
+	}
+}
+
+function inProcessWindowsModule(addon: WindowsInProcessAudioAddon): WindowsNativeAudioModule {
+	return {
+		pidFromHwnd: async (hwnd) => addon.pidFromHwnd(hwnd),
+		resolveAudioRootPid: async (pid) => addon.resolveAudioRootPid(pid),
+		listPlaybackDevices: async () =>
+			typeof addon.listPlaybackDevices === 'function' ? addon.listPlaybackDevices() : [],
+		createCapture: (_captureId, pid, options, sinkPort) => {
+			if (sinkPort !== null) {
+				throw new Error('In-process Windows audio capture only serves the renderer');
+			}
+			return new addon.ProcessLoopback(pid, options);
+		},
+	};
+}
+
+function loadInProcessWindowsAudioAddon(): NativeAddonLoadResult {
+	let addon: WindowsInProcessAudioAddon;
+	try {
+		addon = requireModule('@fluxer/win-process-loopback') as WindowsInProcessAudioAddon;
+	} catch (error) {
+		logger.warn('Failed to load Windows native audio addon', error);
+		return windowsAddonUnavailable(isModuleNotFoundError(error), describeAddonLoadError(error));
+	}
+	if (addon.loadError) {
+		logger.warn('Windows native audio addon reported load error', addon.loadError);
+		return windowsAddonUnavailable(false, describeAddonLoadError(addon.loadError));
+	}
+	return windowsLoadResultFromDescription(
+		{loaded: true, isSupported: addon.isSupported(), backendInfo: addon.getBackendInfo?.() ?? null},
+		inProcessWindowsModule(addon),
+	);
+}
+
+function loadNativeAudioAddon(sinkKind: NativeAudioSinkKind = 'renderer'): Promise<NativeAddonLoadResult> {
+	if (process.platform !== 'win32' || getNativeAudioMode(process.argv) === 'off') {
+		return Promise.resolve(loadLocalNativeAudioAddon());
+	}
+	if (sinkKind === 'renderer') {
+		return Promise.resolve(loadLocalNativeAudioAddon());
+	}
+	if (loopbackHost?.restartBudgetSpent === true) {
+		return Promise.resolve({
+			platform: 'win32',
+			availability: {
+				available: false,
+				backend: 'windows-wasapi-loopback',
+				reason: 'load-failed',
+				detail: 'The audio capture host crashed too often',
+			},
+		});
+	}
+	if (windowsLoadResult === null) {
+		const pending = describeWindowsNativeAudio().then(({result, settled}) => {
+			if (!settled && windowsLoadResult === pending) {
+				windowsLoadResult = null;
+			}
+			return result;
+		});
+		windowsLoadResult = pending;
+	}
+	return windowsLoadResult;
+}
+
+function loadLocalNativeAudioAddon(): NativeAddonLoadResult {
 	if (cachedLoadResult) return cachedLoadResult;
 	if (getNativeAudioMode(process.argv) === 'off') {
 		cachedLoadResult = {
@@ -227,97 +419,8 @@ function loadNativeAudioAddon(): NativeAddonLoadResult {
 		return cachedLoadResult;
 	}
 	if (process.platform === 'win32') {
-		try {
-			const addon = requireModule('@fluxer/win-process-loopback') as WindowsNativeAudioModule;
-			if (addon.loadError) {
-				const detail = describeAddonLoadError(addon.loadError);
-				logger.warn('Windows native audio addon reported load error', addon.loadError);
-				cachedLoadResult = {
-					platform: process.platform,
-					availability: {
-						available: false,
-						backend: 'windows-wasapi-loopback',
-						reason: 'load-failed',
-						detail,
-					},
-				};
-				return cachedLoadResult;
-			}
-			const backendInfo = addon.getBackendInfo?.();
-			const processInclude =
-				backendInfo?.processIncludeSupported ?? backendInfo?.processSupported ?? addon.isSupported();
-			const processExclude =
-				backendInfo?.processExcludeSupported ?? backendInfo?.systemLoopbackMode === 'process-exclude';
-			const sessionMixer = backendInfo?.sessionMixerSupported ?? processInclude;
-			const processSupported = backendInfo?.processSupported ?? processInclude;
-			const systemSupported = backendInfo?.systemSupported ?? (processExclude || sessionMixer);
-			const systemExcludesSelf = backendInfo?.systemExcludesSelf ?? (processExclude || sessionMixer);
-			let systemLoopbackMode = backendInfo?.systemLoopbackMode;
-			if (systemLoopbackMode == null && processExclude) {
-				systemLoopbackMode = 'process-exclude';
-			} else if (systemLoopbackMode == null) {
-				systemLoopbackMode = sessionMixer ? 'session-mixer' : 'unavailable';
-			}
-			if (!processSupported && !systemSupported) {
-				cachedLoadResult = {
-					platform: process.platform,
-					availability: {
-						available: false,
-						backend: 'windows-wasapi-loopback',
-						reason: 'os-version-too-old',
-						detail: backendInfo?.reason,
-						capabilities: {
-							process: false,
-							system: false,
-							systemExcludesSelf: false,
-							processInclude: false,
-							processExclude: false,
-							sessionMixer: false,
-							endpointSelect: false,
-							systemLoopbackMode: 'unavailable',
-						},
-					},
-				};
-				return cachedLoadResult;
-			}
-			cachedLoadResult = {
-				platform: process.platform,
-				addon,
-				availability: {
-					available: true,
-					backend: 'windows-wasapi-loopback',
-					detail: backendInfo?.reason,
-					capabilities: {
-						process: processSupported,
-						system: systemSupported,
-						systemExcludesSelf,
-						processInclude,
-						processExclude,
-						sessionMixer,
-						endpointSelect: sessionMixer,
-						systemLoopbackMode:
-							systemLoopbackMode === 'process-exclude' || systemLoopbackMode === 'session-mixer'
-								? systemLoopbackMode
-								: 'unavailable',
-					},
-				},
-			};
-			return cachedLoadResult;
-		} catch (error) {
-			const detail = describeAddonLoadError(error);
-			const reason = isModuleNotFoundError(error) ? 'addon-not-installed' : 'load-failed';
-			logger.warn('Failed to load Windows native audio addon', error);
-			cachedLoadResult = {
-				platform: process.platform,
-				availability: {
-					available: false,
-					backend: 'windows-wasapi-loopback',
-					reason,
-					detail,
-				},
-			};
-			return cachedLoadResult;
-		}
+		cachedLoadResult = loadInProcessWindowsAudioAddon();
+		return cachedLoadResult;
 	}
 	if (process.platform === 'darwin') {
 		try {
@@ -437,8 +540,13 @@ async function getMacScreenPermissionStatus(): Promise<string | null> {
 	}
 }
 
-async function getNativeAudioAvailability(): Promise<NativeAudioAvailability> {
-	const loadResult = loadNativeAudioAddon();
+async function getNativeAudioAvailability(
+	sinkKind: NativeAudioSinkKind = 'renderer',
+): Promise<NativeAudioAvailability> {
+	if (getVoiceVirtualAudioConfig(process.argv, app.isPackaged) !== null) {
+		return {available: false, reason: 'disabled-by-launch', detail: 'virtual-audio'};
+	}
+	const loadResult = await loadNativeAudioAddon(sinkKind);
 	if (!loadResult.availability.available || !loadResult.addon) {
 		return loadResult.availability;
 	}
@@ -491,7 +599,7 @@ async function getNativeAudioAvailability(): Promise<NativeAudioAvailability> {
 }
 
 async function listNativeAudioApplications(): Promise<Array<NativeAudioApplication>> {
-	const loadResult = loadNativeAudioAddon();
+	const loadResult = await loadNativeAudioAddon();
 	if (!loadResult.availability.available || !loadResult.addon) {
 		return [];
 	}
@@ -515,12 +623,11 @@ async function listNativeAudioApplications(): Promise<Array<NativeAudioApplicati
 }
 
 async function listWindowsPlaybackDevices(): Promise<Array<NativeAudioPlaybackDevice>> {
-	const loadResult = loadNativeAudioAddon();
+	const loadResult = await loadNativeAudioAddon();
 	if (loadResult.platform !== 'win32' || !loadResult.availability.available || !loadResult.addon) {
 		return [];
 	}
 	const addon = loadResult.addon as WindowsNativeAudioModule;
-	if (typeof addon.listPlaybackDevices !== 'function') return [];
 	try {
 		return await addon.listPlaybackDevices();
 	} catch (error) {
@@ -534,17 +641,17 @@ async function resolveAudioRootPidForSource(sourceId: unknown): Promise<number |
 	if (!windowToken) {
 		return null;
 	}
-	const loadResult = loadNativeAudioAddon();
+	const loadResult = await loadNativeAudioAddon();
 	if (!loadResult.availability.available || !loadResult.addon) {
 		return null;
 	}
 	try {
 		if (loadResult.platform === 'win32') {
 			const addon = loadResult.addon as WindowsNativeAudioModule;
-			const pid = addon.pidFromHwnd(BigInt(windowToken));
+			const pid = await addon.pidFromHwnd(BigInt(windowToken));
 			if (!Number.isFinite(pid) || pid <= 0) return null;
 			if (isKnownFluxerAudioProcessPid(pid)) return null;
-			const rootPid = addon.resolveAudioRootPid(pid);
+			const rootPid = await addon.resolveAudioRootPid(pid);
 			const resolved = Number.isFinite(rootPid) && rootPid > 0 ? rootPid : pid;
 			return isKnownFluxerAudioProcessPid(resolved) ? null : resolved;
 		}
@@ -563,16 +670,11 @@ async function resolveAudioRootPidForSource(sourceId: unknown): Promise<number |
 	return null;
 }
 
-function copySamplesBuffer(samples: Float32Array): ArrayBuffer {
-	const copy = new Float32Array(samples.length);
-	copy.set(samples);
-	return copy.buffer;
-}
-
 function removeSessionListeners(session: ActiveNativeAudioSession): void {
 	session.capture.removeListener('frame', session.onFrame);
 	session.capture.removeListener('error', session.onError);
 	session.capture.removeListener('closed', session.onClosed);
+	session.capture.removeListener('refused', session.onRefused);
 	session.sender.removeListener('destroyed', session.onSenderDestroyed);
 }
 
@@ -658,20 +760,26 @@ function reconfigureCaptureById(
 	if (session.finalized || session.stopping) return false;
 	if (typeof session.capture.setRoutingRule !== 'function') return false;
 	try {
-		return session.capture.setRoutingRule({linuxRule: normalizeLinuxRoutingRule(linuxRule)});
+		return session.capture.setRoutingRule({
+			linuxRule: normalizeLinuxRoutingRule(linuxRule, buildFluxerAudioExcludePatterns(), session.sink.kind),
+		});
 	} catch (error) {
 		logger.warn('Failed to reconfigure native audio routing in place', {captureId, error});
 		return false;
 	}
 }
 
-function reconfigureWindowsEndpointsById(senderId: number, captureId: string, endpoints: Array<string>): boolean {
+async function reconfigureWindowsEndpointsById(
+	senderId: number,
+	captureId: string,
+	endpoints: Array<string>,
+): Promise<boolean> {
 	const session = activeSessions.get(captureId);
 	if (!session || session.sender.id !== senderId) return false;
 	if (session.finalized || session.stopping) return false;
 	if (typeof session.capture.setEndpoints !== 'function') return false;
 	try {
-		return session.capture.setEndpoints(endpoints);
+		return await session.capture.setEndpoints(endpoints);
 	} catch (error) {
 		logger.warn('Failed to change Windows playback devices in place', {captureId, error});
 		return false;
@@ -688,6 +796,35 @@ async function makeRoomForSenderSession(senderId: number): Promise<void> {
 	}
 }
 
+function isNativeAudioSinkKind(value: unknown): value is NativeAudioSinkKind {
+	return value === 'renderer' || value === 'voice-host';
+}
+
+function resolveNativeAudioSink(sender: Electron.WebContents, kind: NativeAudioSinkKind): NativeAudioSink {
+	if (kind === 'renderer') {
+		return createRendererAudioSink(sender);
+	}
+	const target = fluxerVoiceScreenAudioTarget(sender);
+	if (target === null) {
+		throw new Error('The native voice engine is not running for this window');
+	}
+	return createVoiceHostAudioSink(target);
+}
+
+function openVoiceHostScreenAudioPort(sender: Electron.WebContents): MessagePortMain {
+	const target = fluxerVoiceScreenAudioTarget(sender);
+	if (target === null) {
+		throw new Error('The native voice engine is not running for this window');
+	}
+	const {port1, port2} = new MessageChannelMain();
+	if (!target.attachScreenAudioPort(port2)) {
+		port1.close();
+		port2.close();
+		throw new Error('The native voice engine did not take the screen audio port');
+	}
+	return port1;
+}
+
 async function startNativeAudioCapture(
 	sender: Electron.WebContents,
 	options: NativeAudioStartOptions,
@@ -695,10 +832,17 @@ async function startNativeAudioCapture(
 	if (sender.isDestroyed()) {
 		throw new Error('Cannot start native audio capture for destroyed renderer');
 	}
-	const loadResult = loadNativeAudioAddon();
+	if (getVoiceVirtualAudioConfig(process.argv, app.isPackaged) !== null) {
+		throw new Error('Native audio capture is off while the voice engine runs on virtual audio devices');
+	}
+	const sinkKind = options?.sink ?? 'renderer';
+	if (!isNativeAudioSinkKind(sinkKind)) {
+		throw new Error('Invalid native audio sink');
+	}
+	const loadResult = await loadNativeAudioAddon(sinkKind);
 	const linuxRule =
 		loadResult.platform === 'linux' && isValidLinuxRule(options?.linuxRule)
-			? normalizeLinuxRoutingRule(options.linuxRule)
+			? normalizeLinuxRoutingRule(options.linuxRule, buildFluxerAudioExcludePatterns(), sinkKind)
 			: null;
 	const macCaptureScope =
 		loadResult.platform === 'darwin' && options?.macCaptureScope === 'system' ? 'system' : 'process';
@@ -730,7 +874,7 @@ async function startNativeAudioCapture(
 	) {
 		throw new Error('Refusing to capture native audio from Fluxer process');
 	}
-	const availability = await getNativeAudioAvailability();
+	const availability = await getNativeAudioAvailability(sinkKind);
 	if (!availability.available) {
 		throw new Error(`Native audio capture unavailable (${availability.reason ?? 'unknown'})`);
 	}
@@ -756,6 +900,7 @@ async function startNativeAudioCapture(
 	if (!loadResult.addon) {
 		throw new Error('Native audio addon unavailable');
 	}
+	const sink = resolveNativeAudioSink(sender, sinkKind);
 	await makeRoomForSenderSession(sender.id);
 	if (sender.isDestroyed()) {
 		throw new Error('Cannot start native audio capture for destroyed renderer');
@@ -765,11 +910,16 @@ async function startNativeAudioCapture(
 	let capture: NativeCaptureInstance;
 	if (loadResult.platform === 'win32') {
 		if (!isValidTargetPid(targetPidForCapture)) throw new Error('Invalid native audio target PID');
-		capture = new (loadResult.addon as WindowsNativeAudioModule).ProcessLoopback(targetPidForCapture, {
-			includeProcessTree: winSystemCapture ? false : (options.includeProcessTree ?? true),
-			captureScope: windowsCapture.captureScope,
-			...(windowsCapture.endpoints ? {endpoints: windowsCapture.endpoints} : {}),
-		});
+		capture = (loadResult.addon as WindowsNativeAudioModule).createCapture(
+			captureId,
+			targetPidForCapture,
+			{
+				includeProcessTree: winSystemCapture ? false : (options.includeProcessTree ?? true),
+				captureScope: windowsCapture.captureScope,
+				...(windowsCapture.endpoints ? {endpoints: windowsCapture.endpoints} : {}),
+			},
+			sinkKind === 'voice-host' ? openVoiceHostScreenAudioPort(sender) : null,
+		);
 	} else if (loadResult.platform === 'darwin') {
 		if (!isValidTargetPid(targetPidForCapture)) throw new Error('Invalid native audio target PID');
 		capture = new (loadResult.addon as MacNativeAudioModule).ProcessLoopback(targetPidForCapture, {
@@ -792,6 +942,7 @@ async function startNativeAudioCapture(
 		captureId,
 		capture,
 		sender,
+		sink,
 		finalized: false,
 		onFrame: (frame) => {
 			if (session.finalized) return;
@@ -811,18 +962,29 @@ async function startNativeAudioCapture(
 				);
 				return;
 			}
+			let posted: boolean;
 			try {
-				sender.send('native-audio:frame', {
+				posted = sink.post({
 					captureId,
 					sampleRate: frame.sampleRate,
 					channels: frame.channels,
 					timestampUs: normalizeTimestampUs(frame.timestampUs),
-					samples: copySamplesBuffer(frame.samples),
+					samples: frame.samples,
 				});
 			} catch (error) {
 				logger.warn('Failed to send native audio frame to renderer', {captureId, error});
 				stopActiveSession(session, 'stopped').catch((stopError) =>
 					logger.warn('stopActiveSession failed after native audio send failure', {captureId, error: stopError}),
+				);
+				return;
+			}
+			if (!posted) {
+				logger.warn('The native voice engine did not take a screen audio frame', {
+					captureId,
+					...audioFrameDebugDetails(frame),
+				});
+				stopActiveSession(session, 'stopped', 'voice-host-refused-frame').catch((stopError) =>
+					logger.warn('stopActiveSession failed after the voice host refused a frame', {captureId, error: stopError}),
 				);
 				return;
 			}
@@ -841,6 +1003,12 @@ async function startNativeAudioCapture(
 			const reason = session.stoppingReason ?? 'target-exited';
 			finalizeSession(session, reason, session.stoppingDetail);
 		},
+		onRefused: () => {
+			logger.warn('The native voice engine closed its screen audio port', {captureId});
+			stopActiveSession(session, 'stopped', FLUXER_LOOPBACK_HOST_SINK_REFUSED).catch((error) =>
+				logger.warn('stopActiveSession failed after the voice host closed its port', {captureId, error}),
+			);
+		},
 		onSenderDestroyed: () => {
 			stopActiveSession(session, 'stopped').catch((error) =>
 				logger.warn('stopActiveSession failed on sender-destroyed', {captureId, error}),
@@ -850,6 +1018,7 @@ async function startNativeAudioCapture(
 	capture.on('frame', session.onFrame);
 	capture.on('error', session.onError);
 	capture.on('closed', session.onClosed);
+	capture.on('refused', session.onRefused);
 	sender.once('destroyed', session.onSenderDestroyed);
 	activeSessions.set(captureId, session);
 	rememberSenderSession(sender.id, captureId);
@@ -920,12 +1089,15 @@ export function registerNativeAudioHandlers(): void {
 			return reconfigureCaptureById(event.sender.id, captureId, linuxRule);
 		},
 	);
-	ipcMain.handle('native-audio:set-win-endpoints', (event, captureId: unknown, endpoints: unknown): boolean => {
-		if (typeof captureId !== 'string' || !isValidWinEndpoints(endpoints)) {
-			return false;
-		}
-		return reconfigureWindowsEndpointsById(event.sender.id, captureId, endpoints);
-	});
+	ipcMain.handle(
+		'native-audio:set-win-endpoints',
+		async (event, captureId: unknown, endpoints: unknown): Promise<boolean> => {
+			if (typeof captureId !== 'string' || !isValidWinEndpoints(endpoints)) {
+				return false;
+			}
+			return reconfigureWindowsEndpointsById(event.sender.id, captureId, endpoints);
+		},
+	);
 	ipcMain.handle(
 		'native-audio:list-playback-devices',
 		(): Promise<Array<NativeAudioPlaybackDevice>> => listWindowsPlaybackDevices(),
@@ -954,5 +1126,11 @@ export function cleanupNativeAudio(): void {
 		stopActiveSession(session, 'stopped').catch((error) =>
 			logger.warn('stopActiveSession failed during cleanup', {captureId: session.captureId, error}),
 		);
+	}
+	const host = loopbackHost;
+	loopbackHost = null;
+	windowsLoadResult = null;
+	if (host !== null) {
+		host.shutdown().catch((error: unknown) => logger.warn('The audio capture host did not shut down', error));
 	}
 }

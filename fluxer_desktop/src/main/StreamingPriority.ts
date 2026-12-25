@@ -16,6 +16,7 @@ const MAX_GPU_PRIORITY_DIAGNOSTIC_TARGETS = 32;
 const requireModule = createRequire(import.meta.url);
 
 type WindowsGpuSchedulingPriority = 'high' | 'realtime';
+type WindowsHardwareGpuScheduling = 'enabled' | 'disabled' | 'unknown';
 type WindowsGpuPriorityTargetReason =
 	| 'browser-main'
 	| 'renderer'
@@ -23,12 +24,14 @@ type WindowsGpuPriorityTargetReason =
 	| 'chromium-gpu'
 	| 'chromium-video-capture'
 	| 'chromium-video-encode'
-	| 'chromium-media-utility';
+	| 'chromium-media-utility'
+	| 'fluxer-voice-host';
 
 const PROCESS_PRIORITY_TARGET_REASONS: ReadonlySet<WindowsGpuPriorityTargetReason> = new Set([
 	'browser-main',
 	'renderer',
 	'tracked-renderer',
+	'fluxer-voice-host',
 ]);
 
 type GpuPriorityModuleStatus = 'disabled' | 'unsupported-platform' | 'not-loaded' | 'loaded' | 'unavailable';
@@ -45,6 +48,7 @@ type GpuPriorityAttemptStatus =
 type WindowsGpuPriorityModule = {
 	elevateGpuSchedulingPriority?: (processId?: number, priorityClass?: WindowsGpuSchedulingPriority) => boolean;
 	restoreGpuSchedulingPriority?: (processId?: number) => boolean;
+	queryHardwareGpuScheduling?: () => WindowsHardwareGpuScheduling;
 	loadError?: Error | null;
 };
 
@@ -58,11 +62,17 @@ interface GpuPriorityFailure {
 	reason: string;
 }
 
+interface GpuPriorityGrant {
+	processId: number;
+	priorityClass: WindowsGpuSchedulingPriority;
+}
+
 interface GpuPriorityAcquireDiagnostics {
 	status: GpuPriorityAttemptStatus;
 	priorityClass: WindowsGpuSchedulingPriority | null;
 	targets: Array<GpuPriorityTarget>;
 	elevatedProcessIds: Array<number>;
+	grantedClasses?: Array<GpuPriorityGrant>;
 	skippedProcessIds: Array<number>;
 	failedProcessIds: Array<GpuPriorityFailure>;
 	detail?: string;
@@ -78,6 +88,8 @@ interface GpuPriorityRestoreDiagnostics {
 
 export interface StreamingPriorityDiagnostics {
 	refCount: number;
+	callRefCount?: number;
+	backgroundThrottlingBypassed?: number;
 	powerSaveBlocker: {
 		active: boolean;
 		id: number | null;
@@ -92,6 +104,8 @@ export interface StreamingPriorityDiagnostics {
 	gpuScheduling: {
 		supported: boolean;
 		priorityClass: WindowsGpuSchedulingPriority | null;
+		requestedClasses?: Array<WindowsGpuSchedulingPriority>;
+		hardwareScheduling?: WindowsHardwareGpuScheduling | null;
 		env: string;
 		nativeModuleStatus: GpuPriorityModuleStatus;
 		nativeModuleLoadErrorDetail: string | null;
@@ -101,6 +115,12 @@ export interface StreamingPriorityDiagnostics {
 		elevatedProcesses: Array<{processId: number; priorityClass: WindowsGpuSchedulingPriority}>;
 		lastAcquire: GpuPriorityAcquireDiagnostics | null;
 		lastRestore: GpuPriorityRestoreDiagnostics | null;
+	};
+	voiceHost?: {
+		processIds: Array<number>;
+		processPriorityElevated: Array<number>;
+		gpuSchedulingElevated: Array<number>;
+		gpuSchedulingGranted: Array<GpuPriorityGrant>;
 	};
 }
 
@@ -112,11 +132,15 @@ let gpuPriorityModuleLoadErrorDetail: string | null = null;
 const gpuPriorityElevatedProcessIds = new Map<number, WindowsGpuSchedulingPriority>();
 const streamingPriorityWebContents = new Set<Electron.WebContents>();
 const streamingPriorityWebContentsCleanup = new Map<Electron.WebContents, () => void>();
+const shareBypassedWebContents = new Set<Electron.WebContents>();
+const callHolds = new Map<Electron.WebContents, number>();
+const callHoldCleanup = new Map<Electron.WebContents, () => void>();
 const backgroundThrottlingBypassedWebContents = new Set<Electron.WebContents>();
 const callHolderWebContents = new Map<Electron.WebContents, () => void>();
 let gpuPriorityRefreshTimer: NodeJS.Timeout | null = null;
 let lastGpuPriorityAcquire: GpuPriorityAcquireDiagnostics | null = null;
 let lastGpuPriorityRestore: GpuPriorityRestoreDiagnostics | null = null;
+let voiceHostProcessIds: ReadonlyArray<number> = [];
 
 function formatErrorDetail(error: unknown): string {
 	if (error instanceof Error) return error.message;
@@ -162,6 +186,13 @@ function resolveGpuSchedulingPriority(): WindowsGpuSchedulingPriority | null {
 }
 
 const GPU_SCHEDULING_PRIORITY = resolveGpuSchedulingPriority();
+const GPU_SCHEDULING_LADDERS: Record<WindowsGpuSchedulingPriority, ReadonlyArray<WindowsGpuSchedulingPriority>> = {
+	realtime: ['realtime', 'high'],
+	high: ['high'],
+};
+const GPU_SCHEDULING_CLASSES: ReadonlyArray<WindowsGpuSchedulingPriority> =
+	GPU_SCHEDULING_PRIORITY === null ? [] : GPU_SCHEDULING_LADDERS[GPU_SCHEDULING_PRIORITY];
+let hardwareGpuScheduling: WindowsHardwareGpuScheduling | null = null;
 
 function startPowerSaveBlocker(): void {
 	try {
@@ -211,6 +242,29 @@ function restoreProcessPriority(): void {
 		} catch (error) {
 			log.debug('[StreamingPriority] Failed to restore process priority', {processId, error});
 		}
+	}
+}
+
+function restoreProcessPriorityOf(processId: number): void {
+	const priority = savedProcessPriorities.get(processId);
+	if (priority === undefined) return;
+	savedProcessPriorities.delete(processId);
+	try {
+		os.setPriority(processId, priority);
+	} catch (error) {
+		log.debug('[StreamingPriority] Failed to restore process priority', {processId, error});
+	}
+}
+
+function restoreGpuSchedulingPriorityOf(processId: number): void {
+	if (!gpuPriorityElevatedProcessIds.delete(processId)) return;
+	const addon = loadWindowsGpuPriorityModule();
+	try {
+		if (addon?.restoreGpuSchedulingPriority?.(processId) !== true) {
+			log.debug('[StreamingPriority] Failed to restore GPU scheduling priority', {processId});
+		}
+	} catch (error) {
+		log.debug('[StreamingPriority] Failed to restore GPU scheduling priority', {processId, error});
 	}
 }
 
@@ -264,30 +318,39 @@ function getRendererProcessId(webContents?: Electron.WebContents): number | unde
 }
 
 function applyBackgroundThrottling(webContents: Electron.WebContents): void {
-	if (webContents.isDestroyed()) return;
-	const awake = backgroundThrottlingBypassedWebContents.has(webContents) || callHolderWebContents.has(webContents);
-	try {
-		webContents.setBackgroundThrottling(!awake);
-	} catch (error) {
-		log.debug('[StreamingPriority] Failed to update renderer background throttling', {awake, error});
-	}
-}
-
-function setBackgroundThrottlingBypass(webContents: Electron.WebContents, bypass: boolean): void {
-	if (bypass) {
-		backgroundThrottlingBypassedWebContents.add(webContents);
-	} else {
+	const bypass =
+		shareBypassedWebContents.has(webContents) || callHolds.has(webContents) || callHolderWebContents.has(webContents);
+	if (bypass === backgroundThrottlingBypassedWebContents.has(webContents)) return;
+	if (webContents.isDestroyed()) {
 		backgroundThrottlingBypassedWebContents.delete(webContents);
+		return;
 	}
-	applyBackgroundThrottling(webContents);
+	try {
+		webContents.setBackgroundThrottling(!bypass);
+		if (bypass) {
+			backgroundThrottlingBypassedWebContents.add(webContents);
+		} else {
+			backgroundThrottlingBypassedWebContents.delete(webContents);
+		}
+	} catch (error) {
+		log.debug('[StreamingPriority] Failed to update renderer background throttling', {bypass, error});
+	}
 }
 
-function restoreBackgroundThrottling(): void {
-	const bypassed = [...backgroundThrottlingBypassedWebContents];
-	backgroundThrottlingBypassedWebContents.clear();
-	for (const webContents of bypassed) {
+function restoreShareBackgroundThrottling(): void {
+	const webContentsList = [...shareBypassedWebContents];
+	shareBypassedWebContents.clear();
+	for (const webContents of webContentsList) {
 		applyBackgroundThrottling(webContents);
 	}
+}
+
+function dropCallHold(webContents: Electron.WebContents): void {
+	callHolds.delete(webContents);
+	const detach = callHoldCleanup.get(webContents);
+	callHoldCleanup.delete(webContents);
+	if (detach && !webContents.isDestroyed()) webContents.removeListener('destroyed', detach);
+	applyBackgroundThrottling(webContents);
 }
 
 export function setCallHolderBackgroundThrottling(webContents: Electron.WebContents, inCall: boolean): void {
@@ -296,6 +359,7 @@ export function setCallHolderBackgroundThrottling(webContents: Electron.WebConte
 	if (forget === undefined) {
 		const onDestroyed = (): void => {
 			callHolderWebContents.delete(webContents);
+			backgroundThrottlingBypassedWebContents.delete(webContents);
 		};
 		callHolderWebContents.set(webContents, onDestroyed);
 		webContents.once('destroyed', onDestroyed);
@@ -318,7 +382,10 @@ function rememberStreamingPriorityWebContents(webContents?: Electron.WebContents
 	const cleanup = (): void => {
 		streamingPriorityWebContents.delete(webContents);
 		streamingPriorityWebContentsCleanup.delete(webContents);
-		backgroundThrottlingBypassedWebContents.delete(webContents);
+		shareBypassedWebContents.delete(webContents);
+		if (!callHolds.has(webContents) && !callHolderWebContents.has(webContents)) {
+			backgroundThrottlingBypassedWebContents.delete(webContents);
+		}
 		forgetProcessPriority();
 	};
 	streamingPriorityWebContentsCleanup.set(webContents, () => {
@@ -374,6 +441,9 @@ function collectGpuSchedulingPriorityTargets(webContents?: Electron.WebContents)
 			addGpuPriorityTarget(targets, trackedRendererProcessId, 'tracked-renderer');
 		}
 	}
+	for (const processId of voiceHostProcessIds) {
+		addGpuPriorityTarget(targets, processId, 'fluxer-voice-host');
+	}
 	try {
 		for (const metric of app.getAppMetrics()) {
 			for (const reason of getChromiumProcessTargetReasons(metric)) {
@@ -409,6 +479,7 @@ function cloneGpuPriorityAcquireDiagnostics(
 		elevatedProcessIds: [...diagnostics.elevatedProcessIds],
 		skippedProcessIds: [...diagnostics.skippedProcessIds],
 		failedProcessIds: diagnostics.failedProcessIds.map((failure) => ({...failure})),
+		...(diagnostics.grantedClasses && {grantedClasses: diagnostics.grantedClasses.map((grant) => ({...grant}))}),
 	};
 }
 
@@ -450,6 +521,8 @@ function elevateGpuSchedulingPriority(targets: Array<GpuPriorityTarget>): void {
 		return;
 	}
 	const addon = loadWindowsGpuPriorityModule();
+	const fluxerVoice = fluxerVoiceHostsServing();
+	if (fluxerVoice) refreshHardwareGpuScheduling(addon);
 	if (!addon?.elevateGpuSchedulingPriority) {
 		lastGpuPriorityAcquire = {
 			status: 'native-module-unavailable',
@@ -482,25 +555,54 @@ function elevateGpuSchedulingPriority(targets: Array<GpuPriorityTarget>): void {
 		return;
 	}
 	const elevatedProcessIds: Array<number> = [];
+	const grantedClasses: Array<GpuPriorityGrant> = [];
 	const skippedProcessIds: Array<number> = [];
 	const failedProcessIds: Array<GpuPriorityFailure> = [];
 	for (const {processId} of targets) {
-		if (gpuPriorityElevatedProcessIds.get(processId) === GPU_SCHEDULING_PRIORITY) {
+		if (!fluxerVoice) {
+			if (gpuPriorityElevatedProcessIds.get(processId) === GPU_SCHEDULING_PRIORITY) {
+				skippedProcessIds.push(processId);
+				continue;
+			}
+			try {
+				if (addon.elevateGpuSchedulingPriority(processId, GPU_SCHEDULING_PRIORITY)) {
+					gpuPriorityElevatedProcessIds.set(processId, GPU_SCHEDULING_PRIORITY);
+					elevatedProcessIds.push(processId);
+				} else {
+					failedProcessIds.push({processId, reason: 'native API returned false'});
+					log.debug('[StreamingPriority] Failed to elevate GPU scheduling priority', {processId});
+				}
+			} catch (error) {
+				failedProcessIds.push({processId, reason: formatErrorDetail(error)});
+				log.debug('[StreamingPriority] Failed to elevate GPU scheduling priority', {processId, error});
+			}
+			continue;
+		}
+		if (gpuPriorityElevatedProcessIds.has(processId)) {
 			skippedProcessIds.push(processId);
 			continue;
 		}
-		try {
-			if (addon.elevateGpuSchedulingPriority(processId, GPU_SCHEDULING_PRIORITY)) {
-				gpuPriorityElevatedProcessIds.set(processId, GPU_SCHEDULING_PRIORITY);
-				elevatedProcessIds.push(processId);
-			} else {
-				failedProcessIds.push({processId, reason: 'native API returned false'});
-				log.debug('[StreamingPriority] Failed to elevate GPU scheduling priority', {processId});
+		const refusals: Array<string> = [];
+		let granted: WindowsGpuSchedulingPriority | null = null;
+		for (const priorityClass of GPU_SCHEDULING_CLASSES) {
+			try {
+				if (addon.elevateGpuSchedulingPriority(processId, priorityClass)) {
+					granted = priorityClass;
+					break;
+				}
+				refusals.push(`${priorityClass}: native API returned false`);
+			} catch (error) {
+				refusals.push(`${priorityClass}: ${formatErrorDetail(error)}`);
 			}
-		} catch (error) {
-			failedProcessIds.push({processId, reason: formatErrorDetail(error)});
-			log.debug('[StreamingPriority] Failed to elevate GPU scheduling priority', {processId, error});
 		}
+		if (granted === null) {
+			failedProcessIds.push({processId, reason: refusals.join('; ')});
+			log.debug('[StreamingPriority] Failed to elevate GPU scheduling priority', {processId, refusals});
+			continue;
+		}
+		gpuPriorityElevatedProcessIds.set(processId, granted);
+		elevatedProcessIds.push(processId);
+		grantedClasses.push({processId, priorityClass: granted});
 	}
 	lastGpuPriorityAcquire = {
 		status: gpuPriorityResultStatus(elevatedProcessIds.length, failedProcessIds.length),
@@ -509,16 +611,42 @@ function elevateGpuSchedulingPriority(targets: Array<GpuPriorityTarget>): void {
 		elevatedProcessIds: elevatedProcessIds.slice(0, MAX_GPU_PRIORITY_DIAGNOSTIC_TARGETS),
 		skippedProcessIds: skippedProcessIds.slice(0, MAX_GPU_PRIORITY_DIAGNOSTIC_TARGETS),
 		failedProcessIds: failedProcessIds.slice(0, MAX_GPU_PRIORITY_DIAGNOSTIC_TARGETS),
+		...(fluxerVoice && {grantedClasses: grantedClasses.slice(0, MAX_GPU_PRIORITY_DIAGNOSTIC_TARGETS)}),
 	};
 	if (elevatedProcessIds.length > 0 || failedProcessIds.length > 0) {
 		log.info('[StreamingPriority] Elevated GPU scheduling priority', {
 			priorityClass: GPU_SCHEDULING_PRIORITY,
+			...(fluxerVoice && {hardwareScheduling: hardwareGpuScheduling}),
 			targets: lastGpuPriorityAcquire.targets,
 			elevatedProcessIds: lastGpuPriorityAcquire.elevatedProcessIds,
+			...(fluxerVoice && {grantedClasses: lastGpuPriorityAcquire.grantedClasses}),
 			skippedProcessIds: lastGpuPriorityAcquire.skippedProcessIds,
 			failedProcessIds: lastGpuPriorityAcquire.failedProcessIds,
 		});
 	}
+}
+
+function fluxerVoiceHostsServing(): boolean {
+	return voiceHostProcessIds.length > 0;
+}
+
+function refreshHardwareGpuScheduling(addon: WindowsGpuPriorityModule | null): void {
+	if (!addon?.queryHardwareGpuScheduling) return;
+	try {
+		hardwareGpuScheduling = addon.queryHardwareGpuScheduling();
+	} catch (error) {
+		hardwareGpuScheduling = 'unknown';
+		log.debug('[StreamingPriority] Failed to query hardware GPU scheduling', {error});
+	}
+}
+
+function grantsOf(processIds: Iterable<number>): Array<GpuPriorityGrant> {
+	const grants: Array<GpuPriorityGrant> = [];
+	for (const processId of processIds) {
+		const priorityClass = gpuPriorityElevatedProcessIds.get(processId);
+		if (priorityClass !== undefined) grants.push({processId, priorityClass});
+	}
+	return grants;
 }
 
 function refreshGpuSchedulingPriority(): void {
@@ -600,8 +728,13 @@ function restoreGpuSchedulingPriority(): void {
 }
 
 export function getStreamingPriorityDiagnostics(): StreamingPriorityDiagnostics {
+	const fluxerVoice = fluxerVoiceHostsServing();
 	return {
 		refCount,
+		...(fluxerVoice && {
+			callRefCount: [...callHolds.values()].reduce((sum, count) => sum + count, 0),
+			backgroundThrottlingBypassed: backgroundThrottlingBypassedWebContents.size,
+		}),
 		powerSaveBlocker: {
 			active: powerBlockerId !== null,
 			id: powerBlockerId,
@@ -619,6 +752,7 @@ export function getStreamingPriorityDiagnostics(): StreamingPriorityDiagnostics 
 		gpuScheduling: {
 			supported: process.platform === 'win32' && GPU_SCHEDULING_PRIORITY !== null,
 			priorityClass: GPU_SCHEDULING_PRIORITY,
+			...(fluxerVoice && {requestedClasses: [...GPU_SCHEDULING_CLASSES], hardwareScheduling: hardwareGpuScheduling}),
 			env: GPU_SCHEDULING_PRIORITY_ENV,
 			nativeModuleStatus: getGpuPriorityModuleStatus(),
 			nativeModuleLoadErrorDetail: gpuPriorityModuleLoadErrorDetail,
@@ -632,7 +766,38 @@ export function getStreamingPriorityDiagnostics(): StreamingPriorityDiagnostics 
 			lastAcquire: cloneGpuPriorityAcquireDiagnostics(lastGpuPriorityAcquire),
 			lastRestore: cloneGpuPriorityRestoreDiagnostics(lastGpuPriorityRestore),
 		},
+		...(fluxerVoice && {
+			voiceHost: {
+				processIds: [...voiceHostProcessIds],
+				processPriorityElevated: voiceHostProcessIds.filter((processId) => savedProcessPriorities.has(processId)),
+				gpuSchedulingElevated: voiceHostProcessIds.filter((processId) => gpuPriorityElevatedProcessIds.has(processId)),
+				gpuSchedulingGranted: grantsOf(voiceHostProcessIds),
+			},
+		}),
 	};
+}
+
+export function setStreamingPriorityVoiceHosts(
+	processIds: ReadonlyArray<number>,
+	exitedProcessIds: ReadonlyArray<number>,
+): void {
+	const live = new Set(processIds.filter((processId) => Number.isInteger(processId) && processId > 0));
+	const exited = new Set(exitedProcessIds);
+	for (const processId of voiceHostProcessIds) {
+		if (live.has(processId)) continue;
+		if (exited.has(processId)) {
+			savedProcessPriorities.delete(processId);
+			gpuPriorityElevatedProcessIds.delete(processId);
+			continue;
+		}
+		restoreProcessPriorityOf(processId);
+		restoreGpuSchedulingPriorityOf(processId);
+	}
+	voiceHostProcessIds = [...live];
+	if (refCount <= 0 || voiceHostProcessIds.length === 0) return;
+	const targets = collectGpuSchedulingPriorityTargets();
+	elevateProcessPriorityTargets(targets);
+	elevateGpuSchedulingPriority(targets);
 }
 
 interface StreamingPriorityHold {
@@ -675,7 +840,8 @@ export function acquireStreamingPriority(webContents: Electron.WebContents): voi
 	addStreamingPriorityHold(webContents);
 	rememberStreamingPriorityWebContents(webContents);
 	if (webContents && !webContents.isDestroyed()) {
-		setBackgroundThrottlingBypass(webContents, true);
+		shareBypassedWebContents.add(webContents);
+		applyBackgroundThrottling(webContents);
 	}
 	refCount++;
 	if (refCount === 1) {
@@ -704,7 +870,7 @@ function releaseStreamingPriorityHold(): void {
 	refCount--;
 	if (refCount === 0) {
 		stopGpuPriorityRefresh();
-		restoreBackgroundThrottling();
+		restoreShareBackgroundThrottling();
 		clearStreamingPriorityWebContents();
 		stopPowerSaveBlocker();
 		restoreProcessPriority();
@@ -715,12 +881,41 @@ function releaseStreamingPriorityHold(): void {
 	}
 }
 
+export function acquireCallPriority(webContents: Electron.WebContents): void {
+	if (webContents.isDestroyed()) return;
+	const count = callHolds.get(webContents) ?? 0;
+	callHolds.set(webContents, count + 1);
+	if (count === 0) {
+		const forget = (): void => {
+			callHolds.delete(webContents);
+			callHoldCleanup.delete(webContents);
+			backgroundThrottlingBypassedWebContents.delete(webContents);
+		};
+		callHoldCleanup.set(webContents, forget);
+		webContents.once('destroyed', forget);
+		log.info('[StreamingPriority] Call acquired');
+	}
+	applyBackgroundThrottling(webContents);
+}
+
+export function releaseCallPriority(webContents: Electron.WebContents): void {
+	const count = callHolds.get(webContents);
+	if (count === undefined) return;
+	if (count > 1) {
+		callHolds.set(webContents, count - 1);
+		return;
+	}
+	dropCallHold(webContents);
+	log.info('[StreamingPriority] Call released');
+}
+
 export function resetStreamingPriority(): void {
 	for (const id of [...streamingPriorityHolds.keys()]) forgetStreamingPriorityHold(id);
+	for (const webContents of [...callHolds.keys()]) dropCallHold(webContents);
 	if (refCount === 0) return;
 	refCount = 0;
 	stopGpuPriorityRefresh();
-	restoreBackgroundThrottling();
+	restoreShareBackgroundThrottling();
 	clearStreamingPriorityWebContents();
 	stopPowerSaveBlocker();
 	restoreProcessPriority();

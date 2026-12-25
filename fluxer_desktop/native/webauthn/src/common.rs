@@ -10,6 +10,7 @@ pub fn ceremony_error(prefix: &str, message: &str) -> Error {
 pub const CREATE_PREFIX: &str = "WebAuthn registration failed";
 pub const GET_PREFIX: &str = "WebAuthn authentication failed";
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub const TRANSPORT_USB: u32 = 0x0000_0001;
 pub const TRANSPORT_INTERNAL: u32 = 0x0000_0010;
 

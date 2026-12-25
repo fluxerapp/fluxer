@@ -9,12 +9,24 @@ export const GLOBAL_SHORTCUT_ACTIONS = [
 	'voice_priority_vad',
 	'voice_toggle_vad',
 	'voice_toggle_camera',
+	'voice_toggle_screen_share',
 	'voice_switch_channel',
 	'voice_disconnect',
 	'system_open_account_switcher',
 ] as const;
 
 export type GlobalShortcutAction = (typeof GLOBAL_SHORTCUT_ACTIONS)[number];
+
+const GLOBAL_SHORTCUT_OFFERED_ONLY_ACTIONS: ReadonlySet<GlobalShortcutAction> = new Set(['voice_toggle_screen_share']);
+
+export function portalShortcutActions(
+	offered: ReadonlyArray<{action: GlobalShortcutAction}>,
+): Array<GlobalShortcutAction> {
+	const offeredActions = new Set(offered.map((entry) => entry.action));
+	return GLOBAL_SHORTCUT_ACTIONS.filter(
+		(action) => !GLOBAL_SHORTCUT_OFFERED_ONLY_ACTIONS.has(action) || offeredActions.has(action),
+	);
+}
 
 export const GLOBAL_SHORTCUT_HOLD_ACTIONS: ReadonlySet<GlobalShortcutAction> = new Set([
 	'voice_push_to_talk',
@@ -32,6 +44,7 @@ export const GLOBAL_SHORTCUT_DEFAULT_DESCRIPTIONS: Readonly<Record<GlobalShortcu
 	voice_priority_vad: 'Voice activity priority',
 	voice_toggle_vad: 'Toggle voice activity',
 	voice_toggle_camera: 'Toggle camera',
+	voice_toggle_screen_share: 'Toggle screen share',
 	voice_switch_channel: 'Switch voice channel',
 	voice_disconnect: 'Disconnect from voice',
 	system_open_account_switcher: 'Open the account switcher',

@@ -63,6 +63,7 @@ import type {DesktopHandoffAPI} from '@fluxer/desktop_ipc/src/BrowserHandoffCont
 import type {DesktopCapabilityManifest} from '@fluxer/desktop_ipc/src/CapabilityManifest';
 import type {DesktopTabsAPI} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import type {DesktopFavoritesCopiesAPI} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
+import type {FluxerVoiceRendererAPI} from '@fluxer/desktop_ipc/src/FluxerVoiceContract';
 import type {NativeGatewayTransportAPI} from '@fluxer/desktop_ipc/src/GatewayTransportContract';
 import type {DesktopKnownInstanceStorageAPI} from '@fluxer/desktop_ipc/src/KnownInstanceContract';
 import type {DesktopModuleAPI, DesktopUpdateAPI} from '@fluxer/desktop_ipc/src/ModuleContract';
@@ -89,6 +90,7 @@ export interface DesktopInfo {
 	chromeVersion: string;
 	nodeVersion: string;
 	waylandSession: boolean;
+	gamescopeSession: boolean;
 	portable: boolean;
 	flatpak: boolean;
 	flatpakAppId: string | null;
@@ -317,6 +319,7 @@ export interface ElectronAPI {
 	windowMinimize: () => void;
 	windowMaximize: () => void;
 	windowClose: () => void;
+	windowShow: () => void;
 	windowIsMaximized: () => Promise<boolean>;
 	windowIsShown: () => Promise<boolean>;
 	onWindowShownChange: (callback: (shown: boolean) => void) => () => void;
@@ -360,7 +363,7 @@ export interface ElectronAPI {
 	requestScreenRecordingPermission: () => Promise<InputMonitoringPermissionStatus>;
 	downloadFile: (url: string, defaultPath: string, sha256?: string | null) => Promise<DownloadFileResult>;
 	showNotification: (options: NotificationOptions) => Promise<NotificationResult>;
-	shouldPlayNotificationSound: () => Promise<boolean>;
+	shouldPlayNotificationSound: (purpose?: 'call-ring') => Promise<boolean>;
 	getStreamerModeCaptureAppStatus: () => Promise<StreamerModeCaptureAppStatus>;
 	closeNotification: (id: string) => void;
 	closeNotifications: (ids: Array<string>) => void;
@@ -387,6 +390,10 @@ export interface ElectronAPI {
 	setDirectMessagesAvailable: (available: boolean) => void;
 	acquireStreamingPriority: () => void;
 	releaseStreamingPriority: () => void;
+	acquireCallPriority: () => void;
+	releaseCallPriority: () => void;
+	acquireViewerDisplayAwake: () => void;
+	releaseViewerDisplayAwake: () => void;
 	getStreamingPriorityDiagnostics: () => Promise<StreamingPriorityDiagnostics>;
 	onTrayAction: (callback: (action: TrayActionPayload) => void) => () => void;
 	globalKeyHookStart: () => Promise<boolean>;
@@ -457,6 +464,7 @@ export interface ElectronAPI {
 	desktopHandoff: DesktopHandoffAPI;
 	nativeGatewayTransport: NativeGatewayTransportAPI;
 	accountEngine: AccountEngineRendererAPI;
+	fluxerVoice: FluxerVoiceRendererAPI;
 	otherPlatformTemplate: OtherPlatformTemplateAPI;
 	bootState?: DesktopBootStateAPI;
 }

@@ -9,6 +9,7 @@ mod ci_workflow;
 mod common;
 mod desktop;
 mod desktop_native;
+mod desktop_notices;
 mod functions;
 mod gateway;
 mod image_set;
@@ -39,10 +40,12 @@ enum Command {
     BuildDesktopNativeAddon(desktop_native::BuildDesktopNativeAddonArgs),
     Ci(ci_workflow::CiArgs),
     CleanSchemaGeneratedFiles(schema::CleanSchemaGeneratedFilesArgs),
+    DesktopNativeNotices(desktop_notices::DesktopNativeNoticesArgs),
     Gateway(gateway::GatewayArgs),
     ImageSet(image_set::ImageSetArgs),
     Release(release::ReleaseArgs),
     ResolveCalver(calver::ResolveCalverArgs),
+    VerifyDesktopNativeAddon(desktop_native::VerifyDesktopNativeAddonArgs),
 }
 
 pub async fn run() -> Result<()> {
@@ -56,9 +59,13 @@ pub async fn run() -> Result<()> {
         }
         Command::Ci(args) => ci_workflow::run_ci(args).await,
         Command::CleanSchemaGeneratedFiles(args) => schema::run_clean_generated_files(args),
+        Command::DesktopNativeNotices(args) => desktop_notices::run(args).await,
         Command::Gateway(args) => gateway::run_gateway(args),
         Command::ImageSet(args) => image_set::run(args),
         Command::Release(args) => release::run(args).await,
         Command::ResolveCalver(args) => calver::run(args),
+        Command::VerifyDesktopNativeAddon(args) => {
+            desktop_native::run_verify_desktop_native_addon(args)
+        }
     }
 }

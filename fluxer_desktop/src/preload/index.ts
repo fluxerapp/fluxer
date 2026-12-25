@@ -75,13 +75,21 @@ import {createBrowserHandoffPreloadAPI} from '@electron/preload/BrowserHandoffPr
 import {createDesktopStoragePreloadAPI} from '@electron/preload/DesktopStoragePreload';
 import {createDesktopTabsPreloadAPI} from '@electron/preload/DesktopTabsPreload';
 import {createFirstContentPaintSignal} from '@electron/preload/FirstContentPaint';
+import {renewFluxerVoiceNativeGrant, takeFluxerVoiceNativeGrant} from '@electron/preload/FluxerVoiceNativeGrantLease';
+import {createFluxerVoicePreloadAPI} from '@electron/preload/FluxerVoicePreload';
 import {applyLegacyRawLocalStorage} from '@electron/preload/LegacyRawStorageSeed';
 import {createLocalAppPreloadAPI} from '@electron/preload/LocalAppPreload';
 import {createNativeGatewayPreloadAPI} from '@electron/preload/NativeGatewayPreload';
 import {createOtherPlatformTemplatePreloadAPI} from '@electron/preload/OtherPlatformTemplatePreload';
 import {DESKTOP_API_ATTACHMENT_AUTHORIZATION_CHANNEL} from '@fluxer/desktop_ipc/src/ApiAttachmentAuthorizationContract';
-import type {DesktopCapabilityManifest} from '@fluxer/desktop_ipc/src/CapabilityManifest';
-import {DESKTOP_CAPABILITY_MANIFEST_CHANNEL} from '@fluxer/desktop_ipc/src/CapabilityManifest';
+import type {
+	DesktopCapabilityManifest,
+	DesktopCapabilityManifestRequest,
+} from '@fluxer/desktop_ipc/src/CapabilityManifest';
+import {
+	DESKTOP_APP_LAUNCH_ID_CHANNEL,
+	DESKTOP_CAPABILITY_MANIFEST_CHANNEL,
+} from '@fluxer/desktop_ipc/src/CapabilityManifest';
 import {DESKTOP_TABS_CHANNELS} from '@fluxer/desktop_ipc/src/DesktopTabsContract';
 import {DESKTOP_DIRECT_MESSAGES_AVAILABLE_CHANNEL} from '@fluxer/desktop_ipc/src/DirectMessagesContract';
 import {FAVORITES_COPIES_CHANNELS, type FavoritesCopiesStatus} from '@fluxer/desktop_ipc/src/FavoritesCopiesContract';
@@ -108,7 +116,7 @@ import type {
 	PublicKeyCredentialRequestOptionsJSON,
 	RegistrationResponseJSON,
 } from '@simplewebauthn/browser';
-import {contextBridge, ipcRenderer, webFrame} from 'electron';
+import {contextBridge, ipcRenderer, sharedTexture, webFrame} from 'electron';
 
 const ACCESSIBILITY_STORE_STORAGE_KEY = 'AccessibilityStore';
 const ACTIVE_ALLOW_TRANSPARENCY_RENDERER_ARG = '--fluxer-active-allow-transparency=1';
@@ -122,6 +130,8 @@ const DESKTOP_CAPABILITY_MANIFEST_KEYS = Object.freeze([
 	'gatewaySocket',
 	'youtubeNoCookie',
 	'tabs',
+	'fluxerVoiceNative',
+	'fluxerVoiceNativeRequired',
 ] as const);
 
 class DesktopCapabilityManifestContractError extends TypeError {
@@ -407,17 +417,43 @@ function applyStartupAccessibilitySettings(): void {
 	applyReducedMotionClass(resolveReducedMotion(settings));
 }
 
+function readDesktopAppLaunchId(): string | null {
+	try {
+		const launchId: unknown = ipcRenderer.sendSync(DESKTOP_APP_LAUNCH_ID_CHANNEL);
+		return typeof launchId === 'string' && launchId.length > 0 ? launchId : null;
+	} catch {
+		return null;
+	}
+}
+
+function readDesktopCapabilityManifestRequestFromStorage(): DesktopCapabilityManifestRequest {
+	try {
+		return {fluxerVoiceNativeGrant: takeFluxerVoiceNativeGrant(window.localStorage, readDesktopAppLaunchId)};
+	} catch {
+		return {fluxerVoiceNativeGrant: false};
+	}
+}
+
+function renewFluxerVoiceNativeGrantInStorage(): void {
+	try {
+		renewFluxerVoiceNativeGrant(window.localStorage);
+	} catch {}
+}
+
 function readDesktopCapabilityManifest(): DesktopCapabilityManifest {
 	let value: unknown;
 	try {
-		value = ipcRenderer.sendSync(DESKTOP_CAPABILITY_MANIFEST_CHANNEL);
+		value = ipcRenderer.sendSync(
+			DESKTOP_CAPABILITY_MANIFEST_CHANNEL,
+			readDesktopCapabilityManifestRequestFromStorage(),
+		);
 	} catch (error) {
 		throw new DesktopCapabilityManifestContractError('the main process request failed', {cause: error});
 	}
 	const manifest = readExactPlainRecord({value, expectedKeys: DESKTOP_CAPABILITY_MANIFEST_KEYS});
 	if (manifest === null) {
 		throw new DesktopCapabilityManifestContractError(
-			'the main process response must be a plain object with exactly appStore, gatewaySocket, youtubeNoCookie and tabs',
+			'the main process response must be a plain object with exactly appStore, gatewaySocket, youtubeNoCookie, tabs, fluxerVoiceNative and fluxerVoiceNativeRequired',
 		);
 	}
 	if (typeof manifest.appStore !== 'boolean') {
@@ -432,11 +468,19 @@ function readDesktopCapabilityManifest(): DesktopCapabilityManifest {
 	if (typeof manifest.tabs !== 'boolean') {
 		throw new DesktopCapabilityManifestContractError('tabs must be a boolean');
 	}
+	if (typeof manifest.fluxerVoiceNative !== 'boolean') {
+		throw new DesktopCapabilityManifestContractError('fluxerVoiceNative must be a boolean');
+	}
+	if (typeof manifest.fluxerVoiceNativeRequired !== 'boolean') {
+		throw new DesktopCapabilityManifestContractError('fluxerVoiceNativeRequired must be a boolean');
+	}
 	return {
 		appStore: manifest.appStore,
 		gatewaySocket: manifest.gatewaySocket,
 		youtubeNoCookie: manifest.youtubeNoCookie,
 		tabs: manifest.tabs,
+		fluxerVoiceNative: manifest.fluxerVoiceNative,
+		fluxerVoiceNativeRequired: manifest.fluxerVoiceNativeRequired,
 	};
 }
 
@@ -468,17 +512,30 @@ document.addEventListener('visibilitychange', () => {
 
 applyStartupAccessibilitySettings();
 
+const desktopCapabilities = readDesktopCapabilityManifest();
+
 const api: ElectronAPI = {
 	platform: process.platform,
 	buildChannel: BUILD_CHANNEL,
 	localDevelopmentInstanceUrl: LOCAL_DEVELOPMENT_INSTANCE_URL,
-	capabilities: readDesktopCapabilityManifest(),
+	capabilities: desktopCapabilities,
 	offlineBuild: IS_OFFLINE_BUILD,
 	...createDesktopStoragePreloadAPI(ipcRenderer),
 	...createLocalAppPreloadAPI(ipcRenderer),
 	...createBrowserHandoffPreloadAPI(ipcRenderer),
 	...createNativeGatewayPreloadAPI(ipcRenderer),
 	...createAccountEnginePreloadAPI(ipcRenderer),
+	...createFluxerVoicePreloadAPI(
+		ipcRenderer,
+		desktopCapabilities.fluxerVoiceNative,
+		window,
+		{
+			sharedTexture,
+			createChannel: () => new MessageChannel(),
+			rewrap: (frame, init) => new VideoFrame(frame, init),
+		},
+		renewFluxerVoiceNativeGrantInStorage,
+	),
 	...createOtherPlatformTemplatePreloadAPI(ipcRenderer),
 	...createBootStatePreloadAPI(ipcRenderer),
 	...createDesktopTabsPreloadAPI(ipcRenderer),
@@ -570,6 +627,9 @@ const api: ElectronAPI = {
 	},
 	windowClose: (): void => {
 		ipcRenderer.send('window-close');
+	},
+	windowShow: (): void => {
+		ipcRenderer.send('window-show');
 	},
 	windowIsMaximized: (): Promise<boolean> => ipcRenderer.invoke('window-is-maximized'),
 	windowIsShown: (): Promise<boolean> => ipcRenderer.invoke('window-is-shown'),
@@ -716,7 +776,8 @@ const api: ElectronAPI = {
 		ipcRenderer.invoke('set-display-media-portal-preference', preference),
 	showNotification: (options: NotificationOptions): Promise<NotificationResult> =>
 		ipcRenderer.invoke('show-notification', options),
-	shouldPlayNotificationSound: (): Promise<boolean> => ipcRenderer.invoke('notification-sound-allowed'),
+	shouldPlayNotificationSound: (purpose?: 'call-ring'): Promise<boolean> =>
+		ipcRenderer.invoke('notification-sound-allowed', purpose),
 	getStreamerModeCaptureAppStatus: (): Promise<StreamerModeCaptureAppStatus> =>
 		ipcRenderer.invoke('streamer-mode:get-capture-app-status'),
 	closeNotification: (id: string): void => {
@@ -807,6 +868,18 @@ const api: ElectronAPI = {
 	},
 	releaseStreamingPriority: (): void => {
 		ipcRenderer.send('streaming-priority-release');
+	},
+	acquireCallPriority: (): void => {
+		ipcRenderer.send('streaming-priority-call-acquire');
+	},
+	releaseCallPriority: (): void => {
+		ipcRenderer.send('streaming-priority-call-release');
+	},
+	acquireViewerDisplayAwake: (): void => {
+		ipcRenderer.send('viewer-display-awake:acquire');
+	},
+	releaseViewerDisplayAwake: (): void => {
+		ipcRenderer.send('viewer-display-awake:release');
 	},
 	getStreamingPriorityDiagnostics: (): Promise<StreamingPriorityDiagnostics> =>
 		ipcRenderer.invoke('streaming-priority-get-diagnostics'),

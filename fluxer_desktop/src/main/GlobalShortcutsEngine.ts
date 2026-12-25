@@ -4,11 +4,11 @@ import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {errorMessage} from '@electron/common/ErrorMessage';
 
 import {
-	GLOBAL_SHORTCUT_ACTIONS,
 	GLOBAL_SHORTCUT_DEFAULT_DESCRIPTIONS,
 	GLOBAL_SHORTCUT_DESCRIPTION_MAX_LENGTH,
 	type GlobalShortcutAction,
 	isGlobalShortcutAction,
+	portalShortcutActions,
 } from '@electron/common/GlobalShortcutActions';
 import type {
 	GlobalShortcutCaptureEvent,
@@ -118,6 +118,7 @@ const MAX_SYNC_BINDINGS = 256;
 const MAX_SOURCE_ID_LENGTH = 200;
 const MAX_ACTION_LENGTH = 100;
 const MAX_KEY_LENGTH = 64;
+const MAX_CHORD_KEYS = 3;
 const MAX_MOUSE_BUTTON = 31;
 const INPUT_DEVICE_REPROBE_DELAY_MS = 500;
 const GLOBAL_SHORTCUT_CAPTURE_TIMEOUT_MS = 60000;
@@ -143,6 +144,16 @@ function sanitizeGlobalShortcutCombo(value: unknown): GlobalShortcutCombo | null
 		if (code === null) return null;
 		combo.code = code;
 	}
+	if (value.chord !== undefined) {
+		if (!Array.isArray(value.chord) || value.chord.length > MAX_CHORD_KEYS) return null;
+		const chord: Array<string> = [];
+		for (const entry of value.chord) {
+			const code = sanitizeBoundedString(entry, MAX_KEY_LENGTH);
+			if (code === null) return null;
+			chord.push(code);
+		}
+		if (chord.length > 0) combo.chord = chord;
+	}
 	if (value.mouseButton !== undefined) {
 		const button = value.mouseButton;
 		if (typeof button !== 'number' || !Number.isInteger(button) || button < 0 || button > MAX_MOUSE_BUTTON) {
@@ -152,6 +163,7 @@ function sanitizeGlobalShortcutCombo(value: unknown): GlobalShortcutCombo | null
 	}
 	if (value.modifierOnly === true) combo.modifierOnly = true;
 	if (value.bothSides === true) combo.bothSides = true;
+	if (value.exactSide === true) combo.exactSide = true;
 	return combo;
 }
 
@@ -184,7 +196,7 @@ export function portalDefinitionsFromStored(
 	stored: ReadonlyArray<StoredGlobalShortcutAction>,
 ): Array<PortalShortcutDefinition> {
 	const byAction = new Map(stored.map((entry) => [entry.action, entry]));
-	return GLOBAL_SHORTCUT_ACTIONS.map((action) => {
+	return portalShortcutActions(stored).map((action) => {
 		const entry = byAction.get(action);
 		const description = entry?.description.trim() || GLOBAL_SHORTCUT_DEFAULT_DESCRIPTIONS[action];
 		const preferredTrigger = entry?.preferredTrigger ?? null;
@@ -606,6 +618,9 @@ export class GlobalShortcutsEngine {
 		const previous = this.deps.settings.getLastActions();
 		if (JSON.stringify(previous) === JSON.stringify(actions)) return;
 		this.deps.settings.setLastActions(actions);
+		if (portalShortcutActions(previous).join() !== portalShortcutActions(actions).join()) {
+			void this.deps.portal?.rebind();
+		}
 	}
 
 	migrateLegacyDirectInput(): void {

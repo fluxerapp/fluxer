@@ -36,6 +36,7 @@ import type {
 	AccountEngineRowStore,
 	CreateAccountEngineCore,
 } from '@fluxer/desktop_ipc/src/AccountEngineCoreContract';
+import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 
 const INBOUND_QUEUE_MAX_BYTES = 32 * 1024 * 1024;
 const INBOUND_QUEUE_COMPACT_AT = 1024;
@@ -91,6 +92,10 @@ function estimateCaptureBytes(capture: AccountEngineSnapshotCapture): number {
 		}
 	}
 	return bytes;
+}
+
+function readyServesStageVoiceStates(data: unknown): boolean {
+	return isRecord(data) && data.stage_voice_states === true;
 }
 
 export class AccountSession implements SchedulerClient, DispatchConsumer {
@@ -346,7 +351,12 @@ export class AccountSession implements SchedulerClient, DispatchConsumer {
 		this.deps.commitCache();
 		const session =
 			this.resume !== null && this.admittedUrl !== null && this.subscriptionRelease === null
-				? {sessionId: this.resume.sessionId, sequence: this.resume.sequence, gatewayUrl: this.admittedUrl}
+				? {
+						sessionId: this.resume.sessionId,
+						sequence: this.resume.sequence,
+						gatewayUrl: this.admittedUrl,
+						stageVoiceStates: this.resume.stageVoiceStates,
+					}
 				: null;
 		this.handedOff = this.resume;
 		this.resume = null;
@@ -411,7 +421,14 @@ export class AccountSession implements SchedulerClient, DispatchConsumer {
 			}
 		}
 		const session = demotion.session;
-		this.resume = session === null ? null : {sessionId: session.sessionId, sequence: session.sequence};
+		this.resume =
+			session === null
+				? null
+				: {
+						sessionId: session.sessionId,
+						sequence: session.sequence,
+						stageVoiceStates: session.stageVoiceStates === true,
+					};
 		this.subscriptionRelease = session === null ? null : demotion.release;
 		this.attempt = 0;
 		if (this.record.isValid) {
@@ -534,7 +551,10 @@ export class AccountSession implements SchedulerClient, DispatchConsumer {
 			if (item.type === 'READY') {
 				const invalidations = this.invalidations;
 				const {sessionId} = this.core.applyReady(item.data);
-				this.resume = sessionId === null || item.sequence === null ? null : {sessionId, sequence: item.sequence};
+				this.resume =
+					sessionId === null || item.sequence === null
+						? null
+						: {sessionId, sequence: item.sequence, stageVoiceStates: readyServesStageVoiceStates(item.data)};
 				this.attempt = 0;
 				this.handshakeSucceeded = true;
 				if (this.invalidations === invalidations) {
@@ -554,7 +574,7 @@ export class AccountSession implements SchedulerClient, DispatchConsumer {
 				this.core.applyDispatch(item.type, item.data);
 			}
 			if (this.resume !== null && item.sequence !== null) {
-				this.resume = {sessionId: this.resume.sessionId, sequence: item.sequence};
+				this.resume = {...this.resume, sequence: item.sequence};
 			}
 		} catch (error) {
 			this.deps.log('warn', 'Account engine failed to reduce a dispatch', {

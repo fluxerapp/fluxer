@@ -24,6 +24,11 @@ pub fn restore_gpu_scheduling_priority(process_id: Option<u32>) -> Result<()> {
     gpu_priority::restore(process_id).map_err(napi::Error::from_reason)
 }
 
+#[napi(js_name = "queryHardwareGpuScheduling")]
+pub fn query_hardware_gpu_scheduling() -> String {
+    gpu_priority::hardware_scheduling().to_owned()
+}
+
 #[napi(object)]
 pub struct WindowCaptureItemCalls {
     pub forwarded: i64,

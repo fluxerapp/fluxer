@@ -31,6 +31,11 @@ function detectLinuxDesktop(env: SessionEnv): LinuxDesktopKind {
 	return 'other';
 }
 
+function detectGamescopeSession(env: SessionEnv): boolean {
+	const tokens = (env.XDG_CURRENT_DESKTOP ?? '').split(':').map((token) => token.trim().toLowerCase());
+	return tokens.includes('gamescope') || (env.GAMESCOPE_WAYLAND_DISPLAY ?? '').trim().length > 0;
+}
+
 export function isKdePlasma5Session(env: SessionEnv): boolean {
 	return (env.KDE_SESSION_VERSION ?? '').trim() === '5';
 }
@@ -54,6 +59,11 @@ export function isWaylandSession(): boolean {
 
 export function isX11Session(): boolean {
 	return getLinuxSessionType() === 'x11';
+}
+
+export function isGamescopeSession(): boolean {
+	if (process.platform !== 'linux') return false;
+	return detectGamescopeSession(process.env);
 }
 
 export function getLinuxDesktop(): LinuxDesktopKind {

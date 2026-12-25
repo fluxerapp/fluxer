@@ -191,6 +191,26 @@ pub(crate) fn output_text(spec: CommandSpec) -> Result<String> {
         .context("Command output was not valid UTF-8")
 }
 
+pub(crate) fn output_text_with_live_stderr(spec: CommandSpec) -> Result<String> {
+    println!("+ {}", display_command(&spec.program, &spec.args));
+    let output = spec
+        .to_command()
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .output()
+        .with_context(|| format!("Failed to run {}", spec.program.to_string_lossy()))?;
+    let stdout = String::from_utf8(output.stdout).context("Command output was not valid UTF-8")?;
+    ensure!(
+        output.status.success(),
+        "Command failed with exit code {}: {}\n{}",
+        output.status.code().unwrap_or(1),
+        display_command(&spec.program, &spec.args),
+        stdout
+    );
+    print!("{stdout}");
+    Ok(stdout.trim().to_string())
+}
+
 pub(crate) fn output_bytes(spec: CommandSpec) -> Result<Vec<u8>> {
     Ok(output(spec)?.stdout)
 }
@@ -361,6 +381,15 @@ pub(crate) fn path_to_s3_key(path: &Path) -> String {
         .join("/")
 }
 
+#[cfg(feature = "http")]
+pub(crate) fn http_client() -> Result<reqwest::Client> {
+    reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(30))
+        .read_timeout(std::time::Duration::from_secs(120))
+        .build()
+        .context("Failed to build the HTTP client")
+}
+
 pub(crate) async fn download_file(url: &str, path: &Path) -> Result<()> {
     #[cfg(not(feature = "http"))]
     {
@@ -370,7 +399,7 @@ pub(crate) async fn download_file(url: &str, path: &Path) -> Result<()> {
 
     #[cfg(feature = "http")]
     {
-        let bytes = reqwest::Client::new()
+        let bytes = http_client()?
             .get(url)
             .send()
             .await

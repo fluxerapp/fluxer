@@ -22,7 +22,7 @@ import {
 	getLaunchDesktopTroubleshootingSettings,
 	shouldDisableHardwareAccelerationForLaunch,
 } from '@electron/main/DesktopDebugInfo';
-import {isSafeModeLaunch} from '@electron/main/LaunchOptions';
+import {getAudioIsolationChromiumSwitches, isSafeModeLaunch} from '@electron/main/LaunchOptions';
 import {app} from 'electron';
 import log from 'electron-log';
 
@@ -44,6 +44,10 @@ export function applyPreReadyChromiumConfiguration(channel: BuildChannel, argv: 
 		});
 	}
 	app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+	for (const [name, value] of getAudioIsolationChromiumSwitches(argv, app.isPackaged)) {
+		if (value === undefined) app.commandLine.appendSwitch(name);
+		else app.commandLine.appendSwitch(name, value);
+	}
 	const windowBehaviorSettings = getDesktopWindowBehaviorSettings();
 	app.commandLine.appendSwitch(
 		windowBehaviorSettings.smoothScrolling ? 'enable-smooth-scrolling' : 'disable-smooth-scrolling',

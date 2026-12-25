@@ -3,6 +3,7 @@
 import {pathToFileURL} from 'node:url';
 import {createChildLogger} from '@electron/common/Logger';
 import {getDesktopDistributionPath} from '@electron/main/DesktopDistributionPath';
+import {isHeadless} from '@electron/main/HeadlessLaunch';
 import {getNativeLocale, t} from '@electron/main/MainI18n';
 import {isModuleLaunchGranted} from '@electron/main/ModuleBootHandoff';
 import {app, BrowserWindow, type IpcMainEvent, ipcMain, nativeTheme} from 'electron';
@@ -233,7 +234,7 @@ function showSplashWindow(reason: 'ready' | 'watchdog'): void {
 		readyWatchdog = null;
 	}
 	const window = splashWindow;
-	if (window == null || window.isDestroyed() || window.isVisible()) return;
+	if (window == null || window.isDestroyed() || window.isVisible() || isHeadless()) return;
 	if (reason === 'watchdog') {
 		logger.warn('The splash preload never reported ready, showing the window anyway');
 	}
@@ -351,7 +352,7 @@ export function openSplashWindow(): BrowserWindow {
 
 export function focusSplashWindow(): void {
 	const window = splashWindow;
-	if (window == null || window.isDestroyed()) return;
+	if (window == null || window.isDestroyed() || isHeadless()) return;
 	if (window.isMinimized()) {
 		window.restore();
 	}

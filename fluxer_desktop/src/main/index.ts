@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {getDesktopWindowBehaviorSettings} from '@electron/common/DesktopConfig';
@@ -54,6 +55,7 @@ import {
 	readDesktopAppStoreState,
 	recordDesktopAppStoreSuccess,
 } from '@electron/main/DesktopAppStoreHealth';
+import {DesktopCapabilityManifestCache, type InProcessCapabilities} from '@electron/main/DesktopCapabilityResolution';
 import {
 	formatDesktopDebugInfo,
 	getDesktopDebugInfo,
@@ -72,8 +74,14 @@ import {destroyDesktopTray, hasActiveDesktopTray, initializeDesktopTray} from '@
 import {cleanupDesktopTrustedCertificates} from '@electron/main/DesktopTrustedCertificates';
 import {registerDisplayMediaHandlers} from '@electron/main/DisplayMedia';
 import {initializeDockMenu} from '@electron/main/DockMenu';
+import {
+	registerFluxerVoiceHost,
+	resolveFluxerVoiceNative,
+	stopFluxerVoiceHost,
+} from '@electron/main/FluxerVoiceHostIpc';
 import {GATEWAY_SOCKET_ADDON_PACKAGE, loadGatewaySocketBinding} from '@electron/main/GatewaySocketNativeBoundary';
 import {cleanupGlobalShortcuts, initializeGlobalShortcuts} from '@electron/main/GlobalShortcutsIpc';
+import {hideDockWhenHeadless, isHeadless} from '@electron/main/HeadlessLaunch';
 import {
 	applyUnreadBadge,
 	cleanupGatewayTransportHandlers,
@@ -84,7 +92,11 @@ import {
 	warmGatewayTransport,
 } from '@electron/main/IpcHandlers';
 import {initializeJumpList} from '@electron/main/JumpList';
-import {describeLaunchDiagnosticOptions, shouldDisableModuleUpdatesForLaunch} from '@electron/main/LaunchOptions';
+import {
+	describeLaunchDiagnosticOptions,
+	requiresVoiceVirtualAudio,
+	shouldDisableModuleUpdatesForLaunch,
+} from '@electron/main/LaunchOptions';
 import {cleanupLegacyHarvestHandlers, registerLegacyHarvestHandlers} from '@electron/main/LegacyHarvestIpc';
 import {initializeLegacyOriginHarvest} from '@electron/main/LegacyOriginHarvest';
 import {cleanupVirtmic, registerVirtmicHandlers} from '@electron/main/LinuxAudioCapture';
@@ -128,8 +140,11 @@ import {removeLegacySquirrelUninstallEntry} from '@electron/main/WindowsLegacyUn
 import {removeFluxerVulkanLayerRegistrations} from '@electron/main/WindowsVulkanLayerCleanup';
 import {ACCOUNT_ENGINE_CHANNELS} from '@fluxer/desktop_ipc/src/AccountEngineContract';
 import {
+	DESKTOP_APP_LAUNCH_ID_CHANNEL,
 	DESKTOP_CAPABILITY_MANIFEST_CHANNEL,
 	type DesktopCapabilityManifest,
+	readDesktopCapabilityManifestRequest,
+	UNAVAILABLE_DESKTOP_CAPABILITY_MANIFEST,
 } from '@fluxer/desktop_ipc/src/CapabilityManifest';
 import {DESKTOP_LAST_ROUTE_CHANNEL, isRestorableDesktopRoutePath} from '@fluxer/desktop_ipc/src/LastRouteContract';
 import {
@@ -378,24 +393,26 @@ const loadAppStoreAddon = (): boolean => {
 	appStoreAddonLoaded ??= loadNativeAddon(APP_STORE_ADDON_PACKAGE, loadAppStoreBinding);
 	return appStoreAddonLoaded;
 };
-let desktopCapabilityManifest: DesktopCapabilityManifest | null = null;
-const resolveDesktopCapabilityManifest = (): DesktopCapabilityManifest => {
-	if (desktopCapabilityManifest === null) {
-		desktopCapabilityManifest = {
-			appStore: loadAppStoreAddon(),
-			gatewaySocket: loadNativeAddon(GATEWAY_SOCKET_ADDON_PACKAGE, loadGatewaySocketBinding),
-			youtubeNoCookie: true,
-			tabs: true,
-		};
-		log.info('[Capabilities] Desktop capability manifest', desktopCapabilityManifest);
-	}
-	return desktopCapabilityManifest;
+let inProcessCapabilities: InProcessCapabilities | null = null;
+const resolveInProcessCapabilities = (): InProcessCapabilities => {
+	inProcessCapabilities ??= {
+		appStore: loadAppStoreAddon(),
+		gatewaySocket: loadNativeAddon(GATEWAY_SOCKET_ADDON_PACKAGE, loadGatewaySocketBinding),
+		youtubeNoCookie: true,
+		tabs: true,
+	};
+	return inProcessCapabilities;
 };
-
+const desktopCapabilityManifestCache = new DesktopCapabilityManifestCache({
+	inProcess: resolveInProcessCapabilities,
+	nativeRequired: () => requiresVoiceVirtualAudio(process.argv, app.isPackaged),
+	resolveNative: resolveFluxerVoiceNative,
+	logManifest: (manifest) => log.info('[Capabilities] Desktop capability manifest', manifest),
+});
 export function prepareMainProcess(): boolean {
 	let launchDiagnosticOptions: Record<string, unknown>;
 	try {
-		launchDiagnosticOptions = describeLaunchDiagnosticOptions(process.argv);
+		launchDiagnosticOptions = describeLaunchDiagnosticOptions(process.argv, app.isPackaged);
 	} catch (error) {
 		const message = errorMessage(error);
 		console.error(`Fluxer desktop launch configuration error: ${message}`);
@@ -444,18 +461,32 @@ export function prepareMainProcess(): boolean {
 	return true;
 }
 
+const unavailableDesktopCapabilityManifest = (): DesktopCapabilityManifest => ({
+	...UNAVAILABLE_DESKTOP_CAPABILITY_MANIFEST,
+	fluxerVoiceNativeRequired: requiresVoiceVirtualAudio(process.argv, app.isPackaged),
+});
+
+const appLaunchId = randomUUID();
+
 export function initializeMainWindowStartup(): void {
-	ipcMain.on(DESKTOP_CAPABILITY_MANIFEST_CHANNEL, (event) => {
+	ipcMain.on(DESKTOP_APP_LAUNCH_ID_CHANNEL, (event) => {
+		event.returnValue = appLaunchId;
+	});
+	ipcMain.on(DESKTOP_CAPABILITY_MANIFEST_CHANNEL, (event, request: unknown) => {
 		void syncAnswersReady
-			.then(() => {
+			.then(() =>
+				hasQuitStarted()
+					? unavailableDesktopCapabilityManifest()
+					: desktopCapabilityManifestCache.resolve(readDesktopCapabilityManifestRequest(request)),
+			)
+			.then((manifest) => {
 				if (event.sender.isDestroyed()) return;
-				event.returnValue = hasQuitStarted()
-					? {appStore: false, gatewaySocket: false, youtubeNoCookie: true, tabs: false}
-					: resolveDesktopCapabilityManifest();
+				event.returnValue = hasQuitStarted() ? unavailableDesktopCapabilityManifest() : manifest;
 			})
 			.catch((error: unknown) => {
 				log.error('[Capabilities] Failed to resolve the desktop capability manifest:', error);
-				event.returnValue = {appStore: false, gatewaySocket: false, youtubeNoCookie: true, tabs: false};
+				if (event.sender.isDestroyed()) return;
+				event.returnValue = unavailableDesktopCapabilityManifest();
 			});
 	});
 	ipcMain.on(ACCOUNT_ENGINE_CHANNELS.isAvailable, (event) => {
@@ -550,6 +581,7 @@ export function initializeMainWindowStartup(): void {
 		const asyncCleanups = [
 			{name: 'local-app-protocol', run: cleanupDesktopLocalAppProtocol},
 			{name: 'account-engine', run: stopAccountEngine},
+			{name: 'fluxer-voice-host', run: stopFluxerVoiceHost},
 			{name: 'certificate-stores', run: cleanupDesktopTrustedCertificates},
 		];
 		if (netLog.currentlyLogging) {
@@ -819,6 +851,11 @@ export async function startMainApp(
 			log.error('[Init] Failed to register native hardware encoder handlers:', error);
 		}
 		try {
+			runStartupPhase('fluxer-voice-host', registerFluxerVoiceHost);
+		} catch (error: unknown) {
+			log.error('[FluxerVoice] Failed to register the voice host:', error);
+		}
+		try {
 			runStartupPhase('legacy-harvest-ipc', registerLegacyHarvestHandlers);
 		} catch (error: unknown) {
 			log.error('[LegacyHarvest] Failed to register legacy harvest IPC handlers:', error);
@@ -852,7 +889,7 @@ export async function startMainApp(
 		} catch (error) {
 			log.error('[Init] Failed to initialize deep links:', error);
 		}
-		runStartupPhase('native-addons', resolveDesktopCapabilityManifest);
+		runStartupPhase('native-addons', resolveInProcessCapabilities);
 	} finally {
 		finishSyncAnswers();
 	}
@@ -904,7 +941,7 @@ export async function finishMainAppStartup(): Promise<void> {
 		log.error('[Init] Failed to initialize JumpList:', error);
 	}
 	try {
-		runStartupPhase('dock-menu', initializeDockMenu);
+		runStartupPhase('dock-menu', isHeadless() ? hideDockWhenHeadless : initializeDockMenu);
 	} catch (error) {
 		log.error('[Init] Failed to initialize macOS dock menu:', error);
 	}
@@ -914,6 +951,7 @@ export async function finishMainAppStartup(): Promise<void> {
 		log.error('[Init] Failed to create application menu:', error);
 	}
 	runStartupPhase('desktop-tray', () => {
+		if (isHeadless()) return;
 		initializeDesktopTray({
 			createWindow,
 			getMainWindow,
