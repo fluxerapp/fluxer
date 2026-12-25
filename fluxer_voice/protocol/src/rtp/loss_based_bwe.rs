@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#![doc = "A port of libwebrtc's `LossBasedBweV2` (goog_cc `loss_based_bwe_v2.cc`) with its default"]
-#![doc = "configuration. Every observation window of transport feedback is fitted to an inherent loss"]
-#![doc = "and a loss-limited bandwidth by maximum likelihood, so loss that does not grow with the send"]
-#![doc = "rate leaves the estimate alone and loss caused by sending too much lowers it."]
-
 pub const LOSS_BASED_OBSERVATION_WINDOW: usize = 15;
 
 const CANDIDATE_FACTORS: [f64; 3] = [1.02, 1.0, 0.95];

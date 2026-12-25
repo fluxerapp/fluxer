@@ -23,7 +23,6 @@ pub enum CommitWelcomeChunkError {
     TooLarge,
 }
 
-#[doc = "The client frames for one op 28 payload: a single op 28 frame when it fits, op 48 chunks otherwise, or None when the payload is over the op 28 limit."]
 pub fn commit_welcome_frames(payload: &[u8]) -> Option<Vec<Vec<u8>>> {
     if payload.len() > VOICE_COMMIT_WELCOME_BYTES_MAX {
         return None;
@@ -59,7 +58,6 @@ pub struct CommitWelcomeChunk<'a> {
 }
 
 impl<'a> CommitWelcomeChunk<'a> {
-    #[doc = "Parses an op 48 payload: one index byte, the 4-byte big-endian total, then the part. Every part but the last is full."]
     pub fn parse(body: &'a [u8]) -> Result<Self, CommitWelcomeChunkError> {
         let (&index, rest) = body
             .split_first()
@@ -86,7 +84,6 @@ impl<'a> CommitWelcomeChunk<'a> {
     }
 }
 
-#[doc = "Joins op 48 chunks, in order, into one op 28 client frame. Each part is held at its exact size until the last arrives, so the assembly never holds more than the bytes received, and the parts are joined once without a realloc."]
 #[derive(Debug, Default)]
 pub struct CommitWelcomeAssembly {
     parts: Vec<Vec<u8>>,
@@ -127,7 +124,6 @@ impl CommitWelcomeAssembly {
         Ok(Some(frame))
     }
 
-    #[doc = "The payload bytes of the op 28 being joined, 0 when none is."]
     pub const fn total(&self) -> usize {
         self.total
     }

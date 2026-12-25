@@ -1001,8 +1001,6 @@ pub struct MediaReceiveBudget {
 }
 
 impl MediaReceiveBudget {
-    #[doc = "The decoded pixels per second the node spends on the layers it forwards: the budget scaled"]
-    #[doc = "by the CPU pressure it has. The lowest layers are admitted against the whole budget."]
     pub const fn layer_pixels_per_second(&self) -> u64 {
         let pixels = self.max_decoded_pixels_per_second;
         match self.cpu_pressure {
@@ -1012,8 +1010,6 @@ impl MediaReceiveBudget {
         }
     }
 
-    #[doc = "The smallest decoded pixel budget whose layer pixels under `pressure` reach"]
-    #[doc = "`layer_pixels`."]
     pub const fn decoded_pixels_for_layers(layer_pixels: u64, pressure: CpuPressure) -> u64 {
         match pressure {
             CpuPressure::Nominal | CpuPressure::Fair => layer_pixels,

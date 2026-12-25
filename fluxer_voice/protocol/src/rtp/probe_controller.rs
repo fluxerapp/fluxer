@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#![doc = "When to probe and at what rate, after libwebrtc goog_cc `probe_controller.cc` with its"]
-#![doc = "defaults, and the send budget of one probe cluster after libwebrtc `BitrateProber`: every"]
-#![doc = "packet sent while a cluster runs spends credit earned at the cluster rate, and padding fills"]
-#![doc = "only what media leaves of it."]
-
 use std::time::Duration;
 
 use crate::time::Micros;
@@ -20,57 +15,30 @@ const ALLOCATION_PROBE_LIMIT_BY_CURRENT_SCALE: u64 = 2;
 const LOSS_LIMITED_PROBE_SCALE_PERMILLE: u64 = 1_500;
 const CLEAR_PROBE_LIFT_PERMILLE: u64 = 1_250;
 
-#[doc = "How often an application-limited sender probes for capacity it does not use, in microseconds."]
 pub const ALR_PROBING_INTERVAL_US: u64 = 5_000_000;
 
-#[doc = "How often a sender whose demand exceeds its estimate probes for capacity it could use, as"]
-#[doc = "LiveKit's stream allocator probes while a subscriber is deficient. Without it a link that"]
-#[doc = "recovers from a drop is found only by the additive increase of about 30 kbps a second. In"]
-#[doc = "microseconds."]
 pub const DEFICIENT_PROBING_INTERVAL_US: u64 = 3_000_000;
 
-#[doc = "The most times [`DEFICIENT_PROBING_INTERVAL_US`] doubles after slow deficient probes in a row"]
-#[doc = "that did not raise the estimate, as LiveKit's stream allocator backs off a probe that failed."]
-#[doc = "A slow cluster runs where the estimate is too low to fill full probe packets, so each of its"]
-#[doc = "packets has a large share of per-datagram wire bytes and its burst is a large share of a"]
-#[doc = "narrow link's queue: a narrow link that keeps failing them is probed every 24 s, and a link"]
-#[doc = "that comes back is found within that. Faster deficient probes keep their interval, as they"]
-#[doc = "also hold an estimate near a full link."]
 pub const DEFICIENT_PROBING_DOUBLINGS_MAX: u32 = 3;
 
-#[doc = "How long the controller waits for the result of a probe that may lead to a further one, in"]
-#[doc = "microseconds."]
 pub const PROBE_RESULT_WAIT_MAX_US: u64 = 1_000_000;
 
-#[doc = "The least time one probe cluster runs, in microseconds."]
 pub const PROBE_CLUSTER_DURATION_MIN_US: u64 = 15_000;
 
-#[doc = "The packets a probe cluster sends, libwebrtc `BitrateProber`'s `min_probe_packets_sent`. With"]
-#[doc = "[`PROBE_CLUSTER_DURATION_MIN_US`] it sizes the cluster window as libwebrtc sizes a cluster by"]
-#[doc = "its minimum probe count and duration, so a cluster near a narrow link's rate lasts a few of its"]
-#[doc = "packets and that link queues no more of it than a few packets past its rate."]
 pub const PROBE_CLUSTER_PACKETS: u32 = 5;
 
-#[doc = "How much credit a running cluster may hold, as microseconds at its rate, and at least one of"]
-#[doc = "its probe packets."]
 pub const PROBE_CLUSTER_BURST_US: u32 = 5_000;
 
-#[doc = "The packets a cluster sends while feedback arrives out of order, as a few packets spread by"]
-#[doc = "reordering measure nothing."]
 pub const PROBE_CLUSTER_REORDERED_PACKETS: u32 = 24;
 
-#[doc = "The shortest probe packet, so the bytes every datagram costs on the wire stay a bounded share"]
-#[doc = "of a slow cluster."]
 pub const PROBE_PACKET_BYTES_MIN: usize = 64;
 
-#[doc = "The clusters the controller may have queued at once: the two exponential start probes."]
 pub const PROBE_CLUSTERS_PENDING_MAX: usize = 2;
 
 const _: () = assert!(PROBE_CLUSTER_PACKETS > 0);
 const _: () = assert!(PROBE_CLUSTER_PACKETS <= PROBE_CLUSTER_REORDERED_PACKETS);
 const _: () = assert!(SECOND_EXPONENTIAL_PROBE_SCALE > FIRST_EXPONENTIAL_PROBE_SCALE);
 
-#[doc = "Why the estimate sits where it is, as libwebrtc's `BandwidthLimitedCause`."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProbeLimit {
     DelayBased,
@@ -97,9 +65,6 @@ pub struct ProbeContext {
     pub estimate_bps: u32,
     pub max_bps: u32,
     pub limit: ProbeLimit,
-    #[doc = "When the delay detector last lowered the estimate. A deficient sender probes only after"]
-    #[doc = "a calm [`DEFICIENT_PROBING_INTERVAL_US`], so a jittery link that keeps reading as overuse"]
-    #[doc = "is not probed into a deeper cut."]
     pub last_decrease: Option<Micros>,
 }
 
@@ -131,7 +96,6 @@ struct ClearProbe {
 }
 
 impl ProbeController {
-    #[doc = "A controller for a sender whose probe packets are at most `packet_bytes_max` long."]
     #[must_use]
     pub fn new(packet_bytes_max: usize) -> Self {
         assert!(packet_bytes_max > 0);
@@ -160,11 +124,6 @@ impl ProbeController {
         self.alr_start = alr_start;
     }
 
-    #[doc = "Whether the link loses more than background loss now. A clear-link probe that fails on"]
-    #[doc = "an impaired link measured the loss more than the capacity, so it does not back the next"]
-    #[doc = "one off. A deficient probe that fails on an impaired link backs the next one off only"]
-    #[doc = "while the link stays impaired: once it clears, the deficient interval falls back to what"]
-    #[doc = "failures on a clear link earned, as libwebrtc probes again on a network change."]
     pub fn set_link_impaired(&mut self, impaired: bool) {
         if self.link_impaired && !impaired {
             self.deficient_failures = self.deficient_clear_failures;
@@ -300,11 +259,6 @@ impl ProbeController {
         }
     }
 
-    #[doc = "The outcome of probe cluster `id`: whether its result raised the estimate, and the"]
-    #[doc = "estimate after it. A deficient probe that did not raise it backs the next one off; any"]
-    #[doc = "probe that raised it ends that backoff. A clear-link probe that left the estimate short of"]
-    #[doc = "its goal backs the next clear-link probe off until the estimate grows a quarter past what"]
-    #[doc = "it left; one that reached it ends that backoff."]
     pub fn on_probe_result(&mut self, id: u32, raised: bool, estimate_bps: u32) {
         if let Some(clear) = self.clear_cluster.filter(|clear| clear.id == id) {
             if estimate_bps >= clear.goal_bps {
@@ -410,7 +364,6 @@ impl ProbeController {
     }
 }
 
-#[doc = "The send budget of the running probe cluster."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProbeCluster {
     pub id: u32,
@@ -422,11 +375,6 @@ pub struct ProbeCluster {
 }
 
 impl ProbeCluster {
-    #[doc = "A cluster for `request` whose probe packets are at most `packet_bytes_max` long. It sends"]
-    #[doc = "[`PROBE_CLUSTER_PACKETS`] packets, or [`PROBE_CLUSTER_REORDERED_PACKETS`] while"]
-    #[doc = "`reordering`, for at least [`PROBE_CLUSTER_DURATION_MIN_US`]: full packets when its burst"]
-    #[doc = "holds one, otherwise packets of its burst, at least [`PROBE_PACKET_BYTES_MIN`], as"]
-    #[doc = "libwebrtc sizes probe packets to the cluster rate."]
     #[must_use]
     pub fn new(
         request: ProbeClusterRequest,

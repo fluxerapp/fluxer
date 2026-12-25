@@ -39,6 +39,7 @@
 
 /fluxer_common/js/fluxer-markdown-parser/rust/fuzz/artifacts/
 /fluxer_common/js/fluxer-markdown-parser/rust/fuzz/corpus/
+/fluxer_voice/dave/wasm/build/
 
 /app-dist-output/
 /artifacts/

@@ -66,11 +66,6 @@ impl RtpReceptionStats {
         self.last_packet_at = arrival;
     }
 
-    #[doc = "Observes the first packet of a talk spurt. The missing packets before `sequence` leave"]
-    #[doc = "what was expected when the sender was silent for part of the jump: the timestamp advanced"]
-    #[doc = "by more than a frame for each number the sequence advanced, so the sender stopped for a"]
-    #[doc = "pause and a node that stopped the packets of the pause before forwarding them left the"]
-    #[doc = "numbers behind. A jump where every frame was sent stays loss."]
     pub fn observe_spurt_start(
         &mut self,
         sequence: u16,

@@ -444,8 +444,6 @@ impl RtpRetransmitCache {
         victim
     }
 
-    #[doc = "Restarts the age of a stored packet when it actually leaves the pacer, so the history"]
-    #[doc = "counts from the send as libwebrtc `RtpPacketHistory` does."]
     pub fn mark_sent(&mut self, media_ssrc: u32, sequence: u16, now: Micros) {
         if media_ssrc == 0 {
             return;

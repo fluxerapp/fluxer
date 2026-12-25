@@ -3,8 +3,8 @@ Upstream: https://github.com/quinn-rs/quinn, MIT OR Apache-2.0
 Vendored: src, build.rs, LICENSE-APACHE and LICENSE-MIT.
 Wired in through [patch.crates-io] in the workspace Cargo.toml and kept out of the workspace members.
 
-Patched so that a socket can mark its datagrams with a DSCP: UdpSocketState::set_dscp on Unix stores the code point and sets the socket IP_TOS or IPV6_TCLASS, and every IP_TOS or IPV6_TCLASS control message carries it above the transmit's ECN bits. Upstream writes the ECN codepoint alone, which clears the DSCP the socket was given. With no DSCP set the bytes on the wire match the crates.io release. Windows is unchanged: user mode marking goes through qWAVE.
+Patched so that a socket can mark its datagrams with a DSCP: UdpSocketState::set_dscp on Unix stores the code point and sets the socket IP_TOS or IPV6_TCLASS, and every IP_TOS or IPV6_TCLASS control message sets it above the transmit's ECN bits. Upstream writes the ECN codepoint alone, which clears the DSCP the socket was given. With no DSCP set the bytes on the wire match the crates.io release. Windows is unchanged: user mode marking goes through qWAVE.
 
 Patched so that a socket can be connected: UdpSocketState::connect on Unix connects the socket to its peer, so an ICMP port unreachable from the peer comes back as ECONNREFUSED, and sends to that peer leave the destination out of the message header (macOS and the BSDs refuse a destination on a connected socket with EISCONN). An unconnected socket sends exactly as the crates.io release.
 
-Cargo.toml: tests, benches and dev-dependencies removed, the vendored copy carries no tests.
+Cargo.toml: tests, benches and dev-dependencies removed, the vendored copy has no tests.

@@ -1,0 +1,38 @@
+This directory contains third-party software vendored from upstream projects,
+retained under their original licenses. nlohmann/json is unmodified upstream
+files. libdave and mlspp include Fluxer source changes in the files listed in
+VERSIONS, and the build options for every project are listed there too. These
+licenses apply only to the contents of this third-party/ directory, not to the
+rest of this repository.
+
+================================================================================
+libdave
+================================================================================
+  Source:    https://github.com/discord/libdave (tag v1.1.1/cpp)
+  License:   MIT
+  Copyright: (c) 2024 Discord
+  Full text: third-party/libdave/LICENSE
+
+================================================================================
+mlspp
+================================================================================
+  Source:    https://github.com/cisco/mlspp (commit fc724c3100ce3b5d8565dbd6d93648a440991a8c)
+  License:   BSD 2-Clause
+  Copyright: (c) 2018, Cisco Systems
+  Full text: third-party/mlspp/LICENSE
+
+================================================================================
+nlohmann/json
+================================================================================
+  Source:    https://github.com/nlohmann/json (tag v3.11.3)
+  License:   MIT
+  Copyright: (c) 2013-2022 Niels Lohmann
+  Full text: third-party/nlohmann_json/LICENSE.MIT
+
+================================================================================
+MPark.Variant (bundled within mlspp)
+================================================================================
+  Source:    https://github.com/mpark/variant
+  License:   Boost Software License 1.0
+  Copyright: (c) Michael Park, 2015-2017
+  File:      third-party/mlspp/third_party/variant.hpp
