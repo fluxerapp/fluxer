@@ -47,6 +47,9 @@ export class SearchProvider implements ISearchProvider {
 			services.report.initialize(),
 			services.auditLog.initialize(),
 			services.guildMember.initialize(),
+			services.thread.initialize(),
+			services.favorites.initialize(),
+			services.savedMessages.initialize(),
 		]);
 		this.onInitialized?.();
 	}
