@@ -519,7 +519,6 @@ export class UserAccountRequestService {
 		response.timezone = undefined;
 		response.timezone_privacy_flags = undefined;
 		response.account_limited = undefined;
-		response.premium_type = null;
 		response.premium_grace_ends_at = null;
 		response.premium_discriminator = false;
 		response.last_voice_activity_sharing_change_at = null;
