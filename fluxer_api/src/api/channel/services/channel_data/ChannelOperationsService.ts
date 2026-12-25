@@ -76,6 +76,9 @@ import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {serializeChannelForAudit} from '@app/api/utils/AuditSerializationUtils';
 import {applyProtectedOverwriteBits, permissionWriteMask, protectedThreadBits} from '@app/api/utils/featureUtils';
 import {overwriteAppliesToTarget, overwriteGrantedBits} from '@app/api/utils/PermissionUtils';
+import {fluxerVoiceEnabledNow} from '@app/api/voice/FluxerVoiceActivation';
+import {voiceOpsLegacyReplaceReady, voiceOpsRegionChanged} from '@app/api/voice/ops/VoiceOpsHooks';
+import {enqueueVoiceQos} from '@app/api/voice/qos/VoiceQosHooks';
 import {isRegionPickable, type VoiceAvailabilityService} from '@app/api/voice/VoiceAvailabilityService';
 import type {VoiceRegionAvailability} from '@app/api/voice/VoiceModel';
 import type {WebhookRepository} from '@app/api/webhook/WebhookRepository';
@@ -543,6 +546,14 @@ export class ChannelOperationsService {
 						PARENT_CONVERSION_LOCK_TTL_SECONDS,
 					)
 				: await writeChannel();
+		if (updatedChannel.bitrate !== channel.bitrate) {
+			enqueueVoiceQos({
+				kind: 'channel',
+				channelId: channelId.toString(),
+				guildId: guildIdValue.toString(),
+				channelEdit: true,
+			});
+		}
 		if (channel.type === ChannelTypes.GUILD_ANNOUNCEMENT && nextType !== ChannelTypes.GUILD_ANNOUNCEMENT) {
 			await enqueueChannelFollowerRemoval({sourceChannelId: channelId, reason: 'converted'});
 		}
@@ -590,6 +601,7 @@ export class ChannelOperationsService {
 			await this.handleRtcRegionSwitch({
 				guildId: createGuildID(BigInt(guild.id)),
 				channelId,
+				regionId: data.rtc_region,
 			});
 		}
 		const beforeSnapshot = {
@@ -859,12 +871,25 @@ export class ChannelOperationsService {
 		return true;
 	}
 
-	private async handleRtcRegionSwitch({guildId, channelId}: {guildId: GuildID; channelId: ChannelID}): Promise<void> {
+	private async handleRtcRegionSwitch({
+		guildId,
+		channelId,
+		regionId,
+	}: {
+		guildId: GuildID;
+		channelId: ChannelID;
+		regionId: string | null;
+	}): Promise<void> {
 		if (!this.voiceRoomStore) {
 			Logger.warn('[ChannelOperationsService] VoiceRoomStore not available, skipping region switch');
 			return;
 		}
 		await this.voiceRoomStore.deleteRoomServer(guildId, channelId);
+		if (fluxerVoiceEnabledNow()) {
+			const moving = await voiceOpsRegionChanged({guildId, channelId, regionId, cause: 'guild_rtc_region'});
+			if (!moving) await this.voiceRoomStore.fluxerVoice.delete(guildId, channelId);
+			if (moving && (await voiceOpsLegacyReplaceReady())) return;
+		}
 		await this.gatewayService.switchVoiceRegion({guildId, channelId});
 	}
 

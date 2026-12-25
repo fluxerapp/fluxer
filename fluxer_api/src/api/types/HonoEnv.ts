@@ -60,6 +60,7 @@ import type {StripeService} from '@app/api/stripe/StripeService';
 import type {ThemeService} from '@app/api/theme/ThemeService';
 import type {EntranceSoundPlayService} from '@app/api/user/entrance_sound/EntranceSoundPlayService';
 import type {EntranceSoundService} from '@app/api/user/entrance_sound/EntranceSoundService';
+import type {LegacySoundService} from '@app/api/user/legacy_sound/LegacySoundService';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import type {EmailChangeService} from '@app/api/user/services/EmailChangeService';
 import type {MfaBackupCodesChallengeService} from '@app/api/user/services/MfaBackupCodesChallengeService';
@@ -73,6 +74,7 @@ import type {UserContentRequestService} from '@app/api/user/services/UserContent
 import type {UserRelationshipRequestService} from '@app/api/user/services/UserRelationshipRequestService';
 import type {UserService} from '@app/api/user/services/UserService';
 import type {ClientIpResolution} from '@app/api/utils/RequestClientIp';
+import type {SoundboardSendService} from '@app/api/voice/soundboard/SoundboardSendService';
 import type {ChannelFollowService} from '@app/api/webhook/ChannelFollowService';
 import type {WebhookRequestService} from '@app/api/webhook/WebhookRequestService';
 import type {WebhookService} from '@app/api/webhook/WebhookService';
@@ -130,6 +132,8 @@ export interface HonoEnv {
 		entityAssetService: EntityAssetService;
 		entranceSoundService: EntranceSoundService;
 		entranceSoundPlayService: EntranceSoundPlayService;
+		soundboardSendService: SoundboardSendService;
+		legacySoundService: LegacySoundService;
 		favoriteMemeService: FavoriteMemeService;
 		favoriteMemeRequestService: FavoriteMemeRequestService;
 		gatewayService: IGatewayService;

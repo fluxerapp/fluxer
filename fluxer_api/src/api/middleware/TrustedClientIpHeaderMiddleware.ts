@@ -19,6 +19,7 @@ interface TrustedClientIpHeaderOptions {
 const defaultExemptPaths: Array<string> = [
 	'/_health',
 	'/webhooks/livekit',
+	'/webhooks/fluxer-voice',
 	'/test',
 	'/connections/bluesky/client-metadata.json',
 	'/connections/bluesky/jwks.json',

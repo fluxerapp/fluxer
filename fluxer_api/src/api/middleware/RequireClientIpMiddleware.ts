@@ -17,6 +17,7 @@ const defaultExemptPaths: Array<string> = [
 	'/_health',
 	'/internal',
 	'/webhooks/livekit',
+	'/webhooks/fluxer-voice',
 	'/test',
 	'/.well-known/fluxer',
 	'/connections/bluesky/client-metadata.json',

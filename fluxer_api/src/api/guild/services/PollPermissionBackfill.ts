@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {GuildID} from '@app/api/BrandedTypes';
-import {mapGuildRoleToResponse} from '@app/api/guild/GuildModel';
-import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
+import {grantRolePermissions} from '@app/api/guild/RolePermissionGrant';
 import {Logger} from '@app/api/Logger';
+import type {GuildRole} from '@app/api/models/GuildRole';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {WorkerQueueOverflowError} from '@app/api/worker/WorkerQueueOverflowError';
@@ -22,31 +21,8 @@ const PAGE_SIZE = 200;
 
 const PayloadSchema = z.object({after: z.string().regex(/^\d+$/).optional()});
 
-async function backfillGuildSendPolls(params: {
-	guildId: GuildID;
-	guildRepository: GuildRepository;
-	gatewayService: IGatewayService;
-}): Promise<number> {
-	const {guildId, guildRepository, gatewayService} = params;
-	const roles = await guildRepository.listRoles(guildId);
-	const updated = await Promise.all(
-		roles
-			.filter(
-				(role) =>
-					(role.permissions & Permissions.SEND_MESSAGES) !== 0n && (role.permissions & Permissions.SEND_POLLS) === 0n,
-			)
-			.map((role) => {
-				const row = role.toRow();
-				return guildRepository.upsertRole({...row, permissions: role.permissions | Permissions.SEND_POLLS}, row);
-			}),
-	);
-	if (updated.length === 0) return 0;
-	await gatewayService.dispatchGuild({
-		guildId,
-		event: 'GUILD_ROLE_UPDATE_BULK',
-		data: {roles: updated.map(mapGuildRoleToResponse)},
-	});
-	return updated.length;
+function sendPollsGrant(role: GuildRole): bigint {
+	return (role.permissions & Permissions.SEND_MESSAGES) !== 0n ? Permissions.SEND_POLLS : 0n;
 }
 
 export async function queueSendPollsBackfill(
@@ -66,7 +42,7 @@ export async function queueSendPollsBackfill(
 
 const backfillSendPolls: WorkerTaskHandler = async (payload) => {
 	const {after} = PayloadSchema.parse(payload ?? {});
-	const {guildRepository, gatewayService, kvClient, workerService} = getWorkerDependencies();
+	const {guildRepository, gatewayService, cacheService, kvClient, workerService} = getWorkerDependencies();
 	if ((await kvClient.get(BACKFILL_DONE_KEY)) !== null) return;
 	const page = await guildRepository.listAllGuildsPaginated(
 		PAGE_SIZE,
@@ -75,7 +51,13 @@ const backfillSendPolls: WorkerTaskHandler = async (payload) => {
 	let roles = 0;
 	for (const guild of page) {
 		try {
-			roles += await backfillGuildSendPolls({guildId: guild.id, guildRepository, gatewayService});
+			roles += await grantRolePermissions({
+				guildId: guild.id,
+				guildRepository,
+				gatewayService,
+				locks: cacheService,
+				grant: sendPollsGrant,
+			});
 		} catch (error) {
 			Logger.error({error, guildId: guild.id.toString()}, 'Failed to backfill SEND_POLLS');
 		}

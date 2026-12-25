@@ -3,6 +3,7 @@
 mod asset_path;
 mod attachment_signature;
 mod cors;
+mod default_sounds;
 mod download_stream;
 mod external;
 mod format_policy;

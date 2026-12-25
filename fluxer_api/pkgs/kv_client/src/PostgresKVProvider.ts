@@ -12,6 +12,7 @@ import type {IKVLogger} from '@pkgs/kv_client/src/KVClientConfig';
 import {KVClientError, KVClientErrorCode} from '@pkgs/kv_client/src/KVClientError';
 import {
 	createZSetMembersFromScorePairs,
+	hashFieldPairs,
 	normalizeScoreBound,
 	parseRangeByScoreArguments,
 	parseSetArguments,
@@ -125,10 +126,11 @@ r AS (SELECT h, CASE WHEN $2::bigint < 0 THEN greatest(n + $2::bigint, 0) ELSE $
 	CASE WHEN $3::bigint < 0 THEN n + $3::bigint ELSE least($3::bigint, n - 1) END AS hi FROM k)
 SELECT l.value FROM r, ${T.list} l WHERE l.key = $1 AND l.seq >= r.h + r.lo AND l.seq <= r.h + r.hi ORDER BY l.seq`,
 	ltrim: `SELECT ${F.ltrim}($1, $2, $3)`,
-	hset: `SELECT ${F.hset}($1, $2, $3) AS changed`,
+	hset: `SELECT coalesce(sum(${F.hset}($1, f.field, f.value)), 0)::int AS changed FROM unnest($2::bytea[], $3::bytea[]) AS f(field, value)`,
 	hdel: `SELECT ${F.hdel}($1, $2) AS changed`,
 	hgetall: `SELECT field, value FROM ${T.hash} h WHERE h.key = $1 AND ${NOT_EXPIRED('h')} ORDER BY field`,
 	hmget: `SELECT field, value FROM ${T.hash} h WHERE h.key = $1 AND h.field = ANY($2) AND ${NOT_EXPIRED('h')}`,
+	lockedHashField: `SELECT value FROM ${T.hash} h WHERE h.key = $1 AND h.field = $2 AND ${NOT_EXPIRED('h')} FOR UPDATE`,
 	drainHash: `WITH k AS (DELETE FROM ${T.key} WHERE key = $1 RETURNING kind, ${LIVE} AS live),
 h AS (DELETE FROM ${T.hash} WHERE key = $1 RETURNING field, value),
 s AS (DELETE FROM ${T.set} WHERE key = $1 RETURNING 1),
@@ -140,6 +142,8 @@ SELECT (SELECT kind FROM k) AS kind, (SELECT live FROM k) AS live, agg.fields, a
 	publish: 'SELECT pg_notify($1, $2)',
 	releaseLock: `DELETE FROM ${T.key} WHERE key = $1 AND kind = 's' AND value = $2 AND ${LIVE} RETURNING 1`,
 	extendLock: `UPDATE ${T.key} SET expires_at = now() + $3::bigint * interval '1 millisecond'
+WHERE key = $1 AND kind = 's' AND value = $2 AND ${LIVE} RETURNING 1`,
+	compareAndSwap: `UPDATE ${T.key} SET value = $3, expires_at = now() + $4::bigint * interval '1 millisecond'
 WHERE key = $1 AND kind = 's' AND value = $2 AND ${LIVE} RETURNING 1`,
 	leakyBucket: `SELECT * FROM ${F.leakyBucket}($1, $2, $3, $4, $5)`,
 	scheduleBulkDeletion: `SELECT ${F.zadd}($1, ARRAY[$3::float8], ARRAY[$4::bytea]), ${F.set}($2, $4, NULL, false)`,
@@ -588,11 +592,19 @@ export class PostgresKVProvider implements IKVProvider {
 		});
 	}
 
-	async hset(key: string, field: string, value: string): Promise<number> {
+	async hset(key: string, field: string, value: string): Promise<number>;
+	async hset(key: string, fields: Readonly<Record<string, string>>): Promise<number>;
+	async hset(key: string, fields: string | Readonly<Record<string, string>>, value?: string): Promise<number> {
+		const pairs = hashFieldPairs(fields, value);
+		if (pairs.length === 0) return 0;
 		return await this.run(
 			'hset',
 			async () => {
-				const {rows} = await this.query(this.pool, SQL.hset, [encodeKV(key), encodeKV(field), encodeKV(value)]);
+				const {rows} = await this.query(this.pool, SQL.hset, [
+					encodeKV(key),
+					pairs.map(([field]) => encodeKV(field)),
+					pairs.map(([, entry]) => encodeKV(entry)),
+				]);
 				return int(rows[0].changed);
 			},
 			true,
@@ -605,6 +617,19 @@ export class PostgresKVProvider implements IKVProvider {
 			const {rows} = await this.query(this.pool, SQL.hdel, [encodeKV(key), fields.map(encodeKV)]);
 			return int(rows[0].changed);
 		});
+	}
+
+	async hdelIfEquals(key: string, field: string, expected: string): Promise<boolean> {
+		const encodedKey = encodeKV(key);
+		const encodedField = encodeKV(field);
+		return await this.run('hdelIfEquals', async () =>
+			this.transaction(async (client) => {
+				const {rows} = await this.query(client, SQL.lockedHashField, [encodedKey, encodedField]);
+				if (rows.length === 0 || decode(rows[0].value) !== expected) return false;
+				const removed = await this.query(client, SQL.hdel, [encodedKey, [encodedField]]);
+				return int(removed.rows[0].changed) === 1;
+			}),
+		);
 	}
 
 	async hgetall(key: string): Promise<Record<string, string>> {
@@ -663,6 +688,19 @@ export class PostgresKVProvider implements IKVProvider {
 		assertPositiveTtl('expire', ttlSeconds);
 		return await this.run('extendLock', async () => {
 			const {rows} = await this.query(this.pool, SQL.extendLock, [encodeKV(key), encodeKV(token), ttlSeconds * 1000]);
+			return rows.length === 1;
+		});
+	}
+
+	async compareAndSwap(key: string, expected: string, value: string, ttlSeconds: number): Promise<boolean> {
+		assertPositiveTtl('set', ttlSeconds);
+		return await this.run('compareAndSwap', async () => {
+			const {rows} = await this.query(this.pool, SQL.compareAndSwap, [
+				encodeKV(key),
+				encodeKV(expected),
+				encodeKV(value),
+				ttlSeconds * 1000,
+			]);
 			return rows.length === 1;
 		});
 	}
@@ -874,7 +912,7 @@ export class PostgresKVProvider implements IKVProvider {
 			sadd: async (db, key, members) => await this.saddWith(db, key, members),
 			hgetall: async (db, key) => await this.hgetallWith(db, key),
 			hset: async (db, key, field, value) => {
-				const {rows} = await this.query(db, SQL.hset, [encodeKV(key), encodeKV(field), encodeKV(value)]);
+				const {rows} = await this.query(db, SQL.hset, [encodeKV(key), [encodeKV(field)], [encodeKV(value)]]);
 				return int(rows[0].changed);
 			},
 			hdel: async (db, key, fields) => {

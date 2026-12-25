@@ -80,6 +80,8 @@ import {ThemeService} from '@app/api/theme/ThemeService';
 import {EntranceSoundPlayService} from '@app/api/user/entrance_sound/EntranceSoundPlayService';
 import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
 import {EntranceSoundService} from '@app/api/user/entrance_sound/EntranceSoundService';
+import {LegacySoundRepository} from '@app/api/user/legacy_sound/LegacySoundRepository';
+import {LegacySoundService} from '@app/api/user/legacy_sound/LegacySoundService';
 import {EmailChangeRepository} from '@app/api/user/repositories/auth/EmailChangeRepository';
 import {PasswordChangeRepository} from '@app/api/user/repositories/auth/PasswordChangeRepository';
 import {UserContactChangeLogRepository} from '@app/api/user/repositories/UserContactChangeLogRepository';
@@ -89,6 +91,10 @@ import {UserContactChangeLogService} from '@app/api/user/services/UserContactCha
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {StoredSecretVerifier} from '@app/api/utils/StoredSecret';
 import {UserPermissionUtils} from '@app/api/utils/UserPermissionUtils';
+import {SoundboardSendService} from '@app/api/voice/soundboard/SoundboardSendService';
+import {SoundboardSoundAccess} from '@app/api/voice/soundboard/SoundboardSoundAccess';
+import {VoiceIdentityKeyRepository} from '@app/api/voice/VoiceIdentityKeyRepository';
+import {VoiceIdentityService} from '@app/api/voice/VoiceIdentityService';
 import {VoiceRepository} from '@app/api/voice/VoiceRepository';
 import {SendGridWebhookService} from '@app/api/webhook/SendGridWebhookService';
 import {SweegoWebhookService} from '@app/api/webhook/SweegoWebhookService';
@@ -115,6 +121,9 @@ export const getFavoriteMemeRepository = singleton(() => new FavoriteMemeReposit
 export const getConnectionRepository = singleton(() => new ConnectionRepository());
 export const getReportRepository = singleton(() => new ReportRepository());
 export const getEnforcementDecisionRepository = singleton(() => new EnforcementDecisionRepository());
+export const getVoiceIdentityService = singleton(
+	() => new VoiceIdentityService(new VoiceIdentityKeyRepository(), getUserRepository()),
+);
 export const getAdminRepository = singleton(() => new AdminRepository());
 export const getAdminArchiveRepository = singleton(() => new AdminArchiveRepository());
 export const getVoiceRepository = singleton(() => new VoiceRepository());
@@ -413,6 +422,30 @@ export const getEntranceSoundService = singleton(
 export const getEntranceSoundPlayService = singleton(
 	() => new EntranceSoundPlayService(getEntranceSoundService(), getGatewayService(), getChannelRepository()),
 );
+const getLegacySoundRepository = singleton(() => new LegacySoundRepository());
+export const getLegacySoundService = singleton(
+	() =>
+		new LegacySoundService(
+			getLegacySoundRepository(),
+			getUserRepository(),
+			getStorageService(),
+			getAssetDeletionQueue(),
+			getGatewayService(),
+		),
+);
+export const getSoundboardSoundAccess = singleton(
+	() => new SoundboardSoundAccess(getGuildRepository(), getLegacySoundRepository(), getLimitConfigService()),
+);
+export const getSoundboardSendService = singleton(
+	() =>
+		new SoundboardSendService(
+			getChannelRepository(),
+			getGuildRepository(),
+			getUserRepository(),
+			getGatewayService(),
+			getSoundboardSoundAccess(),
+		),
+);
 export const getGatewayRequestService = singleton(
 	() => new GatewayRequestService(getBotAuthService(), getGuildRepository()),
 );
@@ -424,6 +457,8 @@ export const getGuildDiscoveryService = singleton(
 			getGatewayService(),
 			getGuildSearchService(),
 			getChannelRepository().channelData,
+			getLimitConfigService(),
+			getCacheService(),
 		),
 );
 export const getReadStateRequestService = singleton(() => new ReadStateRequestService(getReadStateService()));

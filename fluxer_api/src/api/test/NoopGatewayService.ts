@@ -17,9 +17,13 @@ import {
 } from '@app/api/guild/GuildModel';
 import {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {
+	ClearVoiceStreamsParams,
 	GatewayVoiceStateWire,
+	ReplaceVoiceServerParams,
 	StageInstanceWire,
 	StageVoiceIdentity,
+	UpdateCallRegionOptions,
+	VoiceServerMovedParams,
 	VoiceStageUpdateParams,
 	VoiceStageUpdateResult,
 } from '@app/api/infrastructure/GatewayService';
@@ -27,6 +31,7 @@ import type {
 	CallCaller,
 	CallData,
 	GatewayChannelMention,
+	GatewayFluxerVoiceConnections,
 	GatewayGuildMemoryStats,
 	GatewayMentionSourcesPage,
 	GatewayNodeStats,
@@ -160,6 +165,10 @@ export class NoopGatewayService implements IGatewayService {
 
 	async getGuildMemoryStats(_limit: number): Promise<GatewayGuildMemoryStats> {
 		return {guilds: []};
+	}
+
+	async listFluxerVoiceConnections(): Promise<GatewayFluxerVoiceConnections> {
+		return {complete: true, connections: []};
 	}
 
 	async getVoiceStateCounts(): Promise<GatewayVoiceStateCounts> {
@@ -772,11 +781,16 @@ export class NoopGatewayService implements IGatewayService {
 		channelId: ChannelID;
 		userId: UserID;
 		connectionId?: string;
+		tokenNonce?: string;
 	}): Promise<{
 		success: boolean;
 		ignored?: boolean;
 	}> {
 		return {success: false, ignored: true};
+	}
+
+	async clearVoiceStreams(_params: ClearVoiceStreamsParams): Promise<{success: boolean; cleared: number}> {
+		return {success: false, cleared: 0};
 	}
 
 	async confirmVoiceConnection(_params: {
@@ -838,6 +852,15 @@ export class NoopGatewayService implements IGatewayService {
 	}
 
 	async voiceLeftBatch(_params: {guildId: GuildID; leaves: ReadonlyArray<StageVoiceIdentity>}): Promise<void> {}
+
+	async voiceStageReissueListeners(_params: {
+		guildId: GuildID;
+		channelId: ChannelID;
+		serverId: string;
+		limit: number;
+	}): Promise<number> {
+		return 0;
+	}
 
 	async moveMember(_params: {
 		guildId: GuildID;
@@ -915,8 +938,24 @@ export class NoopGatewayService implements IGatewayService {
 		};
 	}
 
-	async updateCallRegion(_channelId: ChannelID, _region: string | null): Promise<boolean> {
+	async updateCallRegion(
+		_channelId: ChannelID,
+		_region: string | null,
+		_options?: UpdateCallRegionOptions,
+	): Promise<boolean> {
 		return true;
+	}
+
+	async replaceVoiceServer(_params: ReplaceVoiceServerParams): Promise<{accepted: boolean; reason: string | null}> {
+		return {accepted: false, reason: null};
+	}
+
+	async voiceServerMoved(_params: VoiceServerMovedParams): Promise<{accepted: boolean; reason: string | null}> {
+		return {accepted: false, reason: null};
+	}
+
+	async voiceGatewayFeatures(): Promise<Array<string>> {
+		return [];
 	}
 
 	async ringCallRecipients(_channelId: ChannelID, _recipients: Array<string>, _caller?: CallCaller): Promise<boolean> {

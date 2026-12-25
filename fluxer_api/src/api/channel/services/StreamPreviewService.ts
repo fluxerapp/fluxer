@@ -10,7 +10,18 @@ import {
 	isStorageObjectMissing,
 } from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
-import {STREAM_PREVIEW_CONTENT_TYPE_JPEG, STREAM_PREVIEW_MAX_BYTES} from '@fluxer/constants/src/StreamConstants';
+import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {
+	STREAM_PREVIEW_CONTENT_TYPE_E2EE,
+	STREAM_PREVIEW_CONTENT_TYPE_JPEG,
+	STREAM_PREVIEW_E2EE_HEADER_BYTES,
+	STREAM_PREVIEW_E2EE_MAGIC,
+	STREAM_PREVIEW_E2EE_MAX_BYTES,
+	STREAM_PREVIEW_E2EE_TAG_BYTES,
+	STREAM_PREVIEW_E2EE_VERSION,
+	STREAM_PREVIEW_MAX_BYTES,
+} from '@fluxer/constants/src/StreamConstants';
+import {InvalidStreamThumbnailPayloadError} from '@fluxer/errors/src/domains/channel/InvalidStreamThumbnailPayloadError';
 import {FileSizeTooLargeError} from '@fluxer/errors/src/domains/core/FileSizeTooLargeError';
 import {PreviewMustBeJpegError} from '@fluxer/errors/src/domains/core/PreviewMustBeJpegError';
 import type {StreamPreviewUploadUrlResponseSchema} from '@fluxer/schema/src/domains/channel/ChannelRequestSchemas';
@@ -20,12 +31,35 @@ import {ms, seconds} from 'itty-time';
 const PREVIEW_TTL_SECONDS = seconds('1 day');
 const PREVIEW_UPLOAD_URL_TTL_SECONDS = seconds('1 day');
 
+export type StreamPreviewProtection = 'jpeg' | 'e2ee';
+
+export interface StreamPreview {
+	body: Uint8Array;
+	contentType: string;
+}
+
 interface StreamPreviewMeta {
 	bucket: string;
 	key: string;
 	updatedAt: number;
 	ownerId: string;
 	channelId: string;
+	contentType?: string;
+}
+
+export function streamPreviewProtection(runsOnFluxerVoice: boolean, channelType: number): StreamPreviewProtection {
+	return runsOnFluxerVoice && channelType !== ChannelTypes.GUILD_STAGE_VOICE ? 'e2ee' : 'jpeg';
+}
+
+function mediaType(contentType: string | undefined): string {
+	return (contentType ?? '').split(';', 1)[0]?.trim().toLowerCase() ?? '';
+}
+
+function isSealedStreamPreview(buffer: Uint8Array): boolean {
+	if (buffer.byteLength <= STREAM_PREVIEW_E2EE_HEADER_BYTES + STREAM_PREVIEW_E2EE_TAG_BYTES) return false;
+	if (buffer.byteLength > STREAM_PREVIEW_E2EE_MAX_BYTES) return false;
+	if (!STREAM_PREVIEW_E2EE_MAGIC.every((byte, index) => buffer[index] === byte)) return false;
+	return buffer[STREAM_PREVIEW_E2EE_MAGIC.length] === STREAM_PREVIEW_E2EE_VERSION;
 }
 
 function isObjectTooLargeError(error: unknown): boolean {
@@ -46,6 +80,18 @@ export class StreamPreviewService {
 		const safeSegment = streamKey.replace(/[^A-Za-z0-9._~-]/g, '-');
 		const digest = createHash('sha256').update(streamKey).digest('hex').slice(0, 16);
 		return `stream_previews/${safeSegment}-${digest}.jpg`;
+	}
+
+	private assertSealed(buffer: Uint8Array, contentType?: string) {
+		if (mediaType(contentType) !== STREAM_PREVIEW_CONTENT_TYPE_E2EE) {
+			throw new InvalidStreamThumbnailPayloadError();
+		}
+		if (buffer.byteLength > STREAM_PREVIEW_E2EE_MAX_BYTES) {
+			throw new FileSizeTooLargeError();
+		}
+		if (!isSealedStreamPreview(buffer)) {
+			throw new InvalidStreamThumbnailPayloadError();
+		}
 	}
 
 	private assertJpeg(buffer: Uint8Array, contentType?: string) {
@@ -69,7 +115,13 @@ export class StreamPreviewService {
 		);
 	}
 
-	private normalizeUploadUrlContentType(contentType?: string): string {
+	private normalizeUploadUrlContentType(protection: StreamPreviewProtection, contentType?: string): string {
+		if (protection === 'e2ee') {
+			if (mediaType(contentType) !== STREAM_PREVIEW_CONTENT_TYPE_E2EE) {
+				throw new InvalidStreamThumbnailPayloadError();
+			}
+			return STREAM_PREVIEW_CONTENT_TYPE_E2EE;
+		}
 		if (!contentType) return STREAM_PREVIEW_CONTENT_TYPE_JPEG;
 		const ct = contentType.toLowerCase();
 		if (!ct.includes('jpeg') && !ct.includes('jpg')) {
@@ -84,8 +136,15 @@ export class StreamPreviewService {
 		userId: UserID;
 		body: Uint8Array;
 		contentType?: string;
+		protection: StreamPreviewProtection;
 	}): Promise<void> {
-		this.assertJpeg(params.body, params.contentType);
+		if (params.protection === 'e2ee') {
+			this.assertSealed(params.body, params.contentType);
+		} else {
+			this.assertJpeg(params.body, params.contentType);
+		}
+		const contentType =
+			params.protection === 'e2ee' ? STREAM_PREVIEW_CONTENT_TYPE_E2EE : STREAM_PREVIEW_CONTENT_TYPE_JPEG;
 		const bucket = Config.s3.buckets.uploads;
 		const key = this.getObjectKey(params.streamKey);
 		const expiresAt = new Date(Date.now() + ms('1 day'));
@@ -94,7 +153,7 @@ export class StreamPreviewService {
 				bucket,
 				key,
 				body: params.body,
-				contentType: STREAM_PREVIEW_CONTENT_TYPE_JPEG,
+				contentType,
 				expiresAt,
 			});
 		} catch (error) {
@@ -113,6 +172,7 @@ export class StreamPreviewService {
 			updatedAt: Date.now(),
 			ownerId: params.userId.toString(),
 			channelId: params.channelId.toString(),
+			contentType,
 		};
 		try {
 			await this.cacheService.set(this.getCacheKey(params.streamKey), meta, PREVIEW_TTL_SECONDS);
@@ -130,10 +190,12 @@ export class StreamPreviewService {
 		userId: UserID;
 		contentType?: string;
 		clientIp?: string | null;
+		protection: StreamPreviewProtection;
 	}): Promise<StreamPreviewUploadUrlResponseSchema> {
 		const bucket = Config.s3.buckets.uploads;
 		const key = this.getObjectKey(params.streamKey);
-		const contentType = this.normalizeUploadUrlContentType(params.contentType);
+		const contentType = this.normalizeUploadUrlContentType(params.protection, params.contentType);
+		const maxBytes = params.protection === 'e2ee' ? STREAM_PREVIEW_E2EE_MAX_BYTES : STREAM_PREVIEW_MAX_BYTES;
 		const relayDecision = await resolveUploadRelayDecision(params.clientIp);
 		const uploadUrl = await applyUploadRelayDecision({
 			presign: () =>
@@ -147,7 +209,7 @@ export class StreamPreviewService {
 			key,
 			relayDecision,
 			contentType,
-			maxBytes: STREAM_PREVIEW_MAX_BYTES,
+			maxBytes,
 		});
 		const expiresIn = relayDecision ? relayDecision.tokenTtlSecs : PREVIEW_UPLOAD_URL_TTL_SECONDS;
 		const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
@@ -157,6 +219,7 @@ export class StreamPreviewService {
 			updatedAt: Date.now(),
 			ownerId: params.userId.toString(),
 			channelId: params.channelId.toString(),
+			contentType: params.protection === 'e2ee' ? STREAM_PREVIEW_CONTENT_TYPE_E2EE : STREAM_PREVIEW_CONTENT_TYPE_JPEG,
 		};
 		await this.cacheService.set(this.getCacheKey(params.streamKey), meta, PREVIEW_TTL_SECONDS);
 		return {
@@ -165,16 +228,30 @@ export class StreamPreviewService {
 			content_type: contentType,
 			expires_at: expiresAt,
 			expires_in: expiresIn,
-			max_bytes: STREAM_PREVIEW_MAX_BYTES,
+			max_bytes: maxBytes,
 		};
 	}
 
-	async getPreview(streamKey: string): Promise<Uint8Array | null> {
+	async getPreview(streamKey: string, acceptsSealed: boolean): Promise<StreamPreview | null> {
 		const cacheKey = this.getCacheKey(streamKey);
 		const meta = await this.cacheService.get<StreamPreviewMeta>(cacheKey);
 		if (!meta) return null;
+		const sealed = mediaType(meta.contentType) === STREAM_PREVIEW_CONTENT_TYPE_E2EE;
+		if (sealed && !acceptsSealed) return null;
 		try {
-			return await this.storageService.readObject(meta.bucket, meta.key, STREAM_PREVIEW_MAX_BYTES);
+			if (!sealed) {
+				const body = await this.storageService.readObject(meta.bucket, meta.key, STREAM_PREVIEW_MAX_BYTES);
+				return {body, contentType: STREAM_PREVIEW_CONTENT_TYPE_JPEG};
+			}
+			const body = await this.storageService.readObject(meta.bucket, meta.key, STREAM_PREVIEW_E2EE_MAX_BYTES);
+			if (!isSealedStreamPreview(body)) {
+				Logger.warn(
+					{streamKey},
+					'Stream preview of an end-to-end encrypted stream is not sealed, returning no preview',
+				);
+				return null;
+			}
+			return {body, contentType: STREAM_PREVIEW_CONTENT_TYPE_E2EE};
 		} catch (error) {
 			if (isStorageObjectMissing(error)) {
 				return null;

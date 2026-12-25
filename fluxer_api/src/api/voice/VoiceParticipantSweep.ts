@@ -12,6 +12,8 @@ import {
 } from '@app/api/infrastructure/VoiceRoomContext';
 import type {StageRoomAssigner} from '@app/api/stage/StageRoomAssigner';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
+import {participantTokenNonce} from '@app/api/voice/FluxerVoiceRemovalOutbox';
+import {type VoiceParticipantBackend, voiceParticipantMetricLabels} from '@app/api/voice/VoiceParticipantEventService';
 import {
 	voiceParticipantSweepCandidatesTotal,
 	voiceParticipantsDisconnectedTotal,
@@ -38,7 +40,7 @@ export type VoiceParticipantSightings = Record<string, VoiceParticipantSighting>
 export interface VoiceParticipantSweepDeps {
 	liveKitService: Pick<
 		ILiveKitService,
-		'listServers' | 'listRooms' | 'listParticipants' | 'getParticipant' | 'removeParticipant'
+		'listServers' | 'listLiveKitServers' | 'listRooms' | 'listParticipants' | 'getParticipant' | 'removeParticipant'
 	>;
 	gatewayService: Pick<IGatewayService, 'getVoiceStatesForChannel'>;
 	stageRooms?: Pick<StageRoomAssigner, 'listChannelsWithRooms' | 'reconcile'> | null;
@@ -66,9 +68,13 @@ interface VoiceParticipantSweepResult {
 
 type RoomContext = NonNullable<ReturnType<typeof parseRoomName>>;
 
-interface SweepRoom {
+interface SweepServer {
 	regionId: string;
 	serverId: string;
+	backend: VoiceParticipantBackend;
+}
+
+interface SweepRoom extends SweepServer {
 	roomName: string;
 	context: RoomContext;
 }
@@ -184,10 +190,14 @@ function channelStates(
 }
 
 async function listSweepRooms(deps: VoiceParticipantSweepDeps): Promise<Array<SweepRoom>> {
-	const perServer = await mapWithConcurrency(deps.liveKitService.listServers(), SERVER_CONCURRENCY, async (server) => {
-		const result = await deps.liveKitService.listRooms(server);
+	const perServer = await mapWithConcurrency(listSweepServers(deps), SERVER_CONCURRENCY, async (server) => {
+		const {regionId, serverId} = server;
+		const result = await deps.liveKitService.listRooms({regionId, serverId});
 		if (result.status === 'error') {
-			deps.logger.warn({...server, errorCode: result.errorCode}, 'Voice participant sweep could not list rooms');
+			deps.logger.warn(
+				{regionId, serverId, errorCode: result.errorCode},
+				'Voice participant sweep could not list rooms',
+			);
 			return [];
 		}
 		const rooms: Array<SweepRoom> = [];
@@ -201,6 +211,19 @@ async function listSweepRooms(deps: VoiceParticipantSweepDeps): Promise<Array<Sw
 		return rooms;
 	});
 	return perServer.flat();
+}
+
+function listSweepServers(deps: VoiceParticipantSweepDeps): Array<SweepServer> {
+	const liveKit = new Set(deps.liveKitService.listLiveKitServers().map(serverKey));
+	return deps.liveKitService.listServers().map((server) => ({
+		regionId: server.regionId,
+		serverId: server.serverId,
+		backend: liveKit.has(serverKey(server)) ? 'livekit' : 'fluxer_voice',
+	}));
+}
+
+function serverKey(server: {regionId: string; serverId: string}): string {
+	return `${server.regionId}|${server.serverId}`;
 }
 
 async function checkRoom(
@@ -299,9 +322,10 @@ async function removeIfStillMissing(
 	if (current.status === 'error') {
 		return 'unknown';
 	}
-	if (current.participant?.joinedAt !== participant.joinedAt) {
+	if (current.participant === null || current.participant.joinedAt !== participant.joinedAt) {
 		return 'present';
 	}
+	const tokenNonce = room.backend === 'fluxer_voice' ? participantTokenNonce(current.participant.metadata) : undefined;
 	const logContext = {
 		regionId: room.regionId,
 		serverId: room.serverId,
@@ -310,12 +334,12 @@ async function removeIfStillMissing(
 		joinedAt: participant.joinedAt,
 		missingForMs: deps.now() - participant.firstSeenAt,
 	};
-	if (deps.dryRun) {
+	if (deps.dryRun && room.backend === 'livekit') {
 		deps.logger.info(logContext, 'Voice participant sweep would disconnect a participant with no voice state');
 		return 'unknown';
 	}
-	await deps.liveKitService.removeParticipant(ref);
-	voiceParticipantsDisconnectedTotal.inc('reason="sweep"');
+	await deps.liveKitService.removeParticipant(tokenNonce === undefined ? ref : {...ref, tokenNonce});
+	voiceParticipantsDisconnectedTotal.inc(voiceParticipantMetricLabels(room.backend, 'reason="sweep"'));
 	deps.logger.info(logContext, 'Voice participant sweep disconnected a participant with no voice state');
 	return 'removed';
 }

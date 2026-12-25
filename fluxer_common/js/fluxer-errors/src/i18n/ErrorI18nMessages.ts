@@ -274,12 +274,16 @@ export const ERROR_I18N_MESSAGES = {
 	'bots.search_scope_unavailable': 'Bots can only search within a single community or channel.',
 	'calls_and_voice.call_already_exists': 'A call is already in progress in this channel.',
 	'calls_and_voice.invalid_or_restricted_rtc_region': 'Invalid or restricted RTC region: {region}.',
+	'calls_and_voice.invalid_public_key_self_signature': "The voice encryption key's signature doesn't match the key.",
 	'calls_and_voice.invalid_rtc_region': 'Invalid RTC region: {region}. Available regions: {availableRegions}.',
 	'calls_and_voice.invalid_stream_key_format': 'Invalid stream key format.',
 	'calls_and_voice.invalid_stream_thumbnail_payload': 'Invalid stream thumbnail payload.',
 	'calls_and_voice.no_active_call': 'No active call.',
 	'calls_and_voice.stream_key_channel_mismatch': 'Stream key channel mismatch.',
 	'calls_and_voice.stream_key_scope_mismatch': 'Stream key scope mismatch.',
+	'calls_and_voice.unknown_voice_ops_job': 'Unknown voice operations job.',
+	'calls_and_voice.unknown_voice_ops_pin': 'Unknown voice placement pin.',
+	'calls_and_voice.unknown_voice_qos_rule': 'Unknown voice quality rule.',
 	'calls_and_voice.unknown_voice_region': 'Unknown voice region.',
 	'calls_and_voice.unknown_voice_server': 'Unknown voice server.',
 	'calls_and_voice.voice_message_duration_exceeds_limit':
@@ -291,12 +295,31 @@ export const ERROR_I18N_MESSAGES = {
 	'calls_and_voice.voice_join_key_mismatch': 'The voice server rejected its API key and secret.',
 	'calls_and_voice.voice_join_token_busy': 'Another voice server is joining with this token right now.',
 	'calls_and_voice.voice_join_token_invalid': 'The voice join token is not valid.',
+	'calls_and_voice.voice_migration_api_not_ready':
+		"Calls can't move until every API server runs a build that can move them.",
+	'calls_and_voice.voice_migration_conflict': 'Every selected call is already being moved.',
+	'calls_and_voice.voice_moves_disabled': 'Moving calls between voice servers is turned off.',
+	'calls_and_voice.voice_move_p2p_channel':
+		"Members can't be moved into a peer-to-peer channel. They have to join it themselves.",
+	'calls_and_voice.voice_move_target_age_restricted':
+		"This member isn't eligible for mature content, so they can't be moved into this channel.",
+	'calls_and_voice.voice_move_target_unsupported':
+		"This member can't be moved there because their app can't join the voice system that channel uses.",
 	'calls_and_voice.voice_node_signature_invalid': "The voice server's signature doesn't match its secret.",
 	'calls_and_voice.voice_node_token_expired':
 		"The voice server's request is expired or not valid yet. Check the clock on that machine.",
 	'calls_and_voice.voice_node_unknown': 'No voice server has this API key.',
+	'calls_and_voice.voice_ops_canary_not_running': 'No canary is running.',
+	'calls_and_voice.voice_ops_job_state_conflict': "The job can't do that in its current state.",
+	'calls_and_voice.voice_ops_pin_version_conflict':
+		'This placement pin changed since you read it. Read it again and retry.',
+	'calls_and_voice.voice_ops_state_transition_invalid': "The voice server can't go to that state from the one it's in.",
+	'calls_and_voice.voice_ops_tables_missing': "The voice operations tables don't exist yet.",
+	'calls_and_voice.voice_qos_rule_version_conflict':
+		'This voice quality rule changed since you read it. Read it again and retry.',
 	'calls_and_voice.voice_server_api_key_in_use': 'Another voice server already uses this API key.',
 	'calls_and_voice.voice_server_id_in_use': 'Another voice server already uses this ID.',
+	'calls_and_voice.voice_server_unsupported_backend': "This action isn't available for this type of voice server.",
 	'calls_and_voice.voice_messages_require_single_attachment': 'Voice messages must contain exactly one attachment.',
 	'captcha.client_update_required':
 		'This version of the Fluxer app is out of date. Download the latest version from fluxer.com/download',
@@ -715,6 +738,13 @@ export const ERROR_I18N_MESSAGES = {
 		"You can't add {role} or show its section to more members. It's at or above your highest role.",
 	'roles.self_assignable_role_managed': "{role} belongs to a bot, so it can't be on the Roles page.",
 	'roles.self_assignable_roles_unavailable': "The Roles page isn't available in this community.",
+	'soundboard.duration_exceeds_limit': 'Soundboard sounds can be at most {max_seconds, number} seconds long.',
+	'soundboard.invalid_format': 'Soundboard sounds must be MP3 or OGG audio.',
+	'soundboard.max_guild_soundboard_sounds_reached':
+		"You can't have more than {count, plural, one {# soundboard sound} other {# soundboard sounds}}.",
+	'soundboard.size_exceeds_limit': 'Soundboard sounds can be at most {max_kib, number} KiB.',
+	'soundboard.unknown_soundboard_sound': 'Unknown soundboard sound.',
+	'soundboard.upload_failed': "We couldn't upload the sound.",
 	'stages.cannot_be_peer_to_peer': 'Stages always connect through a voice server.',
 	'stages.cannot_change_channel_type': "Voice channels and stages can't be converted into each other.",
 	'stages.channel_must_be_stage': "This channel isn't a stage.",

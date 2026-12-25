@@ -71,6 +71,11 @@ const EXEMPT_ROUTES = [
 	'GET /admin/jobs/active',
 	'GET /admin/search/index-refreshes/:job_id',
 	'GET /admin/users/@me',
+	'GET /admin/voice/ops/canary',
+	'GET /admin/voice/ops/jobs/:job_id',
+	'GET /admin/voice/ops/nodes',
+	'GET /admin/voice/qos/nodes',
+	'GET /admin/voice/qos/summary',
 ];
 
 function isUncoveredOperatorPassRoute(path: string): boolean {

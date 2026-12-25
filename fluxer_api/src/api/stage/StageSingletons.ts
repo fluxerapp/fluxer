@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {LiveKitService} from '@app/api/infrastructure/LiveKitService';
+import {isVoiceBackend} from '@app/api/infrastructure/VoiceBackendRouter';
 import {getKVClient, getLiveKitServiceInstance, getVoiceAvailabilityService} from '@app/api/middleware/ServiceRegistry';
 import {singleton} from '@app/api/middleware/Singleton';
 import {StageInstanceRepository} from '@app/api/stage/StageInstanceRepository';
@@ -19,7 +19,7 @@ export function getStageRoomAssigner(): StageRoomAssigner | null {
 	if (cachedAssigner) return cachedAssigner;
 	const liveKitService = getLiveKitServiceInstance();
 	const voiceAvailabilityService = getVoiceAvailabilityService();
-	if (!(liveKitService instanceof LiveKitService) || voiceAvailabilityService === null) return null;
+	if (liveKitService === null || !isVoiceBackend(liveKitService) || voiceAvailabilityService === null) return null;
 	cachedAssigner = new StageRoomAssigner(
 		getKVClient(),
 		liveKitService,

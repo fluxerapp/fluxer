@@ -18,6 +18,10 @@ import {AdminSearchService} from '@app/api/admin/services/AdminSearchService';
 import {AdminUserBanService} from '@app/api/admin/services/AdminUserBanService';
 import {AdminUserRelationshipService} from '@app/api/admin/services/AdminUserRelationshipService';
 import {AdminUserService} from '@app/api/admin/services/AdminUserService';
+import {createAdminVoiceOpsService} from '@app/api/admin/services/AdminVoiceOpsDeps';
+import type {AdminVoiceOpsService} from '@app/api/admin/services/AdminVoiceOpsService';
+import {adminVoiceQosRuntime, createAdminVoiceQosService} from '@app/api/admin/services/AdminVoiceQosDeps';
+import type {AdminVoiceQosService} from '@app/api/admin/services/AdminVoiceQosService';
 import {AdminVoiceService} from '@app/api/admin/services/AdminVoiceService';
 import {ReporterResolutionNotifier} from '@app/api/admin/services/ReporterResolutionNotifier';
 import {SupportResourcesService} from '@app/api/admin/support/SupportResourcesService';
@@ -47,6 +51,7 @@ import {
 	getGuildDiscoveryRepository,
 	getInstanceConfigRepository,
 	getKVAccountDeletionQueue,
+	getLimitConfigService,
 	getOAuth2TokenRepository,
 	getPaymentDisputeRepository,
 	getReportRepository,
@@ -81,6 +86,8 @@ export class AdminService {
 	readonly enforcementService: EnforcementDecisionService;
 	readonly banService: AdminUserBanService;
 	readonly voiceService: AdminVoiceService;
+	readonly voiceQosService: AdminVoiceQosService;
+	readonly voiceOpsService: AdminVoiceOpsService;
 	readonly badgeService: AdminBadgeService;
 	readonly searchService: AdminSearchService;
 	readonly codeGenerationService: AdminCodeGenerationService;
@@ -202,6 +209,7 @@ export class AdminService {
 			messageDeletionDelayMs: Config.automatedMessageDeletionDelayDays * ms('1 day'),
 			guildInvites: {
 				guilds: this.guildRepository,
+				limits: getLimitConfigService(),
 				locks: this.apiContext.services.cache,
 				schedule: getKVClient(),
 				gateway,
@@ -263,6 +271,25 @@ export class AdminService {
 			voiceRepository: this.voiceRepository,
 			joinTokenRepository: new VoiceJoinTokenRepository(),
 			snowflakeService: snowflake,
+			auditService: this.auditService,
+		});
+		this.voiceQosService = createAdminVoiceQosService({
+			kv: getKVClient(),
+			runtime: adminVoiceQosRuntime,
+			voiceRepository: this.voiceRepository,
+			users,
+			channels: this.channelRepository.channelData,
+			guilds: this.guildRepository,
+			limits: getLimitConfigService(),
+			instanceConfig: getInstanceConfigRepository(),
+			snowflake,
+			auditService: this.auditService,
+		});
+		this.voiceOpsService = createAdminVoiceOpsService({
+			kv: getKVClient(),
+			voiceRepository: this.voiceRepository,
+			channels: this.channelRepository.channelData,
+			snowflake,
 			auditService: this.auditService,
 		});
 		this.badgeService = new AdminBadgeService({

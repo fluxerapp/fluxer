@@ -3333,6 +3333,69 @@
 				}
 			}
 		},
+		"/channels/{channel_id}/custom-call-sounds": {
+			"post": {
+				"operationId": "send_custom_call_sound",
+				"tags": ["Soundboard"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Send custom call sound",
+				"description": "Plays your entrance sound (join_sound) in the guild voice channel you are connected to. The guild's settings row is used first, then the null guild row. Needs the entrance sound perk and the same rules as Send soundboard sound. Answers 204 without an event in DM calls or when no entrance sound is set.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "channel_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the channel", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the channel"
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/CustomCallSoundRequest"}}}
+				}
+			}
+		},
 		"/channels/{channel_id}/follower-stats": {
 			"get": {
 				"operationId": "get_channel_follower_stats",
@@ -6178,6 +6241,69 @@
 						"description": "The ID of the channel"
 					}
 				]
+			}
+		},
+		"/channels/{channel_id}/send-soundboard-sound": {
+			"post": {
+				"operationId": "send_soundboard_sound",
+				"tags": ["Soundboard"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Send soundboard sound",
+				"description": "Plays a soundboard sound in the voice channel you are connected to and sends a Voice Channel Effect Send event to everyone in it, you included. You cannot be server muted, deafened or suppressed, and you need SPEAK and USE_SOUNDBOARD. A sound from another guild also needs USE_EXTERNAL_SOUNDS, premium and membership of that guild.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "channel_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the channel", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the channel"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SoundboardSoundSendRequest"}}}
+				}
 			}
 		},
 		"/channels/{channel_id}/slowmode": {
@@ -11736,6 +11862,342 @@
 						}
 					}
 				}
+			}
+		},
+		"/guilds/{guild_id}/soundboard-sounds": {
+			"get": {
+				"operationId": "list_guild_soundboard_sounds",
+				"tags": ["Soundboard"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {"schema": {"$ref": "#/components/schemas/GuildSoundboardSoundListResponse"}}
+						}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "List guild soundboard sounds",
+				"description": "Returns the soundboard sounds of the guild. Includes the user field when the caller has CREATE_EXPRESSIONS or MANAGE_EXPRESSIONS.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					}
+				]
+			},
+			"post": {
+				"operationId": "create_guild_soundboard_sound",
+				"tags": ["Soundboard"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SoundboardSoundResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Create guild soundboard sound",
+				"description": "Creates a soundboard sound in the guild. Requires CREATE_EXPRESSIONS. The sound is an MP3 or OGG file of at most 512 KiB and 5.2 seconds.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {"schema": {"$ref": "#/components/schemas/GuildSoundboardSoundCreateRequest"}}
+					}
+				}
+			}
+		},
+		"/guilds/{guild_id}/soundboard-sounds/{sound_id}": {
+			"get": {
+				"operationId": "get_guild_soundboard_sound",
+				"tags": ["Soundboard"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SoundboardSoundResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Get guild soundboard sound",
+				"description": "Returns one soundboard sound of the guild. Includes the user field when the caller has CREATE_EXPRESSIONS or MANAGE_EXPRESSIONS.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "sound_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the soundboard sound", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the soundboard sound"
+					}
+				]
+			},
+			"patch": {
+				"operationId": "update_guild_soundboard_sound",
+				"tags": ["Soundboard"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/SoundboardSoundResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Update guild soundboard sound",
+				"description": "Updates a soundboard sound. Your own sounds need CREATE_EXPRESSIONS or MANAGE_EXPRESSIONS, other sounds need MANAGE_EXPRESSIONS.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "sound_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the soundboard sound", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the soundboard sound"
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {"schema": {"$ref": "#/components/schemas/GuildSoundboardSoundUpdateRequest"}}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "delete_guild_soundboard_sound",
+				"tags": ["Soundboard"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Delete guild soundboard sound",
+				"description": "Deletes a soundboard sound and its file. Your own sounds need CREATE_EXPRESSIONS or MANAGE_EXPRESSIONS, other sounds need MANAGE_EXPRESSIONS.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "sound_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the soundboard sound", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the soundboard sound"
+					}
+				]
 			}
 		},
 		"/guilds/{guild_id}/stickers": {
@@ -17586,6 +18048,132 @@
 				]
 			}
 		},
+		"/soundboard-default-sounds": {
+			"get": {
+				"operationId": "list_default_soundboard_sounds",
+				"tags": ["Soundboard"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {"schema": {"$ref": "#/components/schemas/SoundboardDefaultSoundListResponse"}}
+						}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "List default soundboard sounds",
+				"description": "Returns the soundboard sounds every user can use.",
+				"security": [{"botToken": []}, {"sessionToken": []}]
+			}
+		},
+		"/soundboard-sounds/{sound_id}/guild/{guild_id}": {
+			"get": {
+				"operationId": "get_soundboard_sound_guild",
+				"tags": ["Soundboard"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {"schema": {"$ref": "#/components/schemas/GuildExpressionSourceGuildResponse"}}
+						}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Get soundboard sound guild",
+				"description": "Returns the public presentation of the guild that owns the sound. The guild must be discoverable, otherwise this returns an unknown guild error.",
+				"security": [{"botToken": []}, {"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "guild_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the guild", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the guild"
+					},
+					{
+						"name": "sound_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the soundboard sound", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the soundboard sound"
+					}
+				]
+			}
+		},
 		"/stage-instances": {
 			"post": {
 				"operationId": "create_stage_instance",
@@ -18012,7 +18600,7 @@
 					}
 				},
 				"summary": "Get stream preview image",
-				"description": "Returns the current preview image of a stream.",
+				"description": "Returns the current preview image of a stream. The preview of an end-to-end encrypted stream is sealed with the call's group keys and is only returned when the Accept header lists application/vnd.fluxer.stream-preview.",
 				"security": [{"sessionToken": []}],
 				"parameters": [
 					{
@@ -23402,6 +23990,118 @@
 				]
 			}
 		},
+		"/users/@me/legacy-sounds": {
+			"get": {
+				"operationId": "list_legacy_sounds",
+				"tags": ["Users"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/LegacySoundListResponse"}}}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "List your legacy sounds",
+				"description": "Returns the entrance sounds you had before the soundboard as soundboard sound objects without a guild_id. A legacy sound can only be your own join_sound, with guild_id 0. It cannot be sent, shared or used by anyone else, and no route creates or edits one. Empty for users who never had an entrance sound.",
+				"security": [{"sessionToken": []}]
+			}
+		},
+		"/users/@me/legacy-sounds/{sound_id}": {
+			"delete": {
+				"operationId": "delete_legacy_sound",
+				"tags": ["Users"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Delete a legacy sound",
+				"description": "Deletes one of your legacy sounds and its audio, and clears every join_sound of yours that pointed at it, with a USER_GUILD_SETTINGS_UPDATE for each changed settings row.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "sound_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the soundboard sound", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the soundboard sound"
+					}
+				]
+			}
+		},
 		"/users/@me/memes": {
 			"get": {
 				"operationId": "list_favorite_memes",
@@ -27817,6 +28517,123 @@
 				}
 			}
 		},
+		"/voice/fluxer-voice/outcome-reports": {
+			"post": {
+				"operationId": "create_voice_fluxer_voice_outcome_report",
+				"tags": ["Voice"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Report how a voice session ended",
+				"description": "Records which voice engine a session ran on, why the desktop native engine was not used or stopped, how the session ended and how smooth it was. The report names the voice connection it is about, which must come from a Fluxer voice server grant given to the caller in the last 24 hours, and each connection is counted by how its session ended: a later report for the same connection replaces one that named a failure, and a connection whose session ended cleanly takes no further report. It has no user content and no per-user audio levels, and Fluxer counts it by engine, reason, outcome and operating system with no connection or user in the counts.",
+				"security": [{"sessionToken": []}],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {"schema": {"$ref": "#/components/schemas/VoiceFluxerVoiceOutcomeReportRequest"}}
+					}
+				}
+			}
+		},
+		"/voice/fluxer-voice/server-checks": {
+			"post": {
+				"operationId": "create_voice_fluxer_voice_server_check",
+				"tags": ["Voice"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {"schema": {"$ref": "#/components/schemas/VoiceFluxerVoiceServerCheckResponse"}}
+						}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Check whether a voice server is up",
+				"description": "Checks the health of the Fluxer voice server a voice connection is resuming to, within one second, so a client whose resume does not open can tell a slow server from one that is gone. A server found down is no longer used for new placements, so a rejoin lands on another server. The connection must come from a Fluxer voice server grant given to the caller in the last 24 hours, and the endpoint must be the server that grant placed it on, the server that last reported it joined, or a server it was given a Go Live stream connection on in the last 24 hours. The check changes nothing about the connection or its voice state.",
+				"security": [{"sessionToken": []}],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {"schema": {"$ref": "#/components/schemas/VoiceFluxerVoiceServerCheckRequest"}}
+					}
+				}
+			}
+		},
 		"/voice/join": {
 			"post": {
 				"operationId": "create_voice_join",
@@ -27996,7 +28813,7 @@
 					}
 				},
 				"summary": "Update the calling voice server",
-				"description": "Updates the voice server that signed the request.",
+				"description": "Updates the voice server that signed the request. stopping marks it draining and down until it sends draining false again, so rejoins of its rooms go to another server. With evacuate and stop_grace_ms, when the features list evacuate, the API answers 202 and keeps the server up while it moves its calls to other servers.",
 				"requestBody": {
 					"required": true,
 					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateVoiceNodeRequest"}}}
@@ -28091,6 +28908,128 @@
 				"description": "Deprecated and stores nothing.",
 				"deprecated": true,
 				"security": [{"sessionToken": []}]
+			}
+		},
+		"/voice/public-keys": {
+			"put": {
+				"operationId": "publish_voice_public_key",
+				"tags": ["Voice"],
+				"responses": {
+					"204": {"description": "No Content"},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Publish voice public key",
+				"description": "Publishes the DAVE identity public key of the current session with its self-signature, for end-to-end encrypted calls. Each account keeps up to 16 keys, and a new session past that replaces the least recently used one.",
+				"security": [{"sessionToken": []}],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceDavePublicKeyUploadRequest"}}}
+				}
+			}
+		},
+		"/voice/{user_id}/match-public-key": {
+			"post": {
+				"operationId": "match_voice_public_key",
+				"tags": ["Voice"],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {"schema": {"$ref": "#/components/schemas/VoiceDavePublicKeyMatchResponse"}}
+						}
+					},
+					"400": {
+						"description": "Bad Request - The request was malformed or contained invalid data",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"401": {
+						"description": "Unauthorized - Authentication is required or the token is invalid",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"403": {
+						"description": "Forbidden - You do not have permission to perform this action",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					},
+					"429": {
+						"description": "Too Many Requests - You are being rate limited",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
+						"headers": {
+							"Retry-After": {
+								"description": "Number of seconds to wait before retrying (only on 429)",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Limit": {
+								"description": "The number of requests that can be made in the current window",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Remaining": {
+								"description": "The number of remaining requests that can be made",
+								"schema": {"type": "integer"}
+							},
+							"X-RateLimit-Reset": {
+								"description": "Unix timestamp when the rate limit resets",
+								"schema": {"type": "integer"}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error - An unexpected error occurred",
+						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+					}
+				},
+				"summary": "Match voice public key",
+				"description": "Checks whether a DAVE identity public key is one the selected user currently has published.",
+				"security": [{"sessionToken": []}],
+				"parameters": [
+					{
+						"name": "user_id",
+						"in": "path",
+						"required": true,
+						"schema": {"description": "The ID of the user", "$ref": "#/components/schemas/SnowflakeType"},
+						"description": "The ID of the user"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {"application/json": {"schema": {"$ref": "#/components/schemas/VoiceDavePublicKeyMatchRequest"}}}
+				}
 			}
 		},
 		"/webhooks/{webhook_id}": {
@@ -30506,6 +31445,40 @@
 				"required": ["id", "guild_id", "channel_id", "name", "type", "user"],
 				"additionalProperties": false
 			},
+			"VoiceDavePublicKeyMatchRequest": {
+				"type": "object",
+				"properties": {
+					"key_version": {"type": "number", "const": 2, "description": "The DAVE identity key version, always 2"},
+					"public_key": {
+						"description": "The composite ML-DSA-65 + P-256 public key (the 1952-byte ML-DSA-65 key followed by the 65-byte uncompressed P-256 point) to check, as data:application/octet-stream;base64 data",
+						"type": "string"
+					}
+				},
+				"required": ["key_version", "public_key"]
+			},
+			"VoiceDavePublicKeyMatchResponse": {
+				"type": "object",
+				"properties": {
+					"is_match": {"type": "boolean", "description": "Whether the user currently has this public key published"}
+				},
+				"required": ["is_match"],
+				"additionalProperties": false
+			},
+			"VoiceDavePublicKeyUploadRequest": {
+				"type": "object",
+				"properties": {
+					"key_version": {"type": "number", "const": 2, "description": "The DAVE identity key version, always 2"},
+					"public_key": {
+						"description": "The composite ML-DSA-65 + P-256 public key (the 1952-byte ML-DSA-65 key followed by the 65-byte uncompressed P-256 point) as data:application/octet-stream;base64 data",
+						"type": "string"
+					},
+					"signature": {
+						"description": "The composite ML-DSA-65 + ECDSA P-256 self-signature over the static client session id and the key, as data:application/octet-stream;base64 data",
+						"type": "string"
+					}
+				},
+				"required": ["key_version", "public_key", "signature"]
+			},
 			"UpdateVoiceNodeRequest": {
 				"type": "object",
 				"properties": {
@@ -30523,6 +31496,22 @@
 					"public_ipv6": {
 						"description": "Public IPv6 address, or an empty string for none",
 						"anyOf": [{"$ref": "#/components/schemas/VoicePublicIpv6Type"}, {"type": "string", "const": ""}]
+					},
+					"stopping": {
+						"description": "Sent once by a server that is about to exit. Placement treats it as draining and down until it sends draining false again",
+						"type": "boolean",
+						"const": true
+					},
+					"evacuate": {
+						"description": "Sent with stopping by a server that asks the API to move its calls to other servers before it exits. Only sent when the features list evacuate",
+						"type": "boolean",
+						"const": true
+					},
+					"stop_grace_ms": {
+						"description": "Time left before the server is killed, sent with evacuate",
+						"type": "integer",
+						"minimum": 1000,
+						"maximum": 86400000
 					}
 				},
 				"additionalProperties": false
@@ -30554,7 +31543,7 @@
 					"features": {
 						"type": "array",
 						"items": {"type": "string"},
-						"description": "What this API supports for voice servers. server_addresses means it accepts public_ipv4 and public_ipv6 in updates"
+						"description": "What this API supports for voice servers. server_addresses means it accepts public_ipv4 and public_ipv6 in updates, stopping means it accepts stopping in updates, evacuate means it moves calls off a stopping server that asks for it, migrate means participant events may have topology and owner epochs, operator_state means the operator state of the server lives on the API"
 					},
 					"health": {
 						"description": "Health of the server as this API node last saw it",
@@ -30667,6 +31656,10 @@
 						"type": ["number", "null"]
 					},
 					"webhook_url": {"type": "string", "description": "URL the server sends LiveKit webhooks to"},
+					"events_url": {
+						"description": "URL a fluxer_voice server sends its events to, present only for a fluxer_voice server",
+						"type": "string"
+					},
 					"api_code_version": {
 						"type": "integer",
 						"minimum": -9007199254740991,
@@ -30740,6 +31733,11 @@
 						"type": "string",
 						"format": "ipv6",
 						"pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$"
+					},
+					"backend": {
+						"description": "Voice server software of the server, livekit when omitted. A join token made for one backend refuses the other",
+						"type": "string",
+						"enum": ["livekit", "fluxer_voice"]
 					}
 				},
 				"required": ["endpoint", "api_key", "api_secret"]
@@ -30751,6 +31749,10 @@
 					"region_id": {"type": "string", "description": "Region of the new server"},
 					"endpoint": {"type": "string", "description": "Endpoint of the new server"},
 					"webhook_url": {"type": "string", "description": "URL the server sends LiveKit webhooks to"},
+					"events_url": {
+						"description": "URL a fluxer_voice server sends its events to, present only for a fluxer_voice server",
+						"type": "string"
+					},
 					"node_url": {"type": "string", "description": "URL of the node routes for this server"},
 					"turn_servers": {
 						"type": "array",
@@ -30760,6 +31762,226 @@
 				},
 				"required": ["server_id", "region_id", "endpoint", "webhook_url", "node_url", "turn_servers"],
 				"additionalProperties": false
+			},
+			"VoiceFluxerVoiceServerCheckRequest": {
+				"type": "object",
+				"properties": {
+					"connection_id": {
+						"description": "The voice connection whose server is checked, as its join grant named it. It must come from a Fluxer voice server grant given to the caller",
+						"type": "string"
+					},
+					"endpoint": {
+						"description": "The voice server endpoint the connection or one of its Go Live stream connections is resuming to. It must be the server the connection was placed on or last joined, or a server it was given a stream connection on",
+						"type": "string"
+					}
+				},
+				"required": ["connection_id", "endpoint"]
+			},
+			"VoiceFluxerVoiceServerCheckResponse": {
+				"type": "object",
+				"properties": {"status": {"$ref": "#/components/schemas/VoiceFluxerVoiceServerCheckStatus"}},
+				"required": ["status"],
+				"additionalProperties": false
+			},
+			"VoiceFluxerVoiceOutcomeReportRequest": {
+				"type": "object",
+				"properties": {
+					"connection_id": {
+						"description": "The voice connection the report is about, as its join grant named it. It is checked once against the grants of the caller and is not kept with the counts",
+						"type": "string"
+					},
+					"engine": {
+						"description": "The voice engine that ran the session",
+						"x-enumNames": ["native", "web"],
+						"x-enumDescriptions": ["The desktop native voice engine", "The in-page web voice engine"],
+						"enum": ["native", "web"],
+						"type": "string"
+					},
+					"native_unavailable": {
+						"anyOf": [
+							{
+								"description": "Why the native engine was not used, or stopped during the session",
+								"x-enumNames": [
+									"old_shell",
+									"probe_failed",
+									"not_granted",
+									"host_refused",
+									"host_timeout",
+									"host_failed",
+									"capabilities_invalid",
+									"dave_unavailable",
+									"engine_stopped"
+								],
+								"x-enumDescriptions": [
+									"The desktop app is too old for the native engine",
+									"The desktop app could not load the native engine",
+									"The join grant did not put this session in the native cohort",
+									"The desktop app refused to start the native voice host",
+									"The native voice host did not become ready in time",
+									"The native voice host failed to start",
+									"The native voice host reported invalid capabilities",
+									"The native voice host has no end-to-end encryption",
+									"A native voice host stopped after it was ready"
+								],
+								"enum": [
+									"old_shell",
+									"probe_failed",
+									"not_granted",
+									"host_refused",
+									"host_timeout",
+									"host_failed",
+									"capabilities_invalid",
+									"dave_unavailable",
+									"engine_stopped"
+								],
+								"type": "string"
+							},
+							{"type": "null"}
+						],
+						"description": "For the web engine, why the native engine was not used. For the native engine, what stopped it during the session. Null when nothing did"
+					},
+					"native_stop": {
+						"anyOf": [
+							{
+								"description": "How the native voice host stopped",
+								"x-enumNames": [
+									"port_closed",
+									"host_exited",
+									"host_failed",
+									"message_error",
+									"connect_rejected",
+									"host_unavailable",
+									"event_overflow",
+									"command_overflow"
+								],
+								"x-enumDescriptions": [
+									"The port to the voice host closed",
+									"The voice host process exited",
+									"The voice host reported a failure",
+									"A message from the voice host could not be read",
+									"The voice host rejected the media connection",
+									"No voice host could be opened for the media connection",
+									"The voice host sent more events than the page could take",
+									"The page queued more commands than the voice host could take"
+								],
+								"enum": [
+									"port_closed",
+									"host_exited",
+									"host_failed",
+									"message_error",
+									"connect_rejected",
+									"host_unavailable",
+									"event_overflow",
+									"command_overflow"
+								],
+								"type": "string"
+							},
+							{"type": "null"}
+						],
+						"description": "How the native voice host stopped, null when no ready host stopped"
+					},
+					"host_exit": {
+						"anyOf": [
+							{
+								"description": "Class of the voice host exit code",
+								"x-enumNames": ["clean", "uncaught", "load_failed", "abnormal"],
+								"x-enumDescriptions": [
+									"The voice host exited cleanly",
+									"The voice host exited on an uncaught error",
+									"The voice host could not load the native engine",
+									"The voice host exited with any other code, such as a crash"
+								],
+								"enum": ["clean", "uncaught", "load_failed", "abnormal"],
+								"type": "string"
+							},
+							{"type": "null"}
+						],
+						"description": "Class of the voice host exit code, null unless the voice host exited"
+					},
+					"outcome": {
+						"description": "How the session ended",
+						"x-enumNames": [
+							"ended",
+							"media_unreachable",
+							"csp_blocked",
+							"dave_control",
+							"removed",
+							"over_limit",
+							"token_rejected",
+							"server_shutdown",
+							"chunk_load_failed",
+							"transport_lost",
+							"channel_full",
+							"engine_unavailable",
+							"voice_engine_stopped",
+							"session_expired",
+							"media_stalled"
+						],
+						"x-enumDescriptions": [
+							"The session ended without a failure",
+							"The media server could not be reached",
+							"The page security policy blocked the media connection",
+							"End-to-end encryption could not be set up",
+							"The session was removed by the server",
+							"The server removed the session for sending above its limits",
+							"The media server rejected the join token",
+							"The media server shut down",
+							"The voice client code could not be loaded",
+							"The connection to the media server was lost",
+							"The channel was full",
+							"The voice engine was unavailable",
+							"The native voice engine stopped during the session",
+							"The gateway session ended and the call grace ran out",
+							"Call audio stopped arriving and the call was rejoined"
+						],
+						"enum": [
+							"ended",
+							"media_unreachable",
+							"csp_blocked",
+							"dave_control",
+							"removed",
+							"over_limit",
+							"token_rejected",
+							"server_shutdown",
+							"chunk_load_failed",
+							"transport_lost",
+							"channel_full",
+							"engine_unavailable",
+							"voice_engine_stopped",
+							"session_expired",
+							"media_stalled"
+						],
+						"type": "string"
+					},
+					"os": {
+						"description": "Operating system of the client",
+						"$ref": "#/components/schemas/FluxerVoiceClientOsSchema"
+					},
+					"app_version": {
+						"type": "string",
+						"pattern": "^[\\x21-\\x7e]{1,64}$",
+						"description": "Build version of the app"
+					},
+					"desktop_version": {
+						"anyOf": [{"type": "string", "pattern": "^[\\x21-\\x7e]{1,64}$"}, {"type": "null"}],
+						"description": "Version of the desktop app, null outside the desktop app"
+					},
+					"qoe": {
+						"description": "Per-call smoothness summary, null when no media was measured",
+						"anyOf": [{"$ref": "#/components/schemas/VoiceFluxerVoiceOutcomeReportQoe"}, {"type": "null"}]
+					}
+				},
+				"required": [
+					"connection_id",
+					"engine",
+					"native_unavailable",
+					"native_stop",
+					"host_exit",
+					"outcome",
+					"os",
+					"app_version",
+					"desktop_version"
+				]
 			},
 			"EntranceSoundPlayRequest": {
 				"type": "object",
@@ -32907,6 +34129,11 @@
 				"required": ["url"]
 			},
 			"FavoriteMemeListResponse": {"type": "array", "items": {"$ref": "#/components/schemas/FavoriteMemeResponse"}},
+			"LegacySoundListResponse": {
+				"type": "array",
+				"items": {"$ref": "#/components/schemas/SoundboardSoundResponse"},
+				"description": "Your earlier entrance sounds, usable only as your own join_sound"
+			},
 			"HarvestDownloadUrlResponse": {
 				"type": "object",
 				"properties": {
@@ -33253,6 +34480,10 @@
 							},
 							{"type": "null"}
 						]
+					},
+					"join_sound": {
+						"anyOf": [{"$ref": "#/components/schemas/JoinSoundInput"}, {"type": "null"}],
+						"description": "Soundboard sound played when joining a voice channel in this guild, or in every guild for the null guild row"
 					}
 				}
 			},
@@ -33360,6 +34591,10 @@
 							},
 							{"type": "null"}
 						]
+					},
+					"join_sound": {
+						"description": "Soundboard sound played when joining a voice channel in this guild, or in every guild for the null guild row, left out when none is set",
+						"anyOf": [{"$ref": "#/components/schemas/JoinSound"}, {"type": "null"}]
 					},
 					"version": {
 						"description": "The version number of these settings for sync",
@@ -35539,7 +36774,10 @@
 						"description": "The ID of the channel where the stream is active",
 						"$ref": "#/components/schemas/SnowflakeType"
 					},
-					"content_type": {"description": "MIME type of the thumbnail image", "type": "string"}
+					"content_type": {
+						"description": "MIME type of the thumbnail: image/jpeg, or application/vnd.fluxer.stream-preview for a thumbnail sealed with the call group keys of an end-to-end encrypted stream",
+						"type": "string"
+					}
 				},
 				"required": ["channel_id"]
 			},
@@ -35570,7 +36808,7 @@
 						"$ref": "#/components/schemas/Int32Type"
 					},
 					"max_bytes": {
-						"description": "Maximum supported preview image size in bytes",
+						"description": "Maximum supported preview size in bytes",
 						"$ref": "#/components/schemas/Int32Type"
 					}
 				},
@@ -35584,8 +36822,11 @@
 						"description": "The ID of the channel where the stream is active",
 						"$ref": "#/components/schemas/SnowflakeType"
 					},
-					"thumbnail": {"description": "Base64-encoded thumbnail image data", "type": "string"},
-					"content_type": {"description": "MIME type of the thumbnail image", "type": "string"}
+					"thumbnail": {"description": "Base64-encoded thumbnail image or sealed thumbnail", "type": "string"},
+					"content_type": {
+						"description": "MIME type of the thumbnail: image/jpeg, or application/vnd.fluxer.stream-preview for a thumbnail sealed with the call group keys of an end-to-end encrypted stream",
+						"type": "string"
+					}
 				},
 				"required": ["channel_id", "thumbnail"]
 			},
@@ -35692,6 +36933,11 @@
 					}
 				},
 				"required": ["channel_id", "topic"]
+			},
+			"SoundboardDefaultSoundListResponse": {
+				"type": "array",
+				"items": {"$ref": "#/components/schemas/SoundboardSoundResponse"},
+				"description": "The default soundboard sounds every user can use"
 			},
 			"AdminSignedDownloadResponse": {
 				"type": "string",
@@ -37683,6 +38929,10 @@
 					"e2ee_capable": {
 						"description": "Whether the client that produced this voice state advertised E2EE support in IDENTIFY. A channel is end-to-end encrypted iff every connected voice state in it has e2ee_capable=true.",
 						"type": "boolean"
+					},
+					"fluxer_voice": {
+						"description": "Whether this connection runs on Fluxer's new voice system. The key appears only on voice states in rooms that run on it.",
+						"type": "boolean"
 					}
 				},
 				"required": ["guild_id", "channel_id", "user_id", "mute", "deaf", "self_mute", "self_deaf"],
@@ -37709,7 +38959,8 @@
 							},
 							{"type": "null"}
 						]
-					}
+					},
+					"silent": {"description": "Accept an invite to speak without posting a speaker message", "type": "boolean"}
 				},
 				"required": ["channel_id"]
 			},
@@ -37915,6 +39166,92 @@
 					}
 				},
 				"required": ["name", "image"]
+			},
+			"GuildSoundboardSoundUpdateRequest": {
+				"type": "object",
+				"properties": {
+					"name": {"description": "The name of the soundboard sound (2-32 characters)", "type": "string"},
+					"volume": {
+						"description": "The volume of the soundboard sound, from 0 to 1 (default 1)",
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "null"}]
+					},
+					"emoji_id": {
+						"description": "The ID of the sound's custom emoji",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"emoji_name": {
+						"description": "The unicode character of the sound's emoji",
+						"anyOf": [{"type": "string", "maxLength": 64}, {"type": "null"}]
+					}
+				}
+			},
+			"SoundboardSoundResponse": {
+				"type": "object",
+				"properties": {
+					"sound_id": {
+						"description": "The ID of the soundboard sound",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					},
+					"name": {"type": "string", "description": "The name of the soundboard sound (2-32 characters)"},
+					"volume": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1,
+						"description": "The volume of the soundboard sound, from 0 to 1"
+					},
+					"emoji_id": {
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}, {"type": "null"}],
+						"description": "The ID of the sound's custom emoji"
+					},
+					"emoji_name": {"description": "The unicode character of the sound's emoji", "type": ["string", "null"]},
+					"guild_id": {"description": "The ID of the source guild", "$ref": "#/components/schemas/SnowflakeStringType"},
+					"available": {"type": "boolean", "description": "Whether this guild sound can be used"},
+					"user": {
+						"description": "The user who created this sound, for expression managers and create or update contexts",
+						"$ref": "#/components/schemas/UserPartialResponse"
+					},
+					"user_id": {
+						"description": "The ID of the user who created this sound, in soundboard gateway events",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					}
+				},
+				"required": ["sound_id", "name", "volume", "emoji_id", "emoji_name", "available"],
+				"additionalProperties": false
+			},
+			"GuildSoundboardSoundCreateRequest": {
+				"type": "object",
+				"properties": {
+					"name": {"description": "The name of the soundboard sound (2-32 characters)", "type": "string"},
+					"sound": {
+						"description": "The MP3 or OGG sound file as a data URI, at most 512 KiB and 5.2 seconds",
+						"$ref": "#/components/schemas/Base64ImageType"
+					},
+					"volume": {
+						"description": "The volume of the soundboard sound, from 0 to 1 (default 1)",
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "null"}]
+					},
+					"emoji_id": {
+						"description": "The ID of the sound's custom emoji",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					},
+					"emoji_name": {
+						"description": "The unicode character of the sound's emoji",
+						"anyOf": [{"type": "string", "maxLength": 64}, {"type": "null"}]
+					}
+				},
+				"required": ["name", "sound"]
+			},
+			"GuildSoundboardSoundListResponse": {
+				"type": "object",
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/SoundboardSoundResponse"},
+						"description": "The soundboard sounds in the guild"
+					}
+				},
+				"required": ["items"],
+				"additionalProperties": false
 			},
 			"GuildSelfAssignableRoleSectionsUpdateRequest": {
 				"type": "object",
@@ -38778,6 +40115,9 @@
 					"STAGE_INSTANCE_CREATE",
 					"STAGE_INSTANCE_UPDATE",
 					"STAGE_INSTANCE_DELETE",
+					"SOUNDBOARD_SOUND_CREATE",
+					"SOUNDBOARD_SOUND_UPDATE",
+					"SOUNDBOARD_SOUND_DELETE",
 					"THREAD_CREATE",
 					"THREAD_UPDATE",
 					"THREAD_DELETE"
@@ -38821,13 +40161,16 @@
 					"Stage was started",
 					"Stage was updated",
 					"Stage was ended",
+					"Soundboard sound was created",
+					"Soundboard sound was updated",
+					"Soundboard sound was deleted",
 					"Thread was created",
 					"Thread was updated",
 					"Thread was deleted"
 				],
 				"enum": [
 					1, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 40, 41, 42, 50, 51, 52, 60, 61, 62,
-					90, 91, 92, 72, 73, 74, 75, 83, 84, 85, 110, 111, 112
+					90, 91, 92, 72, 73, 74, 75, 83, 84, 85, 130, 131, 132, 110, 111, 112
 				]
 			},
 			"GuildAuditLogListResponse": {
@@ -39082,7 +40425,8 @@
 							"self_assignable_roles": {"$ref": "#/components/schemas/SelfAssignableRolesAssignmentResponse"},
 							"token_send_warning": {"$ref": "#/components/schemas/TokenSendWarningAssignmentResponse"},
 							"polls": {"$ref": "#/components/schemas/PollsAssignmentResponse"},
-							"favorites": {"$ref": "#/components/schemas/FavoritesAssignmentResponse"}
+							"favorites": {"$ref": "#/components/schemas/FavoritesAssignmentResponse"},
+							"fluxer_voice": {"$ref": "#/components/schemas/FluxerVoiceAssignmentResponse"}
 						},
 						"additionalProperties": false
 					}
@@ -39674,6 +41018,20 @@
 				"required": ["rate_limit_per_user", "retry_after_ms", "next_send_allowed_at", "can_bypass"],
 				"additionalProperties": false
 			},
+			"SoundboardSoundSendRequest": {
+				"type": "object",
+				"properties": {
+					"sound_id": {
+						"description": "The ID of the soundboard sound to send",
+						"$ref": "#/components/schemas/SnowflakeType"
+					},
+					"source_guild_id": {
+						"description": "The ID of the sound's source guild, if applicable",
+						"anyOf": [{"$ref": "#/components/schemas/SnowflakeType"}, {"type": "null"}]
+					}
+				},
+				"required": ["sound_id"]
+			},
 			"RtcRegionListResponse": {"type": "array", "items": {"$ref": "#/components/schemas/RtcRegionResponse"}},
 			"ThreadPostDataRequest": {
 				"type": "object",
@@ -40243,6 +41601,28 @@
 				},
 				"required": ["channel_count", "guild_count"],
 				"additionalProperties": false
+			},
+			"CustomCallSoundRequest": {
+				"type": "object",
+				"properties": {
+					"animation_type": {
+						"description": "The type of animation (default BASIC)",
+						"anyOf": [
+							{
+								"description": "The type of voice channel effect animation",
+								"x-enumNames": ["PREMIUM", "BASIC"],
+								"x-enumDescriptions": ["A fun animation, for premium users", "The standard animation"],
+								"enum": [0, 1],
+								"type": "integer"
+							},
+							{"type": "null"}
+						]
+					},
+					"animation_id": {
+						"description": "The ID of the animation, from 0 to 20 (default 0)",
+						"anyOf": [{"type": "integer", "minimum": 0, "maximum": 20}, {"type": "null"}]
+					}
+				}
 			},
 			"CallRingBodySchema": {
 				"type": "object",
@@ -42280,7 +43660,7 @@
 					},
 					"hidden_built_in_guild_badges": {"$ref": "#/components/schemas/InstanceHiddenBuiltInGuildBadgesSchema"},
 					"voice_origins": {
-						"description": "Origins of every voice server endpoint, such as wss://voice.example.com, for content security policies. Voice servers that share a domain are listed once as a wildcard, such as wss://*.example.com",
+						"description": "Origins of every voice server endpoint and media origin, such as wss://voice.example.com or https://voice.example.com:7900, for content security policies. Voice servers that share a domain are listed once as a wildcard, such as wss://*.example.com",
 						"maxItems": 1000,
 						"type": "array",
 						"items": {"type": "string"}
@@ -42795,6 +44175,14 @@
 					},
 					"proxy_attachments_through_api": {
 						"description": "Whether attachment links point at the API and need the viewer to be signed in. Missing means false",
+						"type": "boolean"
+					},
+					"soundboard": {
+						"description": "Whether the guild soundboard and join sounds are on. Missing means false, where the old entrance sounds apply",
+						"type": "boolean"
+					},
+					"fluxer_voice": {
+						"description": "Whether the fluxer_voice experiment is on, so clients show its voice settings. Missing means false",
 						"type": "boolean"
 					},
 					"emails_enabled": {
@@ -44130,7 +45518,7 @@
 				"description": "IDs of the custom badges assigned to it"
 			},
 			"GuildFeatureSchema": {
-				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, STAGE_CHANNELS, STAGE_CHANNELS_DISABLED, SELF_ASSIGNABLE_ROLES, SELF_ASSIGNABLE_ROLES_ENABLED, POLLS (other values allowed)",
+				"description": "A guild feature flag Known values: ANIMATED_ICON, ANIMATED_BANNER, AUDIO_BITRATE_128_KBPS, AUDIO_BITRATE_256_KBPS, AUDIO_BITRATE_384_KBPS, BANNER, CLONE_EMOJI_DISABLED, CLONE_EMOJI_ENABLED, CLONE_STICKER_DISABLED, CLONE_STICKER_ENABLED, DETACHED_BANNER, INVITE_SPLASH, INVITES_DISABLED, RAID_DETECTED, TEXT_CHANNEL_FLEXIBLE_NAMES, HIDE_OWNER_CROWN, MORE_EMOJI, MORE_STICKERS, MORE_SOUNDBOARD, SOUNDBOARD, UNLIMITED_EMOJI, UNLIMITED_STICKERS, EXPRESSION_PURGE_ALLOWED, VANITY_URL, DISCOVERABLE, PARTNERED, VERIFIED, VIP_VOICE, VOICE_E2EE, FLUXER_VOICE, UNAVAILABLE_FOR_EVERYONE, UNAVAILABLE_FOR_EVERYONE_BUT_STAFF, UNAVAILABLE_HIDDEN, VISIONARY, LARGE_GUILD_OVERRIDE, VERY_LARGE_GUILD, ANNOUNCEMENT_CHANNELS_DISABLED, VISITS_ENABLED, MEMBER_DMS_DISABLED, PLANNED_JOIN_WAVES, STAGE_CHANNELS, STAGE_CHANNELS_DISABLED, SELF_ASSIGNABLE_ROLES, SELF_ASSIGNABLE_ROLES_ENABLED, POLLS (other values allowed)",
 				"x-enumNames": [
 					"ANIMATED_ICON",
 					"ANIMATED_BANNER",
@@ -44150,6 +45538,8 @@
 					"HIDE_OWNER_CROWN",
 					"MORE_EMOJI",
 					"MORE_STICKERS",
+					"MORE_SOUNDBOARD",
+					"SOUNDBOARD",
 					"UNLIMITED_EMOJI",
 					"UNLIMITED_STICKERS",
 					"EXPRESSION_PURGE_ALLOWED",
@@ -44159,6 +45549,7 @@
 					"VERIFIED",
 					"VIP_VOICE",
 					"VOICE_E2EE",
+					"FLUXER_VOICE",
 					"UNAVAILABLE_FOR_EVERYONE",
 					"UNAVAILABLE_FOR_EVERYONE_BUT_STAFF",
 					"UNAVAILABLE_HIDDEN",
@@ -44194,6 +45585,8 @@
 					"Guild hides the community owner crown icon",
 					"Legacy increased emoji slots feature",
 					"Legacy increased sticker slots feature",
+					"Guild has increased soundboard sound slots (96)",
+					"Guild has a custom soundboard sound",
 					"Guild has unlimited emoji slots",
 					"Guild has unlimited sticker slots",
 					"Guild allows purging expressions",
@@ -44203,6 +45596,7 @@
 					"Guild is verified",
 					"Guild has VIP voice features",
 					"Guild has end-to-end encryption for voice channel calls",
+					"Every voice channel in this community runs on Fluxer's new voice system (staff only).",
 					"Guild is unavailable for everyone",
 					"Guild is unavailable except for staff",
 					"Guild is hidden when it is force unavailable",
@@ -45251,7 +46645,7 @@
 					"A stage started, with the topic as content",
 					"A stage ended, with the topic as content",
 					"The author became a speaker in a stage",
-					"The author raised a hand in a stage for the first time",
+					"The author raised a hand in a stage",
 					"The topic of a stage changed, with the new topic as content",
 					"A poll ended, with the results in a poll_result embed"
 				]
@@ -45664,7 +47058,17 @@
 						"description": "Allows using stickers from other guilds"
 					},
 					{"name": "MODERATE_MEMBERS", "value": "1099511627776", "description": "Allows timing out users"},
+					{
+						"name": "USE_SOUNDBOARD",
+						"value": "4398046511104",
+						"description": "Allows using the soundboard in a voice channel"
+					},
 					{"name": "CREATE_EXPRESSIONS", "value": "8796093022208", "description": "Allows creating guild expressions"},
+					{
+						"name": "USE_EXTERNAL_SOUNDS",
+						"value": "35184372088832",
+						"description": "Allows using custom soundboard sounds from other guilds"
+					},
 					{"name": "SEND_POLLS", "value": "562949953421312", "description": "Allows sending polls"},
 					{"name": "PIN_MESSAGES", "value": "2251799813685248", "description": "Allows pinning messages"},
 					{"name": "BYPASS_SLOWMODE", "value": "4503599627370496", "description": "Allows bypassing slowmode"},
@@ -45900,6 +47304,17 @@
 				"additionalProperties": false
 			},
 			"DonationCurrency": {"type": "string", "enum": ["usd", "eur", "brl", "inr", "pln", "try", "sek", "dkk", "nok"]},
+			"FluxerVoiceAssignmentResponse": {
+				"type": "object",
+				"properties": {
+					"enabled": {
+						"type": "boolean",
+						"description": "Whether the fluxer_voice experiment is on, so the client asks the gateway for stage voice states"
+					}
+				},
+				"required": ["enabled"],
+				"additionalProperties": false
+			},
 			"FavoritesAssignmentResponse": {
 				"type": "object",
 				"properties": {
@@ -46498,7 +47913,7 @@
 				"type": "integer",
 				"enum": [
 					1, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 40, 41, 42, 50, 51, 52, 60, 61, 62,
-					90, 91, 92, 72, 73, 74, 75, 83, 84, 85, 110, 111, 112
+					90, 91, 92, 72, 73, 74, 75, 83, 84, 85, 130, 131, 132, 110, 111, 112
 				],
 				"format": "int32",
 				"x-enumNames": [
@@ -46540,6 +47955,9 @@
 					"STAGE_INSTANCE_CREATE",
 					"STAGE_INSTANCE_UPDATE",
 					"STAGE_INSTANCE_DELETE",
+					"SOUNDBOARD_SOUND_CREATE",
+					"SOUNDBOARD_SOUND_UPDATE",
+					"SOUNDBOARD_SOUND_DELETE",
 					"THREAD_CREATE",
 					"THREAD_UPDATE",
 					"THREAD_DELETE"
@@ -46583,6 +48001,9 @@
 					"Stage was started",
 					"Stage was updated",
 					"Stage was ended",
+					"Soundboard sound was created",
+					"Soundboard sound was updated",
+					"Soundboard sound was deleted",
 					"Thread was created",
 					"Thread was updated",
 					"Thread was deleted"
@@ -49699,6 +51120,21 @@
 					"Member of the server for more than 10 minutes"
 				]
 			},
+			"JoinSound": {
+				"type": "object",
+				"properties": {
+					"sound_id": {
+						"description": "The ID of the soundboard sound played when joining a voice channel",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					},
+					"guild_id": {
+						"description": "The ID of the source guild of the sound, 0 for default and legacy sounds",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					}
+				},
+				"required": ["sound_id", "guild_id"],
+				"additionalProperties": false
+			},
 			"UserNotificationSettings": {
 				"description": "Notification level preference",
 				"type": "integer",
@@ -49711,6 +51147,20 @@
 					"Do not receive any notifications",
 					"Inherit notification settings from parent"
 				]
+			},
+			"JoinSoundInput": {
+				"type": "object",
+				"properties": {
+					"sound_id": {
+						"description": "The ID of the soundboard sound played when joining a voice channel",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					},
+					"guild_id": {
+						"description": "The ID of the source guild of the sound, 0 for default and legacy sounds",
+						"$ref": "#/components/schemas/SnowflakeStringType"
+					}
+				},
+				"required": ["sound_id", "guild_id"]
 			},
 			"UserNotificationSettingsInput": {
 				"description": "Notification level preference",
@@ -50392,6 +51842,66 @@
 				"enum": ["online", "dnd", "idle", "invisible"],
 				"type": "string"
 			},
+			"VoiceFluxerVoiceOutcomeReportQoe": {
+				"type": "object",
+				"properties": {
+					"mouth_to_ear_p50_ms": {
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 60000}, {"type": "null"}],
+						"description": "Median estimated mouth-to-ear delay of remote audio, in milliseconds"
+					},
+					"mouth_to_ear_p95_ms": {
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 60000}, {"type": "null"}],
+						"description": "95th percentile estimated mouth-to-ear delay of remote audio, in milliseconds"
+					},
+					"concealment_ratio": {
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "null"}],
+						"description": "Concealed over played remote audio samples, silence excluded"
+					},
+					"interruptions_per_minute": {
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 100000}, {"type": "null"}],
+						"description": "Remote audio gaps of 150 ms or more per minute of played audio"
+					},
+					"freezes_per_minute": {
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 100000}, {"type": "null"}],
+						"description": "Remote video freezes per minute of rendered video"
+					},
+					"harmonic_fps": {
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 1000}, {"type": "null"}],
+						"description": "Harmonic frame rate of all rendered remote video"
+					},
+					"av_offset_p50_ms": {
+						"anyOf": [{"type": "number", "minimum": -500, "maximum": 500}, {"type": "null"}],
+						"description": "Median audio and video offset of remote video, in milliseconds, positive when audio leads"
+					},
+					"av_out_of_sync_ratio": {
+						"anyOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"type": "null"}],
+						"description": "Share of audio and video offset readings people would notice"
+					}
+				},
+				"required": [
+					"mouth_to_ear_p50_ms",
+					"mouth_to_ear_p95_ms",
+					"concealment_ratio",
+					"interruptions_per_minute",
+					"freezes_per_minute",
+					"harmonic_fps",
+					"av_offset_p50_ms",
+					"av_out_of_sync_ratio"
+				],
+				"description": "How smooth the call was, with no content, identifiers or per-user levels"
+			},
+			"FluxerVoiceClientOsSchema": {"type": "string", "enum": ["windows", "macos", "linux", "other"]},
+			"VoiceFluxerVoiceServerCheckStatus": {
+				"description": "Health of the voice server",
+				"x-enumNames": ["up", "down", "unknown"],
+				"x-enumDescriptions": [
+					"The voice server answered its health check",
+					"The voice server is down, so a rejoin is placed on another voice server",
+					"The health of the voice server could not be read"
+				],
+				"enum": ["up", "down", "unknown"],
+				"type": "string"
+			},
 			"VoiceTurnServer": {
 				"type": "object",
 				"properties": {
@@ -50550,6 +52060,7 @@
 					"CONNECTION_VERIFICATION_FAILED",
 					"CONFLICT",
 					"CONTENT_BLOCKED",
+					"DAVE_INVALID_PUBLIC_KEY_SELF_SIGNATURE",
 					"DELETION_FAILED",
 					"DISCOVERY_ALREADY_APPLIED",
 					"DISCOVERY_APPLICATION_ALREADY_REVIEWED",
@@ -50676,6 +52187,7 @@
 					"MAX_POLL_VOTES",
 					"MAX_REACTIONS",
 					"MAX_SELF_ASSIGNED_ROLES",
+					"MAX_GUILD_SOUNDBOARD_SOUNDS",
 					"MAX_STICKERS",
 					"MAX_THREAD_MEMBERS",
 					"MAX_WEBHOOKS_PER_CHANNEL",
@@ -50824,15 +52336,30 @@
 					"UNKNOWN_PASSKEY_MIGRATION",
 					"UNKNOWN_REPORT",
 					"UNKNOWN_ROLE",
+					"UNKNOWN_SOUNDBOARD_SOUND",
 					"UNKNOWN_STICKER",
 					"UNKNOWN_THREAD_MEMBER",
 					"UNKNOWN_USER_FLAG",
 					"UNKNOWN_USER",
+					"UNKNOWN_VOICE_OPS_JOB",
+					"UNKNOWN_VOICE_OPS_PIN",
+					"UNKNOWN_VOICE_QOS_RULE",
 					"UNKNOWN_VOICE_REGION",
 					"UNKNOWN_VOICE_SERVER",
 					"UNKNOWN_WEBAUTHN_CREDENTIAL",
 					"UNKNOWN_APPLICATION",
 					"UNKNOWN_WEBHOOK",
+					"VOICE_MIGRATION_API_NOT_READY",
+					"VOICE_MIGRATION_CONFLICT",
+					"VOICE_MOVES_DISABLED",
+					"VOICE_MOVE_P2P_CHANNEL",
+					"VOICE_MOVE_TARGET_AGE_RESTRICTED",
+					"VOICE_MOVE_TARGET_UNSUPPORTED",
+					"VOICE_OPS_CANARY_NOT_RUNNING",
+					"VOICE_OPS_JOB_STATE_CONFLICT",
+					"VOICE_OPS_PIN_VERSION_CONFLICT",
+					"VOICE_OPS_STATE_TRANSITION_INVALID",
+					"VOICE_OPS_TABLES_MISSING",
 					"WEBHOOK_FORUM_TARGET_CONFLICT",
 					"WEBHOOK_FORUM_TARGET_REQUIRED",
 					"WEBHOOK_SERVICE_FORUM_UNSUPPORTED",
@@ -50854,8 +52381,10 @@
 					"VOICE_NODE_SIGNATURE_INVALID",
 					"VOICE_NODE_TOKEN_EXPIRED",
 					"VOICE_NODE_UNKNOWN",
+					"VOICE_QOS_RULE_VERSION_CONFLICT",
 					"VOICE_SERVER_API_KEY_IN_USE",
 					"VOICE_SERVER_ID_IN_USE",
+					"VOICE_SERVER_UNSUPPORTED_BACKEND",
 					"WEBAUTHN_CREDENTIAL_LIMIT_REACHED",
 					"ACCOUNT_VERIFICATION_REQUIRED",
 					"DATE_OF_BIRTH_REQUIRED",
@@ -50963,6 +52492,7 @@
 					"Connection verification failed. Make sure the verification token is correctly placed.",
 					"Conflict.",
 					"This content was blocked by safety systems.",
+					"The voice encryption key's signature doesn't match the key.",
 					"We couldn't delete the resource. Please try again.",
 					"This community has already applied to be listed in Explore.",
 					"This application to Explore has already been reviewed.",
@@ -51089,6 +52619,7 @@
 					"This answer can't have more than {count, plural, one {# vote} other {# votes}}.",
 					"You can't have more than {count, plural, one {# reaction} other {# reactions}}.",
 					"You can't have more than {count, plural, one {# role} other {# roles}} from this section.",
+					"You can't have more than {count, plural, one {# soundboard sound} other {# soundboard sounds}}.",
 					"You can't have more than {count, plural, one {# sticker} other {# stickers}}.",
 					"This thread is at its member limit of {count}.",
 					"You can't have more than {count, plural, one {# webhook} other {# webhooks}} per channel.",
@@ -51237,15 +52768,30 @@
 					"There is no passkey to update right now.",
 					"Unknown report.",
 					"Role wasn't found.",
+					"Unknown soundboard sound.",
 					"Unknown sticker.",
 					"Thread member wasn't found.",
 					"The specified user flag isn't recognized.",
 					"User wasn't found.",
+					"Unknown voice operations job.",
+					"Unknown voice placement pin.",
+					"Unknown voice quality rule.",
 					"Unknown voice region.",
 					"Unknown voice server.",
 					"Unknown WebAuthn credential.",
 					"Unknown application.",
 					"Unknown webhook.",
+					"Calls can't move until every API server runs a build that can move them.",
+					"Every selected call is already being moved.",
+					"Moving calls between voice servers is turned off.",
+					"Members can't be moved into a peer-to-peer channel. They have to join it themselves.",
+					"This member isn't eligible for mature content, so they can't be moved into this channel.",
+					"This member can't be moved there because their app can't join the voice system that channel uses.",
+					"No canary is running.",
+					"The job can't do that in its current state.",
+					"This placement pin changed since you read it. Read it again and retry.",
+					"The voice server can't go to that state from the one it's in.",
+					"The voice operations tables don't exist yet.",
 					"You can't specify both `thread_id` and `thread_name`.",
 					"Webhooks posting to this channel need a `thread_id` or a `thread_name`.",
 					"This webhook service can't post to a forum or media channel without a `thread_id`.",
@@ -51267,8 +52813,10 @@
 					"The voice server's signature doesn't match its secret.",
 					"The voice server's request is expired or not valid yet. Check the clock on that machine.",
 					"No voice server has this API key.",
+					"This voice quality rule changed since you read it. Read it again and retry.",
 					"Another voice server already uses this API key.",
 					"Another voice server already uses this ID.",
+					"This action isn't available for this type of voice server.",
 					"You can't have more than {count, plural, one {# WebAuthn credential} other {# WebAuthn credentials}}.",
 					"{need, select, add_email {Add an email to your account to do this.} confirm_email {Confirm your email to do this.} password {Set a password to do this.} other {Claim your account to do this.}}",
 					"Enter your date of birth to continue.",
@@ -51386,6 +52934,7 @@
 		{"name": "GIFs (Deprecated)"},
 		{"name": "Discovery"},
 		{"name": "Emojis"},
+		{"name": "Soundboard"},
 		{"name": "Stickers"},
 		{"name": "Operator Pass"},
 		{"name": "Debug"},

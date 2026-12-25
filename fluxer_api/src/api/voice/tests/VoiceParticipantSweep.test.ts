@@ -48,9 +48,11 @@ function createHarness(options: HarnessOptions = {}) {
 		dryRun: false,
 		liveKitService: {
 			listServers: () => [{regionId: 'eu', serverId: 'eu-1'}],
+			listLiveKitServers: () => [{regionId: 'eu', serverId: 'eu-1'}],
 			listRooms: async () => ({
 				status: 'ok',
 				rooms: [{name: room, numParticipants: participantIdentities.length}],
+				unlisted: 0,
 			}),
 			listParticipants: async () => ({
 				status: 'ok',
@@ -71,9 +73,26 @@ function createHarness(options: HarnessOptions = {}) {
 		gatewayService: {
 			getVoiceStatesForChannel: async () => {
 				state.gatewayReads += 1;
-				const known = gatewayStates.map((voiceState) => ({...voiceState, channelId: '20'}));
+				const known = gatewayStates.map((voiceState) => ({
+					...voiceState,
+					channelId: '20',
+					mute: false,
+					deaf: false,
+					selfMute: false,
+					selfDeaf: false,
+					suppress: false,
+				}));
 				if (state.gatewayReads >= state.strayKnownFromRead) {
-					known.push({connectionId: 'stray', userId: '2', channelId: '20'});
+					known.push({
+						connectionId: 'stray',
+						userId: '2',
+						channelId: '20',
+						mute: false,
+						deaf: false,
+						selfMute: false,
+						selfDeaf: false,
+						suppress: false,
+					});
 				}
 				return {voiceStates: known};
 			},

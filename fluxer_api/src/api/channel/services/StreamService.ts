@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {type ChannelID, createChannelID, createGuildID, type GuildID, type UserID} from '@app/api/BrandedTypes';
+import {type ParsedStreamKey, parseStreamKey} from '@app/api/channel/StreamKeys';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
-import type {StreamPreviewService} from '@app/api/channel/services/StreamPreviewService';
+import {
+	type StreamPreview,
+	type StreamPreviewProtection,
+	type StreamPreviewService,
+	streamPreviewProtection,
+} from '@app/api/channel/services/StreamPreviewService';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
+import {fluxerVoiceEnabledNow} from '@app/api/voice/FluxerVoiceActivation';
 import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {InvalidChannelTypeError} from '@fluxer/errors/src/domains/channel/InvalidChannelTypeError';
 import {InvalidStreamKeyFormatError} from '@fluxer/errors/src/domains/channel/InvalidStreamKeyFormatError';
@@ -18,12 +25,9 @@ import {isValidBase64} from '@fluxer/schema/src/primitives/FileValidators';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import {seconds} from 'itty-time';
 
-type ParsedStreamKey = {
-	scope: 'guild' | 'dm';
-	guildId?: string;
-	channelId: string;
-	connectionId: string;
-};
+export interface StreamFluxerVoiceRooms {
+	runs(guildId: GuildID | undefined, channelId: ChannelID): Promise<boolean>;
+}
 
 export class StreamService {
 	constructor(
@@ -31,24 +35,12 @@ export class StreamService {
 		private readonly channelService: ChannelService,
 		private readonly gatewayService: IGatewayService,
 		private readonly streamPreviewService: StreamPreviewService,
+		private readonly fluxerVoiceRooms: StreamFluxerVoiceRooms | null,
 	) {}
 
-	private parseStreamKey(streamKey: string): ParsedStreamKey | null {
-		const parts = streamKey.split(':');
-		if (parts.length !== 3) return null;
-		const [scopeRaw, channelId, connectionId] = parts;
-		if (!channelId || !connectionId) return null;
-		if (!/^[0-9]+$/.test(channelId)) return null;
-		if (scopeRaw === 'dm') {
-			return {scope: 'dm', channelId, connectionId};
-		}
-		if (!/^[0-9]+$/.test(scopeRaw)) return null;
-		return {scope: 'guild', guildId: scopeRaw, channelId, connectionId};
-	}
-
 	private getParsedStreamKeyOrThrow(streamKey: string): ParsedStreamKey {
-		const parsedKey = this.parseStreamKey(streamKey);
-		if (!parsedKey) {
+		const parsedKey = parseStreamKey(streamKey);
+		if (!parsedKey || (parsedKey.format === 'owner' && !fluxerVoiceEnabledNow())) {
 			throw new InvalidStreamKeyFormatError();
 		}
 		return parsedKey;
@@ -63,11 +55,8 @@ export class StreamService {
 	}
 
 	private getGuildIdFromParsedKeyOrThrow(parsedKey: ParsedStreamKey): GuildID | undefined {
-		if (parsedKey.scope !== 'guild') {
+		if (parsedKey.guildId === undefined) {
 			return undefined;
-		}
-		if (!parsedKey.guildId) {
-			throw new InvalidStreamKeyFormatError();
 		}
 		try {
 			return createGuildID(BigInt(parsedKey.guildId));
@@ -88,9 +77,6 @@ export class StreamService {
 			channelId: params.channelId,
 		});
 		if (channel.guildId) {
-			if (params.parsedKey.scope !== 'guild') {
-				throw new StreamKeyScopeMismatchError();
-			}
 			if (params.parsedKey.guildId !== channel.guildId.toString()) {
 				throw new StreamKeyScopeMismatchError();
 			}
@@ -107,7 +93,7 @@ export class StreamService {
 				throw new MissingPermissionsError();
 			}
 		} else {
-			if (params.parsedKey.scope !== 'dm') {
+			if (params.parsedKey.guildId !== undefined) {
 				throw new StreamKeyScopeMismatchError();
 			}
 			if (channel.type !== ChannelTypes.DM && channel.type !== ChannelTypes.GROUP_DM) {
@@ -125,7 +111,7 @@ export class StreamService {
 		viewer: ThreadViewer;
 		channelId: ChannelID;
 		parsedKey: ParsedStreamKey;
-	}): Promise<void> {
+	}): Promise<StreamPreviewProtection> {
 		const channelType = await this.assertStreamChannelAccess(params);
 		const guildId = this.getGuildIdFromParsedKeyOrThrow(params.parsedKey);
 		if (guildId !== undefined) {
@@ -144,16 +130,22 @@ export class StreamService {
 			channelId: params.channelId,
 			speakersOnly: channelType === ChannelTypes.GUILD_STAGE_VOICE,
 		});
-		const ownsStream = voiceStates.some(
-			(voiceState) =>
-				voiceState.userId === params.userId.toString() &&
-				voiceState.channelId === params.channelId.toString() &&
-				voiceState.connectionId === params.parsedKey.connectionId &&
-				voiceState.stageRole !== 'audience',
-		);
+		const {parsedKey} = params;
+		const userId = params.userId.toString();
+		const ownsStream =
+			(parsedKey.format === 'connection' || parsedKey.ownerId === userId) &&
+			voiceStates.some(
+				(voiceState) =>
+					voiceState.userId === userId &&
+					voiceState.channelId === params.channelId.toString() &&
+					(parsedKey.format === 'owner' || voiceState.connectionId === parsedKey.connectionId) &&
+					voiceState.stageRole !== 'audience',
+			);
 		if (!ownsStream) {
 			throw new AccessDeniedError();
 		}
+		const runsOnFluxerVoice = (await this.fluxerVoiceRooms?.runs(guildId, params.channelId)) ?? false;
+		return streamPreviewProtection(runsOnFluxerVoice, channelType);
 	}
 
 	async updateStreamRegion(params: {
@@ -177,7 +169,12 @@ export class StreamService {
 		);
 	}
 
-	async getPreview(params: {userId: UserID; viewer: ThreadViewer; streamKey: string}): Promise<Uint8Array | null> {
+	async getPreview(params: {
+		userId: UserID;
+		viewer: ThreadViewer;
+		streamKey: string;
+		acceptsSealed: boolean;
+	}): Promise<StreamPreview | null> {
 		const parsedKey = this.getParsedStreamKeyOrThrow(params.streamKey);
 		const channelId = this.getChannelIdFromParsedKeyOrThrow(parsedKey);
 		await this.assertStreamChannelAccess({
@@ -186,7 +183,7 @@ export class StreamService {
 			channelId,
 			parsedKey,
 		});
-		return this.streamPreviewService.getPreview(params.streamKey);
+		return this.streamPreviewService.getPreview(params.streamKey, params.acceptsSealed);
 	}
 
 	async uploadPreview(params: {
@@ -198,7 +195,7 @@ export class StreamService {
 		contentType?: string;
 	}): Promise<void> {
 		const parsedKey = this.getParsedStreamKeyOrThrow(params.streamKey);
-		await this.assertStreamMutationAccess({
+		const protection = await this.assertStreamMutationAccess({
 			userId: params.userId,
 			viewer: params.viewer,
 			channelId: params.channelId,
@@ -214,6 +211,7 @@ export class StreamService {
 			userId: params.userId,
 			body,
 			contentType: params.contentType,
+			protection,
 		});
 	}
 
@@ -226,7 +224,7 @@ export class StreamService {
 		clientIp?: string | null;
 	}): Promise<StreamPreviewUploadUrlResponseSchema> {
 		const parsedKey = this.getParsedStreamKeyOrThrow(params.streamKey);
-		await this.assertStreamMutationAccess({
+		const protection = await this.assertStreamMutationAccess({
 			userId: params.userId,
 			viewer: params.viewer,
 			channelId: params.channelId,
@@ -238,6 +236,7 @@ export class StreamService {
 			userId: params.userId,
 			contentType: params.contentType,
 			clientIp: params.clientIp,
+			protection,
 		});
 	}
 

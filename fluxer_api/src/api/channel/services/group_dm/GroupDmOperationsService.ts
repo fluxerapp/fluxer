@@ -18,6 +18,7 @@ import type {ILiveKitService} from '@app/api/infrastructure/ILiveKitService';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IVoiceRoomStore} from '@app/api/infrastructure/IVoiceRoomStore';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
+import {disconnectInBackground, isVoiceBackend} from '@app/api/infrastructure/VoiceBackendRouter';
 import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
@@ -30,6 +31,7 @@ import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
 import {UserPermissionUtils} from '@app/api/utils/UserPermissionUtils';
+import type {VoiceAvailabilityService} from '@app/api/voice/VoiceAvailabilityService';
 import {ChannelTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {MAX_GROUP_DM_RECIPIENTS} from '@fluxer/constants/src/LimitConstants';
@@ -58,6 +60,7 @@ export class GroupDmOperationsService {
 		private readonly limitConfigService: LimitConfigService,
 		private readonly voiceRoomStore: IVoiceRoomStore,
 		private readonly liveKitService: ILiveKitService,
+		private readonly voiceAvailabilityService: Pick<VoiceAvailabilityService, 'listUpFluxerVoiceServers'> | null,
 	) {
 		this.userPermissionUtils = new UserPermissionUtils(userRepository, guildRepository);
 	}
@@ -337,16 +340,31 @@ export class GroupDmOperationsService {
 			await this.gatewayService.disconnectVoiceUserIfInChannel({channelId, userId: recipientId});
 			const recipientVoiceStates = voiceStates.filter((voiceState) => voiceState.userId === recipientId.toString());
 			if (recipientVoiceStates.length === 0) return;
-			const pinnedServer = await this.voiceRoomStore.getPinnedRoomServer(undefined, channelId);
-			if (!pinnedServer) return;
-			for (const voiceState of recipientVoiceStates) {
-				await this.liveKitService.disconnectParticipant({
-					userId: recipientId,
-					channelId,
-					connectionId: voiceState.connectionId,
-					regionId: pinnedServer.regionId,
-					serverId: pinnedServer.serverId,
-				});
+			const servers = await this.voiceRoomStore.resolveRoomServers(undefined, channelId);
+			if (servers.length === 0) {
+				const fluxerVoiceServers =
+					isVoiceBackend(this.liveKitService) && this.voiceAvailabilityService !== null
+						? this.voiceAvailabilityService.listUpFluxerVoiceServers()
+						: [];
+				for (const voiceState of recipientVoiceStates) {
+					disconnectInBackground(this.liveKitService, fluxerVoiceServers, {
+						userId: recipientId,
+						channelId,
+						connectionId: voiceState.connectionId,
+					});
+				}
+				return;
+			}
+			for (const {regionId, serverId} of servers) {
+				for (const voiceState of recipientVoiceStates) {
+					await this.liveKitService.disconnectParticipant({
+						userId: recipientId,
+						channelId,
+						connectionId: voiceState.connectionId,
+						regionId,
+						serverId,
+					});
+				}
 			}
 		} catch (error) {
 			Logger.error(

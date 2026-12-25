@@ -3,7 +3,7 @@
 import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {ILiveKitService} from '@app/api/infrastructure/ILiveKitService';
-import {voiceParticipantIdentity} from '@app/api/infrastructure/LiveKitService';
+import {voiceParticipantIdentity} from '@app/api/infrastructure/VoiceRoomContext';
 import {Logger} from '@app/api/Logger';
 import {getCachedStageChannelsConfig} from '@app/api/stage/StageChannelsGate';
 import type {StageRoomAssigner} from '@app/api/stage/StageRoomAssigner';
@@ -19,6 +19,7 @@ export interface StageWebhookParticipant {
 	room: string;
 	regionId: string | null;
 	serverId: string | null;
+	tokenNonce?: string;
 }
 
 function chunks<T>(items: ReadonlyArray<T>): Array<ReadonlyArray<T>> {

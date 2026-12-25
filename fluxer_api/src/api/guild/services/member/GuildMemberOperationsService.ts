@@ -45,7 +45,7 @@ import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getChannelRepository} from '@app/api/middleware/ServiceSingletons';
 import type {GuildMember} from '@app/api/models/GuildMember';
 import type {User} from '@app/api/models/User';
-import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
+import {defaultUserGuildSettingsRow, type UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import type {UserSettings} from '@app/api/models/UserSettings';
 import {assertGuildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
@@ -82,6 +82,9 @@ import {StageChannelsUnavailableError} from '@fluxer/errors/src/domains/stage/St
 import {StageClientUnsupportedError} from '@fluxer/errors/src/domains/stage/StageClientUnsupportedError';
 import {StageFullError} from '@fluxer/errors/src/domains/stage/StageFullError';
 import {UserNotInVoiceError} from '@fluxer/errors/src/domains/user/UserNotInVoiceError';
+import {VoiceMoveP2pChannelError} from '@fluxer/errors/src/domains/voice/VoiceMoveP2pChannelError';
+import {VoiceMoveTargetAgeRestrictedError} from '@fluxer/errors/src/domains/voice/VoiceMoveTargetAgeRestrictedError';
+import {VoiceMoveTargetUnsupportedError} from '@fluxer/errors/src/domains/voice/VoiceMoveTargetUnsupportedError';
 import {DEFAULT_STOCK_LIMITS} from '@fluxer/limits/src/LimitDefaults';
 import type {GuildMemberProfileField} from '@fluxer/schema/src/domains/admin/AdminGuildSchemas';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
@@ -835,20 +838,7 @@ export class GuildMemberOperationsService {
 		const existingGuildSettings = await this.userRepository.findGuildSettings(userId, guildId);
 		const guildSettingsRow: UserGuildSettingsRow = existingGuildSettings
 			? existingGuildSettings.toRow()
-			: {
-					user_id: userId,
-					guild_id: guildId,
-					message_notifications: UserNotificationSettings.INHERIT,
-					muted: false,
-					mute_config: null,
-					mobile_push: true,
-					suppress_everyone: false,
-					suppress_roles: false,
-					hide_muted_channels: false,
-					channel_overrides: null,
-					unread_badges: null,
-					version: 1,
-				};
+			: defaultUserGuildSettingsRow(userId, guildId);
 		if (hideMutedChannels) {
 			guildSettingsRow.hide_muted_channels = true;
 		}
@@ -1102,6 +1092,12 @@ export class GuildMemberOperationsService {
 							throw new StageClientUnsupportedError();
 						case 'stage_channels_unavailable':
 							throw new StageChannelsUnavailableError();
+						case 'voice_move_engine_refused':
+							throw new VoiceMoveTargetUnsupportedError();
+						case 'voice_p2p_consent_required':
+							throw new VoiceMoveP2pChannelError();
+						case 'voice_age_restricted':
+							throw new VoiceMoveTargetAgeRestrictedError();
 						default:
 							throw new UserNotInVoiceError();
 					}

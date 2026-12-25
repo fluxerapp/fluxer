@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {IKVPipeline, IKVProvider, IKVSubscription, KVRateLimitResult} from '@pkgs/kv_client/src/IKVProvider';
-import {parseRangeByScoreArguments, parseSetArguments} from '@pkgs/kv_client/src/KVCommandArguments';
+import {KVClientError, KVClientErrorCode} from '@pkgs/kv_client/src/KVClientError';
+import {hashFieldPairs, parseRangeByScoreArguments, parseSetArguments} from '@pkgs/kv_client/src/KVCommandArguments';
+import {computeHashSlot} from '@pkgs/kv_client/src/KVHashSlots';
 import {
 	claimBulkDeletion,
 	emailOwnerTransition,
@@ -138,12 +140,12 @@ export class MockKVProvider implements IKVProvider {
 		if (expiry === undefined) {
 			return -1;
 		}
-		const remainingSeconds = Math.floor((expiry - Date.now()) / 1000);
-		if (remainingSeconds < 0) {
+		const remainingMs = expiry - Date.now();
+		if (remainingMs <= 0) {
 			this.deleteKey(key);
 			return -2;
 		}
-		return remainingSeconds;
+		return Math.floor((remainingMs + 500) / 1000);
 	}
 
 	async incr(key: string): Promise<number> {
@@ -344,13 +346,20 @@ export class MockKVProvider implements IKVProvider {
 		list.splice(0, list.length, ...kept);
 	}
 
-	async hset(key: string, field: string, value: string): Promise<number> {
+	async hset(key: string, field: string, value: string): Promise<number>;
+	async hset(key: string, fields: Readonly<Record<string, string>>): Promise<number>;
+	async hset(key: string, fields: string | Readonly<Record<string, string>>, value?: string): Promise<number> {
+		const pairs = hashFieldPairs(fields, value);
+		if (pairs.length === 0) return 0;
 		this.evictIfExpired(key);
 		this.ensureType(key, 'hash');
 		const hash = this.hashStore.get(key)!;
-		const isNew = !hash.has(field);
-		hash.set(field, value);
-		return isNew ? 1 : 0;
+		let added = 0;
+		for (const [field, entry] of pairs) {
+			if (!hash.has(field)) added += 1;
+			hash.set(field, entry);
+		}
+		return added;
 	}
 
 	async hdel(key: string, ...fields: Array<string>): Promise<number> {
@@ -372,6 +381,13 @@ export class MockKVProvider implements IKVProvider {
 		this.evictIfExpired(key);
 		const hash = this.hashStore.get(key);
 		return fields.map((field) => hash?.get(field) ?? null);
+	}
+
+	async hdelIfEquals(key: string, field: string, expected: string): Promise<boolean> {
+		this.evictIfExpired(key);
+		const hash = this.hashStore.get(key);
+		if (hash?.get(field) !== expected) return false;
+		return hash.delete(field);
 	}
 
 	async hgetall(key: string): Promise<Record<string, string>> {
@@ -424,7 +440,23 @@ export class MockKVProvider implements IKVProvider {
 		return true;
 	}
 
+	async compareAndSwap(key: string, expected: string, value: string, ttlSeconds: number): Promise<boolean> {
+		this.evictIfExpired(key);
+		if (this.stringStore.get(key) !== expected) {
+			return false;
+		}
+		this.stringStore.set(key, value);
+		this.expiries.set(key, Date.now() + ttlSeconds * 1000);
+		return true;
+	}
+
 	async checkLeakyBucketLimit(key: string, limit: number, windowMs: number, cost: number): Promise<KVRateLimitResult> {
+		if (cost !== 0 && cost !== 1) {
+			throw new KVClientError({
+				code: KVClientErrorCode.REQUEST_FAILED,
+				message: 'KV request failed (checkLeakyBucketLimit): cost must be 0 or 1',
+			});
+		}
 		this.evictIfExpired(key);
 		const nowMs = Date.now();
 		const capacity = Math.max(1, Math.floor(limit));
@@ -435,9 +467,6 @@ export class MockKVProvider implements IKVProvider {
 			const remaining = Math.max(0, Math.floor(capacity - currentState.level));
 			const resetAfterMs = calculateLeakyBucketResetAfterMs(currentState, capacity, leakWindowMs);
 			return createRateLimitResult(true, capacity, remaining, nowMs, resetAfterMs, 0);
-		}
-		if (cost !== 1) {
-			throw new Error(`Unsupported test leaky bucket cost: ${cost}`);
 		}
 		if (currentState.level + cost > capacity) {
 			const retryAfterMs = calculateLeakyBucketRetryAfterMs(currentState, capacity, leakWindowMs, cost);
@@ -548,11 +577,11 @@ export class MockKVProvider implements IKVProvider {
 	}
 
 	pipeline(): IKVPipeline {
-		return this.createPipeline();
+		return this.createPipeline(false);
 	}
 
 	multi(): IKVPipeline {
-		return this.createPipeline();
+		return this.createPipeline(this.clustered);
 	}
 
 	isClustered(): boolean {
@@ -563,38 +592,46 @@ export class MockKVProvider implements IKVProvider {
 		return this.subscription;
 	}
 
-	private createPipeline(): IKVPipeline {
+	private createPipeline(singleSlot: boolean): IKVPipeline {
 		const operations: Array<() => Promise<unknown>> = [];
+		const slots = new Set<number>();
+		const queue = (key: string, operation: () => Promise<unknown>) => {
+			slots.add(computeHashSlot(key));
+			operations.push(operation);
+		};
 		const pipeline: IKVPipeline = {
 			setex: (key: string, ttlSeconds: number, value: string) => {
-				operations.push(async () => await this.setex(key, ttlSeconds, value));
+				queue(key, async () => await this.setex(key, ttlSeconds, value));
 				return pipeline;
 			},
 			del: (key: string) => {
-				operations.push(async () => await this.del(key));
+				queue(key, async () => await this.del(key));
 				return pipeline;
 			},
 			expire: (key: string, ttlSeconds: number) => {
-				operations.push(async () => await this.expire(key, ttlSeconds));
+				queue(key, async () => await this.expire(key, ttlSeconds));
 				return pipeline;
 			},
 			sadd: (key: string, ...members: Array<string>) => {
-				operations.push(async () => await this.sadd(key, ...members));
+				queue(key, async () => await this.sadd(key, ...members));
 				return pipeline;
 			},
 			hgetall: (key: string) => {
-				operations.push(async () => await this.hgetall(key));
+				queue(key, async () => await this.hgetall(key));
 				return pipeline;
 			},
 			hset: (key: string, field: string, value: string) => {
-				operations.push(async () => await this.hset(key, field, value));
+				queue(key, async () => await this.hset(key, field, value));
 				return pipeline;
 			},
 			hdel: (key: string, ...fields: Array<string>) => {
-				operations.push(async () => await this.hdel(key, ...fields));
+				queue(key, async () => await this.hdel(key, ...fields));
 				return pipeline;
 			},
 			exec: async () => {
+				if (singleSlot && slots.size > 1) {
+					throw new Error("CROSSSLOT Keys in request don't hash to the same slot");
+				}
 				const results: Array<[Error | null, unknown]> = [];
 				for (const operation of operations) {
 					try {

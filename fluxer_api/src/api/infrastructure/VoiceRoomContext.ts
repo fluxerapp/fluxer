@@ -2,6 +2,7 @@
 
 import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
 import {createChannelID, createGuildID, createUserID} from '@app/api/BrandedTypes';
+import type {StageParticipantRole} from '@fluxer/constants/src/StageConstants';
 import {z} from 'zod';
 
 interface DMRoomContext {
@@ -75,6 +76,52 @@ export function isStageRelayMetadata(metadata: string | undefined | null): boole
 	}
 }
 const GUILD_ROOM_PREFIX = 'guild_';
+
+export function voiceRoomName(guildId: GuildID | undefined, channelId: ChannelID): string {
+	if (guildId === undefined) {
+		return `${DM_ROOM_PREFIX}${channelId}`;
+	}
+	return `${GUILD_ROOM_PREFIX}${guildId}_channel_${channelId}`;
+}
+
+export function voiceParticipantIdentity(userId: UserID | bigint, connectionId: string): string {
+	return `user_${userId}_${connectionId}`;
+}
+
+export interface VoiceParticipantMetadataParams {
+	userId: UserID;
+	guildId?: GuildID;
+	channelId: ChannelID;
+	connectionId: string;
+	regionId: string;
+	serverId: string;
+	tokenNonce: string;
+	issuedAtSeconds: number;
+	stageRole?: StageParticipantRole;
+	room?: string;
+}
+
+export function voiceParticipantMetadata(params: VoiceParticipantMetadataParams): string {
+	const metadata: Record<string, string> = {
+		user_id: params.userId.toString(),
+		channel_id: params.channelId.toString(),
+		connection_id: params.connectionId,
+		region_id: params.regionId,
+		server_id: params.serverId,
+		token_nonce: params.tokenNonce,
+		issued_at: params.issuedAtSeconds.toString(),
+	};
+	if (params.guildId !== undefined) {
+		metadata['guild_id'] = params.guildId.toString();
+	} else {
+		metadata['dm_call'] = 'true';
+	}
+	if (params.stageRole) {
+		metadata['stage_role'] = params.stageRole;
+		metadata['room'] = params.room ?? voiceRoomName(params.guildId, params.channelId);
+	}
+	return JSON.stringify(metadata);
+}
 
 export function parseRoomName(roomName: string): VoiceRoomContext | null {
 	if (roomName.startsWith(DM_ROOM_PREFIX)) {

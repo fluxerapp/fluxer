@@ -68,7 +68,9 @@ export interface IKVProvider {
 	lrange(key: string, start: number, stop: number): Promise<Array<string>>;
 	ltrim(key: string, start: number, stop: number): Promise<void>;
 	hset(key: string, field: string, value: string): Promise<number>;
+	hset(key: string, fields: Readonly<Record<string, string>>): Promise<number>;
 	hdel(key: string, ...fields: Array<string>): Promise<number>;
+	hdelIfEquals(key: string, field: string, expected: string): Promise<boolean>;
 	hgetall(key: string): Promise<Record<string, string>>;
 	hmget(key: string, ...fields: Array<string>): Promise<Array<string | null>>;
 	publish(channel: string, message: string): Promise<number>;
@@ -76,6 +78,7 @@ export interface IKVProvider {
 	acquireLock(key: string, token: string, ttlSeconds: number): Promise<boolean>;
 	releaseLock(key: string, token: string): Promise<boolean>;
 	extendLock(key: string, token: string, ttlSeconds: number): Promise<boolean>;
+	compareAndSwap(key: string, expected: string, value: string, ttlSeconds: number): Promise<boolean>;
 	checkLeakyBucketLimit(key: string, limit: number, windowMs: number, cost: number): Promise<KVRateLimitResult>;
 	scheduleBulkDeletion(queueKey: string, secondaryKey: string, score: number, value: string): Promise<void>;
 	claimBulkDeletion(queueKey: string, member: string, maxScore: number, leaseScore: number): Promise<boolean>;

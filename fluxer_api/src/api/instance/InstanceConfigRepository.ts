@@ -89,6 +89,7 @@ import {AdminAuditLogs, InstanceConfiguration, Users} from '@app/api/Tables';
 import {DEFAULT_DECAY_CONSTANTS, DEFAULT_RENEWAL_CONSTANTS} from '@app/api/utils/AttachmentDecay';
 import {isJsonRecord} from '@app/api/utils/JsonBoundaryUtils';
 import {randomBase64Url, secretMatchesHash, sha256Hex} from '@app/api/utils/SecretHash';
+import {noteFluxerVoiceEnabled} from '@app/api/voice/FluxerVoiceActivation';
 import {
 	collectsDateOfBirth,
 	DateOfBirthPolicies,
@@ -130,6 +131,7 @@ import {
 	type HideableBuiltInBadgeKind,
 } from '@fluxer/constants/src/BadgeConstants';
 import {resolveSmtpTlsMode, type SmtpTlsMode} from '@fluxer/constants/src/SmtpConstants';
+import {VOICE_QOS_PROFILE_KV_KEY} from '@fluxer/constants/src/VoiceQosConstants';
 import {ConflictError} from '@fluxer/errors/src/domains/core/ConflictError';
 import {ServiceUnavailableError} from '@fluxer/errors/src/domains/core/ServiceUnavailableError';
 import {normalizeHexColor, normalizeThemeColor} from '@fluxer/instance_bootstrap/src/ThemeColor';
@@ -162,9 +164,11 @@ import {
 	type DomainMigrationConfig,
 	DomainMigrationConfigSchema,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
+import {type FluxerVoiceConfig, FluxerVoiceConfigSchema} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 import {
 	type GatewayRolloutConfig,
 	GatewayRolloutConfigSchema,
+	type GatewayRolloutWire,
 } from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
 import {
 	type GuildVisitsConfig,
@@ -217,6 +221,7 @@ import {
 	type InstanceServices,
 	type InstanceSetup,
 } from '@fluxer/schema/src/domains/instance/InstanceSchemas';
+import {type VoiceQosProfile, VoiceQosProfileSchema} from '@fluxer/schema/src/domains/voice/VoiceQosSchemas';
 import {normalizeString, SnowflakeStringType, SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 import {z} from 'zod';
@@ -225,6 +230,8 @@ const GATEWAY_ROLLOUT_CONFIG_KEY = 'gateway_rollout_config';
 const PUSH_RELAY_CONFIG_KEY = 'push_service_delivery_config';
 const DOMAIN_MIGRATION_CONFIG_KEY = 'domain_migration_config';
 const VOICE_P2P_CONFIG_KEY = 'voice_p2p_config';
+const FLUXER_VOICE_CONFIG_KEY = 'fluxer_voice_config';
+const VOICE_QOS_PROFILE_KEY = VOICE_QOS_PROFILE_KV_KEY;
 const DISTRIBUTION_PRICING_CONFIG_KEY = 'distribution_pricing_config';
 const CAPTCHA_CONFIG_KEY = 'captcha_config';
 const AUTH_CONFIG_KEY = 'auth_config';
@@ -641,6 +648,8 @@ type StoredConfigSection =
 	| 'push relay'
 	| 'domain migration'
 	| 'voice p2p'
+	| 'fluxer voice'
+	| 'voice quality profile'
 	| 'distribution pricing'
 	| 'captcha'
 	| 'auth'
@@ -895,6 +904,14 @@ function parseStoredDomainMigrationConfig(raw: string | null): DomainMigrationCo
 
 function parseStoredVoiceP2pConfig(raw: string | null): VoiceP2pConfig {
 	return parseStoredConfigOrDefault(VoiceP2pConfigSchema, raw, 'voice p2p');
+}
+
+function parseStoredFluxerVoiceConfig(raw: string | null): FluxerVoiceConfig {
+	return parseStoredConfigOrDefault(FluxerVoiceConfigSchema, raw, 'fluxer voice');
+}
+
+function parseStoredVoiceQosProfile(raw: string | null): VoiceQosProfile {
+	return parseStoredConfigOrDefault(VoiceQosProfileSchema, raw, 'voice quality profile');
 }
 
 function parseStoredDistributionPricingConfig(raw: string | null): DistributionPricingConfig {
@@ -1870,6 +1887,8 @@ export class InstanceConfigRepository {
 	private parsedCustomBadges: {raw: string | null; stored: StoredCustomBadges} | null = null;
 	private parsedCustomBadgeCatalog: {raw: string | null; stored: CustomBadgeCatalogState} | null = null;
 	private connectionProviderIndex: {raw: string | null; index: ConnectionProviderIndex} | null = null;
+	private parsedFluxerVoiceConfig: {raw: string | null; config: FluxerVoiceConfig} | null = null;
+	private parsedVoiceQosProfile: {raw: string | null; profile: VoiceQosProfile} | null = null;
 
 	constructor(kvClient: IKVProvider | null = null) {
 		this.kvClient = kvClient;
@@ -2022,6 +2041,7 @@ export class InstanceConfigRepository {
 		parseStoredPushRelayConfig(snapshot.get(PUSH_RELAY_CONFIG_KEY) ?? null);
 		parseStoredDomainMigrationConfig(snapshot.get(DOMAIN_MIGRATION_CONFIG_KEY) ?? null);
 		parseStoredVoiceP2pConfig(snapshot.get(VOICE_P2P_CONFIG_KEY) ?? null);
+		this.cacheFluxerVoiceConfig(snapshot.get(FLUXER_VOICE_CONFIG_KEY) ?? null);
 		setDistributionPricingConfig(
 			parseStoredDistributionPricingConfig(snapshot.get(DISTRIBUTION_PRICING_CONFIG_KEY) ?? null),
 		);
@@ -2407,6 +2427,15 @@ export class InstanceConfigRepository {
 		return parseStoredGatewayRolloutConfig(raw);
 	}
 
+	async getGatewayRolloutWire(): Promise<GatewayRolloutWire> {
+		const [rollout, fluxerVoice] = await Promise.all([this.getGatewayRolloutConfig(), this.getFluxerVoiceConfig()]);
+		return {
+			...rollout,
+			soundboard_enabled: fluxerVoice.soundboard_enabled,
+			fluxer_voice_enabled: fluxerVoice.enabled,
+		};
+	}
+
 	updateGatewayRolloutConfig(
 		update: (current: GatewayRolloutConfig) => GatewayRolloutConfig,
 	): Promise<GatewayRolloutConfig> {
@@ -2465,6 +2494,48 @@ export class InstanceConfigRepository {
 	updateVoiceP2pConfig(update: (current: VoiceP2pConfig) => VoiceP2pConfig): Promise<VoiceP2pConfig> {
 		return this.updateStoredConfig(VOICE_P2P_CONFIG_KEY, (raw) =>
 			validateStoredConfig(VoiceP2pConfigSchema, update(parseStoredVoiceP2pConfig(raw)), 'voice p2p'),
+		);
+	}
+
+	async getFluxerVoiceConfig(): Promise<FluxerVoiceConfig> {
+		return this.cacheFluxerVoiceConfig(await this.getConfig(FLUXER_VOICE_CONFIG_KEY));
+	}
+
+	private cacheFluxerVoiceConfig(raw: string | null): FluxerVoiceConfig {
+		if (this.parsedFluxerVoiceConfig?.raw !== raw) {
+			this.parsedFluxerVoiceConfig = {raw, config: parseStoredFluxerVoiceConfig(raw)};
+		}
+		noteFluxerVoiceEnabled(this.parsedFluxerVoiceConfig.config.enabled);
+		return this.parsedFluxerVoiceConfig.config;
+	}
+
+	async updateFluxerVoiceConfig(update: (current: FluxerVoiceConfig) => FluxerVoiceConfig): Promise<FluxerVoiceConfig> {
+		const updated = await this.updateStoredConfig(FLUXER_VOICE_CONFIG_KEY, (raw) =>
+			validateStoredConfig(FluxerVoiceConfigSchema, update(parseStoredFluxerVoiceConfig(raw)), 'fluxer voice'),
+		);
+		noteFluxerVoiceEnabled(updated.enabled);
+		return updated;
+	}
+
+	async getVoiceQosProfile(): Promise<VoiceQosProfile> {
+		const raw = await this.getConfig(VOICE_QOS_PROFILE_KEY);
+		if (this.parsedVoiceQosProfile?.raw !== raw) {
+			this.parsedVoiceQosProfile = {raw, profile: parseStoredVoiceQosProfile(raw)};
+		}
+		return this.parsedVoiceQosProfile.profile;
+	}
+
+	async reloadVoiceQosProfile(): Promise<void> {
+		const cache = this.configCache;
+		cache.assertActive();
+		const raw = await this.fetchConfigForWrite(VOICE_QOS_PROFILE_KEY);
+		cache.assertActive();
+		if (raw !== null) cache.update(VOICE_QOS_PROFILE_KEY, raw);
+	}
+
+	updateVoiceQosProfile(update: (current: VoiceQosProfile) => VoiceQosProfile): Promise<VoiceQosProfile> {
+		return this.updateStoredConfig(VOICE_QOS_PROFILE_KEY, (raw) =>
+			validateStoredConfig(VoiceQosProfileSchema, update(parseStoredVoiceQosProfile(raw)), 'voice quality profile'),
 		);
 	}
 

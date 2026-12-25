@@ -170,6 +170,28 @@ export class Gauge {
 	}
 }
 
+export class LabeledGauge {
+	private labels = new Map<string, number>();
+
+	set(labelKey: string, value: number): void {
+		this.labels.set(labelKey, value);
+	}
+
+	replace(values: ReadonlyMap<string, number>): void {
+		this.labels = new Map(values);
+	}
+
+	render(name: string, help: string): string {
+		const lines: Array<string> = [];
+		lines.push(`# HELP ${name} ${help}`);
+		lines.push(`# TYPE ${name} gauge`);
+		for (const [key, value] of this.labels) {
+			lines.push(key === '' ? `${name} ${value}` : `${name}{${key}} ${value}`);
+		}
+		return lines.join('\n');
+	}
+}
+
 const registeredSections = new Set<() => string>();
 
 export function registerMetricsSection(render: () => string): () => void {
@@ -190,12 +212,12 @@ function renderRegisteredSections(): Array<string> {
 
 interface RegisteredMetric {
 	help: string;
-	metric: Counter | Histogram | LabeledHistogram | Gauge;
+	metric: Counter | Histogram | LabeledHistogram | Gauge | LabeledGauge;
 }
 
 const registeredMetrics = new Map<string, RegisteredMetric>();
 
-function register<T extends Counter | Histogram | LabeledHistogram | Gauge>(
+function register<T extends Counter | Histogram | LabeledHistogram | Gauge | LabeledGauge>(
 	name: string,
 	help: string,
 	create: () => T,
@@ -231,6 +253,10 @@ export function registerLabeledHistogram(
 
 export function registerGauge(name: string, help: string, valueFn: () => number): Gauge {
 	return register(name, help, () => new Gauge(valueFn), Gauge);
+}
+
+export function registerLabeledGauge(name: string, help: string): LabeledGauge {
+	return register(name, help, () => new LabeledGauge(), LabeledGauge);
 }
 
 function renderRegisteredMetrics(): Array<string> {

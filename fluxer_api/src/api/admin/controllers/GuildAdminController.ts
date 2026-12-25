@@ -24,6 +24,7 @@ import {
 	UpdateGuildRequest,
 } from '@fluxer/schema/src/domains/admin/AdminGuildSchemas';
 import {
+	GuildFluxerVoiceReadinessResponse,
 	GuildUpdateResponse,
 	ListGuildEmojisResponse,
 	ListGuildMembersResponse,
@@ -208,6 +209,40 @@ export function GuildAdminController(app: HonoApp) {
 				},
 			});
 			return ctx.body(null, 204);
+		},
+	);
+	app.get(
+		'/admin/guilds/:guild_id/fluxer-voice-readiness',
+		RateLimitMiddleware(AdminRateLimitConfigs.ADMIN_LOOKUP),
+		requireAdminACL(AdminACLs.GUILD_LOOKUP),
+		Validator('param', GuildIdParam),
+		OpenAPI({
+			operationId: 'get_admin_guild_fluxer_voice_readiness',
+			summary: 'Get guild readiness for the new voice system',
+			description:
+				'Counts the members and the bot members of a guild before staff grant FLUXER_VOICE or force the guild into the fluxer_voice experiment. Bots cannot join voice channels on the new voice system. The bot count stops at 50,000 members and then sets bot_count_complete to false. Requires GUILD_LOOKUP permission.',
+			responseSchema: GuildFluxerVoiceReadinessResponse,
+			statusCode: 200,
+			security: 'adminApiKey',
+			tags: 'Admin',
+		}),
+		async (ctx) => {
+			const adminService = ctx.get('adminService');
+			const {guild_id} = ctx.req.valid('param');
+			const response = await adminService.guildServiceAggregate.lookupService.getFluxerVoiceReadiness(
+				createGuildID(guild_id),
+			);
+			await recordAdminRead(ctx, {
+				targetType: 'guild',
+				targetId: guild_id,
+				action: AdminAuditReadActions.GET_GUILD_FLUXER_VOICE_READINESS,
+				metadata: {
+					member_count: response.member_count,
+					bot_member_count: response.bot_member_count,
+					bot_count_complete: response.bot_count_complete,
+				},
+			});
+			return ctx.json(response);
 		},
 	);
 	app.patch(

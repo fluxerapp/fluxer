@@ -50,6 +50,7 @@ export class VoiceDataInitializer {
 			const sameLiveKit = servers.filter(
 				(server) =>
 					server !== configuredServer &&
+					server.backend === 'livekit' &&
 					(server.apiKey === livekitApiKey || sameEndpoint(server.endpoint, livekitEndpoint)),
 			);
 			if (!configuredServer) {
@@ -79,9 +80,17 @@ export class VoiceDataInitializer {
 					pinnedSoftLimit: false,
 					publicIpv4: null,
 					publicIpv6: null,
+					backend: 'livekit',
+					mediaOrigin: null,
 					restrictions: emptyRestrictions(),
 				});
 				Logger.info(`[VoiceDataInitializer] Registered bundled voice server ${serverId} -> ${livekitEndpoint}`);
+				return;
+			}
+			if (configuredServer.backend !== 'livekit') {
+				Logger.warn(
+					`[VoiceDataInitializer] Server ${serverId} is a ${configuredServer.backend} server, not the bundled LiveKit, leaving it unchanged`,
+				);
 				return;
 			}
 			const original = sameLiveKit.find((server) => isSeededCopyOf(configuredServer, server));
@@ -157,7 +166,7 @@ export class VoiceDataInitializer {
 	): Promise<void> {
 		const serverId = `${regionId}-server-1`;
 		const server = await repository.getServer(regionId, serverId);
-		if (!server || !bundledApiKey || server.apiKey !== bundledApiKey) {
+		if (server?.backend !== 'livekit' || !bundledApiKey || server.apiKey !== bundledApiKey) {
 			return;
 		}
 		await repository.deleteServer(regionId, serverId);

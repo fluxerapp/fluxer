@@ -8,6 +8,8 @@ import {API_HTTP_DRAIN_MS, API_SHUTDOWN_TIMEOUT_MS, closeHttpServers} from '@app
 import {buildAPIServerOptions, initializeConfig} from '@app/api/Config';
 import {sizeProcessForHost} from '@app/api/infrastructure/HostResources';
 import {initializeLogger} from '@app/api/Logger';
+import {getVoiceTopology} from '@app/api/middleware/ServiceRegistry';
+import {serveFluxerVoiceScrapeTargets} from '@app/api/voice/FluxerVoiceScrapeTargets';
 import {startEmbeddedWorker, stopEmbeddedWorker} from '@app/api/worker/EmbeddedWorker';
 import {Config} from '@app/Config';
 import {Logger} from '@app/Logger';
@@ -39,11 +41,17 @@ async function main(): Promise<void> {
 	const metricsServer =
 		Config.metricsPort === undefined
 			? null
-			: createServer(createMetricsPortApp(renderMetrics), {
-					port: Config.metricsPort,
-					hostname: Config.host,
-					onListen: (info) => Logger.info({port: info.port}, 'API metrics listening'),
-				});
+			: createServer(
+					serveFluxerVoiceScrapeTargets(
+						createMetricsPortApp(renderMetrics),
+						() => getVoiceTopology()?.listFluxerVoiceServers() ?? [],
+					),
+					{
+						port: Config.metricsPort,
+						hostname: Config.host,
+						onListen: (info) => Logger.info({port: info.port}, 'API metrics listening'),
+					},
+				);
 	const adminServer =
 		Config.adminPort === undefined
 			? null

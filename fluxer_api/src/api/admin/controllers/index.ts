@@ -27,6 +27,8 @@ import {SystemDmAdminController} from '@app/api/admin/controllers/SystemDmAdminC
 import {ThreadAdminController} from '@app/api/admin/controllers/ThreadAdminController';
 import {UserAdminController} from '@app/api/admin/controllers/UserAdminController';
 import {VoiceAdminController} from '@app/api/admin/controllers/VoiceAdminController';
+import {VoiceOpsAdminController} from '@app/api/admin/controllers/VoiceOpsAdminController';
+import {VoiceQosAdminController} from '@app/api/admin/controllers/VoiceQosAdminController';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 
 export function registerAdminControllers(app: HonoApp) {
@@ -50,6 +52,8 @@ export function registerAdminControllers(app: HonoApp) {
 	ArchiveAdminController(app);
 	ReportAdminController(app);
 	VoiceAdminController(app);
+	VoiceQosAdminController(app);
+	VoiceOpsAdminController(app);
 	GatewayAdminController(app);
 	SearchAdminController(app);
 	SsoIdentityAdminController(app);

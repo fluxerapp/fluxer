@@ -11,6 +11,7 @@ import {entityTagMatches} from '@app/api/utils/EntityTag';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {Headers as HttpHeaders} from '@fluxer/constants/src/Headers';
 import {resolveDomainMigrationAssignment} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
+import {resolveFluxerVoiceAssignment} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 import {guildVisitsUserActive} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {selfAssignableRolesAccountActive} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
 import {resolveVoiceP2pAssignment} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
@@ -40,6 +41,7 @@ export function ExperimentController(app: HonoApp) {
 				geoip,
 				guildVisitsConfig,
 				selfAssignableRolesConfig,
+				fluxerVoiceConfig,
 			] = await Promise.all([
 				instanceConfigRepository.getExperimentDeliveryConfig(),
 				instanceConfigRepository.getDomainMigrationConfig(),
@@ -48,6 +50,7 @@ export function ExperimentController(app: HonoApp) {
 				lookupGeoip(ctx.req.raw),
 				instanceConfigRepository.getGuildVisitsConfig(),
 				instanceConfigRepository.getSelfAssignableRolesConfig(),
+				instanceConfigRepository.getFluxerVoiceConfig(),
 			]);
 			const user = ctx.get('user');
 			const userId = user.id.toString();
@@ -78,6 +81,8 @@ export function ExperimentController(app: HonoApp) {
 				},
 			};
 			body.assignments.channel_threads = {active: true, config_version: channelThreadsConfig.config_version};
+			const fluxerVoice = resolveFluxerVoiceAssignment(fluxerVoiceConfig);
+			if (fluxerVoice) body.assignments.fluxer_voice = fluxerVoice;
 			const etag = `"${createHash('sha256').update(JSON.stringify(body)).digest('hex')}"`;
 			ctx.header(HttpHeaders.ETAG, etag);
 			ctx.header(HttpHeaders.CACHE_CONTROL, 'private, no-cache');

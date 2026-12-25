@@ -9,6 +9,7 @@ import {Config} from '@app/api/Config';
 import type {GuildRow} from '@app/api/database/types/GuildTypes';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import {resendSoundboardSlotsAfterFeatureChange} from '@app/api/guild/SoundboardSlots';
 import {hasDiscoveryAutoApproval} from '@app/api/guild/services/GuildDiscoveryService';
 import {
 	GUILD_PLANNED_JOIN_WAVES_SCHEDULE_KEY,
@@ -21,6 +22,7 @@ import {emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
 import type {CustomBadgeCatalog} from '@app/api/instance/custom_badges/CustomBadgeCatalog';
 import {Logger} from '@app/api/Logger';
 import {getGatewayService} from '@app/api/middleware/ServiceRegistry';
+import {getLimitConfigService} from '@app/api/middleware/ServiceSingletons';
 import {endAllStagesForGuild} from '@app/api/stage/StageChannelLifecycle';
 import {guildHasStageChannels} from '@app/api/stage/StageChannelsGate';
 import {getStageInstanceRepository} from '@app/api/stage/StageSingletons';
@@ -128,6 +130,10 @@ export class AdminGuildUpdateService {
 			if (patch.planned_join_waves_until === null && guild.plannedJoinWavesUntil !== null) {
 				await schedule.zrem(GUILD_PLANNED_JOIN_WAVES_SCHEDULE_KEY, guildId.toString());
 			}
+			await resendSoundboardSlotsAfterFeatureChange(
+				{limits: getLimitConfigService(), guilds: guildRepository, gateway: getGatewayService()},
+				{guildId, before: guild.features, after: updatedGuild.features},
+			);
 			return {guild, newFeatures, updatedGuild};
 		});
 		await onGuildVisitSettingsChanged({guildId, before: guild, after: updatedGuild});

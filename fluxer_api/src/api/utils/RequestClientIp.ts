@@ -4,6 +4,8 @@ import {isOperatorRequest, OPERATOR_PEER_ADDRESS} from '@app/api/admin/operator/
 import {Config} from '@app/api/Config';
 import type {APIConfig} from '@app/api/config/APIConfig';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
+import {firstRequestOf} from '@app/api/utils/RequestIdentity';
+import {fluxerVoiceEnabledNow} from '@app/api/voice/FluxerVoiceActivation';
 import {
 	extractClientIp,
 	MissingClientIpError,
@@ -36,7 +38,8 @@ export const PeerAddressMiddleware = createMiddleware<HonoEnv>(async (ctx, next)
 });
 
 function withPeerAddress(request: Request, options: ClientIpResolutionOptions) {
-	return {...options, peerAddress: peerAddresses.get(request) ?? null};
+	const peerRequest = fluxerVoiceEnabledNow() ? firstRequestOf(request) : request;
+	return {...options, peerAddress: peerAddresses.get(peerRequest) ?? null};
 }
 
 function withContextPeerAddress(ctx: Context<HonoEnv>, options: ClientIpResolutionOptions) {

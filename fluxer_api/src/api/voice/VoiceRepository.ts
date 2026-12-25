@@ -17,14 +17,30 @@ import {
 	type VoiceRegionRow,
 	type VoiceServerRow,
 } from '@app/api/database/types/VoiceTypes';
-import type {VoiceRegionRecord, VoiceRegionWithServers, VoiceServerRecord} from '@app/api/voice/VoiceModel';
+import type {
+	VoiceRegionRecord,
+	VoiceRegionWithServers,
+	VoiceServerBackend,
+	VoiceServerRecord,
+} from '@app/api/voice/VoiceModel';
 
 export type VoiceServerNodeFields = Partial<
 	Pick<
 		VoiceServerRecord,
-		'endpoint' | 'draining' | 'latitude' | 'longitude' | 'softConnectionLimit' | 'publicIpv4' | 'publicIpv6'
+		| 'endpoint'
+		| 'draining'
+		| 'latitude'
+		| 'longitude'
+		| 'softConnectionLimit'
+		| 'publicIpv4'
+		| 'publicIpv6'
+		| 'mediaOrigin'
 	>
 >;
+
+function readBackend(value: string | null): VoiceServerBackend {
+	return value === null || value === 'livekit' ? 'livekit' : 'fluxer_voice';
+}
 
 function toIterable<T>(value: unknown): Array<T> {
 	if (value === null || value === undefined) return [];
@@ -187,6 +203,7 @@ export class VoiceRepository {
 					}),
 					...(fields.publicIpv4 !== undefined && {public_ipv4: Db.set(fields.publicIpv4)}),
 					...(fields.publicIpv6 !== undefined && {public_ipv6: Db.set(fields.publicIpv6)}),
+					...(fields.mediaOrigin !== undefined && {media_origin: Db.set(fields.mediaOrigin)}),
 					updated_at: Db.set(updatedAt),
 				},
 			),
@@ -202,7 +219,8 @@ export class VoiceRepository {
 			api_secret: server.apiSecret,
 			latitude: server.latitude ?? null,
 			longitude: server.longitude ?? null,
-			is_active: server.isActive,
+			is_active: server.backend === 'fluxer_voice' ? false : server.isActive,
+			fluxer_voice_active: server.backend === 'fluxer_voice' ? server.isActive : null,
 			soft_connection_limit: server.softConnectionLimit ?? null,
 			notes: server.notes,
 			vip_only: server.restrictions.vipOnly,
@@ -215,6 +233,8 @@ export class VoiceRepository {
 			pinned_soft_limit: server.pinnedSoftLimit,
 			public_ipv4: server.publicIpv4,
 			public_ipv6: server.publicIpv6,
+			backend: server.backend,
+			media_origin: server.mediaOrigin,
 			created_at: server.createdAt ?? new Date(),
 			updated_at: server.updatedAt ?? new Date(),
 		};
@@ -245,6 +265,7 @@ export class VoiceRepository {
 	}
 
 	private mapServerRow(row: VoiceServerRow): VoiceServerRecord {
+		const backend = readBackend(row.backend ?? null);
 		return {
 			regionId: row.region_id,
 			serverId: row.server_id,
@@ -253,7 +274,7 @@ export class VoiceRepository {
 			apiSecret: row.api_secret,
 			latitude: row.latitude ?? null,
 			longitude: row.longitude ?? null,
-			isActive: row.is_active ?? true,
+			isActive: backend === 'fluxer_voice' ? (row.fluxer_voice_active ?? true) : (row.is_active ?? true),
 			softConnectionLimit: row.soft_connection_limit ?? null,
 			notes: row.notes ?? null,
 			restrictions: {
@@ -268,6 +289,8 @@ export class VoiceRepository {
 			pinnedSoftLimit: row.pinned_soft_limit ?? false,
 			publicIpv4: row.public_ipv4 ?? null,
 			publicIpv6: row.public_ipv6 ?? null,
+			backend,
+			mediaOrigin: row.media_origin ?? null,
 			createdAt: row.created_at,
 			updatedAt: row.updated_at,
 		};

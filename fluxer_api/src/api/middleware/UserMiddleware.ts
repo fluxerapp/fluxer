@@ -27,6 +27,7 @@ const SKIP_PATHS = new Set([
 	'/_health',
 	'/admin/sso/sign-in',
 	'/webhooks/livekit',
+	'/webhooks/fluxer-voice',
 	'/voice/join/preview',
 	'/voice/join',
 	'/voice/node',

@@ -5,6 +5,7 @@ import {
 	DomainMigrationAssignmentResponse,
 	INERT_DOMAIN_MIGRATION_ASSIGNMENT,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
+import {FluxerVoiceAssignmentResponse} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 import {GuildVisitsAssignmentResponse} from '@fluxer/schema/src/domains/admin/GuildVisitsSchemas';
 import {PlutoniumPageAssignmentResponse} from '@fluxer/schema/src/domains/admin/PlutoniumPageSchemas';
 import {SelfAssignableRolesAssignmentResponse} from '@fluxer/schema/src/domains/admin/SelfAssignableRolesSchemas';
@@ -74,6 +75,7 @@ const ExperimentAssignmentsSchema = z.object({
 	token_send_warning: TokenSendWarningAssignmentResponse.optional(),
 	polls: PollsAssignmentResponse.optional(),
 	favorites: FavoritesAssignmentResponse.optional(),
+	fluxer_voice: FluxerVoiceAssignmentResponse.optional(),
 });
 
 export const ExperimentAssignmentsResponse = z.object({

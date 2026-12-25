@@ -22,6 +22,8 @@ export interface CreateTokenParams {
 	roomName?: string;
 }
 
+export type UpdateParticipantOutcome = 'updated' | 'not_found';
+
 export interface UpdateParticipantParams {
 	userId: UserID;
 	guildId?: GuildID;
@@ -37,6 +39,8 @@ export interface UpdateParticipantParams {
 	hidden?: boolean;
 	canPublishData?: boolean;
 	roomName?: string;
+	backend?: VoiceServerRecord['backend'];
+	stageRole?: StageParticipantRole;
 }
 
 export interface MuteMicrophoneTrackParams {
@@ -56,6 +60,9 @@ export interface DisconnectParticipantParams {
 	connectionId: string;
 	regionId: string;
 	serverId: string;
+	backend?: VoiceServerRecord['backend'];
+	tokenNonce?: string;
+	reason?: VoiceParticipantDisconnectReason;
 }
 
 export interface LiveKitParticipantRef {
@@ -63,7 +70,15 @@ export interface LiveKitParticipantRef {
 	serverId: string;
 	roomName: string;
 	identity: string;
+	tokenNonce?: string;
+	decidedUs?: number;
 }
+
+type VoiceParticipantExpiry = 'session_expired';
+
+export type VoiceParticipantRemovalCause = 'removed' | 'moved' | VoiceParticipantExpiry;
+
+export type VoiceParticipantDisconnectReason = Exclude<VoiceParticipantRemovalCause, 'removed'>;
 
 export interface CreateRoomParams {
 	regionId: string;
@@ -90,12 +105,16 @@ export interface ListRoomsParams {
 	serverId: string;
 }
 
-interface ListRoomsSuccess {
-	status: 'ok';
+export interface RoomListing {
 	rooms: Array<{
 		name: string;
 		numParticipants: number;
 	}>;
+	unlisted: number;
+}
+
+interface ListRoomsSuccess extends RoomListing {
+	status: 'ok';
 }
 
 interface LiveKitLookupError {
@@ -113,6 +132,7 @@ export interface ListParticipantsParams {
 	regionId: string;
 	serverId: string;
 	roomName?: string;
+	backend?: VoiceServerRecord['backend'];
 }
 
 interface ListParticipantsSuccess {
@@ -148,11 +168,20 @@ export abstract class ILiveKitService {
 
 	abstract updateParticipant(params: UpdateParticipantParams): Promise<void>;
 
+	async updateParticipantOutcome(params: UpdateParticipantParams): Promise<UpdateParticipantOutcome> {
+		await this.updateParticipant(params);
+		return 'updated';
+	}
+
+	isFluxerVoiceServer(_server: {regionId: string; serverId: string}): boolean {
+		return false;
+	}
+
 	abstract muteMicrophoneTrack(params: MuteMicrophoneTrackParams): Promise<void>;
 
 	abstract disconnectParticipant(params: DisconnectParticipantParams): Promise<void>;
 
-	abstract removeParticipant(params: LiveKitParticipantRef): Promise<void>;
+	abstract removeParticipant(params: LiveKitParticipantRef, cause?: VoiceParticipantRemovalCause): Promise<void>;
 	abstract getParticipant(params: LiveKitParticipantRef): Promise<GetParticipantResult>;
 	abstract setParticipantPermission(params: SetParticipantPermissionParams): Promise<void>;
 
@@ -165,6 +194,8 @@ export abstract class ILiveKitService {
 	abstract listParticipants(params: ListParticipantsParams): Promise<ListParticipantsResult>;
 
 	abstract listServers(): Array<{regionId: string; serverId: string}>;
+
+	abstract listLiveKitServers(): Array<{regionId: string; serverId: string}>;
 
 	abstract getDefaultRegionId(): string | null;
 

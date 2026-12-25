@@ -188,4 +188,28 @@ export const GuildRateLimitConfigs = {
 		bucket: 'guild:sticker:source::user_id',
 		config: {limit: 60, windowMs: ms('10 seconds')},
 	} as RouteRateLimitConfig,
+	GUILD_SOUNDBOARD_SOUNDS_LIST: {
+		bucket: 'guild:soundboard:list::guild_id',
+		config: {limit: 60, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	GUILD_SOUNDBOARD_SOUND_CREATE: {
+		bucket: 'guild:soundboard:create::guild_id',
+		config: {limit: 10, windowMs: ms('30 seconds')},
+	} as RouteRateLimitConfig,
+	GUILD_SOUNDBOARD_SOUND_UPDATE: {
+		bucket: 'guild:soundboard:update::guild_id',
+		config: {limit: 20, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	GUILD_SOUNDBOARD_SOUND_DELETE: {
+		bucket: 'guild:soundboard:delete::guild_id',
+		config: {limit: 10, windowMs: ms('30 seconds')},
+	} as RouteRateLimitConfig,
+	GUILD_SOUNDBOARD_SOUND_SOURCE: {
+		bucket: 'guild:soundboard:source::user_id',
+		config: {limit: 60, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
+	SOUNDBOARD_DEFAULT_SOUNDS_LIST: {
+		bucket: 'soundboard:default:list::user_id',
+		config: {limit: 30, windowMs: ms('10 seconds')},
+	} as RouteRateLimitConfig,
 } as const;

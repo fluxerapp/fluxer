@@ -181,6 +181,7 @@ export class ChannelService {
 			limitConfigService,
 			voiceRoomStore,
 			liveKitService,
+			voiceAvailabilityService,
 		);
 		this.calls = new CallService(
 			channelRepository,

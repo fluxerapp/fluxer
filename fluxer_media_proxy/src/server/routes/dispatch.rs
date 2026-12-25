@@ -8,10 +8,11 @@ use crate::{
         asset_path::{
             StorageKeyDecodeError, decode_storage_key, parse_entrance_sound_path,
             parse_guild_member_asset_path, parse_operator_wall_avatar_path,
-            parse_simple_asset_path, parse_standard_asset_path,
+            parse_simple_asset_path, parse_soundboard_sound_path, parse_standard_asset_path,
         },
         attachment_signature,
         cors::{self, OriginCheck},
+        default_sounds::{default_sound_bytes, serve_default_sound},
         external::serve_external,
         response::error::{text, text_with_source},
         state::AppState,
@@ -175,6 +176,13 @@ async fn serve_public_read(app: &Arc<AppState>, read: PublicRead<'_>) -> Respons
         return serve_operator_wall_avatar(app, method, &key, headers).await;
     }
     if let Some(key) = parse_entrance_sound_path(path) {
+        return stored::serve_stored_raw(app, method, &app.cfg.storage.bucket_cdn, &key, headers)
+            .await;
+    }
+    if let Some(key) = parse_soundboard_sound_path(path) {
+        if let Some(bytes) = default_sound_bytes(&key) {
+            return serve_default_sound(method, bytes, headers);
+        }
         return stored::serve_stored_raw(app, method, &app.cfg.storage.bucket_cdn, &key, headers)
             .await;
     }

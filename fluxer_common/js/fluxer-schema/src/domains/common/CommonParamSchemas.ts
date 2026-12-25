@@ -137,6 +137,16 @@ export const GuildIdStickerIdParam = GuildIdParam.extend(StickerIdParam.shape);
 
 export type GuildIdStickerIdParam = z.infer<typeof GuildIdStickerIdParam>;
 
+export const SoundIdParam = z.object({
+	sound_id: SnowflakeType.describe('The ID of the soundboard sound'),
+});
+
+export type SoundIdParam = z.infer<typeof SoundIdParam>;
+
+export const GuildIdSoundIdParam = GuildIdParam.extend(SoundIdParam.shape);
+
+export type GuildIdSoundIdParam = z.infer<typeof GuildIdSoundIdParam>;
+
 export const GiftCodeParam = z.object({
 	code: createStringType(1, 32).describe('The gift code'),
 });

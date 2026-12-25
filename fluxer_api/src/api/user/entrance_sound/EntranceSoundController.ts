@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createEntranceSoundID} from '@app/api/BrandedTypes';
+import {createLegacySoundID} from '@app/api/BrandedTypes';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
-import type {EntranceSoundSelection} from '@app/api/models/EntranceSound';
+import type {LegacySoundSelection} from '@app/api/models/LegacySound';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
@@ -33,7 +33,7 @@ function serializeSound(entry: EntranceSoundLibraryEntry) {
 	};
 }
 
-function serializeSelection(selection: EntranceSoundSelection) {
+function serializeSelection(selection: LegacySoundSelection) {
 	return {
 		scope_id: selection.scopeId,
 		sound_id: selection.soundId.toString(),
@@ -113,7 +113,7 @@ export function EntranceSoundController(app: HonoApp) {
 		async (ctx) => {
 			const userId = ctx.get('user').id;
 			const service: EntranceSoundService = ctx.get('entranceSoundService');
-			const soundId = createEntranceSoundID(BigInt(ctx.req.valid('param').sound_id));
+			const soundId = createLegacySoundID(BigInt(ctx.req.valid('param').sound_id));
 			const {name} = ctx.req.valid('json');
 			const updated = await service.rename({userId, soundId, name});
 			return ctx.json(serializeSound(updated), 200);
@@ -137,7 +137,7 @@ export function EntranceSoundController(app: HonoApp) {
 		async (ctx) => {
 			const userId = ctx.get('user').id;
 			const service: EntranceSoundService = ctx.get('entranceSoundService');
-			const soundId = createEntranceSoundID(BigInt(ctx.req.valid('param').sound_id));
+			const soundId = createLegacySoundID(BigInt(ctx.req.valid('param').sound_id));
 			await service.delete(userId, soundId);
 			return ctx.body(null, 204);
 		},
@@ -168,7 +168,7 @@ export function EntranceSoundController(app: HonoApp) {
 			await service.setSelection({
 				userId,
 				scopeId: scope_id,
-				soundId: sound_id ? createEntranceSoundID(BigInt(sound_id)) : null,
+				soundId: sound_id ? createLegacySoundID(BigInt(sound_id)) : null,
 			});
 			return ctx.body(null, 204);
 		},

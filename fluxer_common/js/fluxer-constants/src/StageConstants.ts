@@ -21,6 +21,7 @@ export const STAGE_LIMITS = {
 	DEFAULT_MAX_VIDEO_USERS: 300,
 	REQUEST_TO_SPEAK_FUTURE_MS: 7 * 24 * 60 * 60 * 1000,
 	SPEAKER_MESSAGE_INTERVAL_MS: 60_000,
+	RAISE_HAND_MESSAGE_INTERVAL_MS: 60_000,
 } as const;
 
 export function resolveStageChannelBitrate(bitrate: number | null | undefined): number {

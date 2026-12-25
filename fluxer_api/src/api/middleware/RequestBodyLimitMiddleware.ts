@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {HonoEnv} from '@app/api/types/HonoEnv';
+import {noteRequestReplaced} from '@app/api/utils/RequestIdentity';
 import {ASSET_FORMAT_POLICY, type AssetKind} from '@fluxer/constants/src/AssetFormatPolicy';
 import {RequestBodyTooLargeError} from '@fluxer/errors/src/domains/core/RequestBodyTooLargeError';
 import {setRequestMetricsClass} from '@fluxer/hono/src/middleware/Metrics';
@@ -118,7 +119,9 @@ export const RequestBodyLimitMiddleware = createMiddleware<HonoEnv>(async (ctx, 
 	if (maxBytes > DEFAULT_REQUEST_BODY_LIMIT) {
 		setRequestMetricsClass(ctx, 'upload');
 	}
+	const received = ctx.req.raw;
 	await limiterFor(maxBytes)(ctx, async () => {
+		noteRequestReplaced(received, ctx.req.raw);
 		limitedRequests.add(ctx.req.raw);
 		await next();
 	});

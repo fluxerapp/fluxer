@@ -42,6 +42,9 @@ export const ANNOUNCEMENT_CONVERTIBLE_CHANNEL_TYPES = new Set<number>([
 	ChannelTypes.GUILD_ANNOUNCEMENT,
 ]);
 export const CHANNEL_FOLLOW_TARGET_TYPES = new Set<number>([ChannelTypes.GUILD_TEXT]);
+export function isVoiceCapableChannelType(type: number): boolean {
+	return type === ChannelTypes.GUILD_VOICE;
+}
 export const WebhookTypes = {
 	INCOMING: 1,
 	CHANNEL_FOLLOWER: 2,
@@ -223,7 +226,9 @@ export const Permissions = {
 	REQUEST_TO_SPEAK: 1n << 32n,
 	USE_EXTERNAL_STICKERS: 1n << 37n,
 	MODERATE_MEMBERS: 1n << 40n,
+	USE_SOUNDBOARD: 1n << 42n,
 	CREATE_EXPRESSIONS: 1n << 43n,
+	USE_EXTERNAL_SOUNDS: 1n << 45n,
 	SEND_POLLS: 1n << 49n,
 	PIN_MESSAGES: 1n << 51n,
 	BYPASS_SLOWMODE: 1n << 52n,
@@ -266,7 +271,9 @@ export const PermissionsDescriptions: Record<keyof typeof Permissions, string> =
 	REQUEST_TO_SPEAK: 'Allows requesting to speak in stage channels',
 	USE_EXTERNAL_STICKERS: 'Allows using stickers from other guilds',
 	MODERATE_MEMBERS: 'Allows timing out users',
+	USE_SOUNDBOARD: 'Allows using the soundboard in a voice channel',
 	CREATE_EXPRESSIONS: 'Allows creating guild expressions',
+	USE_EXTERNAL_SOUNDS: 'Allows using custom soundboard sounds from other guilds',
 	SEND_POLLS: 'Allows sending polls',
 	PIN_MESSAGES: 'Allows pinning messages',
 	BYPASS_SLOWMODE: 'Allows bypassing slowmode',
@@ -294,6 +301,7 @@ export const DEFAULT_PERMISSIONS =
 	Permissions.USE_EXTERNAL_STICKERS |
 	Permissions.SEND_POLLS |
 	Permissions.VIEW_CHANNEL_MEMBERS;
+export const SOUNDBOARD_DEFAULT_PERMISSIONS = Permissions.USE_SOUNDBOARD | Permissions.USE_EXTERNAL_SOUNDS;
 export const ElevatedPermissions =
 	Permissions.KICK_MEMBERS |
 	Permissions.BAN_MEMBERS |

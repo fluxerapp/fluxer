@@ -36,6 +36,7 @@ import {parseClientCredentials} from '@app/api/oauth/utils/ParseClientCredential
 import {assertAccountNotLimited} from '@app/api/user/AccountLimit';
 import {isSignInRefused} from '@app/api/user/UserHelpers';
 import {mapUserToOAuthResponse, mapUserToPartialResponse} from '@app/api/user/UserMappers';
+import {soundboardPermissionMask} from '@app/api/voice/soundboard/SoundboardSwitch';
 import {canAuthorizeBotInvite, normalizeBotInvitePermissions} from '@fluxer/constants/src/BotPermissionUtils';
 import {ALL_PERMISSIONS, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {JoinSourceTypes} from '@fluxer/constants/src/GuildConstants';
@@ -231,7 +232,10 @@ export class OAuth2RequestService {
 			if (requestedPermissions < 0) {
 				throw new InvalidPermissionsNegativeError();
 			}
-			requestedPermissions = normalizeBotInvitePermissions(requestedPermissions, botPermissionMask);
+			requestedPermissions = normalizeBotInvitePermissions(
+				requestedPermissions,
+				await soundboardPermissionMask(botPermissionMask),
+			);
 			if (guildId && botPermissionMask !== ALL_PERMISSIONS) {
 				const actor = await resolveProtectedBitActor({
 					guildId,

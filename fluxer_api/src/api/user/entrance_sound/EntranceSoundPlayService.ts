@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {type ChannelID, createUserID, type EntranceSoundID, type UserID} from '@app/api/BrandedTypes';
+import {type ChannelID, createUserID, type LegacySoundID, type UserID} from '@app/api/BrandedTypes';
 import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
@@ -11,7 +11,7 @@ import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidat
 interface PlayEntranceSoundParams {
 	userId: UserID;
 	channelId: ChannelID;
-	soundId: EntranceSoundID;
+	soundId: LegacySoundID;
 }
 
 export class EntranceSoundPlayService {

@@ -7,9 +7,11 @@ import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import {mapGuildToGuildResponse} from '@app/api/guild/GuildModel';
 import {type GuildUpdateLocks, withGuildUpdateLock} from '@app/api/guild/GuildUpdateLock';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import {resendSoundboardSlotsAfterFeatureChange} from '@app/api/guild/SoundboardSlots';
 import {emitGuildUpdated} from '@app/api/infrastructure/events/DomainEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
+import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {Guild} from '@app/api/models/Guild';
 import {serializeGuildForAudit} from '@app/api/utils/AuditSerializationUtils';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
@@ -33,7 +35,8 @@ export interface InvitePauseResult {
 }
 
 export interface GuildInvitePauseDeps {
-	guilds: Pick<GuildRepository, 'findUnique' | 'upsertPartial'>;
+	guilds: Pick<GuildRepository, 'findUnique' | 'upsertPartial' | 'listSoundboardSounds'>;
+	limits: Pick<LimitConfigService, 'getConfigSnapshot'>;
 	locks: GuildUpdateLocks;
 	schedule: Pick<IKVProvider, 'zadd' | 'zrem' | 'zrangebyscore'>;
 	gateway: Pick<IGatewayService, 'dispatchGuild'>;
@@ -68,6 +71,10 @@ async function writeFeatures(deps: GuildInvitePauseDeps, guild: Guild, patch: Pa
 	} catch (error) {
 		Logger.error({error, guildId: guild.id}, 'Failed to dispatch guild update after a scheduled feature change');
 	}
+	await resendSoundboardSlotsAfterFeatureChange(
+		{limits: deps.limits, guilds: deps.guilds, gateway: deps.gateway},
+		{guildId: guild.id, before: guild.features, after: updated.features},
+	);
 	const changes = deps.auditLog
 		.computeChanges(serializeGuildForAudit(guild), serializeGuildForAudit(updated))
 		.filter((change) => change.key === 'features');

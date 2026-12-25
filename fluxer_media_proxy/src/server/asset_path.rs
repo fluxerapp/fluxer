@@ -131,6 +131,18 @@ pub(in crate::server) fn parse_entrance_sound_path(path: &str) -> Option<String>
     Some(format!("entrance-sounds/{user_id}/{filename}"))
 }
 
+pub(in crate::server) fn parse_soundboard_sound_path(path: &str) -> Option<String> {
+    let mut parts = canonical_public_path(path)?.split('/');
+    if parts.next()? != "soundboard-sounds" {
+        return None;
+    }
+    let sound_id = SnowflakeId::parse(parts.next()?)?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some(format!("soundboard-sounds/{sound_id}"))
+}
+
 const OPERATOR_WALL_AVATAR_SIZES: [u16; 7] = [48, 60, 72, 96, 120, 144, 192];
 
 pub(in crate::server) fn parse_operator_wall_avatar_path(path: &str) -> Option<String> {

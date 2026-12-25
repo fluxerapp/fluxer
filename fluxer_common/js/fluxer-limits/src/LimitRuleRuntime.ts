@@ -97,10 +97,13 @@ export function sortRulesBySpecificity(rules: Array<LimitRule>): Array<LimitRule
 	return rankedRules.map((rankedRule) => rankedRule.rule);
 }
 
+export type LimitRuleApplied = (key: LimitKey, previous: number, next: number) => void;
+
 export function applyRuleToResolvedLimits(
 	resolved: Record<LimitKey, number>,
 	rule: LimitRule,
 	evaluationContext: EvaluationContext,
+	onApplied?: LimitRuleApplied,
 ): void {
 	const hasGuildFilters = (rule.filters?.guildFeatures?.length ?? 0) > 0;
 	const hasTraitFilters = (rule.filters?.traits?.length ?? 0) > 0;
@@ -113,11 +116,14 @@ export function applyRuleToResolvedLimits(
 		if (!shouldApplyLimitForContext(scope, evaluationContext, hasTraitFilters, hasGuildFilters)) {
 			continue;
 		}
+		const previous = resolved[key];
 		if (!hasTraitFilters && !hasGuildFilters) {
 			resolved[key] = value;
+			onApplied?.(key, previous, value);
 			continue;
 		}
 		const currentValue = resolved[key] ?? 0;
 		resolved[key] = Math.max(currentValue, value);
+		onApplied?.(key, previous, resolved[key]);
 	}
 }

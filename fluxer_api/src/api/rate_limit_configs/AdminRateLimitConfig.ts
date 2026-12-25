@@ -53,4 +53,12 @@ export const AdminRateLimitConfigs = {
 		bucket: 'admin:jobs:view',
 		config: {limit: 600, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
+	ADMIN_VOICE_QOS_POLL: {
+		bucket: 'admin:voice_qos:poll',
+		config: {limit: 600, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
+	ADMIN_VOICE_OPS_POLL: {
+		bucket: 'admin:voice_ops:poll',
+		config: {limit: 600, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
 } as const;

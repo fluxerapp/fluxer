@@ -54,6 +54,8 @@ function createServer(overrides: Partial<VoiceServerRecord> = {}): VoiceServerRe
 		pinnedSoftLimit: false,
 		publicIpv4: null,
 		publicIpv6: null,
+		backend: 'livekit',
+		mediaOrigin: null,
 		draining: false,
 		restrictions: {
 			vipOnly: false,

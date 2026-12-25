@@ -429,6 +429,108 @@
     "help": "Most that each app shifts a check earlier or later, as a percentage of the poll interval"
   },
   {
+    "key": "fluxer_voice.desktop_native.enabled",
+    "type": "boolean",
+    "help": "Whether the desktop app can use its native voice engine on the Fluxer voice server"
+  },
+  {
+    "key": "fluxer_voice.desktop_native.forced_user_ids",
+    "type": "list",
+    "help": "Users whose desktop app always uses the native voice engine on a listed platform"
+  },
+  {
+    "key": "fluxer_voice.desktop_native.platforms",
+    "type": "list",
+    "help": "The desktop platforms that can use the native voice engine"
+  },
+  {
+    "key": "fluxer_voice.desktop_native.user_basis_points",
+    "type": "integer",
+    "help": "The share of other users, in basis points from 0 to 10000, whose desktop app uses the native voice engine"
+  },
+  {
+    "key": "fluxer_voice.desktop_native.user_salt",
+    "type": "string",
+    "help": "The salt that places each user in or out of the native voice engine share, where a new salt picks a new set of users"
+  },
+  {
+    "key": "fluxer_voice.enabled",
+    "type": "boolean",
+    "help": "Whether new calls can start on the Fluxer voice server, where a call already on it stays there until everyone has left"
+  },
+  {
+    "key": "fluxer_voice.excluded_guild_ids",
+    "type": "list",
+    "help": "Guilds that never start on the Fluxer voice server through forced_guild_ids, even when listed there"
+  },
+  {
+    "key": "fluxer_voice.excluded_user_ids",
+    "type": "list",
+    "help": "Users who never count as forced users, even when listed in forced_user_ids"
+  },
+  {
+    "key": "fluxer_voice.forced_guild_ids",
+    "type": "list",
+    "help": "Guilds whose voice channels start on the Fluxer voice server while scope_guild_voice is on"
+  },
+  {
+    "key": "fluxer_voice.forced_user_basis_points",
+    "type": "integer",
+    "help": "The share of other users, in basis points from 0 to 10000, who count as forced users"
+  },
+  {
+    "key": "fluxer_voice.forced_user_ids",
+    "type": "list",
+    "help": "Users who always count as forced users"
+  },
+  {
+    "key": "fluxer_voice.room_connections_max",
+    "type": "integer",
+    "help": "The most connections in one room on the Fluxer voice server, or null for no limit beyond what its voice servers report",
+    "nullable": true
+  },
+  {
+    "key": "fluxer_voice.room_users_max",
+    "type": "integer",
+    "help": "The most users in one room on the Fluxer voice server, or null for no limit beyond what its voice servers report",
+    "nullable": true
+  },
+  {
+    "key": "fluxer_voice.scope_dm",
+    "type": "boolean",
+    "help": "Whether a direct message call starts on the Fluxer voice server when both people are forced users and the caller has a capable app"
+  },
+  {
+    "key": "fluxer_voice.scope_group_dm",
+    "type": "boolean",
+    "help": "Whether a group direct message call starts on the Fluxer voice server when every member is a forced user and the caller has a capable app"
+  },
+  {
+    "key": "fluxer_voice.scope_guild_voice",
+    "type": "boolean",
+    "help": "Whether voice channels in the guilds of forced_guild_ids start on the Fluxer voice server"
+  },
+  {
+    "key": "fluxer_voice.scope_guild_voice_by_user",
+    "type": "boolean",
+    "help": "Whether a guild voice channel starts on the Fluxer voice server when a forced user with a capable app is the first to join"
+  },
+  {
+    "key": "fluxer_voice.soundboard_enabled",
+    "type": "boolean",
+    "help": "Whether the guild soundboard and join sounds are on for every guild on both voice engines, where off keeps the old entrance sounds"
+  },
+  {
+    "key": "fluxer_voice.stage_link_share",
+    "type": "number",
+    "help": "The share of a voice server egress budget, from 0.01 to 1, that its links to child servers of a stage may use, where a lower share spreads a large stage audience over more servers"
+  },
+  {
+    "key": "fluxer_voice.user_salt",
+    "type": "string",
+    "help": "The salt that places each user in or out of the forced user share, where a new salt picks a new set of users"
+  },
+  {
     "key": "gateway_rollout.gateway_dispatch_relay_max_queue",
     "type": "integer",
     "help": "Most events one dispatch relay worker queues before senders wait, where 0 uses the gateway's own limit"

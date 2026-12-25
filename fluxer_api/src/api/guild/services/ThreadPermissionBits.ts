@@ -3,6 +3,7 @@
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import {ensureActiveGuildTainted, type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {CHANNEL_THREADS_CLIENT_FEATURE, type ProtectedBitActor} from '@app/api/utils/featureUtils';
+import {isSoundboardEnabled} from '@app/api/voice/soundboard/SoundboardSwitch';
 import {POLLS_CLIENT_FEATURE} from '@fluxer/constants/src/PollConstants';
 import {STAGE_CHANNELS_CLIENT_FEATURE} from '@fluxer/constants/src/StageConstants';
 import {THREAD_PERMISSIONS} from '@fluxer/constants/src/ThreadPermissionUtils';
@@ -22,6 +23,7 @@ export async function resolveProtectedBitActor(params: {
 		threadBits: {mode: 'active', writer: await threadBitWriter(params)},
 		stageBitsWriter: params.clientFeatures.has(STAGE_CHANNELS_CLIENT_FEATURE) || (await params.isBot()),
 		pollBitsWriter: params.clientFeatures.has(POLLS_CLIENT_FEATURE) || (await params.isBot()),
+		soundboardBitsWriter: await isSoundboardEnabled(),
 	};
 }
 

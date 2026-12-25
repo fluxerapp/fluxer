@@ -32,15 +32,22 @@ import {REGISTRATION_PENDING_APPROVAL_TRAIT} from '@app/api/instance/InstanceCon
 import {Logger} from '@app/api/Logger';
 import {createRequestCache} from '@app/api/middleware/RequestCacheMiddleware';
 import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
-import {getEnforcementDecisionRepository, getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
+import {
+	getEnforcementDecisionRepository,
+	getInstanceConfigRepository,
+	getVoiceIdentityService,
+} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import type {ApplicationRepository} from '@app/api/oauth/repositories/ApplicationRepository';
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
-import {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
-import {entranceSoundStorageKey} from '@app/api/user/entrance_sound/EntranceSoundService';
+import {
+	LegacySoundRepository,
+	legacySoundSourceKey,
+	legacySoundStorageKey,
+} from '@app/api/user/legacy_sound/LegacySoundRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {isPendingDeletionBlocked} from '@app/api/user/services/PendingDeletionCoordinator';
 import {lockUserTag} from '@app/api/user/UniqueUsernames';
@@ -63,7 +70,7 @@ import type Stripe from 'stripe';
 
 const CHUNK_SIZE = 100;
 const ssoIdentityRepository = new SsoIdentityRepository();
-const entranceSoundRepository = new EntranceSoundRepository();
+const legacySoundRepository = new LegacySoundRepository();
 
 interface UserDeletionDependencies {
 	userRepository: UserRepository;
@@ -481,19 +488,20 @@ export async function processUserDeletion(
 	await favoriteMemeRepository.deleteAllByUserId(userId);
 	await getFavorites().service.deleteAccountData(userId);
 	await deleteSavedMessageAccountData(userId);
-	const entranceSoundKeys = new Set(
-		(await entranceSoundRepository.listSounds(userId)).map((sound) =>
-			entranceSoundStorageKey(userId, sound.hash, sound.extension),
-		),
+	const legacySoundKeys = new Set(
+		(await legacySoundRepository.listSounds(userId)).flatMap((sound) => [
+			legacySoundSourceKey(sound),
+			legacySoundStorageKey(sound),
+		]),
 	);
-	for (const key of entranceSoundKeys) {
+	for (const key of legacySoundKeys) {
 		try {
 			await storageService.deleteObject(Config.s3.buckets.cdn, key);
 		} catch (error) {
-			Logger.error({error, userId}, 'Failed to delete entrance sound');
+			Logger.error({error, userId}, 'Failed to delete legacy sound');
 		}
 	}
-	await entranceSoundRepository.deleteAllForUser(userId);
+	await legacySoundRepository.deleteAllForUser(userId);
 	Logger.debug({userId}, 'Deleting OAuth tokens');
 	await Promise.all([
 		oauth2TokenRepository.deleteAllAccessTokensForUser(userId),
@@ -521,6 +529,7 @@ export async function processUserDeletion(
 		userRepository.deleteAllNotes(userId),
 		userRepository.deleteAllReadStates(userId),
 		revokeAllAuthSessions({users: userRepository, gateway: gatewayService}, userId),
+		getVoiceIdentityService().deleteAllForUser(userId),
 		userRepository.deleteAllMfaBackupCodes(userId),
 		userRepository.deleteAllWebAuthnCredentials(userId),
 		workerService.addJob(

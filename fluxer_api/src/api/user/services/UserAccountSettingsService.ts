@@ -5,6 +5,7 @@ import {
 	type ChannelID,
 	createChannelID,
 	createGuildID,
+	createSoundboardSoundID,
 	createUserID,
 	type GuildID,
 	type UserID,
@@ -24,9 +25,10 @@ import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import {getSoundboardSoundAccess} from '@app/api/middleware/ServiceSingletons';
 import type {GuildChannelOverride} from '@app/api/models/GuildChannelOverride';
 import type {User} from '@app/api/models/User';
-import type {UserGuildSettings} from '@app/api/models/UserGuildSettings';
+import {defaultUserGuildSettingsRow, type UserGuildSettings} from '@app/api/models/UserGuildSettings';
 import {type UserSettings, withRetiredNagbarsDismissed} from '@app/api/models/UserSettings';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {CustomStatusValidator} from '@app/api/user/services/CustomStatusValidator';
@@ -35,6 +37,7 @@ import {controlUserGuildSettingsView} from '@app/api/user/UserGuildSettingsThrea
 import {dispatchUserUpdate, mapRelationshipToResponse} from '@app/api/user/UserMappers';
 import {dedupeGuildFolders} from '@app/api/user/utils/GuildFolderUtils';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
+import {isSoundboardEnabled} from '@app/api/voice/soundboard/SoundboardSwitch';
 import {CHANNEL_OVERRIDE_FLAG_MASK} from '@fluxer/constants/src/ThreadConstants';
 import {
 	DEFAULT_GUILD_FOLDER_ICON,
@@ -44,7 +47,6 @@ import {
 	SensitiveMediaFilterLevel,
 	UNCATEGORIZED_FOLDER_ID,
 	UserFlags,
-	UserNotificationSettings,
 	VOICE_ACTIVITY_SHARING_COOLDOWN_MS,
 } from '@fluxer/constants/src/UserConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
@@ -396,20 +398,7 @@ export class UserAccountSettingsService {
 					user_id: userId,
 					guild_id: resolvedGuildId,
 				}
-			: {
-					user_id: userId,
-					guild_id: resolvedGuildId,
-					message_notifications: UserNotificationSettings.INHERIT,
-					muted: false,
-					mute_config: null,
-					mobile_push: true,
-					suppress_everyone: false,
-					suppress_roles: false,
-					hide_muted_channels: false,
-					channel_overrides: null,
-					unread_badges: null,
-					version: 1,
-				};
+			: defaultUserGuildSettingsRow(userId, resolvedGuildId);
 		const updatedRowData: UserGuildSettingsRow = {...baseRow};
 		if (data.message_notifications !== undefined) updatedRowData.message_notifications = data.message_notifications;
 		if (data.muted !== undefined) updatedRowData.muted = data.muted;
@@ -426,6 +415,18 @@ export class UserAccountSettingsService {
 		if (data.suppress_roles !== undefined) updatedRowData.suppress_roles = data.suppress_roles;
 		if (data.hide_muted_channels !== undefined) updatedRowData.hide_muted_channels = data.hide_muted_channels;
 		if (data.unread_badges !== undefined) updatedRowData.unread_badges = data.unread_badges ?? null;
+		if (data.join_sound !== undefined && (await isSoundboardEnabled())) {
+			if (data.join_sound !== null) {
+				await getSoundboardSoundAccess().assertJoinSoundAllowed({
+					user: await this.deps.userAccountRepository.findUnique(userId),
+					userId,
+					scopeGuildId: guildId,
+					joinSound: data.join_sound,
+				});
+			}
+			updatedRowData.join_sound_id = data.join_sound ? createSoundboardSoundID(BigInt(data.join_sound.sound_id)) : null;
+			updatedRowData.join_sound_guild_id = data.join_sound ? createGuildID(BigInt(data.join_sound.guild_id)) : null;
+		}
 		if (data.channel_overrides !== undefined) {
 			const flagsWritable = guildId !== null && params.viewer !== undefined && userViewerActive(params.viewer);
 			const previousOverrides = currentSettings?.channelOverrides ?? new Map<ChannelID, GuildChannelOverride>();

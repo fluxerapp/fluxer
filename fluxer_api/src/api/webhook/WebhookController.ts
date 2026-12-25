@@ -605,6 +605,13 @@ export function WebhookController(app: HonoApp) {
 		});
 		return response;
 	});
+	app.post('/webhooks/fluxer-voice', async (ctx) => {
+		const response = await ctx.get('webhookRequestService').handleFluxerVoiceWebhook({
+			body: await ctx.req.text(),
+			authHeader: ctx.req.header('Authorization') ?? undefined,
+		});
+		return response;
+	});
 	app.post('/webhooks/sweego', async (ctx) => {
 		const response = await ctx.get('webhookRequestService').handleSweegoWebhook({
 			body: await ctx.req.text(),

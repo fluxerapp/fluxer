@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
+import {
+	SOUNDBOARD_SOUND_SEND_ARRIVAL_JITTER_MS,
+	SOUNDBOARD_SOUND_SEND_INTERVAL_MS,
+} from '@fluxer/constants/src/SoundboardConstants';
 import {ms} from 'itty-time';
 
 export const ChannelRateLimitConfigs = {
@@ -199,5 +203,21 @@ export const ChannelRateLimitConfigs = {
 	VOICE_ENTRANCE_SOUND_PLAY: {
 		bucket: 'voice:entrance_sound:play::user_id::channel_id',
 		config: {limit: 3, windowMs: ms('30 seconds')},
+	} as RouteRateLimitConfig,
+	VOICE_SOUNDBOARD_SOUND_SEND: {
+		bucket: 'voice:soundboard:send::user_id::channel_id',
+		config: {limit: 1, windowMs: SOUNDBOARD_SOUND_SEND_INTERVAL_MS - SOUNDBOARD_SOUND_SEND_ARRIVAL_JITTER_MS},
+	} as RouteRateLimitConfig,
+	VOICE_CUSTOM_CALL_SOUND_SEND: {
+		bucket: 'voice:custom_call_sound:send::user_id::channel_id',
+		config: {limit: 3, windowMs: ms('30 seconds')},
+	} as RouteRateLimitConfig,
+	VOICE_FLUXER_VOICE_OUTCOME_REPORTS: {
+		bucket: 'voice:fluxer_voice:outcome_reports',
+		config: {limit: 10, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
+	VOICE_FLUXER_VOICE_SERVER_CHECKS: {
+		bucket: 'voice:fluxer_voice:server_checks',
+		config: {limit: 10, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
 } as const;

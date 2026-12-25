@@ -25,6 +25,21 @@ import {afterEach, beforeEach, describe, expect, test} from 'vitest';
 
 const SFU_PATH_REACHED = 'sfu path reached';
 
+function roomStoreWithoutSfu(): object {
+	const fluxerVoice = {get: async () => null};
+	return new Proxy(
+		{},
+		{
+			get(_target, key) {
+				if (key === 'fluxerVoice') {
+					return fluxerVoice;
+				}
+				throw new Error(SFU_PATH_REACHED);
+			},
+		},
+	);
+}
+
 function createVoiceService(): VoiceService {
 	const sfuOnly = new Proxy(
 		{},
@@ -39,9 +54,10 @@ function createVoiceService(): VoiceService {
 		getGuildRepository(),
 		getUserRepository(),
 		getChannelRepository(),
-		sfuOnly as never,
+		roomStoreWithoutSfu() as never,
 		sfuOnly as never,
 		getInstanceConfigRepository(),
+		sfuOnly as never,
 	);
 }
 

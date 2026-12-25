@@ -2,12 +2,15 @@
 
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
-import {getVoiceServerHealth} from '@app/api/middleware/ServiceRegistry';
+import {getFluxerVoiceRemovalOutbox, getKVClient, getVoiceServerHealth} from '@app/api/middleware/ServiceRegistry';
+import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {parseUntrustedJson} from '@app/api/utils/LosslessJsonParser';
 import {getRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {Validator} from '@app/api/Validator';
+import {voiceOpsRuntime} from '@app/api/voice/ops/VoiceOpsHooks';
+import {setVoiceOpsNodeCordon} from '@app/api/voice/ops/VoiceOpsNodeCordon';
 import {VOICE_CONFIGURATION_CHANNEL} from '@app/api/voice/VoiceConstants';
 import {VoiceJoinTokenRepository} from '@app/api/voice/VoiceJoinTokenRepository';
 import {VOICE_NODE_PATH, VoiceNodeService} from '@app/api/voice/VoiceNodeService';
@@ -23,6 +26,8 @@ import {
 } from '@fluxer/schema/src/domains/voice/VoiceNodeSchemas';
 import type {Context} from 'hono';
 
+const JOIN_CORDON_REASON = 'Joined with a join token, waiting for an admin to make it active';
+
 function nodeService(ctx: Context<HonoEnv>): VoiceNodeService {
 	const cache = ctx.get('apiContext').services.cache;
 	return new VoiceNodeService({
@@ -31,6 +36,13 @@ function nodeService(ctx: Context<HonoEnv>): VoiceNodeService {
 		auditService: ctx.get('adminService').auditService,
 		health: getVoiceServerHealth(),
 		publish: (message) => cache.publish(VOICE_CONFIGURATION_CHANNEL, message),
+		kv: getKVClient(),
+		markStopping: (server) => getVoiceServerHealth()?.markStopping(server),
+		evacuate: async (server, stopGraceMs) =>
+			(await voiceOpsRuntime()?.nodeStopping(server, stopGraceMs)) ?? {evacuating: false, jobId: null},
+		replayRevocations: async (server) => (await getFluxerVoiceRemovalOutbox()?.replay(server)) ?? null,
+		fluxerVoiceEnabled: async () => (await getInstanceConfigRepository().getFluxerVoiceConfig()).enabled,
+		cordon: (server, actor) => setVoiceOpsNodeCordon(server, true, actor, JOIN_CORDON_REASON),
 	});
 }
 
@@ -115,7 +127,8 @@ export function VoiceNodeController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'update_voice_node',
 			summary: 'Update the calling voice server',
-			description: 'Updates the voice server that signed the request.',
+			description:
+				'Updates the voice server that signed the request. stopping marks it draining and down until it sends draining false again, so rejoins of its rooms go to another server. With evacuate and stop_grace_ms, when the features list evacuate, the API answers 202 and keeps the server up while it moves its calls to other servers.',
 			requestSchema: UpdateVoiceNodeRequest,
 			responseSchema: VoiceNodeResponse,
 			statusCode: 200,
@@ -126,7 +139,8 @@ export function VoiceNodeController(app: HonoApp) {
 			const service = nodeService(ctx);
 			const text = await ctx.req.text();
 			const server = await service.authenticateNode(ctx.req.header('Authorization'), 'PATCH', text);
-			return ctx.json(await service.update(server, parseNodeBody(text)));
+			const result = await service.updateNode(server, parseNodeBody(text));
+			return ctx.json(result.node, result.evacuating ? 202 : 200);
 		},
 	);
 	app.delete(
