@@ -2472,6 +2472,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fluxer-voice-opus-sys"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "opusic-sys",
+]
+
+[[package]]
 name = "fluxer_admin"
 version = "0.1.0"
 dependencies = [
@@ -4726,6 +4734,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "opusic-sys"
+version = "0.7.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "986d749e9dc12035f11bf3ecc83a2a696ff7534d4143be9469a4a0faa25b9fd1"
+dependencies = [
+ "cmake",
+]
+
+[[package]]
 name = "ordered-stream"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5269,8 +5286,6 @@ dependencies = [
 [[package]]
 name = "quinn-udp"
 version = "0.5.16"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af66907df18639dcf4db56ca65490cabc4b27a97dbadd96f2926cca73298f016"
 dependencies = [
  "cfg_aliases",
  "libc",
@@ -8305,3 +8320,27 @@ dependencies = [
  "syn 3.0.10",
  "winnow",
 ]
+
+[[patch.unused]]
+name = "cpal"
+version = "0.18.1"
+
+[[patch.unused]]
+name = "nnnoiseless"
+version = "0.5.2"
+
+[[patch.unused]]
+name = "scan_fmt"
+version = "0.2.6"
+
+[[patch.unused]]
+name = "sonora"
+version = "0.2.0"
+
+[[patch.unused]]
+name = "sonora-aec3"
+version = "0.2.0"
+
+[[patch.unused]]
+name = "sonora-agc2"
+version = "0.2.0"

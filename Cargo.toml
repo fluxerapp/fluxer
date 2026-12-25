@@ -41,6 +41,7 @@ members = [
 	"fluxer_desktop/native/win-process-loopback",
 	"fluxer_desktop/native/win-shell",
 	"fluxer_desktop/native/windows-input-hook",
+	"fluxer_voice/opus-sys",
 ]
 default-members = [
 	"fluxer_admin",
@@ -60,6 +61,14 @@ default-members = [
 ]
 exclude = [
 	"fluxer_common/js/fluxer-markdown-parser/rust/fuzz",
+	"fluxer_voice/third-party/sonora/sonora",
+	"fluxer_voice/third-party/sonora/sonora-aec3",
+	"fluxer_voice/third-party/sonora/sonora-agc2",
+	"fluxer_voice/third-party/nnnoiseless/nnnoiseless",
+	"fluxer_voice/third-party/quinn-udp",
+	"fluxer_voice/third-party/scan_fmt",
+	"fluxer_voice/third-party/cpal",
+	"fluxer_voice/third-party/deep_filter/libDF",
 ]
 resolver = "2"
 
@@ -90,3 +99,12 @@ strip = true
 inherits = "release"
 lto = "thin"
 codegen-units = 16
+
+[patch.crates-io]
+cpal = { path = "fluxer_voice/third-party/cpal" }
+nnnoiseless = { path = "fluxer_voice/third-party/nnnoiseless/nnnoiseless" }
+quinn-udp = { path = "fluxer_voice/third-party/quinn-udp" }
+scan_fmt = { path = "fluxer_voice/third-party/scan_fmt" }
+sonora = { path = "fluxer_voice/third-party/sonora/sonora" }
+sonora-aec3 = { path = "fluxer_voice/third-party/sonora/sonora-aec3" }
+sonora-agc2 = { path = "fluxer_voice/third-party/sonora/sonora-agc2" }

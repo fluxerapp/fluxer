@@ -1,0 +1,13 @@
+nnnoiseless 0.5.2 from crates.io, checksum 805d5964d1e7a0006a7fdced7dae75084d66d18b35f1dfe81bd76929b1f8da0c
+Upstream: https://github.com/jneem/nnnoiseless, BSD-3-Clause
+Vendored: the library sources in src (weights.rnn included), README.md and COPYING. The bin sources nnnoiseless.rs and training.rs and the test_data directory are left out, so the in-crate tests do not build.
+Wired in through [patch.crates-io] in the workspace Cargo.toml and kept out of the workspace members.
+
+Patched so that the capture chain can return the denoiser to its initial state on the audio thread without allocating, and so that the 960-point real FFT runs on a fixed PFFFT setup from sonora-fft instead of the easyfft thread-local planner. The planner looked a cached plan up on every transform and linked every rustfft butterfly size into libfluxvoice (192 KB of its wasm). Processing output differs from the crates.io release only by float rounding: over 600 frames of tone plus noise at a peak of 8470 the largest sample difference is 0.0056 and the voice probabilities match to 1e-3.
+
+Cargo.toml: bins, examples, tests, benches, dev-dependencies and the bin and train dependencies removed, train kept as an empty feature, cfg(cargo_c) declared for check-cfg, easyfft replaced by sonora-fft and num-complex.
+src/denoise.rs: DenoiseState::reset returns the state to the one new builds, in place.
+src/rnn.rs: RnnState::reset zeroes the GRU states in place.
+src/features.rs: DenoiseFeatures::reset zeroes every buffer and both DFTs in place. The spectra x and p are [Complex32; FREQ_SIZE] arrays, and RealFft holds the PFFFT setup and its two buffers and packs the spectrum in PFFFT's unordered scalar layout [DC, re1, im1, ..., Nyquist], because the ordered backward transform of sonora-fft 0.2.0 allocates a reorder buffer on every call.
+src/lib.rs: Complex is num_complex::Complex32 directly.
+src/pitch.rs: PitchFinder::reset zeroes the pitch state and scratch buffers in place.

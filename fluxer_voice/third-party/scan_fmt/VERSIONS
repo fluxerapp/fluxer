@@ -1,0 +1,8 @@
+scan_fmt 0.2.6 from crates.io, checksum 0b53b0a5db882a8e2fdaae0a43f7b39e7e9082389e978398bdf223a55b581248
+Upstream: https://github.com/wlentz/scan_fmt, MIT
+Vendored: src and LICENSE, unchanged.
+Wired in through [patch.crates-io] in the workspace Cargo.toml and kept out of the workspace members.
+
+Patched so that the regex feature is off by default. tract-data parses quantized datum names with scan_fmt and depends on it with default features, which linked regex, regex-automata, regex-syntax with its Unicode tables and aho-corasick into libfluxvoice through DeepFilterNet. No caller in the workspace uses a {/.../} pattern, the only placeholders tract-data uses are {d} and {f}, so parsing is unchanged. The regex feature still exists for a caller that asks for it.
+
+Cargo.toml: default = ["std"] instead of ["regex", "std"].

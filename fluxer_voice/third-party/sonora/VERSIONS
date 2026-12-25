@@ -1,0 +1,24 @@
+sonora 0.2.0 from crates.io, checksum 2e1ce442ab5cb392c4067b8f2cced20be4cf12e479f6dfbf44acbe9b14ac9250
+sonora-aec3 0.2.0 from crates.io, checksum 50280e31256d09f7838aff6715ed4b7640e514dc1092a1e14013c01e552380db
+sonora-agc2 0.2.0 from crates.io, checksum 9a93a9fa8373a33e61a7fb441d8a9e725ac6024079d2c77a845cf6abe1790b9f
+Upstream: https://github.com/dignifiedquire/sonora, BSD-3-Clause
+Vendored: src, README.md and LICENSE of each crate. sonora-aec3 ships no LICENSE file, so the sonora LICENSE is copied next to it.
+Wired in through [patch.crates-io] in the workspace Cargo.toml and kept out of the workspace members.
+
+Patched so that capture and render processing allocate nothing after warm-up. The default algorithms preserve bit-identical output with the crates.io release.
+
+sonora-aec3: EarlyTransparency is an opt-in transparent mode used for voice capture. On top of Legacy it turns transparent after one second of active render that neither converges the filter nor appears in the capture (render_match.rs), and when the capture then shows echo it leaves at once and restarts the linear filter quality check. Legacy and Hmm keep their original behaviour.
+
+Cargo.toml (all three): examples, benches, optional example dependencies and dev-dependencies removed, the vendored copy carries no tests.
+sonora/src/audio_buffer.rs: copy_to_buffer resamples straight into the destination channel instead of a per-call Vec.
+sonora/src/echo_canceller3.rs: capture and render sub-frames go to FrameBlocker without collecting per-call slice Vecs.
+sonora/src/config.rs, sonora/src/audio_processing_impl.rs and sonora/src/gain_controller2.rs support an optional normalized peak ceiling for AGC2. The original limiter remains the default.
+sonora/src/gain_controller2.rs: channel copies for noise estimation, adaptive gain, fixed gain and the limiter reuse one buffer owned by GainController2, with every channel reserved at construction.
+sonora-aec3/src/echo_remover.rs: per-block working spectra, FFTs and subtractor outputs live in an EchoRemoverScratch owned by EchoRemover and are reset each block.
+sonora-aec3/src/matched_filter.rs: the scalar arm of matched_filter_core_dispatch binds scratch_memory, so wasm32 and other targets without a SIMD backend build without an unused variable warning.
+sonora-aec3/src/frame_blocker.rs: insert_sub_frame_and_extract_block takes any AsRef<[f32]> channel layout, and new reserves every band and channel buffer instead of cloning through vec!.
+sonora-agc2/src/adaptive_digital_gain_controller.rs: process takes any AsMut<[f32]> channel layout.
+sonora-agc2/src/fixed_digital_level_estimator.rs: compute_level takes any AsRef<[f32]> channel layout.
+sonora-agc2/src/gain_applier.rs: apply_gain takes any AsMut<[f32]> channel layout.
+sonora-agc2/src/limiter.rs accepts any channel layout without allocating for level estimation. An optional peak limit bounds both ends of each shared subframe gain ramp before scaling.
+sonora-agc2/src/noise_level_estimator.rs: analyze takes any AsRef<[f32]> channel layout.

@@ -1,0 +1,69 @@
+[package]
+edition = "2024"
+rust-version = "1.91"
+name = "sonora-agc2"
+version = "0.2.0"
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Automatic Gain Control 2 (AGC2) with RNN VAD for WebRTC Audio Processing"
+readme = "README.md"
+keywords = [
+    "webrtc",
+    "audio",
+    "agc",
+    "gain-control",
+    "vad",
+]
+categories = ["multimedia::audio"]
+license = "BSD-3-Clause"
+repository = "https://github.com/dignifiedquire/sonora"
+
+[lib]
+name = "sonora_agc2"
+path = "src/lib.rs"
+
+[dependencies.bytemuck]
+version = "1"
+features = ["derive"]
+
+[dependencies.derive_more]
+version = "2"
+features = ["debug"]
+
+[dependencies.sonora-common-audio]
+version = "0.2.0"
+
+[dependencies.sonora-fft]
+version = "0.2.0"
+
+[dependencies.sonora-simd]
+version = "0.2.0"
+
+[dependencies.tracing]
+version = "0.1"
+
+[lints.clippy]
+absolute_paths = "warn"
+allow_attributes_without_reason = "warn"
+approx_constant = "allow"
+excessive_precision = "allow"
+manual_let_else = "warn"
+mod_module_files = "deny"
+or_fun_call = "warn"
+unused_async = "warn"
+use_self = "warn"
+
+[lints.rust]
+elided_lifetimes_in_paths = "warn"
+missing_debug_implementations = "warn"
+unnameable_types = "warn"
+unreachable_pub = "warn"
+
+[lints.rust.unexpected_cfgs]
+level = "deny"
+priority = 0
+check-cfg = ["cfg(docsrs)"]

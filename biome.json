@@ -227,6 +227,7 @@
 			"!**/build",
 			"fluxer_app/scripts/build",
 			"!**/dist",
+			"!fluxer_voice/third-party",
 			"!**/fluxer_app/src/media/data/emojis.json",
 			"!**/fluxer_app/src/features/i18n/locales/*/messages.js",
 			"!**/fluxer_app/src/features/i18n/locales/*/messages.mjs",

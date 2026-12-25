@@ -1,0 +1,61 @@
+[package]
+edition = "2024"
+rust-version = "1.91"
+name = "sonora-aec3"
+version = "0.2.0"
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Echo Canceller 3 (AEC3) — Rust port of WebRTC's modern echo canceller"
+readme = "README.md"
+keywords = [
+    "audio",
+    "echo-cancellation",
+    "aec",
+    "webrtc",
+    "dsp",
+]
+categories = [
+    "multimedia::audio",
+    "algorithms",
+]
+license = "BSD-3-Clause"
+repository = "https://github.com/dignifiedquire/sonora"
+
+[lib]
+name = "sonora_aec3"
+path = "src/lib.rs"
+
+[dependencies.sonora-common-audio]
+version = "0.2.0"
+
+[dependencies.sonora-fft]
+version = "0.2.0"
+
+[dependencies.sonora-simd]
+version = "0.2.0"
+
+[lints.clippy]
+absolute_paths = "warn"
+allow_attributes_without_reason = "warn"
+approx_constant = "allow"
+excessive_precision = "allow"
+manual_let_else = "warn"
+mod_module_files = "deny"
+or_fun_call = "warn"
+unused_async = "warn"
+use_self = "warn"
+
+[lints.rust]
+elided_lifetimes_in_paths = "warn"
+missing_debug_implementations = "warn"
+unnameable_types = "warn"
+unreachable_pub = "warn"
+
+[lints.rust.unexpected_cfgs]
+level = "deny"
+priority = 0
+check-cfg = ["cfg(docsrs)"]
