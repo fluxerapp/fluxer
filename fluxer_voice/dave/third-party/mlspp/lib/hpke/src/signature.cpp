@@ -4,6 +4,7 @@
 #include <namespace.h>
 #include <string>
 
+#include "composite_signature.h"
 #include "dhkem.h"
 #include "rsa.h"
 
@@ -277,6 +278,16 @@ Signature::get<Signature::ID::RSA_SHA512>()
   static const auto instance = RSASignature(Digest::ID::SHA512);
   return instance;
 }
+
+#if defined(WITH_PQ) && defined(WITH_OPENSSL3)
+template<>
+const Signature&
+Signature::get<Signature::ID::MLDSA65_P256_SHA512>()
+{
+  static const auto instance = CompositeSignature();
+  return instance;
+}
+#endif
 
 Signature::Signature(Signature::ID id_in)
   : id(id_in)
