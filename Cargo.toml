@@ -41,6 +41,7 @@ members = [
 	"fluxer_desktop/native/win-process-loopback",
 	"fluxer_desktop/native/win-shell",
 	"fluxer_desktop/native/windows-input-hook",
+	"fluxer_voice/server",
 	"fluxer_voice/protocol",
 	"fluxer_voice/dave",
 	"fluxer_voice/client-core",
