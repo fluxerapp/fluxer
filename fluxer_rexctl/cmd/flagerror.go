@@ -16,6 +16,13 @@ func flagError(c *cobra.Command, err error) (msg, fix string) {
 	if c.Name() == "migrate" && errors.As(err, &unknown) && unknown.GetSpecifiedName() == "no-backup" {
 		return "rexctl migrate has no --no-backup.", "rexctl migrate always backs up first, because it needs that backup to go back if the change fails and for rexctl migrate --undo. Run rexctl migrate again without --no-backup."
 	}
+	if c.CommandPath() == "rexctl voice drain" && errors.As(err, &unknown) && unknown.GetSpecifiedName() == "now" {
+		id := "<id>"
+		if args := c.Flags().Args(); len(args) == 1 {
+			id = args[0]
+		}
+		return "rexctl voice drain has no --now.", voiceDrainNowFix(id)
+	}
 	return flagErrorText(err), "Run " + c.CommandPath() + " --help to see every flag."
 }
 

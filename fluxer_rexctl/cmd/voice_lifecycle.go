@@ -48,7 +48,7 @@ func upgradeVoiceServer(ctx context.Context, app *App, vs rt.VoiceServers, api *
 		grace = defaultDrainTimeout
 	}
 	err = app.UI.Step(ctx, title, func(ctx context.Context, s *ui.Step) error {
-		s.Info("LiveKit waits until the calls on %s end, for up to %s.", srv.ID, grace)
+		s.Info("%s waits until the calls on %s end, for up to %s.", voice.EngineName(srv.Engine), srv.ID, grace)
 		if err := vs.Start(ctx, s, &next); err != nil {
 			return err
 		}
@@ -122,7 +122,10 @@ func voiceServerFlags(ctx context.Context, api *adminapi.Client, inst *instance.
 	return false, false, fmt.Errorf("the instance has no voice server called %s", srv.ID)
 }
 
-func voiceTargetImage(srv *instance.VoiceServer, image string) string {
+func voiceTargetImage(inst *instance.Instance, srv *instance.VoiceServer, image string) string {
+	if srv.FluxerVoice() {
+		return rt.FluxerVoiceImage(inst, srv)
+	}
 	if srv.Pinned {
 		return srv.Image
 	}
@@ -141,7 +144,7 @@ func upgradeLocalVoiceServers(ctx context.Context, app *App, inst *instance.Inst
 			}
 			refreshJoinedServers(ctx, app, other, true)
 			for _, srv := range staleVoiceServers(vs, other, voice.DefaultImage) {
-				if err := upgradeVoiceServer(ctx, app, vs, nil, other, srv, voiceTargetImage(srv, voice.DefaultImage), defaultDrainTimeout); err != nil {
+				if err := upgradeVoiceServer(ctx, app, vs, nil, other, srv, voiceTargetImage(other, srv, voice.DefaultImage), defaultDrainTimeout); err != nil {
 					return err
 				}
 			}
@@ -155,10 +158,10 @@ func upgradeLocalVoiceServers(ctx context.Context, app *App, inst *instance.Inst
 
 func upgradeInstanceVoiceServers(ctx context.Context, app *App, inst *instance.Instance) {
 	followMachineIPv4(ctx, app, inst)
-	refreshStaleVoiceServers(ctx, app, inst)
+	refreshStaleVoiceServers(ctx, app, inst, nil)
 }
 
-func refreshStaleVoiceServers(ctx context.Context, app *App, inst *instance.Instance) {
+func refreshStaleVoiceServers(ctx context.Context, app *App, inst *instance.Instance, only []string) {
 	vs, err := voiceRuntime(ctx, app, inst)
 	if err != nil {
 		app.UI.Warn(fmt.Sprintf("Couldn't update the voice servers on this machine (%v).", err), "Run rexctl voice status to see why.")
@@ -171,7 +174,10 @@ func refreshStaleVoiceServers(ctx context.Context, app *App, inst *instance.Inst
 	image := instanceLiveKitImage(inst)
 	for i := range inst.State.Voice {
 		srv := &inst.State.Voice[i]
-		target := voiceTargetImage(srv, image)
+		if only != nil && !slices.Contains(only, srv.ID) {
+			continue
+		}
+		target := voiceTargetImage(inst, srv, image)
 		if !vs.Images() {
 			target = srv.Image
 		}
@@ -188,7 +194,7 @@ func staleVoiceServers(vs rt.VoiceServers, inst *instance.Instance, image string
 	var out []*instance.VoiceServer
 	for i := range inst.State.Voice {
 		srv := &inst.State.Voice[i]
-		if vs.Stale(srv, voiceTargetImage(srv, image)) {
+		if vs.Stale(srv, voiceTargetImage(inst, srv, image)) {
 			out = append(out, srv)
 		}
 	}
@@ -255,7 +261,11 @@ func printVoiceMachinePlan(app *App, p *voiceMachinePlan) {
 		app.UI.OK("Every voice server on this machine is up to date.")
 	default:
 		for _, s := range p.pending {
-			app.UI.Info("rexctl would drain %s and start it again with %s.", s.ID, voiceTargetImage(s, p.image))
+			if s.FluxerVoice() {
+				app.UI.Info("rexctl would drain %s and start it again with its new settings.", s.ID)
+				continue
+			}
+			app.UI.Info("rexctl would drain %s and start it again with %s.", s.ID, voiceTargetImage(nil, s, p.image))
 		}
 	}
 }
@@ -319,7 +329,7 @@ func runVoiceMachineUpgrade(ctx context.Context, app *App, inst *instance.Instan
 			return err
 		}
 		for _, srv := range p.pending {
-			if err := upgradeVoiceServer(ctx, app, vs, nil, inst, srv, voiceTargetImage(srv, p.image), defaultDrainTimeout); err != nil {
+			if err := upgradeVoiceServer(ctx, app, vs, nil, inst, srv, voiceTargetImage(inst, srv, p.image), defaultDrainTimeout); err != nil {
 				return err
 			}
 		}
@@ -358,16 +368,17 @@ func refreshJoinedServers(ctx context.Context, app *App, inst *instance.Instance
 	}
 }
 
-func runVoiceMachineUninstall(ctx context.Context, app *App, inst *instance.Instance) error {
+func runVoiceMachineUninstall(ctx context.Context, app *App, inst *instance.Instance, keepData bool) error {
 	_, servers, _ := localVoiceServers(inst, nil)
 	if len(servers) == 0 {
 		e, err := voiceMachineEngine(ctx, app, inst)
 		if err != nil {
 			return err
 		}
-		return app.Locked(ctx, inst, func() error { return removeVoiceMachine(ctx, app, e, inst) })
+		keepCerts := keepData && (inst.State.HasFluxerVoice() || keptForMachine(ctx, inst, e))
+		return app.Locked(ctx, inst, func() error { return removeVoiceMachine(ctx, app, e, inst, keepCerts) })
 	}
-	return removeVoiceServers(ctx, app, inst, servers, defaultDrainTimeout, true)
+	return removeVoiceServers(ctx, app, inst, servers, defaultDrainTimeout, keepData)
 }
 
 func removeLocalVoiceServersForUninstall(ctx context.Context, app *App, inst *instance.Instance, e *engine.Engine) {

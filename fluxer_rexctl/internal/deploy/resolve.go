@@ -31,7 +31,7 @@ func PendingIPv6(st *instance.State) bool {
 	return st.Pending != nil && parseBool(st.Pending.Settings[settings.IPv6]) != parseBool(st.Settings[settings.IPv6])
 }
 
-func Resolve(ctx context.Context, inst *instance.Instance, e *engine.Engine) error {
+func Resolve(ctx context.Context, inst *instance.Instance, e *engine.Engine, onEvent func(engine.Event)) error {
 	p := inst.State.Pending
 	if p == nil {
 		return nil
@@ -49,7 +49,7 @@ func Resolve(ctx context.Context, inst *instance.Instance, e *engine.Engine) err
 	}
 	var detached []AttachedVoice
 	if ipv6 {
-		if detached, err = detachVoice(ctx, e, inst); err != nil {
+		if detached, err = detachVoice(ctx, e, inst, onEvent); err != nil {
 			return err
 		}
 		if err := downInstance(ctx, e, inst); err != nil {

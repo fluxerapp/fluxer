@@ -126,9 +126,8 @@ func (c composeRuntime) Restart(ctx context.Context, s *ui.Step, parts []string)
 
 func (c composeRuntime) Down(ctx context.Context, s *ui.Step) error {
 	if e, err := c.app.Engine(ctx, c.inst); err == nil && !e.TooOld {
-		dctx := context.WithoutCancel(ctx)
 		eachVoiceServer(c.app, c.inst, "removing", func(srv *instance.VoiceServer) error {
-			return deploy.VoiceProject(e, c.inst, srv).DownWithin(dctx, false, deploy.VoiceStopTimeout)
+			return deploy.VoiceProject(e, c.inst, srv).DownWithin(context.WithoutCancel(ctx), false, deploy.VoiceStopTimeout(srv))
 		})
 	}
 	return c.Runtime.Down(ctx, s)

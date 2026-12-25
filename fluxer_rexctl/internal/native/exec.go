@@ -78,6 +78,9 @@ func execArgs(service string, cmd ...string) []string {
 }
 
 func (s *Stack) Exec(ctx context.Context, set *stack.Set, service string, opts engine.ExecOptions, cmd ...string) error {
+	if s.ExecIn != nil {
+		return s.ExecIn(ctx, service, opts, cmd...)
+	}
 	c, err := s.fluxerdCmd(ctx, set, false, execArgs(service, cmd...)...)
 	if err != nil {
 		return err

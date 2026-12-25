@@ -145,15 +145,20 @@ func (s *State) RunsFluxerd() bool { return s.IsNative() || s.IsContainer() }
 
 type VoiceServer struct {
 	ID        string    `json:"id"`
+	Engine    string    `json:"engine,omitempty"`
 	Region    string    `json:"region"`
 	Endpoint  string    `json:"endpoint"`
 	Hostname  string    `json:"hostname,omitempty"`
+	MediaHost string    `json:"media_host,omitempty"`
 	Key       string    `json:"key"`
 	Secret    string    `json:"secret"`
 	TCPPort   int       `json:"tcp_port"`
 	UDPPort   int       `json:"udp_port"`
 	HTTPPort  int       `json:"http_port,omitempty"`
 	HTTPBind  string    `json:"http_bind,omitempty"`
+	AdminPort int       `json:"admin_port,omitempty"`
+	Metrics   string    `json:"metrics_token,omitempty"`
+	Events    string    `json:"events_url,omitempty"`
 	NodeIP    string    `json:"node_ip,omitempty"`
 	NodeIPv6  string    `json:"node_ipv6,omitempty"`
 	IPPinned  bool      `json:"pinned_node_ip,omitempty"`
@@ -197,18 +202,67 @@ type Interrupted struct {
 
 func (s *State) IsVoice() bool { return s != nil && s.Kind == KindVoice }
 
+func (s *State) HasFluxerVoice() bool {
+	return s != nil && slices.ContainsFunc(s.Voice, func(v VoiceServer) bool { return v.FluxerVoice() })
+}
+
 type VoicePort struct {
 	Number int
 	Proto  string
 	Server string
 }
 
+func (v VoiceServer) FluxerVoice() bool { return v.Engine == voice.EngineFluxerVoice }
+
+func (v VoiceServer) Child() string {
+	if v.FluxerVoice() {
+		return voice.FluxerVoiceChild(v.ID)
+	}
+	return voice.NativeChild(v.ID)
+}
+
+func (v VoiceServer) Service() string {
+	if v.FluxerVoice() {
+		return voice.EngineFluxerVoice
+	}
+	return "livekit"
+}
+
+func (v VoiceServer) SecretSource(dir string) string {
+	if v.FluxerVoice() {
+		return filepath.Join(voice.ServerDir(dir, v.ID), voice.FluxerVoiceSecretFile)
+	}
+	return "FLUXER_VOICE_API_SECRET in " + filepath.Join(voice.ServerDir(dir, v.ID), voice.EnvFile)
+}
+
+func (v VoiceServer) MediaPorts() []VoicePort {
+	if v.FluxerVoice() {
+		return []VoicePort{{v.UDPPort, "udp", v.ID}}
+	}
+	return []VoicePort{{v.TCPPort, "tcp", v.ID}, {v.UDPPort, "udp", v.ID}}
+}
+
 func (v VoiceServer) Ports() []VoicePort {
-	out := []VoicePort{{v.TCPPort, "tcp", v.ID}, {v.UDPPort, "udp", v.ID}}
+	out := v.MediaPorts()
 	if v.HTTPPort > 0 {
 		out = append(out, VoicePort{v.HTTPPort, "tcp", v.ID})
 	}
+	if v.AdminPort > 0 {
+		out = append(out, VoicePort{v.AdminPort, "tcp", v.ID})
+	}
 	return out
+}
+
+func LocalVoicePorts(servers []VoiceServer) []int {
+	var taken []int
+	for _, s := range servers {
+		for _, p := range []int{s.HTTPPort, s.AdminPort} {
+			if p > 0 {
+				taken = append(taken, p)
+			}
+		}
+	}
+	return taken
 }
 
 func RecordedVoicePorts() []VoicePort {

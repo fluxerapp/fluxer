@@ -61,6 +61,17 @@ func Progress(s *ui.Step, verb string, u *ui.UI) func(engine.Event) {
 	return newProgress(s, verb, u).on
 }
 
+func stepEvents(s *ui.Step) func(engine.Event) {
+	if s == nil {
+		return nil
+	}
+	return func(ev engine.Event) {
+		if ev.Text != "" {
+			s.Log(ev.ID + " " + ev.Text)
+		}
+	}
+}
+
 func watch(s *ui.Step, verb string, u *ui.UI) (func(engine.Event), func()) {
 	if s == nil {
 		return nil, func() {}

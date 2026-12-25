@@ -199,7 +199,7 @@ func (c *compose) Start(ctx context.Context, s *ui.Step, o StartOptions) error {
 			return c.engineError(err, "Couldn't start Fluxer.")
 		}
 	} else {
-		if err := deploy.Resolve(ctx, c.inst, e); err != nil {
+		if err := deploy.Resolve(ctx, c.inst, e, stepEvents(s)); err != nil {
 			return c.engineError(err, "Couldn't start Fluxer.")
 		}
 		on, stop := watch(s, "Starting", c.u)
@@ -237,7 +237,7 @@ func (c *compose) Restart(ctx context.Context, s *ui.Step, parts []string) error
 		return err
 	}
 	if len(services) == 0 {
-		if err := deploy.Resolve(ctx, c.inst, e); err != nil {
+		if err := deploy.Resolve(ctx, c.inst, e, stepEvents(s)); err != nil {
 			return c.engineError(err, "Couldn't restart Fluxer.")
 		}
 		on, stop := watch(s, "Restarting", c.u)

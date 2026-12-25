@@ -2,6 +2,11 @@
 	admin off
 	log default {
 		exclude admin
+		{{- if .FluxerVoice}}
+		format filter {
+			request>headers>Sec-Websocket-Protocol delete
+		}
+		{{- end}}
 	}
 	persist_config off
 	skip_install_trust

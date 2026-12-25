@@ -57,7 +57,7 @@ func fixPendingChange(ctx context.Context, e *Env) error {
 		Run: func(ctx context.Context) error {
 			resolve := e.Resolve
 			if resolve == nil {
-				resolve = func(ctx context.Context) error { return deploy.Resolve(ctx, e.Instance, e.Engine) }
+				resolve = func(ctx context.Context) error { return deploy.Resolve(ctx, e.Instance, e.Engine, nil) }
 			}
 			if err := resolve(ctx); err != nil {
 				return err

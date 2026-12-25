@@ -77,7 +77,7 @@ func proxyRouteText(srv *instance.VoiceServer) string {
 }
 
 func endpointIsOurs(ctx context.Context, srv *instance.VoiceServer) error {
-	_, err := voice.ListRooms(ctx, voice.HTTPBase(srv.Endpoint), "", srv.Key, srv.Secret, false)
+	_, err := voice.Load(ctx, srv.Engine, voice.HTTPBase(srv.Endpoint), "", srv.Key, srv.Secret, false)
 	return err
 }
 

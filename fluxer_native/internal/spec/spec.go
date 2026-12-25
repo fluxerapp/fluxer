@@ -241,6 +241,7 @@ type Child struct {
 	Cwd              string
 	Deps             []string
 	Probes           []Probe
+	Live             []Probe
 	Watch            []Probe
 	Health           HealthCheck
 	RestartUnhealthy bool
@@ -249,6 +250,7 @@ type Child struct {
 	SvcLogs          bool
 	StopSignal       syscall.Signal
 	StopTimeout      time.Duration
+	StopRepeat       time.Duration
 	Core             bool
 	Oneshot          bool
 }
@@ -314,6 +316,7 @@ const (
 	PathEvents      = "/v1/events"
 	PathStats       = "/v1/stats"
 	PathReload      = "/v1/reload"
+	PathReloadChild = "/v1/reload/"
 	PathMaintenance = "/v1/maintenance/"
 )
 

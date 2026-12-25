@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -34,7 +35,7 @@ func newVoiceCmd(app *App) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "voice",
 		Short: "Run extra voice servers here or on other machines",
-		Long: "Run standalone LiveKit voice servers next to Fluxer with rexctl voice add, " +
+		Long: "Run extra voice servers next to Fluxer with rexctl voice add, " +
 			"or on other machines with rexctl voice token and rexctl voice join.\n\n" +
 			"To run without the bundled voice server, run rexctl config set voice.bundled false, " +
 			"or install with rexctl install --no-bundled-voice. Calls then go only to the servers you add. " +
@@ -65,7 +66,7 @@ func newVoiceCmd(app *App) *cobra.Command {
 }
 
 func newVoiceTokenCmd(app *App) *cobra.Command {
-	var region, newRegion, regionName, id, hostname, internal, name, expires string
+	var region, newRegion, regionName, id, hostname, internal, name, expires, engine string
 	var soft int
 	var lat, long float64
 	c := &cobra.Command{
@@ -85,7 +86,12 @@ func newVoiceTokenCmd(app *App) *cobra.Command {
 	c.Flags().StringVar(&name, "name", "", "a note for the server")
 	c.Flags().IntVar(&soft, "soft-limit", 0, "connections above which placement prefers another server")
 	c.Flags().StringVar(&expires, "expires", "1h", "how long the token works, at most 24h")
+	c.Flags().StringVar(&engine, "engine", "", "voice server software the new server must run, livekit or fluxer-voice")
+	_ = c.Flags().MarkHidden("engine")
 	c.RunE = func(c *cobra.Command, _ []string) error {
+		if engine != "" && !voice.ValidEngine(engine) {
+			return ui.Usage(fmt.Sprintf("Pass --engine as %s. %s isn't one.", ui.JoinOr(voice.Engines), engine))
+		}
 		ttl, err := parseExpiry(expires)
 		if err != nil || ttl <= 0 || ttl < time.Minute || ttl > 24*time.Hour {
 			return ui.Usage("Pass --expires from 1m to 24h.")
@@ -117,6 +123,7 @@ func newVoiceTokenCmd(app *App) *cobra.Command {
 			}
 			req.RegionId, req.ServerId, req.Hostname, req.Notes = set(region), set(id), set(hostname), set(name)
 			req.InternalEndpoint = set(internal)
+			req.Backend = joinTokenBackend(engine)
 			if newRegion != "" {
 				emoji := "🌍"
 				req.RegionId, req.RegionName, req.RegionEmoji = &newRegion, &regionName, &emoji
@@ -131,6 +138,9 @@ func newVoiceTokenCmd(app *App) *cobra.Command {
 			created, err := api.CreateVoiceJoinToken(ctx, req)
 			if err != nil {
 				return err
+			}
+			if engine == voice.EngineFluxerVoice {
+				enableFluxerVoiceOnly(ctx, app, api, inst)
 			}
 			app.UI.Info("Run this on the voice machine:")
 			app.UI.Info("")
@@ -209,12 +219,17 @@ func newVoiceListCmd(app *App) *cobra.Command {
 			if app.Flags.JSON {
 				return app.UI.JSON(regions)
 			}
-			rows, servers := voiceListRows(regions, inst)
+			calls := localVoiceCalls(ctx, inst)
+			rows, servers := voiceListRows(regions, inst, calls)
 			if servers == 0 {
 				app.UI.Info("Your instance has no voice servers.")
 			}
+			header := []string{"ID", "Region", "Health", "Endpoint", "Runs on"}
+			if calls != nil {
+				header = []string{"ID", "Region", "Health", "Calls", "Endpoint", "Runs on"}
+			}
 			if len(rows) > 0 {
-				app.UI.Table([]string{"ID", "Region", "Health", "Endpoint", "Runs on"}, rows)
+				app.UI.Table(header, rows)
 			}
 			return nil
 		})
@@ -222,17 +237,57 @@ func newVoiceListCmd(app *App) *cobra.Command {
 	return c
 }
 
-func voiceListRows(regions []adminapi.VoiceRegion, inst *instance.Instance) ([][]string, int) {
+func localVoiceCalls(ctx context.Context, inst *instance.Instance) map[string]string {
+	if !inst.State.HasFluxerVoice() {
+		return nil
+	}
+	servers := make([]*instance.VoiceServer, 0, len(inst.State.Voice)+1)
+	if bundled := deploy.BundledVoiceServer(inst); bundled != nil {
+		servers = append(servers, bundled)
+	}
+	for i := range inst.State.Voice {
+		servers = append(servers, &inst.State.Voice[i])
+	}
+	calls := make([]string, len(servers))
+	var wg sync.WaitGroup
+	for i, srv := range servers {
+		wg.Go(func() { calls[i] = voiceCalls(ctx, inst, srv) })
+	}
+	wg.Wait()
+	out := make(map[string]string, len(servers))
+	for i, srv := range servers {
+		out[srv.ID] = calls[i]
+	}
+	return out
+}
+
+func voiceCalls(ctx context.Context, inst *instance.Instance, srv *instance.VoiceServer) string {
+	base, dial := deploy.VoiceProbeTarget(inst, srv)
+	l, err := voice.Load(ctx, srv.Engine, base, dial, srv.Key, srv.Secret, true)
+	if err != nil {
+		return "unknown"
+	}
+	calls := fmt.Sprintf("%s, %s", plural(l.Rooms, "room", "rooms"), plural(l.Participants, "participant", "participants"))
+	if l.Unlisted > 0 {
+		calls += fmt.Sprintf(", %s not responding", plural(l.Unlisted, "room", "rooms"))
+	}
+	return calls
+}
+
+func voiceListRows(regions []adminapi.VoiceRegion, inst *instance.Instance, localCalls map[string]string) ([][]string, int) {
 	var rows [][]string
 	servers := 0
 	for _, r := range regions {
-		if len(r.Servers) == 0 {
+		if len(r.Servers) == 0 && localCalls == nil {
 			rows = append(rows, []string{"-", r.Id, "no servers", "", ""})
+		} else if len(r.Servers) == 0 {
+			rows = append(rows, []string{"-", r.Id, "no servers", "", "", ""})
 		}
 		for _, s := range r.Servers {
 			servers++
 			here := ""
-			if inst.State.VoiceServer(s.ServerId) != nil {
+			calls, local := localCalls[s.ServerId]
+			if local || inst.State.VoiceServer(s.ServerId) != nil {
 				here = "this machine"
 			}
 			state := string(s.Health.Status)
@@ -244,7 +299,11 @@ func voiceListRows(regions []adminapi.VoiceRegion, inst *instance.Instance) ([][
 			if s.DuplicateApiKey {
 				state += ", shared key"
 			}
-			rows = append(rows, []string{s.ServerId, r.Id, state, wsEndpoint(s.Endpoint), here})
+			if localCalls == nil {
+				rows = append(rows, []string{s.ServerId, r.Id, state, wsEndpoint(s.Endpoint), here})
+			} else {
+				rows = append(rows, []string{s.ServerId, r.Id, state, calls, wsEndpoint(s.Endpoint), here})
+			}
 		}
 	}
 	return rows, servers
@@ -266,6 +325,7 @@ type voiceMachineRow struct {
 	Region   string `json:"region"`
 	Endpoint string `json:"endpoint"`
 	Health   string `json:"health"`
+	Calls    string `json:"calls,omitempty"`
 	up       bool
 	draining bool
 }
@@ -275,6 +335,9 @@ func voiceMachineRows(ctx context.Context, inst *instance.Instance) []voiceMachi
 	out := []voiceMachineRow{}
 	for _, s := range inst.State.Voice {
 		r := voiceMachineRow{ID: s.ID, Instance: s.Instance, Region: s.Region, Endpoint: s.Endpoint, Health: "unknown"}
+		if inst.State.HasFluxerVoice() {
+			r.Calls = voiceCalls(ctx, inst, &s)
+		}
 		if node, err := client.GetNode(ctx, s.NodeURL, s.Key, s.Secret); err == nil {
 			r.Health, r.up, r.draining = node.Health.Status, node.IsActive && node.Health.Status == "up", node.Draining
 			if node.Draining {
@@ -301,10 +364,17 @@ func listVoiceMachine(ctx context.Context, app *App, inst *instance.Instance) er
 		return nil
 	}
 	rows := make([][]string, len(out))
-	for i, r := range out {
-		rows[i] = []string{r.ID, r.Instance, r.Region, r.Health, r.Endpoint}
+	if !inst.State.HasFluxerVoice() {
+		for i, r := range out {
+			rows[i] = []string{r.ID, r.Instance, r.Region, r.Health, r.Endpoint}
+		}
+		app.UI.Table([]string{"ID", "Instance", "Region", "Health", "Endpoint"}, rows)
+		return nil
 	}
-	app.UI.Table([]string{"ID", "Instance", "Region", "Health", "Endpoint"}, rows)
+	for i, r := range out {
+		rows[i] = []string{r.ID, r.Instance, r.Region, r.Health, r.Calls, r.Endpoint}
+	}
+	app.UI.Table([]string{"ID", "Instance", "Region", "Health", "Calls", "Endpoint"}, rows)
 	return nil
 }
 
@@ -433,12 +503,15 @@ type voiceStatus struct {
 	Endpoint    string `json:"endpoint"`
 	Reach       string `json:"reach"`
 	State       string `json:"state"`
+	Engine      string `json:"engine,omitempty"`
+	Ports       string `json:"ports,omitempty"`
 	TCPPort     int    `json:"tcp_port"`
 	UDPPort     int    `json:"udp_port"`
 	Addresses   string `json:"addresses"`
 	Certificate string `json:"certificate"`
 	Calls       string `json:"calls"`
-	LiveKit     string `json:"livekit"`
+	Image       string `json:"image,omitempty"`
+	LiveKit     string `json:"livekit,omitempty"`
 	Webhook     string `json:"webhook"`
 	Instance    string `json:"instance,omitempty"`
 	Browsers    string `json:"browsers,omitempty"`
@@ -473,9 +546,7 @@ func voiceServerState(ctx context.Context, r rt.Runtime, inst *instance.Instance
 func readVoiceStatus(ctx context.Context, r rt.Runtime, inst *instance.Instance, srv *instance.VoiceServer) voiceStatus {
 	state, logs := voiceServerState(ctx, r, inst, srv)
 	base, dial := deploy.VoiceProbeTarget(inst, srv)
-	v := voiceStatus{ID: srv.ID, Bundled: isBundled(inst, srv), Region: srv.Region, Endpoint: srv.Endpoint, Reach: "responds", State: state,
-		TCPPort: srv.TCPPort, UDPPort: srv.UDPPort, Addresses: addressesText(srv), Certificate: "-", Calls: "unknown",
-		LiveKit: cmp.Or(srv.Image, "the release's LiveKit"), Webhook: srv.Webhook + ", " + webhookState(logs), Instance: srv.Instance}
+	v := voiceStatusOf(inst, srv, state, logs)
 	if err := voice.ProbeThroughEdge(ctx, base, dial, true); err != nil {
 		v.Reach = err.Error()
 	}
@@ -493,11 +564,21 @@ func readVoiceStatus(ctx context.Context, r rt.Runtime, inst *instance.Instance,
 			v.Certificate = "valid until " + exp.Local().Format("2 January at 15:04 MST")
 		}
 	}
-	if l, err := voice.ListRooms(ctx, base, dial, srv.Key, srv.Secret, true); err == nil {
-		v.Calls = fmt.Sprintf("%s, %s", plural(l.Rooms, "room", "rooms"), plural(l.Participants, "participant", "participants"))
-	}
+	v.Calls = voiceCalls(ctx, inst, srv)
 	if srv.Joined && srv.Instance != "" {
 		v.Browsers = browsersText(ctx, srv)
+	}
+	return v
+}
+
+func voiceStatusOf(inst *instance.Instance, srv *instance.VoiceServer, state string, logs func(int) []string) voiceStatus {
+	v := voiceStatus{ID: srv.ID, Bundled: isBundled(inst, srv), Region: srv.Region, Endpoint: srv.Endpoint, Reach: "responds", State: state,
+		TCPPort: srv.TCPPort, UDPPort: srv.UDPPort, Addresses: addressesText(srv), Certificate: "-", Calls: "unknown",
+		LiveKit: cmp.Or(srv.Image, "the release's LiveKit"), Webhook: srv.Webhook + ", " + webhookState(logs), Instance: srv.Instance}
+	if srv.FluxerVoice() {
+		v.Engine, v.Ports = voice.EngineName(srv.Engine), strings.Join(portStrings(voicePortStrings(srv)), ", ")
+		v.Image, v.LiveKit = cmp.Or(srv.Image, "the release's "+voice.EngineName(srv.Engine)), ""
+		v.TCPPort, v.Webhook = 0, srv.Events
 	}
 	return v
 }
@@ -519,6 +600,11 @@ func showVoiceStatus(app *App, v voiceStatus) {
 		{"Calls", v.Calls},
 		{"LiveKit", v.LiveKit},
 		{"Webhook", v.Webhook},
+	}
+	if v.Engine == voice.EngineName(voice.EngineFluxerVoice) {
+		rows[3][1] = v.Ports
+		rows[7] = []string{v.Engine, v.Image}
+		rows[len(rows)-1][0] = "Events"
 	}
 	if v.Instance != "" {
 		rows = append(rows, []string{"Instance", v.Instance})
@@ -583,10 +669,8 @@ func newVoiceTestCmd(app *App) *cobra.Command {
 			ok := true
 			for _, srv := range servers {
 				app.UI.Info("Testing %s at %s", srv.ID, srv.Endpoint)
-				results := runTransportTests(ctx, srv.Endpoint, serverPaths(srv), func() (string, error) {
-					return voice.TestToken(srv.Key, srv.Secret, voice.TestRoom(), time.Now()), nil
-				}, !owner.State.IsVoice())
-				ok = reportTransports(app, results, true) && ok
+				base, dial := deploy.VoiceProbeTarget(owner, srv)
+				ok = testLocalVoiceServer(ctx, app, base, dial, srv, !owner.State.IsVoice()) && ok
 			}
 			if !inst.State.IsVoice() {
 				app.UI.Info("Servers on other machines can be tested from here with rexctl voice test <id>.")
@@ -599,6 +683,51 @@ func newVoiceTestCmd(app *App) *cobra.Command {
 	}
 }
 
+func joinTokenBackend(engine string) *adminapi.CreateVoiceJoinTokenRequestBackend {
+	var backend adminapi.CreateVoiceJoinTokenRequestBackend
+	switch engine {
+	case voice.EngineFluxerVoice:
+		backend = adminapi.CreateVoiceJoinTokenRequestBackendFluxerVoice
+	case voice.EngineLiveKit:
+		backend = adminapi.CreateVoiceJoinTokenRequestBackendLivekit
+	default:
+		return nil
+	}
+	return &backend
+}
+
+func reportRemoteFluxerVoice(app *App, regions []adminapi.VoiceRegion, id string) error {
+	for _, r := range regions {
+		for _, s := range r.Servers {
+			if s.ServerId != id {
+				continue
+			}
+			origin := "none"
+			if s.MediaOrigin != nil {
+				origin = *s.MediaOrigin
+			}
+			checked := "never"
+			if s.Health.CheckedAt != nil {
+				checked = *s.Health.CheckedAt
+			}
+			app.UI.Info("Testing %s at %s through your instance", id, s.Endpoint)
+			if s.Health.Status != "up" {
+				why := string(s.Health.Status)
+				if s.Health.Error != nil {
+					why += ", " + *s.Health.Error
+				}
+				app.UI.Warn(fmt.Sprintf("Your instance can't connect to %s (%s, checked %s).", id, why, checked), "Run rexctl voice status "+id+" and rexctl voice test "+id+" on the machine that runs it.")
+				app.SetExit(ui.ExitFailed)
+				return nil
+			}
+			app.UI.OK("Your instance connects to %s and signs its control calls (checked %s).", id, checked)
+			app.UI.Info("Calls send media to %s over UDP. Open that UDP port in every firewall in front of the server.", origin)
+			return nil
+		}
+	}
+	return ui.Refused(fmt.Sprintf("Your instance has no voice server called %s.", id), "Run rexctl voice list to see the servers.")
+}
+
 func testRemoteVoiceServer(c *cobra.Command, app *App, id string) error {
 	return adminRead(c, app, func(ctx context.Context, api *adminapi.Client, inst *instance.Instance) error {
 		regions, err := api.VoiceRegions(ctx)
@@ -607,10 +736,12 @@ func testRemoteVoiceServer(c *cobra.Command, app *App, id string) error {
 		}
 		region := ""
 		server := voice.FamilyIPv4
+		fluxerVoice := false
 		for _, r := range regions {
 			for _, s := range r.Servers {
 				if s.ServerId == id {
 					region = r.Id
+					fluxerVoice = s.Backend == adminapi.VoiceServerAdminResponseBackendFluxerVoice
 					if f := voice.FamilyOf(stringOf(s.PublicIpv4), stringOf(s.PublicIpv6)); f != voice.FamilyNone {
 						server = f
 					}
@@ -619,6 +750,9 @@ func testRemoteVoiceServer(c *cobra.Command, app *App, id string) error {
 		}
 		if region == "" {
 			return ui.Refused(fmt.Sprintf("Your instance has no voice server called %s.", id), "Run rexctl voice list to see the servers.")
+		}
+		if fluxerVoice {
+			return reportRemoteFluxerVoice(app, regions, id)
 		}
 		tester := voice.FamilyOf(voice.DefaultRouteIPv4(), globalOnly(voice.DefaultRouteIPv6()))
 		paths := withoutUnsetTurn(app, inst, id, remotePaths(server, tester))
@@ -739,20 +873,40 @@ func newVoiceHostnameCmd(app *App) *cobra.Command {
 				return err
 			}
 			return app.Locked(ctx, inst, func() error {
+				started := time.Now()
 				old := srv.Endpoint
 				srv.Endpoint, srv.Hostname = voice.Endpoint(name, srv.ID), name
 				if err := rerouteVoiceServer(ctx, app, e, inst, srv); err != nil {
 					return err
 				}
 				if err := waitForEndpoint(ctx, voice.HTTPBase(srv.Endpoint), "127.0.0.1:443", false, 3*time.Minute); err != nil {
+					problem := acmeProblem(ctx, inst, srv, started)
 					srv.Endpoint = old
 					_ = rerouteVoiceServer(ctx, app, e, inst, srv)
+					if problem != "" {
+						return ui.Failed(fmt.Sprintf("Let's Encrypt refused a certificate for %s: %s", name, problem), "Fix the problem Let's Encrypt reports, then try again.")
+					}
 					return ui.Wrap(err, fmt.Sprintf("%s didn't get a certificate.", name), "Check that ports 80 and 443 are open, then try again.")
+				}
+				revert := func() {
+					srv.Endpoint = old
+					_ = rerouteVoiceServer(ctx, app, e, inst, srv)
+					if srv.FluxerVoice() {
+						_ = startVoiceServer(ctx, app, e, inst, srv, nil)
+					}
+				}
+				if srv.FluxerVoice() {
+					err := app.UI.Step(ctx, "Restarting voice server "+srv.ID+" with media on "+name, func(ctx context.Context, s *ui.Step) error {
+						return startVoiceServer(ctx, app, e, inst, srv, s)
+					})
+					if err != nil {
+						revert()
+						return err
+					}
 				}
 				client := &voice.Client{HTTP: &http.Client{Timeout: 30 * time.Second}}
 				if _, err := client.UpdateNode(ctx, srv.NodeURL, srv.Key, srv.Secret, voice.NodeUpdate{Endpoint: &srv.Endpoint}); err != nil {
-					srv.Endpoint = old
-					_ = rerouteVoiceServer(ctx, app, e, inst, srv)
+					revert()
 					return joinError(err, srv.Instance, srv.ID)
 				}
 				if err := saveVoiceState(inst); err != nil {
@@ -804,7 +958,7 @@ func newVoiceRemoveCmd(app *App) *cobra.Command {
 			if now {
 				drain = 0
 			}
-			return removeVoiceServers(c.Context(), app, inst, servers, drain, all)
+			return removeVoiceServers(c.Context(), app, inst, servers, drain, true)
 		},
 	}
 	c.Flags().BoolVar(&all, "all", false, "remove every voice server and the edge on this machine")
@@ -858,7 +1012,7 @@ func instanceHasVoiceServer(c *cobra.Command, app *App, id string) bool {
 	return found
 }
 
-func removeVoiceServers(ctx context.Context, app *App, inst *instance.Instance, servers []*instance.VoiceServer, drain time.Duration, all bool) error {
+func removeVoiceServers(ctx context.Context, app *App, inst *instance.Instance, servers []*instance.VoiceServer, drain time.Duration, keepCerts bool) error {
 	if err := managed(inst); err != nil {
 		return err
 	}
@@ -876,6 +1030,7 @@ func removeVoiceServers(ctx context.Context, app *App, inst *instance.Instance, 
 	if err := confirmVoice(app, "Remove "+ui.JoinAnd(ids)+"?"); err != nil {
 		return err
 	}
+	keepCerts = keepCerts && slices.ContainsFunc(servers, func(s *instance.VoiceServer) bool { return s.FluxerVoice() })
 	var e *engine.Engine
 	var api *adminapi.Client
 	if inst.State.IsVoice() {
@@ -896,7 +1051,7 @@ func removeVoiceServers(ctx context.Context, app *App, inst *instance.Instance, 
 			}
 		}
 		if inst.State.IsVoice() && len(inst.State.Voice) == 0 {
-			return removeVoiceMachine(ctx, app, e, inst)
+			return removeVoiceMachine(ctx, app, e, inst, keepCerts)
 		}
 		return nil
 	})
@@ -919,24 +1074,36 @@ func waitForDrain(ctx context.Context, app *App, inst *instance.Instance, srv *i
 	base, dial := deploy.VoiceProbeTarget(inst, srv)
 	_ = app.UI.Step(ctx, "Waiting for calls on "+srv.ID+" to end", func(ctx context.Context, s *ui.Step) error {
 		deadline := time.Now().Add(limit)
+		var watch voice.DrainWatch
 		for {
-			load, err := voice.ListRooms(ctx, base, dial, srv.Key, srv.Secret, true)
-			if err == nil && load.Participants == 0 {
+			load, err := voice.Load(ctx, srv.Engine, base, dial, srv.Key, srv.Secret, true)
+			now := time.Now()
+			if watch.Drained(load, err, now) {
 				s.Done("No calls left on %s.", srv.ID)
 				return nil
 			}
-			if time.Now().After(deadline) {
-				if err != nil {
+			if now.After(deadline) {
+				switch {
+				case err != nil:
 					s.Done("rexctl couldn't read the calls on %s (%v), and the wait is over.", srv.ID, err)
-				} else {
+				case load.Participants > 0:
 					s.Done("The wait is over with %s still on %s.", plural(load.Participants, "participant", "participants"), srv.ID)
+				case load.Unlisted > 0:
+					s.Done("The wait is over with %s on %s not responding.", plural(load.Unlisted, "room", "rooms"), srv.ID)
+				default:
+					s.Done("The wait is over after one reading with no calls on %s.", srv.ID)
 				}
 				return nil
 			}
-			if err != nil {
+			switch {
+			case err != nil:
 				s.Title(fmt.Sprintf("Waiting for calls on %s to end. rexctl can't read them right now", srv.ID))
-			} else {
+			case load.Participants > 0:
 				s.Title(fmt.Sprintf("Waiting for %s on %s to leave", plural(load.Participants, "participant", "participants"), srv.ID))
+			case load.Unlisted > 0:
+				s.Title(fmt.Sprintf("Waiting for %s on %s to respond", plural(load.Unlisted, "room", "rooms"), srv.ID))
+			default:
+				s.Title(fmt.Sprintf("Checking again that no calls are left on %s", srv.ID))
 			}
 			select {
 			case <-ctx.Done():
@@ -1044,8 +1211,13 @@ func removeOneVoiceServer(ctx context.Context, app *App, vs rt.VoiceServers, e *
 	return err
 }
 
-func removeVoiceMachine(ctx context.Context, app *App, e *engine.Engine, inst *instance.Instance) error {
+func removeVoiceMachine(ctx context.Context, app *App, e *engine.Engine, inst *instance.Instance, keepCerts bool) error {
 	done := "Removed every voice server in " + inst.Dir + "."
+	if keepCerts {
+		keepMachineCerts(ctx, app, e, inst)
+	} else {
+		dropMachineCerts(ctx, app, e, inst)
+	}
 	if fluxerdVoice(inst) {
 		done = "Removed every voice server and the voice service from this machine."
 		if err := removeVoiceHost(ctx, inst, true); err != nil {
@@ -1114,6 +1286,8 @@ func addressesText(srv *instance.VoiceServer) string {
 		return "IPv6 only, " + srv.NodeIPv6
 	case srv.NodeIP != "":
 		return "IPv4 " + srv.NodeIP
+	case srv.FluxerVoice():
+		return "unknown, clients use the endpoint's hostname"
 	}
 	return "found by LiveKit with STUN"
 }

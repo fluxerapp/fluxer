@@ -54,6 +54,9 @@ func Waiting(status string) http.Handler {
 	mux.HandleFunc("POST "+spec.PathReload, func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, errors.New(status))
 	})
+	mux.HandleFunc("POST "+spec.PathReloadChild+"{name}", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, http.StatusConflict, errors.New(status))
+	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, errors.New(status))
 	})
@@ -64,8 +67,15 @@ type Hooks struct {
 	JetStream   func(on bool) error
 	Maintenance func(on bool) error
 	Reload      func(ctx context.Context) (spec.Reloaded, error)
+	ReloadChild func(ctx context.Context, name string) error
 	Update      func(ctx context.Context, check bool) (updates.Report, error)
 }
+
+type SettingsError struct{ Err error }
+
+func (e *SettingsError) Error() string { return e.Err.Error() }
+
+func (e *SettingsError) Unwrap() error { return e.Err }
 
 func Handler(sup *supervise.Supervisor, hooks Hooks) http.Handler {
 	mux := http.NewServeMux()
@@ -130,6 +140,24 @@ func Handler(sup *supervise.Supervisor, hooks Hooks) http.Handler {
 			writeError(w, http.StatusServiceUnavailable, err)
 		default:
 			writeError(w, http.StatusUnprocessableEntity, err)
+		}
+	})
+	mux.HandleFunc("POST "+spec.PathReloadChild+"{name}", func(w http.ResponseWriter, r *http.Request) {
+		var settings *SettingsError
+		err := hooks.ReloadChild(r.Context(), r.PathValue("name"))
+		switch {
+		case err == nil:
+			writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		case errors.Is(err, supervise.ErrUnknown):
+			writeError(w, http.StatusNotFound, err)
+		case errors.Is(err, supervise.ErrRestart):
+			writeError(w, http.StatusConflict, err)
+		case errors.Is(err, supervise.ErrStopping):
+			writeError(w, http.StatusServiceUnavailable, err)
+		case errors.As(err, &settings):
+			writeError(w, http.StatusUnprocessableEntity, err)
+		default:
+			writeError(w, http.StatusInternalServerError, err)
 		}
 	})
 	update := func(check bool) http.HandlerFunc {

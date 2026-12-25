@@ -4,12 +4,14 @@ package checks
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
-	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -29,6 +31,7 @@ func init() {
 	Register(Check{ID: "voice-tls", Phases: Voice, Run: runVoiceTLS})
 	Register(Check{ID: "voice-registration", Phases: Voice, Run: runVoiceRegistration})
 	Register(Check{ID: "voice-webhook", Phases: Installed | Voice, Run: runVoiceWebhook})
+	Register(Check{ID: "voice-reach", Phases: Installed | Voice, Run: runVoiceReach})
 	Register(Check{ID: "voice-keys", Phases: Installed, Run: runVoiceKeys})
 	Register(Check{ID: "voice-health", Phases: Installed, Run: runVoiceHealth})
 }
@@ -44,10 +47,10 @@ func (e *Env) voiceServers() []instance.VoiceServer {
 
 func (e *Env) voiceLogs(ctx context.Context, s instance.VoiceServer, tail int) string {
 	if e.Native {
-		return e.nativeLogs(ctx, voice.NativeChild(s.ID), tail)
+		return e.nativeLogs(ctx, s.Child(), tail)
 	}
 	var buf bytes.Buffer
-	if err := deploy.VoiceProject(e.Engine, e.Instance, &s).Logs(ctx, engine.LogsOptions{Tail: tail, Stdout: &buf}, "livekit"); err != nil {
+	if err := deploy.VoiceProject(e.Engine, e.Instance, &s).Logs(ctx, engine.LogsOptions{Tail: tail, Stdout: &buf}, s.Service()); err != nil {
 		return ""
 	}
 	return buf.String()
@@ -67,7 +70,7 @@ func (e *Env) voiceServerUp(ctx context.Context, s instance.VoiceServer) bool {
 	if e.Native {
 		cs, err := e.containers(ctx)
 		return err == nil && slices.ContainsFunc(cs, func(c engine.Container) bool {
-			return c.Service == voice.NativeChild(s.ID) && c.State == "running" && (c.Health == "" || c.Health == "healthy")
+			return c.Service == s.Child() && c.State == "running" && (c.Health == "" || c.Health == "healthy")
 		})
 	}
 	cs, err := deploy.VoiceProject(e.Engine, e.Instance, &s).PS(ctx)
@@ -131,15 +134,30 @@ func fixVoiceEndpoints(ctx context.Context, e *Env) error {
 	}
 	origin := voice.WSOrigin(e.Instance.Origin())
 	var steps []host.Step
+	var restart []string
 	for _, id := range deploy.StaleVoiceEndpoints(e.Instance) {
 		steps = append(steps, host.Step{Do: fmt.Sprintf("Tells your instance that %s now uses %s.", id, origin+voice.Path(id))})
+		if s := e.Instance.State.VoiceServer(id); s != nil && s.FluxerVoice() {
+			restart = append(restart, id)
+		}
 	}
 	if len(steps) == 0 {
 		return nil
 	}
+	var moved []string
 	steps[len(steps)-1].Run = func(ctx context.Context) error {
-		_, err := deploy.MoveVoiceEndpoints(ctx, e.Admin, e.Instance)
+		var err error
+		moved, err = deploy.MoveVoiceEndpoints(ctx, e.Admin, e.Instance)
 		return err
+	}
+	if len(restart) > 0 && e.RefreshVoice != nil {
+		steps = append(steps, host.Step{
+			Do: fmt.Sprintf("Restarts %s so calls connect to %s at the new address.", ui.JoinAnd(restart), pick(len(restart), "it", "them")),
+			Run: func(ctx context.Context) error {
+				e.RefreshVoice(ctx, moved)
+				return nil
+			},
+		})
 	}
 	return e.run(ctx, steps...)
 }
@@ -159,7 +177,7 @@ func runVoicePorts(ctx context.Context, e *Env) Result {
 	var problems []string
 	var ports []host.Port
 	for _, s := range servers {
-		for _, p := range []host.Port{{Number: s.TCPPort, Proto: "tcp"}, {Number: s.UDPPort, Proto: "udp"}} {
+		for _, p := range mediaPorts(s) {
 			ports = append(ports, p)
 			mine, other := false, ""
 			for _, o := range owners {
@@ -198,7 +216,7 @@ func runNativeVoicePorts(ctx context.Context, servers []instance.VoiceServer) Re
 	var problems []string
 	var ports []host.Port
 	for _, s := range servers {
-		for _, p := range []host.Port{{Number: s.TCPPort, Proto: "tcp"}, {Number: s.UDPPort, Proto: "udp"}} {
+		for _, p := range mediaPorts(s) {
 			ports = append(ports, p)
 			if used, _, err := host.PortInUse(p.Proto, p.Number); err == nil && !used {
 				problems = append(problems, fmt.Sprintf("%s of %s isn't open", p, s.ID))
@@ -305,7 +323,7 @@ func runVoiceRegistration(ctx context.Context, e *Env) Result {
 			return fail(voice.ClockProblem(err, s.Instance, time.Now())+".", voice.ClockFix)
 		case voice.CodeSignatureInvalid:
 			problems = append(problems, fmt.Sprintf("%s has another secret on %s", s.ID, s.Instance))
-			fix = "Put the server's secret back in the admin panel. It's FLUXER_VOICE_API_SECRET in " + filepath.Join(voice.ServerDir(e.Instance.Dir, s.ID), voice.EnvFile) + ". Or run rexctl voice remove " + s.ID + " and join again with a new token."
+			fix = "Put the server's secret back in the admin panel. It's " + s.SecretSource(e.Instance.Dir) + ". Or run rexctl voice remove " + s.ID + " and join again with a new token."
 			continue
 		}
 		if err != nil {
@@ -329,8 +347,15 @@ func runVoiceWebhook(ctx context.Context, e *Env) Result {
 	}
 	client := &voice.Client{HTTP: voiceHTTP}
 	var problems []string
-	rejected := false
+	rejected, fluxerVoiceFailed := false, false
 	for _, s := range servers {
+		if s.FluxerVoice() {
+			if problem := e.fluxerVoiceEventProblem(ctx, s); problem != "" {
+				problems = append(problems, problem)
+				fluxerVoiceFailed = true
+			}
+			continue
+		}
 		logs := strings.ToLower(e.voiceLogs(ctx, s, 2000))
 		if i := strings.LastIndex(logs, "failed to send webhook"); i >= 0 && i > strings.LastIndex(logs, "sent webhook") {
 			problems = append(problems, fmt.Sprintf("%s can't send webhooks to %s", s.ID, s.Webhook))
@@ -349,12 +374,195 @@ func runVoiceWebhook(ctx context.Context, e *Env) Result {
 	}
 	if len(problems) > 0 {
 		fix := "Check that the webhook URL responds, and that no firewall or bot protection in front of the instance blocks it."
+		if fluxerVoiceFailed {
+			fix += " A Fluxer voice server counts from its last start, so restart it once the cause is fixed."
+		}
 		if rejected {
 			fix = "Put the server's own secret back in the admin panel. It's FLUXER_VOICE_API_SECRET in voice/<id>/.env in " + e.Instance.Dir + "."
 		}
 		return fail(strings.Join(problems, ", ")+".", fix)
 	}
 	return pass("Your instance accepts webhooks from every voice server.")
+}
+
+var fluxerVoiceEvents = func(ctx context.Context, e *Env, s instance.VoiceServer) (voice.EventFailures, error) {
+	base, dial := deploy.VoiceProbeTarget(e.Instance, &s)
+	return voice.FluxerVoiceEvents(ctx, base, dial, s.Metrics, true)
+}
+
+var voiceServerRunning = func(ctx context.Context, e *Env, s instance.VoiceServer) bool { return e.voiceServerUp(ctx, s) }
+
+func (e *Env) fluxerVoiceEventProblem(ctx context.Context, s instance.VoiceServer) string {
+	if s.Metrics == "" || !voiceServerRunning(ctx, e, s) {
+		return ""
+	}
+	failures, err := fluxerVoiceEvents(ctx, e, s)
+	switch {
+	case err != nil:
+		return fmt.Sprintf("rexctl can't read the event counters of %s (%v)", s.ID, err)
+	case !failures.Any():
+		return ""
+	}
+	var parts []string
+	if failures.Rejected > 0 {
+		parts = append(parts, fmt.Sprintf("%d rejected", failures.Rejected))
+	}
+	if failures.NeverDelivered() {
+		parts = append(parts, fmt.Sprintf("%d failed", failures.Failed))
+	}
+	if failures.Dropped > 0 {
+		parts = append(parts, fmt.Sprintf("%d dropped", failures.Dropped))
+	}
+	return fmt.Sprintf("%s can't post events to %s (%s)", s.ID, cmp.Or(s.Events, "your instance"), ui.JoinAnd(parts))
+}
+
+type reachStep struct {
+	name string
+	what string
+}
+
+const reachProbeMode = "reach"
+
+var reachSteps = []reachStep{
+	{"DNS", "the endpoint's hostname doesn't resolve"},
+	{"media DNS", "the media hostname doesn't resolve"},
+	{"media host", "the media host is proxied"},
+	{"TCP or TLS", "the signalling connection failed"},
+	{"WS", "the signalling WebSocket failed"},
+	{"QUIC", "the QUIC handshake failed"},
+}
+
+var runReachProbe = func(ctx context.Context, e *Env, s instance.VoiceServer, args []string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	var out bytes.Buffer
+	opts := engine.ExecOptions{Stdout: &out, Stderr: &out}
+	argv := append([]string{voice.FluxerVoiceBinary, "probe"}, args...)
+	if e.Native {
+		set, err := deploy.ReleaseSet(e.Instance)
+		if err != nil {
+			return "", err
+		}
+		err = e.stack().Exec(ctx, set, s.Child(), opts, argv...)
+		return out.String(), err
+	}
+	argv[0] = voice.FluxerVoiceImageBinary
+	err := deploy.VoiceProject(e.Engine, e.Instance, &s).Exec(ctx, s.Service(), opts, argv...)
+	return out.String(), err
+}
+
+func reachArgs(s instance.VoiceServer) ([]string, string, int) {
+	u, err := url.Parse(s.Endpoint)
+	if err != nil || u.Hostname() == "" {
+		return nil, "", 0
+	}
+	port := 443
+	if p, err := strconv.Atoi(u.Port()); err == nil {
+		port = p
+	}
+	args := []string{"--" + reachProbeMode, u.Hostname(), "--port", strconv.Itoa(port), "--quic-port", strconv.Itoa(s.UDPPort)}
+	if path := strings.TrimRight(u.Path, "/"); path != "" {
+		args = append(args, "--path", path)
+	}
+	if u.Scheme == "ws" {
+		args = append(args, "--plain")
+	}
+	if s.MediaHost != "" {
+		args = append(args, "--quic-host", s.MediaHost)
+	}
+	for _, a := range []string{s.NodeIP, s.NodeIPv6} {
+		if a != "" {
+			args = append(args, "--node-address", a)
+		}
+	}
+	return args, u.Hostname(), port
+}
+
+func reachProblem(s instance.VoiceServer, host string, tcpPort int, out string) string {
+	media := voice.MediaHost(s.Endpoint, s.MediaHost)
+	for line := range strings.Lines(out) {
+		rest, ok := strings.CutPrefix(strings.TrimSpace(line), reachProbeMode+" failed at ")
+		if !ok {
+			continue
+		}
+		for _, step := range reachSteps {
+			detail, ok := strings.CutPrefix(rest, step.name+": ")
+			if !ok {
+				continue
+			}
+			where := fmt.Sprintf("%s:%d/tcp", host, tcpPort)
+			switch step.name {
+			case "QUIC":
+				where = fmt.Sprintf("%s:%d/udp", media, s.UDPPort)
+			case "media host", "media DNS":
+				where = media
+			case "DNS":
+				where = host
+			}
+			return fmt.Sprintf("%s isn't reachable at %s, %s at the %s step (%s)", s.ID, where, step.what, step.name, detail)
+		}
+	}
+	return ""
+}
+
+func runVoiceReach(ctx context.Context, e *Env) Result {
+	var servers []instance.VoiceServer
+	if !e.runsVoice() {
+		return skip("")
+	}
+	for _, s := range e.voiceServers() {
+		if s.FluxerVoice() && voiceServerRunning(ctx, e, s) {
+			servers = append(servers, s)
+		}
+	}
+	if len(servers) == 0 {
+		return skip("")
+	}
+	var problems []string
+	ports := map[string]bool{}
+	proxied := false
+	for _, s := range servers {
+		args, host, tcpPort := reachArgs(s)
+		if args == nil {
+			continue
+		}
+		out, err := runReachProbe(ctx, e, s, args)
+		if err == nil && strings.Contains(out, reachProbeMode+" ok") {
+			continue
+		}
+		problem := reachProblem(s, host, tcpPort, out)
+		switch {
+		case problem == "" && err != nil:
+			problems = append(problems, fmt.Sprintf("rexctl can't run the connection probe for %s (%v)", s.ID, err))
+			continue
+		case problem == "":
+			problems = append(problems, fmt.Sprintf("%s gave an answer rexctl can't read: %s", s.ID, strings.TrimSpace(out)))
+			continue
+		}
+		problems = append(problems, problem)
+		switch {
+		case strings.Contains(problem, "at the media host step"):
+			proxied = true
+		case strings.Contains(problem, "at the QUIC step"):
+			ports[fmt.Sprintf("%d/udp", s.UDPPort)] = true
+		case strings.Contains(problem, "at the TCP or TLS step"):
+			ports[fmt.Sprintf("%d/tcp", tcpPort)] = true
+		}
+	}
+	if len(problems) == 0 {
+		return pass("Every Fluxer voice server answers on its public address, signalling and QUIC. This ran from this machine, so check from outside too.")
+	}
+	var fixes []string
+	if len(ports) > 0 {
+		fixes = append(fixes, fmt.Sprintf("Open %s in the firewall on this machine and at your provider.", ui.JoinAnd(slices.Sorted(maps.Keys(ports)))))
+	}
+	if proxied {
+		fixes = append(fixes, "Set the media host to DNS only and point it at this machine. Call media can't go through a proxy or a tunnel.")
+	}
+	fixes = append(fixes, "Run rexctl voice logs <id> to read the server's log output.")
+	r := fail(strings.Join(problems, ", ")+".", strings.Join(fixes, " "))
+	r.Details = problems
+	return r
 }
 
 func (e *Env) webhookTarget(s instance.VoiceServer) string {
@@ -457,4 +665,12 @@ func pick(n int, one, many string) string {
 		return one
 	}
 	return many
+}
+
+func mediaPorts(s instance.VoiceServer) []host.Port {
+	var out []host.Port
+	for _, p := range s.MediaPorts() {
+		out = append(out, host.Port{Number: p.Number, Proto: p.Proto})
+	}
+	return out
 }

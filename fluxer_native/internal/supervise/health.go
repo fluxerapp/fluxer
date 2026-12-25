@@ -67,13 +67,14 @@ func (s *Supervisor) healthCheck(c spec.Child) spec.HealthCheck {
 }
 
 func (s *Supervisor) watchHealth(ctx context.Context, p *proc, gen int, c spec.Child, ws []*watched) {
-	if len(c.Probes) == 0 && len(ws) == 0 {
+	if len(c.Probes) == 0 && len(c.Live) == 0 && len(ws) == 0 {
 		return
 	}
 	hc := s.healthCheck(c)
 	unhealthyAfter := min(s.t.UnhealthyAfter, hc.Retries)
 	started := time.Now()
-	var gate tracker
+	var gate, live tracker
+	liveHealth := spec.HealthHealthy
 	watch := make([]tracker, len(ws))
 	for {
 		graceOver := time.Since(started) >= hc.StartPeriod
@@ -113,7 +114,18 @@ func (s *Supervisor) watchHealth(ctx context.Context, p *proc, gen int, c spec.C
 				})
 				s.logHealth(changed, c.Name, next, err)
 			}
-			restart = gate.exhausted(hc.Retries)
+			restart = len(c.Live) == 0 && gate.exhausted(hc.Retries)
+		}
+		if len(c.Live) > 0 {
+			err := s.check(ctx, c.Live, hc.Timeout)
+			if ctx.Err() != nil {
+				return
+			}
+			if next, ok := live.next(err, unhealthyAfter, graceOver); ok {
+				s.logHealth(next != liveHealth, c.Name+" liveness", next, err)
+				liveHealth = next
+			}
+			restart = restart || live.exhausted(hc.Retries)
 		}
 		for i, w := range ws {
 			err := s.check(ctx, w.probes, hc.Timeout)

@@ -212,6 +212,10 @@ func (s *Stack) Service(ctx context.Context, name, action string) error {
 	return s.call(ctx, http.MethodPost, pathSvc+url.PathEscape(name)+"/"+action, nil)
 }
 
+func (s *Stack) ServiceWithin(ctx context.Context, timeout time.Duration, name, action string) error {
+	return s.callWithin(ctx, max(timeout, callTimeout), http.MethodPost, pathSvc+url.PathEscape(name)+"/"+action, nil)
+}
+
 func (s *Stack) eachService(ctx context.Context, action string, services []string) error {
 	single := s.RustSingle()
 	var done []string

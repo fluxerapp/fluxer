@@ -44,12 +44,15 @@ func localVoiceServer(app *App, id string) (*instance.Instance, *instance.VoiceS
 
 func newVoiceDrainCmd(app *App, draining bool) *cobra.Command {
 	use, short, done := "drain <id>", "Stop sending new calls to a voice server", "%s takes no new calls. Calls on it go on until they end."
+	long := short + ". Calls on it go on until they end. " + voiceDrainNowFix("<id>")
 	if !draining {
 		use, short, done = "undrain <id>", "Send new calls to a voice server again", "%s takes new calls again."
+		long = ""
 	}
 	c := &cobra.Command{
 		Use:     use,
 		Short:   short,
+		Long:    long,
 		Example: fmt.Sprintf("  rexctl voice %s fra-server-2", use[:len(use)-5]),
 		Args:    exactArgs("the server ID"),
 	}
@@ -95,6 +98,12 @@ func newVoiceDrainCmd(app *App, draining bool) *cobra.Command {
 		})
 	}
 	return c
+}
+
+func voiceDrainNowFix(id string) string {
+	return "To end its calls at once, run rexctl voice remove " + id + " --now on the machine that runs it. That also takes the server off the instance. " +
+		"For a server that rexctl doesn't run, such as one added with --print, run rexctl voice remove " + id + " --forget on the Fluxer machine instead. " +
+		"The voice server bundled with Fluxer can't be removed. To run without it, run rexctl config set voice.bundled false."
 }
 
 func voiceRegionOf(ctx context.Context, api *adminapi.Client, id string) (string, error) {

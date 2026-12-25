@@ -16,6 +16,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode"
 
 	"github.com/fluxerapp/fluxer/fluxer_native/internal/edge"
 	"github.com/fluxerapp/fluxer/fluxer_native/internal/envdiff"
@@ -164,7 +165,7 @@ func Specs(c Config) ([]spec.Child, error) {
 	voices, _ := VoiceServers(c)
 	out = append(out, voices...)
 	errs = append(errs, c.checkUnfurl())
-	errs = append(errs, c.supervision(out))
+	errs = append(errs, c.Supervise(out))
 	_, err = Edge(c)
 	errs = append(errs, err)
 	_, err = NATS(c)
@@ -562,6 +563,9 @@ func Edge(c Config) (edge.Config, error) {
 		LiveKit:        c.local(spec.LiveKit),
 		Container:      c.Vars[spec.ContainerEnv] == "1",
 	}
+	voices, _ := VoiceServers(c)
+	e.FluxerVoice = hasFluxerVoice(voices)
+	e.TrustedProxies = proxyRanges(e.TrustedProxies, e.FluxerVoice)
 	if e.HTTPPort, err = port(c.Vars["FLUXER_HTTP_PORT"], 80); err != nil {
 		return e, fmt.Errorf("FLUXER_HTTP_PORT: %w", err)
 	}
@@ -595,9 +599,16 @@ func (c Config) proxyEdge(e *edge.Config) error {
 	}
 	e.Site = ":" + strconv.Itoa(p)
 	e.Bind = host
-	e.TrustedProxies = trusted
+	e.TrustedProxies = proxyRanges(trusted, e.FluxerVoice)
 	e.Protocols = plainProtocols(e.Protocols)
 	return nil
+}
+
+func proxyRanges(v string, fluxerVoice bool) string {
+	if !fluxerVoice {
+		return v
+	}
+	return strings.Join(strings.FieldsFunc(v, func(r rune) bool { return r == ',' || unicode.IsSpace(r) }), " ")
 }
 
 func plainProtocols(protocols string) string {

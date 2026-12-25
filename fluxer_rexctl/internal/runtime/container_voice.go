@@ -46,7 +46,7 @@ func (containerVoice) Start(ctx context.Context, s *ui.Step, srv *instance.Voice
 	return extraVoiceInContainer()
 }
 
-func (containerVoice) Restart(ctx context.Context, srv *instance.VoiceServer) error {
+func (containerVoice) Restart(ctx context.Context, s *ui.Step, srv *instance.VoiceServer) error {
 	return extraVoiceInContainer()
 }
 

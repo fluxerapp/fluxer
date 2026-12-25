@@ -3,8 +3,11 @@
 package voice
 
 import (
+	"errors"
 	"fmt"
 	"net"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,16 +16,42 @@ import (
 )
 
 const (
-	NativeEnvFile       = "livekit.env"
-	nativeChildPrefix   = "livekit-"
-	NativeLoopback      = "127.0.0.1"
-	firstNativeHTTPPort = 17900
-	lastNativeHTTPPort  = 18079
-	defaultStunPrimary  = "stun.l.google.com:19302"
-	defaultStunBackup   = "stun1.l.google.com:19302"
+	NativeEnvFile          = "livekit.env"
+	nativeChildPrefix      = "livekit-"
+	fluxerVoiceChildPrefix = "fluxer-voice-"
+	NativeLoopback         = "127.0.0.1"
+	firstNativeHTTPPort    = 17900
+	lastNativeHTTPPort     = 18079
+	defaultStunPrimary     = "stun.l.google.com:19302"
+	defaultStunBackup      = "stun1.l.google.com:19302"
 )
 
 func NativeChild(id string) string { return nativeChildPrefix + id }
+
+func FluxerVoiceChild(id string) string { return fluxerVoiceChildPrefix + id }
+
+func IsChild(name string) bool {
+	return strings.HasPrefix(name, nativeChildPrefix) || strings.HasPrefix(name, fluxerVoiceChildPrefix)
+}
+
+func OtherEngineFile(dir string, fluxerVoice bool) bool {
+	_, err := os.Stat(filepath.Join(dir, otherEngineFile(fluxerVoice)))
+	return err == nil
+}
+
+func RemoveOtherEngineFile(dir string, fluxerVoice bool) error {
+	if err := os.Remove(filepath.Join(dir, otherEngineFile(fluxerVoice))); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+func otherEngineFile(fluxerVoice bool) string {
+	if fluxerVoice {
+		return NativeEnvFile
+	}
+	return FluxerVoiceEnvFile
+}
 
 func NativeAddr(port int) string { return net.JoinHostPort(NativeLoopback, strconv.Itoa(port)) }
 

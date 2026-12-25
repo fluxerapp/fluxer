@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -40,12 +42,7 @@ func nativePortFree(number int, proto string) bool {
 }
 
 func (v nativeVoice) Prepare(srv *instance.VoiceServer, pending []instance.VoiceServer) error {
-	var taken []int
-	for _, other := range append(localVoice(v.r.inst), pending...) {
-		if other.HTTPPort > 0 {
-			taken = append(taken, other.HTTPPort)
-		}
-	}
+	taken := instance.LocalVoicePorts(append(localVoice(v.r.inst), pending...))
 	port := voice.PickNativeHTTPPort(taken, nativePortFree)
 	if port == 0 {
 		return ui.Refused("No free local port is left for another voice server.", "Remove a voice server you no longer use, then try again.")
@@ -55,7 +52,19 @@ func (v nativeVoice) Prepare(srv *instance.VoiceServer, pending []instance.Voice
 	srv.Webhook = "http://" + v.r.n.APIAddr() + "/webhooks/livekit"
 	srv.Edge = voice.EdgeInstance
 	srv.Image, srv.Pinned, srv.BindIP = "", false, ""
-	return nil
+	if !srv.FluxerVoice() {
+		return nil
+	}
+	srv.AdminPort = voice.PickNativeHTTPPort(append(taken, port), nativePortFree)
+	if srv.AdminPort == 0 {
+		return ui.Refused("No free local port is left for another voice server.", "Remove a voice server you no longer use, then try again.")
+	}
+	srv.Project, srv.Webhook = voice.FluxerVoiceChild(srv.ID), ""
+	srv.Events, srv.NodeURL = voice.FluxerVoiceURLs("http://" + v.r.n.APIAddr())
+	if !slices.Contains(native.Nested(v.r.n.Root()), srv.Project) {
+		return nil
+	}
+	return ui.Refused(fmt.Sprintf("Another Fluxer on this machine is called %s, and this voice server's files would go in its folder.", srv.Project), "Pick another server ID.")
 }
 
 func (nativeVoice) InUse(ctx context.Context) ([]string, []host.Port) { return nil, nil }
@@ -69,7 +78,21 @@ func (nativeVoice) Internal(srv *instance.VoiceServer) string {
 }
 
 func (v nativeVoice) envFile(srv *instance.VoiceServer) string {
+	if srv.FluxerVoice() {
+		return filepath.Join(voice.ServerDir(v.r.inst.Dir, srv.ID), voice.FluxerVoiceEnvFile)
+	}
 	return filepath.Join(voice.ServerDir(v.r.inst.Dir, srv.ID), voice.NativeEnvFile)
+}
+
+func nativeFiles(inst *instance.Instance, srv *instance.VoiceServer) map[string][]byte {
+	env := deploy.VoiceEnv(inst, srv)
+	if !srv.FluxerVoice() {
+		return map[string][]byte{voice.NativeEnvFile: env.NativeFile()}
+	}
+	files := env.FluxerVoiceSecrets()
+	have, _ := os.ReadFile(filepath.Join(voice.ServerDir(inst.Dir, srv.ID), voice.FluxerVoiceEnvFile))
+	files[voice.FluxerVoiceEnvFile] = voice.MergeFluxerVoiceFile(have, env.FluxerVoiceFile())
+	return files
 }
 
 func (v nativeVoice) dropIn(id string) string {
@@ -77,8 +100,14 @@ func (v nativeVoice) dropIn(id string) string {
 }
 
 func (v nativeVoice) Stale(srv *instance.VoiceServer, image string) bool {
-	have, err := os.ReadFile(v.envFile(srv))
-	return err != nil || !bytes.Equal(have, deploy.VoiceEnv(v.r.inst, srv).NativeFile())
+	dir := voice.ServerDir(v.r.inst.Dir, srv.ID)
+	for name, want := range nativeFiles(v.r.inst, srv) {
+		have, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil || !bytes.Equal(have, want) {
+			return true
+		}
+	}
+	return voice.OtherEngineFile(dir, srv.FluxerVoice())
 }
 
 func serviceGroup() (int, bool) {
@@ -106,9 +135,17 @@ func (v nativeVoice) writeFiles(srv *instance.VoiceServer) error {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
-	path := v.envFile(srv)
-	if err := envfile.WriteFileAtomic(path, deploy.VoiceEnv(v.r.inst, srv).NativeFile(), true); err != nil {
+	if err := voice.RemoveOtherEngineFile(dir, srv.FluxerVoice()); err != nil {
 		return err
+	}
+	files := nativeFiles(v.r.inst, srv)
+	var paths []string
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		path := filepath.Join(dir, name)
+		if err := envfile.WriteFileAtomic(path, files[name], true); err != nil {
+			return err
+		}
+		paths = append(paths, path)
 	}
 	if os.Geteuid() != 0 || v.r.ctr != nil {
 		return nil
@@ -117,7 +154,7 @@ func (v nativeVoice) writeFiles(srv *instance.VoiceServer) error {
 	if !ok {
 		return ui.Failed("The account "+native.ServiceUser+" doesn't exist on this machine.", "Run rexctl doctor to see what else is missing.")
 	}
-	for _, p := range []string{filepath.Dir(dir), dir, path} {
+	for _, p := range append([]string{filepath.Dir(dir), dir}, paths...) {
 		if err := os.Chown(p, 0, gid); err != nil {
 			return err
 		}
@@ -128,7 +165,12 @@ func (v nativeVoice) writeFiles(srv *instance.VoiceServer) error {
 	if err := os.Chmod(dir, 0o750); err != nil {
 		return err
 	}
-	return os.Chmod(path, 0o640)
+	for _, p := range paths {
+		if err := os.Chmod(p, 0o640); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func ReloadEdge(ctx context.Context, inst *instance.Instance) error {
@@ -216,8 +258,15 @@ func (v nativeVoice) healthy(ctx context.Context, s *ui.Step, srv *instance.Voic
 	}
 }
 
+func voiceStopWithin(srv *instance.VoiceServer) time.Duration {
+	if srv.FluxerVoice() {
+		return host.VoiceEvacuation + time.Minute
+	}
+	return 0
+}
+
 func (v nativeVoice) restartChild(ctx context.Context, s *ui.Step, srv *instance.VoiceServer) error {
-	if err := v.r.n.Service(context.WithoutCancel(ctx), srv.Project, native.ActionRestart); err != nil {
+	if err := v.r.n.ServiceWithin(context.WithoutCancel(ctx), voiceStopWithin(srv), srv.Project, native.ActionRestart); err != nil {
 		return voiceStartFailed(srv, err)
 	}
 	return v.healthy(ctx, s, srv)
@@ -284,8 +333,13 @@ func (v nativeVoice) Remove(ctx context.Context, s *ui.Step, id string) error {
 	if err != nil {
 		return err
 	}
-	if _, running := v.entry(ctx, srv.Project); running {
-		if err := v.r.n.Service(context.WithoutCancel(ctx), srv.Project, native.ActionStop); err != nil {
+	if e, running := v.entry(ctx, srv.Project); running {
+		if srv.FluxerVoice() && native.Container(e).State == "running" {
+			if err := v.drainNow(ctx, srv); err != nil {
+				s.Log(fmt.Sprintf("Couldn't ask %s to end its calls at once (%v). It drains as it stops.", id, err))
+			}
+		}
+		if err := v.r.n.ServiceWithin(context.WithoutCancel(ctx), voiceStopWithin(srv), srv.Project, native.ActionStop); err != nil {
 			return NativeError(err, "Couldn't stop the voice server "+id+".")
 		}
 	}
@@ -301,18 +355,70 @@ func (v nativeVoice) Remove(ctx context.Context, s *ui.Step, id string) error {
 	return nil
 }
 
+func (v nativeVoice) drainNow(ctx context.Context, srv *instance.VoiceServer) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), deploy.DrainNowTimeout)
+	defer cancel()
+	argv := voice.NativeDrainNow()
+	if v.r.ctr != nil {
+		return v.r.ctr.exec(ctx, srv.Project, engine.ExecOptions{}, argv...)
+	}
+	set, err := deploy.ReleaseSet(v.r.inst)
+	if err != nil {
+		return err
+	}
+	var said bytes.Buffer
+	if err := v.r.n.Exec(ctx, set, srv.Project, engine.ExecOptions{Stdout: io.Discard, Stderr: &said}, argv...); err != nil {
+		if last := strings.TrimSpace(said.String()); last != "" {
+			return fmt.Errorf("%w: %s", err, last)
+		}
+		return err
+	}
+	return nil
+}
+
 func (nativeVoice) StartAll(ctx context.Context, s *ui.Step) error { return nil }
 
 func (nativeVoice) StopAll(ctx context.Context, s *ui.Step) error { return nil }
 
-func (v nativeVoice) Restart(ctx context.Context, srv *instance.VoiceServer) error {
+func (v nativeVoice) Restart(ctx context.Context, s *ui.Step, srv *instance.VoiceServer) error {
 	if err := v.r.root(); err != nil {
 		return err
 	}
-	if _, running := v.entry(ctx, srv.Project); !running {
-		return v.Start(ctx, nil, srv)
+	e, running := v.entry(ctx, srv.Project)
+	if !running {
+		return v.Start(ctx, s, srv)
 	}
-	return v.restartChild(ctx, nil, srv)
+	if !srv.FluxerVoice() {
+		return v.restartChild(ctx, s, srv)
+	}
+	err := v.r.n.ReloadService(context.WithoutCancel(ctx), voiceStopWithin(srv), srv.Project)
+	var re *native.ReloadError
+	switch {
+	case err == nil:
+		return v.healthy(ctx, s, srv)
+	case !errors.As(err, &re):
+		return voiceStartFailed(srv, err)
+	case re.Settings:
+		return ui.Wrap(errors.New(re.Reason), fmt.Sprintf("Fluxer couldn't load the settings of %s.", srv.ID), fmt.Sprintf("Fix %s, then run the same command again. %s keeps running with the settings it started with.", v.envFile(srv), srv.ID))
+	}
+	if v.changedSince(srv, e.StartedAt) {
+		s.Warn(voiceSettingsKept(srv, re))
+	}
+	return v.restartChild(ctx, s, srv)
+}
+
+func (v nativeVoice) changedSince(srv *instance.VoiceServer, started time.Time) bool {
+	fi, err := os.Stat(v.envFile(srv))
+	return err == nil && fi.ModTime().After(started)
+}
+
+func voiceSettingsKept(srv *instance.VoiceServer, re *native.ReloadError) (string, string) {
+	if re.Missing {
+		return fmt.Sprintf("Voice server %s restarted with the settings it started with, because this Fluxer release can't reload one voice server.", srv.ID),
+			"Run rexctl upgrade, then rexctl voice restart " + srv.ID + "."
+	}
+	return fmt.Sprintf("Voice server %s restarted with the settings it started with, because Fluxer couldn't load its new settings (%s).", srv.ID, re.Reason),
+		"Run rexctl restart when no calls are running. A restart ends every call on this machine."
 }
 
 func (v nativeVoice) State(ctx context.Context, srv *instance.VoiceServer) string {

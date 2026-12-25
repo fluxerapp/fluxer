@@ -49,7 +49,10 @@ func runVoiceAddPrint(ctx context.Context, app *App, c *cobra.Command, f *voiceF
 	if err != nil {
 		return adminapi.Explain(err)
 	}
-	region, update := plainServerRegion(regions, inst, f.ID)
+	region, update, err := plainServerRegion(regions, inst, f.ID)
+	if err != nil {
+		return err
+	}
 	if update && f.Region != "" && f.Region != region {
 		return ui.Refused(fmt.Sprintf("%s is in the voice region %s.", f.ID, region), "Leave out --region to print a new config for it.")
 	}
@@ -118,18 +121,22 @@ func voiceWebhookURL(ctx context.Context, domain, origin string) string {
 	return origin + "/api/webhooks/livekit"
 }
 
-func plainServerRegion(regions []adminapi.VoiceRegion, inst *instance.Instance, id string) (string, bool) {
+func plainServerRegion(regions []adminapi.VoiceRegion, inst *instance.Instance, id string) (string, bool, error) {
 	if id == "" || id == deploy.BundledVoiceServerID(inst) || slices.ContainsFunc(inst.State.Voice, func(v instance.VoiceServer) bool { return v.ID == id }) {
-		return "", false
+		return "", false, nil
 	}
 	for _, r := range regions {
 		for _, s := range r.Servers {
-			if s.ServerId == id {
-				return r.Id, true
+			if s.ServerId != id {
+				continue
 			}
+			if s.Backend == adminapi.VoiceServerAdminResponseBackendFluxerVoice {
+				return "", false, ui.Refused(fmt.Sprintf("%s is a Fluxer voice server, and rexctl voice add --print only prints LiveKit configs.", id), fmt.Sprintf("To give the instance its key and secret again, run rexctl voice resync %s on the machine that runs it.", id))
+			}
+			return r.Id, true, nil
 		}
 	}
-	return "", false
+	return "", false, nil
 }
 
 func rotatePlainServer(ctx context.Context, app *App, api *adminapi.Client, region string, f *voiceFlags, plain voice.Plain) error {

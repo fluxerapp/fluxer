@@ -97,7 +97,7 @@ func stopOldVoice(ctx context.Context, old *instance.Instance, e *engine.Engine)
 		return removeVoiceHost(ctx, old, false)
 	}
 	for i := range old.State.Voice {
-		if err := rt.EngineError("", e.Named(old.State.Voice[i].Project, "").DownWithin(context.WithoutCancel(ctx), false, deploy.VoiceStopTimeout)); err != nil {
+		if err := rt.EngineError("", deploy.DownVoiceServer(ctx, e, &old.State.Voice[i], false)); err != nil {
 			return err
 		}
 	}
@@ -157,7 +157,7 @@ func cleanOldVoice(ctx context.Context, app *App, old, inst *instance.Instance, 
 	}
 	for i := range old.State.Voice {
 		srv := &old.State.Voice[i]
-		_ = e.Named(srv.Project, "").DownWithin(context.WithoutCancel(ctx), true, deploy.VoiceStopTimeout)
+		_ = deploy.DownVoiceServer(ctx, e, srv, true)
 		dir := voice.ServerDir(inst.Dir, srv.ID)
 		for _, name := range []string{voice.ComposeFile, voice.HTTPComposeFile, voice.EnvFile} {
 			_ = os.Remove(filepath.Join(dir, name))

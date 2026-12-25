@@ -1,5 +1,12 @@
 {
 	admin off
+	{{- if .FluxerVoice}}
+	log {
+		format filter {
+			request>headers>Sec-Websocket-Protocol delete
+		}
+	}
+	{{- end}}
 	persist_config off
 	skip_install_trust
 	storage file_system {{quote .Storage}}

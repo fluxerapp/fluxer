@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
@@ -44,7 +45,7 @@ func BootUnitFor(inst *instance.Instance, e *engine.Engine, p *engine.Project) (
 		Binary:    bin,
 		Podman:    e.Kind == engine.Podman,
 		Rootless:  e.Rootless,
-		StopGrace: stopGrace(p),
+		StopGrace: deploy.InstanceFluxerVoiceStop(inst) + stopGrace(p),
 	}, nil
 }
 

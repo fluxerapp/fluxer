@@ -44,6 +44,7 @@ type Timing struct {
 	Retries        int
 	StopTimeout    time.Duration
 	ShutdownBudget time.Duration
+	FullStopRepeat bool
 }
 
 var DefaultTiming = Timing{
@@ -236,9 +237,9 @@ func (s *Supervisor) shutdown() {
 	s.stopping = true
 	levels := s.levels
 	s.mu.Unlock()
-	deadline := time.Now().Add(s.t.ShutdownBudget)
+	deadline := time.Now().Add(s.shutdownBudget(levels))
 	for i, level := range levels {
-		slice := max(time.Until(deadline)-s.reserve(levels[i+1:]), minStopSlice)
+		slice := s.slice(time.Until(deadline), levels[i+1:])
 		var wg sync.WaitGroup
 		for _, p := range level {
 			wg.Add(1)
@@ -256,6 +257,23 @@ func (s *Supervisor) shutdown() {
 	}
 	close(s.quit)
 	s.wg.Wait()
+}
+
+func (s *Supervisor) shutdownBudget(levels [][]*proc) time.Duration {
+	budget := s.t.ShutdownBudget
+	if !s.t.FullStopRepeat || budget <= 0 {
+		return budget
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, level := range levels {
+		for _, p := range level {
+			if p.c.StopRepeat > 0 {
+				budget = max(budget, s.stopTimeout(p)+p.c.StopRepeat)
+			}
+		}
+	}
+	return budget
 }
 
 func (s *Supervisor) Act(ctx context.Context, name, action string) error {
@@ -382,6 +400,33 @@ func (s *Supervisor) Reload(ctx context.Context, children []spec.Child, force []
 	return names, nil
 }
 
+func (s *Supervisor) ReloadChild(ctx context.Context, c spec.Child) error {
+	s.mu.Lock()
+	p, ok := s.byName[c.Name]
+	stopping := s.stopping
+	var changed bool
+	if ok {
+		changed = !slices.Equal(c.Deps, p.c.Deps) || c.Core != p.c.Core || c.Oneshot != p.c.Oneshot
+	}
+	s.mu.Unlock()
+	switch {
+	case !ok:
+		return fmt.Errorf("%w: %s", ErrUnknown, c.Name)
+	case stopping:
+		return ErrStopping
+	case changed:
+		return fmt.Errorf("%w: %s changed how it starts", ErrRestart, c.Name)
+	}
+	restarted := new(bool)
+	if err := s.send(ctx, p, request{action: actionReplace, child: &c, done: make(chan struct{}), restarted: restarted}); err != nil {
+		return err
+	}
+	if *restarted {
+		return nil
+	}
+	return s.send(ctx, p, request{action: spec.ActionRestart, done: make(chan struct{})})
+}
+
 func (s *Supervisor) send(ctx context.Context, p *proc, r request) error {
 	select {
 	case p.reqs <- r:
@@ -481,10 +526,11 @@ func (s *Supervisor) regroup(children []spec.Child, added, removed []*proc) {
 func sameChild(a, b spec.Child) bool {
 	if !slices.Equal(a.Argv, b.Argv) || !maps.Equal(a.Env, b.Env) || a.Cwd != b.Cwd || a.Health != b.Health ||
 		a.RestartUnhealthy != b.RestartUnhealthy || a.Restart != b.Restart || a.Rearm != b.Rearm || a.SvcLogs != b.SvcLogs ||
-		a.StopSignal != b.StopSignal || a.StopTimeout != b.StopTimeout {
+		a.StopSignal != b.StopSignal || a.StopTimeout != b.StopTimeout || a.StopRepeat != b.StopRepeat {
 		return false
 	}
-	return slices.EqualFunc(a.Probes, b.Probes, sameProbe) && slices.EqualFunc(a.Watch, b.Watch, sameProbe)
+	return slices.EqualFunc(a.Probes, b.Probes, sameProbe) && slices.EqualFunc(a.Live, b.Live, sameProbe) &&
+		slices.EqualFunc(a.Watch, b.Watch, sameProbe)
 }
 
 func sameProbe(a, b spec.Probe) bool {
@@ -536,6 +582,10 @@ func (p *proc) watchEntries() []spec.WatchEntry {
 	return out
 }
 
+func (s *Supervisor) slice(left time.Duration, later [][]*proc) time.Duration {
+	return max(left-s.reserve(later), minStopSlice)
+}
+
 func (s *Supervisor) reserve(levels [][]*proc) time.Duration {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -544,12 +594,20 @@ func (s *Supervisor) reserve(levels [][]*proc) time.Duration {
 		var longest time.Duration
 		for _, p := range level {
 			if p.alive() {
-				longest = max(longest, s.stopTimeout(p))
+				longest = max(longest, s.stopFloor(p))
 			}
 		}
 		total += longest
 	}
 	return total
+}
+
+func (s *Supervisor) stopFloor(p *proc) time.Duration {
+	timeout := s.stopTimeout(p)
+	if p.c.StopRepeat <= 0 {
+		return timeout
+	}
+	return min(timeout, 2*p.c.StopRepeat)
 }
 
 func (s *Supervisor) Health() spec.Health {
@@ -999,8 +1057,21 @@ func (s *Supervisor) terminate(p *proc, pid int, exited <-chan struct{}, timeout
 		sig = syscall.SIGTERM
 	}
 	signal(pid, sig)
-	timer := time.NewTimer(timeout)
+	repeat := repeatAt(timeout, p.c.StopRepeat)
+	timer := time.NewTimer(timeout - repeat)
 	defer timer.Stop()
+	if repeat > 0 {
+		select {
+		case <-exited:
+			killGroup(pid)
+			s.out.Logf(logs.PrioInfo, "stopped %s", p.c.Name)
+			return
+		case <-timer.C:
+			s.out.Logf(logs.PrioWarning, "%s is still stopping %s before its deadline, signalling it again", p.c.Name, repeat)
+			signal(pid, sig)
+			timer.Reset(repeat)
+		}
+	}
 	select {
 	case <-exited:
 	case <-timer.C:
@@ -1010,6 +1081,13 @@ func (s *Supervisor) terminate(p *proc, pid int, exited <-chan struct{}, timeout
 	}
 	killGroup(pid)
 	s.out.Logf(logs.PrioInfo, "stopped %s", p.c.Name)
+}
+
+func repeatAt(timeout, repeat time.Duration) time.Duration {
+	if repeat <= 0 || timeout <= 0 {
+		return 0
+	}
+	return min(repeat, timeout/2)
 }
 
 func exitCode(ps *os.ProcessState) int {

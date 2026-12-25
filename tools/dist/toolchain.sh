@@ -159,6 +159,7 @@ install_openssl() {
         ./Configure --prefix="$PREFIX/openssl" --libdir=lib --openssldir=/usr/lib/ssl no-shared no-tests no-docs -fPIC
         make -j"$JOBS"
         make install_sw
+        install -m 0644 LICENSE.txt "$PREFIX/openssl/LICENSE.txt"
     )
 }
 
@@ -196,7 +197,7 @@ install_apt_packages "${APT_PACKAGES[@]}"
 install_rust
 install_node
 install_go
-if [ "$("$PREFIX/openssl/bin/openssl" version 2>/dev/null | cut -d' ' -f2)" != "$OPENSSL_VERSION" ]; then
+if [ "$("$PREFIX/openssl/bin/openssl" version 2>/dev/null | cut -d' ' -f2)" != "$OPENSSL_VERSION" ] || [ ! -f "$PREFIX/openssl/LICENSE.txt" ]; then
     log "building OpenSSL ${OPENSSL_VERSION} into $PREFIX/openssl"
     install_openssl
     rm -rf "$PREFIX/otp"

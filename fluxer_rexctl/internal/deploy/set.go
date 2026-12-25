@@ -289,7 +289,7 @@ func SetPrepared(ctx context.Context, inst *instance.Instance, e *engine.Engine,
 	if !live {
 		var stopped []string
 		if ipv6 {
-			detached, err := detachVoice(ctx, e, inst)
+			detached, err := detachVoice(ctx, e, inst, o.OnEvent)
 			if err != nil {
 				return nil, err
 			}
@@ -331,7 +331,7 @@ func SetPrepared(ctx context.Context, inst *instance.Instance, e *engine.Engine,
 	}
 	var detached []AttachedVoice
 	if err == nil && ipv6 {
-		detached, err = detachVoice(ctx, e, inst)
+		detached, err = detachVoice(ctx, e, inst, o.OnEvent)
 	}
 	if err == nil {
 		err = bringUp(ctx, oldP, newP, ipv6, o.OnEvent)

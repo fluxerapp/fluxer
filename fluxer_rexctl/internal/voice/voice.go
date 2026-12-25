@@ -80,6 +80,10 @@ func InternalURL(id string) string {
 	return fmt.Sprintf("http://%s:%d", alias(id), containerPort)
 }
 
+func FluxerVoiceInternalURL(id string) string {
+	return fmt.Sprintf("http://%s:%d", alias(id), FluxerVoiceComposeHTTP)
+}
+
 func NewSecret() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
@@ -117,6 +121,15 @@ type Env struct {
 	StunSecondary string
 	LogLevel      string
 	TurnServers   string
+	Engine        string
+	Region        string
+	Endpoint      string
+	MediaHost     string
+	EventsURL     string
+	NodeURL       string
+	MetricsToken  string
+	AdminPort     int
+	Compose       bool
 }
 
 func (e Env) Values() map[string]string {
@@ -259,6 +272,10 @@ func PickPorts(taken map[host.Port]bool, free func(number int, proto string) boo
 
 func DropIn(id string) []byte {
 	return fmt.Appendf(nil, "handle_path %s/* {\n\timport upstream %s:%d\n}\n", Path(id), alias(id), containerPort)
+}
+
+func FluxerVoiceDropIn(id string) []byte {
+	return fmt.Appendf(nil, "handle_path %s/* {\n\timport upstream %s:%d\n}\n", Path(id), alias(id), FluxerVoiceComposeHTTP)
 }
 
 func DropInName(id string) string { return DropInPrefix + id + ".caddy" }
