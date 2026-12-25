@@ -2,7 +2,6 @@
 
 import {escapeRegex} from '@app/features/messaging/utils/RegexUtils';
 
-const REPLACE_REGEX = /^s\/(.+?)\/(.*?)(?:\/(g)?)?$/;
 const TRAILING_LINE_BREAKS_REGEX = /[\r\n]+$/;
 
 interface ReplaceCommand {
@@ -11,19 +10,50 @@ interface ReplaceCommand {
 	global: boolean;
 }
 
+function readReplaceSegment(text: string, start: number): {value: string; end: number} {
+	let value = '';
+	for (let i = start; i < text.length; i++) {
+		const char = text[i];
+		const next = text[i + 1];
+		if (char === '\\' && (next === '/' || next === '\\')) {
+			value += next;
+			i++;
+		} else if (char === '/') {
+			return {value, end: i};
+		} else {
+			value += char;
+		}
+	}
+	return {value, end: -1};
+}
+
 export function parseReplaceCommand(content: string): ReplaceCommand | null {
-	const match = content.trimStart().replace(TRAILING_LINE_BREAKS_REGEX, '').match(REPLACE_REGEX);
-	if (!match) {
+	const text = content.trimStart().replace(TRAILING_LINE_BREAKS_REGEX, '');
+	if (!text.startsWith('s/')) {
 		return null;
 	}
-	const [, source, replacement, globalFlag] = match;
-	if (!source) {
+	const source = readReplaceSegment(text, 2);
+	if (source.end === -1 || !source.value) {
 		return null;
 	}
+	const replacement = readReplaceSegment(text, source.end + 1);
+	if (replacement.end === -1) {
+		// text is "s/<source>/<replacement>"
+		return {
+			source: source.value,
+			replacement: replacement.value,
+			global: false,
+		};
+	}
+	const flag = text.slice(replacement.end + 1);
+	if (flag !== '' && flag !== 'g') {
+		return null;
+	}
+	// text is "s/<source>/<replacement>/[g]"
 	return {
-		source,
-		replacement: replacement ?? '',
-		global: !!globalFlag,
+		source: source.value,
+		replacement: replacement.value,
+		global: flag === 'g',
 	};
 }
 
