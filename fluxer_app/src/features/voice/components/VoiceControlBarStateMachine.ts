@@ -13,7 +13,14 @@ export type VoiceControlBarDeafenLabel = 'moderatorDeafened' | 'undeafen' | 'dea
 export type VoiceControlBarCameraLabel = 'noPermission' | 'limitReached' | 'userCapReached' | 'turnOff' | 'turnOn';
 export type VoiceControlBarScreenShareLabel = 'noPermission' | 'end' | 'start';
 
-interface VoiceControlBarSignals {
+export interface VoiceCameraControlSignals {
+	canStream: boolean;
+	isCameraEnabled: boolean;
+	isCameraLimitReached: boolean;
+	isCameraUserCapReached: boolean;
+}
+
+interface VoiceControlBarSignals extends VoiceCameraControlSignals {
 	isDeafened: boolean;
 	isGuildMuted: boolean;
 	isGuildDeafened: boolean;
@@ -21,10 +28,6 @@ interface VoiceControlBarSignals {
 	isPushToTalkEffective: boolean;
 	isSelfMuted: boolean;
 	effectiveMuted: boolean;
-	canStream: boolean;
-	isCameraEnabled: boolean;
-	isCameraLimitReached: boolean;
-	isCameraUserCapReached: boolean;
 	isScreenShareEnabled: boolean;
 	screenShareDisabled: boolean;
 }
@@ -85,11 +88,24 @@ function selectDeafenLabel(signals: VoiceControlBarSignals): VoiceControlBarDeaf
 	return signals.isDeafened ? 'undeafen' : 'deafen';
 }
 
-function selectCameraLabel(signals: VoiceControlBarSignals): VoiceControlBarCameraLabel {
+function selectCameraLabel(signals: VoiceCameraControlSignals): VoiceControlBarCameraLabel {
 	if (!signals.canStream && !signals.isCameraEnabled) return 'noPermission';
 	if (signals.isCameraLimitReached) return 'limitReached';
 	if (signals.isCameraUserCapReached && !signals.isCameraEnabled) return 'userCapReached';
 	return signals.isCameraEnabled ? 'turnOff' : 'turnOn';
+}
+
+export function selectVoiceCameraControl(
+	signals: VoiceCameraControlSignals,
+): VoiceControlButtonState<VoiceControlBarCameraLabel> {
+	return {
+		disabled:
+			signals.isCameraLimitReached ||
+			(signals.isCameraUserCapReached && !signals.isCameraEnabled) ||
+			(!signals.canStream && !signals.isCameraEnabled),
+		pressed: signals.isCameraEnabled,
+		label: selectCameraLabel(signals),
+	};
 }
 
 function selectScreenShareLabel(signals: VoiceControlBarSignals): VoiceControlBarScreenShareLabel {
@@ -110,14 +126,7 @@ function selectVoiceControlBarState(signals: VoiceControlBarSignals): VoiceContr
 			pressed: signals.isDeafened || signals.isGuildDeafened,
 			label: selectDeafenLabel(signals),
 		},
-		camera: {
-			disabled:
-				signals.isCameraLimitReached ||
-				(signals.isCameraUserCapReached && !signals.isCameraEnabled) ||
-				(!signals.canStream && !signals.isCameraEnabled),
-			pressed: signals.isCameraEnabled,
-			label: selectCameraLabel(signals),
-		},
+		camera: selectVoiceCameraControl(signals),
 		screenShare: {
 			disabled: signals.screenShareDisabled,
 			pressed: signals.isScreenShareEnabled,

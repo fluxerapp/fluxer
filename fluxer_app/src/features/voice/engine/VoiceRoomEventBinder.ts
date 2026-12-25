@@ -3,11 +3,13 @@
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
-import {isVoiceMeshRoom} from '@app/features/voice/engine/mesh/VoiceMeshRoom';
+import {isNonSfuRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
+import {fluxerVoiceRoomEndNotice} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import {noteLocalVoiceActivity} from '@app/features/voice/engine/VoiceIdleActivityBridge';
+import {selectVoiceMediaGraphViewerStreamKeys} from '@app/features/voice/engine/VoiceMediaGraph';
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
 import {playSelfJoinChimeOnce, startVoiceJoinChimeSequence} from '@app/features/voice/engine/VoiceSelfJoinChime';
 import {
@@ -17,9 +19,11 @@ import {
 	reconcileWatchedStreamSubscriptions,
 } from '@app/features/voice/engine/VoiceStreamWatchState';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import ParticipantVolume, {isStreamAudioPlaybackEnabled} from '@app/features/voice/state/ParticipantVolume';
 import {ScreenShareWatchErrorCode, ScreenShareWatchFailures} from '@app/features/voice/state/ScreenShareWatchFailures';
 import {monitorScreenShareDecodeHealth} from '@app/features/voice/utils/ScreenShareCodecDiagnostics';
+import {syncScreenSharePublication} from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
 import {markScreenShareDecodeFailure} from '@app/features/voice/utils/VideoDecoderCapabilities';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import type {
@@ -35,7 +39,8 @@ import {ConnectionState, DisconnectReason, ParticipantEvent, RoomEvent, Track} f
 
 const logger = new Logger('VoiceRoomEventBinder');
 
-function resolveRoomDisconnectReason(reason: DisconnectReason | undefined): 'error' | 'server' {
+function resolveRoomDisconnectReason(room: Room, reason: DisconnectReason | undefined): 'user' | 'error' | 'server' {
+	if (fluxerVoiceRoomEndNotice(room) !== null) return 'user';
 	return reason === DisconnectReason.PARTICIPANT_REMOVED || reason === DisconnectReason.ROOM_DELETED
 		? 'server'
 		: 'error';
@@ -56,11 +61,13 @@ type GuardedRoomEventHandler = <T extends ReadonlyArray<unknown>>(
 export interface RoomEventDependencies {
 	connection: {
 		createGuardedHandler: GuardedRoomEventHandler;
+		absorbDisconnect: (room: Room, loss: () => void) => boolean;
 		isDisconnecting: () => boolean;
 		isUserMovePending: () => boolean;
 		markConnected: () => void;
-		markDisconnected: (reason: 'error' | 'server') => void;
+		markDisconnected: (reason: 'user' | 'error' | 'server') => void;
 		markReconnecting: () => void;
+		markSignalReconnecting: () => void;
 		markReconnected: () => void;
 	};
 	media: {
@@ -80,6 +87,7 @@ export interface RoomEventDependencies {
 		hydrateFromRoom: (room: Room) => void;
 		removeParticipant: (identity: string) => void;
 		updateActiveSpeakers: (speakers: Array<Participant>) => void;
+		updateParticipantSpeaking: (participant: Participant) => void;
 		upsertParticipant: (participant: Participant) => void;
 	};
 	permissions: {
@@ -124,6 +132,7 @@ export function bindRoomEvents(
 	channelId: string,
 	callbacks: RoomEventCallbacks,
 	dependencies: RoomEventDependencies,
+	connected = false,
 ): void {
 	const guard = dependencies.connection.createGuardedHandler;
 	const participantSpeakingDisposers = new Map<string, ParticipantSpeakingDisposer>();
@@ -244,7 +253,7 @@ export function bindRoomEvents(
 		screenShareMigrationDisposer = null;
 	};
 	const bindScreenShareNegotiation = (): void => {
-		if (screenShareNegotiationBound || isVoiceMeshRoom(room)) return;
+		if (screenShareNegotiationBound || isNonSfuRoom(room)) return;
 		screenShareNegotiationBound = true;
 		bindCodecNegotiation();
 		bindScreenShareMigration();
@@ -273,13 +282,30 @@ export function bindRoomEvents(
 			),
 		);
 	};
+	const syncPublishedScreenShareAudio = (participant: Participant, pub: RemoteTrackPublication): void => {
+		const streamKey = participant.isLocal
+			? null
+			: getStreamKeyForParticipantIdentity(guildId, channelId, participant.identity);
+		const watched =
+			streamKey !== null &&
+			selectVoiceMediaGraphViewerStreamKeys(voiceMediaGraphStore.getGraphSnapshot()).includes(streamKey);
+		syncScreenSharePublication({
+			publication: pub,
+			label: 'screen share audio publication',
+			shouldSubscribe: watched,
+			shouldEnable:
+				watched && isStreamAudioPlaybackEnabled(streamKey, parseVoiceParticipantIdentity(participant.identity).userId),
+			onError: (operation, label, error) =>
+				logger.warn(`${operation} failed for ${label}`, {error, participantIdentity: participant.identity}),
+		});
+	};
 	const bindParticipantSpeakingEvents = (participant: Participant): void => {
 		const existing = participantSpeakingDisposers.get(participant.identity);
 		if (existing?.participant === participant) return;
 		existing?.dispose();
 		const handleSpeakingChanged = guard(attemptId, (speaking?: boolean) => {
 			noteLocalVoiceActivity(participant, {force: speaking === true, speaking});
-			dependencies.participants.upsertParticipant(participant);
+			dependencies.participants.updateParticipantSpeaking(participant);
 		});
 		participant.on(ParticipantEvent.IsSpeakingChanged, handleSpeakingChanged);
 		participantSpeakingDisposers.set(participant.identity, {
@@ -320,58 +346,62 @@ export function bindRoomEvents(
 	};
 	bindParticipantSpeakingEvents(room.localParticipant);
 	room.remoteParticipants.forEach((participant) => bindParticipantSpeakingEvents(participant));
-	room.on(
-		RoomEvent.Connected,
-		guard(attemptId, async () => {
-			const suppressSelfJoinSound = dependencies.connection.isUserMovePending();
-			dependencies.participants.hydrateFromRoom(room);
-			bindParticipantSpeakingEvents(room.localParticipant);
-			room.remoteParticipants.forEach((participant) => bindParticipantSpeakingEvents(participant));
-			dependencies.remoteSpeaking.hydrateFromRoom(room);
-			observeExistingRemoteScreenSharePublications();
-			bindScreenShareNegotiation();
-			dependencies.permissions.applyDeafen(room, getEffectiveAudioState().effectiveDeaf);
-			dependencies.connection.markConnected();
-			await callbacks.onConnected();
-			const {userId, connectionId} = parseVoiceParticipantIdentity(room.localParticipant.identity);
-			if (userId) {
-				void startVoiceJoinChimeSequence({userId, channelId}, connectionId || null, (signal) =>
-					suppressSelfJoinSound
-						? Promise.resolve(false)
-						: playSelfJoinChimeOnce(connectionId || null, 'livekit-room', signal),
-				);
-			} else if (!suppressSelfJoinSound) {
-				void playSelfJoinChimeOnce(connectionId || null, 'livekit-room');
-			}
-			await dependencies.media.playEntranceSound();
-			if (guildId && channelId) {
-				dependencies.permissions.syncWithPermissionState(guildId, channelId, room);
-			}
-			await dependencies.media.ensureMicrophone(room, channelId);
-			dependencies.media.applyAllLocalAudioPreferences(room);
-		}),
-	);
+	const playLiveKitJoinSounds = async (suppressSelfJoinSound: boolean): Promise<void> => {
+		const {userId, connectionId} = parseVoiceParticipantIdentity(room.localParticipant.identity);
+		if (userId) {
+			void startVoiceJoinChimeSequence({userId, channelId}, connectionId || null, (signal) =>
+				suppressSelfJoinSound ? Promise.resolve(false) : playSelfJoinChimeOnce(connectionId || null, signal),
+			);
+		} else if (!suppressSelfJoinSound) {
+			void playSelfJoinChimeOnce(connectionId || null);
+		}
+		await dependencies.media.playEntranceSound();
+	};
+	const roomConnected = guard(attemptId, async () => {
+		const liveKitJoinSounds = !isFluxerVoiceSwitchOn();
+		const suppressSelfJoinSound = liveKitJoinSounds && dependencies.connection.isUserMovePending();
+		dependencies.participants.hydrateFromRoom(room);
+		bindParticipantSpeakingEvents(room.localParticipant);
+		room.remoteParticipants.forEach((participant) => bindParticipantSpeakingEvents(participant));
+		dependencies.remoteSpeaking.hydrateFromRoom(room);
+		observeExistingRemoteScreenSharePublications();
+		bindScreenShareNegotiation();
+		dependencies.permissions.applyDeafen(room, getEffectiveAudioState().effectiveDeaf);
+		dependencies.connection.markConnected();
+		await callbacks.onConnected();
+		if (liveKitJoinSounds) await playLiveKitJoinSounds(suppressSelfJoinSound);
+		if (guildId && channelId) {
+			dependencies.permissions.syncWithPermissionState(guildId, channelId, room);
+		}
+		await dependencies.media.ensureMicrophone(room, channelId);
+		dependencies.media.applyAllLocalAudioPreferences(room);
+	});
+	room.on(RoomEvent.Connected, roomConnected);
+	const roomLost = guard(attemptId, (reason?: DisconnectReason) => {
+		roomReconnecting = false;
+		screenSharePublicationAwaitingReconnect = null;
+		participantSpeakingDisposers.forEach(({dispose}) => dispose());
+		participantSpeakingDisposers.clear();
+		unbindScreenShareNegotiation();
+		clearAllScreenShareDecodeMonitors();
+		clearAllRemoteTrackLifecycleBindings();
+		dependencies.remoteSpeaking.clear();
+		dependencies.mediaState.resetLocalMediaState('room_disconnect');
+		dependencies.media.resetStreamTracking();
+		if ('localParticipant' in room && room.localParticipant) {
+			void dependencies.screenShare.cleanupLingeringScreenShareTracks(room.localParticipant).catch((error) => {
+				logger.warn('Failed to clean up screen-share audio on disconnect', {error});
+			});
+		}
+		callbacks.onDisconnected();
+		dependencies.participants.clear();
+		dependencies.connection.markDisconnected(resolveRoomDisconnectReason(room, reason));
+	});
 	room.on(
 		RoomEvent.Disconnected,
 		guard(attemptId, (reason?: DisconnectReason) => {
-			roomReconnecting = false;
-			screenSharePublicationAwaitingReconnect = null;
-			participantSpeakingDisposers.forEach(({dispose}) => dispose());
-			participantSpeakingDisposers.clear();
-			unbindScreenShareNegotiation();
-			clearAllScreenShareDecodeMonitors();
-			clearAllRemoteTrackLifecycleBindings();
-			dependencies.remoteSpeaking.clear();
-			dependencies.mediaState.resetLocalMediaState('room_disconnect');
-			dependencies.media.resetStreamTracking();
-			if ('localParticipant' in room && room.localParticipant) {
-				void dependencies.screenShare.cleanupLingeringScreenShareTracks(room.localParticipant).catch((error) => {
-					logger.warn('Failed to clean up screen-share audio on disconnect', {error});
-				});
-			}
-			callbacks.onDisconnected();
-			dependencies.participants.clear();
-			dependencies.connection.markDisconnected(resolveRoomDisconnectReason(reason));
+			if (dependencies.connection.absorbDisconnect(room, () => roomLost(reason))) return;
+			roomLost(reason);
 		}),
 	);
 	room.on(
@@ -380,6 +410,12 @@ export function bindRoomEvents(
 			roomReconnecting = true;
 			callbacks.onReconnecting();
 			dependencies.connection.markReconnecting();
+		}),
+	);
+	room.on(
+		RoomEvent.SignalReconnecting,
+		guard(attemptId, () => {
+			dependencies.connection.markSignalReconnecting();
 		}),
 	);
 	room.on(
@@ -434,7 +470,7 @@ export function bindRoomEvents(
 					isScreenShareAudio: pub.source === Track.Source.ScreenShareAudio,
 				});
 				if (pub.kind === Track.Kind.Audio) {
-					ParticipantVolume.applySettingsToParticipant(participant as RemoteParticipant);
+					ParticipantVolume.applySettingsToParticipant(participant as RemoteParticipant, room);
 				}
 			} catch (error) {
 				logger.warn('Failed to apply participant volume on track subscribe', {
@@ -613,6 +649,10 @@ export function bindRoomEvents(
 					pub.setSubscribed(!getEffectiveAudioState().effectiveDeaf);
 					return;
 				}
+				if (pub.source === Track.Source.ScreenShareAudio && isFluxerVoiceSwitchOn()) {
+					syncPublishedScreenShareAudio(participant, pub);
+					return;
+				}
 				const isWatchedScreenShare =
 					pub.source === Track.Source.ScreenShare &&
 					!participant.isLocal &&
@@ -642,7 +682,9 @@ export function bindRoomEvents(
 			}
 		}),
 	);
-	if (room.state === ConnectionState.Connected) {
+	if (connected) {
+		roomConnected();
+	} else if (room.state === ConnectionState.Connected) {
 		guard(attemptId, observeExistingRemoteScreenSharePublications)();
 		guard(attemptId, bindScreenShareNegotiation)();
 	}

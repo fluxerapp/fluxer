@@ -84,10 +84,12 @@ export interface ReadyPayload {
 	read_states?: Array<GatewayReadState>;
 	presences?: Array<PresenceRecord>;
 	auth_session_id_hash?: string;
+	static_client_session_id?: string;
 	rtc_regions?: Array<RtcRegionResponse>;
 	webauthn_credentials?: Array<WebAuthnCredential>;
 	stage_channels?: boolean;
 	stage_channels_everyone?: boolean;
+	stage_voice_states?: boolean;
 }
 
 class GatewayReadyIdentityMismatchError extends Error {
@@ -176,7 +178,7 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	ForumPosts.handleGatewayReady();
 	ForumReadState.handleGatewayReady();
 	NavigationSideEffects.handleGatewayReady();
-	AuthSession.handleGatewayReady(data.auth_session_id_hash ?? null);
+	AuthSession.handleGatewayReady(data.auth_session_id_hash ?? null, data.static_client_session_id ?? null);
 	if (!Initialization.isStale) {
 		MessageReactions.handleGatewayReady();
 		MessagePollVotes.handleGatewayReady();
@@ -198,9 +200,14 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	});
 	GuildReadState.handleGatewayReady();
 	Presence.handleGatewayReady(data.user, guilds, data.presences);
-	StageChannels.handleGatewayReady(data.stage_channels === true, data.stage_channels_everyone === true, guilds);
+	StageChannels.handleGatewayReady(
+		data.stage_channels === true,
+		data.stage_channels_everyone === true,
+		data.stage_voice_states === true,
+		guilds,
+	);
 	seedVoiceStatesFromReady(guilds);
-	CallState.handleGatewayReady();
+	CallState.handleGatewayReady(data.user.id);
 	if (!context.setReady()) return;
 	Initialization.setReady();
 	Messages.handleGatewayReady();

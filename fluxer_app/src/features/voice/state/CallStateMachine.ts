@@ -2,6 +2,7 @@
 
 import type {CallVoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
 import {areOrderedStringArraysEqual} from '@app/features/voice/utils/StringArrayUtils';
+import {compare as compareSnowflakes} from '@fluxer/snowflake/src/SnowflakeUtils';
 import {assign, initialTransition, type SnapshotFrom, setup, transition} from 'xstate';
 
 enum CallLayout {
@@ -30,6 +31,7 @@ export interface Call {
 interface CallStateContext {
 	calls: Record<string, Call>;
 	pendingRinging: Record<string, Array<string>>;
+	endedMessageIds: Record<string, string>;
 }
 
 export interface CallStateInput {
@@ -39,7 +41,7 @@ export interface CallStateInput {
 
 export type CallStateEvent =
 	| {type: 'call.create'; channelId: string; call?: GatewayCallData}
-	| {type: 'call.update'; call: GatewayCallData}
+	| {type: 'call.update'; call: GatewayCallData; dropEnded?: boolean}
 	| {type: 'call.delete'; channelId: string}
 	| {type: 'call.layout.update'; channelId: string; layout: CallLayout}
 	| {type: 'call.participants.update'; channelId: string; participants: ReadonlyArray<string>}
@@ -69,15 +71,32 @@ function withCall(context: CallStateContext, channelId: string, call: Call): Cal
 }
 
 function withoutCall(context: CallStateContext, channelId: string): CallStateContext {
-	if (!context.calls[channelId] && !context.pendingRinging[channelId]) return context;
+	const ended = context.calls[channelId];
+	if (!ended && !context.pendingRinging[channelId]) return context;
 	const calls = {...context.calls};
 	const pendingRinging = {...context.pendingRinging};
+	const endedMessageIds = {...context.endedMessageIds};
 	delete calls[channelId];
 	delete pendingRinging[channelId];
+	const marked = context.endedMessageIds[channelId] ?? null;
+	if (ended?.messageId && compareSnowflakes(ended.messageId, marked) > 0) endedMessageIds[channelId] = ended.messageId;
 	return {
 		calls,
 		pendingRinging,
+		endedMessageIds,
 	};
+}
+
+function withoutEndedMark(context: CallStateContext, channelId: string, call: GatewayCallData): CallStateContext {
+	if (call.message_id === undefined || context.endedMessageIds[channelId] !== call.message_id) return context;
+	const endedMessageIds = {...context.endedMessageIds};
+	delete endedMessageIds[channelId];
+	return {...context, endedMessageIds};
+}
+
+function isEndedCallInstance(context: CallStateContext, data: GatewayCallData): boolean {
+	const marked = context.endedMessageIds[data.channel_id];
+	return data.message_id !== undefined && marked !== undefined && compareSnowflakes(data.message_id, marked) <= 0;
 }
 
 function normalizeCallUserIds(userIds?: ReadonlyArray<string> | null): Array<string> {
@@ -124,6 +143,7 @@ function setPendingRinging(
 			: context.calls;
 	if (areOrderedStringArraysEqual(existingPending, ringing) && nextCalls === context.calls) return context;
 	return {
+		...context,
 		calls: nextCalls,
 		pendingRinging,
 	};
@@ -222,7 +242,7 @@ function normalizeInput(input: CallStateInput): CallStateContext {
 		const normalized = normalizeCallUserIds(ringing);
 		if (normalized.length > 0) pendingRinging[channelId] = normalized;
 	}
-	return {calls, pendingRinging};
+	return {calls, pendingRinging, endedMessageIds: {}};
 }
 
 const callStateMachine = setup({
@@ -233,10 +253,14 @@ const callStateMachine = setup({
 	},
 	actions: {
 		createCall: assign(({context, event}) =>
-			event.type === 'call.create' && event.call ? upsertCall(context, event.channelId, event.call) : context,
+			event.type === 'call.create' && event.call
+				? upsertCall(withoutEndedMark(context, event.channelId, event.call), event.channelId, event.call)
+				: context,
 		),
 		updateCall: assign(({context, event}) =>
-			event.type === 'call.update' ? upsertCall(context, event.call.channel_id, event.call) : context,
+			event.type === 'call.update' && !(event.dropEnded === true && isEndedCallInstance(context, event.call))
+				? upsertCall(context, event.call.channel_id, event.call)
+				: context,
 		),
 		deleteCall: assign(({context, event}) =>
 			event.type === 'call.delete' ? withoutCall(context, event.channelId) : context,
@@ -303,6 +327,10 @@ export function getCallFromSnapshot(snapshot: CallStateSnapshot, channelId: stri
 
 function getCallsFromSnapshot(snapshot: CallStateSnapshot): Array<Call> {
 	return Object.values(snapshot.context.calls);
+}
+
+export function isEndedCallInSnapshot(snapshot: CallStateSnapshot, data: GatewayCallData): boolean {
+	return isEndedCallInstance(snapshot.context, data);
 }
 
 export function isUserPendingRingingInSnapshot(

@@ -30,6 +30,7 @@ function reported(overrides: Partial<VoiceEngineV2GatewayVoiceState> = {}): Voic
 		selfStream: false,
 		suppress: false,
 		requestToSpeakTimestamp: null,
+		viewerStreamKeys: null,
 		...overrides,
 	};
 }

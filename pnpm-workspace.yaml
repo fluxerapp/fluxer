@@ -121,6 +121,7 @@ catalog:
   match-sorter: 8.3.2
   maxmind: 5.1.1
   mdast-util-to-hast: 13.2.2
+  mediabunny: 1.66.5
   mime: 4.1.2
   mjml-core: 5.4.1
   mjml-preset-core: 5.4.1

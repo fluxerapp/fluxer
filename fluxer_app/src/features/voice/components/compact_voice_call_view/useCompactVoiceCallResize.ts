@@ -14,6 +14,7 @@ import {
 	toLayoutPx,
 } from '@app/features/voice/components/compact_voice_call_view/shared';
 import CompactVoiceCallHeight from '@app/features/voice/state/CompactVoiceCallHeight';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import type React from 'react';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 
@@ -21,6 +22,11 @@ const CHANNEL_GRID_SELECTOR = '[data-flx="channel.channel-view.channel-view-scaf
 const CHAT_AREA_SLOT_SELECTOR = '[data-flx="channel.channel-view.channel-view-scaffold.chat-area-slot"]';
 const COMPOSER_SELECTOR = '[data-flx="channel.channel-chat-layout.textarea-area"]';
 const TYPING_AREA_SELECTOR = '[data-flx="channel.channel-chat-layout.typing-area"]';
+
+function startingHeightFor(heightKey: string): number | null {
+	if (isFluxerVoiceSwitchOn()) return CompactVoiceCallHeight.getStartingHeight(heightKey);
+	return CompactVoiceCallHeight.getLiveKitStartingHeight(heightKey);
+}
 
 export function useCompactVoiceCallResize({
 	containerRef,
@@ -36,11 +42,11 @@ export function useCompactVoiceCallResize({
 	const remScale = useAppRemScale();
 	const compactHeightMin = Math.round(designHeightMin * remScale);
 	const getStoredHeight = useCallback(
-		(key: string): number | null => {
-			const storedHeight = CompactVoiceCallHeight.getStartingHeight(key);
-			return storedHeight == null ? null : storedHeight * remScale;
+		(key: string): number => {
+			const storedHeight = startingHeightFor(key);
+			return storedHeight == null ? compactHeightMin : storedHeight * remScale;
 		},
-		[remScale],
+		[compactHeightMin, remScale],
 	);
 	const resizeStateRef = useRef<ResizeState | null>(null);
 	const resizeListenersRef = useRef<ResizeListeners | null>(null);
@@ -51,9 +57,7 @@ export function useCompactVoiceCallResize({
 	const [isResizing, setIsResizing] = useState(false);
 	const [maxHeight, setMaxHeight] = useState(() => getCompactHeightMax(compactHeightMin, remScale));
 	const [compactHeight, setCompactHeight] = useState<number | null>(() =>
-		isResizable
-			? Math.max(compactHeightMin, Math.min(Math.round(getStoredHeight(heightKey) ?? compactHeightMin), maxHeight))
-			: null,
+		isResizable ? Math.max(compactHeightMin, Math.min(Math.round(getStoredHeight(heightKey)), maxHeight)) : null,
 	);
 	const measureMaxHeight = useCallback((): number => {
 		const callViewEl = containerRef.current;
@@ -120,8 +124,8 @@ export function useCompactVoiceCallResize({
 	}, [containerRef, isResizable, measureMaxHeight]);
 	useLayoutEffect(() => {
 		if (!isResizable) return;
-		setCompactHeightForKey(getStoredHeight(heightKey) ?? compactHeightMin);
-	}, [heightKey, isResizable, setCompactHeightForKey, compactHeightMin, getStoredHeight]);
+		setCompactHeightForKey(getStoredHeight(heightKey));
+	}, [heightKey, isResizable, setCompactHeightForKey, getStoredHeight]);
 	useLayoutEffect(() => {
 		if (!isResizable || compactHeight == null) return;
 		compactHeightKeyRef.current = heightKey;
@@ -228,8 +232,7 @@ export function useCompactVoiceCallResize({
 			event.preventDefault();
 			event.stopPropagation();
 			const container = containerRef.current;
-			const startHeight =
-				compactHeight ?? container?.getBoundingClientRect().height ?? getStoredHeight(heightKey) ?? compactHeightMin;
+			const startHeight = compactHeight ?? container?.getBoundingClientRect().height ?? getStoredHeight(heightKey);
 			resizeStateRef.current = {
 				pointerId: event.pointerId,
 				startY: event.clientY,

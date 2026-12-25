@@ -22,6 +22,7 @@ export const AppStorageKey = Object.freeze({
 	FAVORITES_GIFS_PROVIDER_ONLY: 'fluxer:favorites:gifs-provider-only',
 	FAVORITES_PICKER_SHOW_PROVIDER_GIFS: 'fluxer:favorites:picker-show-provider-gifs',
 	FAVORITES_PICKER_SORT: 'fluxer:favorites:picker-sort',
+	FLUXER_VOICE_ROLLOUT_PREFIX: 'fluxer:fluxer-voice:rollout-enabled',
 	I18N_CHOSEN_LOCALE: 'fluxer:i18n:chosen-locale',
 	INSTALLATION_THEME: 'InstallationTheme',
 	MESSAGING_DRAFTS: APP_STORAGE_DRAFTS_KEY,
@@ -96,6 +97,10 @@ function keyStartsWithPrefix(key: string, prefix: AppStorageKey): boolean {
 
 export function favoritesLocalCopiesKey(userId: string): string {
 	return `${AppStorageKey.FAVORITES_LOCAL_COPIES_PREFIX}:${userId}`;
+}
+
+export function fluxerVoiceRolloutKey(userId: string): string {
+	return `${AppStorageKey.FLUXER_VOICE_ROLLOUT_PREFIX}:${userId}`;
 }
 
 export function ssoPendingContextKey(state: string): string {

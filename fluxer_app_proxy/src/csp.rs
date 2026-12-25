@@ -157,8 +157,18 @@ impl CompiledCspPolicy {
             static_cdn_endpoint: configured_sources.static_cdn_endpoint.clone(),
             ..RuntimeCspSources::default()
         };
-        let asset = HeaderValue::from_str(&build_asset_csp(&config, &asset_sources))
-            .map_err(CspCompileError::InvalidAssetPolicy)?;
+        let asset = HeaderValue::from_str(&build_asset_csp(
+            &config,
+            &asset_sources,
+            &InstanceCspSources::default(),
+        ))
+        .map_err(CspCompileError::InvalidAssetPolicy)?;
+        HeaderValue::from_str(&build_asset_csp(
+            &config,
+            configured_sources,
+            &InstanceCspSources::default(),
+        ))
+        .map_err(CspCompileError::InvalidAssetPolicy)?;
         HeaderValue::from_str(&build_csp(
             &config,
             &[InlineScriptHash::of("")],
@@ -176,6 +186,18 @@ impl CompiledCspPolicy {
 
     pub fn asset_header(&self) -> HeaderValue {
         self.asset.clone()
+    }
+
+    pub fn voice_worker_header(&self, instance_sources: &InstanceCspSources) -> HeaderValue {
+        HeaderValue::from_str(&build_asset_csp(
+            &self.config,
+            &self.runtime_sources,
+            instance_sources,
+        ))
+        .expect(
+            "every CSP source is a validated keyword, scheme or ASCII origin, so a policy built \
+             from them is always a valid header value",
+        )
     }
 
     pub fn spa_headers(
@@ -219,15 +241,12 @@ fn build_csp(
     .join("; ")
 }
 
-fn build_asset_csp(config: &CspConfig, runtime_sources: &RuntimeCspSources) -> String {
-    build_csp_directives(
-        config,
-        None,
-        runtime_sources,
-        &[],
-        &InstanceCspSources::default(),
-    )
-    .join("; ")
+fn build_asset_csp(
+    config: &CspConfig,
+    runtime_sources: &RuntimeCspSources,
+    instance_sources: &InstanceCspSources,
+) -> String {
+    build_csp_directives(config, None, runtime_sources, &[], instance_sources).join("; ")
 }
 
 fn build_csp_directives(
@@ -433,7 +452,7 @@ mod tests {
     #[test]
     fn build_asset_csp_grants_no_inline_script() {
         let config = default_csp_config();
-        let csp = build_asset_csp(&config, &runtime_sources());
+        let csp = build_asset_csp(&config, &runtime_sources(), &InstanceCspSources::default());
         assert!(!csp.contains("nonce-"));
         assert!(!csp.contains("sha256-"));
     }

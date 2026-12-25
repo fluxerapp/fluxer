@@ -49,11 +49,12 @@ import {shouldShowStaffUserControlsMenuItems} from '@app/features/ui/action_menu
 import {AddNoteMenuItem} from '@app/features/ui/action_menu/items/UserNoteMenuItems';
 import {UserProfileMenuItem} from '@app/features/ui/action_menu/items/UserProfileMenuItem';
 import {
-	EntranceSoundListenerSubmenu,
 	LocalMuteParticipantMenuItem,
+	ParticipantBalanceSlider,
 	ParticipantVolumeSlider,
 	SelfDeafenMenuItem,
 	SelfMuteMenuItem,
+	SoundboardMuteMenuItem,
 } from '@app/features/ui/action_menu/items/VoiceParticipantMenuItems';
 import {
 	POP_OUT_CAMERA_DESCRIPTOR,
@@ -511,6 +512,10 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 								userId={user.id}
 								data-flx="ui.action-menu.user-context-menu.render-dm-other-menu.participant-volume-slider"
 							/>
+							<ParticipantBalanceSlider
+								userId={user.id}
+								data-flx="ui.action-menu.user-context-menu.render-dm-other-menu.participant-balance-slider"
+							/>
 						</MenuGroup>
 					)}
 					{showPrivateCallParticipantItems && (
@@ -520,9 +525,9 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 								onClose={onClose}
 								data-flx="ui.action-menu.user-context-menu.render-dm-other-menu.local-mute-participant-menu-item"
 							/>
-							<EntranceSoundListenerSubmenu
+							<SoundboardMuteMenuItem
 								userId={user.id}
-								data-flx="ui.action-menu.user-context-menu.render-dm-other-menu.entrance-sound-submenu"
+								data-flx="ui.action-menu.user-context-menu.render-dm-other-menu.soundboard-mute-menu-item"
 							/>
 						</MenuGroup>
 					)}
@@ -654,6 +659,10 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 								userId={user.id}
 								data-flx="ui.action-menu.user-context-menu.render-default-menu.participant-volume-slider"
 							/>
+							<ParticipantBalanceSlider
+								userId={user.id}
+								data-flx="ui.action-menu.user-context-menu.render-default-menu.participant-balance-slider"
+							/>
 						</MenuGroup>
 					)}
 					{isGroupDM && isOwner && isRecipient && !isCurrentUser && (
@@ -702,9 +711,9 @@ export const UserContextMenu: React.FC<UserContextMenuProps> = observer(
 								onClose={onClose}
 								data-flx="ui.action-menu.user-context-menu.render-default-menu.local-mute-participant-menu-item"
 							/>
-							<EntranceSoundListenerSubmenu
+							<SoundboardMuteMenuItem
 								userId={user.id}
-								data-flx="ui.action-menu.user-context-menu.render-default-menu.entrance-sound-submenu"
+								data-flx="ui.action-menu.user-context-menu.render-default-menu.soundboard-mute-menu-item"
 							/>
 						</MenuGroup>
 					)}

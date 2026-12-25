@@ -11,14 +11,10 @@ import type {ExtendedHTMLElement} from '@app/types/browser.d';
 const EMBED_MEDIA_SELECTOR = '[data-embed-media="true"]';
 const MEDIA_FULLSCREEN_ROOT_SELECTOR = '[data-media-fullscreen-root="true"]';
 
-export function getFullscreenElement(): Element | null {
-	const doc = getExtendedDocument();
+export function getFullscreenElement(ownerDocument: Document = document): Element | null {
+	const doc = getExtendedDocument(ownerDocument);
 	return (
-		document.fullscreenElement ||
-		doc.webkitFullscreenElement ||
-		doc.mozFullScreenElement ||
-		doc.msFullscreenElement ||
-		null
+		doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement || null
 	);
 }
 
@@ -32,10 +28,10 @@ export function isDocumentFullscreenMedia(): boolean {
 	return isFullscreenMediaElement(getFullscreenElement());
 }
 
-export function supportsFullscreenAPI(): boolean {
-	const doc = getExtendedDocument();
+export function supportsFullscreenAPI(ownerDocument: Document = document): boolean {
+	const doc = getExtendedDocument(ownerDocument);
 	return !!(
-		document.fullscreenEnabled ||
+		doc.fullscreenEnabled ||
 		doc.webkitFullscreenEnabled ||
 		doc.mozFullScreenEnabled ||
 		doc.msFullscreenEnabled
@@ -57,10 +53,10 @@ export async function requestFullscreen(element: HTMLElement): Promise<void> {
 	}
 }
 
-export async function exitFullscreenAPI(): Promise<void> {
-	const doc = getExtendedDocument();
-	if (document.exitFullscreen) {
-		await document.exitFullscreen();
+export async function exitFullscreenAPI(ownerDocument: Document = document): Promise<void> {
+	const doc = getExtendedDocument(ownerDocument);
+	if (doc.exitFullscreen) {
+		await doc.exitFullscreen();
 	} else if (doc.webkitExitFullscreen) {
 		await doc.webkitExitFullscreen();
 	} else if (doc.mozCancelFullScreen) {

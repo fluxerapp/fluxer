@@ -1,14 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Channel} from '@app/features/channel/models/Channel';
+import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Users from '@app/features/user/state/Users';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
-import {getStreamKey, parseStreamKey} from '@app/features/voice/components/StreamKeys';
+import {getStreamKey} from '@app/features/voice/components/StreamKeys';
+import {selectStreamTileConnectionIds} from '@app/features/voice/components/StreamTileConnections';
+import {
+	buildVoiceStageGridEntries,
+	hiddenVoiceStageKeysFromConsolidation,
+} from '@app/features/voice/components/stage/VoiceStageGridEntries';
 import {usePinnedTrackRef} from '@app/features/voice/components/usePinnedTrackRef';
+import {
+	selectVisibleScreenShareTracks,
+	selectWatchedStreamUserIds,
+} from '@app/features/voice/components/VisibleScreenShareTracks';
 import {
 	dedupeScreenShareTracks,
 	splitVoiceCallRenderableTracks,
 } from '@app/features/voice/components/VoiceCallTrackPartition';
+import {useVoiceCallRoomTrackRefs} from '@app/features/voice/components/VoiceCallTrackRefs';
+import {
+	createVoiceGridSpeakerLedger,
+	orderVoiceGridTracksBySpeaker,
+	resetVoiceGridSpeakerLedger,
+} from '@app/features/voice/components/VoiceGridSpeakerOrder';
 import {
 	consolidateVoiceGridTracks,
 	type VoiceGridEntry,
@@ -23,16 +39,21 @@ import {
 	createVoiceParticipantSortSnapshot,
 	syncVoiceParticipantSortSnapshot,
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
-import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
+import {streamStillListed} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceStreamOwners';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
 import {selectVoiceMediaGraphViewerStreamKeys} from '@app/features/voice/engine/VoiceMediaGraph';
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
+import {useVoiceSpeakingVersion} from '@app/features/voice/engine/VoiceSpeakingStore';
+import type {VoiceStageEntry} from '@app/features/voice/engine/VoiceStageModel';
 import {pruneInactiveWatchedStreamsForChannel} from '@app/features/voice/engine/VoiceStreamWatchState';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import {isVoiceEngineV2AppParticipantSpeaking} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
+import type {VoiceStageMode} from '@app/features/voice/presentation/VoiceStagePhase';
 import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import GoLiveStreams, {useGoLiveStreamsVersion} from '@app/features/voice/state/GoLiveStreams';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
@@ -41,174 +62,30 @@ import {
 	parseVoiceParticipantIdentity,
 } from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
-import {type Participant, type Room, RoomEvent, type Track} from 'livekit-client';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import type {Participant, Track} from 'livekit-client';
+import {useCallback, useEffect, useMemo, useRef} from 'react';
 
 interface UseVoiceCallTracksAndLayoutArgs {
 	channel: Channel;
 	expandedUserIds: ReadonlySet<string>;
+	stage?: {readonly entries: ReadonlyArray<VoiceStageEntry>; readonly mode: VoiceStageMode} | null;
 }
 
-interface VoiceGridTrackActivity {
-	priority: number;
-	promotedOrder: number;
-}
-
-interface VoiceGridTrackActivityState {
-	lastActivityAt: number;
-	promotedOrder: number;
-}
-
-const VOICE_GRID_SPEAKER_PRIORITY_HOLD_MS = 4500;
-const CAMERA_SOURCE = VoiceTrackSource.Camera as Track.Source;
 const SCREEN_SHARE_SOURCE = VoiceTrackSource.ScreenShare as Track.Source;
 
-interface VoiceCallTrackSourceOption {
-	source: Track.Source;
-	withPlaceholder: boolean;
-}
+const NO_CONNECTION_VOICE_STATES: typeof MediaEngine.connectionVoiceStates = {};
+const NO_PARTICIPANT_SNAPSHOTS: typeof MediaEngine.participants = {};
 
-interface VoiceCallTrackRefsState {
-	tracks: Array<TrackReferenceOrPlaceholder>;
-	participants: Array<Participant>;
-}
-
-const VOICE_CALL_TRACK_SOURCES: ReadonlyArray<VoiceCallTrackSourceOption> = [
-	{source: CAMERA_SOURCE, withPlaceholder: true},
-	{source: SCREEN_SHARE_SOURCE, withPlaceholder: false},
-];
-
-const LIVEKIT_TRACK_UPDATE_EVENTS: ReadonlyArray<RoomEvent> = [
-	RoomEvent.ParticipantConnected,
-	RoomEvent.ParticipantDisconnected,
-	RoomEvent.ConnectionStateChanged,
-	RoomEvent.LocalTrackPublished,
-	RoomEvent.LocalTrackUnpublished,
-	RoomEvent.TrackPublished,
-	RoomEvent.TrackUnpublished,
-	RoomEvent.TrackSubscriptionStatusChanged,
-	RoomEvent.TrackMuted,
-	RoomEvent.TrackUnmuted,
-	RoomEvent.TrackSubscribed,
-	RoomEvent.TrackUnsubscribed,
-	RoomEvent.ActiveSpeakersChanged,
-];
-
-function difference<T>(setA: Set<T>, setB: Set<T>): Set<T> {
-	const result = new Set(setA);
-	for (const value of setB) {
-		result.delete(value);
-	}
-	return result;
-}
-
-function collectLiveKitTrackRefs(
-	room: Room,
-	sources: ReadonlyArray<Track.Source>,
-	onlySubscribedTracks: boolean,
-): VoiceCallTrackRefsState {
-	const participants = [room.localParticipant, ...Array.from(room.remoteParticipants.values())];
-	const tracks: Array<TrackReferenceOrPlaceholder> = [];
-	for (const participant of participants) {
-		for (const source of sources) {
-			for (const publication of participant.trackPublications.values()) {
-				if (publication.source !== source) continue;
-				if (onlySubscribedTracks && !publication.track) continue;
-				tracks.push({participant, publication, source: publication.source});
-			}
-		}
-	}
-	return {tracks, participants};
-}
-
-function requiredLiveKitPlaceholders(
-	sources: ReadonlyArray<VoiceCallTrackSourceOption>,
-	participants: ReadonlyArray<Participant>,
-): Map<Participant['identity'], Array<Track.Source>> {
-	const placeholderSources = sources.filter((source) => source.withPlaceholder).map((source) => source.source);
-	const placeholderMap = new Map<Participant['identity'], Array<Track.Source>>();
-	for (const participant of participants) {
-		const publishedSources = participant
-			.getTrackPublications()
-			.map((publication) => publication.track?.source ?? publication.source)
-			.filter((trackSource): trackSource is Track.Source => trackSource !== undefined);
-		const neededSources = Array.from(difference(new Set(placeholderSources), new Set(publishedSources)));
-		if (neededSources.length > 0) {
-			placeholderMap.set(participant.identity, neededSources);
-		}
-	}
-	return placeholderMap;
-}
-
-function addLiveKitPlaceholders(
-	tracks: ReadonlyArray<TrackReferenceOrPlaceholder>,
-	participants: ReadonlyArray<Participant>,
-	sources: ReadonlyArray<VoiceCallTrackSourceOption>,
-): Array<TrackReferenceOrPlaceholder> {
-	const tracksWithPlaceholders = Array.from(tracks);
-	const placeholders = requiredLiveKitPlaceholders(sources, participants);
-	for (const participant of participants) {
-		const sourcesToAdd = placeholders.get(participant.identity);
-		if (!sourcesToAdd) continue;
-		for (const source of sourcesToAdd) {
-			if (
-				tracks.some(
-					(trackRef) =>
-						trackRef.participant.identity === participant.identity &&
-						isTrackReference(trackRef) &&
-						trackRef.publication.source === source,
-				)
-			) {
-				continue;
-			}
-			tracksWithPlaceholders.push({participant, source});
-		}
-	}
-	return tracksWithPlaceholders;
-}
-
-function useOptionalLiveKitVoiceCallTrackRefs(
-	sources: ReadonlyArray<VoiceCallTrackSourceOption>,
-	options: {onlySubscribed: boolean},
-): VoiceCallTrackRefsState {
-	const room = useMaybeVoiceRoom();
-	const [state, setState] = useState<VoiceCallTrackRefsState>({tracks: [], participants: []});
-	const sourceValues = useMemo(() => sources.map((source) => source.source), [sources]);
-	useEffect(() => {
-		if (!room) {
-			setState({tracks: [], participants: []});
-			return;
-		}
-		const update = () => {
-			setState(collectLiveKitTrackRefs(room, sourceValues, options.onlySubscribed));
-		};
-		update();
-		for (const event of LIVEKIT_TRACK_UPDATE_EVENTS) {
-			room.on(event, update);
-		}
-		return () => {
-			for (const event of LIVEKIT_TRACK_UPDATE_EVENTS) {
-				room.off(event, update);
-			}
-		};
-	}, [room, options.onlySubscribed, sourceValues]);
-	const tracks = useMemo(
-		() => addLiveKitPlaceholders(state.tracks, state.participants, sources),
-		[state.tracks, state.participants, sources],
-	);
-	return useMemo(() => ({tracks, participants: state.participants}), [tracks, state.participants]);
-}
-
-function getTrackActivityKey(trackRef: TrackReferenceOrPlaceholder): string {
-	return `${trackRef.participant.identity}:${trackRef.source}`;
-}
-
-export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoiceCallTracksAndLayoutArgs) {
-	useMediaEngineVersion();
+export function useVoiceCallTracksAndLayout({channel, expandedUserIds, stage = null}: UseVoiceCallTracksAndLayoutArgs) {
+	const tracksEnabled = stage?.mode !== 'lobby';
+	useMediaEngineVersion(tracksEnabled);
 	const {layoutMode, pinnedParticipantIdentity, pinnedParticipantSource} = VoiceCallLayout;
+	const prioritizeSpeakingParticipants = VoiceSettings.prioritizeSpeakingParticipants;
+	const followsActiveSpeaker =
+		pinnedParticipantIdentity === null && (layoutMode === 'focus' || MobileLayout.isMobileLayout());
+	useVoiceSpeakingVersion(tracksEnabled && (prioritizeSpeakingParticipants || followsActiveSpeaker));
 	const trackSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
-	const trackActivityStateRef = useRef(new Map<string, VoiceGridTrackActivityState>());
-	const trackActivityNextOrderRef = useRef(0);
+	const speakerLedgerRef = useRef(createVoiceGridSpeakerLedger());
 	const compareTracks = useCallback(
 		(left: TrackReferenceOrPlaceholder, right: TrackReferenceOrPlaceholder) =>
 			compareVoiceTrackReferencesWithSnapshot(
@@ -220,9 +97,10 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 			),
 		[channel.guildId, channel.id],
 	);
-	const liveKitTrackRefs = useOptionalLiveKitVoiceCallTrackRefs(VOICE_CALL_TRACK_SOURCES, {onlySubscribed: false});
-	const connectionVoiceStates = MediaEngine.connectionVoiceStates;
-	const participantSnapshots = MediaEngine.participants;
+	const liveKitTrackRefs = useVoiceCallRoomTrackRefs(tracksEnabled);
+	const connectionVoiceStates = tracksEnabled ? MediaEngine.connectionVoiceStates : NO_CONNECTION_VOICE_STATES;
+	const goLiveStreamsVersion = useGoLiveStreamsVersion();
+	const participantSnapshots = tracksEnabled ? MediaEngine.participants : NO_PARTICIPANT_SNAPSHOTS;
 	const isStage = channel.isStage();
 	const {tracks, participants} = useMemo(() => {
 		if (!isStage) return liveKitTrackRefs;
@@ -282,23 +160,16 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 		return map;
 	}, [participants]);
 	const virtualScreenShareTracks = useMemo<Array<TrackReferenceOrPlaceholder>>(() => {
-		if (viewerStreamKeys.length === 0) return [];
 		const virtualTracks: Array<TrackReferenceOrPlaceholder> = [];
-		for (const viewerStreamKey of viewerStreamKeys) {
-			const parsed = parseStreamKey(viewerStreamKey);
-			if (!parsed) continue;
-			if (parsed.channelId !== channel.id) continue;
-			const channelGuildId = channel.guildId ?? null;
-			if (parsed.guildId !== channelGuildId) continue;
-			const voiceState = connectionVoiceStates[parsed.connectionId];
+		for (const connectionId of selectStreamTileConnectionIds(viewerStreamKeys, connectionVoiceStates, channel)) {
+			const voiceState = connectionVoiceStates[connectionId];
 			if (!voiceState?.user_id) continue;
 			if (voiceState.channel_id !== channel.id) continue;
-			const isLocalStream = parsed.connectionId === localConnectionId;
+			const isLocalStream = connectionId === localConnectionId;
 			const isStreamActive =
-				activeScreenShareConnectionIds.has(parsed.connectionId) ||
-				(isLocalStream ? localSelfStream : voiceState.self_stream);
+				activeScreenShareConnectionIds.has(connectionId) || (isLocalStream ? localSelfStream : voiceState.self_stream);
 			if (!isStreamActive) continue;
-			const identity = buildVoiceParticipantIdentity(voiceState.user_id, parsed.connectionId);
+			const identity = buildVoiceParticipantIdentity(voiceState.user_id, connectionId);
 			if (!isKnownVoiceParticipantIdentity(identity)) continue;
 			if (activeScreenShareParticipantIdentities.has(identity)) continue;
 			const participant = participantsByIdentity.get(identity);
@@ -363,139 +234,32 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 	);
 	const showScreenSharePreviews = VoiceSettings.showScreenSharePreviews;
 	const showMyOwnScreenShare = VoiceSettings.showMyOwnScreenShare;
-	const visibleScreenShareTracks = useMemo(() => {
-		let tracks = screenShareTracksWithVirtual;
-		if (!showScreenSharePreviews)
-			tracks = tracks.filter((trackRef) => {
-				const {connectionId} = parseVoiceParticipantIdentity(trackRef.participant.identity);
-				if (!connectionId) return true;
-				if (connectionId === localConnectionId) return true;
-				return viewerStreamKeys.includes(getStreamKey(channel.guildId ?? null, channel.id, connectionId));
-			});
-		if (showMyOwnScreenShare || !localConnectionId) return tracks;
-		return tracks.filter(
-			(trackRef) => parseVoiceParticipantIdentity(trackRef.participant.identity).connectionId !== localConnectionId,
-		);
-	}, [
-		screenShareTracksWithVirtual,
-		showScreenSharePreviews,
-		showMyOwnScreenShare,
-		localConnectionId,
-		viewerStreamKeys,
-		channel.guildId,
-		channel.id,
-	]);
-	const sortedScreenShareTracksWithVirtual = useMemo(
-		() => [...visibleScreenShareTracks].sort(compareTracks),
-		[visibleScreenShareTracks, compareTracks],
+	const hiddenStreamTileUserIdsKey = CallMediaPrefs.hiddenStreamTileUserIds().join('\n');
+	const visibleScreenShareTracks = useMemo(
+		() =>
+			selectVisibleScreenShareTracks(screenShareTracksWithVirtual, {
+				showScreenSharePreviews,
+				showMyOwnScreenShare,
+				localConnectionId,
+				watchedStreamKeys: viewerStreamKeys,
+				streamKeyFor: (connectionId) => getStreamKey(channel.guildId ?? null, channel.id, connectionId),
+				hiddenStreamTileUserIds: new Set(
+					hiddenStreamTileUserIdsKey === '' ? [] : hiddenStreamTileUserIdsKey.split('\n'),
+				),
+			}),
+		[
+			screenShareTracksWithVirtual,
+			showScreenSharePreviews,
+			showMyOwnScreenShare,
+			localConnectionId,
+			viewerStreamKeys,
+			channel.guildId,
+			channel.id,
+			hiddenStreamTileUserIdsKey,
+		],
 	);
-	const hasScreenShare = sortedScreenShareTracksWithVirtual.length > 0;
-	const prioritizeSpeakingParticipants = VoiceSettings.prioritizeSpeakingParticipants;
-	const gridTracks = useMemo(() => {
-		const now = Date.now();
-		const activityStates = trackActivityStateRef.current;
-		const trackRefs = hasScreenShare
-			? [...sortedScreenShareTracksWithVirtual, ...sortedFilteredCameraTracks]
-			: sortedFilteredCameraTracks;
-		if (!prioritizeSpeakingParticipants) {
-			activityStates.clear();
-			trackActivityNextOrderRef.current = 0;
-			return trackRefs;
-		}
-		const activeKeys = new Set<string>();
-		const activityByKey = new Map<string, VoiceGridTrackActivity>();
-		for (const trackRef of trackRefs) {
-			const key = getTrackActivityKey(trackRef);
-			const parsedIdentity = parseVoiceParticipantIdentity(trackRef.participant.identity);
-			const participantSnapshot = participantSnapshots[trackRef.participant.identity];
-			const voiceState = parsedIdentity.connectionId ? connectionVoiceStates[parsedIdentity.connectionId] : undefined;
-			const isStreaming =
-				asVoiceTrackSource(trackRef.source) === VoiceTrackSource.ScreenShare ||
-				participantSnapshot?.isScreenShareEnabled === true ||
-				voiceState?.self_stream === true;
-			const isSpeaking = isVoiceEngineV2AppParticipantSpeaking(participantSnapshot);
-			const lastSpokeAt = participantSnapshot?.lastSpokeAt ?? 0;
-			const liveActivityAt = isSpeaking ? now : 0;
-			const observedActivityAt = Math.max(liveActivityAt, lastSpokeAt);
-			let activityState = activityStates.get(key);
-			if (observedActivityAt > 0) {
-				if (!activityState) {
-					activityState = {
-						lastActivityAt: observedActivityAt,
-						promotedOrder: trackActivityNextOrderRef.current,
-					};
-					trackActivityNextOrderRef.current += 1;
-					activityStates.set(key, activityState);
-				} else {
-					activityState.lastActivityAt = Math.max(activityState.lastActivityAt, observedActivityAt);
-				}
-			}
-			if (activityState && now - activityState.lastActivityAt > VOICE_GRID_SPEAKER_PRIORITY_HOLD_MS) {
-				activityStates.delete(key);
-				activityState = undefined;
-			}
-			let priority = 0;
-			if (isStreaming) {
-				priority = 3;
-			} else if (isSpeaking) {
-				priority = 2;
-			} else if (activityState) {
-				priority = 1;
-			}
-			activeKeys.add(key);
-			activityByKey.set(key, {priority, promotedOrder: activityState?.promotedOrder ?? Number.MAX_SAFE_INTEGER});
-		}
-		for (const key of activityStates.keys()) {
-			if (!activeKeys.has(key)) {
-				activityStates.delete(key);
-			}
-		}
-		if (activityStates.size === 0) {
-			trackActivityNextOrderRef.current = 0;
-		}
-		return [...trackRefs].sort((left, right) => {
-			const leftActivity = activityByKey.get(getTrackActivityKey(left));
-			const rightActivity = activityByKey.get(getTrackActivityKey(right));
-			const byPriority = (rightActivity?.priority ?? 0) - (leftActivity?.priority ?? 0);
-			if (byPriority !== 0) return byPriority;
-			if ((leftActivity?.priority ?? 0) > 0 || (rightActivity?.priority ?? 0) > 0) {
-				const byPromotedOrder =
-					(leftActivity?.promotedOrder ?? Number.MAX_SAFE_INTEGER) -
-					(rightActivity?.promotedOrder ?? Number.MAX_SAFE_INTEGER);
-				if (byPromotedOrder !== 0) return byPromotedOrder;
-			}
-			return compareTracks(left, right);
-		});
-	}, [
-		compareTracks,
-		connectionVoiceStates,
-		hasScreenShare,
-		participantSnapshots,
-		prioritizeSpeakingParticipants,
-		sortedFilteredCameraTracks,
-		sortedScreenShareTracksWithVirtual,
-	]);
 	useEffect(() => {
-		pruneInactiveWatchedStreamsForChannel({
-			guildId: channel.guildId,
-			channelId: channel.id,
-			isStreamActive: (connectionId) => {
-				if (activeScreenShareConnectionIds.has(connectionId)) return true;
-				if (connectionId === localConnectionId) return localSelfStream;
-				const voiceState = connectionVoiceStates[connectionId];
-				return Boolean(voiceState?.self_stream && voiceState.channel_id === channel.id);
-			},
-		});
-	}, [
-		activeScreenShareConnectionIds,
-		channel.guildId,
-		channel.id,
-		connectionVoiceStates,
-		localConnectionId,
-		localSelfStream,
-		viewerStreamKeys,
-	]);
-	useEffect(() => {
+		if (isFluxerVoiceSwitchOn()) return;
 		const callId = MediaEngine.connectionId ?? '';
 		const currentUserId = Users.currentUser?.id;
 		if (!callId || !currentUserId) return;
@@ -508,15 +272,84 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 			if (connectionId !== localConnectionId) continue;
 			const isPublishing = Boolean(tr.publication && !tr.publication.isMuted);
 			const disabled = !VoiceSettings.showMyOwnCamera && isPublishing;
-			CallMediaPrefs.setVideoDisabled(callId, identity, disabled);
+			CallMediaPrefs.setLiveKitVideoDisabled(callId, identity, disabled);
 		}
 	}, [cameraTracksAll, VoiceSettings.showMyOwnCamera, localConnectionId]);
 	useEffect(() => {
-		if (showMyOwnScreenShare || !localConnectionId || !pinnedParticipantIdentity) return;
+		if (!tracksEnabled || hiddenStreamTileUserIdsKey === '') return;
+		CallMediaPrefs.retainHiddenStreamTiles(
+			selectWatchedStreamUserIds({
+				watchedStreamKeys: viewerStreamKeys,
+				voiceStatesByConnectionId: connectionVoiceStates,
+				streamKeyFor: (connectionId) => getStreamKey(channel.guildId ?? null, channel.id, connectionId),
+			}),
+		);
+	}, [tracksEnabled, hiddenStreamTileUserIdsKey, viewerStreamKeys, connectionVoiceStates, channel.guildId, channel.id]);
+	const sortedScreenShareTracksWithVirtual = useMemo(
+		() => [...visibleScreenShareTracks].sort(compareTracks),
+		[visibleScreenShareTracks, compareTracks],
+	);
+	const hasScreenShare = sortedScreenShareTracksWithVirtual.length > 0;
+	const localMutes = ParticipantVolume.localMutes;
+	const gridTracks = useMemo(() => {
+		const ledger = speakerLedgerRef.current;
+		const trackRefs = hasScreenShare
+			? [...sortedScreenShareTracksWithVirtual, ...sortedFilteredCameraTracks]
+			: sortedFilteredCameraTracks;
+		if (!prioritizeSpeakingParticipants) {
+			resetVoiceGridSpeakerLedger(ledger);
+			return trackRefs;
+		}
+		return orderVoiceGridTracksBySpeaker(ledger, trackRefs, {
+			nowMs: Date.now(),
+			participantSnapshots,
+			connectionVoiceStates,
+			localMutes,
+			compareTracks,
+		});
+	}, [
+		compareTracks,
+		connectionVoiceStates,
+		hasScreenShare,
+		localMutes,
+		participantSnapshots,
+		prioritizeSpeakingParticipants,
+		sortedFilteredCameraTracks,
+		sortedScreenShareTracksWithVirtual,
+	]);
+	useEffect(() => {
+		if (!tracksEnabled) return;
+		pruneInactiveWatchedStreamsForChannel({
+			guildId: channel.guildId,
+			channelId: channel.id,
+			isStreamActive: (connectionId) => {
+				if (activeScreenShareConnectionIds.has(connectionId)) return true;
+				if (connectionId === localConnectionId) return localSelfStream;
+				const voiceState = connectionVoiceStates[connectionId];
+				if (voiceState?.channel_id !== channel.id) return false;
+				return (
+					voiceState.self_stream ||
+					streamStillListed(GoLiveStreams.all(), channel.guildId ?? null, channel.id, voiceState.user_id)
+				);
+			},
+		});
+	}, [
+		activeScreenShareConnectionIds,
+		channel.guildId,
+		channel.id,
+		connectionVoiceStates,
+		goLiveStreamsVersion,
+		localConnectionId,
+		localSelfStream,
+		tracksEnabled,
+		viewerStreamKeys,
+	]);
+	useEffect(() => {
+		if (!tracksEnabled || showMyOwnScreenShare || !localConnectionId || !pinnedParticipantIdentity) return;
 		if (pinnedParticipantSource !== VoiceTrackSource.ScreenShare) return;
 		if (parseVoiceParticipantIdentity(pinnedParticipantIdentity).connectionId !== localConnectionId) return;
 		VoiceCallLayoutCommands.setPinnedParticipant(null);
-	}, [showMyOwnScreenShare, localConnectionId, pinnedParticipantIdentity, pinnedParticipantSource]);
+	}, [tracksEnabled, showMyOwnScreenShare, localConnectionId, pinnedParticipantIdentity, pinnedParticipantSource]);
 	useEffect(() => {
 		if (!pinnedParticipantIdentity) return;
 		if (cameraTracksAll.length === 0) return;
@@ -539,10 +372,47 @@ export function useVoiceCallTracksAndLayout({channel, expandedUserIds}: UseVoice
 		compareTracks,
 		participantSnapshots,
 	});
-	const gridEntries = useMemo<Array<VoiceGridEntry>>(
+	const trackGridEntries = useMemo(
 		() => consolidateVoiceGridTracks({tracks: gridTracks, expandedUserIds}),
 		[gridTracks, expandedUserIds],
 	);
+	const currentUserId = Users.currentUserId;
+	const showNonVideoParticipants = VoiceSettings.showNonVideoParticipants;
+	const stageEntries = stage?.entries ?? null;
+	const stageMode = stage?.mode ?? null;
+	const gridEntries = useMemo<Array<VoiceGridEntry>>(() => {
+		if (stageEntries === null || stageMode === null) return trackGridEntries;
+		const cameraIdentities = gridTracks
+			.filter((trackRef) => asVoiceTrackSource(trackRef.source) !== VoiceTrackSource.ScreenShare)
+			.map((trackRef) => trackRef.participant.identity);
+		const cameraEntries = trackGridEntries.filter(
+			(entry) => asVoiceTrackSource(entry.trackRef.source) !== VoiceTrackSource.ScreenShare,
+		);
+		return buildVoiceStageGridEntries({
+			mode: stageMode,
+			stageEntries,
+			trackEntries: trackGridEntries,
+			hiddenStageKeys: hiddenVoiceStageKeysFromConsolidation(
+				cameraIdentities,
+				cameraEntries,
+				currentUserId,
+				localConnectionId,
+			),
+			currentUserId,
+			localConnectionId,
+			showNonVideoParticipants,
+			speakerOrder: prioritizeSpeakingParticipants,
+		});
+	}, [
+		currentUserId,
+		gridTracks,
+		localConnectionId,
+		prioritizeSpeakingParticipants,
+		showNonVideoParticipants,
+		stageEntries,
+		stageMode,
+		trackGridEntries,
+	]);
 	return {
 		tracks: renderableTracks,
 		screenShareTracks: sortedScreenShareTracksWithVirtual,

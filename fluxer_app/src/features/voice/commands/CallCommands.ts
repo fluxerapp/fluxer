@@ -2,30 +2,24 @@
 
 import {showDmActionErrorModal} from '@app/features/app/components/alerts/DmActionErrorModal';
 import {Endpoints} from '@app/features/app/constants/Endpoints';
-import GeoIP from '@app/features/app/state/GeoIP';
 import Channels from '@app/features/channel/state/Channels';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import Sound from '@app/features/ui/state/Sound';
 import Users from '@app/features/user/state/Users';
+import {currentGeoCoordinates, requestCallStopRinging} from '@app/features/voice/commands/CallRingRequests';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {requestVoiceStageFocus} from '@app/features/voice/presentation/VoiceStageFocusHandoff';
 import CallInitiator from '@app/features/voice/state/CallInitiator';
 import CallState from '@app/features/voice/state/CallState';
 import RtcRegions from '@app/features/voice/state/RtcRegions';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {AUTOMATIC_VOICE_REGION_ID} from '@fluxer/constants/src/ChannelConstants';
 import type {RtcRegionResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
-import {reaction} from 'mobx';
 
 interface CallEligibilityResponse {
 	ringable: boolean;
-}
-
-interface CallRingRequest {
-	recipients?: Array<string>;
-	latitude?: string;
-	longitude?: string;
 }
 
 interface CallRegionPatch {
@@ -34,31 +28,21 @@ interface CallRegionPatch {
 	longitude?: string;
 }
 
-interface PendingRing {
-	channelId: string;
-	recipients: Array<string>;
-	dispose: () => void;
-}
-
 const logger = new Logger('CallCommands');
 
-let pendingRing: PendingRing | null = null;
+let callRingSourcesAttached = false;
 
-function currentGeoCoordinates(): Pick<CallRingRequest, 'latitude' | 'longitude'> {
-	const latitude = GeoIP.latitude;
-	const longitude = GeoIP.longitude;
-	return latitude && longitude ? {latitude, longitude} : {};
-}
-
-function callRingRequest(recipients?: Array<string>): CallRingRequest {
-	return {
-		...(recipients ? {recipients} : {}),
-		...currentGeoCoordinates(),
-	};
-}
-
-function stopRingingRequest(recipients?: Array<string>): Pick<CallRingRequest, 'recipients'> {
-	return recipients ? {recipients} : {};
+function attachCallRingSources(): void {
+	if (callRingSourcesAttached) return;
+	callRingSourcesAttached = true;
+	VoiceRuntime.attachCallRingSources({
+		serverRinging: (channelId) => CallState.getCall(channelId)?.ringing ?? null,
+		classifyFailure: (error) => (failureCode(error) === APIErrorCodes.NEW_CONVERSATIONS_LIMITED ? 'refused' : 'other'),
+		onRefused: (error) => showDmActionErrorModal(error),
+		leave: (channelId) => {
+			void leaveCall(channelId);
+		},
+	});
 }
 
 function channelRecipientIds(channelId: string, currentUserId: string): Array<string> {
@@ -80,78 +64,79 @@ function callRegionPatch(region: string): CallRegionPatch {
 	};
 }
 
-export async function checkCallEligibility(channelId: string): Promise<CallEligibilityResponse> {
+const CALL_ELIGIBILITY_PREFETCH_TTL_MS = 30_000;
+
+interface PrefetchedCallEligibility {
+	readonly at: number;
+	readonly result: Promise<CallEligibilityResponse>;
+}
+
+const prefetchedCallEligibility = new Map<string, PrefetchedCallEligibility>();
+
+async function fetchCallEligibility(channelId: string): Promise<CallEligibilityResponse> {
 	const response = await http.get<CallEligibilityResponse>(Endpoints.CHANNEL_CALL(channelId));
 	return response.body ?? {ringable: false};
 }
 
-async function ringCallRecipients(channelId: string, recipients?: Array<string>): Promise<void> {
-	await http.post(Endpoints.CHANNEL_CALL_RING(channelId), {body: callRingRequest(recipients)});
+export function prefetchCallEligibility(channelId: string): void {
+	const cached = prefetchedCallEligibility.get(channelId);
+	if (cached !== undefined && Date.now() - cached.at < CALL_ELIGIBILITY_PREFETCH_TTL_MS) return;
+	const result = fetchCallEligibility(channelId);
+	const entry = {at: Date.now(), result};
+	prefetchedCallEligibility.set(channelId, entry);
+	result.catch((error: unknown) => {
+		if (prefetchedCallEligibility.get(channelId) === entry) prefetchedCallEligibility.delete(channelId);
+		logger.debug('Call eligibility prefetch failed', {channelId, error});
+	});
 }
 
-async function stopRingingCallRecipients(channelId: string, recipients?: Array<string>): Promise<void> {
-	await http.post(Endpoints.CHANNEL_CALL_STOP_RINGING(channelId), {body: stopRingingRequest(recipients)});
+export function checkCallEligibility(channelId: string): Promise<CallEligibilityResponse> {
+	const cached = prefetchedCallEligibility.get(channelId);
+	prefetchedCallEligibility.delete(channelId);
+	if (cached !== undefined && Date.now() - cached.at < CALL_ELIGIBILITY_PREFETCH_TTL_MS) return cached.result;
+	return fetchCallEligibility(channelId);
 }
 
-export async function ringParticipants(channelId: string, recipients?: Array<string>): Promise<void> {
-	return ringCallRecipients(channelId, recipients);
+export async function ringParticipants(channelId: string, recipients: ReadonlyArray<string>): Promise<void> {
+	attachCallRingSources();
+	const outcome = await VoiceRuntime.ringCallRecipients({channelId, recipients, notBefore: performance.now()});
+	if (outcome.kind === 'refused') showDmActionErrorModal(outcome.error);
+	if (outcome.kind === 'failed') throw outcome.error;
 }
 
 export async function stopRingingParticipants(channelId: string, recipients?: Array<string>): Promise<void> {
-	return stopRingingCallRecipients(channelId, recipients);
+	return requestCallStopRinging(channelId, recipients);
 }
 
-function clearPendingRing(): void {
-	if (pendingRing) {
-		pendingRing.dispose();
-		pendingRing = null;
-	}
-}
-
-function setupPendingRing(channelId: string, recipients: Array<string>): void {
-	clearPendingRing();
-	const dispose = reaction(
-		() => ({
-			connected: VoiceRuntime.connected,
-			currentChannelId: VoiceRuntime.channelId,
-		}),
-		({connected, currentChannelId}) => {
-			if (connected && currentChannelId === channelId && pendingRing?.channelId === channelId) {
-				void ringCallRecipients(channelId, pendingRing.recipients).catch((error) => {
-					if (failureCode(error) === APIErrorCodes.NEW_CONVERSATIONS_LIMITED) {
-						showDmActionErrorModal(error);
-						void leaveCall(channelId);
-						return;
-					}
-					logger.error('Failed to ring call recipients:', error);
-				});
-				clearPendingRing();
-			}
-		},
-		{fireImmediately: true},
-	);
-	pendingRing = {channelId, recipients, dispose};
-}
-
-export function startCall(channelId: string, {silent}: {silent: boolean}): void {
+export function startCall(
+	channelId: string,
+	{silent, inputTimeStamp}: {silent: boolean; inputTimeStamp?: number},
+): void {
 	const currentUser = Users.getCurrentUser();
 	if (!currentUser) {
 		return;
 	}
 	const recipients = channelRecipientIds(channelId, currentUser.id);
+	const notBefore = inputTimeStamp ?? performance.now();
+	attachCallRingSources();
 	CallInitiator.markInitiated(channelId, recipients);
-	setupPendingRing(channelId, silent ? [] : recipients);
-	void VoiceRuntime.withEngine('join', (engine) => engine.connectToVoiceChannel(null, channelId));
+	VoiceRuntime.requestCallRing({channelId, recipients: silent ? [] : recipients, notBefore});
+	void VoiceRuntime.joinVoiceChannel(null, channelId, {navigate: true, inputTimeStamp});
 }
 
-export function joinCall(channelId: string): void {
+export function joinCall(channelId: string, inputTimeStamp?: number, options: {answer?: boolean} = {}): void {
 	const currentUser = Users.getCurrentUser();
 	if (!currentUser) {
 		return;
 	}
+	if (options.answer === true) {
+		VoiceRuntime.cancelCallRing(channelId);
+		requestVoiceStageFocus(channelId);
+	}
 	CallState.clearPendingRinging(channelId, [currentUser.id]);
 	Sound.stopIncomingRing();
-	void VoiceRuntime.withEngine('join', (engine) => engine.connectToVoiceChannel(null, channelId));
+	void VoiceRuntime.joinVoiceChannel(null, channelId, {navigate: true, inputTimeStamp});
+	if (options.answer === true) VoiceRuntime.releaseJoinNavigation({guildId: null, channelId});
 }
 
 export async function leaveCall(channelId: string): Promise<void> {
@@ -159,14 +144,13 @@ export async function leaveCall(channelId: string): Promise<void> {
 	if (!currentUser) {
 		return;
 	}
-	if (pendingRing?.channelId === channelId) {
-		clearPendingRing();
-	}
 	Sound.stopIncomingRing();
-	const toStop = initiatedRingingRecipients(channelId);
+	const ownedByRingback = VoiceRuntime.callRingback.owns(channelId);
+	VoiceRuntime.cancelCallRing(channelId);
+	const toStop = ownedByRingback ? [] : initiatedRingingRecipients(channelId);
 	if (toStop.length > 0) {
 		try {
-			await stopRingingCallRecipients(channelId, toStop);
+			await requestCallStopRinging(channelId, toStop);
 		} catch (error) {
 			logger.error('Failed to stop ringing pending recipients:', error);
 		}
@@ -185,7 +169,7 @@ export function rejectCall(channelId: string): void {
 	if (connectedChannelId === channelId) {
 		void VoiceRuntime.engine?.disconnectFromVoiceChannel('user');
 	}
-	void stopRingingCallRecipients(channelId).catch((error) => {
+	void requestCallStopRinging(channelId).catch((error) => {
 		logger.error('Failed to stop ringing:', error);
 	});
 	CallInitiator.clearChannel(channelId);
@@ -197,7 +181,7 @@ export function ignoreCall(channelId: string): void {
 		return;
 	}
 	CallState.clearPendingRinging(channelId, [currentUser.id]);
-	void stopRingingCallRecipients(channelId, [currentUser.id]).catch((error) => {
+	void requestCallStopRinging(channelId, [currentUser.id]).catch((error) => {
 		logger.error('Failed to stop ringing:', error);
 	});
 }

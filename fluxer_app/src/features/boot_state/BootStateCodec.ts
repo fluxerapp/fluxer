@@ -223,7 +223,7 @@ class ByteSink {
 
 function stripAccountMetadata(value: string): string {
 	const row = JSON.parse(value) as SnapshotAccountMetadataRow;
-	return JSON.stringify({...row, authSessionIdHash: null, webAuthnCredentials: []});
+	return JSON.stringify({...row, authSessionIdHash: null, staticClientSessionId: null, webAuthnCredentials: []});
 }
 
 function encodeMeta(meta: BootStateMeta, forbiddenValues: ReadonlyArray<string>): ByteSink {

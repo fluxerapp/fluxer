@@ -5,6 +5,7 @@ import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
+import {useRequestedState} from '@app/features/ui/hooks/useRequestedState';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import ContextMenuState from '@app/features/ui/state/ContextMenu';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
@@ -140,6 +141,26 @@ interface TooltipProps {
 }
 
 type TooltipVisibilityDriver = 'hover' | 'focus';
+
+interface TooltipPlacementState {
+	readonly x: number;
+	readonly y: number;
+	readonly arrowX: number;
+	readonly arrowY: number;
+	readonly isReady: boolean;
+	readonly actualPlacement: TooltipPosition;
+}
+
+function tooltipPlacementStatesAreEqual(a: TooltipPlacementState, b: TooltipPlacementState): boolean {
+	return (
+		a.x === b.x &&
+		a.y === b.y &&
+		a.arrowX === b.arrowX &&
+		a.arrowY === b.arrowY &&
+		a.isReady === b.isReady &&
+		a.actualPlacement === b.actualPlacement
+	);
+}
 
 const nodeHasAccessibleText = (node: React.ReactNode): boolean => {
 	if (typeof node === 'string') return node.trim().length > 0;
@@ -326,14 +347,17 @@ export const Tooltip = observer(
 			TOOLTIP_MOTION,
 			Accessibility.useReducedMotion || isCrossDocumentTooltip,
 		);
-		const [tooltipState, setTooltipState] = useState({
-			x: 0,
-			y: 0,
-			arrowX: 0,
-			arrowY: 0,
-			isReady: false,
-			actualPlacement: position,
-		});
+		const [tooltipState, requestTooltipState, requestedTooltipStateRef] = useRequestedState<TooltipPlacementState>(
+			() => ({
+				x: 0,
+				y: 0,
+				arrowX: 0,
+				arrowY: 0,
+				isReady: false,
+				actualPlacement: position,
+			}),
+			tooltipPlacementStatesAreEqual,
+		);
 		const sendTooltipEvent = useCallback((event: TooltipMachineEvent) => {
 			if (!mountedRef.current) return;
 			const prev = tooltipSnapshotRef.current;
@@ -388,10 +412,8 @@ export const Tooltip = observer(
 		}, []);
 		const resetTooltipPosition = useCallback(() => {
 			positionRequestIdRef.current += 1;
-			setTooltipState((prev) =>
-				prev.isReady || prev.actualPlacement !== position ? {...prev, isReady: false, actualPlacement: position} : prev,
-			);
-		}, [position]);
+			requestTooltipState({...requestedTooltipStateRef.current, isReady: false, actualPlacement: position});
+		}, [position, requestTooltipState, requestedTooltipStateRef]);
 		const dismissTooltip = useCallback(() => {
 			clearDelayTimer();
 			cancelRaf();
@@ -448,23 +470,13 @@ export const Tooltip = observer(
 				) {
 					return;
 				}
-				setTooltipState((prev) => {
-					const next = {
-						x,
-						y,
-						arrowX: middlewareData.arrow?.x ?? 0,
-						arrowY: middlewareData.arrow?.y ?? 0,
-						isReady: true,
-						actualPlacement: placement.split('-')[0] as TooltipPosition,
-					};
-					return prev.x !== next.x ||
-						prev.y !== next.y ||
-						prev.arrowX !== next.arrowX ||
-						prev.arrowY !== next.arrowY ||
-						prev.isReady !== next.isReady ||
-						prev.actualPlacement !== next.actualPlacement
-						? next
-						: prev;
+				requestTooltipState({
+					x,
+					y,
+					arrowX: middlewareData.arrow?.x ?? 0,
+					arrowY: middlewareData.arrow?.y ?? 0,
+					isReady: true,
+					actualPlacement: placement.split('-')[0] as TooltipPosition,
 				});
 				Object.assign(tooltip.style, {left: `${x}px`, top: `${y}px`} as CSSStyleDeclaration);
 			} catch (error) {
@@ -475,7 +487,7 @@ export const Tooltip = observer(
 			} finally {
 				isCalculatingRef.current = false;
 			}
-		}, [hasRenderableContent, nudge, padding, position]);
+		}, [hasRenderableContent, nudge, padding, position, requestTooltipState]);
 		const updatePosition = useCallback(() => {
 			cancelRaf();
 			const ownerWindow = getTooltipOwnerWindow();

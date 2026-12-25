@@ -57,6 +57,7 @@ import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {canEditOwnProfileBadges, canOpenProfileEditor} from '@app/features/user/utils/ProfileEditAccess';
 import {resolveProfileGuildMembership} from '@app/features/user/utils/ProfileGuildMembership';
 import {createMockProfile} from '@app/features/user/utils/ProfileUtils';
+import {VoiceVerifyEncryptionButton} from '@app/features/voice/components/VoiceVerifyEncryptionButton';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {MEDIA_PROXY_PROFILE_BANNER_SIZE_POPOUT} from '@fluxer/constants/src/MediaProxyAssetSizes';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
@@ -343,6 +344,14 @@ export const UserProfilePopout: React.FC<UserProfilePopoutProps> = observer(
 						userId={user.id}
 						onNavigate={handleClosePopout}
 						data-flx="user.user-profile-popout.voice-activity-section"
+					/>
+				)}
+				{!isWebhook && !isCurrentUser && (
+					<VoiceVerifyEncryptionButton
+						userId={user.id}
+						displayName={displayName}
+						onOpen={handleClosePopout}
+						data-flx="user.user-profile-popout.voice-verify-encryption-button"
 					/>
 				)}
 				{profile && (

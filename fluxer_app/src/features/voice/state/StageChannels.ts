@@ -9,16 +9,19 @@ import Guilds from '@app/features/guild/state/Guilds';
 import Permission from '@app/features/permissions/state/Permission';
 import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtils';
 import Users from '@app/features/user/state/Users';
+import type {NormalizedVoiceState} from '@app/features/voice/engine/VoiceGatewayStateMachine';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
+import {isStageVoiceStatesSession, setStageVoiceStatesSession} from '@app/features/voice/state/StageVoiceStatesSession';
 import type {
 	StageAudienceListUpdatePayload,
 	StageAudienceRowWire,
 	StageCountsWire,
 	StageInstanceWire,
 } from '@app/features/voice/state/StageWireTypes';
-import {resolveStageRole, type StageRole} from '@app/features/voice/utils/StageUtils';
+import {StageJoinOrder, sortStageAudience} from '@app/features/voice/utils/StageAudienceOrder';
+import {isStageChannelId, resolveStageRole, type StageRole} from '@app/features/voice/utils/StageUtils';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {isStageModerator} from '@fluxer/constants/src/StageConstants';
@@ -113,6 +116,8 @@ function insertAtGroupEnd(items: Array<StageAudienceRow | null>, row: StageAudie
 
 const DEFAULT_AUDIENCE_RANGES: AudienceRanges = [[0, AUDIENCE_RANGE_SPAN - 1]];
 
+type ChannelVoiceStates = Readonly<Record<string, NormalizedVoiceState>>;
+
 const STAGE_ENDED_NOTICE_MS = 5 * 60 * 1000;
 const STAGE_CLOSING_HOLD_MS = 400;
 const ARRIVAL_TIMEOUT_MS = 10_000;
@@ -176,6 +181,95 @@ function isChannelModerator(userId: string, channelId: string): boolean {
 	const channel = Channels.getChannel(channelId);
 	if (!channel) return false;
 	return isStageModerator(PermissionUtils.computePermissions(userId, channel.toJSON()));
+}
+
+const joinOrder = new StageJoinOrder();
+
+function noteJoin(voiceState: VoiceState): void {
+	const {channel_id: channelId, connection_id: connectionId} = voiceState;
+	if (!connectionId) return;
+	if (channelId && isStageChannelId(channelId)) joinOrder.at(channelId, connectionId);
+	else joinOrder.forget(connectionId);
+}
+
+function stageRoleOf(state: NormalizedVoiceState | null): StageRole {
+	return state ? StageOptimisticRoles.roleOf(state) : resolveStageRole(null);
+}
+
+export function deriveStageAudience(
+	channelId: string,
+	states: ChannelVoiceStates,
+	self: {readonly userId: string; readonly connectionId: string | null; readonly hidden: boolean} | null,
+): ReadonlyArray<StageAudienceRow> {
+	const speakerUsers = new Set<string>();
+	const roles = new Map<string, StageRole>();
+	for (const [connectionId, state] of Object.entries(states)) {
+		const role = stageRoleOf(state);
+		roles.set(connectionId, role);
+		if (role === 'speaker' && state.user_id) speakerUsers.add(state.user_id);
+	}
+	const rows: Array<StageAudienceRow> = [];
+	for (const [connectionId, state] of Object.entries(states)) {
+		const role = roles.get(connectionId) ?? 'audience';
+		if (role === 'speaker' || speakerUsers.has(state.user_id)) continue;
+		if (self?.hidden && state.user_id === self.userId && connectionId === self.connectionId) continue;
+		rows.push({
+			userId: state.user_id,
+			connectionId,
+			role,
+			nick: state.member?.nick ?? null,
+			memberAvatar: state.member?.avatar ?? null,
+			moderator: isChannelModerator(state.user_id, channelId),
+		});
+	}
+	const selfConnection = self?.connectionId ?? SELF_PENDING_CONNECTION;
+	if (self && !self.hidden && !speakerUsers.has(self.userId) && !(selfConnection in states)) {
+		rows.push({
+			userId: self.userId,
+			connectionId: selfConnection,
+			role: resolveStageRole(null),
+			nick: null,
+			memberAvatar: null,
+			moderator: isChannelModerator(self.userId, channelId),
+		});
+	}
+	return sortStageAudience(channelId, rows, joinOrder);
+}
+
+interface CachedAudience {
+	readonly channelId: string;
+	readonly revision: number;
+	readonly self: string;
+	readonly rows: ReadonlyArray<StageAudienceRow>;
+}
+
+const audienceCache = new WeakMap<ChannelVoiceStates, CachedAudience>();
+
+function audienceOf(channelId: string, states: ChannelVoiceStates): ReadonlyArray<StageAudienceRow> {
+	const userId = Users.getCurrentUser()?.id ?? null;
+	const joined = userId !== null && VoiceRuntime.channelId === channelId;
+	const self = joined
+		? {userId, connectionId: VoiceRuntime.connectionId, hidden: StageStartDraft.hidesConnection(channelId)}
+		: null;
+	const selfKey = self ? `${self.connectionId ?? ''}:${self.hidden}` : '';
+	const revision = StageOptimisticRoles.revision;
+	const cached = audienceCache.get(states);
+	if (cached && cached.channelId === channelId && cached.revision === revision && cached.self === selfKey) {
+		return cached.rows;
+	}
+	const rows = deriveStageAudience(channelId, states, self);
+	audienceCache.set(states, {channelId, revision, self: selfKey, rows});
+	return rows;
+}
+
+const listenerCountCache = new WeakMap<ReadonlyArray<StageAudienceRow>, number>();
+
+function listenerCountOf(rows: ReadonlyArray<StageAudienceRow>): number {
+	const cached = listenerCountCache.get(rows);
+	if (cached !== undefined) return cached;
+	const count = new Set(rows.map((row) => row.userId)).size;
+	listenerCountCache.set(rows, count);
+	return count;
 }
 
 class StageChannels {
@@ -287,6 +381,19 @@ class StageChannels {
 	}
 
 	getAudienceView(channelId: string | null | undefined): StageAudienceView | null {
+		if (!isStageVoiceStatesSession()) return this.legacyAudienceView(channelId);
+		const items = this.voiceStateAudience(channelId);
+		return items ? {count: items.length, items, loaded: true} : null;
+	}
+
+	private voiceStateAudience(channelId: string | null | undefined): ReadonlyArray<StageAudienceRow> | null {
+		if (!channelId) return null;
+		const guildId = Channels.getChannel(channelId)?.guildId;
+		if (!guildId) return null;
+		return audienceOf(channelId, VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId));
+	}
+
+	private legacyAudienceView(channelId: string | null | undefined): StageAudienceView | null {
 		const joined = this.joinedStage;
 		if (!channelId || joined?.channelId !== channelId) return null;
 		const list = this.audienceLists.get(channelId);
@@ -383,6 +490,14 @@ class StageChannels {
 
 	hasModeratorHere(guildId: string, channelId: string): boolean {
 		const selfId = Users.getCurrentUser()?.id;
+		if (isStageVoiceStatesSession()) {
+			const states = VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId);
+			for (const state of Object.values(states)) {
+				if (stageRoleOf(state) !== 'speaker' || state.user_id === selfId) continue;
+				if (isChannelModerator(state.user_id, channelId)) return true;
+			}
+			return audienceOf(channelId, states).some((row) => row.moderator && row.userId !== selfId);
+		}
 		for (const voiceState of Object.values(VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId))) {
 			if (voiceState.user_id && voiceState.user_id !== selfId && isChannelModerator(voiceState.user_id, channelId)) {
 				return true;
@@ -392,12 +507,22 @@ class StageChannels {
 	}
 
 	isAudienceListed(channelId: string, connectionId: string): boolean {
+		if (isStageVoiceStatesSession()) {
+			const guildId = Channels.getChannel(channelId)?.guildId;
+			if (!guildId) return false;
+			const state = VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId)[connectionId];
+			return state !== undefined && stageRoleOf(state) !== 'speaker';
+		}
 		const list = this.audienceLists.get(channelId);
 		return list?.fresh === true && list.items.some((row) => row?.connectionId === connectionId);
 	}
 
 	getListenerCount(channelId: string | null | undefined): number {
-		const view = this.getAudienceView(channelId);
+		if (isStageVoiceStatesSession()) {
+			const items = this.voiceStateAudience(channelId);
+			return items ? listenerCountOf(items) : 0;
+		}
+		const view = this.legacyAudienceView(channelId);
 		const passive = this.getCounts(channelId).listenerCount;
 		if (!view) return passive;
 		return view.loaded ? view.count : Math.max(passive, view.count);
@@ -416,7 +541,9 @@ class StageChannels {
 		const connectionId = voiceState.connection_id;
 		const joined = this.joinedStage;
 		if (!connectionId) return;
+		noteJoin(voiceState);
 		StageOptimisticRoles.observe(voiceState);
+		if (isStageVoiceStatesSession()) return;
 		const inJoined = joined !== null && voiceState.channel_id === joined.channelId;
 		if (inJoined && !this.selfPresent && voiceState.user_id === Users.getCurrentUser()?.id) {
 			this.selfPresent = true;
@@ -475,9 +602,16 @@ class StageChannels {
 		};
 	}
 
-	handleGatewayReady(supported: boolean, everyone: boolean, guilds: ReadonlyArray<GuildReadyData>): void {
+	handleGatewayReady(
+		supported: boolean,
+		everyone: boolean,
+		stageVoiceStates: boolean,
+		guilds: ReadonlyArray<GuildReadyData>,
+	): void {
 		this.supported = supported;
 		this.everyone = supported && everyone;
+		setStageVoiceStatesSession(stageVoiceStates);
+		joinOrder.clear();
 		this.clearEnded();
 		this.instances.clear();
 		this.counts.clear();
@@ -512,7 +646,7 @@ class StageChannels {
 		const wanted = channelId ? [channelId] : [];
 		const key = wanted.join(',');
 		if ((this.sentWatch.get(guildId) ?? '') === key) return;
-		if (!this.supported) return;
+		if (!this.supported || isStageVoiceStatesSession()) return;
 		const socket = GatewaySessions.foregroundConnection.socket;
 		if (!socket?.isConnected()) return;
 		socket.updateGuildSubscriptions({subscriptions: {[guildId]: {stage_watch: wanted}}});
@@ -682,7 +816,7 @@ class StageChannels {
 	}
 
 	private sendAudienceRanges(guildId: string, channelId: string, ranges: AudienceRanges): boolean {
-		if (!this.supported) return false;
+		if (!this.supported || isStageVoiceStatesSession()) return false;
 		const socket = GatewaySessions.foregroundConnection.socket;
 		if (!socket?.isConnected()) return false;
 		socket.updateGuildSubscriptions({subscriptions: {[guildId]: {stage_audience: {[channelId]: ranges}}}});
@@ -718,6 +852,8 @@ class StageChannels {
 	reset(): void {
 		this.supported = false;
 		this.everyone = false;
+		setStageVoiceStatesSession(false);
+		joinOrder.clear();
 		this.joinedStage = null;
 		this.selfPresent = false;
 		this.sentAudience = null;
@@ -733,6 +869,7 @@ class StageChannels {
 	}
 
 	private ingestGuild(guild: GuildReadyData): void {
+		for (const voiceState of guild.voice_states ?? []) noteJoin(voiceState);
 		for (const instance of guild.stage_instances ?? []) {
 			const record = toInstance(instance, guild.id);
 			this.instances.set(record.channelId, record);

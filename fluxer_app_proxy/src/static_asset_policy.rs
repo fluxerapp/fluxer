@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
+use sha2::{Digest, Sha256};
 
 pub(crate) const CORS_ALLOW_ANY_VALUE: &str = "*";
 pub(crate) const LONG_LIVED_ASSET_CACHE_CONTROL: &str = "public, max-age=31536000, immutable";
 pub(crate) const REVALIDATED_ASSET_CACHE_CONTROL: &str = "public, max-age=3600, must-revalidate";
+pub(crate) const VOICE_WORKER_SCRIPT_CACHE_CONTROL: &str = "public, no-cache";
 pub(crate) const UPSTREAM_FAILURE_CACHE_CONTROL: &str = "no-store";
 
 const FORWARDED_ASSET_REQUEST_HEADERS: &[&str] = &[
@@ -69,6 +71,9 @@ pub(crate) fn apply_asset_response_policy(
     set_font_cors(headers);
     set_vary_on_accept_encoding(headers);
     weaken_entity_tag(headers);
+    if is_voice_worker_script(path) {
+        key_entity_tag_on_policy(headers, &csp);
+    }
     let cache_control = if status.is_success() || status == StatusCode::NOT_MODIFIED {
         asset_cache_control(path)
     } else {
@@ -79,6 +84,69 @@ pub(crate) fn apply_asset_response_policy(
         HeaderValue::from_static(cache_control),
     );
     apply_static_resource_security_policy(headers, csp);
+}
+
+pub(crate) fn is_voice_worker_script(path: &str) -> bool {
+    path.rsplit('/')
+        .next()
+        .is_some_and(|filename| filename.ends_with(".voice.worker.js"))
+}
+
+pub(crate) fn asset_policy_digest(csp: &HeaderValue) -> String {
+    hex::encode(&Sha256::digest(csp.as_bytes())[..8])
+}
+
+fn key_entity_tag_on_policy(headers: &mut HeaderMap, csp: &HeaderValue) {
+    let Some(opaque) = headers
+        .get(header::ETAG)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("W/\""))
+        .and_then(|value| value.strip_suffix('"'))
+    else {
+        return;
+    };
+    let keyed = HeaderValue::from_str(&format!("W/\"{opaque}.{}\"", asset_policy_digest(csp)))
+        .expect("a weak entity tag keyed on a hex digest must remain a valid header");
+    headers.insert(header::ETAG, keyed);
+}
+
+pub(crate) fn voice_worker_script_request_headers(
+    source: &HeaderMap,
+    path: &str,
+    csp: &HeaderValue,
+) -> Option<HeaderMap> {
+    if !is_voice_worker_script(path) {
+        return None;
+    }
+    let suffix = format!(".{}\"", asset_policy_digest(csp));
+    let mut headers = source.clone();
+    headers.remove(header::RANGE);
+    headers.remove(header::IF_RANGE);
+    headers.remove(header::IF_MODIFIED_SINCE);
+    headers.remove(header::IF_NONE_MATCH);
+    let candidates: Vec<String> = source
+        .get_all(header::IF_NONE_MATCH)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .filter_map(|candidate| {
+            if candidate == "*" {
+                return Some(candidate.to_owned());
+            }
+            candidate
+                .strip_suffix(suffix.as_str())
+                .map(|unkeyed| format!("{unkeyed}\""))
+        })
+        .collect();
+    if !candidates.is_empty() {
+        headers.insert(
+            header::IF_NONE_MATCH,
+            HeaderValue::from_str(&candidates.join(", "))
+                .expect("entity tags read from a valid header stay a valid header"),
+        );
+    }
+    Some(headers)
 }
 
 fn weaken_entity_tag(headers: &mut HeaderMap) {
@@ -215,7 +283,9 @@ pub(crate) fn is_hashed_asset(path: &str) -> bool {
 }
 
 pub(crate) fn asset_cache_control(path: &str) -> &'static str {
-    if is_hashed_asset(path) {
+    if is_voice_worker_script(path) {
+        VOICE_WORKER_SCRIPT_CACHE_CONTROL
+    } else if is_hashed_asset(path) {
         LONG_LIVED_ASSET_CACHE_CONTROL
     } else {
         REVALIDATED_ASSET_CACHE_CONTROL

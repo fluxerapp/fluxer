@@ -63,3 +63,7 @@
 	--slider-vertical-height: 5rem;
 	--slider-vertical-width: 1.25rem;
 }
+
+.volumeSliderDimmed {
+	opacity: 0.5;
+}

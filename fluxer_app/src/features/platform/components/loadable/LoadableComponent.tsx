@@ -33,7 +33,7 @@ export type LoadableComponent<Props extends object> = ComponentType<Props> & {
 interface CreateLoadableComponentOptions<Props extends object> {
 	displayName: string;
 	load: () => Promise<LoadableModule<Props>>;
-	LoadingComponent?: ComponentType;
+	LoadingComponent?: ComponentType<Props>;
 	ErrorComponent?: ComponentType<LoadableErrorProps>;
 }
 
@@ -66,7 +66,7 @@ const INLINE_LOAD_ERROR_DESCRIPTOR = msg({
 	comment: 'Tooltip on the compact retry control shown where a lazily loaded component failed to load.',
 });
 
-function NullLoadingComponent(): null {
+function NullLoadingComponent(_props: object): null {
 	return null;
 }
 
@@ -207,7 +207,7 @@ function createLoadableComponent<Props extends object>({
 				/>
 			);
 		}
-		return <LoadingComponent data-flx="platform.loadable.loadable-component.loading-component" />;
+		return <LoadingComponent data-flx="platform.loadable.loadable-component.loading-component" {...props} />;
 	};
 
 	Loadable.displayName = displayName;

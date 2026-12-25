@@ -18,10 +18,15 @@ const NOTICE_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const logger = new Logger('InstanceNotice');
 let lastNoticeRefreshAt = Date.now();
 
+function discoveryNeedsRefresh(): boolean {
+	const features = RuntimeConfig.getSnapshotOrNull()?.features;
+	return features?.self_hosted === true || features?.soundboard === true || features?.fluxer_voice === true;
+}
+
 function refreshInstanceNoticeIfStale(now: number = Date.now()): void {
 	if (now - lastNoticeRefreshAt < NOTICE_REFRESH_INTERVAL_MS) return;
 	if (document.visibilityState !== 'visible') return;
-	if (RuntimeConfig.getSnapshotOrNull()?.features.self_hosted !== true) return;
+	if (!discoveryNeedsRefresh()) return;
 	lastNoticeRefreshAt = now;
 	RuntimeConfig.revalidateDiscovery().catch((error: unknown) => {
 		logger.warn('Instance notice refresh failed', error);

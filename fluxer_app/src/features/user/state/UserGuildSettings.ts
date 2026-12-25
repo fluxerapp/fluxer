@@ -10,6 +10,7 @@ import {resolveUnreadInboxVisibility} from '@app/features/user/state/UnreadInbox
 import {FAVORITES_GUILD_ID, ME} from '@fluxer/constants/src/AppConstants';
 import {MessageNotifications} from '@fluxer/constants/src/NotificationConstants';
 import type {ChannelId, GuildId} from '@fluxer/schema/src/branded/WireIds';
+import type {JoinSound} from '@fluxer/schema/src/domains/user/JoinSoundSchemas';
 import isEqual from 'lodash/isEqual';
 import {action, computed, makeObservable, observable, reaction} from 'mobx';
 
@@ -47,6 +48,7 @@ interface StoredGuildSettings {
 	version?: number;
 	hide_muted_channels?: boolean;
 	unread_badges?: number | null;
+	join_sound?: JoinSound | null;
 }
 
 export interface GatewayGuildSettings {
@@ -65,6 +67,7 @@ export interface GatewayGuildSettings {
 	version?: number;
 	hide_muted_channels?: boolean;
 	unread_badges?: number | null;
+	join_sound?: JoinSound | null;
 }
 
 const DEFAULT_GUILD_SETTINGS: Omit<StoredGuildSettings, 'guild_id'> = {
@@ -115,6 +118,10 @@ function isMuteActive(config: {
 interface UnreadInboxReadState {
 	hasUnread: boolean;
 	hasMentions: boolean;
+}
+
+function withJoinSound(settings: GatewayGuildSettings): GatewayGuildSettings {
+	return {...settings, join_sound: settings.join_sound ?? null};
 }
 
 class UserGuildSettings {
@@ -349,6 +356,10 @@ class UserGuildSettings {
 		this.notifyChange();
 	}
 
+	getJoinSound(guildId: string | null): JoinSound | null {
+		return this.getGuildSettings(guildId).join_sound ?? null;
+	}
+
 	isEveryoneMentionSuppressed(guildId: string | null): boolean {
 		return guildId != null && this.getGuildSettings(guildId).suppress_everyone;
 	}
@@ -514,7 +525,7 @@ class UserGuildSettings {
 				this.notifyChange();
 			}
 		}
-		for (const settings of userGuildSettings) this.updateGuildSettings(settings.guild_id, settings);
+		for (const settings of userGuildSettings) this.updateGuildSettings(settings.guild_id, withJoinSound(settings));
 	}
 
 	hydrateFromSnapshot(userGuildSettings: ReadonlyArray<GatewayGuildSettings>): void {
@@ -525,7 +536,7 @@ class UserGuildSettings {
 	}
 
 	handleUserGuildSettingsUpdate(data: GatewayGuildSettings): void {
-		this.updateGuildSettings(data.guild_id, data);
+		this.updateGuildSettings(data.guild_id, withJoinSound(data));
 	}
 
 	handleGuildCreate(data: {id: string}): void {

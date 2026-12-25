@@ -230,6 +230,7 @@ var {
 	);
 	--voice-connection-padding-y: var(--spacing-2);
 	--voice-connection-padding-x: var(--footer-box-inner-inset);
+	--voice-connection-panel-height: calc(var(--voice-connection-padding-y) * 2 + 4.625rem);
 	--layout-header-popout-width: calc(var(--layout-sidebar-width) - (var(--spacing-4) * 2));
 
 	--layout-gap: var(--spacing-4);
@@ -344,6 +345,14 @@ var {
 	--scrollbar-track-bg: color-mix(in srgb, var(--background-secondary) 80%, transparent);
 
 	--focus-primary: #00b0f4;
+}
+
+:root[data-voice-panel] {
+	--layout-voice-connection-height: calc(var(--voice-connection-panel-height) + 0.0625rem);
+}
+
+:root[data-voice-panel='streaming'] {
+	--voice-connection-panel-height: calc(var(--voice-connection-padding-y) * 2 + 5.625rem + var(--spacing-2));
 }
 
 html.platform-native.platform-macos {

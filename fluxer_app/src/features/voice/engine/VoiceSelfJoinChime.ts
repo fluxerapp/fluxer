@@ -2,6 +2,12 @@
 
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
+import {
+	discardLiveKitJoinChimeSequence,
+	startLiveKitJoinChimeSequence,
+	waitForLiveKitJoinChimeSequence,
+} from '@app/features/voice/engine/LiveKitJoinChimeSequence';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import VoiceRegionTeleport from '@app/features/voice/state/VoiceRegionTeleport';
 
 const SELF_JOIN_CHIME_DEDUPE_WINDOW_MS = 2000;
@@ -9,8 +15,6 @@ const SELF_JOIN_CHIME_START_DEADLINE_MS = 1500;
 const VOICE_JOIN_CHIME_SEQUENCE_RETENTION_MS = 30_000;
 const RECENT_SELF_JOIN_CHIME_MAX_ENTRIES = 16;
 const VOICE_JOIN_CHIME_SEQUENCE_MAX_ENTRIES = 64;
-
-export type SelfJoinChimeSource = 'gateway' | 'livekit-room' | 'native-ready';
 
 export interface VoiceJoinChimeSequenceIdentity {
 	userId: string;
@@ -24,7 +28,6 @@ interface VoiceJoinChimeSequenceEntry {
 	joinToken: string | null;
 	controller: AbortController;
 	result: VoiceJoinChimeSequenceResult | null;
-	expired: boolean;
 	resultPromise: Promise<VoiceJoinChimeSequenceResult>;
 	resolveResult: (result: VoiceJoinChimeSequenceResult) => void;
 	startPromise: Promise<VoiceJoinChimeSequenceResult> | null;
@@ -34,7 +37,6 @@ interface VoiceJoinChimeSequenceEntry {
 
 interface RecentSelfJoinChime {
 	playedAt: number;
-	source: SelfJoinChimeSource;
 	startPromise: Promise<boolean>;
 }
 
@@ -47,7 +49,7 @@ function getVoiceJoinChimeSequenceKey(identity: VoiceJoinChimeSequenceIdentity):
 
 function removeVoiceJoinChimeSequenceEntry(
 	entry: VoiceJoinChimeSequenceEntry,
-	pendingResult: VoiceJoinChimeSequenceResult = entry.startPromise ? 'unavailable' : 'expired-before-start',
+	pendingResult: VoiceJoinChimeSequenceResult = 'unavailable',
 ): void {
 	if (voiceJoinChimeSequenceEntries.get(entry.key) !== entry) return;
 	if (entry.result === null) {
@@ -89,25 +91,23 @@ function createVoiceJoinChimeSequenceEntry(key: string, joinToken: string | null
 		joinToken,
 		controller: new AbortController(),
 		result: null,
-		expired: false,
 		resultPromise,
 		resolveResult,
 		startPromise: null,
 		deadline: null,
 		cleanup: null,
 	};
-	entry.deadline = setTimeout(() => {
-		entry.expired = true;
-		entry.controller.abort();
-		settleVoiceJoinChimeSequenceEntry(entry, entry.startPromise ? 'unavailable' : 'expired-before-start');
-	}, SELF_JOIN_CHIME_START_DEADLINE_MS);
+	armVoiceJoinChimeSequenceDeadline(entry);
 	voiceJoinChimeSequenceEntries.set(key, entry);
 	return entry;
 }
 
-function getOrCreateVoiceJoinChimeSequenceEntry(identity: VoiceJoinChimeSequenceIdentity): VoiceJoinChimeSequenceEntry {
-	const key = getVoiceJoinChimeSequenceKey(identity);
-	return voiceJoinChimeSequenceEntries.get(key) ?? createVoiceJoinChimeSequenceEntry(key);
+function armVoiceJoinChimeSequenceDeadline(entry: VoiceJoinChimeSequenceEntry): void {
+	if (entry.deadline) clearTimeout(entry.deadline);
+	entry.deadline = setTimeout(() => {
+		entry.controller.abort();
+		settleVoiceJoinChimeSequenceEntry(entry, 'unavailable');
+	}, SELF_JOIN_CHIME_START_DEADLINE_MS);
 }
 
 export function startVoiceJoinChimeSequence(
@@ -115,19 +115,16 @@ export function startVoiceJoinChimeSequence(
 	joinToken: string | null,
 	start: (signal: AbortSignal) => Promise<boolean>,
 ): Promise<VoiceJoinChimeSequenceResult> {
-	let entry = getOrCreateVoiceJoinChimeSequenceEntry(identity);
+	if (!isFluxerVoiceSwitchOn()) return startLiveKitJoinChimeSequence(identity, joinToken, start);
+	const key = getVoiceJoinChimeSequenceKey(identity);
 	const exactJoinToken = joinToken && joinToken.length > 0 ? joinToken : null;
-	if (
-		(exactJoinToken && entry.joinToken && exactJoinToken !== entry.joinToken) ||
-		(entry.expired && !entry.startPromise)
-	) {
-		removeVoiceJoinChimeSequenceEntry(entry);
-		entry = createVoiceJoinChimeSequenceEntry(getVoiceJoinChimeSequenceKey(identity), exactJoinToken);
+	const existing = voiceJoinChimeSequenceEntries.get(key);
+	if (existing?.startPromise && !(exactJoinToken && existing.joinToken && exactJoinToken !== existing.joinToken)) {
+		if (existing.joinToken === null) existing.joinToken = exactJoinToken;
+		return existing.startPromise;
 	}
-	if (entry.joinToken === null) entry.joinToken = exactJoinToken;
-	if (entry.startPromise) return entry.startPromise;
-	if (entry.result !== null) return Promise.resolve(entry.result);
-	const startedEntry = entry;
+	if (existing) removeVoiceJoinChimeSequenceEntry(existing);
+	const startedEntry = createVoiceJoinChimeSequenceEntry(key, exactJoinToken);
 	const startPromise = Promise.resolve()
 		.then(() => start(startedEntry.controller.signal))
 		.then(
@@ -141,17 +138,22 @@ export function startVoiceJoinChimeSequence(
 				return 'unavailable' as const;
 			},
 		);
-	entry.startPromise = Promise.race([startPromise, entry.resultPromise]);
-	return entry.startPromise;
+	startedEntry.startPromise = Promise.race([startPromise, startedEntry.resultPromise]);
+	return startedEntry.startPromise;
 }
 
 export function waitForVoiceJoinChimeSequence(
 	identity: VoiceJoinChimeSequenceIdentity,
-): Promise<VoiceJoinChimeSequenceResult> {
-	return getOrCreateVoiceJoinChimeSequenceEntry(identity).resultPromise;
+): Promise<VoiceJoinChimeSequenceResult> | null {
+	if (!isFluxerVoiceSwitchOn()) return waitForLiveKitJoinChimeSequence(identity);
+	return voiceJoinChimeSequenceEntries.get(getVoiceJoinChimeSequenceKey(identity))?.resultPromise ?? null;
 }
 
 export function discardVoiceJoinChimeSequence(identity: VoiceJoinChimeSequenceIdentity): void {
+	if (!isFluxerVoiceSwitchOn()) {
+		discardLiveKitJoinChimeSequence(identity);
+		return;
+	}
 	const entry = voiceJoinChimeSequenceEntries.get(getVoiceJoinChimeSequenceKey(identity));
 	if (entry) removeVoiceJoinChimeSequenceEntry(entry, 'expired-before-start');
 }
@@ -196,11 +198,7 @@ async function startSelfJoinChime(externalSignal?: AbortSignal): Promise<boolean
 	}
 }
 
-export function playSelfJoinChimeOnce(
-	connectionId: string | null | undefined,
-	source: SelfJoinChimeSource,
-	signal?: AbortSignal,
-): Promise<boolean> {
+export function playSelfJoinChimeOnce(connectionId: string | null | undefined, signal?: AbortSignal): Promise<boolean> {
 	if (VoiceRegionTeleport.shouldSuppressRejoinSounds()) {
 		return Promise.resolve(false);
 	}
@@ -214,6 +212,6 @@ export function playSelfJoinChimeOnce(
 	if (recent && now - recent.playedAt < SELF_JOIN_CHIME_DEDUPE_WINDOW_MS) return recent.startPromise;
 
 	const startPromise = startSelfJoinChime(signal);
-	recentSelfJoinChimesByConnectionId.set(connectionId, {playedAt: now, source, startPromise});
+	recentSelfJoinChimesByConnectionId.set(connectionId, {playedAt: now, startPromise});
 	return startPromise;
 }

@@ -3,7 +3,18 @@
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
-import {clampVoiceVolumePercent, recalibrateStoredVoiceVolumePercent} from '@app/features/voice/utils/VoiceVolumeUtils';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {
+	resolveStreamAudioPref,
+	type StreamAudioPref,
+	sameStreamAudioPref,
+	streamAudioPrefWithMute,
+	streamAudioPrefWithVolume,
+} from '@app/features/voice/state/StreamAudioPrefsModel';
+import {
+	clampRemoteVoiceVolumePercent,
+	recalibrateStoredVoiceVolumePercent,
+} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {
 	STREAM_AUDIO_PREFS_PRUNE_INTERVAL_MS,
 	STREAM_AUDIO_PREFS_TOUCH_INTERVAL_MS,
@@ -21,13 +32,14 @@ interface StreamAudioPrefsEntry {
 
 class StreamAudioPrefs {
 	entries: Record<string, StreamAudioPrefsEntry> = {};
+	byUser: Record<string, StreamAudioPref> = {};
 	outputVolumeRecalibratedV1 = false;
 	audioPrefsRevision = 0;
 	private pruneIntervalId: number | null = null;
 	private listeners = new Set<() => void>();
 
 	constructor() {
-		makeAutoObservable<this, 'pruneIntervalId' | 'listeners' | 'notifyListeners' | 'hasAnyEntries'>(
+		makeAutoObservable<this, 'pruneIntervalId' | 'listeners' | 'notifyListeners' | 'hasAnyEntries' | 'resolve'>(
 			this,
 			{
 				pruneIntervalId: false,
@@ -35,6 +47,7 @@ class StreamAudioPrefs {
 				hasEntry: false,
 				getVolume: false,
 				isMuted: false,
+				resolve: false,
 				notifyListeners: false,
 				hasAnyEntries: false,
 			},
@@ -44,7 +57,7 @@ class StreamAudioPrefs {
 	}
 
 	private async initPersistence(): Promise<void> {
-		await makePersistent(this, 'StreamAudioPrefs', ['entries', 'outputVolumeRecalibratedV1']);
+		await makePersistent(this, 'StreamAudioPrefs', ['entries', 'byUser', 'outputVolumeRecalibratedV1']);
 		this.applyOutputVolumeRecalibration();
 		if (this.hasAnyEntries()) {
 			this.startPruneInterval();
@@ -68,54 +81,51 @@ class StreamAudioPrefs {
 		return streamKey in this.entries;
 	}
 
-	getVolume(streamKey: string): number {
-		return clampVoiceVolumePercent(this.entries[streamKey]?.volume ?? 100);
+	private resolve(streamKey: string, userId: string | null): StreamAudioPref {
+		return resolveStreamAudioPref(this.entries, isFluxerVoiceSwitchOn() ? this.byUser : {}, streamKey, userId);
 	}
 
-	isMuted(streamKey: string): boolean {
-		return this.entries[streamKey]?.muted ?? false;
+	getVolume(streamKey: string, userId: string | null): number {
+		return clampRemoteVoiceVolumePercent(this.resolve(streamKey, userId).volume, isFluxerVoiceSwitchOn());
 	}
 
-	setVolume(streamKey: string, volume: number): void {
-		const clamped = clampVoiceVolumePercent(volume);
-		const existing = this.entries[streamKey];
-		const muted = (existing?.muted ?? false) && clamped === 0;
-		if (existing && existing.volume === clamped && existing.muted === muted) {
+	isMuted(streamKey: string, userId: string | null): boolean {
+		return this.resolve(streamKey, userId).muted;
+	}
+
+	setVolume(streamKey: string, userId: string, volume: number): void {
+		const next = streamAudioPrefWithVolume(
+			this.resolve(streamKey, userId),
+			clampRemoteVoiceVolumePercent(volume, isFluxerVoiceSwitchOn()),
+		);
+		if (this.write(streamKey, userId, next)) {
+			logger.debug('Set stream volume', {streamKey, volume: next.volume, muted: next.muted});
+		}
+	}
+
+	setMuted(streamKey: string, userId: string, muted: boolean): void {
+		const next = streamAudioPrefWithMute(this.resolve(streamKey, userId), muted);
+		if (this.write(streamKey, userId, next)) {
+			logger.debug('Set stream mute', {streamKey, muted});
+		}
+	}
+
+	private write(streamKey: string, userId: string, next: StreamAudioPref): boolean {
+		const keepsUser = isFluxerVoiceSwitchOn();
+		const userUnchanged = !keepsUser || sameStreamAudioPref(this.byUser[userId], next);
+		if (sameStreamAudioPref(this.entries[streamKey], next) && userUnchanged) {
 			this.touchStream(streamKey);
-			return;
+			return false;
 		}
 		this.entries = {
 			...this.entries,
-			[streamKey]: {
-				volume: clamped,
-				muted,
-				lastAccessed: Date.now(),
-			},
+			[streamKey]: {volume: next.volume, muted: next.muted, lastAccessed: Date.now()},
 		};
+		if (keepsUser) this.byUser = {...this.byUser, [userId]: {volume: next.volume, muted: next.muted}};
 		this.audioPrefsRevision += 1;
 		this.startPruneInterval();
 		this.notifyListeners();
-		logger.debug('Set stream volume', {streamKey, volume: clamped, muted});
-	}
-
-	setMuted(streamKey: string, muted: boolean): void {
-		const existing = this.entries[streamKey];
-		if (existing && existing.muted === muted) {
-			this.touchStream(streamKey);
-			return;
-		}
-		this.entries = {
-			...this.entries,
-			[streamKey]: {
-				volume: existing?.volume ?? 100,
-				muted,
-				lastAccessed: Date.now(),
-			},
-		};
-		this.audioPrefsRevision += 1;
-		this.startPruneInterval();
-		this.notifyListeners();
-		logger.debug('Set stream mute', {streamKey, muted});
+		return true;
 	}
 
 	touchStream(streamKey: string): void {

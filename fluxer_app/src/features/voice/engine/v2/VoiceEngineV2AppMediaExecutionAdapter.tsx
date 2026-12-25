@@ -2,22 +2,23 @@
 
 import assert from 'node:assert/strict';
 import i18n from '@app/app/I18n';
-import {Endpoints} from '@app/features/app/constants/Endpoints';
-import {LimitResolver} from '@app/features/app/utils/LimitResolverAdapter';
-import {isLimitToggleEnabled} from '@app/features/app/utils/LimitUtils';
 import Channels from '@app/features/channel/state/Channels';
 import type {VoiceState} from '@app/features/gateway/types/GatewayVoiceTypes';
 import Guilds from '@app/features/guild/state/Guilds';
 import Keybind from '@app/features/input/state/InputKeybind';
-import {getVoiceContextEntranceSoundScope} from '@app/features/notification/utils/EntranceSoundScopes';
 import {handleMediaPermissionBlocked} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import MediaPermission from '@app/features/permissions/system/state/MediaPermission';
 import {ensureNativePermission} from '@app/features/permissions/system/utils/NativePermissions';
-import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isInsecureBrowserContext} from '@app/features/platform/utils/SecureContext';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
+import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
+import {
+	fluxerVoiceRoomLocalSpeaking,
+	isFluxerVoiceRoom,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import OwnCameraHandoff from '@app/features/voice/engine/OwnCameraHandoff';
 import {Store} from '@app/features/voice/engine/Store';
 import {
 	getVoiceAudioControlsFromAppState,
@@ -33,6 +34,7 @@ import {
 	createVoiceMicrophoneFailureLatchSnapshot,
 	isVoiceMicrophoneFailureLatchActive,
 	selectVoiceMicrophoneFailureCount,
+	selectVoiceMicrophoneFailureRetryDelayMs,
 	transitionVoiceMicrophoneFailureLatchSnapshot,
 	type VoiceMicrophoneFailureLatchEvent,
 } from '@app/features/voice/engine/VoiceLocalAudioReconcilePolicy';
@@ -52,6 +54,7 @@ import {
 	type VoiceMediaEvent,
 	type VoiceMediaSnapshot,
 } from '@app/features/voice/engine/VoiceMediaStateMachine';
+import {acquireSharedVoiceAudioContext} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import {VoiceSpeakingMeter} from '@app/features/voice/engine/VoiceSpeakingDetection';
 import type {VoiceStateSyncPartial} from '@app/features/voice/engine/VoiceStateSyncTypes';
 import {
@@ -82,13 +85,13 @@ import {
 	type MicrophoneEnableState,
 } from '@app/features/voice/engine/v2/VoiceEngineV2AppMicrophoneTransaction';
 import {
-	selectVoiceEngineV2AppEffectiveSelfMuteFromAudioControls,
 	selectVoiceEngineV2AppParticipant,
+	selectVoiceEngineV2AppTransmitMutedFromAudioControls,
 } from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import type {VoiceEngineV2AppSourceLifecycleBridge} from '@app/features/voice/engine/v2/VoiceEngineV2AppSourceLifecycleBridge';
 import {ensureNativeMediaPermission} from '@app/features/voice/engine/voice_screen_share_manager/NativePermissionGate';
 import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
-import EntranceSoundLibrary from '@app/features/voice/state/EntranceSoundLibrary';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
@@ -97,11 +100,14 @@ import {
 	buildCameraPublishOptions,
 	findVideoPublishCodecPolicyViolation,
 } from '@app/features/voice/utils/CodecCapabilityDetector';
+import {microphoneChannelCountConstraint} from '@app/features/voice/utils/InputChannelChoices';
+import {recordMicrophoneAcquireFailure} from '@app/features/voice/utils/MicrophoneAcquireDiagnostics';
 import {awaitMicrophoneSessionWarmup} from '@app/features/voice/utils/noise_suppression/DeepFilter';
 import NoiseSuppressionAvailability from '@app/features/voice/utils/noise_suppression/NoiseSuppressionAvailability';
 import {readCaptureNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionRuntime';
 import {applyBackgroundProcessor, clearCameraVideoProcessor} from '@app/features/voice/utils/VideoBackgroundProcessor';
 import {readVoiceInputProcessor, VoiceInputTrackProcessor} from '@app/features/voice/utils/VoiceInputProcessor';
+import {voiceMuteTrace} from '@app/features/voice/utils/VoiceMuteTrace';
 import {isVoiceSpeakPermissionDenied} from '@app/features/voice/utils/VoicePermissionUtils';
 import {
 	applyContentHintToTrack,
@@ -110,6 +116,13 @@ import {
 } from '@app/features/voice/utils/VoiceProcessingProfile';
 import {NO_MICROPHONE_FOUND_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {resolveVoiceChannelBitrate} from '@fluxer/constants/src/GuildConstants';
+import {whenAudioContextStarted} from '@fluxer/voice_client/media';
+import {
+	EarlyMicrophone,
+	type EarlyMicrophoneContextHold,
+	EarlyMicrophoneEnd,
+	voiceConnectTimeline,
+} from '@fluxer/voice_client/support';
 import type {
 	VoiceEngineV2CameraEncodingOptions,
 	VoiceEngineV2MicrophoneOptions,
@@ -123,16 +136,20 @@ import type {
 	TrackPublishOptions,
 	VideoCaptureOptions,
 } from 'livekit-client';
-import {Track, TrackEvent} from 'livekit-client';
+import {createLocalAudioTrack, ParticipantEvent, Track, TrackEvent} from 'livekit-client';
 
 const logger = new Logger('VoiceEngineV2AppMediaExecutionAdapter');
 const CAMERA_PUBLISH_CODEC_CORRECTION_MAX = 1;
 const REPUBLISH_MICROPHONE_GUARD_MS = 150;
+const MICROPHONE_ENDED_WINDOW_MS = 30_000;
+const MICROPHONE_ENDED_REFRESHES_MAX = 3;
 
 interface SetCameraEnabledOptions {
 	deviceId?: string;
 	sendUpdate?: boolean;
 }
+
+type SpeakDenyCapture = 'skip' | 'hold';
 
 interface MicrophoneRefreshRequest {
 	republish: boolean;
@@ -160,6 +177,40 @@ function microphoneCaptureMatches(constraints: MediaTrackConstraints, options: A
 	);
 }
 
+function earlyMicrophoneCaptureMatches(constraints: MediaTrackConstraints, options: AudioCaptureOptions): boolean {
+	return (
+		microphoneCaptureMatches(constraints, options) &&
+		readConstraintValue(constraints.channelCount) === readConstraintValue(options.channelCount)
+	);
+}
+
+interface EarlyMicrophoneCapture {
+	readonly track: LocalAudioTrack;
+	readonly inputContext: VoiceInputContextLease | null;
+}
+
+function holdEarlyMicrophoneAudioContexts(): EarlyMicrophoneContextHold {
+	const output = acquireSharedVoiceAudioContext();
+	return {
+		ready: output === null ? Promise.resolve() : whenAudioContextStarted(output.context),
+		release: () => output?.release(),
+	};
+}
+
+function closeEarlyMicrophoneCapture(capture: EarlyMicrophoneCapture): void {
+	capture.track.stop();
+	capture.inputContext?.release();
+}
+
+function roomCaptureAudioContext(room: Room): AudioContext | null {
+	const webAudioMix = room.options.webAudioMix;
+	return typeof webAudioMix === 'object' ? webAudioMix.audioContext : null;
+}
+
+function withExactMicrophoneDevice(options: AudioCaptureOptions): AudioCaptureOptions {
+	return typeof options.deviceId === 'string' ? {...options, deviceId: {exact: options.deviceId}} : options;
+}
+
 function extractUserIdFromVoiceIdentity(identity: string): string | null {
 	const match = identity.match(/^user_(\d+)(?:_(.+))?$/);
 	return match ? match[1] : null;
@@ -172,6 +223,10 @@ function applyMicrophoneFailureLatchEvent(event: VoiceMicrophoneFailureLatchEven
 	microphoneFailureLatchSnapshot = transitionVoiceMicrophoneFailureLatchSnapshot(microphoneFailureLatchSnapshot, event);
 	const isLatched = isVoiceMicrophoneFailureLatchActive(microphoneFailureLatchSnapshot);
 	if (wasLatched === isLatched) return false;
+	voiceMuteTrace.record('failure_latch', isLatched ? 'latch.on' : 'latch.off', {
+		selfMute: LocalVoiceState.getSelfMute(),
+		selfDeaf: LocalVoiceState.getSelfDeaf(),
+	});
 	logger.debug('Microphone failure self-mute latch changed', {
 		event: event.type,
 		latched: isLatched,
@@ -184,8 +239,8 @@ function isMicrophoneEnableFailureLatched(): boolean {
 	return isVoiceMicrophoneFailureLatchActive(microphoneFailureLatchSnapshot);
 }
 
-function getEffectiveSelfMuteForVoiceStatePayloadFromV2AudioControls(): boolean {
-	return selectVoiceEngineV2AppEffectiveSelfMuteFromAudioControls(getVoiceAudioControlsFromAppState());
+function isMicrophoneTransmitMutedFromAppState(): boolean {
+	return selectVoiceEngineV2AppTransmitMutedFromAudioControls(getVoiceAudioControlsFromAppState());
 }
 
 class VoiceEngineV2AppMediaExecutionAdapter extends Store {
@@ -201,8 +256,31 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 	private cameraBackgroundRefreshQueue: Promise<void> = Promise.resolve();
 	private cameraCaptureRefreshQueue: Promise<void> = Promise.resolve();
 	private sourceLifecycleBridge: VoiceEngineV2AppSourceLifecycleBridge | null = null;
-	private microphoneLifecycleBinding: {captureId: string; trackId: string; cleanup: () => void} | null = null;
+	private microphoneLifecycleBinding: {
+		captureId: string;
+		trackId: string;
+		boundAtMs: number;
+		cleanup: () => void;
+	} | null = null;
+	private microphoneEndedAtMs: Array<number> = [];
+	private microphoneEndedBursts = 0;
+	private microphoneCaptureFault = false;
+	private microphoneFailureRetryTimer: ReturnType<typeof setTimeout> | null = null;
+	private microphoneFailureRetryHandler: (() => void) | null = null;
 	private cameraLifecycleBinding: {captureId: string; trackId: string; cleanup: () => void} | null = null;
+	readonly earlyMicrophone = new EarlyMicrophone<EarlyMicrophoneCapture>({
+		holdAudioContexts: holdEarlyMicrophoneAudioContexts,
+		prepare: () => this.prepareMicrophonePermissionForConnect(),
+		open: (channelId) => this.openEarlyMicrophoneCapture(channelId),
+		close: closeEarlyMicrophoneCapture,
+		live: (capture) => capture.track.mediaStreamTrack.readyState === 'live',
+		timeline: voiceConnectTimeline,
+		logger,
+	});
+
+	setMicrophoneFailureRetryHandler(handler: (() => void) | null): void {
+		this.microphoneFailureRetryHandler = handler;
+	}
 
 	setSourceLifecycleBridge(bridge: VoiceEngineV2AppSourceLifecycleBridge | null): void {
 		this.unbindMicrophoneLifecycle();
@@ -236,12 +314,76 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		return {captureId, trackId: track.id, cleanup};
 	}
 
-	private bindMicrophoneLifecycle(track: MediaStreamTrack | null | undefined): void {
+	private bindMicrophoneLifecycle(room: Room, track: MediaStreamTrack | null | undefined): void {
 		this.unbindMicrophoneLifecycle();
 		if (!track) return;
 		const captureId = `voice-mic:${track.id}`;
-		const sourceId = `voice-mic:${track.id}`;
-		this.microphoneLifecycleBinding = this.bindMediaTrackLifecycle(captureId, sourceId, track);
+		const bridgeBinding = this.bindMediaTrackLifecycle(captureId, captureId, track);
+		if (!isFluxerVoiceSwitchOn()) {
+			this.microphoneLifecycleBinding = {
+				captureId,
+				trackId: track.id,
+				boundAtMs: Date.now(),
+				cleanup: () => bridgeBinding?.cleanup(),
+			};
+			return;
+		}
+		const onEnded = (): void => this.onMicrophoneTrackEnded(room);
+		track.addEventListener('ended', onEnded);
+		this.microphoneLifecycleBinding = {
+			captureId,
+			trackId: track.id,
+			boundAtMs: Date.now(),
+			cleanup: () => {
+				track.removeEventListener('ended', onEnded);
+				bridgeBinding?.cleanup();
+			},
+		};
+	}
+
+	private onMicrophoneTrackEnded(room: Room): void {
+		const binding = this.microphoneLifecycleBinding;
+		this.unbindMicrophoneLifecycle();
+		const nowMs = Date.now();
+		if (binding !== null && nowMs - binding.boundAtMs >= MICROPHONE_ENDED_WINDOW_MS) {
+			this.microphoneEndedBursts = 0;
+		}
+		this.microphoneEndedAtMs = this.microphoneEndedAtMs.filter((atMs) => nowMs - atMs < MICROPHONE_ENDED_WINDOW_MS);
+		this.microphoneEndedAtMs.push(nowMs);
+		if (this.microphoneEndedAtMs.length > MICROPHONE_ENDED_REFRESHES_MAX) {
+			this.microphoneEndedBursts += 1;
+			logger.warn('Microphone track keeps ending; pausing the microphone until the next retry', {
+				endedCount: this.microphoneEndedAtMs.length,
+				bursts: this.microphoneEndedBursts,
+			});
+			this.transitionMicrophoneFailureLatch({
+				type: 'microphone.endedBurst',
+				channelId: this.getActiveChannelId(),
+				inputDeviceId: VoiceSettings.getInputDeviceId(),
+				bursts: this.microphoneEndedBursts,
+			});
+			return;
+		}
+		logger.warn('Microphone track ended; reacquiring the microphone');
+		void this.requestMicrophoneRefresh(room, {republish: true});
+	}
+
+	noteMicrophoneCaptureFault(failing: boolean): void {
+		assertBoolean(failing, 'noteMicrophoneCaptureFault.failing');
+		if (this.microphoneCaptureFault === failing) return;
+		this.microphoneCaptureFault = failing;
+		if (failing) {
+			logger.warn('Native microphone capture failed');
+			recordMicrophoneAcquireFailure('nativeCapture', 'MicrophoneCaptureFailed');
+			this.transitionMicrophoneFailureLatch({
+				type: 'microphone.enableFailed',
+				channelId: this.getActiveChannelId(),
+				inputDeviceId: VoiceSettings.getInputDeviceId(),
+			});
+			return;
+		}
+		logger.info('Native microphone capture recovered');
+		this.transitionMicrophoneFailureLatch({type: 'microphone.enableSucceeded'});
 	}
 
 	private unbindMicrophoneLifecycle(): void {
@@ -281,7 +423,12 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		this.cameraLifecycleBinding = null;
 	}
 
+	isMicrophoneFailureLatched(): boolean {
+		return isMicrophoneEnableFailureLatched();
+	}
+
 	resetMicrophoneFailureLatch(): void {
+		this.microphoneEndedBursts = 0;
 		this.transitionMicrophoneFailureLatch({type: 'latch.reset'});
 	}
 
@@ -290,8 +437,45 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 	}
 
 	private transitionMicrophoneFailureLatch(event: VoiceMicrophoneFailureLatchEvent): void {
-		if (!applyMicrophoneFailureLatchEvent(event)) return;
-		this.emitChange();
+		const changed = applyMicrophoneFailureLatchEvent(event);
+		if (!isMicrophoneEnableFailureLatched()) {
+			this.cancelMicrophoneFailureRetry();
+		} else if (
+			isFluxerVoiceSwitchOn() &&
+			(event.type === 'microphone.enableFailed' || event.type === 'microphone.endedBurst')
+		) {
+			this.armMicrophoneFailureRetry();
+		}
+		if (changed) this.emitChange();
+	}
+
+	private armMicrophoneFailureRetry(): void {
+		if (this.microphoneFailureRetryTimer !== null) return;
+		if (MediaPermission.isMicrophoneExplicitlyDenied()) return;
+		const delayMs = selectVoiceMicrophoneFailureRetryDelayMs(microphoneFailureLatchSnapshot);
+		assert.ok(delayMs !== null, 'a microphone failure retry needs a latched failure');
+		this.microphoneFailureRetryTimer = setTimeout(() => this.fireMicrophoneFailureRetry(), delayMs);
+	}
+
+	private fireMicrophoneFailureRetry(): void {
+		this.microphoneFailureRetryTimer = null;
+		if (!isMicrophoneEnableFailureLatched() || MediaPermission.isMicrophoneExplicitlyDenied()) return;
+		logger.info('Retrying the microphone after a capture failure', {
+			failureCount: selectVoiceMicrophoneFailureCount(microphoneFailureLatchSnapshot),
+		});
+		this.microphoneFailureRetryHandler?.();
+	}
+
+	private cancelMicrophoneFailureRetry(): void {
+		if (this.microphoneFailureRetryTimer === null) return;
+		clearTimeout(this.microphoneFailureRetryTimer);
+		this.microphoneFailureRetryTimer = null;
+	}
+
+	private isWaitingForMicrophoneFailureRetry(): boolean {
+		if (!isMicrophoneEnableFailureLatched()) return false;
+		if (!isFluxerVoiceSwitchOn()) return true;
+		return this.microphoneFailureRetryTimer !== null || MediaPermission.isMicrophoneExplicitlyDenied();
 	}
 
 	private observeMicrophoneFailureLatchScope(channelId: string | null): void {
@@ -344,7 +528,11 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 	}
 
 	private async enforceSpeakPermissionMute(room: Room): Promise<void> {
-		await this.disableMicrophone(room);
+		if (isFluxerVoiceSwitchOn() && this.hasLiveMicrophonePublication(room)) {
+			await this.setMicrophonePublicationsMuted(room, true, 'speak permission denied');
+		} else {
+			await this.disableMicrophone(room);
+		}
 		this.syncVoiceState({self_mute: true});
 		this.syncLocalSpeaking(room);
 	}
@@ -359,14 +547,11 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			'function',
 			'prepareMicrophonePermissionForConnect pre-condition: permission helper present',
 		);
-		this.transitionMediaState({type: 'permission.warmup.start'});
 		if (isInsecureBrowserContext()) {
-			this.transitionMediaState({type: 'permission.warmup.unavailable'});
 			return true;
 		}
 		const devicePermission = VoiceDevicePermissionState.getState().permissionStatus;
 		if (MediaPermission.isMicrophoneGranted() || devicePermission.audio === 'granted') {
-			this.transitionMediaState({type: 'permission.warmup.granted'});
 			return true;
 		}
 		if (MediaPermission.isMicrophoneExplicitlyDenied() || devicePermission.audio === 'denied') {
@@ -385,7 +570,6 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 				}
 				if (nativeResult === 'granted') {
 					MediaPermission.updateMicrophonePermissionGranted();
-					this.transitionMediaState({type: 'permission.warmup.granted'});
 					return true;
 				}
 			} catch (error) {
@@ -393,14 +577,12 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			}
 		}
 		if (!navigator.mediaDevices?.getUserMedia) {
-			this.transitionMediaState({type: 'permission.warmup.unavailable'});
 			return true;
 		}
 		try {
 			const stream = await navigator.mediaDevices.getUserMedia({audio: true});
 			stream.getTracks().forEach((track) => track.stop());
 			MediaPermission.updateMicrophonePermissionGranted();
-			this.transitionMediaState({type: 'permission.warmup.granted'});
 			return true;
 		} catch (error) {
 			if (isPermissionDeniedError(error)) {
@@ -410,8 +592,47 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 				return false;
 			}
 			logger.warn('Microphone permission warm-up failed before voice connect; continuing', {error});
-			this.transitionMediaState({type: 'permission.warmup.failedContinuing'});
 			return true;
+		}
+	}
+
+	private async openEarlyMicrophoneCapture(channelId: string): Promise<EarlyMicrophoneCapture | null> {
+		if (!navigator.mediaDevices?.getUserMedia) return null;
+		const inputContext = acquireVoiceInputContext();
+		try {
+			await awaitMicrophoneSessionWarmup();
+			const track = await createLocalAudioTrack(this.getMicrophoneCaptureOptions({}, channelId));
+			return {track, inputContext};
+		} catch (error) {
+			inputContext?.release();
+			throw error;
+		}
+	}
+
+	private async adoptEarlyMicrophone(ctx: MicrophoneEnableContext): Promise<Array<LocalAudioTrack> | null> {
+		const channelId = ctx.channelId;
+		if (channelId === null || !isFluxerVoiceRoom(ctx.room)) return null;
+		const audioContext = roomCaptureAudioContext(ctx.room);
+		if (audioContext === null) {
+			this.earlyMicrophone.release(channelId, EarlyMicrophoneEnd.UNSUPPORTED);
+			return null;
+		}
+		const captureOptions = this.getMicrophoneCaptureOptions(ctx.options, channelId);
+		const capture = await this.earlyMicrophone.take(channelId, ({track}) =>
+			earlyMicrophoneCaptureMatches(track.constraints, captureOptions),
+		);
+		if (capture === null) return null;
+		const {track, inputContext} = capture;
+		try {
+			track.source = Track.Source.Microphone;
+			track.setAudioContext(audioContext);
+			ctx.room.localParticipant.emit(ParticipantEvent.AudioStreamAcquired);
+			return [track];
+		} catch (error) {
+			track.stop();
+			throw error;
+		} finally {
+			inputContext?.release();
 		}
 	}
 
@@ -455,10 +676,8 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 				getLocalMicrophonePublications(room.localParticipant).forEach((publication) => {
 					publication.mute().catch((error) => logger.error('Failed to mute publication for PTT', {error}));
 				});
-				this.syncVoiceState({self_mute: true});
-			} else {
-				this.syncVoiceState({self_mute: audioState.selfMute});
 			}
+			this.syncVoiceState({self_mute: audioState.selfMute || (isPttMutedOnly && !isFluxerVoiceSwitchOn())});
 			this.syncLocalSpeaking(room);
 		} catch (e: unknown) {
 			logger.warn('Microphone capture failed, keeping the mute intent without capture', {error: e});
@@ -507,18 +726,22 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		});
 		this.applyDeafen(room, audioState.effectiveDeaf);
 		this.applyAllLocalAudioPreferences(room);
+		const held = permissionMuted || audioState.effectiveDeaf || audioState.serverMute || audioState.selfMute;
+		if (held && isFluxerVoiceSwitchOn() && !MediaPermission.isMicrophoneExplicitlyDenied()) {
+			this.transitionMicrophoneFailureLatch({type: 'audio.held'});
+		}
 		if (permissionMuted) {
 			await this.enforceSpeakPermissionMute(room);
 			return;
 		}
-		if (audioState.effectiveDeaf || audioState.serverMute || audioState.selfMute) {
+		if (audioState.effectiveMute) {
 			this.setAudioPublicationsMuted(room, true, 'voice state update');
 			this.syncLocalSpeaking(room);
 			return;
 		}
 		if (!this.hasLiveMicrophonePublication(room)) {
-			if (isMicrophoneEnableFailureLatched()) {
-				logger.debug('Microphone capture failed earlier, waiting for a device or an unmute before retrying', {
+			if (this.isWaitingForMicrophoneFailureRetry()) {
+				logger.debug('Microphone capture failed earlier, waiting for the next retry', {
 					channelId: params.channelId,
 				});
 				this.syncLocalSpeaking(room);
@@ -569,11 +792,14 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		return inputDevices[0].deviceId;
 	}
 
-	private resolveActiveInputDeviceLabel(): string | null {
+	private resolveActiveInputDevice(): MediaDeviceInfo | null {
 		const deviceId = this.resolveInputDeviceId();
 		const {inputDevices} = VoiceDevicePermissionState.getState();
-		const device = inputDevices.find((d) => d.deviceId === deviceId);
-		return device?.label || null;
+		return inputDevices.find((d) => d.deviceId === deviceId) ?? null;
+	}
+
+	private resolveActiveInputDeviceLabel(): string | null {
+		return this.resolveActiveInputDevice()?.label || null;
 	}
 
 	private resolveActiveMicrophoneProfile(): ResolvedVoiceProcessing {
@@ -592,13 +818,16 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 	): AudioCaptureOptions {
 		const profile = this.resolveActiveMicrophoneProfile();
 		const stereo = sendsStereoMicrophone(this.resolveMicrophoneChannelBitrate(channelId), profile.stereoCapture);
+		const deviceId = options.deviceId ?? this.resolveInputDeviceId();
+		const device = VoiceDevicePermissionState.getState().inputDevices.find((d) => d.deviceId === deviceId) ?? null;
+		const channelCount = microphoneChannelCountConstraint(device, stereo, isFluxerVoiceCaptureActive());
 		return {
-			deviceId: options.deviceId ?? this.resolveInputDeviceId(),
+			deviceId,
 			echoCancellation: options.echoCancellation ?? profile.echoCancellation,
 			noiseSuppression: options.noiseSuppression ?? profile.browserNoiseSuppression,
 			autoGainControl: options.autoGainControl ?? profile.autoGainControl,
 			voiceIsolation: false,
-			...(stereo ? {channelCount: {ideal: 2}} : {}),
+			...(channelCount !== null ? {channelCount} : {}),
 		};
 	}
 
@@ -683,10 +912,14 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		if (browserNoiseSuppressionTurnsOff) {
 			await processor?.configure();
 		}
-		const captureOptions = this.getMicrophoneCaptureOptions();
+		const fluxerVoice = isFluxerVoiceSwitchOn();
+		const captureOptions = fluxerVoice
+			? withExactMicrophoneDevice(this.getMicrophoneCaptureOptions())
+			: this.getMicrophoneCaptureOptions();
 		if (!microphoneCaptureMatches(audioTrack.constraints, captureOptions)) {
 			try {
 				await audioTrack.restartTrack(captureOptions);
+				if (fluxerVoice) this.bindMicrophoneLifecycle(room, audioTrack.mediaStream?.getAudioTracks()[0]);
 				this.transitionMediaState({type: 'refresh.restart.success'});
 				logger.debug('Restarted microphone capture with new settings', {captureOptions});
 			} catch (error) {
@@ -709,7 +942,6 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			track,
 			readCaptureNoiseSuppressionBackend(rawTrack),
 			rawTrack.getSettings(),
-			null,
 		);
 	}
 
@@ -740,7 +972,8 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		void readVoiceInputProcessor(this.getLocalAudioTrack(room))?.configure();
 	}
 
-	private createMicrophoneProcessor(room: Room, channelId: string | null): VoiceInputTrackProcessor {
+	private createMicrophoneProcessor(room: Room, channelId: string | null): VoiceInputTrackProcessor | null {
+		if (isFluxerVoiceRoom(room)) return null;
 		const profile = this.resolveActiveMicrophoneProfile();
 		const stereo = sendsStereoMicrophone(this.resolveMicrophoneChannelBitrate(channelId), profile.stereoCapture);
 		return new VoiceInputTrackProcessor(stereo ? 2 : 1, {
@@ -806,8 +1039,13 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 				this.endVoiceInputRecovery();
 				return;
 			}
+			const processor = this.createMicrophoneProcessor(room, this.getActiveChannelId());
+			if (!processor) {
+				this.endVoiceInputRecovery();
+				return;
+			}
 			try {
-				await audioTrack.setProcessor(this.createMicrophoneProcessor(room, this.getActiveChannelId()));
+				await audioTrack.setProcessor(processor);
 				this.endVoiceInputRecovery();
 				logger.debug('Voice input processor reinstalled');
 			} catch (error) {
@@ -823,7 +1061,15 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		assertObjectLike<Room>(room, 'republishMicrophone.room');
 		await this.disableMicrophone(room);
 		await this.waitForRepublishGuardDeadline();
-		await this.enableMicrophone(room, this.getActiveChannelId());
+		const channelId = this.getActiveChannelId();
+		if (!isFluxerVoiceSwitchOn()) {
+			await this.enableMicrophone(room, channelId);
+			return;
+		}
+		await this.enableMicrophoneWith(room, channelId, {}, 'hold');
+		if (this.isSpeakPermissionDenied(channelId)) {
+			await this.enforceSpeakPermissionMute(room);
+		}
 	}
 
 	private waitForRepublishGuardDeadline(): Promise<void> {
@@ -849,6 +1095,15 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		assertObjectLike<Room>(room, 'enableMicrophone.room');
 		assertOptionalNonEmptyString(channelId, 'enableMicrophone.channelId');
 		assertObjectLike<VoiceEngineV2MicrophoneOptions>(options, 'enableMicrophone.options');
+		await this.enableMicrophoneWith(room, channelId, options, 'skip');
+	}
+
+	private async enableMicrophoneWith(
+		room: Room,
+		channelId: string | null,
+		options: VoiceEngineV2MicrophoneOptions,
+		speakDeny: SpeakDenyCapture,
+	): Promise<void> {
 		if (this.microphoneEnablePromise && this.microphoneEnableRoom === room) {
 			await this.microphoneEnablePromise;
 			if (this.hasLiveMicrophonePublication(room) || this.microphoneEnablePromise !== null) {
@@ -858,7 +1113,7 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 				channelId,
 			});
 		}
-		const enable = this.enableMicrophoneNow(room, channelId, options);
+		const enable = this.enableMicrophoneNow(room, channelId, options, speakDeny);
 		this.microphoneEnablePromise = enable;
 		this.microphoneEnableRoom = room;
 		try {
@@ -875,19 +1130,21 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		room: Room,
 		channelId: string | null,
 		options: VoiceEngineV2MicrophoneOptions,
+		speakDeny: SpeakDenyCapture,
 	): Promise<void> {
 		if (this.isMicrophoneHeldByVoiceState(channelId)) {
 			logger.debug('Skipping microphone enable: muted or deafened by the server');
 			return;
 		}
+		const skipForSpeakDeny = speakDeny === 'skip' && this.isSpeakPermissionDenied(channelId);
 		this.transitionMediaState({
 			type: 'microphone.enable.request',
 			hasPublication: this.hasMicrophonePublication(room),
 			hasLivePublication: this.hasLiveMicrophonePublication(room),
-			speakPermissionDenied: this.isSpeakPermissionDenied(channelId),
+			speakPermissionDenied: skipForSpeakDeny,
 			permissionDenied: MediaPermission.isMicrophoneExplicitlyDenied(),
 		});
-		if (this.isSpeakPermissionDenied(channelId)) {
+		if (skipForSpeakDeny) {
 			logger.debug('Skipping microphone enable: speak permission denied');
 			await this.enforceSpeakPermissionMute(room);
 			return;
@@ -922,12 +1179,15 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 				logger.warn('Microphone enable for a replaced room failed', {channelId, error: e});
 				throw e;
 			}
-			this.transitionMicrophoneFailureLatch({
-				type: 'microphone.enableFailed',
-				channelId: ctx.channelId ?? this.getActiveChannelId(),
-				inputDeviceId: VoiceSettings.getInputDeviceId(),
-			});
-			await this.rollbackMicrophoneEnable(ctx, state, e);
+			const heldForSpeakDeny = speakDeny === 'hold' && this.isSpeakPermissionDenied(channelId);
+			if (!heldForSpeakDeny) {
+				this.transitionMicrophoneFailureLatch({
+					type: 'microphone.enableFailed',
+					channelId: ctx.channelId ?? this.getActiveChannelId(),
+					inputDeviceId: VoiceSettings.getInputDeviceId(),
+				});
+			}
+			await this.rollbackMicrophoneEnable(ctx, state, e, heldForSpeakDeny);
 			throw e;
 		}
 	}
@@ -945,12 +1205,12 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		assertObjectLike<MicrophoneEnableContext>(ctx, 'publishMicrophoneAudioTrack.ctx');
 		assertObjectLike<MicrophoneEnableState>(state, 'publishMicrophoneAudioTrack.state');
 		await awaitMicrophoneSessionWarmup();
-		const tracks = await ctx.room.localParticipant.createTracks({
-			audio: {
-				...this.getMicrophoneCaptureOptions(ctx.options, ctx.channelId),
-				processor: this.createMicrophoneProcessor(ctx.room, ctx.channelId),
-			},
-		});
+		const processor = this.createMicrophoneProcessor(ctx.room, ctx.channelId);
+		const tracks =
+			(await this.adoptEarlyMicrophone(ctx)) ??
+			(await ctx.room.localParticipant.createTracks({
+				audio: {...this.getMicrophoneCaptureOptions(ctx.options, ctx.channelId), ...(processor ? {processor} : {})},
+			}));
 		try {
 			for (const track of tracks) await track.mute();
 			for (const track of tracks) {
@@ -967,12 +1227,12 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 					if (muted) await audioTrack.mute();
 					else await audioTrack.unmute();
 				} while (muted !== this.shouldMuteMicrophonePublication());
-				if (!readVoiceInputProcessor(audioTrack)) {
+				if (processor && !readVoiceInputProcessor(audioTrack)) {
 					logger.warn('Voice input processor unavailable; publishing the raw mic track');
 					this.beginVoiceInputRecovery(ctx.room);
 				}
 			}
-			this.bindMicrophoneLifecycle(audioTrack?.mediaStream?.getAudioTracks()[0]);
+			this.bindMicrophoneLifecycle(ctx.room, audioTrack?.mediaStream?.getAudioTracks()[0]);
 		} catch (error) {
 			for (const track of tracks) track.stop();
 			throw error;
@@ -980,7 +1240,7 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 	}
 
 	private shouldMuteMicrophonePublication(): boolean {
-		return getEffectiveSelfMuteForVoiceStatePayloadFromV2AudioControls() || this.getEffectiveAudioState().effectiveMute;
+		return isMicrophoneTransmitMutedFromAppState() || this.getEffectiveAudioState().effectiveMute;
 	}
 
 	private attachLocalSpeakingDetectorForPublish(ctx: MicrophoneEnableContext, state: MicrophoneEnableState): void {
@@ -997,9 +1257,11 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		ctx: MicrophoneEnableContext,
 		state: MicrophoneEnableState,
 		error: unknown,
+		heldForSpeakDeny: boolean,
 	): Promise<void> {
 		assertObjectLike<MicrophoneEnableContext>(ctx, 'rollbackMicrophoneEnable.ctx');
 		assertObjectLike<MicrophoneEnableState>(state, 'rollbackMicrophoneEnable.state');
+		recordMicrophoneAcquireFailure('voice', error);
 		if (state.microphoneWasPublished) {
 			await this.disableMicrophone(ctx.room);
 		}
@@ -1013,7 +1275,11 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			this.handleMicrophonePermissionDenied();
 			return;
 		}
-		if (isMicrophoneMissingError(error)) {
+		if (
+			!heldForSpeakDeny &&
+			isMicrophoneMissingError(error) &&
+			(!isFluxerVoiceSwitchOn() || selectVoiceMicrophoneFailureCount(microphoneFailureLatchSnapshot) <= 1)
+		) {
 			ToastCommands.createToast({type: 'info', children: i18n._(NO_MICROPHONE_FOUND_DESCRIPTOR)});
 		}
 		logger.error('Failed', error);
@@ -1215,7 +1481,18 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		};
 		if (enabled) {
 			const publishOptions = buildCameraPublishOptions();
-			await participant.setCameraEnabled(true, captureOptions, publishOptions);
+			const handed = getLocalCameraPublications(participant).length === 0 ? OwnCameraHandoff.take() : null;
+			if (handed === null) {
+				await participant.setCameraEnabled(true, captureOptions, publishOptions);
+			} else {
+				let published = false;
+				try {
+					await participant.publishTrack(handed, {...publishOptions, source: Track.Source.Camera});
+					published = true;
+				} finally {
+					OwnCameraHandoff.settle(handed, published);
+				}
+			}
 			await this.enforceCameraPublishCodecPolicy(participant, publishOptions);
 		} else {
 			await participant.setCameraEnabled(false, captureOptions);
@@ -1344,32 +1621,6 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		updateLocalParticipantFromRoom(activeRoom);
 	}
 
-	async playEntranceSound(): Promise<void> {
-		assert.ok(this.mediaStateSnapshot !== null, 'playEntranceSound pre-condition: snapshot present');
-		const connection = getVoiceConnectionContextFromMediaEngine();
-		const channelId = connection?.channelId ?? null;
-		if (!channelId) return;
-		const hasEntranceSounds = isLimitToggleEnabled(
-			{feature_voice_entrance_sounds: LimitResolver.resolve({key: 'feature_voice_entrance_sounds', fallback: 0})},
-			'feature_voice_entrance_sounds',
-		);
-		if (!hasEntranceSounds) return;
-		if (!EntranceSoundLibrary.loaded) {
-			await EntranceSoundLibrary.load().catch((error) => {
-				logger.debug('Entrance sound library load rejected, continuing without sound', {error});
-			});
-		}
-		const scope = getVoiceContextEntranceSoundScope(connection?.guildId ?? null);
-		const resolved = EntranceSoundLibrary.resolveForScope(scope);
-		if (!resolved) return;
-		try {
-			await http.post(Endpoints.VOICE_CHANNEL_ENTRANCE_SOUND(channelId), {body: {sound_id: resolved.sound.id}});
-			logger.debug('Entrance sound play requested', {soundId: resolved.sound.id, scopeKind: resolved.scope.kind});
-		} catch (error) {
-			logger.warn('Failed to request entrance sound play', {error});
-		}
-	}
-
 	resetStreamTracking(): void {
 		assert.ok(this.mediaStateSnapshot !== null, 'resetStreamTracking pre-condition: snapshot present');
 		this.stopLocalSpeakingDetector();
@@ -1400,7 +1651,7 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		room.remoteParticipants.forEach((participant) => {
 			if (extractUserIdFromVoiceIdentity(participant.identity) !== userId) return;
 			try {
-				ParticipantVolume.applySettingsToParticipant(participant);
+				ParticipantVolume.applySettingsToParticipant(participant, room);
 			} catch (error) {
 				logger.warn(`Failed to apply audio preferences for user ${userId}`, {error});
 			}
@@ -1415,16 +1666,44 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		ParticipantVolume.applySettingsToRoom(room);
 	}
 
-	setLocalVideoDisabled(identity: string, disabled: boolean, room: Room | null, connectionId: string | null): void {
-		assertNonEmptyString(identity, 'setLocalVideoDisabled.identity');
+	setLocalVideoDisabled(userId: string, disabled: boolean, room: Room | null): void {
+		assertNonEmptyString(userId, 'setLocalVideoDisabled.userId');
 		assertBoolean(disabled, 'setLocalVideoDisabled.disabled');
 		assertNullableObjectLike<Room>(room, 'setLocalVideoDisabled.room');
-		assertOptionalNonEmptyString(connectionId, 'setLocalVideoDisabled.connectionId');
+		CallMediaPrefs.setVideoDisabled(userId, disabled);
+		room?.remoteParticipants.forEach((participant) => {
+			if (extractUserIdFromVoiceIdentity(participant.identity) !== userId) return;
+			participant.videoTrackPublications.forEach((pub) => {
+				if (pub.source !== Track.Source.Camera) return;
+				try {
+					pub.setSubscribed(!disabled);
+				} catch (err) {
+					logger.error('Failed to update subscription', {
+						error: err,
+						identity: participant.identity,
+						source: pub.source,
+						disabled,
+					});
+				}
+			});
+		});
+	}
+
+	setLiveKitLocalVideoDisabled(
+		identity: string,
+		disabled: boolean,
+		room: Room | null,
+		connectionId: string | null,
+	): void {
+		assertNonEmptyString(identity, 'setLiveKitLocalVideoDisabled.identity');
+		assertBoolean(disabled, 'setLiveKitLocalVideoDisabled.disabled');
+		assertNullableObjectLike<Room>(room, 'setLiveKitLocalVideoDisabled.room');
+		assertOptionalNonEmptyString(connectionId, 'setLiveKitLocalVideoDisabled.connectionId');
 		if (!connectionId) {
 			logger.warn('No connection ID');
 			return;
 		}
-		CallMediaPrefs.setVideoDisabled(connectionId, identity, disabled);
+		CallMediaPrefs.setLiveKitVideoDisabled(connectionId, identity, disabled);
 		if (!room) return;
 		const p = room.remoteParticipants.get(identity);
 		if (!p) return;
@@ -1464,7 +1743,11 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		});
 	}
 
-	applyPushToTalkHold(held: boolean, room: Room | null, getCurrentUserVoiceState: () => VoiceState | null): void {
+	applyPushToTalkHold(
+		held: boolean,
+		room: Room | null,
+		getCurrentUserVoiceState: () => VoiceState | null,
+	): Promise<void> {
 		assertBoolean(held, 'applyPushToTalkHold.held');
 		assertNullableObjectLike<Room>(room, 'applyPushToTalkHold.room');
 		assert.equal(
@@ -1473,22 +1756,19 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			'applyPushToTalkHold.getCurrentUserVoiceState must be a function',
 		);
 		Keybind.setPushToTalkHeld(held);
-		if (!isPushToTalkActiveFromAppState()) return;
+		if (!isPushToTalkActiveFromAppState()) return Promise.resolve();
 		const serverVoiceState = getCurrentUserVoiceState();
 		const audioState = this.getEffectiveAudioState({
 			serverMute: serverVoiceState?.mute ?? false,
 			serverDeaf: serverVoiceState?.deaf,
 		});
-		if (isMutedOrDeafened(audioState)) return;
-		const targetMute = getEffectiveSelfMuteForVoiceStatePayloadFromV2AudioControls();
-		const ok = this.setMicrophonePublicationsMuted(room, targetMute, 'push to talk');
-		if (!ok) {
-			this.syncVoiceState({self_mute: true});
-			return;
-		}
-		this.syncVoiceState({self_mute: targetMute});
+		if (isMutedOrDeafened(audioState)) return Promise.resolve();
+		const targetMute = isMicrophoneTransmitMutedFromAppState();
+		const applied = this.setMicrophonePublicationsMuted(room, targetMute, 'push to talk');
+		if (!isFluxerVoiceSwitchOn()) this.syncVoiceState({self_mute: targetMute});
 		this.updateMediaAudioControls();
 		this.syncLocalSpeaking(room);
+		return applied;
 	}
 
 	applyPushToMuteHold(held: boolean, room: Room | null, getCurrentUserVoiceState: () => VoiceState | null): void {
@@ -1507,14 +1787,9 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			serverDeaf: serverVoiceState?.deaf,
 		});
 		if (isMutedOrDeafened(audioState)) return;
-		const baselineMute = LocalVoiceState.getSelfMute();
-		const targetMute = held || baselineMute;
-		const ok = this.setMicrophonePublicationsMuted(room, targetMute, 'push to mute');
-		if (!ok) {
-			this.syncVoiceState({self_mute: true});
-			return;
-		}
-		this.syncVoiceState({self_mute: targetMute});
+		const targetMute = isMicrophoneTransmitMutedFromAppState();
+		void this.setMicrophonePublicationsMuted(room, targetMute, 'push to mute');
+		if (!isFluxerVoiceSwitchOn()) this.syncVoiceState({self_mute: targetMute});
 		this.updateMediaAudioControls();
 		this.syncLocalSpeaking(room);
 	}
@@ -1534,13 +1809,9 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			serverDeaf: serverVoiceState?.deaf,
 		});
 		if (isMutedOrDeafened(audioState)) return;
-		const targetMute = getEffectiveSelfMuteForVoiceStatePayloadFromV2AudioControls();
-		const ok = this.setMicrophonePublicationsMuted(room, targetMute, 'push to talk mode change');
-		if (!ok) {
-			this.syncVoiceState({self_mute: true});
-			return;
-		}
-		this.syncVoiceState({self_mute: targetMute});
+		const targetMute = isMicrophoneTransmitMutedFromAppState();
+		void this.setMicrophonePublicationsMuted(room, targetMute, 'push to talk mode change');
+		if (!isFluxerVoiceSwitchOn()) this.syncVoiceState({self_mute: targetMute});
 		this.updateMediaAudioControls();
 		this.syncLocalSpeaking(room);
 	}
@@ -1611,31 +1882,28 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		}
 	}
 
-	private setMicrophonePublicationsMuted(room: Room | null, muted: boolean, reason: string): boolean {
-		if (!room?.localParticipant) return true;
-		const microphonePublications = getLocalMicrophonePublications(room.localParticipant);
-		if (!muted && microphonePublications.length === 0) {
-			logger.debug('No microphone publication exists while unmuting; syncing voice state without a local track.');
-			return true;
-		}
-		microphonePublications.forEach((publication) => {
+	private setMicrophonePublicationsMuted(room: Room | null, muted: boolean, reason: string): Promise<void> {
+		if (!room?.localParticipant) return Promise.resolve();
+		const operations = getLocalMicrophonePublications(room.localParticipant).map((publication) => {
 			const operation = muted ? publication.mute() : publication.unmute();
-			operation.catch((error) =>
-				logger.error(muted ? 'Failed to mute publication' : 'Failed to unmute publication', {
-					error,
-					reason,
-					source: publication.source,
-				}),
+			return operation.then(
+				() => {},
+				(error) =>
+					logger.error(muted ? 'Failed to mute publication' : 'Failed to unmute publication', {
+						error,
+						reason,
+						source: publication.source,
+					}),
 			);
 		});
-		return true;
+		return Promise.all(operations).then(() => {});
 	}
 
 	private shouldSuppressLocalSpeaking(room: Room): boolean {
 		const publication = this.getMicrophonePublication(room);
 		return isLocalSpeakingSuppressed({
 			selfDeaf: LocalVoiceState.getSelfDeaf(),
-			effectiveSelfMute: getEffectiveSelfMuteForVoiceStatePayloadFromV2AudioControls(),
+			effectiveSelfMute: isMicrophoneTransmitMutedFromAppState(),
 			hasMicrophonePublication: Boolean(publication),
 			microphonePublicationMuted: publication?.isMuted ?? true,
 		});
@@ -1647,9 +1915,9 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			return;
 		}
 		if (this.getLocalParticipantAudioLevelSpeaking(localParticipant.identity) === speaking) return;
-		if (!setVoiceEngineV2ParticipantAudioLevelSpeaking(localParticipant.identity, speaking)) {
+		if (!setVoiceEngineV2ParticipantAudioLevelSpeaking(localParticipant.identity, speaking, true)) {
 			updateLocalParticipantFromRoom(room);
-			void setVoiceEngineV2ParticipantAudioLevelSpeaking(localParticipant.identity, speaking);
+			void setVoiceEngineV2ParticipantAudioLevelSpeaking(localParticipant.identity, speaking, true);
 		}
 	}
 
@@ -1677,7 +1945,7 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 			},
 			() => ({
 				suppressed: this.shouldSuppressLocalSpeaking(room),
-				open: isPushToTalkActiveFromAppState() ? true : (readVoiceInputProcessor(track)?.readGateOpen() ?? null),
+				open: this.readLocalTransmitGateOpen(room, track),
 			}),
 		);
 		const reportRuntime = (): void => {
@@ -1695,6 +1963,13 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		reportRuntime();
 		meter.tick(performance.now());
 		this.transitionMediaState({type: 'speakingDetector.attach'});
+	}
+
+	private readLocalTransmitGateOpen(room: Room, track: LocalAudioTrack): boolean | null {
+		const fluxerVoiceSpeaking = fluxerVoiceRoomLocalSpeaking(room);
+		if (fluxerVoiceSpeaking !== null) return fluxerVoiceSpeaking;
+		if (isPushToTalkActiveFromAppState()) return true;
+		return readVoiceInputProcessor(track)?.readGateOpen() ?? null;
 	}
 
 	private stopLocalSpeakingDetector(room?: Room | null): void {

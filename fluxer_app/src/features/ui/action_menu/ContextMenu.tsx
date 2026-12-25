@@ -46,6 +46,7 @@ export type ContextMenuActionEvent =
 	| React.MouseEvent<HTMLElement>
 	| {
 			readonly shiftKey?: boolean;
+			readonly timeStamp?: number;
 	  };
 type ContextMenuActionHandler = {bivarianceHack(event: ContextMenuActionEvent): void}['bivarianceHack'];
 

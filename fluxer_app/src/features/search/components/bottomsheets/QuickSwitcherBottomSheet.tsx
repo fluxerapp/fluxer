@@ -30,6 +30,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import * as Sheet from '@app/features/ui/sheet/Sheet';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
+import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuards';
 import {QuickSwitcherResultTypes} from '@fluxer/constants/src/QuickSwitcherConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -140,7 +141,7 @@ const ResultRow = observer(
 		isHovered: boolean;
 		onHover: (index: number) => void;
 		onMouseLeave: () => void;
-		onConfirm: (result: QuickSwitcherExecutableResult) => void;
+		onConfirm: (result: QuickSwitcherExecutableResult, event: VoiceJoinInputEvent) => void;
 		optionId: string;
 		positionInSet: number;
 		setSize: number;
@@ -167,7 +168,7 @@ const ResultRow = observer(
 		const handleMouseEnter = () => onHover(index);
 		const handleClick = (event: React.MouseEvent) => {
 			event.preventDefault();
-			onConfirm(executableResult);
+			onConfirm(executableResult, event);
 		};
 		const iconRendered = renderIcon(executableResult, isHighlight, styles.optionIcon, styles.optionIconHighlight);
 		let iconContent: React.ReactElement = iconRendered.content;
@@ -316,7 +317,7 @@ export const QuickSwitcherBottomSheet: React.FC<QuickSwitcherBottomSheetProps> =
 			case 'Tab':
 			case 'Enter':
 				event.preventDefault();
-				await QuickSwitcherCommands.confirmSelection();
+				await QuickSwitcherCommands.confirmSelection(event.timeStamp);
 				break;
 			case 'Escape':
 				event.preventDefault();
@@ -334,8 +335,8 @@ export const QuickSwitcherBottomSheet: React.FC<QuickSwitcherBottomSheetProps> =
 		},
 		[handleHoverIndex],
 	);
-	const handleConfirm = useCallback((result: QuickSwitcherExecutableResult) => {
-		void QuickSwitcherCommands.switchTo(result);
+	const handleConfirm = useCallback((result: QuickSwitcherExecutableResult, event: VoiceJoinInputEvent) => {
+		void QuickSwitcherCommands.switchTo(result, event.timeStamp);
 	}, []);
 	useEffect(() => {
 		if (!shouldScrollToSelection.current || keyboardFocusIndex < 0) {

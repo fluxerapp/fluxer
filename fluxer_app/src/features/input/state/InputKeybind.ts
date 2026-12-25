@@ -10,7 +10,7 @@ import {
 import {COPY_TEXT_DESCRIPTOR, DELETE_MESSAGE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import AccountKeybinds from '@app/features/input/state/AccountKeybinds';
 import GlobalShortcuts from '@app/features/input/state/GlobalShortcuts';
-import {HoldSources} from '@app/features/input/state/HoldSources';
+import {type HoldReleased, HoldSources} from '@app/features/input/state/HoldSources';
 import {getAccountKeybindDefaults} from '@app/features/input/state/input_keybind/AccountKeybindDefaults';
 import {
 	ACCOUNT_SWITCHER_SLOT_ACTIONS,
@@ -107,6 +107,7 @@ import {
 	TOGGLE_MUTE_DESCRIPTOR,
 	TOGGLE_PINNED_MESSAGES_DESCRIPTOR,
 	TOGGLE_QUICK_SWITCHER_DESCRIPTOR,
+	TOGGLE_SCREEN_SHARE_DESCRIPTOR,
 	TOGGLE_THE_DOWNLOADS_PANEL_DESCRIPTOR,
 	TOGGLE_THE_EMOJI_PICKER_DESCRIPTOR,
 	TOGGLE_THE_GIF_PICKER_DESCRIPTOR,
@@ -134,6 +135,7 @@ import {
 	keyCombosEqual,
 	SHIFTED_SLASH_FALLBACK_KEYBOARD_SHORTCUTS_OVERLAY_COMBO,
 } from '@app/features/input/utils/KeyboardShortcutLayoutUtils';
+import {isPushToMuteActive, isPushToTalkEffective} from '@app/features/input/utils/TransmitMode';
 import {AppStorageKey} from '@app/features/platform/state/AppStorageKeys';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {awaitHydration, makePersistent} from '@app/features/platform/utils/MobXPersistence';
@@ -146,6 +148,8 @@ import {
 import {isElectron} from '@app/features/ui/utils/ElectronRuntime';
 import {makeSyncedField} from '@app/features/user/state/SyncedField';
 import UserSettings from '@app/features/user/state/UserSettings';
+import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {VOICE_TOGGLE_DEAFEN_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {isSystemTitleBarActive} from '@app/features/window/hooks/useNativeTitleBar';
 import {create} from '@bufbuild/protobuf';
@@ -162,6 +166,7 @@ export {isKeybindCommand};
 export interface KeyCombo {
 	key: string;
 	code?: string;
+	chord?: Array<string>;
 	ctrlOrMeta?: boolean;
 	ctrl?: boolean;
 	alt?: boolean;
@@ -1101,6 +1106,19 @@ const getDefaultKeybinds = (
 			section: 'voice_and_video',
 			hideFromDefaults: true,
 		},
+		...(isFluxerVoiceSwitchOn()
+			? [
+					{
+						action: 'voice_toggle_screen_share' as const,
+						label: i18n._(TOGGLE_SCREEN_SHARE_DESCRIPTOR),
+						combo: {key: '', enabled: true, global: true},
+						allowGlobal: true,
+						assignable: true,
+						section: 'voice_and_video' as const,
+						hideFromDefaults: true,
+					},
+				]
+			: []),
 		{
 			action: 'voice_switch_channel',
 			label: i18n._(SWITCH_VOICE_CHANNEL_DESCRIPTOR),
@@ -1138,14 +1156,19 @@ class Keybind {
 	private initialized = false;
 	private keyboardShortcutsOverlayCombo: KeyCombo = {...DEFAULT_KEYBOARD_SHORTCUTS_OVERLAY_COMBO};
 	private startDmCallCombo: KeyCombo = {...DEFAULT_START_DM_CALL_COMBO};
-	private holdSources = new HoldSources(() => this.pushToTalkReleaseDelay);
+	private holdSources = new HoldSources(
+		() => this.pushToTalkReleaseDelay,
+		(held) => this.setPrioritySpeakerHeld(held),
+	);
 	private voiceActivityDeniedResolver: (() => boolean) | null = null;
+	private pushToTalkResetListener: (() => void) | null = null;
 
 	constructor() {
 		makeAutoObservable<
 			this,
 			| 'holdSources'
 			| 'voiceActivityDeniedResolver'
+			| 'pushToTalkResetListener'
 			| 'defaultKeybinds'
 			| 'runtimeDispatchDefaults'
 			| 'effectiveCustomKeybinds'
@@ -1154,6 +1177,7 @@ class Keybind {
 			{
 				holdSources: false,
 				voiceActivityDeniedResolver: observableRef,
+				pushToTalkResetListener: false,
 				defaultKeybinds: computed({keepAlive: true}),
 				runtimeDispatchDefaults: computed({keepAlive: true}),
 				effectiveCustomKeybinds: computed({keepAlive: true}),
@@ -1570,7 +1594,12 @@ class Keybind {
 	}
 
 	isPushToTalkEffective(): boolean {
-		return this.isPushToTalkRequired() || (this.isPushToTalkEnabled() && this.hasPushToTalkKeybind());
+		return isPushToTalkEffective({
+			pushToTalkRequired: this.isPushToTalkRequired(),
+			pushToTalkEnabled: this.isPushToTalkEnabled(),
+			hasPushToTalkKeybind: this.hasPushToTalkKeybind(),
+			keylessPushToTalk: isFluxerVoiceCaptureActive(),
+		});
 	}
 
 	setPushToTalkReleaseDelay(delayMs: number): void {
@@ -1580,21 +1609,26 @@ class Keybind {
 		});
 	}
 
-	pressHoldSource(action: HoldAction, sourceId: string): boolean {
-		const activated = this.holdSources.press(action, sourceId);
-		this.prioritySpeakerHeld = this.holdSources.prioritySpeakerHeld;
-		return activated;
+	setPrioritySpeakerHeld(held: boolean): void {
+		this.prioritySpeakerHeld = held;
 	}
 
-	releaseHoldSource(action: HoldAction, sourceId: string, onReleased?: () => void): void {
+	pressHoldSource(action: HoldAction, sourceId: string): boolean {
+		return this.holdSources.press(action, sourceId);
+	}
+
+	releaseHoldSource(action: HoldAction, sourceId: string, onReleased?: HoldReleased): void {
 		this.holdSources.release(action, sourceId, onReleased);
-		this.prioritySpeakerHeld = this.holdSources.prioritySpeakerHeld;
+	}
+
+	setPushToTalkResetListener(listener: () => void): void {
+		this.pushToTalkResetListener = listener;
 	}
 
 	resetPushToTalkState(): void {
 		this.holdSources.resetPushToTalk();
 		this.pushToTalkHeld = false;
-		this.prioritySpeakerHeld = this.holdSources.prioritySpeakerHeld;
+		this.pushToTalkResetListener?.();
 	}
 
 	setPushToMuteHeld(held: boolean): void {
@@ -1610,13 +1644,18 @@ class Keybind {
 	}
 
 	isPushToMuteEffective(): boolean {
-		return !this.isPushToTalkEffective() && this.hasPushToMuteKeybind();
+		return isPushToMuteActive({
+			pushToTalkRequired: this.isPushToTalkRequired(),
+			pushToTalkEnabled: this.isPushToTalkEnabled(),
+			hasPushToTalkKeybind: this.hasPushToTalkKeybind(),
+			keylessPushToTalk: isFluxerVoiceCaptureActive(),
+			hasPushToMuteKeybind: this.hasPushToMuteKeybind(),
+		});
 	}
 
 	resetPushToMuteState(): void {
 		this.holdSources.resetPushToMute();
 		this.pushToMuteHeld = false;
-		this.prioritySpeakerHeld = this.holdSources.prioritySpeakerHeld;
 	}
 
 	muteActions(actions: Iterable<KeybindCommand>): void {

@@ -2,6 +2,10 @@
 
 import assert from 'node:assert/strict';
 import {isDesktop, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
+import {
+	isActiveRoomFluxerVoice,
+	isFluxerVoiceRoom,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
 import {updateLocalParticipantFromRoom} from '@app/features/voice/engine/VoiceMediaEngineBridge';
 import {
@@ -26,7 +30,10 @@ import {
 	settleScreenShareFailure,
 } from '@app/features/voice/engine/v2/VoiceEngineV2AppScreenShareRituals';
 import {createDeviceReplacementTracks} from '@app/features/voice/engine/voice_screen_share_manager/DeviceMediaCapture';
-import {createDisplayScreenShareTracks} from '@app/features/voice/engine/voice_screen_share_manager/DisplayMediaCapture';
+import {
+	createDisplayScreenShareTracks,
+	withWholeScreenAudioGuard,
+} from '@app/features/voice/engine/voice_screen_share_manager/DisplayMediaCapture';
 import {
 	ensureNativeCameraPermissionForDeviceShare,
 	ensureNativeMediaPermission,
@@ -39,6 +46,7 @@ import {
 	getNegotiatedSenderVideoCodec,
 	getReplacementScreenShareSettingsOptions,
 	logger,
+	type NativeScreenShareHandle,
 	type ScreenShareCaptureCleanupSnapshot,
 	type SimulcastTrackInfoLike,
 	stopMediaTrack,
@@ -64,13 +72,41 @@ import {
 	LocalAudioTrack,
 	type LocalParticipant,
 	type LocalTrackPublication,
-	type LocalVideoTrack,
+	LocalVideoTrack,
 	type Room,
 	type ScreenShareCaptureOptions,
 	Track,
 	type TrackPublishOptions,
 	type VideoCodec,
 } from 'livekit-client';
+
+interface PreparedScreenShare {
+	readonly contentSource: ScreenShareContentSource;
+	readonly sendUpdate: boolean;
+	readonly playSound: boolean;
+	readonly createTracks: (
+		createdTracks: Array<LocalAudioTrack | LocalVideoTrack>,
+	) => Promise<{videoTrack: LocalVideoTrack; audioTrack: LocalAudioTrack | undefined}>;
+	readonly confirmStarted?: () => Promise<void>;
+	readonly pendingMessage: string;
+	readonly logStarted: (audioTrack: LocalAudioTrack | undefined) => void;
+	readonly logFailed: (error: unknown) => void;
+}
+
+function requestedAudioPublicationError(
+	tracks: CapturedScreenShareTracks,
+	error: unknown,
+): ScreenShareAudioCaptureError | null {
+	if (error instanceof ScreenShareAudioCaptureError || error instanceof ScreenShareRollbackIncompleteError) {
+		return null;
+	}
+	return new ScreenShareAudioCaptureError({
+		sourceId: tracks.displayCapture?.sourceId,
+		sourceKind: tracks.displayCapture?.displayShareEnvironment,
+		reason: 'requested-audio-publication-failed',
+		detail: error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown audio replacement failure',
+	});
+}
 
 function isUserCancelledScreenShareError(error: unknown): boolean {
 	if (!(error instanceof Error)) return false;
@@ -337,12 +373,12 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 			const requestedPublishOptions = await this.adapter.getEffectivePublishOptionsInternal(enabled, publishOptions);
 			await participant.setScreenShareEnabled(
 				enabled,
-				withScreenShareAudioCaptureConstraints(restOptions),
+				withWholeScreenAudioGuard(withScreenShareAudioCaptureConstraints(restOptions)),
 				requestedPublishOptions,
 				SCREEN_SHARE_AUDIO_PUBLISH_OPTIONS,
 			);
 			const effectivePublishOptions = enabled
-				? (await this.enforcePublishCodecPolicy(participant, requestedPublishOptions)).effectivePublishOptions
+				? (await this.enforcePublishCodecPolicy(room, participant, requestedPublishOptions)).effectivePublishOptions
 				: requestedPublishOptions;
 			await this.finalizeSetEnabledSuccess(
 				room,
@@ -392,7 +428,8 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		return {videoTrack, audioTrack};
 	}
 
-	private async publishDeviceTracks(
+	private async publishPreparedTracks(
+		room: Room | null,
 		participant: LocalParticipant,
 		videoTrack: LocalVideoTrack,
 		audioTrack: LocalAudioTrack | undefined,
@@ -407,7 +444,7 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 			stream: VoiceTrackSource.ScreenShare,
 		});
 		publishedTracks.push(videoTrack);
-		const enforced = await this.enforcePublishCodecPolicy(participant, requestedPublishOptions);
+		const enforced = await this.enforcePublishCodecPolicy(room, participant, requestedPublishOptions);
 		if (enforced.track && enforced.track !== videoTrack) {
 			publishedTracks.splice(publishedTracks.indexOf(videoTrack), 1, enforced.track);
 		}
@@ -421,15 +458,17 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 	}
 
 	private async enforcePublishCodecPolicy(
+		room: Room | null,
 		participant: LocalParticipant,
 		requestedPublishOptions: TrackPublishOptions | undefined,
 	): Promise<EnforcedScreenSharePublish> {
 		let effectivePublishOptions = requestedPublishOptions;
+		const engineOwnsCodec = room !== null && isFluxerVoiceRoom(room);
 		for (let corrections = 0; ; corrections++) {
 			const publication = getLocalScreenShareVideoPublications(participant)[0];
 			const track = (publication?.videoTrack ?? publication?.track) as LocalVideoTrack | undefined;
 			const requested = effectivePublishOptions?.videoCodec;
-			if (!publication || !track || !requested) return {effectivePublishOptions, track};
+			if (!publication || !track || !requested || engineOwnsCodec) return {effectivePublishOptions, track};
 			const violation = findVideoPublishCodecPolicyViolation(
 				requested,
 				publication.options?.videoCodec ?? track.codec,
@@ -469,17 +508,16 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		}
 	}
 
-	private async finalizeDeviceShareSuccess(
+	private async finalizePreparedShareSuccess(
 		room: Room | null,
 		participant: LocalParticipant,
-		options: DeviceScreenShareCaptureOptions | undefined,
+		prepared: PreparedScreenShare,
 		audioTrack: LocalAudioTrack | undefined,
 		effectivePublishOptions: TrackPublishOptions | undefined,
 		applyState: (value: boolean) => void,
-		playSound: boolean,
 	): Promise<void> {
 		assert.ok(participant);
-		const {videoDeviceId} = options || {};
+		const sourceType = this.adapter.getScreenShareSourceTypeForContentSourceInternal(prepared.contentSource);
 		await runScreenShareActivationRitual({
 			adapter: this.adapter,
 			room,
@@ -490,27 +528,27 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 				enforcePublicationCap: false,
 				applyState,
 				applyStatePosition: 'before-pipeline',
-				publishPipeline: {contentSource: 'device', effectivePublishOptions},
+				publishPipeline: {contentSource: prepared.contentSource, effectivePublishOptions},
 				deactivateCleanup: null,
 				updateLocalParticipant: true,
 				syncPersistedAudioPreferenceWhenActive: false,
-				playSound,
+				playSound: prepared.playSound,
 				buildResolveTransition: () => ({
 					type: 'share.resolve',
 					active: true,
-					sourceType: 'device',
+					sourceType,
 					encoderVerificationScheduled: this.adapter.encoderVerificationTimer != null,
 					streamingPriorityHeld: this.adapter.streamingPriorityHeld,
 				}),
 			},
 		});
-		logger.debug('Started device screen share', {videoDeviceId, audioIncluded: audioTrack != null});
+		prepared.logStarted(audioTrack);
 	}
 
-	private async handleDeviceShareFailure(
+	private async handlePreparedShareFailure(
 		room: Room | null,
 		participant: LocalParticipant,
-		options: DeviceScreenShareCaptureOptions | undefined,
+		prepared: PreparedScreenShare,
 		applyState: (value: boolean) => void,
 		createdTracks: Array<LocalAudioTrack | LocalVideoTrack>,
 		publishedTracks: Array<LocalAudioTrack | LocalVideoTrack>,
@@ -541,11 +579,7 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 				}),
 		});
 		if (!cancelled) {
-			logger.error('Failed to start device screen share', {
-				error,
-				videoDeviceId: options?.videoDeviceId,
-				audioIncluded: options?.audioDeviceId != null,
-			});
+			prepared.logFailed(error);
 		}
 	}
 
@@ -554,7 +588,119 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		options?: DeviceScreenShareCaptureOptions,
 		publishOptions?: TrackPublishOptions,
 	): Promise<void> {
-		const {sendUpdate = true, playSound = true} = options || {};
+		await this.startPreparedScreenShare(
+			room,
+			{
+				contentSource: 'device',
+				sendUpdate: options?.sendUpdate ?? true,
+				playSound: options?.playSound ?? true,
+				createTracks: (createdTracks) => this.createDeviceTracksForShare(options, createdTracks),
+				pendingMessage: 'Already pending, ignoring device share request',
+				logStarted: (audioTrack) =>
+					logger.debug('Started device screen share', {
+						videoDeviceId: options?.videoDeviceId,
+						audioIncluded: audioTrack != null,
+					}),
+				logFailed: (error) =>
+					logger.error('Failed to start device screen share', {
+						error,
+						videoDeviceId: options?.videoDeviceId,
+						audioIncluded: options?.audioDeviceId != null,
+					}),
+			},
+			publishOptions,
+		);
+	}
+
+	async startNativeScreenShare(
+		room: Room | null,
+		share: NativeScreenShareHandle,
+		contentSource: ScreenShareContentSource,
+		publishOptions?: TrackPublishOptions,
+	): Promise<void> {
+		await this.startPreparedScreenShare(
+			room,
+			{
+				contentSource,
+				sendUpdate: true,
+				playSound: true,
+				createTracks: async (createdTracks) => {
+					await this.ensureMacScreenRecordingPermission();
+					const track = new LocalVideoTrack(share.track, undefined, true);
+					createdTracks.push(track);
+					if (share.audioTrack === null) {
+						return {videoTrack: track, audioTrack: undefined};
+					}
+					const audioTrack = new LocalAudioTrack(share.audioTrack, undefined, true);
+					createdTracks.push(audioTrack);
+					return {videoTrack: track, audioTrack};
+				},
+				confirmStarted: () => share.whenStarted(),
+				pendingMessage: 'Already pending, ignoring prepared share request',
+				logStarted: () => logger.debug('Started prepared screen share', {native: true, contentSource}),
+				logFailed: (error) =>
+					logger.error('Failed to start prepared screen share', {native: true, contentSource, error}),
+			},
+			publishOptions,
+		);
+	}
+
+	async replaceActiveNativeShare(
+		room: Room | null,
+		share: NativeScreenShareHandle,
+		contentSource: ScreenShareContentSource,
+		publishOptions?: TrackPublishOptions,
+	): Promise<boolean> {
+		const participant = room?.localParticipant;
+		if (!room || !participant?.isScreenShareEnabled) {
+			logger.warn('No active screen share to replace');
+			return false;
+		}
+		const pendingVerdict = guardScreenShareEntry({
+			pending: {
+				active: this.adapter.isScreenSharePending,
+				debugMessage: 'Already pending, ignoring native screen share source switch',
+			},
+		});
+		if (pendingVerdict === 'share-pending') {
+			return false;
+		}
+		let didReplace = false;
+		this.adapter.transitionScreenShareLifecycleInternal({
+			type: 'share.replace',
+			sourceType: 'display',
+			publicationReplaceInFlight: true,
+		});
+		try {
+			await this.ensureMacScreenRecordingPermission();
+			didReplace = await this.replaceActiveTracks(
+				room,
+				participant,
+				{
+					videoTrack: share.track,
+					audioTrack: share.audioTrack ?? undefined,
+					confirmStarted: () => share.whenStarted(),
+				},
+				undefined,
+				publishOptions,
+				contentSource,
+			);
+			this.emitReplaceShareResult(participant, 'display', didReplace);
+		} catch (error) {
+			const cancelled = this.handleReplaceShareFailure(participant, {kind: 'display'}, error);
+			if (!cancelled) throw error;
+		} finally {
+			await this.adapter.applyPendingScreenShareRequestsInternal(room, participant);
+		}
+		return didReplace;
+	}
+
+	private async startPreparedScreenShare(
+		room: Room | null,
+		prepared: PreparedScreenShare,
+		publishOptions: TrackPublishOptions | undefined,
+	): Promise<void> {
+		const {sendUpdate} = prepared;
 		const participant = room?.localParticipant;
 		if (!participant) {
 			logger.warn('No participant');
@@ -563,7 +709,7 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		const pendingVerdict = guardScreenShareEntry({
 			pending: {
 				active: this.adapter.isScreenSharePending,
-				debugMessage: 'Already pending, ignoring device share request',
+				debugMessage: prepared.pendingMessage,
 			},
 		});
 		if (pendingVerdict === 'share-pending') {
@@ -575,33 +721,37 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		const applyState = (value: boolean) => {
 			applyScreenShareState(this.adapter, value, sendUpdate, sendUpdate);
 		};
-		this.adapter.transitionScreenShareLifecycleInternal({type: 'share.start', sourceType: 'device'});
+		this.adapter.transitionScreenShareLifecycleInternal({
+			type: 'share.start',
+			sourceType: this.adapter.getScreenShareSourceTypeForContentSourceInternal(prepared.contentSource),
+		});
 		const createdTracks: Array<LocalAudioTrack | LocalVideoTrack> = [];
 		const publishedTracks: Array<LocalAudioTrack | LocalVideoTrack> = [];
 		try {
 			const requestedPublishOptions = await this.adapter.getEffectivePublishOptionsInternal(true, publishOptions);
-			const {videoTrack, audioTrack} = await this.createDeviceTracksForShare(options, createdTracks);
-			const effectivePublishOptions = await this.publishDeviceTracks(
+			const {videoTrack, audioTrack} = await prepared.createTracks(createdTracks);
+			const effectivePublishOptions = await this.publishPreparedTracks(
+				room,
 				participant,
 				videoTrack,
 				audioTrack,
 				requestedPublishOptions,
 				publishedTracks,
 			);
-			await this.finalizeDeviceShareSuccess(
+			await prepared.confirmStarted?.();
+			await this.finalizePreparedShareSuccess(
 				room,
 				participant,
-				options,
+				prepared,
 				audioTrack,
 				effectivePublishOptions,
 				applyState,
-				playSound,
 			);
 		} catch (error) {
-			await this.handleDeviceShareFailure(
+			await this.handlePreparedShareFailure(
 				room,
 				participant,
-				options,
+				prepared,
 				applyState,
 				createdTracks,
 				publishedTracks,
@@ -797,7 +947,11 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 				...(publication.trackName ? {name: publication.trackName} : {}),
 			});
 			videoPublished = true;
-			const {effectivePublishOptions} = await this.enforcePublishCodecPolicy(participant, requestedPublishOptions);
+			const {effectivePublishOptions} = await this.enforcePublishCodecPolicy(
+				room,
+				participant,
+				requestedPublishOptions,
+			);
 			await runScreenShareActivationRitual({
 				adapter: this.adapter,
 				room,
@@ -888,6 +1042,8 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 			publishedSource: ActiveScreenShareSource.getPublishedSource(),
 			sourceId: ActiveScreenShareSource.getSourceId(),
 			isOwnWindow: ActiveScreenShareSource.isOwnWindow(),
+			portalSurface: ActiveScreenShareSource.getPortalSurface(),
+			sourceName: ActiveScreenShareSource.getSourceName(),
 			sourceDimensions: ActiveScreenShareSource.getSourceDimensions(),
 			target: ActiveScreenShareSource.getTarget(),
 			publishOptions,
@@ -900,6 +1056,8 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		} else {
 			ActiveScreenShareSource.setPublishedSource(snapshot.publishedSource, snapshot.sourceId, {
 				isOwnWindow: snapshot.isOwnWindow,
+				portalSurface: isActiveRoomFluxerVoice() ? snapshot.portalSurface : undefined,
+				sourceName: snapshot.sourceName,
 			});
 		}
 		ActiveScreenShareSource.setSourceDimensions(snapshot.sourceDimensions);
@@ -1316,6 +1474,12 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 			if (activeVideoTrack.readyState !== 'live') {
 				throw new Error('Replacement screen share video track ended before commit');
 			}
+			if (tracks.confirmStarted) {
+				await tracks.confirmStarted();
+				if (tracks.videoTrack.readyState !== 'live') {
+					throw new Error('Replacement screen share video track ended before its capture started');
+				}
+			}
 			requestedAudioStageInProgress = tracks.displayCapture?.requireAudio === true;
 			audioStage = await this.stageScreenShareAudioReplacement(participant, tracks);
 			requestedAudioStageInProgress = false;
@@ -1353,18 +1517,8 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 			}
 			stopMediaTrack(tracks.videoTrack);
 			stopMediaTrack(tracks.audioTrack);
-			if (
-				requestedAudioStageInProgress &&
-				!(error instanceof ScreenShareAudioCaptureError) &&
-				!(error instanceof ScreenShareRollbackIncompleteError)
-			) {
-				throw new ScreenShareAudioCaptureError({
-					sourceId: tracks.displayCapture?.sourceId,
-					sourceKind: tracks.displayCapture?.displayShareEnvironment,
-					reason: 'requested-audio-publication-failed',
-					detail: error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown audio replacement failure',
-				});
-			}
+			const audioError = requestedAudioStageInProgress ? requestedAudioPublicationError(tracks, error) : null;
+			if (audioError) throw audioError;
 			throw error;
 		}
 		const committedCleanupSnapshot = this.adapter.getScreenShareCaptureCleanupSnapshotInternal(participant);
@@ -1393,18 +1547,8 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 			for (const entry of simulcastStage) stopMediaTrack(entry.nextTrack);
 			stopMediaTrack(tracks.videoTrack);
 			stopMediaTrack(tracks.audioTrack);
-			if (
-				requestedAudioCommitInProgress &&
-				!(error instanceof ScreenShareAudioCaptureError) &&
-				!(error instanceof ScreenShareRollbackIncompleteError)
-			) {
-				throw new ScreenShareAudioCaptureError({
-					sourceId: tracks.displayCapture?.sourceId,
-					sourceKind: tracks.displayCapture?.displayShareEnvironment,
-					reason: 'requested-audio-publication-failed',
-					detail: error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown audio replacement failure',
-				});
-			}
+			const audioError = requestedAudioCommitInProgress ? requestedAudioPublicationError(tracks, error) : null;
+			if (audioError) throw audioError;
 			if (error instanceof ScreenShareRollbackIncompleteError) throw error;
 			throw new AggregateError([error], 'Committed screen share audio replacement failed; the share was stopped');
 		}
@@ -1647,7 +1791,11 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 				stream: VoiceTrackSource.ScreenShare,
 			});
 			videoPublished = true;
-			const {effectivePublishOptions} = await this.enforcePublishCodecPolicy(participant, requestedPublishOptions);
+			const {effectivePublishOptions} = await this.enforcePublishCodecPolicy(
+				room,
+				participant,
+				requestedPublishOptions,
+			);
 			const audioPublished = await this.restoreReconnectAudio(participant, snapshot);
 			await this.finalizeRestoreReconnectSuccess(room, participant, snapshot, effectivePublishOptions, audioPublished);
 			return true;

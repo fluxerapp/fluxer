@@ -14,7 +14,7 @@ import {
 } from '@app/features/ui/action_menu/ContextMenuIcons';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
-import type {MenuGroupType, MenuSheetItem} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
+import type {MenuGroupType, MenuItemType, MenuSheetItem} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import {MenuBottomSheet} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
@@ -360,117 +360,128 @@ export const VoiceCameraSettingsBottomSheet: React.FC<VoiceCameraSettingsBottomS
 interface VoiceMoreOptionsBottomSheetProps {
 	isOpen: boolean;
 	onClose: () => void;
+	callItems?: ReadonlyArray<MenuItemType>;
 }
 
-export const VoiceMoreOptionsBottomSheet: React.FC<VoiceMoreOptionsBottomSheetProps> = observer(({isOpen, onClose}) => {
-	const {i18n} = useLingui();
-	const voiceSettings = VoiceSettings;
-	const layoutMode = VoiceCallLayout.layoutMode;
-	const isGrid = layoutMode === 'grid';
-	const handleToggleGrid = () => {
-		if (isGrid) VoiceCallLayoutCommands.setLayoutMode('focus');
-		else VoiceCallLayoutCommands.setLayoutMode('grid');
-	};
-	const menuGroups: Array<MenuGroupType> = [];
-	const displayItems = [
-		{
-			icon: (
-				<GridViewIcon
-					className={sharedStyles.icon}
-					data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.grid-view-icon"
-				/>
-			),
-			label: i18n._(GRID_VIEW_DESCRIPTOR),
-			onClick: () => {
-				handleToggleGrid();
-				onClose();
-			},
-		},
-		{
-			icon: (
-				<MembersIcon
-					className={sharedStyles.icon}
-					data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.members-icon"
-				/>
-			),
-			label: i18n._(SHOW_MY_OWN_CAMERA_DESCRIPTOR),
-			onClick: () => {
-				VoiceSettingsCommands.update({showMyOwnCamera: !voiceSettings.showMyOwnCamera});
-			},
-		},
-		{
-			icon: (
-				<MembersIcon
-					className={sharedStyles.icon}
-					data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.members-icon.show-my-screen-share"
-				/>
-			),
-			label: i18n._(SHOW_MY_SCREEN_SHARE_DESCRIPTOR),
-			onClick: () => {
-				VoiceSettingsCommands.update({showMyOwnScreenShare: !voiceSettings.showMyOwnScreenShare});
-			},
-		},
-		{
-			icon: (
-				<MembersIcon
-					className={sharedStyles.icon}
-					data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.members-icon.show-screen-share-previews"
-				/>
-			),
-			label: i18n._(SHOW_SCREEN_SHARE_PREVIEWS_DESCRIPTOR),
-			onClick: () => {
-				VoiceSettingsCommands.update({showScreenSharePreviews: !voiceSettings.showScreenSharePreviews});
-			},
-		},
-		{
-			icon: (
-				<MembersIcon
-					className={sharedStyles.icon}
-					data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.members-icon--2"
-				/>
-			),
-			label: i18n._(SHOW_NON_VIDEO_PARTICIPANTS_DESCRIPTOR),
-			onClick: () => {
-				VoiceSettingsCommands.update({showNonVideoParticipants: !voiceSettings.showNonVideoParticipants});
-			},
-		},
-	];
-	menuGroups.push({
-		items: displayItems,
-	});
-	menuGroups.push({
-		items: [
+export const VoiceMoreOptionsBottomSheet: React.FC<VoiceMoreOptionsBottomSheetProps> = observer(
+	({isOpen, onClose, callItems = []}) => {
+		const {i18n} = useLingui();
+		const voiceSettings = VoiceSettings;
+		const layoutMode = VoiceCallLayout.layoutMode;
+		const isGrid = layoutMode === 'grid';
+		const handleToggleGrid = () => {
+			if (isGrid) VoiceCallLayoutCommands.setLayoutMode('focus');
+			else VoiceCallLayoutCommands.setLayoutMode('grid');
+		};
+		const menuGroups: Array<MenuGroupType> = [];
+		if (callItems.length > 0) {
+			menuGroups.push({
+				items: callItems.map((item) => ({
+					...item,
+					onClick: () => ModalCommands.runAfterBottomSheetClose(onClose, () => item.onClick()),
+				})),
+			});
+		}
+		const displayItems = [
 			{
 				icon: (
-					<SettingsIcon
+					<GridViewIcon
 						className={sharedStyles.icon}
-						data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.settings-icon"
+						data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.grid-view-icon"
 					/>
 				),
-				label: getVoiceVideoSettingsLabel(i18n),
+				label: i18n._(GRID_VIEW_DESCRIPTOR),
 				onClick: () => {
-					ModalCommands.pushAfterBottomSheetClose(
-						onClose,
-						modal(
-							() => (
-								<UserSettingsModal
-									initialTab="voice_video"
-									data-flx="voice.voice-settings-bottom-sheets.on-click.user-settings-modal--4"
-								/>
-							),
-							'user-settings',
-						),
-					);
+					handleToggleGrid();
+					onClose();
 				},
 			},
-		],
-	});
-	return (
-		<MenuBottomSheet
-			isOpen={isOpen}
-			onClose={onClose}
-			groups={menuGroups}
-			data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.menu-bottom-sheet"
-		/>
-	);
-});
+			{
+				icon: (
+					<MembersIcon
+						className={sharedStyles.icon}
+						data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.members-icon"
+					/>
+				),
+				label: i18n._(SHOW_MY_OWN_CAMERA_DESCRIPTOR),
+				onClick: () => {
+					VoiceSettingsCommands.update({showMyOwnCamera: !voiceSettings.showMyOwnCamera});
+				},
+			},
+			{
+				icon: (
+					<MembersIcon
+						className={sharedStyles.icon}
+						data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.members-icon.show-my-screen-share"
+					/>
+				),
+				label: i18n._(SHOW_MY_SCREEN_SHARE_DESCRIPTOR),
+				onClick: () => {
+					VoiceSettingsCommands.update({showMyOwnScreenShare: !voiceSettings.showMyOwnScreenShare});
+				},
+			},
+			{
+				icon: (
+					<MembersIcon
+						className={sharedStyles.icon}
+						data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.members-icon.show-screen-share-previews"
+					/>
+				),
+				label: i18n._(SHOW_SCREEN_SHARE_PREVIEWS_DESCRIPTOR),
+				onClick: () => {
+					VoiceSettingsCommands.update({showScreenSharePreviews: !voiceSettings.showScreenSharePreviews});
+				},
+			},
+			{
+				icon: (
+					<MembersIcon
+						className={sharedStyles.icon}
+						data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.members-icon--2"
+					/>
+				),
+				label: i18n._(SHOW_NON_VIDEO_PARTICIPANTS_DESCRIPTOR),
+				onClick: () => {
+					VoiceSettingsCommands.update({showNonVideoParticipants: !voiceSettings.showNonVideoParticipants});
+				},
+			},
+		];
+		menuGroups.push({
+			items: displayItems,
+		});
+		menuGroups.push({
+			items: [
+				{
+					icon: (
+						<SettingsIcon
+							className={sharedStyles.icon}
+							data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.settings-icon"
+						/>
+					),
+					label: getVoiceVideoSettingsLabel(i18n),
+					onClick: () => {
+						ModalCommands.pushAfterBottomSheetClose(
+							onClose,
+							modal(
+								() => (
+									<UserSettingsModal
+										initialTab="voice_video"
+										data-flx="voice.voice-settings-bottom-sheets.on-click.user-settings-modal--4"
+									/>
+								),
+								'user-settings',
+							),
+						);
+					},
+				},
+			],
+		});
+		return (
+			<MenuBottomSheet
+				isOpen={isOpen}
+				onClose={onClose}
+				groups={menuGroups}
+				data-flx="voice.voice-settings-bottom-sheets.voice-more-options-bottom-sheet.menu-bottom-sheet"
+			/>
+		);
+	},
+);

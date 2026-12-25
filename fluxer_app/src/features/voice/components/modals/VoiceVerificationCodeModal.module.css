@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.body {
+	display: flex;
+	flex-direction: column;
+	height: 10.5rem;
+	min-width: 0;
+	contain: size layout;
+}
+
+.compare {
+	height: 1.25rem;
+	margin: 0;
+	flex: 0 0 auto;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	color: var(--text-primary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.panel {
+	position: relative;
+	display: flex;
+	justify-content: center;
+	height: 6rem;
+	margin-top: var(--spacing-3);
+	padding: var(--spacing-3);
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	border-radius: 8px;
+	background: var(--form-surface-background);
+	outline: none;
+}
+
+.panel:focus-visible {
+	box-shadow: 0 0 0 2px var(--focus-primary);
+}
+
+.copy {
+	position: absolute;
+	top: var(--spacing-1);
+	inset-inline-end: var(--spacing-1);
+}
+
+.note {
+	height: 2rem;
+	margin: var(--spacing-2) 0 0;
+	flex: 0 0 auto;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-secondary);
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+
+.noteError {
+	color: var(--status-danger);
+}
+
+.buttonStack {
+	display: inline-grid;
+	align-items: center;
+	justify-items: center;
+}
+
+.buttonLayer {
+	grid-area: 1 / 1;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spacing-1);
+	white-space: nowrap;
+}
+
+.buttonIcon {
+	width: 0.875rem;
+	height: 0.875rem;
+}
+
+.hidden {
+	visibility: hidden;
+}

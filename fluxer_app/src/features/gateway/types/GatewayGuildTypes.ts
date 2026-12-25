@@ -9,6 +9,7 @@ import type {GuildEmoji, GuildSticker} from '@fluxer/schema/src/domains/guild/Gu
 import type {GuildMemberData} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {Guild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import type {GuildRole} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
+import type {SoundboardSoundResponse} from '@fluxer/schema/src/domains/guild/GuildSoundboardSchemas';
 
 export type GuildReadyData = Readonly<{
 	id: string;
@@ -17,6 +18,7 @@ export type GuildReadyData = Readonly<{
 	threads?: ReadonlyArray<ChannelWire>;
 	emojis: ReadonlyArray<GuildEmoji>;
 	stickers?: ReadonlyArray<GuildSticker>;
+	soundboard_sounds?: ReadonlyArray<SoundboardSoundResponse>;
 	members: ReadonlyArray<GuildMemberData>;
 	member_count: number;
 	online_count?: number;

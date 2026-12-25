@@ -2,7 +2,6 @@
 
 import assert from 'node:assert/strict';
 import {assertNonNullObject, assertString} from '@app/features/voice/engine/v2/VoiceEngineV2AppAdapterAssertions';
-import {compareStrings} from '@app/lib/list/CompareStrings';
 import {selectVoiceEngineV2Model} from '@fluxer/voice_engine_v2/src/core/selectors';
 import type {VoiceEngineV2Snapshot} from '@fluxer/voice_engine_v2/src/core/state';
 import type {
@@ -83,11 +82,6 @@ interface VoiceEngineV2AppLocalMediaProjection {
 	inputVolume: number;
 	outputVolume: number;
 	screenCaptureId: string | null;
-}
-
-interface VoiceEngineV2AppParticipantProjection {
-	participants: Array<VoiceEngineV2AppParticipantSnapshot>;
-	participantIdentities: Array<string>;
 }
 
 export interface VoiceEngineV2AppParticipantSpeakingSnapshot {
@@ -202,29 +196,23 @@ function selectVoiceEngineV2AppLocalMedia(
 	};
 }
 
-export function selectVoiceEngineV2AppEffectiveSelfMuteForVoiceStatePayload(
+export function selectVoiceEngineV2AppSelfMuteForVoiceStatePayload(source: VoiceEngineV2AppProjectionSource): boolean {
+	assertNonNullObject(source, 'source');
+	return selectVoiceEngineV2AppSelfMuteFromAudioControls(selectVoiceEngineV2AppLocalMedia(source).audio);
+}
+
+export function selectVoiceEngineV2AppTransmitMutedForVoiceStatePayload(
 	source: VoiceEngineV2AppProjectionSource,
 ): boolean {
 	assertNonNullObject(source, 'source');
-	return selectVoiceEngineV2AppEffectiveSelfMuteFromAudioControls(selectVoiceEngineV2AppLocalMedia(source).audio);
+	return selectVoiceEngineV2AppTransmitMutedFromAudioControls(selectVoiceEngineV2AppLocalMedia(source).audio);
 }
 
-export function selectVoiceEngineV2AppSyncSelfMuteForVoiceStatePayload(
-	source: VoiceEngineV2AppProjectionSource,
-): boolean {
-	assertNonNullObject(source, 'source');
-	const audio = selectVoiceEngineV2AppLocalMedia(source).audio;
-	return (
-		selectVoiceEngineV2AppIntentSelfMuteFromAudioControls(audio) ||
-		selectVoiceEngineV2AppEffectiveSelfMuteFromAudioControls(audio)
-	);
-}
-
-function selectVoiceEngineV2AppIntentSelfMuteFromAudioControls(audio: VoiceEngineV2AudioControls): boolean {
+function selectVoiceEngineV2AppSelfMuteFromAudioControls(audio: VoiceEngineV2AudioControls): boolean {
 	assertNonNullObject(audio, 'audio');
-	const intentMuted = audio.locallyMuted || audio.mutedByPermission;
-	assert.equal(typeof intentMuted, 'boolean', 'intent self-mute must be a boolean');
-	return intentMuted;
+	const selfMute = audio.locallyMuted || audio.mutedByPermission;
+	assert.equal(typeof selfMute, 'boolean', 'self-mute must be a boolean');
+	return selfMute;
 }
 
 function isPushToTalkSilent(audio: VoiceEngineV2AudioControls): boolean {
@@ -242,7 +230,7 @@ function isSelfMutedByAudio(audio: VoiceEngineV2AudioControls): boolean {
 	return isPushToMuteActive(audio);
 }
 
-export function selectVoiceEngineV2AppEffectiveSelfMuteFromAudioControls(audio: VoiceEngineV2AudioControls): boolean {
+export function selectVoiceEngineV2AppTransmitMutedFromAudioControls(audio: VoiceEngineV2AudioControls): boolean {
 	assertNonNullObject(audio, 'audio');
 	if (audio.locallyMuted) return true;
 	if (isPushToTalkSilent(audio)) return true;
@@ -259,20 +247,6 @@ export function selectVoiceEngineV2AppMuteReason(
 	if (isSelfMutedByAudio(input.audio)) return 'self';
 	if (isPushToTalkSilent(input.audio)) return 'voice_push_to_talk';
 	return null;
-}
-
-export function selectVoiceEngineV2AppParticipants(
-	source: VoiceEngineV2AppProjectionSource,
-): VoiceEngineV2AppParticipantProjection {
-	assertNonNullObject(source, 'source');
-	const participants = [...voiceEngineV2AppModel(source).participants].sort(
-		(left, right) => compareStrings(left.identity, right.identity) || compareStrings(left.sid, right.sid),
-	) as Array<VoiceEngineV2AppParticipantSnapshot>;
-	assert.ok(Array.isArray(participants), 'participants must be array');
-	return {
-		participants,
-		participantIdentities: participants.map((participant) => participant.identity),
-	};
 }
 
 export function selectVoiceEngineV2AppParticipant(

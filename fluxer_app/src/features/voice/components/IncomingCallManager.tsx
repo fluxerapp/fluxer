@@ -5,14 +5,17 @@ import Authentication from '@app/features/auth/state/Authentication';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
+import LocalPresence from '@app/features/presence/state/LocalPresence';
 import Sound from '@app/features/ui/state/Sound';
 import {getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomUtils';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
+import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import {
 	createIncomingCallManagerSnapshot,
+	isIncomingRingQuiet,
 	resolveIncomingRingCommand,
 	selectIncomingCallManagerModel,
 	transitionIncomingCallManagerSnapshot,
@@ -20,14 +23,17 @@ import {
 import {resolveIncomingCallMode} from '@app/features/voice/components/IncomingCallPlacement';
 import {useIncomingCallPortalRoot} from '@app/features/voice/components/IncomingCallPortal';
 import {IncomingCallUI} from '@app/features/voice/components/IncomingCallUI';
+import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuards';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import CallInitiator from '@app/features/voice/state/CallInitiator';
 import CallState from '@app/features/voice/state/CallState';
+import {hasFluxerVoiceStates} from '@app/features/voice/state/ChannelE2EEStatus';
 import MockIncomingCall from '@app/features/voice/state/MockIncomingCall';
 import PresentedIncomingCall from '@app/features/voice/state/PresentedIncomingCall';
 import {areOrderedStringArraysEqual} from '@app/features/voice/utils/StringArrayUtils';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
 import {AnimatePresence} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -49,6 +55,32 @@ function useStableStringArray(value: Array<string>): Array<string> {
 	return ref.current;
 }
 
+function useShellRingSoundAllowed(ringing: boolean): boolean {
+	const [allowed, setAllowed] = useState<boolean | null>(null);
+	useEffect(() => {
+		if (!ringing) return;
+		const electronApi = getElectronAPI();
+		if (electronApi?.shouldPlayNotificationSound === undefined) {
+			setAllowed(true);
+			return;
+		}
+		let live = true;
+		electronApi.shouldPlayNotificationSound('call-ring').then(
+			(value) => {
+				if (live) setAllowed(value);
+			},
+			() => {
+				if (live) setAllowed(true);
+			},
+		);
+		return () => {
+			live = false;
+			setAllowed(null);
+		};
+	}, [ringing]);
+	return allowed === true;
+}
+
 function resolveInitiatorUserId(
 	channel: Channel | null,
 	ringing: Array<string>,
@@ -61,6 +93,18 @@ function resolveInitiatorUserId(
 	if (ringing.length > 0) {
 		const nonCurrent = currentUserId ? ringing.find((id) => id !== currentUserId) : undefined;
 		return nonCurrent ?? ringing[0] ?? null;
+	}
+	return null;
+}
+
+function resolveFluxerVoiceInitiatorUserId(
+	channel: Channel | null,
+	callerId: string | null,
+	currentUserId: string | null,
+): string | null {
+	if (callerId !== null && callerId !== currentUserId) return callerId;
+	if (channel?.type === ChannelTypes.DM && currentUserId) {
+		return channel.recipientIds.find((id) => id !== currentUserId) ?? null;
 	}
 	return null;
 }
@@ -113,7 +157,9 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 			const shouldShow = isRingingForCurrentUser;
 			if (!shouldShow) continue;
 			const channel = Channels.getChannel(call.channelId) ?? null;
-			const initiatorUserId = resolveInitiatorUserId(channel, call.ringing, currentUserId);
+			const initiatorUserId = hasFluxerVoiceStates(null, call.channelId)
+				? resolveFluxerVoiceInitiatorUserId(channel, CallState.getCallerId(call.channelId), currentUserId)
+				: resolveInitiatorUserId(channel, call.ringing, currentUserId);
 			if (seenIds.has(call.channelId)) continue;
 			seenIds.add(call.channelId);
 			nextIds.push(call.channelId);
@@ -157,25 +203,33 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 	const managerModel = selectIncomingCallManagerModel(managerSnapshot);
 	const incomingCallActive = Sound.isIncomingCallActive();
 	const incomingRingEnabled = Sound.isSoundTypeEnabled(SoundType.IncomingRing);
+	const fluxerVoiceCall = stableIncomingCallIds.some((channelId) => hasFluxerVoiceStates(null, channelId));
+	const shellRingSoundAllowed = useShellRingSoundAllowed(managerModel.shouldPlayIncomingRing && fluxerVoiceCall);
+	const dndActive = isIncomingRingQuiet({
+		fluxerVoiceCall,
+		presenceDnd: LocalPresence.getStatus() === StatusTypes.DND,
+		shellAllowsRing: shellRingSoundAllowed,
+	});
 	useEffect(() => {
 		const command = resolveIncomingRingCommand({
 			shouldPlayIncomingRing: managerModel.shouldPlayIncomingRing,
 			ringSoundEnabled: incomingRingEnabled,
 			ringActive: incomingCallActive,
+			dndActive,
 		});
 		if (command === 'start') {
 			Sound.startIncomingRing();
 		} else if (command === 'stop') {
 			Sound.stopIncomingRing();
 		}
-	}, [managerModel.shouldPlayIncomingRing, incomingRingEnabled, incomingCallActive]);
+	}, [managerModel.shouldPlayIncomingRing, incomingRingEnabled, incomingCallActive, dndActive]);
 	useEffect(() => () => Sound.stopIncomingRing(), []);
-	const handleAccept = useCallback((channelId: string) => {
+	const handleAccept = useCallback((channelId: string, event: VoiceJoinInputEvent) => {
 		if (MockIncomingCall.isMockCall(channelId)) {
 			MockIncomingCall.clearMockCall();
 			return;
 		}
-		CallCommands.joinCall(channelId);
+		CallCommands.joinCall(channelId, event.timeStamp, {answer: true});
 	}, []);
 	const handleDecline = useCallback((channelId: string) => {
 		if (MockIncomingCall.isMockCall(channelId)) {
@@ -219,7 +273,7 @@ export const IncomingCallManager: React.FC = observer(function IncomingCallManag
 				initiator={initiator}
 				video={isVideoCall(channelId, currentUserId)}
 				mode={mode}
-				onAccept={() => handleAccept(channelId)}
+				onAccept={(event) => handleAccept(channelId, event)}
 				onDecline={() => handleDecline(channelId)}
 				onIgnore={() => handleIgnore(channelId)}
 				data-flx="voice.incoming-call-manager.incoming-call-ui"

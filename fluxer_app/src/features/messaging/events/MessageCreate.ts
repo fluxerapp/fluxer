@@ -49,6 +49,7 @@ export function handleMessageCreate(data: Message, _context: GatewayHandlerConte
 	MentionFeed.handleMessageCreate(data);
 	TtsUtils.handleIncomingTtsMessage(data);
 	if (data.call && data.channel_id) {
+		CallState.noteCallMessage(data.channel_id, data.id, data.author.id);
 		CallState.handleCallParticipants(data.channel_id, [...data.call.participants]);
 	}
 }

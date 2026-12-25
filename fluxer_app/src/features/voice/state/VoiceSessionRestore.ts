@@ -14,6 +14,7 @@ export interface VoiceSessionRestoreSnapshot {
 	channelId: string;
 	selfVideo: boolean;
 	selfStream: boolean;
+	connectionId?: string | null;
 	updatedAt: number;
 }
 

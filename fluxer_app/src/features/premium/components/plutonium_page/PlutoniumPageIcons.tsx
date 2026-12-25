@@ -17,7 +17,8 @@ export type PlutoniumPageIconName =
 	| 'speakerHigh'
 	| 'userCircle'
 	| 'usersThree'
-	| 'videoCamera';
+	| 'videoCamera'
+	| 'waveform';
 
 type IconBody = {kind: 'stroke'; inner: React.ReactNode} | {kind: 'fill'; path: string};
 
@@ -139,6 +140,18 @@ const ICONS: Record<PlutoniumPageIconName, IconBody> = {
 	videoCamera: {
 		kind: 'fill',
 		path: 'M192,72V184a16,16,0,0,1-16,16H32a16,16,0,0,1-16-16V72A16,16,0,0,1,32,56H176A16,16,0,0,1,192,72Zm58,.25a8.23,8.23,0,0,0-6.63,1.22L209.78,95.86A4,4,0,0,0,208,99.19v57.62a4,4,0,0,0,1.78,3.33l33.78,22.52a8,8,0,0,0,8.58.19,8.33,8.33,0,0,0,3.86-7.17V80A8,8,0,0,0,250,72.25Z',
+	},
+	waveform: {
+		kind: 'stroke',
+		inner: (
+			<>
+				<line x1="48" y1="96" x2="48" y2="160" data-flx="premium.plutonium-page.plutonium-page-icons.line--6" />
+				<line x1="88" y1="32" x2="88" y2="224" data-flx="premium.plutonium-page.plutonium-page-icons.line--7" />
+				<line x1="128" y1="64" x2="128" y2="192" data-flx="premium.plutonium-page.plutonium-page-icons.line--8" />
+				<line x1="168" y1="96" x2="168" y2="160" data-flx="premium.plutonium-page.plutonium-page-icons.line--9" />
+				<line x1="208" y1="80" x2="208" y2="176" data-flx="premium.plutonium-page.plutonium-page-icons.line--10" />
+			</>
+		),
 	},
 };
 

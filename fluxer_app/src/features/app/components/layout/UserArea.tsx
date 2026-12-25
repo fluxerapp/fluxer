@@ -35,11 +35,16 @@ import {
 import type {User} from '@app/features/user/models/User';
 import UserSettings from '@app/features/user/state/UserSettings';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {readActiveScreenShareLabel} from '@app/features/voice/components/ActiveScreenShareLabel';
 import {LazyVoiceAudioSettingsMenu} from '@app/features/voice/components/LazyVoiceComponents';
+import {LiveKitVoiceConnectionStatus} from '@app/features/voice/components/livekit_connection_status/LiveKitVoiceConnectionStatus';
 import {VoiceConnectionStatus} from '@app/features/voice/components/VoiceConnectionStatus';
+import {isPushToTalkActiveFromAppState} from '@app/features/voice/engine/VoiceAudioControls';
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
+import FluxerVoiceRollout from '@app/features/voice/state/FluxerVoiceRollout';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
@@ -58,7 +63,7 @@ import {useLingui} from '@lingui/react/macro';
 import {GearIcon, MicrophoneIcon, MicrophoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 const UserAreaPopout = createNamedLoadableComponent<Record<string, never>>({
 	displayName: 'UserAreaPopout',
@@ -86,6 +91,7 @@ const OPEN_USER_MENU_FOR_DESCRIPTOR = msg({
 	message: 'Open user menu for {displayName}',
 	comment: 'Short label in the app layout user area. Preserve {displayName}; it is inserted by code.',
 });
+const VOICE_PANEL_ATTRIBUTE = 'data-voice-panel';
 const VOICE_CONNECTION_HEIGHT_VARIABLE = '--layout-voice-connection-height';
 
 export function getResizeObserverEntryBlockSize(entry: ResizeObserverEntry): number {
@@ -159,22 +165,28 @@ const UserAreaInner = observer(
 		const settingsLabel = privacySetupPending
 			? i18n._(USER_SETTINGS_PRIVACY_REVIEW_NEEDED_DESCRIPTOR)
 			: i18n._(USER_SETTINGS_LABEL_DESCRIPTOR);
-		const storeConnectedChannelId = VoiceRuntime.channelId;
-		const hasVoiceConnection =
-			!MobileLayout.enabled && !!storeConnectedChannelId && !StageStartDraft.hidesConnection(storeConnectedChannelId);
+		const fluxerVoicePanel = isFluxerVoiceSwitchOn() && FluxerVoiceRollout.enabled;
+		let panelChannelId: string | null = null;
+		if (!MobileLayout.enabled) {
+			panelChannelId = fluxerVoicePanel ? (VoiceRuntime.panelTarget?.channelId ?? null) : VoiceRuntime.channelId;
+		}
+		const hasVoiceConnection = panelChannelId !== null && !StageStartDraft.hidesConnection(panelChannelId);
 		const [endedStageSlot, setEndedStageSlot] = useState(false);
-		if (hasVoiceConnection) {
-			lastStageRef.current =
-				storeConnectedChannelId && isStageChannelId(storeConnectedChannelId) ? storeConnectedChannelId : null;
+		if (hasVoiceConnection && panelChannelId !== null) {
+			lastStageRef.current = isStageChannelId(panelChannelId) ? panelChannelId : null;
 			if (endedStageSlot) setEndedStageSlot(false);
 		} else if (lastStageRef.current) {
 			const endedChannelId = lastStageRef.current;
 			lastStageRef.current = null;
-			if (StageChannels.hasEnded(endedChannelId) && voiceConnectionHeightRef.current) setEndedStageSlot(true);
+			if (StageChannels.hasEnded(endedChannelId) && (fluxerVoicePanel || voiceConnectionHeightRef.current)) {
+				setEndedStageSlot(true);
+			}
 		}
 		useClearedOnInput(endedStageSlot, () => setEndedStageSlot(false));
 		const panelShown = hasVoiceConnection || endedStageSlot;
+		const voicePanelKind = hasVoiceConnection && readActiveScreenShareLabel() !== null ? 'streaming' : '';
 		useEffect(() => {
+			if (fluxerVoicePanel) return;
 			const root = document.documentElement;
 			const clearHeight = () => {
 				voiceConnectionHeightRef.current = null;
@@ -229,9 +241,21 @@ const UserAreaInner = observer(
 				}
 				clearHeight();
 			};
-		}, [panelShown]);
+		}, [fluxerVoicePanel, panelShown]);
+		useLayoutEffect(() => {
+			if (!fluxerVoicePanel) return;
+			if (!panelShown) {
+				reportSkeletonVoicePresence(false, 0);
+				return;
+			}
+			const root = document.documentElement;
+			root.setAttribute(VOICE_PANEL_ATTRIBUTE, voicePanelKind);
+			const panelHeight = voiceConnectionRef.current?.getBoundingClientRect().height ?? 0;
+			reportSkeletonVoicePresence(true, Math.round(panelHeight));
+			return () => root.removeAttribute(VOICE_PANEL_ATTRIBUTE);
+		}, [fluxerVoicePanel, panelShown, voicePanelKind]);
 		const wrapperClassName = styles.userAreaInnerWrapper;
-		const isPushToTalkEffective = Keybind.isPushToTalkEffective();
+		const isPushToTalkEffective = fluxerVoicePanel ? isPushToTalkActiveFromAppState() : Keybind.isPushToTalkEffective();
 		const isSelfMuted = isMuted || muteReason === 'self';
 		const microphoneState = selectUserAreaMicrophoneState({
 			effectiveAudioMuted: isMuted,
@@ -277,14 +301,29 @@ const UserAreaInner = observer(
 				data-jump-section="user-area"
 				data-flx="app.user-area.user-area-inner.section"
 			>
-				{panelShown && (
+				{panelShown && fluxerVoicePanel && (
+					<div
+						ref={voiceConnectionRef}
+						className={clsx(styles.voiceConnectionWrapper, !hasVoiceConnection && styles.stageEndedSlot)}
+						data-flx="app.user-area.user-area-inner.voice-connection-wrapper"
+					>
+						{hasVoiceConnection ? (
+							<VoiceConnectionStatus data-flx="app.user-area.user-area-inner.voice-connection-status" />
+						) : (
+							<p className={styles.stageEndedText} data-flx="app.user-area.user-area-inner.stage-ended-text">
+								{i18n._(STAGE_ENDED_DESCRIPTOR)}
+							</p>
+						)}
+					</div>
+				)}
+				{panelShown && !fluxerVoicePanel && (
 					<div ref={voiceConnectionRef} data-flx="app.user-area.user-area-inner.div">
 						{hasVoiceConnection ? (
 							<div
 								className={styles.voiceConnectionWrapper}
 								data-flx="app.user-area.user-area-inner.voice-connection-wrapper"
 							>
-								<VoiceConnectionStatus data-flx="app.user-area.user-area-inner.voice-connection-status" />
+								<LiveKitVoiceConnectionStatus data-flx="app.user-area.user-area-inner.voice-connection-status" />
 							</div>
 						) : (
 							<div

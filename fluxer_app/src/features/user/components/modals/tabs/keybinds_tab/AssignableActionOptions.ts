@@ -6,6 +6,7 @@ import {
 	FEATURED_CUSTOM_KEYBIND_ACTIONS,
 	UNASSIGNED,
 } from '@app/features/user/components/modals/tabs/keybinds_tab/shared';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -98,6 +99,10 @@ export function getCustomKeybindActionLabelMap(
 	return labelByAction;
 }
 
+export function isKeybindActionOffered(action: string | null): boolean {
+	return action !== 'voice_toggle_screen_share' || isFluxerVoiceSwitchOn();
+}
+
 export function buildAssignableActionOptions(
 	i18n: I18n,
 	defaults: ReadonlyArray<KeybindConfig>,
@@ -114,6 +119,7 @@ export function buildAssignableActionOptions(
 		includedActions.add(action);
 	};
 	for (const action of FEATURED_CUSTOM_KEYBIND_ACTIONS) {
+		if (!isKeybindActionOffered(action)) continue;
 		appendAction(action);
 	}
 	for (const entry of defaults) {

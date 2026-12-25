@@ -3,9 +3,19 @@
 import {isPendingMigratedDeviceId} from '@app/features/app/domain_migration/DomainMigrationDeviceRemap';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {
+	setFluxerVoiceOutputDevice,
+	setFluxerVoiceStreamsOutputDevice,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {reportVoiceOutputSink} from '@app/features/voice/engine/VoiceOutputSinkEvents';
+import {
 	canRouteVoiceAudioContextOutput,
 	setVoiceAudioContextOutput,
 } from '@app/features/voice/engine/VoiceSharedAudioContext';
+import {
+	nativeStreamsOutputDeviceId,
+	roomSplitsStreamsOutput,
+	streamsOutputDeviceId,
+} from '@app/features/voice/engine/VoiceStreamsOutput';
 import {VoiceTrackKind} from '@app/features/voice/engine/VoiceTrackSource';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {voiceDeviceManager} from '@app/features/voice/utils/VoiceDeviceManager';
@@ -83,33 +93,35 @@ function getAttachedElements(track: RemoteAudioTrack | undefined): ReadonlyArray
 	return attachedElements.filter(isSinkableMediaElement);
 }
 
+function resolveOutputSinkDeviceId(savedDeviceId: string, outputDevices: ReadonlyArray<MediaDeviceInfo>): string {
+	if (savedDeviceId === 'default' || outputDevices.length === 0) return savedDeviceId;
+	if (outputDevices.some((device) => device.deviceId === savedDeviceId)) return savedDeviceId;
+	return 'default';
+}
+
 async function resolveAvailableOutputDeviceId(deviceId: string): Promise<string> {
 	if (deviceId === 'default') {
 		return deviceId;
 	}
 	const state = await voiceDeviceManager.ensureDevices({requestPermissions: false});
-	const currentDeviceId = VoiceSettings.getOutputDeviceId();
-	if (currentDeviceId !== deviceId) {
-		return currentDeviceId;
+	const sinkDeviceId = resolveOutputSinkDeviceId(deviceId, state.outputDevices);
+	if (sinkDeviceId !== deviceId && !isPendingMigratedDeviceId(deviceId)) {
+		logger.warn('Selected audio output device is unavailable; playing on the default device until it returns', {
+			deviceId,
+		});
 	}
-	if (state.outputDevices.length === 0) {
-		return deviceId;
-	}
-	if (state.outputDevices.some((device) => device.deviceId === deviceId)) {
-		return deviceId;
-	}
-	if (isPendingMigratedDeviceId(deviceId)) {
-		return 'default';
-	}
-	logger.warn('Selected audio output device no longer available; falling back to default', {deviceId});
-	VoiceSettings.updateSettings({outputDeviceId: 'default'});
-	return 'default';
+	return sinkDeviceId;
 }
 
-async function applyOutputDeviceToWebAudioMixer(room: Room, deviceId: string): Promise<void> {
+interface OutputSinkResult {
+	readonly applied: boolean;
+	readonly sinkDeviceId: string;
+}
+
+async function applyOutputDeviceToWebAudioMixer(room: Room, deviceId: string): Promise<OutputSinkResult> {
 	const audioContext = getRoomAudioContext(room);
 	if (!audioContext) {
-		return;
+		return {applied: true, sinkDeviceId: deviceId};
 	}
 	const applySink = (sinkId: string) =>
 		audioContext.setSinkId ? audioContext.setSinkId(sinkId) : setVoiceAudioContextOutput(audioContext, sinkId);
@@ -119,53 +131,91 @@ async function applyOutputDeviceToWebAudioMixer(room: Room, deviceId: string): P
 	} catch (error) {
 		if (isDeviceMissingError(error)) {
 			logger.warn('Web Audio mixer sink no longer available', {deviceId});
-			if (deviceId !== 'default') {
-				if (VoiceSettings.getOutputDeviceId() === deviceId && !isPendingMigratedDeviceId(deviceId)) {
-					VoiceSettings.updateSettings({outputDeviceId: 'default'});
-				}
-				try {
-					await applySink('');
-				} catch (fallbackError) {
-					logger.warn('Failed to fall back Web Audio mixer sink to default', {deviceId, error: fallbackError});
-				}
+			if (deviceId === 'default') return {applied: true, sinkDeviceId: deviceId};
+			try {
+				await applySink('');
+			} catch (fallbackError) {
+				logger.warn('Failed to fall back Web Audio mixer sink to default', {deviceId, error: fallbackError});
+				return {applied: false, sinkDeviceId: deviceId};
 			}
-			return;
+			return {applied: true, sinkDeviceId: 'default'};
 		}
 		throw error;
 	}
+	return {applied: true, sinkDeviceId: deviceId};
 }
 
-async function applyOutputDeviceToAttachedElements(room: Room, deviceId: string): Promise<void> {
-	const sinkId = normalizeSinkIdForBrowserApi(deviceId);
-	const operations: Array<Promise<void>> = [];
+type SinkSetter = (sinkId: string) => Promise<void>;
+
+function collectAttachedSinkSetters(room: Room): Array<SinkSetter> {
+	const setters: Array<SinkSetter> = [];
 	room.remoteParticipants.forEach((participant) => {
 		participant.audioTrackPublications.forEach((publication) => {
 			if (publication.kind !== VoiceTrackKind.Audio) return;
 			const track = publication.track as RemoteAudioTrack | undefined;
 			if (track?.kind === VoiceTrackKind.Audio && typeof track.setSinkId === 'function') {
-				operations.push(track.setSinkId(sinkId));
+				setters.push((sinkId) => track.setSinkId(sinkId));
 				return;
 			}
 			for (const element of getAttachedElements(track)) {
-				if (typeof element.setSinkId === 'function') {
-					operations.push(element.setSinkId(sinkId));
+				const setSinkId = element.setSinkId;
+				if (typeof setSinkId === 'function') {
+					setters.push((sinkId) => setSinkId.call(element, sinkId));
 				}
 			}
 		});
 	});
-	const results = await Promise.allSettled(operations);
-	for (const result of results) {
-		if (result.status !== 'rejected') continue;
-		if (isDeviceMissingError(result.reason)) {
-			logger.warn('Audio element sink no longer available', {deviceId});
-			continue;
+	return setters;
+}
+
+async function applySinkWithDefaultFallback(setSink: SinkSetter, deviceId: string): Promise<OutputSinkResult> {
+	try {
+		await setSink(normalizeSinkIdForBrowserApi(deviceId));
+		return {applied: true, sinkDeviceId: deviceId};
+	} catch (error) {
+		if (!isDeviceMissingError(error)) {
+			logger.warn('Failed to apply audio output device to attached audio element', {deviceId, error});
+			return {applied: false, sinkDeviceId: deviceId};
 		}
-		logger.warn('Failed to apply audio output device to attached audio element', {deviceId, error: result.reason});
+		logger.warn('Audio element sink no longer available', {deviceId});
+		if (deviceId === 'default') return {applied: true, sinkDeviceId: deviceId};
+		try {
+			await setSink('');
+			return {applied: true, sinkDeviceId: 'default'};
+		} catch (fallbackError) {
+			logger.warn('Failed to fall back audio element sink to default', {deviceId, error: fallbackError});
+			return {applied: false, sinkDeviceId: deviceId};
+		}
 	}
 }
 
-async function applyOutputDeviceToRoom(room: Room, deviceId: string): Promise<void> {
-	const resolvedDeviceId = await resolveAvailableOutputDeviceId(deviceId);
+async function applyOutputDeviceToAttachedElements(room: Room, deviceId: string): Promise<OutputSinkResult> {
+	const results = await Promise.all(
+		collectAttachedSinkSetters(room).map((setSink) => applySinkWithDefaultFallback(setSink, deviceId)),
+	);
+	return {
+		applied: results.every((result) => result.applied),
+		sinkDeviceId: results.some((result) => result.sinkDeviceId !== deviceId) ? 'default' : deviceId,
+	};
+}
+
+async function applyOutputDeviceToRoom(room: Room, deviceId: string): Promise<string> {
+	const voiceDeviceId = await resolveAvailableOutputDeviceId(deviceId);
+	setFluxerVoiceOutputDevice(room, voiceDeviceId);
+	if (!roomSplitsStreamsOutput(room)) {
+		const sink = await applyOutputSinkToRoom(room, voiceDeviceId);
+		reportVoiceOutputSink(sink.sinkDeviceId, !sink.applied);
+		return sink.sinkDeviceId;
+	}
+	const streamsSetting = VoiceSettings.getStreamsOutputDeviceId();
+	setFluxerVoiceStreamsOutputDevice(room, nativeStreamsOutputDeviceId(streamsSetting));
+	const streamsDeviceId = await resolveAvailableOutputDeviceId(streamsOutputDeviceId(streamsSetting, voiceDeviceId));
+	await applyOutputSinkToRoom(room, streamsDeviceId);
+	reportVoiceOutputSink(voiceDeviceId, false);
+	return voiceDeviceId;
+}
+
+async function applyOutputSinkToRoom(room: Room, resolvedDeviceId: string): Promise<OutputSinkResult> {
 	if (canRoomSwitchAudioOutput(room)) {
 		try {
 			if (!isRoomWebAudioMixEnabled(room) || getRoomAudioContext(room)?.setSinkId) {
@@ -180,32 +230,83 @@ async function applyOutputDeviceToRoom(room: Room, deviceId: string): Promise<vo
 			webAudioMix: isRoomWebAudioMixEnabled(room),
 		});
 	}
+	let applied = true;
+	let sinkDeviceId = resolvedDeviceId;
 	try {
-		await applyOutputDeviceToWebAudioMixer(room, resolvedDeviceId);
+		const mixer = await applyOutputDeviceToWebAudioMixer(room, resolvedDeviceId);
+		applied = mixer.applied;
+		if (mixer.sinkDeviceId !== resolvedDeviceId) sinkDeviceId = mixer.sinkDeviceId;
 	} catch (error) {
+		applied = false;
 		logger.warn('Failed to apply audio output device to Web Audio mixer', {deviceId: resolvedDeviceId, error});
 	}
 	try {
-		await applyOutputDeviceToAttachedElements(room, resolvedDeviceId);
+		const elements = await applyOutputDeviceToAttachedElements(room, resolvedDeviceId);
+		applied = elements.applied && applied;
+		if (elements.sinkDeviceId !== resolvedDeviceId) sinkDeviceId = elements.sinkDeviceId;
 	} catch (error) {
+		applied = false;
 		logger.warn('Failed to apply audio output device to attached audio elements', {deviceId: resolvedDeviceId, error});
 	}
+	return {applied, sinkDeviceId};
+}
+
+function playbackHalted(state: string): boolean {
+	return state === 'suspended' || state === 'interrupted';
+}
+
+export async function reopenVoiceOutputDevice(room: Room, context: AudioContext | null): Promise<void> {
+	const resumed = [context, getRoomAudioContext(room)].filter(
+		(candidate): candidate is AudioContext => candidate !== null && playbackHalted(candidate.state),
+	);
+	for (const candidate of new Set(resumed)) {
+		try {
+			await candidate.resume();
+		} catch (error) {
+			logger.warn('Failed to resume the voice playback context', {error});
+		}
+	}
+	const deviceId = VoiceSettings.getOutputDeviceId() || 'default';
+	await applyOutputDeviceToRoom(room, deviceId);
 }
 
 export function bindOutputDeviceSync(room: Room): () => void {
+	let disposed = false;
+	let generation = 0;
+	let queue: Promise<void> = Promise.resolve();
+	let requestedDeviceId = '';
+	let requestedStreamsDeviceId = VoiceSettings.getStreamsOutputDeviceId();
+	let expectedSinkDeviceId: string | null = null;
+	const apply = (deviceId: string) => {
+		requestedDeviceId = deviceId;
+		requestedStreamsDeviceId = VoiceSettings.getStreamsOutputDeviceId();
+		expectedSinkDeviceId = resolveOutputSinkDeviceId(deviceId, voiceDeviceManager.getState().outputDevices);
+		const ticket = ++generation;
+		queue = queue
+			.then(async () => {
+				if (disposed || ticket !== generation) return;
+				await applyOutputDeviceToRoom(room, deviceId);
+			})
+			.catch((error) => {
+				logger.warn('Audio output sync failed', {deviceId, error});
+			});
+	};
 	const initial = VoiceSettings.getOutputDeviceId();
-	if (initial) {
-		void applyOutputDeviceToRoom(room, initial).catch((error) => {
-			logger.warn('Initial audio output sync failed', {deviceId: initial, error});
-		});
-	}
-	let previousDeviceId = initial;
-	return VoiceSettings.subscribe(() => {
+	if (initial) apply(initial);
+	const unsubscribeSettings = VoiceSettings.subscribe(() => {
 		const deviceId = VoiceSettings.getOutputDeviceId();
-		if (!deviceId || deviceId === previousDeviceId) return;
-		previousDeviceId = deviceId;
-		void applyOutputDeviceToRoom(room, deviceId).catch((error) => {
-			logger.warn('Audio output sync failed', {deviceId, error});
-		});
+		const streamsChanged = VoiceSettings.getStreamsOutputDeviceId() !== requestedStreamsDeviceId;
+		if (!deviceId || (deviceId === requestedDeviceId && !(streamsChanged && roomSplitsStreamsOutput(room)))) return;
+		apply(deviceId);
 	});
+	const unsubscribeDevices = voiceDeviceManager.subscribe((state) => {
+		if (!requestedDeviceId || expectedSinkDeviceId === null) return;
+		if (resolveOutputSinkDeviceId(requestedDeviceId, state.outputDevices) === expectedSinkDeviceId) return;
+		apply(requestedDeviceId);
+	});
+	return () => {
+		disposed = true;
+		unsubscribeSettings();
+		unsubscribeDevices();
+	};
 }

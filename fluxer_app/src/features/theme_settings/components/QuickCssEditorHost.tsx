@@ -39,7 +39,9 @@ const QuickCssWorkspace = createNamedLoadableComponent<Record<string, never>>({
 
 const QuickCssEditorWindow: React.FC<{generation: number}> = observer(({generation}) => {
 	const {i18n} = useLingui();
-	const [isAlwaysOnTop, setIsAlwaysOnTop] = useState(isDesktop());
+	const [isAlwaysOnTop, setIsAlwaysOnTop] = useState(
+		() => isDesktop() && getElectronAPI()?.popoutAlwaysOnTopSupported !== false,
+	);
 	const theme =
 		ThemeSettingsState.editorFile === QUICK_CSS_EDITOR_FILE
 			? null
@@ -85,7 +87,11 @@ const QuickCssEditorWindow: React.FC<{generation: number}> = observer(({generati
 			width={EDITOR_WINDOW_WIDTH}
 			height={EDITOR_WINDOW_HEIGHT}
 			isAlwaysOnTop={isAlwaysOnTop}
-			onToggleAlwaysOnTop={electronApi?.popoutSetAlwaysOnTop ? handleToggleAlwaysOnTop : undefined}
+			onToggleAlwaysOnTop={
+				electronApi?.popoutSetAlwaysOnTop && electronApi.popoutAlwaysOnTopSupported !== false
+					? handleToggleAlwaysOnTop
+					: undefined
+			}
 			onClosed={handleClosed}
 			onCloseRequest={handleCloseRequest}
 			onWindowOpened={handleWindowOpened}

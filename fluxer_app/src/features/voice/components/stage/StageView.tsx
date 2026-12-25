@@ -22,8 +22,8 @@ import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import {CALL_SURFACE_CLASS_NAME} from '@app/features/voice/components/CallSurface';
-import {getPlaceholderAvatarColor} from '@app/features/voice/components/GetPlaceholderAvatarColor';
 import {LazyCompactVoiceCallViewInner} from '@app/features/voice/components/LazyVoiceComponents';
+import {stageAvatarColorStyle} from '@app/features/voice/components/stage/StageAvatarColor';
 import {StageInviteStrip, useStageSpeakerInvite} from '@app/features/voice/components/stage/StageInviteModal';
 import inviteStyles from '@app/features/voice/components/stage/StageInviteModal.module.css';
 import {
@@ -128,12 +128,6 @@ function useStageSpeakers(channel: Channel): Array<VoiceParticipantAvatarEntry> 
 
 function speakerName(entry: VoiceParticipantAvatarEntry, channel: Channel): string {
 	return NicknameUtils.getNickname(entry.user, channel.guildId ?? undefined, channel.id);
-}
-
-function avatarColorStyle(user: User | null | undefined): React.CSSProperties | undefined {
-	const color = getPlaceholderAvatarColor(user, null, '');
-	if (color === '') return undefined;
-	return {'--stage-avatar-color': color} as React.CSSProperties;
 }
 
 function formatCount(i18n: I18n, value: number): string {
@@ -266,7 +260,7 @@ const PreviewTiles = observer(function PreviewTiles({
 						style={
 							{
 								'--tile-offset': index - (shown.length - 1) / 2,
-								...avatarColorStyle(entry.user),
+								...stageAvatarColorStyle(entry.user, channel),
 							} as React.CSSProperties
 						}
 						data-flx="voice.stage.stage-view.preview-tiles.tile"
@@ -754,7 +748,7 @@ const SpeakerTile = observer(function SpeakerTile({
 	return (
 		<div
 			className={clsx(styles.speaker, compact && styles.speakerCompact, entry.speaking && styles.speaking)}
-			style={{...style, ...avatarColorStyle(entry.user)}}
+			style={{...style, ...stageAvatarColorStyle(entry.user, channel)}}
 			data-flx="voice.stage.stage-view.speaker-tile.speaker"
 		>
 			<ProfileTarget

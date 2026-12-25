@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+
 export type Corner = 'top-left' | 'top-right' | 'bottom-right' | 'bottom-left';
 export type ResizeEdge =
 	| 'top'
@@ -194,8 +196,10 @@ export function computeResize(
 	let rawWidthDelta: number;
 	if (edge === 'top' || edge === 'bottom') {
 		rawWidthDelta = fromVertical;
-	} else {
+	} else if (edge === 'left' || edge === 'right' || !isFluxerVoiceSwitchOn()) {
 		rawWidthDelta = fromHorizontal;
+	} else {
+		rawWidthDelta = Math.abs(fromVertical) > Math.abs(fromHorizontal) ? fromVertical : fromHorizontal;
 	}
 	const nextWidth = clampWidth(startWidth + rawWidthDelta, geometry);
 	const appliedWidthDelta = nextWidth - startWidth;

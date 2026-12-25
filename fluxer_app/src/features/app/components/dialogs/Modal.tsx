@@ -27,6 +27,7 @@ import {
 	useModalLogic,
 	useScreenReaderLabelLogic,
 } from '@app/features/ui/utils/ModalUtils';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {wasPointerDownInside} from '@app/lib/overlay/DismissGuard';
 import {useDirection} from '@base-ui/react/direction-provider';
 import {FloatingFocusManager, FloatingOverlay, FloatingPortal, useFloating} from '@floating-ui/react';
@@ -66,9 +67,6 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 		const modalSurfaceRef = useRef<HTMLDivElement | null>(null);
 		const backdropContaminatedRef = useRef<boolean>(false);
 		const [labelRegistry, setLabelRegistry] = useState<Partial<Record<'header' | 'screen-reader', string>>>({});
-		const {refs, context} = useFloating({
-			open: true,
-		});
 		const portalHost = usePortalHost();
 		const modalDocument = portalHost?.ownerDocument ?? document;
 		const {stackIndex, isVisible, needsBackdrop, isTopmost, restoreFocusOnClose, focusReturnHandledByStack} =
@@ -87,6 +85,12 @@ const RootComponent = React.forwardRef<HTMLDivElement, ModalProps>(
 			centered,
 			onClose,
 			onAnimationComplete,
+		});
+		const {refs, context} = useFloating({
+			open: true,
+			onOpenChange: (open) => {
+				if (!open && isFluxerVoiceSwitchOn()) handleClose();
+			},
 		});
 		const isWindowLiveResizing = useWindowLiveResize();
 		const setResizePinRef = useModalResizePin(isWindowLiveResizing, prefersReducedMotion);

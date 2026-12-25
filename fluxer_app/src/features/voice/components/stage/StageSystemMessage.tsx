@@ -10,12 +10,14 @@ import styles from '@app/features/theme/styles/Message.module.css';
 import {Button} from '@app/features/ui/button/Button';
 import * as StageCommands from '@app/features/voice/commands/StageCommands';
 import stageStyles from '@app/features/voice/components/stage/StageSystemMessage.module.css';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {dismissRaiseHandLine, isLocalRaiseHandLine} from '@app/features/voice/state/StageRaiseHandLines';
 import {
 	DISMISS_MESSAGE_DESCRIPTOR,
 	INVITE_TO_SPEAK_DESCRIPTOR,
 	MODERATORS_ONLY_LINE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
+import {canManageStageSpeakers, resolveStageRole} from '@app/features/voice/utils/StageUtils';
 import {MessageFlags, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {
@@ -116,7 +118,9 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 					messageContent={
 						<>
 							<Trans>{username} raised a hand.</Trans>
-							{isLocalRaiseHandLine(message.id) && (
+							{isLocalRaiseHandLine(message.id) ? (
+								<LocalRaiseHandActions message={message} data-flx="voice.stage-system-message.raise-hand-actions" />
+							) : (
 								<RaiseHandActions message={message} data-flx="voice.stage-system-message.raise-hand-actions" />
 							)}
 						</>
@@ -144,7 +148,7 @@ export const StageSystemMessage = observer(function StageSystemMessage({message}
 	}
 });
 
-const RaiseHandActions = observer(function RaiseHandActions({message}: {message: Message}) {
+const LocalRaiseHandActions = observer(function LocalRaiseHandActions({message}: {message: Message}) {
 	const {i18n} = useLingui();
 	const channel = Channels.getChannel(message.channelId);
 	const guildId = channel?.guildId ?? '';
@@ -178,6 +182,31 @@ const RaiseHandActions = observer(function RaiseHandActions({message}: {message:
 					{i18n._(DISMISS_MESSAGE_DESCRIPTOR)}
 				</button>
 			</span>
+		</span>
+	);
+});
+
+const RaiseHandActions = observer(function RaiseHandActions({message}: {message: Message}) {
+	const {i18n} = useLingui();
+	const channel = Channels.getChannel(message.channelId);
+	const guildId = channel?.guildId;
+	if (!guildId || !canManageStageSpeakers(channel)) return null;
+	const own = VoiceRuntime.getCurrentUserVoiceState(guildId);
+	if (own?.channel_id !== message.channelId || own.fluxer_voice !== true) return null;
+	const state = Object.values(VoiceRuntime.getAllVoiceStatesInChannel(guildId, message.channelId)).find(
+		(candidate) => candidate.user_id === message.author.id,
+	);
+	if (resolveStageRole(state) !== 'requesting') return null;
+	return (
+		<span className={stageStyles.actions} data-flx="voice.stage-system-message.raise-hand-actions.actions">
+			<Button
+				small
+				variant="primary"
+				onClick={() => void StageCommands.bringToStage(guildId, message.channelId, message.author.id)}
+				data-flx="voice.stage-system-message.raise-hand-actions.invite"
+			>
+				{i18n._(INVITE_TO_SPEAK_DESCRIPTOR)}
+			</Button>
 		</span>
 	);
 });

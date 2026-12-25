@@ -2,7 +2,6 @@
 
 import {SCREEN_SHARE_DESCRIPTOR} from '@app/features/user/utils/UserMessageDescriptors';
 import {
-	OFFERED_SCREEN_SHARE_FRAME_RATES,
 	OFFERED_SCREEN_SHARE_RESOLUTIONS,
 	type OfferedScreenShareResolution,
 	offeredScreenShareResolution,
@@ -76,10 +75,7 @@ function buildFrameRateOptions(
 	effective: SupportedScreenShareFrameRate,
 ): ReadonlyArray<SupportedScreenShareFrameRate> {
 	return SUPPORTED_SCREEN_SHARE_FRAME_RATES.filter(
-		(value) =>
-			value === effective ||
-			((OFFERED_SCREEN_SHARE_FRAME_RATES as ReadonlyArray<number>).includes(value) &&
-				capsAllowScreenShareFrameRate(caps, value)),
+		(value) => value === effective || capsAllowScreenShareFrameRate(caps, value),
 	);
 }
 

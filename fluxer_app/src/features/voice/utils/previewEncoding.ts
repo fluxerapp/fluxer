@@ -78,6 +78,29 @@ async function buildPreviewBlobFromSource(
 	return null;
 }
 
+export interface PreviewRgbaFrame {
+	readonly width: number;
+	readonly height: number;
+	readonly rgba: Uint8Array<ArrayBuffer>;
+}
+
+export async function buildPreviewBlobFromRgba(frame: PreviewRgbaFrame): Promise<Blob | null> {
+	if (frame.width === 0 || frame.height === 0) return null;
+	const canvas = document.createElement('canvas');
+	canvas.width = frame.width;
+	canvas.height = frame.height;
+	try {
+		const ctx = canvas.getContext('2d');
+		if (!ctx) return null;
+		const pixels = new Uint8ClampedArray(frame.rgba.buffer, frame.rgba.byteOffset, frame.rgba.byteLength);
+		ctx.putImageData(new ImageData(pixels, frame.width, frame.height), 0, 0);
+		return await buildPreviewBlobFromSource(canvas, frame.width, frame.height);
+	} finally {
+		canvas.width = 0;
+		canvas.height = 0;
+	}
+}
+
 export async function buildPreviewBlobFromVideo(videoEl: HTMLVideoElement): Promise<Blob | null> {
 	if (videoEl.readyState < 2 || videoEl.videoWidth === 0 || videoEl.videoHeight === 0) return null;
 	return buildPreviewBlobFromSource(videoEl, videoEl.videoWidth, videoEl.videoHeight);

@@ -17,7 +17,9 @@ function comboModifierSignature(combo: KeyCombo): string {
 function comboKeyboardTriggerSignature(combo: KeyCombo): string {
 	const trigger = combo.code || combo.key;
 	if (!trigger) return '';
-	return `${trigger}:${combo.key || ''}`;
+	const chord = combo.chord ?? [];
+	const signature = `${trigger}:${combo.key || ''}`;
+	return chord.length > 0 ? `${chord.join('+')}+${signature}` : signature;
 }
 
 export function hookShortcutIdForAction(action: KeybindCommand, combo: KeyCombo): string | null {

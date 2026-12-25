@@ -63,6 +63,7 @@ import {
 } from '@app/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls';
 import {
 	ConnectionVolumeControlsControl,
+	HighPacketPriorityControl,
 	NewDeviceAlertsControl,
 } from '@app/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVoiceControls';
 import type {SearchableSettingItem} from '@app/features/user/components/settings_utils/SettingsSectionRegistry';
@@ -329,6 +330,10 @@ export const AdvancedSettingControl = observer(({item}: {item: SearchableSetting
 		case 'voice-video-new-device-alerts':
 			return (
 				<NewDeviceAlertsControl data-flx="user.advanced-setting-direct-controls.advanced-setting-control.new-device-alerts-control" />
+			);
+		case 'voice-video-high-packet-priority':
+			return (
+				<HighPacketPriorityControl data-flx="user.advanced-setting-direct-controls.advanced-setting-control.high-packet-priority-control" />
 			);
 		case 'voice-video-connection-volume-controls':
 			return (

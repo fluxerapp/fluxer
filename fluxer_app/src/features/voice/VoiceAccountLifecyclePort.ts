@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {mayHoldSavedVoiceIdentity} from '@app/features/voice/state/VoiceSavedIdentity';
+
 export const VoiceAccountExitReason = Object.freeze({
 	ACCOUNT_SWITCH: 'account-switch',
 	LOGOUT: 'logout',
@@ -19,6 +21,7 @@ export interface VoiceAccountExitRequest extends VoiceAccountIdentity {
 
 export interface VoiceAccountLifecycle {
 	leaveVoiceChannelForAccountExit(request: VoiceAccountExitRequest): Promise<void>;
+	deleteSavedVoiceIdentity(accountKey: string): Promise<void>;
 	suspendVoiceForAccountRestriction(account: VoiceAccountIdentity): Promise<void>;
 }
 
@@ -30,6 +33,11 @@ export const voiceAccountLifecycle: VoiceAccountLifecycle = {
 	async leaveVoiceChannelForAccountExit(request) {
 		const lifecycle = await loadVoiceAccountLifecycle();
 		await lifecycle.leaveVoiceChannelForAccountExit(request);
+	},
+	async deleteSavedVoiceIdentity(accountKey) {
+		if (!mayHoldSavedVoiceIdentity()) return;
+		const lifecycle = await loadVoiceAccountLifecycle();
+		await lifecycle.deleteSavedVoiceIdentity(accountKey);
 	},
 	async suspendVoiceForAccountRestriction(account) {
 		const lifecycle = await loadVoiceAccountLifecycle();

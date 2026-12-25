@@ -55,6 +55,7 @@ const DEAFEN_SUPPRESSED_SOUND_TYPES: ReadonlySet<SoundType> = new Set([
 	SoundType.UserMove,
 	SoundType.ViewerJoin,
 	SoundType.ViewerLeave,
+	SoundType.OutgoingRing,
 ]);
 const DEFAULT_ONE_SHOT_SOUND_POLICY: OneShotSoundPolicy = {
 	group: 'default',
@@ -107,6 +108,8 @@ const VOICE_DISCONNECT_ONE_SHOT_SOUND_POLICY: OneShotSoundPolicy = {
 };
 const DEFAULT_DISABLED_SOUNDS: Partial<Record<SoundType, boolean>> = {
 	[SoundType.SameChannelMessage]: true,
+	[SoundType.PttActivate]: true,
+	[SoundType.PttDeactivate]: true,
 };
 const ONE_SHOT_SOUND_POLICIES: Partial<Record<SoundType, OneShotSoundPolicy>> = {
 	[SoundType.Message]: MESSAGE_ONE_SHOT_SOUND_POLICY,
@@ -121,6 +124,8 @@ const ONE_SHOT_SOUND_POLICIES: Partial<Record<SoundType, OneShotSoundPolicy>> = 
 	[SoundType.Unmute]: VOICE_CONTROL_ONE_SHOT_SOUND_POLICY,
 	[SoundType.Deaf]: VOICE_CONTROL_ONE_SHOT_SOUND_POLICY,
 	[SoundType.Undeaf]: VOICE_CONTROL_ONE_SHOT_SOUND_POLICY,
+	[SoundType.PttActivate]: VOICE_CONTROL_ONE_SHOT_SOUND_POLICY,
+	[SoundType.PttDeactivate]: VOICE_CONTROL_ONE_SHOT_SOUND_POLICY,
 	[SoundType.CameraOn]: VOICE_MEDIA_ONE_SHOT_SOUND_POLICY,
 	[SoundType.CameraOff]: VOICE_MEDIA_ONE_SHOT_SOUND_POLICY,
 	[SoundType.ScreenShareStart]: VOICE_MEDIA_ONE_SHOT_SOUND_POLICY,
@@ -154,6 +159,7 @@ class Sound {
 	currentlyPlaying = new Set<SoundType>();
 	volume = SoundUtils.BASE_SOUND_VOLUME;
 	incomingCallActive = false;
+	outgoingRingActive = false;
 	settings: SoundSettings = {
 		allSoundsDisabled: false,
 		disabledSounds: {},
@@ -360,6 +366,7 @@ class Sound {
 		SoundUtils.stopAllSounds();
 		this.currentlyPlaying = new Set();
 		this.incomingCallActive = false;
+		this.outgoingRingActive = false;
 	}
 
 	startIncomingRing(): void {
@@ -376,6 +383,16 @@ class Sound {
 	stopIncomingRing(): void {
 		this.stopSound(SoundType.IncomingRing);
 		this.incomingCallActive = false;
+	}
+
+	startOutgoingRing(): void {
+		this.outgoingRingActive = true;
+		this.playSound(SoundType.OutgoingRing, true);
+	}
+
+	stopOutgoingRing(): void {
+		this.outgoingRingActive = false;
+		this.stopSound(SoundType.OutgoingRing);
 	}
 
 	private isSoundEnabled(soundType: SoundType): boolean {
@@ -738,6 +755,10 @@ class Sound {
 				continue;
 			}
 			if (sound === SoundType.IncomingRing && !this.incomingCallActive) {
+				this.pendingLoopSounds.delete(sound);
+				continue;
+			}
+			if (sound === SoundType.OutgoingRing && !this.outgoingRingActive) {
 				this.pendingLoopSounds.delete(sound);
 				continue;
 			}

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {VoiceStageEntry} from '@app/features/voice/engine/VoiceStageModel';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 
-export interface VoiceGridEntry {
+export interface VoiceGridTrackEntry {
 	kind: 'track';
 	key: string;
 	trackRef: TrackReferenceOrPlaceholder;
@@ -13,7 +14,18 @@ export interface VoiceGridEntry {
 	isDeviceGroupExpanded: boolean;
 	isDeviceGroupPrimary?: boolean;
 	userId: string | null;
+	leaving?: boolean;
 }
+
+export interface VoiceGridStageEntry {
+	kind: 'stage';
+	key: string;
+	stage: VoiceStageEntry;
+	reserved: boolean;
+	userId: string;
+}
+
+export type VoiceGridEntry = VoiceGridTrackEntry | VoiceGridStageEntry;
 
 export interface ConsolidateInput {
 	tracks: Array<TrackReferenceOrPlaceholder>;
@@ -42,7 +54,7 @@ interface UserGroup {
 	firstIndex: number;
 }
 
-export function consolidateVoiceGridTracks({tracks, expandedUserIds}: ConsolidateInput): Array<VoiceGridEntry> {
+export function consolidateVoiceGridTracks({tracks, expandedUserIds}: ConsolidateInput): Array<VoiceGridTrackEntry> {
 	const groupsByUserId = new Map<string, UserGroup>();
 	const orderedUserKeys: Array<string | null> = [];
 	const ungroupedTracks: Array<{trackRef: TrackReferenceOrPlaceholder; originalIndex: number}> = [];
@@ -64,7 +76,7 @@ export function consolidateVoiceGridTracks({tracks, expandedUserIds}: Consolidat
 	});
 	const emitted = new Set<string>();
 	let ungroupedCursor = 0;
-	const entries: Array<VoiceGridEntry> = [];
+	const entries: Array<VoiceGridTrackEntry> = [];
 	for (const key of orderedUserKeys) {
 		if (key === null) {
 			const item = ungroupedTracks[ungroupedCursor++];

@@ -7,6 +7,7 @@ import {makeAutoObservable} from 'mobx';
 const IDLE_DURATION_MS = 1000 * (IS_DEV ? 10 : 60 * 10);
 const IDLE_CHECK_INTERVAL_MS = Math.min(Math.floor(IDLE_DURATION_MS * 0.25), 30_000);
 const SYSTEM_IDLE_RETRY_DELAY_MS = 60_000;
+const SYSTEM_IDLE_ZERO_READINGS_LIMIT = 4;
 
 interface DesktopIdleApi {
 	getSystemIdleTimeMs?: () => Promise<number>;
@@ -33,10 +34,14 @@ class Idle {
 	idle = false;
 	afk = false;
 	private afkThresholdMs = IDLE_DURATION_MS;
+	private voiceAfkTimeoutMs: number | null = null;
 	private lastLocalActivityTime = Date.now();
 	private lastSystemActivityTime = 0;
+	private lastTrustedSystemActivityTime = 0;
 	private lastNonZeroSystemIdleTime = Date.now();
+	private consecutiveZeroSystemIdleReadings = 0;
 	private checkInterval: NodeJS.Timeout | null = null;
+	private checkIntervalMs = 0;
 	private systemIdleCheckInFlight = false;
 	private lastSystemIdleFailureAt = 0;
 
@@ -47,9 +52,22 @@ class Idle {
 
 	private startIdleCheck(): void {
 		if (typeof setInterval !== 'function') return;
+		const intervalMs =
+			this.voiceAfkTimeoutMs === null
+				? IDLE_CHECK_INTERVAL_MS
+				: Math.max(
+						1000,
+						Math.min(
+							IDLE_CHECK_INTERVAL_MS,
+							Math.floor(this.getZeroSystemIdleWindowMs() / SYSTEM_IDLE_ZERO_READINGS_LIMIT),
+						),
+					);
+		if (this.checkInterval !== null && intervalMs === this.checkIntervalMs) return;
+		if (this.checkInterval !== null) clearInterval(this.checkInterval);
+		this.checkIntervalMs = intervalMs;
 		this.checkInterval = setInterval(() => {
 			this.updateIdleState();
-		}, IDLE_CHECK_INTERVAL_MS);
+		}, intervalMs);
 	}
 
 	destroy(): void {
@@ -75,7 +93,14 @@ class Idle {
 	setAfkTimeoutMs(afkThresholdMs: number): void {
 		if (afkThresholdMs === this.afkThresholdMs) return;
 		this.afkThresholdMs = afkThresholdMs;
+		this.restartIdleCheck();
 		this.updateIdleStateFromLocalActivity();
+	}
+
+	setVoiceAfkTimeoutMs(voiceAfkTimeoutMs: number | null): void {
+		if (voiceAfkTimeoutMs === this.voiceAfkTimeoutMs) return;
+		this.voiceAfkTimeoutMs = voiceAfkTimeoutMs;
+		this.restartIdleCheck();
 	}
 
 	getIdleSince(): number {
@@ -84,6 +109,15 @@ class Idle {
 
 	getInactiveDurationMs(now = Date.now()): number {
 		return Math.max(0, now - this.getLastActivityTime());
+	}
+
+	private restartIdleCheck(): void {
+		if (this.checkInterval === null) return;
+		this.startIdleCheck();
+	}
+
+	private getZeroSystemIdleWindowMs(): number {
+		return Math.min(IDLE_DURATION_MS, this.afkThresholdMs, this.voiceAfkTimeoutMs ?? IDLE_DURATION_MS);
 	}
 
 	private getLastActivityTime(): number {
@@ -116,9 +150,20 @@ class Idle {
 				this.lastSystemIdleFailureAt = now;
 			} else if (idleTimeMs > 0) {
 				this.lastNonZeroSystemIdleTime = now;
-				this.lastSystemActivityTime = Math.max(this.lastSystemActivityTime, now - idleTimeMs);
-			} else if (now - this.lastNonZeroSystemIdleTime < Math.min(IDLE_DURATION_MS, this.afkThresholdMs)) {
-				this.lastSystemActivityTime = now;
+				this.consecutiveZeroSystemIdleReadings = 0;
+				this.lastTrustedSystemActivityTime = Math.max(this.lastTrustedSystemActivityTime, now - idleTimeMs);
+				this.lastSystemActivityTime = Math.max(this.lastSystemActivityTime, this.lastTrustedSystemActivityTime);
+			} else if (this.voiceAfkTimeoutMs === null) {
+				if (now - this.lastNonZeroSystemIdleTime < Math.min(IDLE_DURATION_MS, this.afkThresholdMs)) {
+					this.lastSystemActivityTime = now;
+				}
+			} else {
+				this.consecutiveZeroSystemIdleReadings++;
+				if (this.isZeroSystemIdleStuck(now)) {
+					this.lastSystemActivityTime = this.lastTrustedSystemActivityTime;
+				} else {
+					this.lastSystemActivityTime = now;
+				}
 			}
 		} catch {
 			this.lastSystemIdleFailureAt = Date.now();
@@ -126,6 +171,13 @@ class Idle {
 			this.systemIdleCheckInFlight = false;
 		}
 		this.updateIdleStateFromLocalActivity();
+	}
+
+	private isZeroSystemIdleStuck(now: number): boolean {
+		return (
+			this.consecutiveZeroSystemIdleReadings >= SYSTEM_IDLE_ZERO_READINGS_LIMIT &&
+			now - this.lastNonZeroSystemIdleTime >= this.getZeroSystemIdleWindowMs()
+		);
 	}
 
 	private applyInactiveDuration(inactiveDurationMs: number): void {

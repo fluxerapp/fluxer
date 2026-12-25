@@ -10,6 +10,7 @@ import {
 	useVoiceParticipantAvatarEntries,
 	type VoiceParticipantAvatarEntry,
 } from '@app/features/voice/components/VoiceParticipantAvatarList';
+import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
 import {useStoreVersion} from '@app/features/voice/engine/Store';
@@ -146,7 +147,7 @@ const CompactVoiceCallStreamHeaderInfoContent = observer(function CompactVoiceCa
 	);
 });
 
-export const CompactVoiceCallStreamHeaderInfo = observer(function CompactVoiceCallStreamHeaderInfo({
+const CompactVoiceCallStreamHeaderInfoUnscoped = observer(function CompactVoiceCallStreamHeaderInfo({
 	channel,
 	enabled,
 	onOpenChange,
@@ -194,3 +195,5 @@ export const CompactVoiceCallStreamHeaderInfo = observer(function CompactVoiceCa
 		/>
 	);
 });
+
+export const CompactVoiceCallStreamHeaderInfo = withVoiceRoomScope(CompactVoiceCallStreamHeaderInfoUnscoped);

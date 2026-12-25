@@ -4,7 +4,7 @@ import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makeAutoObservable, runInAction} from 'mobx';
 
-type PiPContentType = 'stream';
+type PiPContentType = 'stream' | 'camera';
 type PiPCorner = 'top-left' | 'top-right' | 'bottom-right' | 'bottom-left';
 
 const PIP_DEFAULT_WIDTH = 320;

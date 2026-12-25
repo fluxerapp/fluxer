@@ -29,15 +29,27 @@ class NoiseSuppressionAvailability {
 	voiceInputGraphUnavailable = false;
 	runningBackend: VoiceNoiseSuppressionBackend | null = null;
 	captureSettings: MediaTrackSettings | null = null;
-	deepFilterLevels: {inputRms: number; outputRms: number; contextTime: number} | null = null;
+	nativeEnhancedNoise: boolean | null = null;
+	deepFilterSuspended = false;
+	deepFilterPending = false;
+	private deepFilterSuspendNoticed = false;
+	private noiseOwner: object | null = null;
 	private runtimeOwner: object | null = null;
-	private runtimeContext: BaseAudioContext | null = null;
 	private listeners = new Set<() => void>();
 
 	constructor() {
-		makeAutoObservable<this, 'listeners' | 'notifyListeners' | 'runtimeOwner' | 'runtimeContext'>(
+		makeAutoObservable<
 			this,
-			{listeners: false, notifyListeners: false, runtimeOwner: false, runtimeContext: false},
+			'listeners' | 'notifyListeners' | 'runtimeOwner' | 'noiseOwner' | 'deepFilterSuspendNoticed'
+		>(
+			this,
+			{
+				listeners: false,
+				notifyListeners: false,
+				runtimeOwner: false,
+				noiseOwner: false,
+				deepFilterSuspendNoticed: false,
+			},
 			{autoBind: true},
 		);
 	}
@@ -55,8 +67,13 @@ class NoiseSuppressionAvailability {
 		}
 	}
 
+	isNativeBackendSupported(backend: VoiceNoiseSuppressionBackend): boolean {
+		return backend !== 'deep_filter' || this.nativeEnhancedNoise === true;
+	}
+
 	isBackendUsable(backend: VoiceNoiseSuppressionBackend): boolean {
 		if (this.failures.get(backend)?.active) return false;
+		if (this.nativeEnhancedNoise !== null) return this.isNativeBackendSupported(backend);
 		const descriptor = getNoiseSuppressionBackendDescriptor(backend);
 		if (descriptor.engine === 'worklet' || descriptor.engine === 'deep_filter') {
 			if (this.voiceInputGraphUnavailable) return false;
@@ -72,20 +89,41 @@ class NoiseSuppressionAvailability {
 
 	getFallback(requested: VoiceNoiseSuppressionBackend): NoiseSuppressionFallback | null {
 		if (this.failures.get(requested)?.active) return 'failed';
+		if (this.nativeEnhancedNoise !== null) return this.isNativeBackendSupported(requested) ? null : 'failed';
 		if (requested === 'deep_filter' && this.deepFilterAssets !== 'ready') return 'loading';
 		if (!this.isBackendUsable(requested)) return 'failed';
 		return null;
+	}
+
+	claimNoiseState(owner: object, nativeEnhancedNoise: boolean | null): void {
+		this.noiseOwner = owner;
+		if (this.nativeEnhancedNoise === nativeEnhancedNoise) return;
+		this.nativeEnhancedNoise = nativeEnhancedNoise;
+		this.notifyListeners();
+	}
+
+	settleNativeEnhancedNoise(owner: object, enhancedNoise: boolean): void {
+		if (this.noiseOwner !== owner || this.nativeEnhancedNoise === null) return;
+		if (this.nativeEnhancedNoise === enhancedNoise) return;
+		this.nativeEnhancedNoise = enhancedNoise;
+		this.notifyListeners();
+	}
+
+	releaseNoiseState(owner: object): void {
+		if (this.noiseOwner !== owner) return;
+		this.noiseOwner = null;
+		this.resetDeepFilterSuspension();
+		if (this.nativeEnhancedNoise === null) return;
+		this.nativeEnhancedNoise = null;
+		this.notifyListeners();
 	}
 
 	setVoiceInputRuntime(
 		owner: object,
 		backend: VoiceNoiseSuppressionBackend,
 		captureSettings: MediaTrackSettings,
-		context: BaseAudioContext | null,
 	): void {
-		if (backend !== 'deep_filter' || this.runtimeContext !== context) this.deepFilterLevels = null;
 		this.runtimeOwner = owner;
-		this.runtimeContext = context;
 		this.runningBackend = backend;
 		this.captureSettings = captureSettings;
 	}
@@ -93,15 +131,33 @@ class NoiseSuppressionAvailability {
 	clearVoiceInputRuntime(owner: object): void {
 		if (this.runtimeOwner !== owner) return;
 		this.runtimeOwner = null;
-		this.runtimeContext = null;
 		this.runningBackend = null;
 		this.captureSettings = null;
-		this.deepFilterLevels = null;
 	}
 
-	setDeepFilterLevels(context: BaseAudioContext, inputRms: number, outputRms: number, contextTime: number): void {
-		if (this.runtimeContext !== context || this.runningBackend !== 'deep_filter') return;
-		this.deepFilterLevels = {inputRms, outputRms, contextTime};
+	setDeepFilterSuspended(owner: object, suspended: boolean): boolean {
+		if (this.noiseOwner !== owner) return false;
+		return this.applyDeepFilterSuspended(suspended);
+	}
+
+	private applyDeepFilterSuspended(suspended: boolean): boolean {
+		if (this.deepFilterSuspended === suspended) return false;
+		this.deepFilterSuspended = suspended;
+		const firstNotice = suspended && !this.deepFilterSuspendNoticed;
+		if (firstNotice) this.deepFilterSuspendNoticed = true;
+		this.notifyListeners();
+		return firstNotice;
+	}
+
+	setDeepFilterPending(pending: boolean): void {
+		if (this.deepFilterPending === pending) return;
+		this.deepFilterPending = pending;
+		this.notifyListeners();
+	}
+
+	resetDeepFilterSuspension(): void {
+		this.deepFilterSuspendNoticed = false;
+		this.applyDeepFilterSuspended(false);
 	}
 
 	setDeepFilterAssetState(state: DeepFilterAssetState): void {

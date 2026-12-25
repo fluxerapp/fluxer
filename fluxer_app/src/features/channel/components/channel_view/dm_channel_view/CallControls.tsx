@@ -2,12 +2,13 @@
 
 import {
 	type CallControlRenderMode,
-	CONNECTING_2_DESCRIPTOR,
 	JOIN_CALL_DESCRIPTOR,
 	JOIN_ON_THIS_DEVICE_DESCRIPTOR,
 } from '@app/features/channel/components/channel_view/dm_channel_view/shared';
+import type {CallHeaderControlsVariant} from '@app/features/channel/components/channel_view/useCallHeaderState';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
+import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuards';
 import {
 	INCOMING_CALL_ACCEPT_ACTION_DESCRIPTOR,
 	INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR,
@@ -17,14 +18,12 @@ import {useLingui} from '@lingui/react/macro';
 import {BellSlashIcon, PhoneIcon, XIcon} from '@phosphor-icons/react';
 import type React from 'react';
 
-type ControlsVariant = 'incoming' | 'join' | 'connecting' | 'inCall' | 'hidden';
-
 interface CallControlsProps {
 	mode: CallControlRenderMode;
-	controlsVariant: ControlsVariant;
+	controlsVariant: CallHeaderControlsVariant;
 	currentChannelId: string | null;
 	isDeviceInRoomForChannelCall: boolean;
-	onJoinCall: () => void;
+	onJoinCall: (event: VoiceJoinInputEvent) => void;
 	onRejectIncomingCall: () => void;
 	onIgnoreIncomingCall: () => void;
 }
@@ -32,9 +31,8 @@ interface CallControlsProps {
 interface CallControlButtonProps {
 	label: string;
 	icon: React.ReactNode;
-	onClick?: () => void;
+	onClick?: (event: VoiceJoinInputEvent) => void;
 	disabled?: boolean;
-	submitting?: boolean;
 	variant?: 'primary' | 'secondary' | 'danger';
 }
 
@@ -43,7 +41,6 @@ const CallControlButton: React.FC<CallControlButtonProps> = ({
 	icon,
 	onClick,
 	disabled = false,
-	submitting = false,
 	variant = 'secondary',
 }) => (
 	<Button
@@ -51,7 +48,6 @@ const CallControlButton: React.FC<CallControlButtonProps> = ({
 		leftIcon={icon}
 		onClick={onClick}
 		disabled={disabled}
-		submitting={submitting}
 		data-flx="channel.channel-view.dm-channel-view.render-secondary-call-button.button.click"
 	>
 		{label}
@@ -184,40 +180,6 @@ export const CallControls: React.FC<CallControlsProps> = ({
 				onClick={onJoinCall}
 				disabled={!currentChannelId}
 				data-flx="channel.channel-view.dm-channel-view.render-call-controls.button.join-call--2"
-			>
-				{i18n._(JOIN_CALL_DESCRIPTOR)}
-			</Button>
-		);
-	}
-	if (controlsVariant === 'connecting') {
-		if (useVoiceControlBarStyle) {
-			return (
-				<CallControlButton
-					label={i18n._(CONNECTING_2_DESCRIPTOR)}
-					icon={
-						<PhoneIcon
-							size={remFromPx(16)}
-							weight="fill"
-							data-flx="channel.channel-view.dm-channel-view.render-call-controls.phone-icon--5"
-						/>
-					}
-					submitting
-					data-flx="channel.channel-view.dm-channel-view.call-controls.call-control-button"
-				/>
-			);
-		}
-		return (
-			<Button
-				variant="secondary"
-				leftIcon={
-					<PhoneIcon
-						size={remFromPx(16)}
-						weight="fill"
-						data-flx="channel.channel-view.dm-channel-view.render-call-controls.phone-icon--6"
-					/>
-				}
-				submitting
-				data-flx="channel.channel-view.dm-channel-view.render-call-controls.button"
 			>
 				{i18n._(JOIN_CALL_DESCRIPTOR)}
 			</Button>

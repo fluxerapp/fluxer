@@ -21,9 +21,10 @@ import styles from '@app/features/voice/components/VoiceMessageComposerModal.mod
 import {resolveAudioContextConstructor} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {encodeAudioBufferSliceToWav} from '@app/features/voice/utils/AudioWavEncode';
+import {showRecordingDeviceFallback} from '@app/features/voice/utils/RecordingDeviceNotice';
 import {computeVoiceWaveformFromAudioBuffer} from '@app/features/voice/utils/VoiceMessageRecordingUtils';
 import {sendVoiceMessage} from '@app/features/voice/utils/VoiceMessageSendUtils';
-import {buildRecordingAudioConstraints} from '@app/features/voice/utils/VoiceProcessingProfile';
+import {acquireRecordingStream} from '@app/features/voice/utils/VoiceProcessingProfile';
 import {VOICE_MESSAGE_MIN_SEND_DURATION_MS} from '@fluxer/constants/src/VoiceMessageConstants';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -283,7 +284,10 @@ const VoiceMessageComposerModal: React.FC<VoiceMessageComposerModalProps> = obse
 			return;
 		}
 		try {
-			const stream = await navigator.mediaDevices.getUserMedia({audio: buildRecordingAudioConstraints(VoiceSettings)});
+			const {stream, fellBackToDefault} = await acquireRecordingStream(VoiceSettings, (constraints) =>
+				navigator.mediaDevices.getUserMedia(constraints),
+			);
+			if (fellBackToDefault) showRecordingDeviceFallback(i18n);
 			mediaStreamRef.current = stream;
 			const Ctor = resolveAudioContextConstructor();
 			if (Ctor) {

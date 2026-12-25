@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {isVoiceIdentityLocallyMuted} from '@app/features/voice/components/VoiceParticipantDisplayState';
 import {
 	getRoomFromMediaEngine,
 	setVoiceEngineV2ParticipantAudioLevelSpeaking,
@@ -14,10 +15,7 @@ import {
 	type VoiceRemoteSpeakingEvent,
 	type VoiceRemoteSpeakingSnapshot,
 } from '@app/features/voice/engine/VoiceParticipantStateMachine';
-import {
-	getSharedVoiceAudioContext,
-	resolveAudioContextConstructor,
-} from '@app/features/voice/engine/VoiceSharedAudioContext';
+import {getSharedVoiceAudioContext} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import {
 	computeTimeDomainRms,
 	createSpeakingAnalyser,
@@ -51,7 +49,6 @@ interface AnalyserHandle {
 
 class VoiceEngineV2AppRemoteSpeakingAdapter {
 	private audioContext: AudioContext | null = null;
-	private audioContextIsShared = false;
 	private analysers = new Map<string, AnalyserHandle>();
 	private hydratedRoom: Room | null = null;
 	private machineSnapshot: VoiceRemoteSpeakingSnapshot = createVoiceRemoteSpeakingSnapshot();
@@ -69,7 +66,11 @@ class VoiceEngineV2AppRemoteSpeakingAdapter {
 		for (const command of commands) {
 			switch (command.type) {
 				case 'setAudioLevelSpeaking':
-					setVoiceEngineV2ParticipantAudioLevelSpeaking(command.identity, command.speaking);
+					setVoiceEngineV2ParticipantAudioLevelSpeaking(
+						command.identity,
+						command.speaking,
+						!isVoiceIdentityLocallyMuted(ParticipantVolume.localMutes, command.identity),
+					);
 					break;
 				case 'setPlaybackBoost':
 					setRemoteVoicePlaybackBoost(command.identity, command.boost);
@@ -88,7 +89,7 @@ class VoiceEngineV2AppRemoteSpeakingAdapter {
 			this.disposeHandle(handle);
 		}
 		this.analysers.clear();
-		this.closeAudioContext();
+		this.forgetAudioContext();
 		this.stopAutoSchedule();
 	}
 
@@ -98,27 +99,10 @@ class VoiceEngineV2AppRemoteSpeakingAdapter {
 			return this.audioContext;
 		}
 		const shared = getSharedVoiceAudioContext();
-		if (shared) {
-			this.audioContext = shared;
-			this.audioContextIsShared = true;
-			assert.notEqual(shared.state, 'closed', 'shared voice AudioContext for analyser must not be closed');
-			return shared;
-		}
-		const AudioContextCtor = resolveAudioContextConstructor();
-		if (!AudioContextCtor) return null;
-		try {
-			this.audioContext = new AudioContextCtor({latencyHint: 'interactive'});
-			this.audioContextIsShared = false;
-			if (this.audioContext.state === 'suspended') {
-				void this.audioContext.resume().catch((error) => {
-					logger.debug('AudioContext resume rejected on remote speaking analyser', {error});
-				});
-			}
-			return this.audioContext;
-		} catch (error) {
-			logger.warn('Failed to create AudioContext for remote speaking analyser', {error});
-			return null;
-		}
+		if (!shared) return null;
+		assert.notEqual(shared.state, 'closed', 'shared voice AudioContext for analyser must not be closed');
+		this.audioContext = shared;
+		return shared;
 	}
 
 	attachIfApplicable(participant: Participant, publication: RemoteTrackPublication, track: RemoteTrack): void {
@@ -182,7 +166,7 @@ class VoiceEngineV2AppRemoteSpeakingAdapter {
 		this.analysers.delete(identity);
 		this.applyCommands(this.transition({type: 'remote.detach', identity}));
 		if (this.analysers.size === 0) {
-			this.closeAudioContext();
+			this.forgetAudioContext();
 			this.stopAutoSchedule();
 		}
 		assert.ok(!this.analysers.has(identity), 'detachByIdentity post-condition: handle removed');
@@ -216,9 +200,9 @@ class VoiceEngineV2AppRemoteSpeakingAdapter {
 	private reapplyParticipantVolume(identity: string): void {
 		const room = getRoomFromMediaEngine() ?? this.hydratedRoom;
 		const participant = room?.remoteParticipants.get(identity);
-		if (!participant) return;
+		if (!room || !participant) return;
 		try {
-			ParticipantVolume.applySettingsToParticipant(participant);
+			ParticipantVolume.applySettingsToParticipant(participant, room);
 		} catch (error) {
 			logger.debug('Failed to reapply participant volume after playback boost update', {identity, error});
 		}
@@ -275,7 +259,7 @@ class VoiceEngineV2AppRemoteSpeakingAdapter {
 				}),
 			);
 			if (this.analysers.size === 0) {
-				this.closeAudioContext();
+				this.forgetAudioContext();
 				this.stopAutoSchedule();
 			}
 			return;
@@ -321,16 +305,7 @@ class VoiceEngineV2AppRemoteSpeakingAdapter {
 		this.autoScheduleTimerId = null;
 	}
 
-	private closeAudioContext(): void {
-		if (!this.audioContext) return;
-		if (this.audioContextIsShared) {
-			this.audioContext = null;
-			this.audioContextIsShared = false;
-			return;
-		}
-		void this.audioContext.close().catch((error) => {
-			logger.debug('Failed to close AudioContext during remote speaking analyser teardown', {error});
-		});
+	private forgetAudioContext(): void {
 		this.audioContext = null;
 	}
 }

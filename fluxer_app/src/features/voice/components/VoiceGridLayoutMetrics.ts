@@ -291,3 +291,33 @@ export function resolveVoiceGridPackedLayoutMetrics({
 		visibleTileCount: 0,
 	};
 }
+
+export function resolveVoiceGridPageCapacity({
+	containerWidth,
+	containerHeight,
+	compact = false,
+	edgeToEdge = false,
+	remScale,
+}: Omit<VoiceGridLayoutMetricsInput, 'tileCount'> & {remScale: number}): number {
+	const designScale = Number.isFinite(remScale) && remScale > 0 ? remScale : 1;
+	const width = sanitizeDimension(containerWidth / designScale);
+	const height = sanitizeDimension(containerHeight / designScale);
+	const minTileWidth = compact ? VOICE_GRID_COMPACT_MIN_TILE_WIDTH_PX : VOICE_GRID_MIN_TILE_WIDTH_PX;
+	const minTileHeight = compact ? VOICE_GRID_COMPACT_MIN_TILE_HEIGHT_PX : VOICE_GRID_MIN_TILE_HEIGHT_PX;
+	let capacity = 1;
+	for (let attempt = 0; attempt < 4; attempt++) {
+		const gap = getVoiceGridGap({tileCount: capacity, compact, containerHeight: height});
+		const {sidePadding, verticalPadding} = getVoiceGridPadding({
+			containerWidth: width,
+			containerHeight: height,
+			compact,
+			edgeToEdge,
+		});
+		const columns = Math.floor((Math.max(0, width - sidePadding * 2) + gap) / (minTileWidth + gap));
+		const rows = Math.floor((Math.max(0, height - verticalPadding * 2) + gap) / (minTileHeight + gap));
+		const next = Math.max(1, columns * rows);
+		if (next === capacity) break;
+		capacity = next;
+	}
+	return capacity;
+}

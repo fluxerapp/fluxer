@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ResettableStates} from '@app/features/app/state/ResettableStates';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {makeAutoObservable} from 'mobx';
 
 class CallInitiator {
@@ -30,6 +31,17 @@ class CallInitiator {
 
 	clearChannel(channelId: string): void {
 		this.initiatedRecipients.delete(channelId);
+	}
+
+	releaseLeftCall(channelId: string): void {
+		if (isFluxerVoiceSwitchOn()) this.initiatedRecipients.delete(channelId);
+	}
+
+	retainOnly(channelId: string | null): void {
+		if (!isFluxerVoiceSwitchOn()) return;
+		for (const marked of Array.from(this.initiatedRecipients.keys())) {
+			if (marked !== channelId) this.initiatedRecipients.delete(marked);
+		}
 	}
 
 	reset(): void {

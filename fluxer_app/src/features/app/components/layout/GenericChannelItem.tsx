@@ -22,7 +22,7 @@ interface GenericChannelItemProps {
 	isDragging?: boolean;
 	isOver?: boolean;
 	dropIndicator?: {position: 'top' | 'bottom'; isValid: boolean} | null;
-	onClick?: () => void;
+	onClick?: (event: React.MouseEvent | React.KeyboardEvent) => void;
 	tabRoute?: string | null;
 	onDoubleClick?: (event: React.MouseEvent) => void;
 	onContextMenu?: (event: React.MouseEvent) => void;
@@ -53,6 +53,8 @@ interface GenericChannelItemProps {
 	dataScrollId?: string;
 	onMouseEnter?: (event: React.MouseEvent) => void;
 	onMouseLeave?: (event: React.MouseEvent) => void;
+	onPointerDown?: (event: React.PointerEvent) => void;
+	onPointerUp?: (event: React.PointerEvent) => void;
 }
 
 export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChannelItemProps>(
@@ -95,6 +97,8 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 			dataScrollId,
 			onMouseEnter,
 			onMouseLeave,
+			onPointerDown,
+			onPointerUp,
 		},
 		ref,
 	) => {
@@ -103,7 +107,7 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 			if (event.defaultPrevented || onKeyDown || disabled || !onClick) return;
 			if (!isKeyboardActivationKey(event.key)) return;
 			event.preventDefault();
-			onClick();
+			onClick(event);
 		};
 		const focusTargetProps = {
 			className: channelItemSurfaceStyles.channelItemFocusTarget,
@@ -143,7 +147,7 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 					pressedClassName={pressedClassName ?? channelItemStyles.channelItemPressed}
 					onClick={(event: React.MouseEvent) => {
 						if (openInLocationTabFromEvent(event, tabRoute)) return;
-						onClick?.();
+						onClick?.(event);
 					}}
 					onAuxClick={(event: React.MouseEvent) => {
 						openInLocationTabFromEvent(event, tabRoute);
@@ -154,6 +158,8 @@ export const GenericChannelItem = React.forwardRef<HTMLDivElement, GenericChanne
 					onBlur={onBlur}
 					onMouseEnter={onMouseEnter}
 					onMouseLeave={onMouseLeave}
+					onPointerDown={onPointerDown}
+					onPointerUp={onPointerUp}
 					onLongPress={onLongPress}
 					data-dnd-name={dataDndName}
 					data-scroll-indicator={dataScrollIndicator}

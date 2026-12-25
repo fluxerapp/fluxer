@@ -4,7 +4,7 @@ import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import styles from '@app/features/voice/components/VoiceE2EEIndicator.module.css';
 import VoiceMeshPeers from '@app/features/voice/engine/mesh/VoiceMeshPeers';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
-import {computeChannelE2EEStatus} from '@app/features/voice/state/ChannelE2EEStatus';
+import {computeChannelE2EEStatus, hasFluxerVoiceStates} from '@app/features/voice/state/ChannelE2EEStatus';
 import {isChannelP2p} from '@app/features/voice/state/ChannelP2pStatus';
 import {
 	VOICE_CALL_E2EE_BROKEN_DESCRIPTOR,
@@ -49,6 +49,7 @@ export const VoiceE2EEIndicator = observer(function VoiceE2EEIndicator({
 			</Tooltip>
 		);
 	}
+	if (hasFluxerVoiceStates(guildId, channelId)) return null;
 	const dmCallEncrypted = VoiceRuntime.channelId === channelId && VoiceRuntime.room?.isE2EEEnabled === true;
 	const knownEncrypted = guildId !== null || dmCallEncrypted;
 	const status = knownEncrypted

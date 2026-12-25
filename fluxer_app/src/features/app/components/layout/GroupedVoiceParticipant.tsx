@@ -20,9 +20,12 @@ import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {StreamWatchHoverPopout} from '@app/features/voice/components/StreamWatchHoverPopout';
 import {useStreamWatchState} from '@app/features/voice/components/useStreamWatchState';
 import {resolveVoiceParticipantDisplayState} from '@app/features/voice/components/VoiceParticipantDisplayState';
+import {isVoiceSpeakingShown} from '@app/features/voice/engine/ChannelVoiceMembers';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import {useVoiceSpeakingVersion} from '@app/features/voice/engine/VoiceSpeakingStore';
 import {useStreamWatchDoubleClick} from '@app/features/voice/hooks/useStreamWatchDoubleClick';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
 import {ME} from '@fluxer/constants/src/AppConstants';
@@ -59,6 +62,7 @@ export const GroupedVoiceParticipant = observer(function GroupedVoiceParticipant
 }: GroupedVoiceParticipantProps) {
 	const openProfileAriaLabel = useOpenProfileAriaLabel(user, guildId);
 	const mediaEngineVersion = useVoiceRuntimeVersion();
+	const speakingVersion = useVoiceSpeakingVersion();
 	const [isExpanded, setIsExpanded] = useState(false);
 	const currentUser = Users.getCurrentUser();
 	const isCurrentUser = currentUser?.id === user.id;
@@ -67,6 +71,8 @@ export const GroupedVoiceParticipant = observer(function GroupedVoiceParticipant
 	const localSelfDeaf = LocalVoiceState.getSelfDeaf();
 	const localSelfVideo = LocalVoiceState.getSelfVideo();
 	const localSelfStream = LocalVoiceState.getSelfStream();
+	const locallyMuted = ParticipantVolume.isLocalMuted(user.id);
+	const speakingShown = isVoiceSpeakingShown(voiceStates[0]?.channel_id ?? null);
 	const rowRef = useRef<HTMLDivElement>(null);
 	const isContextMenuOpen = useContextMenuHoverState(rowRef);
 	const toggleExpanded = useCallback(() => setIsExpanded((prev) => !prev), []);
@@ -112,6 +118,7 @@ export const GroupedVoiceParticipant = observer(function GroupedVoiceParticipant
 		let guildMuted = false;
 		let guildDeaf = false;
 		let permissionMuted = false;
+		let anyLocalMuted = false;
 		let allSelfMuted = true;
 		let allSelfDeaf = true;
 		for (const state of voiceStates) {
@@ -133,15 +140,17 @@ export const GroupedVoiceParticipant = observer(function GroupedVoiceParticipant
 				localSelfVideo,
 				localSelfStream,
 				permissionMuted: statePermissionMuted,
+				locallyMuted,
 			});
 			if (propAnySpeaking === undefined) {
-				anySpeaking = anySpeaking || displayState.speaking;
+				anySpeaking = anySpeaking || (speakingShown && displayState.speaking);
 			}
 			anyCameraOn = anyCameraOn || displayState.cameraOn;
 			anyLive = anyLive || displayState.streaming;
 			guildMuted = guildMuted || displayState.guildMute;
 			guildDeaf = guildDeaf || displayState.guildDeaf;
 			permissionMuted = permissionMuted || statePermissionMuted;
+			anyLocalMuted = anyLocalMuted || displayState.localMute;
 			allSelfMuted = allSelfMuted && displayState.selfMute;
 			allSelfDeaf = allSelfDeaf && displayState.selfDeaf;
 		}
@@ -149,7 +158,17 @@ export const GroupedVoiceParticipant = observer(function GroupedVoiceParticipant
 			anyCameraOn = anyCameraOn || localSelfVideo;
 			anyLive = anyLive || localSelfStream;
 		}
-		return {anySpeaking, anyCameraOn, anyLive, guildMuted, guildDeaf, permissionMuted, allSelfMuted, allSelfDeaf};
+		return {
+			anySpeaking,
+			anyCameraOn,
+			anyLive,
+			guildMuted,
+			guildDeaf,
+			permissionMuted,
+			anyLocalMuted,
+			allSelfMuted,
+			allSelfDeaf,
+		};
 	}, [
 		voiceStates,
 		user.id,
@@ -161,8 +180,11 @@ export const GroupedVoiceParticipant = observer(function GroupedVoiceParticipant
 		localSelfDeaf,
 		localSelfVideo,
 		localSelfStream,
+		locallyMuted,
 		propAnySpeaking,
+		speakingShown,
 		mediaEngineVersion,
+		speakingVersion,
 	]);
 	const activeStreamState = useMemo(() => {
 		for (const state of voiceStates) {
@@ -327,6 +349,7 @@ export const GroupedVoiceParticipant = observer(function GroupedVoiceParticipant
 								isGuildMuted={stateAgg.guildMuted}
 								isGuildDeafened={stateAgg.guildDeaf}
 								isPermissionMuted={stateAgg.permissionMuted}
+								isLocallyMuted={stateAgg.anyLocalMuted}
 								isCurrentUser={isCurrentUser}
 								isCameraOn={stateAgg.anyCameraOn}
 								isScreenSharing={stateAgg.anyLive}

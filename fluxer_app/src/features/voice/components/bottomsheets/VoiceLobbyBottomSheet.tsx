@@ -14,18 +14,27 @@ import * as LayoutCommands from '@app/features/ui/commands/LayoutCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {
+	disconnectVoiceWithoutFluxerVoice,
+	leaveVoiceChannelAsUser,
+} from '@app/features/voice/commands/VoiceLeaveCommands';
 import styles from '@app/features/voice/components/bottomsheets/VoiceLobbyBottomSheet.module.css';
 import {
 	VoiceLobbyConnectionStats,
 	VoiceLobbyControls,
 } from '@app/features/voice/components/bottomsheets/VoiceLobbyShared';
 import {CameraPreviewModalInRoom} from '@app/features/voice/components/modals/CameraPreviewModal';
+import {selectVoiceCameraControl} from '@app/features/voice/components/VoiceControlBarStateMachine';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {VOICE_CAMERA_USER_LIMIT_REACHED_DESCRIPTOR} from '@app/features/voice/engine/media_engine_facade/shared';
+import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuards';
 import {useCameraUserCapBlocked} from '@app/features/voice/hooks/useCameraUserCapBlocked';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
+import {useVoiceCameraControlSignals} from '@app/features/voice/hooks/useVoiceCameraControlSignals';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
+import {getVoiceCameraControlLabel} from '@app/features/voice/utils/VoiceCameraControlLabel';
 import {
 	getVoiceDeafenedByModeratorsStatusLabel,
 	VOICE_DEAFEN_DESCRIPTOR,
@@ -100,10 +109,15 @@ export const VoiceLobbyBottomSheet = observer(function VoiceLobbyBottomSheet({
 	const isMuted = localSelfMute || isGuildMuted || isGuildDeafened || isPermissionMuted;
 	const isDeafened = (voiceState ? voiceState.self_deaf : localSelfDeaf) || isGuildDeafened;
 	const isCameraOn = voiceState ? Boolean(voiceState.self_video) : localSelfVideo;
+	const cameraControl = selectVoiceCameraControl(useVoiceCameraControlSignals(isCameraOn));
 	const cameraCapBlocked = useCameraUserCapBlocked(isCameraOn);
-	const cameraCapBlockedLabel = i18n._(VOICE_CAMERA_USER_LIMIT_REACHED_DESCRIPTOR, {
-		voiceChannelCameraUserLimit: VOICE_CHANNEL_CAMERA_USER_LIMIT,
-	});
+	const fluxerVoice = isFluxerVoiceSwitchOn();
+	const cameraDisabled = fluxerVoice ? cameraControl.disabled : cameraCapBlocked;
+	const cameraDisabledLabel = fluxerVoice
+		? getVoiceCameraControlLabel(i18n, cameraControl.label)
+		: i18n._(VOICE_CAMERA_USER_LIMIT_REACHED_DESCRIPTOR, {
+				voiceChannelCameraUserLimit: VOICE_CHANNEL_CAMERA_USER_LIMIT,
+			});
 	const disconnectLabel = i18n._(VOICE_DISCONNECT_DESCRIPTOR);
 	const isMicLocked = isGuildMuted || isGuildDeafened || isPermissionMuted;
 	const muteLabel = (() => {
@@ -144,8 +158,12 @@ export const VoiceLobbyBottomSheet = observer(function VoiceLobbyBottomSheet({
 		}
 	};
 	const handleDisconnect = () => {
-		onClose();
-		void MediaEngine.disconnectFromVoiceChannel('user');
+		if (!isFluxerVoiceSwitchOn()) {
+			onClose();
+			void disconnectVoiceWithoutFluxerVoice();
+			return;
+		}
+		ModalCommands.runAfterBottomSheetClose(onClose, () => leaveVoiceChannelAsUser());
 	};
 	const handleVoiceConnected = useCallback(() => {
 		onClose();
@@ -160,9 +178,12 @@ export const VoiceLobbyBottomSheet = observer(function VoiceLobbyBottomSheet({
 		channelId: channel.id,
 		onConnected: handleVoiceConnected,
 	});
-	const handleConnectClick = useCallback(() => {
-		handleConnect({skipConfirm: true});
-	}, [handleConnect]);
+	const handleConnectClick = useCallback(
+		(event: VoiceJoinInputEvent) => {
+			handleConnect({skipConfirm: true, inputTimeStamp: event.timeStamp});
+		},
+		[handleConnect],
+	);
 	const handleToggleCamera = async () => {
 		try {
 			if (isCameraOn) {
@@ -234,8 +255,8 @@ export const VoiceLobbyBottomSheet = observer(function VoiceLobbyBottomSheet({
 					muteAriaLabel={muteLabel}
 					deafenLabel={deafenLabel}
 					deafenAriaLabel={deafenLabel}
-					cameraCapBlocked={cameraCapBlocked}
-					cameraCapBlockedLabel={cameraCapBlockedLabel}
+					cameraDisabled={cameraDisabled}
+					cameraDisabledLabel={cameraDisabledLabel}
 					cameraOffLabel={i18n._(CAMERA_OFF_DESCRIPTOR)}
 					onToggleMute={handleToggleMute}
 					onToggleDeafen={handleToggleDeafen}

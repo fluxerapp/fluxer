@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import {
+	applyNativeScreenShareTarget,
 	applyScreenShareContentHint,
 	enforceScreenShareSenderParameters,
 	getScreenShareBackupSenders,
@@ -156,6 +157,7 @@ export class VoiceEngineV2AppScreenShareTrackPlumbing {
 	async enforceTrackSenderParameters(track: LocalVideoTrack, publishedCodec: VideoCodec | undefined): Promise<boolean> {
 		const target = ActiveScreenShareSource.getTarget();
 		if (target === null) return false;
+		applyNativeScreenShareTarget(track, target);
 		let applied = track.sender
 			? (await enforceScreenShareSenderParameters(track.sender, target, {publishedCodec})).applied
 			: false;

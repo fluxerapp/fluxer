@@ -3,6 +3,7 @@
 import Authentication from '@app/features/auth/state/Authentication';
 import voiceEngineV2AppConnectionHostAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppConnectionHostAdapter';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import {holdVoiceConnectionLock} from '@app/features/voice/state/VoiceConnectionLock';
 import VoiceSessionRestore, {VOICE_SESSION_RESTORE_HEARTBEAT_MS} from '@app/features/voice/state/VoiceSessionRestore';
 
 export interface VoiceSessionRestoreSyncHandle {
@@ -58,10 +59,32 @@ export function saveCurrentVoiceSessionRestoreSnapshot(): void {
 		channelId,
 		selfVideo: LocalVoiceState.getSelfVideo(),
 		selfStream: LocalVoiceState.getSelfStream(),
+		connectionId: voiceEngineV2AppConnectionHostAdapter.connectionId,
 	});
 }
 
+function createVoiceConnectionLockSync(): () => void {
+	let heldConnectionId: string | null = null;
+	let releaseHeld = () => {};
+	const follow = () => {
+		const connectionId = voiceEngineV2AppConnectionHostAdapter.connectionId;
+		if (connectionId === heldConnectionId) return;
+		releaseHeld();
+		heldConnectionId = connectionId;
+		releaseHeld = connectionId === null ? () => {} : holdVoiceConnectionLock(connectionId);
+	};
+	follow();
+	const unsubscribe = voiceEngineV2AppConnectionHostAdapter.subscribe(follow);
+	return () => {
+		unsubscribe();
+		releaseHeld();
+		heldConnectionId = null;
+		releaseHeld = () => {};
+	};
+}
+
 export function createVoiceSessionRestoreSync(): VoiceSessionRestoreSyncHandle {
+	const disposeConnectionLock = createVoiceConnectionLockSync();
 	let previousState: VoiceSessionRestoreSyncState | null = null;
 	const syncVoiceSessionRestore = () => {
 		const currentState = readVoiceSessionRestoreSyncState();
@@ -85,6 +108,7 @@ export function createVoiceSessionRestoreSync(): VoiceSessionRestoreSyncHandle {
 			window.removeEventListener('beforeunload', saveCurrentSnapshot);
 			unsubscribeConnectionHost();
 			unsubscribeLocalVoiceState();
+			disposeConnectionLock();
 		},
 	};
 }

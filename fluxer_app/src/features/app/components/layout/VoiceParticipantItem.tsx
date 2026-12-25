@@ -24,9 +24,12 @@ import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {StreamWatchHoverPopout} from '@app/features/voice/components/StreamWatchHoverPopout';
 import {useStreamWatchState} from '@app/features/voice/components/useStreamWatchState';
 import {resolveVoiceParticipantDisplayState} from '@app/features/voice/components/VoiceParticipantDisplayState';
+import {isVoiceSpeakingShown} from '@app/features/voice/engine/ChannelVoiceMembers';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import {useVoiceParticipantSpeakingVersion} from '@app/features/voice/engine/VoiceSpeakingStore';
 import {useStreamWatchDoubleClick} from '@app/features/voice/hooks/useStreamWatchDoubleClick';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
@@ -80,6 +83,7 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 	useVoiceRuntimeVersion();
 	const connectionId = voiceState?.connection_id ?? '';
 	const participant = VoiceRuntime.getParticipantByUserIdAndConnectionId(user.id, connectionId);
+	useVoiceParticipantSpeakingVersion(participant?.identity ?? null);
 	const connectedChannelId = VoiceRuntime.channelId;
 	const currentChannelId = voiceState?.channel_id ?? connectedChannelId ?? null;
 	const canMoveMembers = Permission.can(Permissions.MOVE_MEMBERS, {guildId});
@@ -131,12 +135,14 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 		localSelfVideo,
 		localSelfStream,
 		permissionMuted: isPermissionMuted,
+		locallyMuted: ParticipantVolume.isLocalMuted(user.id),
 	});
 	const isSelfMuted = displayState.selfMute;
+	const isLocallyMuted = displayState.localMute;
 	const isSelfDeafened = displayState.selfDeaf;
 	const isGuildMuted = displayState.guildMute;
 	const isGuildDeafened = displayState.guildDeaf;
-	const isActuallySpeaking = displayState.speaking;
+	const isActuallySpeaking = displayState.speaking && isVoiceSpeakingShown(currentChannelId);
 	const displayCameraOn = displayState.cameraOn;
 	const displayLive = displayState.streaming;
 	const participantMenuSource = useMemo<VoiceParticipantMenuSource>(() => {
@@ -150,7 +156,13 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 	);
 	const showStreamHover = displayLive && Boolean(connectionId);
 	const hasVoiceStateIcons =
-		displayCameraOn || displayLive || isSelfMuted || isSelfDeafened || isGuildMuted || isGuildDeafened;
+		displayCameraOn ||
+		displayLive ||
+		isSelfMuted ||
+		isLocallyMuted ||
+		isSelfDeafened ||
+		isGuildMuted ||
+		isGuildDeafened;
 	const streamWatchStateArgs = useMemo(
 		() => ({streamKey, guildId, channelId: currentChannelId}),
 		[streamKey, guildId, currentChannelId],
@@ -295,6 +307,7 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 							isGuildMuted={isGuildMuted}
 							isGuildDeafened={isGuildDeafened}
 							isPermissionMuted={isPermissionMuted}
+							isLocallyMuted={isLocallyMuted}
 							isCurrentUser={isCurrentUser}
 							isCameraOn={displayCameraOn}
 							isScreenSharing={displayLive}

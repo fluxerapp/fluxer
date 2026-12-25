@@ -8,6 +8,8 @@ import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {resolveVoiceParticipantSpeaking} from '@app/features/voice/components/VoiceParticipantDisplayState';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {useVoiceSpeakingVersion} from '@app/features/voice/engine/VoiceSpeakingStore';
+import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 
@@ -20,9 +22,11 @@ interface StackUserAvatarProps {
 }
 
 export const StackUserAvatar = observer(({guild, channel, userId, size = 28, className}: StackUserAvatarProps) => {
+	useVoiceSpeakingVersion();
 	const channelStates = VoiceRuntime.getAllVoiceStatesInChannel(guild.id, channel.id);
 	const user = Users.getUser(userId);
 	if (!user) return null;
+	const locallyMuted = ParticipantVolume.isLocalMuted(userId);
 	let speaking = false;
 	for (const state of Object.values(channelStates)) {
 		if (state.user_id !== userId) continue;
@@ -34,6 +38,7 @@ export const StackUserAvatar = observer(({guild, channel, userId, size = 28, cla
 			isLocalConnection: false,
 			localSelfMute: false,
 			permissionMuted: false,
+			locallyMuted,
 		});
 	}
 	return (

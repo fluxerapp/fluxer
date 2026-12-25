@@ -43,6 +43,11 @@ export const VOICE_MUTED_BY_MODERATORS_DESCRIPTOR = msg({
 	comment:
 		'Voice chat status label. A moderator muted the user in this community, so they cannot speak but can still hear others.',
 });
+export const VOICE_MUTED_FOR_YOU_DESCRIPTOR = msg({
+	message: 'Muted for you',
+	comment:
+		'Voice chat status label. The current user muted this person only on their own device, so others in the call still hear them.',
+});
 export const VOICE_NO_SPEAK_PERMISSION_DESCRIPTOR = msg({
 	message: "You can't speak in this channel",
 	comment: 'Voice control tooltip shown when channel permissions prevent the current user from speaking.',
@@ -197,6 +202,20 @@ export const VOICE_INPUT_DEVICE_DESCRIPTOR = msg({
 export const VOICE_OUTPUT_DEVICE_DESCRIPTOR = msg({
 	message: 'Output device',
 	comment: 'Voice settings label for selecting a speaker or output device.',
+});
+export const VOICE_STREAMS_OUTPUT_DEVICE_DESCRIPTOR = msg({
+	message: 'Streams and sounds output',
+	comment:
+		'Voice settings label for the output device that plays Go Live audio, the soundboard and app sounds, apart from voice chat.',
+});
+export const VOICE_STREAMS_OUTPUT_DEVICE_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Go Live audio, soundboard and app sounds. Pick a different device here to route them apart from voice chat.',
+	comment: 'Voice settings helper text under the streams and sounds output device picker.',
+});
+export const VOICE_STREAMS_OUTPUT_SAME_AS_VOICE_DESCRIPTOR = msg({
+	message: 'Same as voice',
+	comment: 'Option in the streams and sounds output picker that plays them on the voice output device.',
 });
 export const VOICE_INPUT_VOLUME_DESCRIPTOR = msg({
 	message: 'Input volume',

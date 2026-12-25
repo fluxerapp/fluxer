@@ -5,7 +5,8 @@ use crate::config::{AppProxyConfig, HttpUrl};
 use crate::csp::CompiledCspPolicy;
 use crate::local_files::LocalFileStore;
 use crate::routes::{bundles_app_assets, present_local_asset_prefixes};
-use axum::http::StatusCode;
+use crate::static_asset_policy::is_voice_worker_script;
+use axum::http::{HeaderValue, StatusCode};
 use futures_util::future::{BoxFuture, Shared};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -134,6 +135,15 @@ impl AppState {
             );
         }
         self.branding.snapshot()
+    }
+
+    pub fn asset_csp_header(&self, path: &str) -> HeaderValue {
+        if is_voice_worker_script(path) {
+            return self
+                .csp
+                .voice_worker_header(&self.branding_snapshot().instance_sources);
+        }
+        self.csp.asset_header()
     }
 }
 

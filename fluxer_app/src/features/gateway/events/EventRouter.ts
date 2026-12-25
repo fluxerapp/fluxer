@@ -80,6 +80,12 @@ import {handleCallDelete} from '@app/features/voice/events/CallDelete';
 import {handleCallUpdate} from '@app/features/voice/events/CallUpdate';
 import {handleEntranceSoundPlay} from '@app/features/voice/events/EntranceSoundPlay';
 import {
+	handleGuildSoundboardSoundDelete,
+	handleGuildSoundboardSoundsUpdate,
+	handleGuildSoundboardSoundUpsert,
+	handleSoundboardSounds,
+} from '@app/features/voice/events/SoundboardEvents';
+import {
 	handleStageAudienceListUpdate,
 	handleStageCountsUpdate,
 	handleStageInstanceCreate,
@@ -88,6 +94,12 @@ import {
 	handleStageVoiceStatesSync,
 	handleVoiceJoinQueued,
 } from '@app/features/voice/events/StageEvents';
+import {handleStreamCreate} from '@app/features/voice/events/StreamCreate';
+import {handleStreamDelete} from '@app/features/voice/events/StreamDelete';
+import {handleStreamServerUpdate} from '@app/features/voice/events/StreamServerUpdate';
+import {handleStreamUpdate} from '@app/features/voice/events/StreamUpdate';
+import {handleVoiceApiAvailable} from '@app/features/voice/events/VoiceApiAvailable';
+import {handleVoiceChannelEffectSend} from '@app/features/voice/events/VoiceChannelEffectSend';
 import {handleVoiceServerUpdate} from '@app/features/voice/events/VoiceServerUpdate';
 import {handleVoiceSignal} from '@app/features/voice/events/VoiceSignal';
 import {handleVoiceStateUpdate} from '@app/features/voice/events/VoiceStateUpdate';
@@ -181,10 +193,15 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('PRESENCE_UPDATE', handlePresenceUpdate as GatewayEventHandler);
 	registry.set('VOICE_STATE_UPDATE', handleVoiceStateUpdate as GatewayEventHandler);
 	registry.set('VOICE_SERVER_UPDATE', handleVoiceServerUpdate as GatewayEventHandler);
+	registry.set('VOICE_API_AVAILABLE', handleVoiceApiAvailable as GatewayEventHandler);
 	registry.set('VOICE_SIGNAL', handleVoiceSignal as GatewayEventHandler);
 	registry.set('CALL_CREATE', handleCallCreate as GatewayEventHandler);
 	registry.set('CALL_UPDATE', handleCallUpdate as GatewayEventHandler);
 	registry.set('CALL_DELETE', handleCallDelete as GatewayEventHandler);
+	registry.set('STREAM_CREATE', handleStreamCreate as GatewayEventHandler);
+	registry.set('STREAM_SERVER_UPDATE', handleStreamServerUpdate as GatewayEventHandler);
+	registry.set('STREAM_UPDATE', handleStreamUpdate as GatewayEventHandler);
+	registry.set('STREAM_DELETE', handleStreamDelete as GatewayEventHandler);
 	registry.set('STAGE_INSTANCE_CREATE', handleStageInstanceCreate as GatewayEventHandler);
 	registry.set('STAGE_INSTANCE_UPDATE', handleStageInstanceUpdate as GatewayEventHandler);
 	registry.set('STAGE_INSTANCE_DELETE', handleStageInstanceDelete as GatewayEventHandler);
@@ -193,6 +210,12 @@ export function createHandlerRegistry(): GatewayHandlerRegistry {
 	registry.set('STAGE_VOICE_STATES_SYNC', handleStageVoiceStatesSync as GatewayEventHandler);
 	registry.set('VOICE_JOIN_QUEUED', handleVoiceJoinQueued as GatewayEventHandler);
 	registry.set('ENTRANCE_SOUND_PLAY', handleEntranceSoundPlay as GatewayEventHandler);
+	registry.set('VOICE_CHANNEL_EFFECT_SEND', handleVoiceChannelEffectSend as GatewayEventHandler);
+	registry.set('GUILD_SOUNDBOARD_SOUND_CREATE', handleGuildSoundboardSoundUpsert as GatewayEventHandler);
+	registry.set('GUILD_SOUNDBOARD_SOUND_UPDATE', handleGuildSoundboardSoundUpsert as GatewayEventHandler);
+	registry.set('GUILD_SOUNDBOARD_SOUND_DELETE', handleGuildSoundboardSoundDelete as GatewayEventHandler);
+	registry.set('GUILD_SOUNDBOARD_SOUNDS_UPDATE', handleGuildSoundboardSoundsUpdate as GatewayEventHandler);
+	registry.set('SOUNDBOARD_SOUNDS', handleSoundboardSounds as GatewayEventHandler);
 	registry.set('INVITE_CREATE', handleInviteCreate as GatewayEventHandler);
 	registry.set('INVITE_DELETE', handleInviteDelete as GatewayEventHandler);
 	registry.set('RELATIONSHIP_ADD', handleRelationshipAdd as GatewayEventHandler);

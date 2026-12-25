@@ -5,28 +5,37 @@ import MediaPermission from '@app/features/permissions/system/state/MediaPermiss
 import {ensureMacPermission} from '@app/features/permissions/system/utils/MacPermissionGate';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {
-	createMicTestAudioGraph,
-	type MicTestAudioGraph,
-} from '@app/features/user/components/modals/tabs/hooks/MicTestAudioGraph';
+	MIC_TEST_MONITOR_DELAY_MS,
+	MicTestCallPause,
+	type MicTestEngine,
+	micTestMeterLevel,
+	micTestMonitorGain,
+	micTestPeakLevel,
+} from '@app/features/user/components/modals/tabs/hooks/MicTestModel';
 import {
-	acquireIdleVoiceInputSource,
-	type VoiceInputContextLease,
-} from '@app/features/voice/engine/VoiceInputAudioContext';
+	type MicTestSession,
+	type MicTestSessionContext,
+	startFluxerVoiceMicTest,
+	startLiveKitMicTest,
+} from '@app/features/user/components/modals/tabs/hooks/MicTestSessions';
+import {expectedCaptureEngine} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
+import {isFluxerVoiceRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {micTestCaptureHold} from '@app/features/voice/engine/VoiceCaptureHold';
+import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {beginMicrophoneSession} from '@app/features/voice/utils/noise_suppression/DeepFilter';
 import NoiseSuppressionAvailability from '@app/features/voice/utils/noise_suppression/NoiseSuppressionAvailability';
 import type {VoiceNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionBackends';
 import {readRequestedNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionRuntime';
 import {
-	applyContentHintToTrack,
-	resolveVoiceProcessing,
+	resolveFluxerVoiceCaptureFromState,
 	type VoiceProcessingMode,
 } from '@app/features/voice/utils/VoiceProcessingProfile';
 import {boostedVoiceVolumePercentToTrackVolume} from '@app/features/voice/utils/VoiceVolumeUtils';
+import type {Room} from 'livekit-client';
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 
 const logger = new Logger('useMicTest');
-
-const MIC_TEST_MONITOR_DELAY_SECONDS = 0.9;
 
 export interface MicTestSettings {
 	inputDeviceId: string;
@@ -39,12 +48,20 @@ export interface MicTestSettings {
 	stereoMicrophone: boolean;
 }
 
+const micTestCallPause = new MicTestCallPause();
+
 function readEffectiveNoiseSuppressionBackend(): VoiceNoiseSuppressionBackend {
 	return NoiseSuppressionAvailability.resolveEffectiveBackend(readRequestedNoiseSuppressionBackend());
 }
 
-function normalizeOutputDeviceId(deviceId: string): string {
-	return deviceId === 'default' ? '' : deviceId;
+function connectedRoom(): Room | null {
+	return VoiceRuntime.connected ? VoiceRuntime.room : null;
+}
+
+function currentMicTestEngine(): MicTestEngine {
+	const room = connectedRoom();
+	if (room === null) return expectedCaptureEngine();
+	return isFluxerVoiceRoom(room) ? 'fluxerVoice' : 'livekit';
 }
 
 export const useMicTest = (settings: MicTestSettings) => {
@@ -52,19 +69,21 @@ export const useMicTest = (settings: MicTestSettings) => {
 	const [isStarting, setIsStarting] = useState(false);
 	const [level, setLevel] = useState(0);
 	const [peakLevel, setPeakLevel] = useState(0);
-	const inputLeaseRef = useRef<VoiceInputContextLease | null>(null);
-	const inputVolumeRef = useRef(settings.inputVolume);
-	const graphRef = useRef<MicTestAudioGraph | null>(null);
-	const playbackDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
-	const audioElementRef = useRef<HTMLAudioElement | null>(null);
-	const micStreamRef = useRef<MediaStream | null>(null);
+	const [playback, setPlayback] = useState(true);
+	const [callPaused, setCallPaused] = useState(false);
+	const runtimeVersion = useVoiceRuntimeVersion();
+	const sessionRef = useRef<MicTestSession | null>(null);
+	const pauseTokenRef = useRef<number | null>(null);
+	const pausedRoomRef = useRef<Room | null>(null);
 	const animationFrameRef = useRef<number | null>(null);
-	const timeDomainDataRef = useRef<Float32Array<ArrayBuffer> | null>(null);
-	const peakLevelRef = useRef(0);
+	const peakRef = useRef({level: 0, at: 0});
 	const isStartingRef = useRef(false);
 	const attemptRef = useRef(0);
 	const abortRef = useRef<AbortController | null>(null);
 	const activeCaptureSignatureRef = useRef<string | null>(null);
+	const monitorGain = micTestMonitorGain(playback, boostedVoiceVolumePercentToTrackVolume(settings.outputVolume));
+	const monitorGainRef = useRef(monitorGain);
+	monitorGainRef.current = monitorGain;
 	const micExplicitlyDenied = MediaPermission.microphoneExplicitlyDenied;
 	const noiseSuppressionBackend = useSyncExternalStore(
 		NoiseSuppressionAvailability.subscribe,
@@ -91,71 +110,57 @@ export const useMicTest = (settings: MicTestSettings) => {
 			noiseSuppressionBackend,
 		],
 	);
-	const updateLevel = useCallback(() => {
-		if (!graphRef.current || !timeDomainDataRef.current) {
-			animationFrameRef.current = requestAnimationFrame(updateLevel);
-			return;
-		}
-		graphRef.current.analyser.getFloatTimeDomainData(timeDomainDataRef.current);
-		let sumOfSquares = 0;
-		for (let i = 0; i < timeDomainDataRef.current.length; i++) {
-			const sample = timeDomainDataRef.current[i];
-			sumOfSquares += sample * sample;
-		}
-		const rms = Math.sqrt(sumOfSquares / timeDomainDataRef.current.length);
-		const MIN_DB = -60;
-		const MAX_DB = 0;
-		const db = 20 * Math.log10(Math.max(rms, 1e-10));
-		const normalized = Math.max(0, Math.min(1, (db - MIN_DB) / (MAX_DB - MIN_DB)));
-		const nextPeak = Math.max(normalized, Math.max(0, peakLevelRef.current - 0.006));
-		peakLevelRef.current = nextPeak;
-		setLevel(normalized);
-		setPeakLevel(nextPeak);
-		animationFrameRef.current = requestAnimationFrame(updateLevel);
+	const showLevel = useCallback((rms: number) => {
+		const next = micTestMeterLevel(rms);
+		const now = performance.now();
+		const peak = micTestPeakLevel(peakRef.current.level, next, peakRef.current.at === 0 ? 0 : now - peakRef.current.at);
+		peakRef.current = {level: peak, at: now};
+		setLevel(next);
+		setPeakLevel(peak);
 	}, []);
-	const stop = useCallback(() => {
-		attemptRef.current++;
-		abortRef.current?.abort();
-		abortRef.current = null;
-		isStartingRef.current = false;
-		setIsStarting(false);
-		if (animationFrameRef.current !== null) {
-			cancelAnimationFrame(animationFrameRef.current);
-			animationFrameRef.current = null;
-		}
-		if (audioElementRef.current) {
-			audioElementRef.current.pause();
-			audioElementRef.current.srcObject = null;
-			audioElementRef.current = null;
-		}
-		const graph = graphRef.current;
-		graphRef.current = null;
-		graph?.dispose();
-		const playbackDestination = playbackDestinationRef.current;
-		playbackDestinationRef.current = null;
-		if (playbackDestination) {
-			playbackDestination.disconnect();
-			playbackDestination.stream.getTracks().forEach((track) => track.stop());
-		}
-		if (micStreamRef.current) {
-			micStreamRef.current.getTracks().forEach((track) => track.stop());
-			micStreamRef.current = null;
-		}
-		inputLeaseRef.current?.release();
-		inputLeaseRef.current = null;
-		timeDomainDataRef.current = null;
-		peakLevelRef.current = 0;
-		setIsTesting(false);
-		setLevel(0);
-		setPeakLevel(0);
+	const pollLevel = useCallback(() => {
+		const rms = sessionRef.current?.readLevel() ?? null;
+		if (rms === null) return;
+		showLevel(rms);
+		animationFrameRef.current = requestAnimationFrame(pollLevel);
+	}, [showLevel]);
+	const resumeCall = useCallback(() => {
+		const token = pauseTokenRef.current;
+		pauseTokenRef.current = null;
+		pausedRoomRef.current = null;
+		if (token !== null) micTestCallPause.resume(token);
+		setCallPaused(false);
 	}, []);
+	const endTest = useCallback(
+		(releaseCall: boolean) => {
+			attemptRef.current++;
+			abortRef.current?.abort();
+			abortRef.current = null;
+			isStartingRef.current = false;
+			setIsStarting(false);
+			if (animationFrameRef.current !== null) {
+				cancelAnimationFrame(animationFrameRef.current);
+				animationFrameRef.current = null;
+			}
+			const session = sessionRef.current;
+			sessionRef.current = null;
+			session?.dispose();
+			if (releaseCall) resumeCall();
+			peakRef.current = {level: 0, at: 0};
+			setIsTesting(false);
+			setLevel(0);
+			setPeakLevel(0);
+		},
+		[resumeCall],
+	);
+	const stop = useCallback(() => endTest(true), [endTest]);
 	const start = useCallback(async () => {
 		if (isStartingRef.current) return;
 		if (micExplicitlyDenied) {
 			handleMediaPermissionBlocked('microphone');
 			return;
 		}
-		stop();
+		endTest(pauseTokenRef.current === null);
 		const attempt = ++attemptRef.current;
 		const controller = new AbortController();
 		abortRef.current = controller;
@@ -163,7 +168,8 @@ export const useMicTest = (settings: MicTestSettings) => {
 		isStartingRef.current = true;
 		setIsStarting(true);
 		try {
-			beginMicrophoneSession(controller.signal);
+			const warmedLiveKit = currentMicTestEngine() === 'livekit';
+			if (warmedLiveKit) beginMicrophoneSession(controller.signal);
 			const nativeResult = await ensureMacPermission('microphone', {behavior: 'interactive'});
 			if (!isCurrent()) return;
 			switch (nativeResult) {
@@ -171,6 +177,7 @@ export const useMicTest = (settings: MicTestSettings) => {
 				case 'unsupported-platform':
 					break;
 				case 'denied':
+					resumeCall();
 					MediaPermission.markMicrophoneExplicitlyDenied();
 					handleMediaPermissionBlocked('microphone');
 					return;
@@ -179,112 +186,43 @@ export const useMicTest = (settings: MicTestSettings) => {
 					return exhaustive;
 				}
 			}
-			const profile = resolveVoiceProcessing(
-				settings,
-				readEffectiveNoiseSuppressionBackend(),
-				settings.stereoMicrophone,
-			);
-			const baseAudioConstraints: MediaTrackConstraints & {voiceIsolation?: boolean} = {
-				echoCancellation: profile.echoCancellation,
-				noiseSuppression: profile.browserNoiseSuppression,
-				autoGainControl: profile.autoGainControl,
-				voiceIsolation: false,
-				...(profile.stereoCapture ? {channelCount: {ideal: 2}} : {}),
+			const room = connectedRoom();
+			if (pauseTokenRef.current === null) {
+				pauseTokenRef.current = micTestCallPause.pause(micTestCaptureHold(room));
+			} else if (pausedRoomRef.current !== room) {
+				micTestCallPause.retarget(micTestCaptureHold(room));
+			}
+			pausedRoomRef.current = room;
+			setCallPaused(micTestCallPause.paused);
+			const context: MicTestSessionContext = {
+				signal: controller.signal,
+				inputDeviceId: settings.inputDeviceId,
+				outputDeviceId: settings.outputDeviceId,
+				inputVolume: settings.inputVolume,
+				monitorGain: monitorGainRef.current,
+				onLevel: (rms) => {
+					if (isCurrent()) showLevel(rms);
+				},
+				onEnded: () => {
+					if (attempt === attemptRef.current) stop();
+				},
 			};
-			const useExactDeviceId = settings.inputDeviceId !== 'default';
-			const buildAudioConstraints = (exact: boolean): MediaTrackConstraints =>
-				useExactDeviceId
-					? {
-							...baseAudioConstraints,
-							deviceId: exact ? {exact: settings.inputDeviceId} : {ideal: settings.inputDeviceId},
-						}
-					: baseAudioConstraints;
-			let stream: MediaStream;
-			try {
-				stream = await navigator.mediaDevices.getUserMedia({audio: buildAudioConstraints(true)});
-			} catch (error) {
-				if (!isCurrent()) return;
-				if (!useExactDeviceId || !(error instanceof Error) || error.name !== 'OverconstrainedError') {
-					throw error;
-				}
-				stream = await navigator.mediaDevices.getUserMedia({audio: buildAudioConstraints(false)});
+			let session: MicTestSession;
+			if (currentMicTestEngine() === 'fluxerVoice') {
+				session = await startFluxerVoiceMicTest(context, resolveFluxerVoiceCaptureFromState(VoiceSettings));
+			} else {
+				if (!warmedLiveKit) beginMicrophoneSession(controller.signal);
+				session = await startLiveKitMicTest(context, settings, readEffectiveNoiseSuppressionBackend);
 			}
 			if (!isCurrent()) {
-				stream.getTracks().forEach((track) => track.stop());
+				session.dispose();
 				return;
 			}
-			micStreamRef.current = stream;
-			const sourceTrack = stream.getAudioTracks()[0];
-			if (!sourceTrack) {
-				throw new Error('getUserMedia returned no audio tracks for mic test');
-			}
-			applyContentHintToTrack(sourceTrack, profile.contentHint);
-			const acquired = acquireIdleVoiceInputSource(sourceTrack);
-			if (!acquired) {
-				throw new Error('No AudioContext is available for the mic test');
-			}
-			inputLeaseRef.current = acquired.lease;
-			const audioContext = acquired.lease.context;
-			inputVolumeRef.current = settings.inputVolume;
-			const outputSinkId = normalizeOutputDeviceId(settings.outputDeviceId);
-			const playbackDestination = audioContext.createMediaStreamDestination();
-			playbackDestinationRef.current = playbackDestination;
-			let playbackTarget: AudioNode = playbackDestination;
-			graphRef.current = createMicTestAudioGraph({
-				signal: controller.signal,
-				source: acquired.source,
-				sourceTrack,
-				channelCount: profile.stereoCapture ? 2 : 1,
-				resolveConfig: () => ({
-					backend: resolveVoiceProcessing(settings, readEffectiveNoiseSuppressionBackend(), false)
-						.noiseSuppressionBackend,
-					inputVolumePercent: inputVolumeRef.current,
-					gateEnabled: false,
-					gateAuto: true,
-					gateThresholdRms: 0,
-				}),
-				outputGain: boostedVoiceVolumePercentToTrackVolume(settings.outputVolume),
-				playbackTarget,
-				playbackDelaySeconds: MIC_TEST_MONITOR_DELAY_SECONDS,
-			});
-			timeDomainDataRef.current = new Float32Array(graphRef.current.analyser.fftSize);
-			const audioElement = new Audio();
-			audioElementRef.current = audioElement;
-			audioElement.autoplay = true;
-			audioElement.muted = false;
-			audioElement.volume = 1;
-			audioElement.srcObject = playbackDestination.stream;
-			if (settings.outputDeviceId !== 'default' && typeof audioElement.setSinkId === 'function') {
-				try {
-					await audioElement.setSinkId(outputSinkId);
-				} catch (error) {
-					logger.warn('Failed to set mic test media element output device', error);
-				}
-			}
-			if (!isCurrent()) return;
-			try {
-				await audioElement.play();
-			} catch (error) {
-				if (!isCurrent()) return;
-				logger.warn('Failed to start mic test media element playback; falling back to AudioContext destination', error);
-				audioElement.pause();
-				audioElement.srcObject = null;
-				audioElementRef.current = null;
-				playbackDestination.disconnect();
-				playbackDestination.stream.getTracks().forEach((track) => track.stop());
-				playbackDestinationRef.current = null;
-				graphRef.current.softClipOutput.disconnect();
-				playbackTarget = audioContext.destination;
-				graphRef.current.softClipOutput.connect(playbackTarget);
-				graphRef.current.playbackTarget = playbackTarget;
-			}
-			if (!isCurrent()) return;
+			sessionRef.current = session;
+			session.setMonitorGain(monitorGainRef.current);
 			setIsTesting(true);
 			activeCaptureSignatureRef.current = captureSignature;
-			updateLevel();
-			if (profile.deepFilter) {
-				logger.debug('Applied DeepFilterNet3 noise suppression for mic test');
-			}
+			pollLevel();
 		} catch (error) {
 			if (!isCurrent()) return;
 			logger.error('Error starting mic test', error);
@@ -299,15 +237,22 @@ export const useMicTest = (settings: MicTestSettings) => {
 				setIsStarting(false);
 			}
 		}
-	}, [captureSignature, settings, updateLevel, stop, micExplicitlyDenied]);
+	}, [captureSignature, settings, showLevel, pollLevel, endTest, resumeCall, stop, micExplicitlyDenied]);
 	useEffect(() => {
-		if (!isTesting) return;
-		if (graphRef.current) {
-			inputVolumeRef.current = settings.inputVolume;
-			void graphRef.current.configure();
-			graphRef.current.outputGain.gain.value = boostedVoiceVolumePercentToTrackVolume(settings.outputVolume);
-		}
-	}, [isTesting, settings.inputVolume, settings.outputVolume]);
+		sessionRef.current?.setMonitorGain(monitorGain);
+	}, [monitorGain]);
+	useEffect(() => {
+		if (isTesting) sessionRef.current?.setInputVolume(settings.inputVolume);
+	}, [isTesting, settings.inputVolume]);
+	useEffect(() => {
+		void runtimeVersion;
+		if (pauseTokenRef.current === null) return;
+		const room = connectedRoom();
+		if (room === pausedRoomRef.current) return;
+		pausedRoomRef.current = room;
+		micTestCallPause.retarget(micTestCaptureHold(room));
+		setCallPaused(micTestCallPause.paused);
+	}, [runtimeVersion]);
 	useEffect(() => {
 		if (!isTesting) {
 			activeCaptureSignatureRef.current = captureSignature;
@@ -329,7 +274,10 @@ export const useMicTest = (settings: MicTestSettings) => {
 		isStarting,
 		level,
 		peakLevel,
-		monitorDelayMs: Math.round(MIC_TEST_MONITOR_DELAY_SECONDS * 1000),
+		playback,
+		setPlayback,
+		callPaused,
+		monitorDelayMs: MIC_TEST_MONITOR_DELAY_MS,
 		start,
 		stop,
 	};

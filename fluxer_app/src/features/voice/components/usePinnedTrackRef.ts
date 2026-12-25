@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
-import {asPinnableVoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import {
-	isVoiceEngineV2AppParticipantSpeaking,
-	type VoiceEngineV2AppParticipantSnapshot,
-} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
+	isVoiceIdentityLocallyMuted,
+	resolveVoiceSpeakerRanking,
+} from '@app/features/voice/components/VoiceParticipantDisplayState';
+import {asPinnableVoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
+import type {VoiceEngineV2AppParticipantSnapshot} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
+import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import type {PinnedParticipantSource} from '@app/features/voice/state/VoiceCallLayout';
 import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {useEffect, useMemo} from 'react';
@@ -38,19 +40,23 @@ function sortByMostRecentSpeaking(
 	tracks: Array<TrackReferenceOrPlaceholder>,
 	compareTracks: UsePinnedTrackRefArgs['compareTracks'],
 	participantSnapshots: UsePinnedTrackRefArgs['participantSnapshots'],
+	localMutes: Readonly<Record<string, boolean>>,
 ): Array<TrackReferenceOrPlaceholder> {
+	const rankingOf = (track: TrackReferenceOrPlaceholder) => {
+		const identity = identityOf(track);
+		return resolveVoiceSpeakerRanking(
+			participantSnapshots[identity],
+			isVoiceIdentityLocallyMuted(localMutes, identity),
+		);
+	};
 	return [...tracks].sort((a, b) => {
-		const aSpeaking = isVoiceEngineV2AppParticipantSpeaking(participantSnapshots[a.participant?.identity ?? ''])
-			? 1
-			: 0;
-		const bSpeaking = isVoiceEngineV2AppParticipantSpeaking(participantSnapshots[b.participant?.identity ?? ''])
-			? 1
-			: 0;
-		if (aSpeaking !== bSpeaking) {
-			return bSpeaking - aSpeaking;
+		const aRanking = rankingOf(a);
+		const bRanking = rankingOf(b);
+		if (aRanking.speaking !== bRanking.speaking) {
+			return aRanking.speaking ? -1 : 1;
 		}
-		const aLastSpokeAt = participantSnapshots[a.participant?.identity ?? '']?.lastSpokeAt ?? 0;
-		const bLastSpokeAt = participantSnapshots[b.participant?.identity ?? '']?.lastSpokeAt ?? 0;
+		const aLastSpokeAt = aRanking.lastSpokeAt ?? 0;
+		const bLastSpokeAt = bRanking.lastSpokeAt ?? 0;
 		if (aLastSpokeAt !== bLastSpokeAt) {
 			return bLastSpokeAt - aLastSpokeAt;
 		}
@@ -107,9 +113,10 @@ export function usePinnedTrackRef({
 		() => sortByParticipant(cameraTracksAll, compareTracks),
 		[cameraTracksAll, compareTracks],
 	);
+	const localMutes = ParticipantVolume.localMutes;
 	const camerasByMostRecentSpeaking = useMemo(
-		() => sortByMostRecentSpeaking(cameraBase, compareTracks, participantSnapshots),
-		[cameraBase, compareTracks, participantSnapshots],
+		() => sortByMostRecentSpeaking(cameraBase, compareTracks, participantSnapshots, localMutes),
+		[cameraBase, compareTracks, participantSnapshots, localMutes],
 	);
 	const screensSorted = useMemo(
 		() => sortByParticipant(screenShareTracks, compareTracks),

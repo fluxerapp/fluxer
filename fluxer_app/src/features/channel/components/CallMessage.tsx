@@ -2,6 +2,7 @@
 
 import Authentication from '@app/features/auth/state/Authentication';
 import styles from '@app/features/channel/components/CallMessage.module.css';
+import {useLiveKitCallHeaderState} from '@app/features/channel/components/channel_view/livekit_dm_channel_view/useLiveKitCallHeaderState';
 import {useCallHeaderState} from '@app/features/channel/components/channel_view/useCallHeaderState';
 import {SystemMessage} from '@app/features/channel/components/SystemMessage';
 import {SystemMessageUsername} from '@app/features/channel/components/SystemMessageUsername';
@@ -18,6 +19,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {getCurrentLocale, getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -132,23 +134,73 @@ const formatCallDuration = (i18n: I18n, durationSeconds: number): string => {
 	const locale = getCurrentLocale();
 	return formatList(parts, {locale, style: 'long', type: 'conjunction'});
 };
-export const CallMessage = observer(({message}: {message: Message}) => {
-	const {i18n} = useLingui();
-	const {author, channel, guild} = useSystemMessageData(message);
-	const currentUserId = Authentication.currentUserId;
-	const callData = message.call;
+const FluxerVoiceCallMessage = observer(({message}: {message: Message}) => {
+	const {channel} = useSystemMessageData(message);
 	const isLocalConnected = channel ? VoiceRuntime.connected && VoiceRuntime.channelId === channel.id : false;
 	const callHeaderState = useCallHeaderState(channel);
-	const shouldShowJoinLink =
+	const showJoinLink =
+		!isLocalConnected &&
+		!callHeaderState.isCallTargetHere &&
+		callHeaderState.callExistsAndOngoing &&
+		callHeaderState.controlsVariant === 'join';
+	const handleJoinCall = useCallback(
+		(event: React.MouseEvent) => {
+			if (channel) CallCommands.joinCall(channel.id, event.timeStamp);
+		},
+		[channel],
+	);
+	return (
+		<CallMessageContent
+			message={message}
+			showJoinLink={showJoinLink}
+			onJoinCall={handleJoinCall}
+			data-flx="channel.call-message.fluxer-voice-call-message.call-message-content"
+		/>
+	);
+});
+
+const LiveKitCallMessage = observer(({message}: {message: Message}) => {
+	const {channel} = useSystemMessageData(message);
+	const isLocalConnected = channel ? VoiceRuntime.connected && VoiceRuntime.channelId === channel.id : false;
+	const callHeaderState = useLiveKitCallHeaderState(channel);
+	const showJoinLink =
 		!isLocalConnected &&
 		!callHeaderState.isDeviceInRoomForChannelCall &&
 		!callHeaderState.isDeviceConnectingToChannelCall &&
 		callHeaderState.callExistsAndOngoing &&
 		callHeaderState.controlsVariant === 'join';
 	const handleJoinCall = useCallback(() => {
-		if (!channel) return;
-		CallCommands.joinCall(channel.id);
+		if (channel) CallCommands.joinCall(channel.id);
 	}, [channel]);
+	return (
+		<CallMessageContent
+			message={message}
+			showJoinLink={showJoinLink}
+			onJoinCall={handleJoinCall}
+			data-flx="channel.call-message.live-kit-call-message.call-message-content"
+		/>
+	);
+});
+
+export const CallMessage = observer(({message}: {message: Message}) =>
+	isFluxerVoiceSwitchOn() ? (
+		<FluxerVoiceCallMessage message={message} data-flx="channel.call-message.fluxer-voice-call-message" />
+	) : (
+		<LiveKitCallMessage message={message} data-flx="channel.call-message.live-kit-call-message" />
+	),
+);
+
+interface CallMessageContentProps {
+	message: Message;
+	showJoinLink: boolean;
+	onJoinCall: (event: React.MouseEvent) => void;
+}
+
+const CallMessageContent = observer(({message, showJoinLink, onJoinCall}: CallMessageContentProps) => {
+	const {i18n} = useLingui();
+	const {author, channel, guild} = useSystemMessageData(message);
+	const currentUserId = Authentication.currentUserId;
+	const callData = message.call;
 	if (!channel || !callData) {
 		return null;
 	}
@@ -175,14 +227,14 @@ export const CallMessage = observer(({message}: {message: Message}) => {
 					/>{' '}
 					started a call.
 				</Trans>
-				{shouldShowJoinLink && (
+				{showJoinLink && (
 					<>
 						{' '}
 						<FocusRing offset={-2} data-flx="channel.call-message.focus-ring">
 							<button
 								type="button"
 								className={styles.callLink}
-								onClick={handleJoinCall}
+								onClick={onJoinCall}
 								data-flx="channel.call-message.call-link.join-call.button"
 							>
 								{i18n._(JOIN_THE_CALL_DESCRIPTOR)}

@@ -80,6 +80,32 @@
 	transition: filter 220ms ease;
 }
 
+.callParticipantAwaiting {
+	cursor: default;
+}
+
+.callParticipantAvatarButton {
+	display: flex;
+	padding: 0;
+	border: none;
+	border-radius: 624.9375rem;
+	background: transparent;
+	color: inherit;
+	cursor: context-menu;
+}
+
+.callParticipantAwaiting .callParticipantAvatar {
+	filter: brightness(0.55) saturate(0.85);
+}
+
+.callParticipantRingButton {
+	position: absolute;
+	bottom: -0.75rem;
+	left: 50%;
+	z-index: 3;
+	transform: translateX(-50%);
+}
+
 .callParticipantRinging .callParticipantAvatar {
 	filter: brightness(0.55) saturate(0.85);
 	animation: call-participant-ring-pulse var(--call-participant-ring-pulse-duration, 2.2s) ease-in-out infinite;

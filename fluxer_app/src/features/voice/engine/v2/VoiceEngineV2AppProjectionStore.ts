@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import {Store} from '@app/features/voice/engine/Store';
+import VoiceSpeakingStore from '@app/features/voice/engine/VoiceSpeakingStore';
 import type {VoiceEngineV2AppControllerHost} from '@app/features/voice/engine/v2/VoiceEngineV2AppControllerHost';
 import type {VoiceEngineV2Snapshot} from '@fluxer/voice_engine_v2/src/core/state';
 import type {VoiceEngineV2Model} from '@fluxer/voice_engine_v2/src/protocol/types';
@@ -13,6 +14,9 @@ export class VoiceEngineV2AppProjectionStore extends Store {
 	private frameFlushTimer: ReturnType<typeof setTimeout> | null = null;
 	private notifyFlushScheduled = false;
 	private disposed = false;
+	private speakingUpdateDepth = 0;
+	private pendingGeneralChange = false;
+	private readonly pendingSpeakingIdentities = new Set<string>();
 
 	constructor(private readonly host: VoiceEngineV2AppControllerHost) {
 		super();
@@ -21,8 +25,23 @@ export class VoiceEngineV2AppProjectionStore extends Store {
 				this.scheduleFrameFlush();
 				return;
 			}
+			if (this.speakingUpdateDepth > 0 && event.type === 'room.participantJoined') {
+				this.pendingSpeakingIdentities.add(event.participant.identity);
+			} else {
+				this.pendingGeneralChange = true;
+			}
 			this.scheduleNotifyFlush();
 		});
+	}
+
+	runSpeakingUpdate(update: () => void): void {
+		this.speakingUpdateDepth += 1;
+		try {
+			update();
+		} finally {
+			this.speakingUpdateDepth -= 1;
+		}
+		assert.ok(this.speakingUpdateDepth >= 0, 'speaking update depth must not go negative');
 	}
 
 	private scheduleFrameFlush(): void {
@@ -43,7 +62,17 @@ export class VoiceEngineV2AppProjectionStore extends Store {
 			if (!this.notifyFlushScheduled) return;
 			this.notifyFlushScheduled = false;
 			if (this.disposed) return;
-			this.update(() => {});
+			const generalChange = this.pendingGeneralChange;
+			const speakingIdentities = new Set(this.pendingSpeakingIdentities);
+			this.pendingGeneralChange = false;
+			this.pendingSpeakingIdentities.clear();
+			if (generalChange) this.update(() => {});
+			VoiceSpeakingStore.publish(speakingIdentities);
+			if (generalChange) {
+				VoiceSpeakingStore.retainIdentities(
+					new Set(this.host.model.participants.map((participant) => participant.identity)),
+				);
+			}
 		});
 		assert.equal(this.notifyFlushScheduled, true, 'notify flush scheduling must record the pending flush');
 	}

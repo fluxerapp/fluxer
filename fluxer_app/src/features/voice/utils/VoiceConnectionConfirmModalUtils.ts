@@ -2,7 +2,7 @@
 
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import Users from '@app/features/user/state/Users';
-import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {useCallback, useMemo} from 'react';
 
@@ -35,11 +35,11 @@ export function useVoiceConnectionConfirmModalLogic({
 	onCancel,
 }: VoiceConnectionConfirmModalProps): VoiceConnectionConfirmModalLogicState {
 	const currentUser = Users.currentUser;
-	const currentConnectionId = MediaEngine.connectionId;
+	const currentConnectionId = VoiceRuntime.connectionId;
 	const existingConnectionsCount = useMemo(() => {
 		if (!currentUser) return 0;
 		const resolvedGuildId = guildId ?? ME;
-		const voiceStates = MediaEngine.getAllVoiceStatesInChannel(resolvedGuildId, channelId);
+		const voiceStates = VoiceRuntime.getAllVoiceStatesInChannel(resolvedGuildId, channelId);
 		let count = 0;
 		for (const connectionId in voiceStates) {
 			const voiceState = voiceStates[connectionId];

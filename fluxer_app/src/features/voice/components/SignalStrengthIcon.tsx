@@ -25,6 +25,7 @@ const LATENCY_MILLISECONDS_DESCRIPTOR = msg({
 interface Props {
 	latency: number | null;
 	className?: string;
+	failed?: boolean;
 	deviationThresholds?: LatencySignalDeviationThresholds;
 	latencyHistory?: ReadonlyArray<LatencySignalSample>;
 	size?: number;
@@ -42,6 +43,7 @@ const signalToneClassNames = {
 export function SignalStrengthIcon({
 	latency,
 	className,
+	failed = false,
 	deviationThresholds = DEFAULT_LATENCY_SIGNAL_DEVIATION_THRESHOLDS,
 	latencyHistory = [],
 	size = 16,
@@ -69,7 +71,14 @@ export function SignalStrengthIcon({
 	}, [size, strokeWidth]);
 	const ariaLabel =
 		latency === null ? i18n._(SIGNAL_STRENGTH_LOADING_DESCRIPTOR) : i18n._(LATENCY_MILLISECONDS_DESCRIPTOR, {latency});
-	const dotClass = state.kind === 'loading' ? styles.tertiary : signalToneClassNames[state.tone];
+	let dotClass: string;
+	if (failed) {
+		dotClass = styles.red;
+	} else if (state.kind === 'loading') {
+		dotClass = styles.tertiary;
+	} else {
+		dotClass = signalToneClassNames[state.tone];
+	}
 	return (
 		<svg
 			style={{width: remFromPx(size), height: remFromPx(size)}}

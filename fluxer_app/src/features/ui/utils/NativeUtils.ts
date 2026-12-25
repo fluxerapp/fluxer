@@ -104,6 +104,19 @@ export async function isLinuxWaylandDesktopSession(): Promise<boolean> {
 	}
 }
 
+export async function isGamescopeDesktopSession(): Promise<boolean> {
+	const electronApi = getElectronAPI();
+	if (electronApi?.platform !== 'linux') {
+		return false;
+	}
+	try {
+		return Boolean((await electronApi.getDesktopInfo())?.gamescopeSession);
+	} catch (error) {
+		logger.warn('Failed to read the gamescope session flag', error);
+		return false;
+	}
+}
+
 export function isNativeMacOS(platform?: NativePlatform) {
 	return (platform ?? getNativePlatformSync()) === 'macos';
 }

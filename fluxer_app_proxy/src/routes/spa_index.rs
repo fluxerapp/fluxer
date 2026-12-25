@@ -84,7 +84,7 @@ pub async fn spa_catch_all(
             &state.local_files,
             request_path.trim_start_matches('/'),
             &headers,
-            state.csp.asset_header(),
+            state.asset_csp_header(request_path),
         )
         .await;
     }

@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict';
 import {getCachedDesktopTroubleshootingSettings} from '@app/features/devtools/utils/DesktopTroubleshootingUtils';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
-import {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {collectStatsForNerdsSnapshot, getSystemInfo} from '@app/features/voice/utils/StatsForNerdsCopy';
 import type {StatsForNerdsData} from '@app/features/voice/utils/VoiceStatsForNerdsPresenter';
 import type {AppMetricsSnapshot, DesktopInfo, GpuInfo} from '@app/types/electron.d';
@@ -18,7 +17,7 @@ export interface UseStatsForNerdsOptions {
 	enabled?: boolean;
 }
 
-class BoundedNumberHistory {
+export class BoundedNumberHistory {
 	private readonly samples: Array<number>;
 	private readonly capacity: number;
 	private head = 0;
@@ -50,8 +49,15 @@ class BoundedNumberHistory {
 	}
 }
 
-export function useStatsForNerds({enabled = true}: UseStatsForNerdsOptions = {}): StatsForNerdsData {
-	useMediaEngineVersion();
+export interface StatsForNerdsExtras {
+	readonly gpuInfo: GpuInfo | null;
+	readonly appMetrics: AppMetricsSnapshot | null;
+	readonly desktopInfo: DesktopInfo | null;
+	readonly heapHistory: BoundedNumberHistory;
+	readonly cpuHistory: BoundedNumberHistory;
+}
+
+export function useStatsForNerdsExtras({enabled = true}: UseStatsForNerdsOptions = {}): StatsForNerdsExtras {
 	const [gpuInfo, setGpuInfo] = useState<GpuInfo | null>(null);
 	const [appMetrics, setAppMetrics] = useState<AppMetricsSnapshot | null>(null);
 	const [desktopInfo, setDesktopInfo] = useState<DesktopInfo | null>(null);
@@ -103,7 +109,18 @@ export function useStatsForNerds({enabled = true}: UseStatsForNerdsOptions = {})
 			clearInterval(id);
 		};
 	}, [enabled]);
+	return {
+		gpuInfo,
+		appMetrics,
+		desktopInfo,
+		heapHistory: heapHistoryRef.current,
+		cpuHistory: cpuHistoryRef.current,
+	};
+}
+
+export function collectStatsForNerdsData(extras: StatsForNerdsExtras): StatsForNerdsData {
 	const snapshot = collectStatsForNerdsSnapshot();
+	const {desktopInfo} = extras;
 	return {
 		...snapshot,
 		appInfo: {
@@ -114,10 +131,10 @@ export function useStatsForNerds({enabled = true}: UseStatsForNerdsOptions = {})
 				desktopInfo != null ? getCachedDesktopTroubleshootingSettings()?.disableHardwareAcceleration !== true : null,
 			chromiumRuntime: desktopInfo?.chromiumRuntime ?? null,
 		},
-		gpu: gpuInfo,
-		appMetrics,
+		gpu: extras.gpuInfo,
+		appMetrics: extras.appMetrics,
 		system: getSystemInfo(),
-		heapHistory: heapHistoryRef.current.toArray(),
-		cpuHistory: cpuHistoryRef.current.toArray(),
+		heapHistory: extras.heapHistory.toArray(),
+		cpuHistory: extras.cpuHistory.toArray(),
 	};
 }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {observeResize} from '@app/features/platform/utils/SharedResizeObserver';
-import {type RefObject, useEffect, useState} from 'react';
+import {useRequestedState} from '@app/features/ui/hooks/useRequestedState';
+import {type RefObject, useEffect} from 'react';
 
 interface UseTextOverflowOptions {
 	content: string | null | undefined;
@@ -133,19 +134,16 @@ export function useTextOverflow(
 	elementRef: RefObject<HTMLElement | null>,
 	{content, checkVertical = false, measureTextRange = false}: UseTextOverflowOptions,
 ): boolean {
-	const [isOverflowing, setIsOverflowing] = useState(false);
+	const [isOverflowing, requestOverflowing] = useRequestedState(false);
 	useEffect(() => {
 		const element = elementRef.current;
 		const ownerWindow = element?.ownerDocument.defaultView;
 		if (!element || !ownerWindow || !content) {
-			setIsOverflowing(false);
+			requestOverflowing(false);
 			return;
 		}
 		let cancelCheck: (() => void) | null = null;
 		let disposed = false;
-		const updateOverflowing = (next: boolean) => {
-			setIsOverflowing((previous) => (previous === next ? previous : next));
-		};
 		const checkOverflow: OverflowCheck = () => {
 			cancelCheck = null;
 			if (disposed) return undefined;
@@ -153,21 +151,21 @@ export function useTextOverflow(
 				isMeaningfullyGreater(element.scrollWidth, element.clientWidth) ||
 				(checkVertical && isMeaningfullyGreater(element.scrollHeight, element.clientHeight))
 			) {
-				updateOverflowing(true);
+				requestOverflowing(true);
 				return undefined;
 			}
 			if (measureTextRange) {
 				const availableWidth = getAvailableInlineSize(element);
 				if (isMeaningfullyGreater(measureRangeInlineSize(element), availableWidth)) {
-					updateOverflowing(true);
+					requestOverflowing(true);
 					return undefined;
 				}
 				return prepareNaturalInlineMeasurement(element, (naturalInlineSize) => {
 					if (!disposed)
-						updateOverflowing(naturalInlineSize != null && isMeaningfullyGreater(naturalInlineSize, availableWidth));
+						requestOverflowing(naturalInlineSize != null && isMeaningfullyGreater(naturalInlineSize, availableWidth));
 				});
 			}
-			updateOverflowing(false);
+			requestOverflowing(false);
 			return undefined;
 		};
 		const scheduleOverflowCheck = () => {
@@ -202,6 +200,6 @@ export function useTextOverflow(
 			element.removeEventListener('load', scheduleOverflowCheck, true);
 			fontSet?.removeEventListener?.('loadingdone', scheduleOverflowCheck);
 		};
-	}, [checkVertical, content, elementRef, measureTextRange]);
+	}, [checkVertical, content, elementRef, measureTextRange, requestOverflowing]);
 	return isOverflowing;
 }

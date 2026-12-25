@@ -3,10 +3,9 @@
 import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
 import {Avatar} from '@app/features/ui/components/Avatar';
 import type {User} from '@app/features/user/models/User';
-import {StreamInfoPill} from '@app/features/voice/components/StreamInfoPill';
+import {StreamInfoPill, type StreamInfoPillQuality} from '@app/features/voice/components/StreamInfoPill';
 import {StreamSpectatorsPopout} from '@app/features/voice/components/StreamSpectatorsPopout';
 import type {SpectatorEntry} from '@app/features/voice/components/useStreamSpectators';
-import type {StreamTrackInfo} from '@app/features/voice/components/useStreamTrackInfo';
 import styles from '@app/features/voice/components/VoiceCallView.module.css';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -22,7 +21,7 @@ interface StreamFocusHeaderInfoProps {
 	streamerDisplayName: string;
 	viewerUsers: ReadonlyArray<User>;
 	spectatorEntries: ReadonlyArray<SpectatorEntry>;
-	trackInfo?: StreamTrackInfo | null;
+	trackInfo?: StreamInfoPillQuality | null;
 	guildId?: string;
 	channelId: string;
 	onOpenChange?: (open: boolean) => void;

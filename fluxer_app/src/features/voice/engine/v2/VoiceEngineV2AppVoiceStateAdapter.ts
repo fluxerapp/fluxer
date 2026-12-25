@@ -106,6 +106,10 @@ class VoiceEngineV2AppVoiceStateAdapter extends Store {
 		this.send({type: 'guild.delete', guildId});
 	}
 
+	handleChannelDelete(channelId: string): void {
+		this.send({type: 'channel.delete', channelId});
+	}
+
 	getCurrentUserVoiceState(
 		guildId?: string | null,
 		currentUserId?: string,

@@ -28,5 +28,6 @@ export function handleCallCreate(data: CallCreatePayload, _context: GatewayHandl
 	CallAvailability.setCallAvailable(data.channel_id);
 	CallState.handleCallCreate({channelId: data.channel_id, call: callData});
 	if (data.voice_states) VoiceRuntime.handleCallVoiceStates(data.channel_id, data.voice_states);
-	if (CallState.isUserPendingRinging(data.channel_id, Users.currentUserId)) VoiceRuntime.handleCallRing();
+	if (CallState.isUserPendingRinging(data.channel_id, Users.currentUserId))
+		VoiceRuntime.handleCallRing(data.channel_id);
 }

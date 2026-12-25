@@ -5,8 +5,12 @@ import {CANCEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescripto
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import PiP from '@app/features/ui/state/PiP';
+import {resolveSettingItemLocation} from '@app/features/user/components/settings_utils/SettingItemLocation';
 import {formatUserSettingsPath} from '@app/features/user/components/settings_utils/SettingsConstants';
+import {getSearchableSettingItem} from '@app/features/user/components/settings_utils/SettingsSearchIndex';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -16,6 +20,15 @@ const DISABLE_SCREEN_SHARE_PIP_TITLE_DESCRIPTOR = msg({
 	message: 'Disable screen share picture-in-picture popouts?',
 	comment: 'Confirmation modal title before disabling screen share picture-in-picture popouts.',
 });
+const SCREEN_SHARE_PREVIEW_BEHAVIOR_ITEM_ID = 'voice-video-screen-share-preview-behavior';
+
+function formatScreenSharePreviewBehaviorPath(i18n: I18n): string {
+	const item = getSearchableSettingItem(SCREEN_SHARE_PREVIEW_BEHAVIOR_ITEM_ID);
+	if (item === null) return formatUserSettingsPath(i18n, 'advanced_settings');
+	const {tabType, sectionId} = resolveSettingItemLocation(item);
+	return formatUserSettingsPath(i18n, tabType, sectionId);
+}
+
 const DISABLE_POPOUTS_DESCRIPTOR = msg({
 	message: 'Disable popouts',
 	comment: 'Confirm button that disables screen share picture-in-picture popouts.',
@@ -24,7 +37,9 @@ const DISABLE_POPOUTS_DESCRIPTOR = msg({
 export const DisableScreenSharePiPConfirmModal = observer(function DisableScreenSharePiPConfirmModal() {
 	const {i18n} = useLingui();
 	const initialFocusRef = useRef<HTMLButtonElement | null>(null);
-	const audioVideoSettingsPath = formatUserSettingsPath(i18n, 'voice_video');
+	const previewBehaviorSettingsPath = isFluxerVoiceSwitchOn()
+		? formatScreenSharePreviewBehaviorPath(i18n)
+		: formatUserSettingsPath(i18n, 'voice_video');
 	const handleConfirm = () => {
 		VoiceSettingsCommands.update({disablePictureInPicturePopoutScreenShare: true});
 		PiP.close();
@@ -51,7 +66,7 @@ export const DisableScreenSharePiPConfirmModal = observer(function DisableScreen
 					<Modal.Description data-flx="voice.disable-screen-share-pi-p-confirm-modal.description">
 						<Trans>
 							This will close the current popout and stop screen share picture-in-picture popouts from opening
-							automatically. You can turn them back on in {audioVideoSettingsPath}.
+							automatically. You can turn them back on in {previewBehaviorSettingsPath}.
 						</Trans>
 					</Modal.Description>
 				</Modal.ContentLayout>

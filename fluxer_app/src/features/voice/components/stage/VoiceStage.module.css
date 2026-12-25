@@ -1,0 +1,159 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.cell {
+	--voice-stage-fade: 150ms;
+}
+
+.cellEntering {
+	animation: voiceStageFadeIn var(--voice-stage-fade) ease-out both;
+}
+
+.cellLeaving {
+	animation: voiceStageFadeOut var(--voice-stage-fade) ease-in both;
+	pointer-events: none;
+}
+
+.reservedCell {
+	width: 100%;
+	height: 100%;
+}
+
+.cellFill {
+	width: 100%;
+	height: 100%;
+}
+
+.cellFillRevealing {
+	animation: voiceStageFadeIn var(--voice-stage-fade) ease-out both;
+}
+
+.avatarSlotContent {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.avatarReserved {
+	opacity: 0;
+}
+
+.avatarRevealing {
+	animation: voiceStageFadeIn 150ms ease-out both;
+}
+
+:global(html.reduced-motion) .cellEntering,
+:global(html.reduced-motion) .cellLeaving,
+:global(html.reduced-motion) .cellFillRevealing,
+:global(html.reduced-motion) .avatarRevealing {
+	animation: none;
+}
+
+:global(html.reduced-motion) .cellLeaving {
+	opacity: 0;
+}
+
+@keyframes voiceStageFadeIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes voiceStageFadeOut {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+.statusLine {
+	display: block;
+	flex: 0 1 auto;
+	min-width: 0;
+	margin-inline-start: 0.5rem;
+	height: 1.25rem;
+	line-height: 1.25rem;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--voice-status-warning, var(--text-primary-muted));
+	transition: color var(--transition-fast, 120ms) ease;
+}
+
+.statusLineFailed {
+	color: var(--voice-status-danger, var(--status-danger));
+}
+
+.statusRetry {
+	display: inline;
+	margin-inline-start: 0.5rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: var(--text-link, var(--brand-primary-light));
+	cursor: pointer;
+}
+
+.statusRetry:hover {
+	text-decoration: underline;
+}
+
+.controlSlot {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+}
+
+.reservedControl {
+	visibility: hidden;
+}
+
+.joinContainer {
+	pointer-events: auto;
+}
+
+.joinButton {
+	min-height: var(--vc-button-size);
+}
+
+.stageRoot[data-voice-stage-reconnecting='true'] video {
+	filter: brightness(0.55);
+	transition: filter var(--voice-stage-fade, 150ms) ease;
+}
+
+:global(html.reduced-motion) .stageRoot[data-voice-stage-reconnecting='true'] video {
+	transition: none;
+}
+
+.ringButton {
+	position: absolute;
+	bottom: 2.25rem;
+	left: 50%;
+	z-index: 11;
+	transform: translateX(-50%);
+	pointer-events: auto;
+}
+
+.avatarRingRinging {
+	box-shadow: 0 0 0 0.1875rem var(--text-tertiary);
+}
+
+.srOnly {
+	position: absolute;
+	width: 0.0625rem;
+	height: 0.0625rem;
+	padding: 0;
+	margin: -0.0625rem;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}

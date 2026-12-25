@@ -34,6 +34,7 @@ import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {CALL_SURFACE_CLASS_NAME} from '@app/features/voice/components/CallSurface';
 import {CompactVoiceCallView} from '@app/features/voice/components/CompactVoiceCallView';
 import {FocusedStreamVolumeControl} from '@app/features/voice/components/FocusedStreamVolumeControl';
+import {VoiceDetailsPopout as LiveKitVoiceDetailsPopout} from '@app/features/voice/components/livekit_connection_status/VoiceDetailsPopout';
 import {PoppedOutOverlay} from '@app/features/voice/components/popout/PoppedOutOverlay';
 import {
 	selectPoppedOutOverlayTransition,
@@ -42,10 +43,14 @@ import {
 import {usePoppedOutTransition} from '@app/features/voice/components/popout/usePoppedOutTransition';
 import {StreamFocusHeaderInfo} from '@app/features/voice/components/StreamFocusHeaderInfo';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
+import {selectStreamPillQuality} from '@app/features/voice/components/StreamPillQuality';
 import {StageHeader} from '@app/features/voice/components/stage/StageHeader';
 import {isStageHudPinned} from '@app/features/voice/components/stage/StageHud';
 import stageTokens from '@app/features/voice/components/stage/StageTokens.module.css';
 import {StageView} from '@app/features/voice/components/stage/StageView';
+import stageStyles from '@app/features/voice/components/stage/VoiceStage.module.css';
+import type {VoiceGridCapacityInfo} from '@app/features/voice/components/stage/VoiceStageGrid';
+import {VoiceStageStatusLine} from '@app/features/voice/components/stage/VoiceStageStatusLine';
 import {useStreamSpectators} from '@app/features/voice/components/useStreamSpectators';
 import {useStreamTrackInfo} from '@app/features/voice/components/useStreamTrackInfo';
 import {
@@ -54,26 +59,33 @@ import {
 } from '@app/features/voice/components/useVoiceCallAppFullscreen';
 import {useVoiceCallCornerLift} from '@app/features/voice/components/useVoiceCallCornerLift';
 import {useVoiceCallTracksAndLayout} from '@app/features/voice/components/useVoiceCallTracksAndLayout';
+import {useVoiceCallViewPresence} from '@app/features/voice/components/useVoiceCallViewPresence';
 import {useVoiceEngineConnectionState} from '@app/features/voice/components/useVoiceEngineConnectionState';
 import {VoiceCallCornerControls} from '@app/features/voice/components/VoiceCallCornerControls';
+import {
+	isVoiceHudVisible,
+	VOICE_HUD_IDLE_TIMEOUT_MS,
+	VOICE_HUD_NO_FOCUS,
+	type VoiceHudFocus,
+} from '@app/features/voice/components/VoiceCallHudVisibility';
 import {VoiceCallLayoutContent} from '@app/features/voice/components/VoiceCallLayoutContent';
 import styles from '@app/features/voice/components/VoiceCallView.module.css';
 import {VoiceControlBar} from '@app/features/voice/components/VoiceControlBar';
-import type {VoiceGridCapacityInfo} from '@app/features/voice/components/VoiceGridLayout';
 import {resolveVoiceGridPackedLayoutMetrics} from '@app/features/voice/components/VoiceGridLayoutMetrics';
-import {
-	useVoiceParticipantAvatarEntries,
-	VoiceParticipantWrappedAvatarList,
-} from '@app/features/voice/components/VoiceParticipantAvatarList';
+import {VoiceChannelParticipantAvatarList} from '@app/features/voice/components/VoiceParticipantAvatarList';
 import {VoiceRegionTeleportOverlay} from '@app/features/voice/components/VoiceRegionTeleportOverlay';
-import {VoiceDetailsPopout} from '@app/features/voice/components/voice_connection_status/VoiceDetailsPopout';
+import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
+import {VoiceDetailsPopout as FluxerVoiceDetailsPopout} from '@app/features/voice/components/voice_connection_status/VoiceDetailsPopout';
 import {VoiceDebugStatsForwarder} from '@app/features/voice/diagnostics/VoiceDebugStatsForwarder';
 import {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {
 	asVoiceEngineConnectionState,
 	VoiceEngineConnectionState,
 } from '@app/features/voice/engine/VoiceConnectionStateMachine';
+import {selectVoiceStagePhaseFor} from '@app/features/voice/engine/VoiceStageSelectors';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
+import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import PopoutWindowManager, {
 	getVoiceCallPopoutKey,
 	isVoicePopoutSupported,
@@ -120,7 +132,6 @@ const VIEW_CALL_CONTROLS_DESCRIPTOR = msg({
 	comment: 'Aria label for the show-controls trigger when the call toolbar is auto-hidden.',
 });
 const VOICE_CALL_STATS_POPOUT_ID = 'voice-call-view-stats-popout';
-const VOICE_HUD_IDLE_TIMEOUT_MS = 2500;
 const VOICE_CHROME_PIN_RELEASE_DELAY_MS = 320;
 
 interface VoiceCallViewProps {
@@ -164,6 +175,7 @@ const VoiceCallViewInner = observer(
 		useMediaEngineVersion();
 		const isStage = channel.isStage();
 		const stageHudPinned = isStage && (inPopout || isStageHudPinned(channel));
+		const stagePhase = selectVoiceStagePhaseFor(channel.guildId ?? null, channel.id);
 		const containerRef = useRef<HTMLDivElement>(null);
 		const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
 		const setPortalHostRef = useCallback((node: HTMLDivElement | null) => {
@@ -176,6 +188,7 @@ const VoiceCallViewInner = observer(
 		const [isMobileStatsSheetOpen, setIsMobileStatsSheetOpen] = useState(false);
 		const {isOpen: isStatsPopoutOpen, openProps: statsPopoutProps} = usePopout(VOICE_CALL_STATS_POPOUT_ID);
 		const isStatsOpen = isMobile ? isMobileStatsSheetOpen : isStatsPopoutOpen;
+		const VoiceDetailsPopout = isFluxerVoiceSwitchOn() ? FluxerVoiceDetailsPopout : LiveKitVoiceDetailsPopout;
 		const [isCallSheetOpen, setIsCallSheetOpen] = useState(false);
 		const [isSpectatorsPopoutOpen, setIsSpectatorsPopoutOpen] = useState(false);
 		const {
@@ -187,6 +200,8 @@ const VoiceCallViewInner = observer(
 		} = useVoiceCallAppFullscreen({containerRef});
 		const cornerLift = useVoiceCallCornerLift(containerRef);
 		const [isPointerHudActive, setIsPointerHudActive] = useState(inPopout);
+		const [hudFocus, setHudFocus] = useState<VoiceHudFocus>(VOICE_HUD_NO_FOCUS);
+		const fluxerVoice = isFluxerVoiceSwitchOn();
 		const connectionState = useVoiceEngineConnectionState();
 		const normalizedConnectionState = asVoiceEngineConnectionState(connectionState);
 		const connectionStateText = useConnectionStateText(connectionState);
@@ -224,30 +239,25 @@ const VoiceCallViewInner = observer(
 			pipTrack,
 			participantCount,
 		} = useVoiceCallTracksAndLayout({channel, expandedUserIds});
-		const participantAvatarEntries = useVoiceParticipantAvatarEntries({
-			guildId: channel.guildId ?? null,
-			channelId: channel.id,
-		});
 		const hasRenderableTiles = hasScreenShare || filteredCameraTracks.length > 0;
 		const stageTracks = useMemo(
 			() => (isStage ? [...screenShareTracks, ...filteredCameraTracks] : []),
 			[isStage, screenShareTracks, filteredCameraTracks],
 		);
 		const [gridOverflowInset, setGridOverflowInset] = useState<{width: number; height: number} | null>(null);
-		const handleGridCapacityChange = useCallback((info: VoiceGridCapacityInfo) => {
-			const rootNode = containerRef.current;
-			if (!info.overflow || !rootNode) {
-				setGridOverflowInset(null);
-				return;
-			}
-			setGridOverflowInset({
-				width: rootNode.clientWidth - info.viewportWidth,
-				height: rootNode.clientHeight - info.viewportHeight,
-			});
-		}, []);
-		useEffect(() => {
-			if (layoutMode !== 'grid') setGridOverflowInset(null);
-		}, [layoutMode]);
+		const handleGridCapacityChange = useCallback(
+			(info: VoiceGridCapacityInfo) => {
+				const rootNode = containerRef.current;
+				const next =
+					info.overflow && rootNode
+						? {width: rootNode.clientWidth - info.viewportWidth, height: rootNode.clientHeight - info.viewportHeight}
+						: null;
+				if (next?.width === gridOverflowInset?.width && next?.height === gridOverflowInset?.height) return;
+				setGridOverflowInset(next);
+			},
+			[gridOverflowInset],
+		);
+		if (layoutMode !== 'grid' && gridOverflowInset !== null) setGridOverflowInset(null);
 		const gridTileCount = gridEntries.length;
 		const zoomLevel = Accessibility.zoomLevel;
 		useEffect(() => {
@@ -307,7 +317,16 @@ const VoiceCallViewInner = observer(
 			if (!focusedStreamInfo) return '';
 			return getStreamKey(channel.guildId, channel.id, focusedStreamInfo.connectionId);
 		}, [focusedStreamInfo, channel.guildId, channel.id]);
-		const focusedStreamTrackInfo = useStreamTrackInfo(isFocusedOnScreenShare ? effectiveFocusMainTrack : null);
+		const isFocusedOwnScreenShare = isFocusedOnScreenShare && effectiveFocusMainTrack?.participant.isLocal === true;
+		const focusedCapturedTrackInfo = useStreamTrackInfo(
+			fluxerVoice && isFocusedOnScreenShare && !isFocusedOwnScreenShare ? effectiveFocusMainTrack : null,
+		);
+		const liveKitFocusedStreamTrackInfo = useStreamTrackInfo(
+			!fluxerVoice && isFocusedOnScreenShare ? effectiveFocusMainTrack : null,
+		);
+		const focusedStreamTrackInfo = fluxerVoice
+			? selectStreamPillQuality(isFocusedOwnScreenShare, ActiveScreenShareSource, focusedCapturedTrackInfo)
+			: liveKitFocusedStreamTrackInfo;
 		const focusedStreamerDisplayName = useMemo(() => {
 			if (!focusedStreamerUser) return '';
 			return NicknameUtils.getNickname(focusedStreamerUser, channel.guildId, channel.id);
@@ -385,10 +404,39 @@ const VoiceCallViewInner = observer(
 			[clearHudPointerTimeout],
 		);
 		useEffect(() => {
+			const container = containerRef.current;
+			const ownerWindow = container?.ownerDocument.defaultView;
+			if (!container || !ownerWindow) return;
+			const handleFocusIn = (event: FocusEvent) => {
+				const target = event.target as Element;
+				setHudFocus({within: true, visible: target.matches(':focus-visible')});
+			};
+			const handleFocusOut = (event: FocusEvent) => {
+				const nextTarget = event.relatedTarget as Node | null;
+				if (nextTarget != null && container.contains(nextTarget)) return;
+				setHudFocus(VOICE_HUD_NO_FOCUS);
+			};
+			const handleWindowBlur = () => {
+				clearHudPointerTimeout();
+				setIsPointerHudActive(false);
+			};
+			const blursHud = isFluxerVoiceSwitchOn();
+			container.addEventListener('focusin', handleFocusIn);
+			container.addEventListener('focusout', handleFocusOut);
+			if (blursHud) ownerWindow.addEventListener('blur', handleWindowBlur);
 			return () => {
+				container.removeEventListener('focusin', handleFocusIn);
+				container.removeEventListener('focusout', handleFocusOut);
+				ownerWindow.removeEventListener('blur', handleWindowBlur);
 				clearHudPointerTimeout();
 			};
 		}, [clearHudPointerTimeout]);
+		const isHudVisible = isVoiceHudVisible({
+			pointerActive: isPointerHudActive,
+			pinned: isChromePinned,
+			keyboardMode: keyboardModeEnabled,
+			focus: hudFocus,
+		});
 		const handleToggleFavorite = useCallback(() => {
 			if (!channel) return;
 			if (isFavorited) {
@@ -484,18 +532,23 @@ const VoiceCallViewInner = observer(
 					ref={containerRef}
 					data-voice-call-root
 					data-voice-call-popped-out={isPoppedOut ? 'true' : undefined}
+					data-voice-stage-reconnecting={fluxerVoice && stagePhase.status === 'reconnecting' ? 'true' : undefined}
+					aria-busy={fluxerVoice && stagePhase.busy ? 'true' : undefined}
 					className={clsx(
 						styles.root,
 						styles.voiceRoot,
 						isStage && stageTokens.tokens,
 						isStage && styles.stageHud,
+						fluxerVoice && stageStyles.stageRoot,
 						isFocusFullscreenLayout && styles.rootFocused,
 						isVoiceCallAppFullscreen && styles.voiceCallFullscreen,
 						mobileFocusMembersVisible && styles.mobileFocusMembersVisible,
-						isPointerHudActive && styles.pointerActive,
-						isChromePinned && styles.contextMenuActive,
+						fluxerVoice && isHudVisible && styles.hudVisible,
+						!fluxerVoice && styles.liveKitHud,
+						!fluxerVoice && isPointerHudActive && styles.pointerActive,
+						!fluxerVoice && isChromePinned && styles.contextMenuActive,
+						!fluxerVoice && keyboardModeEnabled && styles.keyboardModeActive,
 						stageHudPinned && styles.stageHudPinned,
-						keyboardModeEnabled && styles.keyboardModeActive,
 					)}
 					style={{'--voice-call-corner-lift': `${cornerLift}px`} as React.CSSProperties}
 					onPointerEnter={handleVoiceRootPointerActivity}
@@ -596,6 +649,13 @@ const VoiceCallViewInner = observer(
 										>
 											{channel.name ?? ''}
 										</span>
+										{fluxerVoice && (
+											<VoiceStageStatusLine
+												guildId={channel.guildId ?? null}
+												channelId={channel.id}
+												data-flx="voice.voice-call-view.voice-call-view-inner.voice-stage-status-line"
+											/>
+										)}
 									</div>
 								</div>
 							</div>
@@ -635,7 +695,7 @@ const VoiceCallViewInner = observer(
 										data-flx="voice.voice-call-view.voice-call-view-inner.channel-header-icon.toggle-favorite"
 									/>
 								)}
-								{connectionStateText && (
+								{!fluxerVoice && connectionStateText && (
 									<div
 										className={clsx(
 											styles.connectionStatusContainer,
@@ -709,9 +769,8 @@ const VoiceCallViewInner = observer(
 								className={styles.audioAvatarFallback}
 								data-flx="voice.voice-call-view.voice-call-view-inner.audio-avatar-fallback"
 							>
-								<VoiceParticipantWrappedAvatarList
-									entries={participantAvatarEntries}
-									guildId={channel.guildId}
+								<VoiceChannelParticipantAvatarList
+									guildId={channel.guildId ?? null}
 									channelId={channel.id}
 									className={styles.audioAvatarFallbackList}
 									data-flx="voice.voice-call-view.voice-call-view-inner.audio-avatar-fallback-list"
@@ -724,7 +783,8 @@ const VoiceCallViewInner = observer(
 							styles.controlBarContainer,
 							CALL_SURFACE_CLASS_NAME,
 							isStage ? styles.stageControlBar : [styles.voiceChrome, styles.voiceEdgeFadeBottom],
-							isStage && styles.stageHudItem,
+							isStage && (isFocusFullscreenLayout ? styles.stageHudItem : styles.stageHudBar),
+							isStage && !fluxerVoice && styles.stageHudItem,
 						)}
 						data-flx="voice.voice-call-view.voice-call-view-inner.control-bar-container"
 					>
@@ -870,7 +930,11 @@ const VoiceCallPendingView = observer(function VoiceCallPendingView({
 				styles.forceHudVisible,
 				isVoiceCallAppFullscreen && styles.voiceCallFullscreen,
 			)}
-			aria-busy="true"
+			aria-busy={
+				!isFluxerVoiceSwitchOn() || selectVoiceStagePhaseFor(channel.guildId ?? null, channel.id).busy
+					? 'true'
+					: undefined
+			}
 			data-flx="voice.voice-call-view.pending.root"
 		>
 			<NativeDragRegion
@@ -921,6 +985,13 @@ const VoiceCallPendingView = observer(function VoiceCallPendingView({
 							<span className={channelHeaderStyles.channelName} data-flx="voice.voice-call-view.pending.channel-name">
 								{channel.name ?? ''}
 							</span>
+							{isFluxerVoiceSwitchOn() && (
+								<VoiceStageStatusLine
+									guildId={channel.guildId ?? null}
+									channelId={channel.id}
+									data-flx="voice.voice-call-view.pending.voice-stage-status-line"
+								/>
+							)}
 						</div>
 					</div>
 				</div>
@@ -948,9 +1019,10 @@ const VoiceCallPendingView = observer(function VoiceCallPendingView({
 		</div>
 	);
 });
-export const VoiceCallView = observer(
+const VoiceCallViewUnscoped = observer(
 	({channel, fullscreenRequestNonce, onCloseFullscreenView, inPopout = false}: VoiceCallViewProps) => {
 		useMediaEngineVersion();
+		useVoiceCallViewPresence(channel.id, true);
 		if (!hasValidRoomForVoiceCallView(channel)) {
 			return (
 				<VoiceCallPendingView
@@ -972,3 +1044,5 @@ export const VoiceCallView = observer(
 		);
 	},
 );
+
+export const VoiceCallView = withVoiceRoomScope(VoiceCallViewUnscoped);

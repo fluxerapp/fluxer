@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Logger} from '@app/features/platform/utils/AppLogger';
+import {protectedDAVEIdentityDatabase} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
+import {mayHoldSavedVoiceIdentity} from '@app/features/voice/state/VoiceSavedIdentity';
 import VoiceSessionRestore, {type VoiceSessionRestoreSnapshot} from '@app/features/voice/state/VoiceSessionRestore';
 import {
 	VoiceAccountExitReason,
 	type VoiceAccountExitRequest,
 	type VoiceAccountIdentity,
 } from '@app/features/voice/VoiceAccountLifecyclePort';
+
+const logger = new Logger('VoiceAccountLifecycle');
 
 function snapshotToRestoreAfterExit(
 	request: VoiceAccountExitRequest,
@@ -33,6 +38,21 @@ export async function leaveVoiceChannelForAccountExit(request: VoiceAccountExitR
 	MediaEngine.dismissFailedVoiceConnection();
 	if (retained !== null) {
 		VoiceSessionRestore.saveSnapshot(retained);
+	}
+	if (request.reason !== VoiceAccountExitReason.ACCOUNT_SWITCH) {
+		await deleteSavedVoiceIdentity(request.accountKey);
+	}
+}
+
+export async function deleteSavedVoiceIdentity(accountKey: string): Promise<void> {
+	if (!mayHoldSavedVoiceIdentity()) return;
+	try {
+		const {deleteDAVEIdentityAccountData} = await import(
+			/* webpackChunkName: "fluxer-voice-identity" */ '@fluxer/voice_client/e2ee'
+		);
+		await deleteDAVEIdentityAccountData(accountKey, protectedDAVEIdentityDatabase);
+	} catch (error) {
+		logger.warn('Failed to delete the saved voice identity of an account', error);
 	}
 }
 

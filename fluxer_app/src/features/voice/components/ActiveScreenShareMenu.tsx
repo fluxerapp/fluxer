@@ -3,8 +3,14 @@
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
+import {
+	canShowVoiceStreamPrivacyCode,
+	openVoiceStreamPrivacyCodeFromMenu,
+	ownVoiceStreamKey,
+} from '@app/features/voice/commands/VoiceStreamPrivacyCodeCommands';
 import {LazyStreamSettingsMenuContent} from '@app/features/voice/components/LazyVoiceComponents';
 import type {ScreenSharePickerTab} from '@app/features/voice/components/modals/ScreenSharePickerModal';
+import {PRIVACY_CODE_DESCRIPTOR} from '@app/features/voice/e2ee/DAVEVerificationMessages';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import type {DisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
 import {isScreenShareRollbackIncompleteError} from '@app/features/voice/utils/ScreenShareRollbackIncompleteError';
@@ -12,7 +18,8 @@ import {handleScreenShareError} from '@app/features/voice/utils/ScreenShareUtils
 import type {StreamSettingsShareContext} from '@app/features/voice/utils/StreamSettingsUpdatePolicy';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MonitorPlayIcon, StopCircleIcon} from '@phosphor-icons/react';
+import {LockIcon, MonitorPlayIcon, StopCircleIcon} from '@phosphor-icons/react';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
 const STOP_STREAMING_DESCRIPTOR = msg({
@@ -50,6 +57,26 @@ export async function changeActiveScreenShare(shareContext: StreamSettingsShareC
 	);
 	await openScreenShareSourceSwitcherModal({initialTab: getSourceSwitcherTab(shareContext)});
 }
+
+const ActiveScreenSharePrivacyCodeItem = observer(function ActiveScreenSharePrivacyCodeItem({
+	onClose,
+	iconClassName,
+}: Pick<ActiveScreenShareMenuProps, 'onClose' | 'iconClassName'>) {
+	const {i18n} = useLingui();
+	const stream = ownVoiceStreamKey();
+	if (stream === null || !canShowVoiceStreamPrivacyCode()) {
+		return null;
+	}
+	return (
+		<MenuItem
+			icon={<LockIcon weight="fill" className={iconClassName} data-flx="voice.active-screen-share-menu.lock-icon" />}
+			onClick={() => openVoiceStreamPrivacyCodeFromMenu(stream, onClose)}
+			data-flx="voice.active-screen-share-menu.privacy-code"
+		>
+			{i18n._(PRIVACY_CODE_DESCRIPTOR)}
+		</MenuItem>
+	);
+});
 
 export const ActiveScreenShareMenu: React.FC<ActiveScreenShareMenuProps> = ({
 	onClose,
@@ -104,6 +131,11 @@ export const ActiveScreenShareMenu: React.FC<ActiveScreenShareMenuProps> = ({
 				>
 					{i18n._(CHANGE_STREAM_DESCRIPTOR)}
 				</MenuItem>
+				<ActiveScreenSharePrivacyCodeItem
+					onClose={onClose}
+					iconClassName={iconClassName}
+					data-flx="voice.active-screen-share-menu.active-screen-share-privacy-code-item"
+				/>
 				{!isWeb && (
 					<LazyStreamSettingsMenuContent
 						applyToLiveStream

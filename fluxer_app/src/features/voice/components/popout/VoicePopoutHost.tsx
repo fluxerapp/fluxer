@@ -8,10 +8,13 @@ import {VoicePopoutScopeContext} from '@app/features/voice/components/popout/Voi
 import {StageSidePanel} from '@app/features/voice/components/stage/StageSidePanel';
 import {useVoiceEngineConnectionState} from '@app/features/voice/components/useVoiceEngineConnectionState';
 import {VoiceCallView} from '@app/features/voice/components/VoiceCallView';
+import voiceCallStyles from '@app/features/voice/components/VoiceCallView.module.css';
+import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
 import {
 	asVoiceEngineConnectionState,
 	VoiceEngineConnectionState,
 } from '@app/features/voice/engine/VoiceConnectionStateMachine';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import PopoutWindowManager, {
 	isVoicePopoutAlwaysOnTopSupported,
 	VOICE_CALL_POPOUT_DEFAULT_HEIGHT,
@@ -25,6 +28,7 @@ import PopoutWindowManager, {
 import StagePanel from '@app/features/voice/state/StagePanel';
 import {VOICE_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {useLingui} from '@lingui/react/macro';
+import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect} from 'react';
@@ -49,7 +53,10 @@ const VoiceCallPopoutContent = observer(function VoiceCallPopoutContent({
 	const stagePanel = channel.isStage() ? StagePanel.get(channel.id) : null;
 	return (
 		<div className={styles.callContent} data-flx="voice.voice-popout-host.call-content">
-			<div className={styles.callMain} data-flx="voice.voice-popout-host.call-main">
+			<div
+				className={clsx(styles.callMain, isFluxerVoiceSwitchOn() && voiceCallStyles.popoutCallContainer)}
+				data-flx="voice.voice-popout-host.call-main"
+			>
 				<VoiceCallView channel={channel} inPopout data-flx="voice.voice-popout-host.voice-call-view" />
 			</div>
 			{stagePanel && (
@@ -120,7 +127,7 @@ const VoicePopoutWindowRenderer = observer(function VoicePopoutWindowRenderer({
 	);
 });
 
-export const VoicePopoutHost: React.FC = observer(function VoicePopoutHost() {
+const VoicePopoutHostUnscoped: React.FC = observer(function VoicePopoutHost() {
 	const connectionState = asVoiceEngineConnectionState(useVoiceEngineConnectionState());
 	const hasOpenPopouts = PopoutWindowManager.openPopoutCount > 0;
 	const hasConnectionBoundPopouts = PopoutWindowManager.openPopouts.some(
@@ -144,3 +151,5 @@ export const VoicePopoutHost: React.FC = observer(function VoicePopoutHost() {
 		</>
 	);
 });
+
+export const VoicePopoutHost: React.FC = withVoiceRoomScope(VoicePopoutHostUnscoped);

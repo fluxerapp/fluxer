@@ -2,6 +2,12 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Users from '@app/features/user/state/Users';
+import {
+	isFluxerVoiceCaptureActive,
+	lastCallCaptureEngine,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import VoiceSavedIdentity from '@app/features/voice/state/VoiceSavedIdentity';
 
 export function shouldShowClaimedAccountSettings(): boolean {
 	return Users.getCurrentUser()?.isClaimed() ?? true;
@@ -25,4 +31,9 @@ export function shouldShowDirectMessageSettings(): boolean {
 
 export function shouldShowFriendsAndDirectMessageSettings(): boolean {
 	return shouldShowFriendSettings() || shouldShowDirectMessageSettings();
+}
+
+export function shouldShowVoiceEncryptionSettings(): boolean {
+	if (VoiceSavedIdentity.enabled || isFluxerVoiceCaptureActive()) return true;
+	return isFluxerVoiceSwitchOn() && lastCallCaptureEngine() === 'fluxerVoice';
 }

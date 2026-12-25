@@ -11,6 +11,8 @@ import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {
 	EMOJI_MAX_SIZE,
 	MAX_GUILD_EMOJIS,
+	MAX_GUILD_SOUNDBOARD_SOUNDS,
+	MAX_GUILD_SOUNDBOARD_SOUNDS_MORE_SOUNDBOARD,
 	MAX_GUILD_STICKERS,
 	STICKER_MAX_SIZE,
 } from '@fluxer/constants/src/LimitConstants';
@@ -414,6 +416,13 @@ export class Guild {
 			return Number.POSITIVE_INFINITY;
 		}
 		return this.resolveGuildLimit('max_guild_stickers', MAX_GUILD_STICKERS);
+	}
+
+	get maxSoundboardSounds(): number {
+		if (this.features.has(GuildFeatures.MORE_SOUNDBOARD)) {
+			return this.resolveGuildLimit('max_guild_soundboard_sounds_more', MAX_GUILD_SOUNDBOARD_SOUNDS_MORE_SOUNDBOARD);
+		}
+		return this.resolveGuildLimit('max_guild_soundboard_sounds', MAX_GUILD_SOUNDBOARD_SOUNDS);
 	}
 
 	get maxEmojiSize(): number {

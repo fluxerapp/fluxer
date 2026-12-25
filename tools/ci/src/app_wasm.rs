@@ -619,6 +619,19 @@ fn wasm_import_modules(wasm: &[u8]) -> Result<Vec<String>> {
     Ok(modules)
 }
 
+pub(crate) fn wasm_export_names(wasm: &[u8]) -> Result<Vec<String>> {
+    let mut names = Vec::new();
+    for mut reader in wasm_sections(wasm, 7)? {
+        let count = reader.leb()?;
+        for _ in 0..count {
+            names.push(reader.name()?);
+            reader.byte()?;
+            reader.leb()?;
+        }
+    }
+    Ok(names)
+}
+
 fn wasm_sections(wasm: &[u8], wanted: u8) -> Result<Vec<WasmReader<'_>>> {
     ensure!(
         wasm.len() >= 8 && wasm[..4] == *b"\0asm",

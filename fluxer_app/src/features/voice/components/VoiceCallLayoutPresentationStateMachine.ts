@@ -179,6 +179,60 @@ export function transitionVoiceCallLayoutPresentationSnapshot(
 	)[0] as VoiceCallLayoutPresentationMachineSnapshot;
 }
 
+export interface VoiceCallLayoutPresentation {
+	readonly input: VoiceCallLayoutPresentationInput;
+	readonly snapshot: VoiceCallLayoutPresentationMachineSnapshot;
+}
+
+function sameVoiceCallLayoutPresentationInput(
+	left: VoiceCallLayoutPresentationInput,
+	right: VoiceCallLayoutPresentationInput,
+): boolean {
+	if (left === right) return true;
+	const normalizedLeft = normalizeVoiceCallLayoutPresentationInput(left);
+	const normalizedRight = normalizeVoiceCallLayoutPresentationInput(right);
+	return (
+		normalizedLeft.layoutMode === normalizedRight.layoutMode &&
+		normalizedLeft.hasFocusMainTrack === normalizedRight.hasFocusMainTrack &&
+		normalizedLeft.secondaryFocusTrackCount === normalizedRight.secondaryFocusTrackCount &&
+		normalizedLeft.compact === normalizedRight.compact &&
+		normalizedLeft.isVoiceCallAppFullscreen === normalizedRight.isVoiceCallAppFullscreen &&
+		normalizedLeft.membersRowVisible === normalizedRight.membersRowVisible &&
+		normalizedLeft.hasScreenShare === normalizedRight.hasScreenShare
+	);
+}
+
+export function createVoiceCallLayoutPresentation(
+	input: VoiceCallLayoutPresentationInput,
+): VoiceCallLayoutPresentation {
+	return {input, snapshot: createVoiceCallLayoutPresentationSnapshot(input)};
+}
+
+export function updateVoiceCallLayoutPresentation(
+	presentation: VoiceCallLayoutPresentation,
+	input: VoiceCallLayoutPresentationInput,
+): VoiceCallLayoutPresentation {
+	if (sameVoiceCallLayoutPresentationInput(presentation.input, input)) return presentation;
+	return {
+		input,
+		snapshot: transitionVoiceCallLayoutPresentationSnapshot(presentation.snapshot, {
+			type: 'presentation.update',
+			input,
+		}),
+	};
+}
+
+export function toggleVoiceCallLayoutPresentationParticipants(
+	presentation: VoiceCallLayoutPresentation,
+	input: VoiceCallLayoutPresentationInput,
+): VoiceCallLayoutPresentation {
+	const current = updateVoiceCallLayoutPresentation(presentation, input);
+	return {
+		input: current.input,
+		snapshot: transitionVoiceCallLayoutPresentationSnapshot(current.snapshot, {type: 'participants.toggle'}),
+	};
+}
+
 function getVoiceCallLayoutPresentationStateValue(
 	snapshot: VoiceCallLayoutPresentationMachineSnapshot,
 ): VoiceCallLayoutPresentationStateValue {

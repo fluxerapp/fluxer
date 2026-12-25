@@ -49,6 +49,14 @@ class NativePermission {
 		return this._platform === 'macos';
 	}
 
+	get isWindowsDesktop(): boolean {
+		return this._isDesktop && this._platform === 'windows';
+	}
+
+	get isLinuxDesktop(): boolean {
+		return this._isDesktop && this._platform === 'linux';
+	}
+
 	get isLinuxWaylandDesktop(): boolean {
 		return this._isDesktop && this._platform === 'linux' && this._waylandSession;
 	}

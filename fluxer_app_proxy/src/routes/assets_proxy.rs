@@ -4,7 +4,7 @@ use crate::local_files::{LocalFileResponseOptions, LocalFileStore, serve_binary_
 use crate::state::AppState;
 use crate::static_asset_policy::{
     apply_asset_request_headers, apply_asset_response_policy, asset_cache_control,
-    copy_asset_response_headers, guess_mime, is_font_mime,
+    copy_asset_response_headers, guess_mime, is_font_mime, voice_worker_script_request_headers,
 };
 use axum::{
     body::{Body, Bytes},
@@ -36,7 +36,7 @@ pub async fn proxy_assets(
                 &state.local_files,
                 &format!("assets/{path}"),
                 request.headers(),
-                state.csp.asset_header(),
+                state.asset_csp_header(&path),
             )
             .await;
         }
@@ -47,6 +47,9 @@ pub async fn proxy_assets(
     }
 
     let target_url = format!("{}/assets/{path}", cdn_endpoint.as_str());
+    let csp = state.asset_csp_header(&path);
+    let worker_request_headers =
+        voice_worker_script_request_headers(request.headers(), &path, &csp);
 
     let upstream_slot = match state
         .budgets
@@ -66,7 +69,10 @@ pub async fn proxy_assets(
         .http_client
         .get(&target_url)
         .timeout(ASSET_REQUEST_TIMEOUT);
-    let request_builder = apply_asset_request_headers(request_builder, request.headers());
+    let request_builder = apply_asset_request_headers(
+        request_builder,
+        worker_request_headers.as_ref().unwrap_or(request.headers()),
+    );
 
     let upstream_response = match request_builder.send().await {
         Ok(resp) => resp,
@@ -91,12 +97,7 @@ pub async fn proxy_assets(
         .unwrap_or(StatusCode::BAD_GATEWAY);
     let mut response_headers = axum::http::HeaderMap::new();
     copy_asset_response_headers(upstream_response.headers(), &mut response_headers);
-    apply_asset_response_policy(
-        &mut response_headers,
-        &path,
-        status,
-        state.csp.asset_header(),
-    );
+    apply_asset_response_policy(&mut response_headers, &path, status, csp);
 
     let body = upstream_asset_body(upstream_response, upstream_slot, deadline);
     let mut response = Response::new(body);
@@ -249,10 +250,12 @@ pub(super) async fn serve_local_asset(
     csp_asset_header: HeaderValue,
 ) -> Response {
     let mime_type = guess_mime(relative_path);
+    let worker_request_headers =
+        voice_worker_script_request_headers(request_headers, relative_path, &csp_asset_header);
     let mut response = serve_binary_file(
         files,
         relative_path,
-        request_headers,
+        worker_request_headers.as_ref().unwrap_or(request_headers),
         LocalFileResponseOptions {
             content_type: mime_type,
             cache_control: asset_cache_control(relative_path),

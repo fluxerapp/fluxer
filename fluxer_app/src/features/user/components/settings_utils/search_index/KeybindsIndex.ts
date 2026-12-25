@@ -19,6 +19,7 @@ import {
 	RESET_TO_DEFAULTS_DESCRIPTOR,
 	SYNC_SHORTCUTS_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {
 	VOICE_DEAFEN_DESCRIPTOR,
 	VOICE_DEAFEN_SHORTCUT_DESCRIPTOR,
@@ -171,6 +172,22 @@ const SET_MUTE_SHORTCUT_DESCRIPTOR = msg({
 	message: 'Set mute keybind',
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
+const SCREEN_SHARE_SHORTCUT_DESCRIPTOR = msg({
+	message: 'Screen share keybind',
+	comment: 'Settings search entry label. Labels the settings search entry in the settings UI.',
+});
+const SCREEN_SHARE_DESCRIPTOR = msg({
+	message: 'Screen share',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const STREAM_DESCRIPTOR = msg({
+	message: 'Stream',
+	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+const SET_SCREEN_SHARE_SHORTCUT_DESCRIPTOR = msg({
+	message: 'Set a keybind that starts or stops screen sharing',
+	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
+});
 export const keybindsIndex: Array<SearchableSettingDescriptor> = [
 	{
 		id: 'keybinds-shortcuts',
@@ -253,5 +270,13 @@ export const keybindsIndex: Array<SearchableSettingDescriptor> = [
 		label: VOICE_DEAFEN_SHORTCUT_DESCRIPTOR,
 		keywords: [VOICE_DEAFEN_DESCRIPTOR, VOICE_DEAFEN_SHORTCUT_DESCRIPTOR, VOICE_TOGGLE_DEAFEN_DESCRIPTOR],
 		description: VOICE_SET_DEAFEN_SHORTCUT_DESCRIPTOR,
+	},
+	{
+		id: 'keybinds-screen-share',
+		tabType: 'keybinds',
+		label: SCREEN_SHARE_SHORTCUT_DESCRIPTOR,
+		keywords: [SCREEN_SHARE_DESCRIPTOR, STREAM_DESCRIPTOR, KEYBIND_DESCRIPTOR, SHORTCUT_DESCRIPTOR],
+		description: SET_SCREEN_SHARE_SHORTCUT_DESCRIPTOR,
+		isVisible: isFluxerVoiceSwitchOn,
 	},
 ];

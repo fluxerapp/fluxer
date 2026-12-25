@@ -472,6 +472,7 @@ export type ThemeVariableName =
 	| "--user-select"
 	| "--voice-connection-padding-x"
 	| "--voice-connection-padding-y"
+	| "--voice-connection-panel-height"
 	| "--z-index-base"
 	| "--z-index-contextmenu"
 	| "--z-index-elevated-1"
@@ -947,6 +948,7 @@ export const THEME_VARIABLES: ReadonlyArray<ThemeVariableDefinition> = [
 	{name: "--user-select", kind: "other", groupId: "other", groupLabel: "Other", source: "globals"},
 	{name: "--voice-connection-padding-x", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--voice-connection-padding-y", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
+	{name: "--voice-connection-panel-height", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--z-index-base", kind: "number", groupId: "layering", groupLabel: "Layering", source: "globals"},
 	{name: "--z-index-contextmenu", kind: "number", groupId: "layering", groupLabel: "Layering", source: "globals"},
 	{name: "--z-index-elevated-1", kind: "number", groupId: "layering", groupLabel: "Layering", source: "globals"},
@@ -1423,6 +1425,7 @@ export const THEME_VARIABLE_NAMES: ReadonlyArray<string> = [
 	"--user-select",
 	"--voice-connection-padding-x",
 	"--voice-connection-padding-y",
+	"--voice-connection-panel-height",
 	"--z-index-base",
 	"--z-index-contextmenu",
 	"--z-index-elevated-1",
@@ -1899,6 +1902,7 @@ export const THEME_DARK_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string>
 	"--user-select": "auto",
 	"--voice-connection-padding-x": "0.5rem",
 	"--voice-connection-padding-y": "0.5rem",
+	"--voice-connection-panel-height": "calc(0.5rem * 2 + 4.625rem)",
 	"--z-index-base": "0",
 	"--z-index-contextmenu": "44000",
 	"--z-index-elevated-1": "10",
@@ -2375,6 +2379,7 @@ export const THEME_LIGHT_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string
 	"--user-select": "auto",
 	"--voice-connection-padding-x": "0.5rem",
 	"--voice-connection-padding-y": "0.5rem",
+	"--voice-connection-panel-height": "calc(0.5rem * 2 + 4.625rem)",
 	"--z-index-base": "0",
 	"--z-index-contextmenu": "44000",
 	"--z-index-elevated-1": "10",

@@ -13,6 +13,7 @@ export interface VoiceRemoteMicrophonePublicationInput {
 export type VoicePermissionCommand =
 	| {type: 'syncSpeakPermission'; canSpeak: boolean; selfMute: boolean}
 	| {type: 'revokeLocalAudio'}
+	| {type: 'restoreLocalAudio'}
 	| {type: 'stopScreenShare'}
 	| {type: 'disableCamera'}
 	| {type: 'setRemoteMicrophoneSubscribed'; publicationId: string; subscribed: boolean}
@@ -113,6 +114,7 @@ function permissionTransitionCommands(
 	}
 	if (!roomPresent) return commands;
 	if (previous.canSpeak && !next.canSpeak) commands.push({type: 'revokeLocalAudio'});
+	if (!previous.canSpeak && next.canSpeak) commands.push({type: 'restoreLocalAudio'});
 	if (previous.canStream && !next.canStream) commands.push({type: 'stopScreenShare'});
 	if (previous.canUseVideo && !next.canUseVideo) commands.push({type: 'disableCamera'});
 	return commands;

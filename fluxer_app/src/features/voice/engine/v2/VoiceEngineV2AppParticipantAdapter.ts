@@ -16,11 +16,14 @@ import {Track} from 'livekit-client';
 
 const MAX_DISCARDED_CONNECTION_IDS = 4096;
 
+const SPEAKING_SNAPSHOT_KEYS: ReadonlySet<string> = new Set(['isSpeaking', 'isAudioLevelSpeaking', 'lastSpokeAt']);
+
 export interface VoiceEngineV2AppParticipantAdapterOptions {
 	controller: VoiceEngineV2Controller;
 	getModel: () => VoiceEngineV2Model;
 	ingest?: (event: VoiceEngineV2Event) => void;
 	getCurrentConnectionId?: () => string | null | undefined;
+	runSpeakingUpdate?: (update: () => void) => void;
 }
 
 export type VoiceEngineV2AppLivekitParticipantSnapshot = LivekitParticipantSnapshot &
@@ -93,6 +96,45 @@ function snapshotFromParticipant(
 	};
 }
 
+function isSameSnapshotValue(left: unknown, right: unknown): boolean {
+	if (Object.is(left, right)) return true;
+	if (Array.isArray(left) && Array.isArray(right)) {
+		return left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
+	}
+	if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
+	const leftRecord = left as Record<string, unknown>;
+	const rightRecord = right as Record<string, unknown>;
+	const leftKeys = Object.keys(leftRecord);
+	if (leftKeys.length !== Object.keys(rightRecord).length) return false;
+	return leftKeys.every((key) => Object.hasOwn(rightRecord, key) && Object.is(leftRecord[key], rightRecord[key]));
+}
+
+function isSpeakingOnlySnapshotChange(
+	previous: VoiceEngineV2AppLivekitParticipantSnapshot,
+	next: VoiceEngineV2AppLivekitParticipantSnapshot,
+): boolean {
+	const previousRecord = previous as unknown as Record<string, unknown>;
+	const nextRecord = next as unknown as Record<string, unknown>;
+	const keys = new Set([...Object.keys(previousRecord), ...Object.keys(nextRecord)]);
+	for (const key of keys) {
+		if (SPEAKING_SNAPSHOT_KEYS.has(key)) continue;
+		if (!isSameSnapshotValue(previousRecord[key], nextRecord[key])) return false;
+	}
+	return true;
+}
+
+function isSameTrack(left: VoiceEngineV2Track, right: VoiceEngineV2Track): boolean {
+	return (
+		left.participantIdentity === right.participantIdentity &&
+		left.participantSid === right.participantSid &&
+		left.trackSid === right.trackSid &&
+		left.trackName === right.trackName &&
+		left.kind === right.kind &&
+		left.source === right.source &&
+		left.muted === right.muted
+	);
+}
+
 function trackFromPublication(participant: Participant, publication: TrackPublication): VoiceEngineV2Track {
 	const source = v2TrackSource(publication.source);
 	return {
@@ -122,24 +164,35 @@ export class VoiceEngineV2AppParticipantAdapter {
 	private readonly getModel: () => VoiceEngineV2Model;
 	private readonly ingest: (event: VoiceEngineV2Event) => void;
 	private readonly getCurrentConnectionId: () => string | null | undefined;
+	private readonly runSpeakingUpdate: (update: () => void) => void;
 	private readonly discardedConnectionIds = new Set<string>();
+	private participantsSource: ReadonlyArray<VoiceEngineV2Participant> | null = null;
+	private participantsByIdentity: Readonly<Record<string, VoiceEngineV2AppLivekitParticipantSnapshot>> = Object.freeze(
+		{},
+	);
 
 	constructor(options: VoiceEngineV2AppParticipantAdapterOptions) {
 		this.controller = options.controller;
 		this.getModel = options.getModel;
 		this.ingest = options.ingest ?? ((event) => this.controller.dispatch(event));
 		this.getCurrentConnectionId = options.getCurrentConnectionId ?? (() => null);
+		this.runSpeakingUpdate = options.runSpeakingUpdate ?? ((update) => update());
 	}
 
 	get participants(): Readonly<Record<string, VoiceEngineV2AppLivekitParticipantSnapshot>> {
-		return Object.freeze(
-			Object.fromEntries(
-				this.getModel().participants.map((participant) => [
-					participant.identity,
-					participant as unknown as VoiceEngineV2AppLivekitParticipantSnapshot,
-				]),
-			),
-		);
+		const source = this.getModel().participants;
+		if (source !== this.participantsSource) {
+			this.participantsByIdentity = Object.freeze(
+				Object.fromEntries(
+					source.map((participant) => [
+						participant.identity,
+						participant as unknown as VoiceEngineV2AppLivekitParticipantSnapshot,
+					]),
+				),
+			);
+			this.participantsSource = source;
+		}
+		return this.participantsByIdentity;
 	}
 
 	isConnectionDiscarded(connectionId: string | null | undefined): boolean {
@@ -185,6 +238,23 @@ export class VoiceEngineV2AppParticipantAdapter {
 		}
 	}
 
+	updateParticipantSpeaking(participant: Participant): void {
+		assertNonNullObject(participant, 'participant');
+		assertString(participant.identity, 'participant.identity');
+		const previous = this.participants[participant.identity];
+		if (previous === undefined || !this.hasSamePublishedTracks(participant)) {
+			this.upsertParticipant(participant);
+			return;
+		}
+		const snapshot = snapshotFromParticipant(participant, previous);
+		if (!isSpeakingOnlySnapshotChange(previous, snapshot)) {
+			this.upsertParticipant(participant);
+			return;
+		}
+		if (snapshot.isSpeaking === previous.isSpeaking) return;
+		this.runSpeakingUpdate(() => this.upsertSnapshot(snapshot));
+	}
+
 	hydrateFromRoom(room: Room): void {
 		assertNonNullObject(room, 'room');
 		assertNonNullObject(room.localParticipant, 'room.localParticipant');
@@ -196,13 +266,15 @@ export class VoiceEngineV2AppParticipantAdapter {
 		assert.ok(Array.isArray(speakers), 'speakers must be array');
 		const speakerIdentities = new Set(speakers.map((speaker) => speaker.identity));
 		const participants = this.participants;
-		for (const identity in participants) {
-			const participant = participants[identity];
-			if (!participant) continue;
-			const speaking = speakerIdentities.has(participant.identity);
-			if (participant.isSpeaking === speaking) continue;
-			this.upsertSnapshot({...participant, isSpeaking: speaking});
-		}
+		this.runSpeakingUpdate(() => {
+			for (const identity in participants) {
+				const participant = participants[identity];
+				if (!participant) continue;
+				const speaking = speakerIdentities.has(participant.identity);
+				if (participant.isSpeaking === speaking) continue;
+				this.upsertSnapshot({...participant, isSpeaking: speaking});
+			}
+		});
 	}
 
 	removeParticipant(identity: string): void {
@@ -255,6 +327,17 @@ export class VoiceEngineV2AppParticipantAdapter {
 			if (!participant) continue;
 			this.ingest({type: 'room.participantLeft', participantIdentity: participant.identity});
 		}
+	}
+
+	private hasSamePublishedTracks(participant: Participant): boolean {
+		const published = collectParticipantTracks(participant);
+		const known = this.getModel().tracks.filter((track) => track.participantIdentity === participant.identity);
+		if (published.length !== known.length) return false;
+		const knownBySid = new Map(known.map((track) => [track.trackSid, track] as const));
+		return published.every((track) => {
+			const knownTrack = knownBySid.get(track.trackSid);
+			return knownTrack !== undefined && isSameTrack(knownTrack, track);
+		});
 	}
 
 	private upsertSnapshot(participant: VoiceEngineV2AppLivekitParticipantSnapshot): void {

@@ -80,6 +80,7 @@ const formatKeyParts = (i18n: I18n, combo: KeyCombo): Array<KeyPart> => {
 	if (combo.alt) {
 		parts.push(mac ? {label: '⌥', isSymbol: true} : {label: i18n._(ALT_DESCRIPTOR)});
 	}
+	for (const code of combo.chord ?? []) parts.push({label: formatPrimaryKeySymbol(i18n, code)});
 	const key = getPrimaryKeyForComboDisplay(combo);
 	if (isPrimaryKeyAlreadyRepresentedByModifier(combo)) {
 		return parts;

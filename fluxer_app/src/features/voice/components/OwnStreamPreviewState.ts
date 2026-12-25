@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import Window from '@app/features/window/state/Window';
 import {STREAM_PREVIEW_MAX_DIMENSION_PX} from '@fluxer/constants/src/StreamConstants';
-import {autorun} from 'mobx';
+import {untracked} from 'mobx';
 import type React from 'react';
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore} from 'react';
 
 const logger = new Logger('OwnStreamPreviewState');
 const WINDOW_FOCUS_LOSS_DEBOUNCE_MS = 800;
@@ -97,11 +98,18 @@ export function useOwnScreenSharePreviewState({
 			}
 		};
 	}, []);
+	const isPauseManaged = isOwnScreenShare && pausePreviewOnUnfocus;
+	if (!isPauseManaged && (isPreviewPaused || frozenFrameUrl !== null)) {
+		setPreviewPaused(false);
+		setFrozenFrameUrl(null);
+	}
 	useLayoutEffect(() => {
 		let cancelled = false;
-		if (!isOwnScreenShare || !pausePreviewOnUnfocus) {
-			setPreviewPaused(false);
-			setManagedFrozenFrameUrl(null);
+		if (!isPauseManaged) {
+			if (frozenFrameUrlRef.current) {
+				URL.revokeObjectURL(frozenFrameUrlRef.current);
+				frozenFrameUrlRef.current = null;
+			}
 			prevWindowFocusedRef.current = debouncedFocused;
 			return;
 		}
@@ -136,36 +144,35 @@ export function useOwnScreenSharePreviewState({
 		return () => {
 			cancelled = true;
 		};
-	}, [isOwnScreenShare, pausePreviewOnUnfocus, debouncedFocused, videoRef]);
+	}, [isPauseManaged, debouncedFocused, videoRef]);
 	const shouldHideOwnScreenShareVideo = isOwnScreenShare && isPreviewPaused;
 	const isOwnStreamPreviewPaused = shouldHideOwnScreenShareVideo;
 	return {frozenFrameUrl, isPreviewPaused, isOwnStreamPreviewPaused, shouldHideOwnScreenShareVideo};
 }
 
 function useDebouncedFocusLoss(value: boolean, delayMs: number): boolean {
-	const [debounced, setDebounced] = useState(value);
+	const [lossSettled, setLossSettled] = useState(() => !value);
+	if (value && lossSettled) setLossSettled(false);
 	useEffect(() => {
-		if (value) {
-			setDebounced(true);
-			return;
-		}
+		if (value) return;
 		const timeoutId = window.setTimeout(() => {
-			setDebounced(false);
+			setLossSettled(true);
 		}, delayMs);
 		return () => {
 			window.clearTimeout(timeoutId);
 		};
 	}, [value, delayMs]);
-	return debounced;
+	return value || !lossSettled;
+}
+
+function subscribeWindowFocus(listener: () => void): () => void {
+	return safeReaction(() => Window.isFocused(), listener);
+}
+
+function readWindowFocus(): boolean {
+	return untracked(() => Window.isFocused());
 }
 
 export function useWindowFocus(): boolean {
-	const [isFocused, setIsFocused] = useState(() => Window.isFocused());
-	useEffect(() => {
-		const disposer = autorun(() => {
-			setIsFocused(Window.isFocused());
-		});
-		return () => disposer();
-	}, []);
-	return isFocused;
+	return useSyncExternalStore(subscribeWindowFocus, readWindowFocus, readWindowFocus);
 }

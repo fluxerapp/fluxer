@@ -12,7 +12,10 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import styles from '@app/features/user/components/modals/tabs/KeybindsTab.module.css';
-import {getCustomKeybindActionLabelMap} from '@app/features/user/components/modals/tabs/keybinds_tab/AssignableActionOptions';
+import {
+	getCustomKeybindActionLabelMap,
+	isKeybindActionOffered,
+} from '@app/features/user/components/modals/tabs/keybinds_tab/AssignableActionOptions';
 import {CustomKeybindRow} from '@app/features/user/components/modals/tabs/keybinds_tab/CustomKeybindRow';
 import {comboMatchesQuery, normalizeQuery} from '@app/features/user/components/modals/tabs/keybinds_tab/shared';
 import {
@@ -60,9 +63,8 @@ function resolveActionLabel(labelByAction: ReadonlyMap<KeybindCommand, string>, 
 export const CustomKeybindsList: React.FC<{searchQuery: string}> = observer(({searchQuery}) => {
 	const {i18n} = useLingui();
 	const allCustomKeybinds = Keybind.getCustomKeybinds();
-	const customKeybinds = useMemo(
-		() => allCustomKeybinds.filter((entry) => !isBuiltinDisableMarker(entry)),
-		[allCustomKeybinds],
+	const customKeybinds = allCustomKeybinds.filter(
+		(entry) => !isBuiltinDisableMarker(entry) && isKeybindActionOffered(entry.action),
 	);
 	const syncAcrossDevices = Keybind.getSyncAcrossDevices();
 	const disableBuiltinKeybinds = Keybind.getDisableBuiltinKeybinds();

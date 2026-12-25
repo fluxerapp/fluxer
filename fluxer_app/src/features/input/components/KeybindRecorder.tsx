@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import KeybindManager from '@app/features/app/keybindings/KeybindManager';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {KeybindChordCapture} from '@app/features/input/components/KeybindChordCapture';
 import styles from '@app/features/input/components/KeybindRecorder.module.css';
 import {
 	beginGlobalKeyCapture,
@@ -17,11 +19,13 @@ import {isGamepadButtonPressed} from '@app/features/input/utils/GamepadButtonUti
 import {combosLooseEqual, isKeybindModifierKey} from '@app/features/input/utils/KeybindComboUtils';
 import {formatKeyCombo} from '@app/features/input/utils/KeybindUtils';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
+import {installThumbButtonGuard} from '@app/features/input/utils/MouseThumbButtonGuard';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
+import {showsFluxerVoiceSettings} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import type {GlobalKeyEvent, GlobalShortcutCaptureEvent, GlobalShortcutsApi} from '@app/types/electron.d';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -38,6 +42,11 @@ const EDIT_KEYBOARD_SHORTCUT_DESCRIPTOR = msg({
 	message: 'Edit keybind',
 	comment: 'Button or menu action label in the keyboard shortcuts keybind recorder. Keep it concise.',
 });
+const CHORD_NEEDS_FOCUS_DESCRIPTOR = msg({
+	message: 'On this system, two-key keybinds only work while {productName} is focused.',
+	comment:
+		'Hint in the keybind recorder when a system-wide keybind uses two keys at once, such as Ctrl+K+L, and the system-wide shortcut backend cannot detect that. {productName} is the app name.',
+});
 const NO_SHORTCUT_SET_DESCRIPTOR = msg({
 	message: 'No keybind set',
 	comment: 'Empty-state text in the keyboard shortcuts keybind recorder.',
@@ -50,6 +59,7 @@ interface KeybindRecorderProps {
 	value: KeyCombo;
 	defaultValue?: KeyCombo | null;
 	disabled?: boolean;
+	autoFocus?: boolean;
 	onChange: (combo: KeyCombo) => void;
 	onClear?: () => void;
 	onReset?: () => void;
@@ -103,6 +113,12 @@ const modifierOnlyCombo = (event: KeyboardEvent): KeyCombo => ({
 	modifierOnly: true,
 });
 
+function chordNeedsFocus(combo: KeyCombo, global: boolean): boolean {
+	if (!global || (combo.chord?.length ?? 0) === 0) return false;
+	if (GlobalShortcuts.isPortalBackend) return true;
+	return !!getElectronAPI() && getGlobalShortcutsApi() === null;
+}
+
 function canCaptureFromHook(api: GlobalShortcutsApi): boolean {
 	if (typeof api.startCapture !== 'function') return false;
 	const backend = GlobalShortcuts.backend;
@@ -141,7 +157,9 @@ const KeybindEditorPopout: React.FC<KeybindEditorPopoutProps> = ({
 	const currentIsModified = defaultValue ? !combosLooseEqual(currentCombo, defaultValue) : false;
 	useEffect(() => {
 		KeybindManager.suspend();
+		const removeThumbButtonGuard = showsFluxerVoiceSettings() ? installThumbButtonGuard(window, () => true) : null;
 		return () => {
+			removeThumbButtonGuard?.();
 			KeybindManager.resume();
 		};
 	}, []);
@@ -165,6 +183,8 @@ const KeybindEditorPopout: React.FC<KeybindEditorPopoutProps> = ({
 		if (!recording) return;
 		let committed = false;
 		let sawNonModifier = false;
+		const recordsChords = showsFluxerVoiceSettings();
+		const chordCapture = new KeybindChordCapture();
 		let lastModifierCombo: KeyCombo | null = null;
 		const heldModifierCodes = new Set<string>();
 		const seenModifierCodes = new Set<string>();
@@ -178,6 +198,20 @@ const KeybindEditorPopout: React.FC<KeybindEditorPopoutProps> = ({
 			};
 			onSaveRef.current(savedCombo);
 			finishRecording(savedCombo);
+		};
+		const pressChordKey = (combo: KeyCombo) => {
+			if (!recordsChords) {
+				setPreviewCombo(combo);
+				if (!combo.key && !combo.code) return;
+				sawNonModifier = true;
+				commit(combo);
+				return;
+			}
+			if (!combo.key && !combo.code) return;
+			const preview = chordCapture.press(combo);
+			if (preview === null) return;
+			sawNonModifier = true;
+			setPreviewCombo(preview);
 		};
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.key === 'Escape') {
@@ -197,14 +231,15 @@ const KeybindEditorPopout: React.FC<KeybindEditorPopoutProps> = ({
 				return;
 			}
 			const baseCombo = keyboardEventToCombo(event);
+			if (recordsChords && event.repeat) {
+				chordCapture.markHeld(baseCombo);
+				return;
+			}
 			const combo: KeyCombo = {
 				...baseCombo,
 				...mergeModifiers(baseCombo, reconstructModifiersFromPhysicallyHeldKeys(heldModifierCodes)),
 			};
-			setPreviewCombo(combo);
-			if (!combo.key && !combo.code) return;
-			sawNonModifier = true;
-			commit(combo);
+			pressChordKey(combo);
 		};
 		const commitModifierRelease = (combo: KeyCombo) => {
 			if (!combo.key && !combo.code) return;
@@ -224,7 +259,19 @@ const KeybindEditorPopout: React.FC<KeybindEditorPopoutProps> = ({
 			}
 			commit(combo);
 		};
+		const commitChordOnRelease = (released: KeyCombo, releasedIsModifier: boolean): boolean => {
+			if (!recordsChords) return false;
+			const chord = chordCapture.release(released, releasedIsModifier);
+			if (chord === null) return chordCapture.hasKeys;
+			commit(chord);
+			return true;
+		};
 		const handleKeyUp = (event: KeyboardEvent) => {
+			if (recordsChords && event.key !== 'Escape') {
+				event.preventDefault();
+				event.stopPropagation();
+			}
+			if (commitChordOnRelease(keyboardEventToCombo(event), isKeybindModifierKey(event.key))) return;
 			if (!isKeybindModifierKey(event.key)) return;
 			if (sawNonModifier) return;
 			heldModifierCodes.delete(event.code);
@@ -251,12 +298,10 @@ const KeybindEditorPopout: React.FC<KeybindEditorPopoutProps> = ({
 					...baseCombo,
 					...mergeModifiers(baseCombo, reconstructModifiersFromPhysicallyHeldKeys(heldModifierCodes)),
 				};
-				setPreviewCombo(combo);
-				if (!combo.key && !combo.code) return;
-				sawNonModifier = true;
-				commit(combo);
+				pressChordKey(combo);
 				return;
 			}
+			if (commitChordOnRelease(baseCombo, isModifier)) return;
 			if (!isModifier) return;
 			if (sawNonModifier) return;
 			heldModifierCodes.delete(comboCode);
@@ -374,6 +419,11 @@ const KeybindEditorPopout: React.FC<KeybindEditorPopoutProps> = ({
 				<span className={styles.popoutHint} data-flx="input.keybind-recorder.keybind-editor-popout.popout-hint">
 					<Trans>Press a key, mouse button, or gamepad button to bind. Escape cancels.</Trans>
 				</span>
+				{chordNeedsFocus(currentCombo, value.global === true) ? (
+					<span className={styles.popoutHint} data-flx="input.keybind-recorder.keybind-editor-popout.chord-focus-hint">
+						{i18n._(CHORD_NEEDS_FOCUS_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+					</span>
+				) : null}
 			</div>
 			<FocusRing offset={-2} data-flx="input.keybind-recorder.keybind-editor-popout.focus-ring">
 				<div
@@ -468,6 +518,7 @@ export const KeybindRecorder: React.FC<KeybindRecorderProps> = ({
 	value,
 	defaultValue = null,
 	disabled = false,
+	autoFocus = false,
 	onChange,
 	onClear,
 	onReset,
@@ -476,6 +527,9 @@ export const KeybindRecorder: React.FC<KeybindRecorderProps> = ({
 }) => {
 	const {i18n} = useLingui();
 	const triggerRef = useRef<HTMLButtonElement | null>(null);
+	useEffect(() => {
+		if (autoFocus) triggerRef.current?.focus();
+	}, [autoFocus]);
 	const isEmpty = !value?.key && !value?.code && value?.mouseButton === undefined && value?.gamepadButton === undefined;
 	const hasValue = !isEmpty;
 	const displayValue = formatKeyCombo(i18n, value);

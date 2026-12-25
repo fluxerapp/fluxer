@@ -38,14 +38,24 @@ import {
 	type OfferedScreenShareResolution,
 	offeredScreenShareResolution,
 } from '@app/features/voice/components/StreamSettingsMenuContentStateMachine';
-import {getCameraCaptureDimensions} from '@app/features/voice/engine/v2/VoiceEngineV2AppCameraResolutionPresets';
+import {showsFluxerVoiceSettings} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import type VoiceSettings from '@app/features/voice/state/VoiceSettings';
-import type {CameraResolution} from '@app/features/voice/state/VoiceSettings';
+import type {CameraResolution, LiveVideosChoice} from '@app/features/voice/state/VoiceSettings';
+import {
+	resolveCameraQualityState,
+	resolveLiveKitCameraQualityState,
+} from '@app/features/voice/utils/CameraQualityOptions';
+import {
+	LIVE_VIDEOS_DESCRIPTION_DESCRIPTOR,
+	LIVE_VIDEOS_DESCRIPTOR,
+	liveVideosOptions,
+} from '@app/features/voice/utils/LiveVideosSetting';
 import {
 	maxScreenShareResolution,
 	resolveScreenShareFrameRate,
 	resolveScreenShareQualityPick,
+	type ScreenShareCursor,
 	type ScreenShareQualityInput,
 	type SupportedScreenShareFrameRate,
 } from '@app/features/voice/utils/ScreenShareOptions';
@@ -66,9 +76,26 @@ const FPS_DESCRIPTOR = msg({
 	comment: 'Frame rate option label in the video tab. FPS is a technical token and frameRate is a whole number.',
 });
 
-const LOW_480P_LABEL = '480p';
-const MEDIUM_720P_LABEL = '720p';
-const HIGH_1080P_LABEL = '1080p';
+const CAMERA_RESOLUTION_LABELS: Record<CameraResolution, string> = {
+	low: '480p',
+	medium: '720p',
+	high: '1080p',
+};
+const CAMERA_QUALITY_REQUIRES_PREMIUM_DESCRIPTOR = msg({
+	message: 'Camera video in {resolution} needs {premiumProductName}.',
+	comment:
+		'Video settings note under the camera quality select when a higher camera resolution needs premium. {resolution} is a short label such as 1080p.',
+});
+const CAMERA_QUALITY_INSTANCE_LIMIT_DESCRIPTOR = msg({
+	message: 'This instance currently allows camera video up to {resolution}.',
+	comment:
+		'Neutral video settings note under the camera quality select when instance limits cap camera resolution. {resolution} is a short label such as 720p.',
+});
+const CAMERA_QUALITY_SAVED_LIMITED_DESCRIPTOR = msg({
+	message: 'Your saved {savedResolution} is not available, so your camera sends {resolution}.',
+	comment:
+		'Video settings note under the camera quality select when the saved camera resolution is above what this account can send. Resolutions are short labels such as 1080p or 720p.',
+});
 const PRODUCT_NEEDS_CAMERA_ACCESS_DESCRIPTOR = msg({
 	message: '{productName} needs camera access to list your devices.',
 	comment: 'Camera settings notice shown when camera permission has not been granted.',
@@ -125,6 +152,25 @@ const SCREEN_SHARE_BITRATE_MBPS_DESCRIPTOR = msg({
 		'Option label of the screen share bitrate select in the video tab. bitrate is a formatted number of megabits per second. Mbps is a technical unit token.',
 });
 
+const SHOW_CURSOR_DESCRIPTOR = msg({
+	message: 'Show cursor',
+	comment: 'Label of the select in the video tab that sets whether the mouse cursor appears in your screen share.',
+});
+const SHOW_CURSOR_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		"Automatic shows the cursor when you share a screen and hides it when you share a window. Pick Never if a game's own cursor disappears while you share it.",
+	comment:
+		'Description under the show cursor select in the video tab. Automatic and Never are the labels of two options in the same select.',
+});
+const SHOW_CURSOR_ALWAYS_DESCRIPTOR = msg({
+	message: 'Always',
+	comment: 'Option of the show cursor select in the video tab: the mouse cursor always appears in your screen share.',
+});
+const SHOW_CURSOR_NEVER_DESCRIPTOR = msg({
+	message: 'Never',
+	comment: 'Option of the show cursor select in the video tab: the mouse cursor never appears in your screen share.',
+});
+
 const ADVANCED_VIDEO_SETTINGS_DESCRIPTOR = msg({
 	message: 'Advanced video settings',
 	comment: 'Subsection title in the video tab. Keep it concise.',
@@ -155,27 +201,27 @@ export const VideoTab: React.FC<VideoTabProps> = observer(({voiceSettings}) => {
 	} = voiceSettings;
 	const videoQualityCaps = getVideoQualityCaps();
 	const hasHigherQuality = isFullVideoQuality(videoQualityCaps);
-	const cameraHighAllowed = getCameraCaptureDimensions('high').height <= videoQualityCaps.cameraMaxHeight;
 	const showPremium = shouldShowPremiumFeatures();
+	const fluxerVoiceSettings = showsFluxerVoiceSettings();
+	const cameraQuality = (fluxerVoiceSettings ? resolveCameraQualityState : resolveLiveKitCameraQualityState)({
+		stored: cameraResolution,
+		caps: videoQualityCaps,
+		selfHosted: !showPremium,
+	});
 	const {devices, deviceState, status: permissionStatus, requestPermission} = useMediaPermission('video');
 	const videoDeviceOptions = useMemo(
 		() => buildSettingsDeviceOptions(deviceState, 'videoinput', i18n),
 		[deviceState, i18n.locale],
 	);
 	const effectiveVideoDeviceId = resolveEffectiveDeviceId(videoDeviceId, devices) ?? 'default';
-	const cameraResolutionOptions: ReadonlyArray<ComboboxOption<CameraResolution>> = [
-		{value: 'low', label: LOW_480P_LABEL},
-		{value: 'medium', label: MEDIUM_720P_LABEL},
-		...(cameraHighAllowed || showPremium
-			? [
-					{
-						value: 'high' as const,
-						label: HIGH_1080P_LABEL,
-						isDisabled: !cameraHighAllowed,
-					},
-				]
-			: []),
-	];
+	const cameraResolutionOptions: ReadonlyArray<ComboboxOption<CameraResolution>> = cameraQuality.options.map(
+		(option) => ({
+			value: option.value,
+			label: CAMERA_RESOLUTION_LABELS[option.value],
+			isDisabled: option.isDisabled,
+		}),
+	);
+	const lowestBlockedCameraResolution = cameraQuality.options.find((option) => option.isDisabled)?.value ?? 'high';
 	const liveShareContext = ActiveScreenShareSource.getShareContext();
 	const screenShareQuality: ScreenShareQualityInput = {
 		mode: streamingMode,
@@ -209,6 +255,11 @@ export const VideoTab: React.FC<VideoTabProps> = observer(({voiceSettings}) => {
 				bitrate: i18n.number(value / 1_000_000, {maximumFractionDigits: 1}),
 			}),
 		})),
+	];
+	const cursorOptions: ReadonlyArray<ComboboxOption<ScreenShareCursor>> = [
+		{value: 'auto', label: i18n._(SCREEN_SHARE_BITRATE_AUTOMATIC_DESCRIPTOR)},
+		{value: 'always', label: i18n._(SHOW_CURSOR_ALWAYS_DESCRIPTOR)},
+		{value: 'never', label: i18n._(SHOW_CURSOR_NEVER_DESCRIPTOR)},
 	];
 	const handleCameraPreview = async () => {
 		const granted = await requestPermission();
@@ -323,13 +374,55 @@ export const VideoTab: React.FC<VideoTabProps> = observer(({voiceSettings}) => {
 				<CompactComboboxRow<CameraResolution>
 					label={i18n._(CAMERA_QUALITY_DESCRIPTOR)}
 					options={cameraResolutionOptions}
-					value={cameraResolution}
+					value={cameraQuality.effective}
 					onChange={(value) => VoiceSettingsCommands.update({cameraResolution: value})}
 					isSearchable={false}
 					controlWidth="small"
 					dataFlx="user.video-tab.select.camera-resolution-update"
 					data-flx="user.user-video-tab.video-tab.compact-combobox-row.update--2"
 				/>
+				{cameraQuality.limit === 'premium' && (
+					<div className={styles.frameRateNote} data-flx="user.video-tab.camera-premium-note">
+						<AtomIcon
+							weight="fill"
+							size={remFromPx(14)}
+							className={styles.frameRateIcon}
+							data-flx="user.video-tab.camera-premium-icon"
+						/>
+						{i18n._(CAMERA_QUALITY_REQUIRES_PREMIUM_DESCRIPTOR, {
+							premiumProductName: getPremiumProductName(),
+							resolution: CAMERA_RESOLUTION_LABELS[lowestBlockedCameraResolution],
+						})}
+					</div>
+				)}
+				{cameraQuality.limit === 'instance' && (
+					<div className={styles.frameRateNote} data-flx="user.video-tab.camera-instance-limit-note">
+						{i18n._(CAMERA_QUALITY_INSTANCE_LIMIT_DESCRIPTOR, {
+							resolution: CAMERA_RESOLUTION_LABELS[cameraQuality.highestAllowed],
+						})}
+					</div>
+				)}
+				{cameraQuality.saved !== null && (
+					<div className={styles.frameRateNote} data-flx="user.video-tab.camera-saved-limit-note">
+						{i18n._(CAMERA_QUALITY_SAVED_LIMITED_DESCRIPTOR, {
+							resolution: CAMERA_RESOLUTION_LABELS[cameraQuality.effective],
+							savedResolution: CAMERA_RESOLUTION_LABELS[cameraQuality.saved],
+						})}
+					</div>
+				)}
+				{fluxerVoiceSettings && (
+					<CompactComboboxRow<LiveVideosChoice | null>
+						label={i18n._(LIVE_VIDEOS_DESCRIPTOR)}
+						description={i18n._(LIVE_VIDEOS_DESCRIPTION_DESCRIPTOR)}
+						options={liveVideosOptions(i18n)}
+						value={voiceSettings.getMaxLiveVideos()}
+						onChange={(value) => voiceSettings.setMaxLiveVideos(value)}
+						isSearchable={false}
+						controlWidth="small"
+						dataFlx="user.video-tab.select.live-videos"
+						data-flx="user.user-video-tab.video-tab.compact-combobox-row.live-videos"
+					/>
+				)}
 			</div>
 			<div className={styles.controlGroup} data-flx="user.video-tab.screen-sharing-group">
 				<CompactComboboxRow<OfferedScreenShareResolution>
@@ -443,6 +536,19 @@ export const VideoTab: React.FC<VideoTabProps> = observer(({voiceSettings}) => {
 						controlWidth="small"
 						dataFlx="user.video-tab.select.screen-share-bitrate-change"
 						data-flx="user.user-video-tab.video-tab.compact-combobox-row.screen-share-bitrate-change"
+					/>
+				)}
+				{fluxerVoiceSettings && (
+					<CompactComboboxRow<ScreenShareCursor>
+						label={i18n._(SHOW_CURSOR_DESCRIPTOR)}
+						description={i18n._(SHOW_CURSOR_DESCRIPTION_DESCRIPTOR)}
+						options={cursorOptions}
+						value={voiceSettings.screenShareCursor}
+						onChange={(value) => VoiceSettingsCommands.update({screenShareCursor: value})}
+						isSearchable={false}
+						controlWidth="small"
+						dataFlx="user.video-tab.select.screen-share-cursor"
+						data-flx="user.user-video-tab.video-tab.compact-combobox-row.screen-share-cursor"
 					/>
 				)}
 			</div>

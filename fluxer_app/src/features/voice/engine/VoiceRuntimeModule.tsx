@@ -1,43 +1,50 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {startSoundboardPickerKeybind} from '@app/features/voice/components/soundboard/SoundboardPickerModal';
+import {startVoiceViewerWakeLock} from '@app/features/voice/engine/VoiceViewerWakeLockBinding';
 import {useElectronScreenSharePicker} from '@app/features/voice/hooks/useElectronScreenSharePicker';
 import {startScreenSharePiPController} from '@app/features/voice/state/ScreenSharePiPController';
 import {startScreenSharePreviewUploader} from '@app/features/voice/state/ScreenSharePreviewUploader';
-import type {RoomAudioRendererProps} from '@livekit/components-react';
+import {RoomAudioRenderer, type RoomAudioRendererProps, RoomContext} from '@livekit/components-react';
 import type {Room} from 'livekit-client';
 import type React from 'react';
-import {useEffect, useState} from 'react';
+import {useEffect} from 'react';
 
+export {LocalParticipantControls} from '@app/features/voice/components/voice_connection_status/LocalParticipantControls';
+export {
+	noteFluxerVoiceClientGrant,
+	prewarmFluxerVoiceClient,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
 export {default as MediaEngine} from '@app/features/voice/engine/MediaEngineFacade';
 
-type RoomAudioRendererComponent = React.ComponentType<RoomAudioRendererProps & {'data-flx'?: string}>;
+const RemoteAudioRenderer: React.ComponentType<RoomAudioRendererProps & {'data-flx'?: string}> = RoomAudioRenderer;
 
-let roomAudioRendererPromise: Promise<RoomAudioRendererComponent> | null = null;
+let nextRoomAudioKey = 0;
+const roomAudioKeys = new WeakMap<Room, number>();
 
-function loadRoomAudioRenderer(): Promise<RoomAudioRendererComponent> {
-	roomAudioRendererPromise ??= import('@livekit/components-react').then(({RoomAudioRenderer}) => RoomAudioRenderer);
-	return roomAudioRendererPromise;
+function roomAudioKey(room: Room): number {
+	let key = roomAudioKeys.get(room);
+	if (key === undefined) {
+		key = nextRoomAudioKey++;
+		roomAudioKeys.set(room, key);
+	}
+	return key;
 }
 
-export function VoiceRoomAudio({room}: {room: Room}): React.ReactElement | null {
-	const [RoomAudioRenderer, setRoomAudioRenderer] = useState<RoomAudioRendererComponent | null>(null);
-	useEffect(() => {
-		if (RoomAudioRenderer) return;
-		let canceled = false;
-		void loadRoomAudioRenderer().then((component) => {
-			if (!canceled) setRoomAudioRenderer(() => component);
-		});
-		return () => {
-			canceled = true;
-		};
-	}, [RoomAudioRenderer]);
-	if (!RoomAudioRenderer) return null;
-	return <RoomAudioRenderer room={room} data-flx="app.app.app-wrapper.room-audio-renderer" />;
+export function VoiceRoomAudio({room}: {room: Room | null}): React.ReactElement | null {
+	if (room === null) return null;
+	return (
+		<RoomContext.Provider value={room} key={roomAudioKey(room)}>
+			<RemoteAudioRenderer data-flx="app.app.app-wrapper.room-audio-renderer" />
+		</RoomContext.Provider>
+	);
 }
 
 export function VoiceRuntimeEffects(): null {
 	useElectronScreenSharePicker();
 	useEffect(() => startScreenSharePiPController(), []);
 	useEffect(() => startScreenSharePreviewUploader(), []);
+	useEffect(() => startVoiceViewerWakeLock(), []);
+	useEffect(() => startSoundboardPickerKeybind(), []);
 	return null;
 }

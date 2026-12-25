@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import MediaPermission from '@app/features/permissions/system/state/MediaPermission';
 import {
 	getVoiceConnectionContextFromMediaEngine,
 	getVoiceStateByConnectionIdFromMediaEngine,
 } from '@app/features/voice/engine/VoiceMediaEngineBridge';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import {isVoicePermissionMuteActive} from '@app/features/voice/utils/VoicePermissionUtils';
 
@@ -21,6 +23,7 @@ interface ComputeEffectiveAudioStateParams {
 	selfDeaf: boolean;
 	serverMute?: boolean;
 	serverDeaf?: boolean;
+	microphoneDenied: boolean;
 }
 
 interface EffectiveAudioStateOptions {
@@ -39,7 +42,7 @@ function computeEffectiveAudioState(params: ComputeEffectiveAudioStateParams): E
 		selfDeaf: params.selfDeaf,
 		serverMute,
 		serverDeaf,
-		effectiveMute: serverMute || serverDeaf || params.selfMute || params.selfDeaf,
+		effectiveMute: serverMute || serverDeaf || params.selfMute || params.selfDeaf || params.microphoneDenied,
 		effectiveDeaf: serverDeaf || params.selfDeaf,
 	};
 }
@@ -61,5 +64,6 @@ export function getEffectiveAudioState(options?: EffectiveAudioStateOptions): Ef
 		selfDeaf,
 		serverMute: serverMute || permissionMuted,
 		serverDeaf: options?.serverDeaf ?? serverVoiceState?.deaf ?? false,
+		microphoneDenied: isFluxerVoiceSwitchOn() && MediaPermission.isMicrophoneExplicitlyDenied(),
 	});
 }

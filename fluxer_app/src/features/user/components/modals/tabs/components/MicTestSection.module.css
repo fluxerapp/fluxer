@@ -1,5 +1,18 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.status {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: var(--text-tertiary);
+}
+
 .bar {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;

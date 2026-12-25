@@ -3,6 +3,8 @@
 import styles from '@app/features/channel/components/ChannelIndexPage.module.css';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {CompactVoiceCallView} from '@app/features/voice/components/CompactVoiceCallView';
+import type {CompactVoiceCallStageSlot} from '@app/features/voice/components/compact_voice_call_view/shared';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -16,6 +18,7 @@ interface ChannelCompactCallSurfaceProps {
 	avatarFallback?: React.ReactNode;
 	avatarFallbackFullBleed?: boolean;
 	audioOnly?: boolean;
+	stageSlot?: CompactVoiceCallStageSlot;
 	hideControlBar?: boolean;
 	onFullscreenRequest?: () => void;
 	reserveHeaderChrome?: boolean;
@@ -26,10 +29,11 @@ export const ChannelCompactCallSurface = observer(function ChannelCompactCallSur
 	isExpanded,
 	onToggleExpanded,
 	unreadCount,
-	mediaMode = 'live',
+	mediaMode,
 	avatarFallback,
 	avatarFallbackFullBleed = false,
-	audioOnly = false,
+	audioOnly,
+	stageSlot,
 	hideControlBar = false,
 	onFullscreenRequest,
 	reserveHeaderChrome = false,
@@ -37,6 +41,7 @@ export const ChannelCompactCallSurface = observer(function ChannelCompactCallSur
 	return (
 		<div
 			className={clsx(styles.compactCallWrapper, isExpanded && styles.compactCallWrapperExpanded)}
+			data-jump-section={isFluxerVoiceSwitchOn() ? 'call' : undefined}
 			data-flx="channel.channel-view.channel-compact-call-surface.compact-call-wrapper"
 		>
 			<CompactVoiceCallView
@@ -45,6 +50,7 @@ export const ChannelCompactCallSurface = observer(function ChannelCompactCallSur
 				fillHeight={isExpanded}
 				mediaMode={mediaMode}
 				audioOnly={audioOnly}
+				stageSlot={stageSlot}
 				hideControlBar={hideControlBar}
 				heightToggle={{
 					isExpanded,

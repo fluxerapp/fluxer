@@ -7,6 +7,7 @@ import {
 import {
 	type AppShellRuntime,
 	fetchAppShellNavigation,
+	fetchWorkerScript,
 	type PrecacheEntry,
 	precacheAssets,
 	seedAppShell,
@@ -53,8 +54,8 @@ const CRITICAL_ASSET_URLS = new Set(
 		(entry) => new URL(entry.url, self.location.origin).href,
 	),
 );
-const [PRECACHE_CACHE, NAVIGATION_CACHE] = workerCacheNames(SERVICE_WORKER_VERSION);
-const EXPECTED_CACHES = new Set([PRECACHE_CACHE, NAVIGATION_CACHE]);
+const [PRECACHE_CACHE, NAVIGATION_CACHE, WORKER_SCRIPT_CACHE] = workerCacheNames(SERVICE_WORKER_VERSION);
+const EXPECTED_CACHES = new Set([PRECACHE_CACHE, NAVIGATION_CACHE, WORKER_SCRIPT_CACHE]);
 const NAVIGATION_NETWORK_TIMEOUT_MS = 650;
 const serviceWorkerCaches = self.caches;
 const isNativeDesktopUserAgent = (userAgent: string): boolean => /\bElectron\/\d+(?:\.\d+)*/.test(userAgent);
@@ -88,6 +89,7 @@ const appShellRuntime: AppShellRuntime = {
 	version: SERVICE_WORKER_VERSION,
 	precacheName: PRECACHE_CACHE,
 	navigationCacheName: NAVIGATION_CACHE,
+	workerScriptCacheName: WORKER_SCRIPT_CACHE,
 	networkTimeoutMs: NAVIGATION_NETWORK_TIMEOUT_MS,
 	onBuildMismatch: () => self.registration.update(),
 	onCacheWriteError: (error) => {
@@ -176,6 +178,10 @@ self.addEventListener('fetch', (event: FetchEvent) => {
 		event.respondWith(
 			serviceWorkerCaches.match(request, {cacheName: PRECACHE_CACHE}).then((cached) => cached ?? fetch(request)),
 		);
+		return;
+	}
+	if (route === 'worker-script') {
+		event.respondWith(fetchWorkerScript(appShellRuntime, request, (work) => event.waitUntil(work)));
 		return;
 	}
 	if (route === 'navigation') {

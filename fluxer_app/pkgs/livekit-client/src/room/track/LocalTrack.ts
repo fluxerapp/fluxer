@@ -164,13 +164,17 @@ export default abstract class LocalTrack<TrackKind extends Track.Kind = Track.Ki
 		return rawTrack;
 	}
 
+	protected keepsCaptureWhileMuted(): boolean {
+		return false;
+	}
+
 	protected applyMuteState(
 		rawTrack: MediaStreamTrack,
 		processedTrack: MediaStreamTrack | undefined,
 		isUnmuting = false,
 	) {
 		const muteTarget = this.muteTargetFor(rawTrack, processedTrack);
-		muteTarget.enabled = isUnmuting || !this.isMuted;
+		muteTarget.enabled = isUnmuting || !this.isMuted || this.keepsCaptureWhileMuted();
 		if (muteTarget !== rawTrack) rawTrack.enabled = true;
 	}
 
@@ -539,7 +543,8 @@ export default abstract class LocalTrack<TrackKind extends Track.Kind = Track.Ki
 		this.log.debug(`setting ${this.kind} track ${muted ? 'muted' : 'unmuted'}`, this.logContext);
 
 		const processedTrack = this.processor?.processedTrack;
-		if (this.isMuted === muted && this.muteTargetFor(this._mediaStreamTrack, processedTrack).enabled !== muted) {
+		const enabled = !muted || this.keepsCaptureWhileMuted();
+		if (this.isMuted === muted && this.muteTargetFor(this._mediaStreamTrack, processedTrack).enabled === enabled) {
 			return;
 		}
 

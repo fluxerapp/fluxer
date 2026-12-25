@@ -59,6 +59,19 @@
 	border-top: 0.0625rem solid var(--background-modifier-accent);
 }
 
+.previewSwitch {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.previewHelper {
+	margin: 0;
+	color: var(--text-secondary);
+	font-size: 0.8125rem;
+	line-height: 1.35;
+}
+
 .footer {
 	gap: 1rem;
 	border-top: 0.0625rem solid var(--background-modifier-accent);

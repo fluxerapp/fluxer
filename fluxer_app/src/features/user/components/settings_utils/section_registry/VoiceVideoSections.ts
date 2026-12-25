@@ -16,7 +16,7 @@ import {
 import {
 	SCREEN_SHARE_BITRATE_DESCRIPTOR as BITRATE_DESCRIPTOR,
 	CAMERA_QUALITY_DESCRIPTOR,
-	ENTRANCE_SOUND_DESCRIPTOR,
+	JOIN_SOUND_DESCRIPTOR,
 	MIC_TEST_DESCRIPTOR,
 	RELEASE_DELAY_DESCRIPTOR,
 	SCREEN_SHARE_DESCRIPTOR,
@@ -151,7 +151,7 @@ const MICROPHONE_TEST_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
-const VOICE_ENTRANCE_SOUND_DESCRIPTOR = msg({
+const VOICE_JOIN_SOUND_DESCRIPTOR = msg({
 	message: 'Voice entrance sound',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
@@ -301,8 +301,8 @@ export const voiceVideoSections = [
 			CUSTOM_PROFILE_DESCRIPTOR,
 			MIC_TEST_DESCRIPTOR,
 			MICROPHONE_TEST_DESCRIPTOR,
-			ENTRANCE_SOUND_DESCRIPTOR,
-			VOICE_ENTRANCE_SOUND_DESCRIPTOR,
+			JOIN_SOUND_DESCRIPTOR,
+			VOICE_JOIN_SOUND_DESCRIPTOR,
 		],
 		isAdvanced: false,
 	},

@@ -196,6 +196,7 @@ function isDeepFilterRequested(): boolean {
 }
 
 export function prefetchDeepFilterAssets(): void {
+	if (NoiseSuppressionAvailability.nativeEnhancedNoise !== null) return;
 	if (!isDeepFilterRequested()) return;
 	if (NoiseSuppressionAvailability.failures.get('deep_filter')?.active) return;
 	if (NoiseSuppressionAvailability.deepFilterAssets !== 'idle') return;
@@ -315,7 +316,6 @@ function watchDeepFilterNode(
 		}
 		if (message.type !== 'health') return;
 		lastReportContextTime = message.contextTime;
-		NoiseSuppressionAvailability.setDeepFilterLevels(context, message.inputRms, message.outputRms, message.contextTime);
 		const silentOutput = message.outputRms === 0 || message.nonFinite;
 		levelFaultReports = message.inputRms > LEVEL_FAULT_MIN_INPUT_RMS && silentOutput ? levelFaultReports + 1 : 0;
 		if (levelFaultReports >= LEVEL_FAULT_REPORTS) onFault(new Error('DeepFilterNet output went silent'));
@@ -576,6 +576,7 @@ async function warmDeepFilterNode(signal?: AbortSignal): Promise<void> {
 export function beginMicrophoneSession(signal?: AbortSignal): void {
 	NoiseSuppressionAvailability.releaseExpiredFailures(Date.now());
 	prefetchDeepFilterAssets();
+	if (NoiseSuppressionAvailability.nativeEnhancedNoise !== null) return;
 	if (!isDeepFilterRequested() || NoiseSuppressionAvailability.failures.get('deep_filter')?.active) return;
 	const warmup = warmDeepFilterNode(signal);
 	microphoneSessionWarmup = warmup;

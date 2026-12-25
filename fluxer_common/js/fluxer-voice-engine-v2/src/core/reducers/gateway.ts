@@ -232,10 +232,28 @@ function onDesiredVoiceStateChanged(
 	assert.ok(snapshot != null, 'onDesiredVoiceStateChanged snapshot must not be null');
 	assert.ok(desired != null, 'onDesiredVoiceStateChanged desired must not be null');
 	assert.equal(typeof desired.selfMute, 'boolean', 'onDesiredVoiceStateChanged selfMute must be a boolean');
-	return reconcileGatewayVoiceState({
-		...snapshot,
-		gateway: {...snapshot.gateway, desiredVoiceState: desired},
-	});
+	const {viewerStreamKeys, ...flags} = desired;
+	const next: VoiceEngineV2Snapshot = {...snapshot, gateway: {...snapshot.gateway, desiredVoiceState: flags}};
+	if (viewerStreamKeys === undefined) return reconcileGatewayVoiceState(next);
+	return writeViewerStreamKeys(next, viewerStreamKeys);
+}
+
+function writeViewerStreamKeys(
+	snapshot: VoiceEngineV2Snapshot,
+	viewerStreamKeys: ReadonlyArray<string>,
+): VoiceEngineV2Transition {
+	assert.ok(snapshot != null, 'writeViewerStreamKeys snapshot must not be null');
+	assert.ok(Array.isArray(viewerStreamKeys), 'writeViewerStreamKeys viewerStreamKeys must be an array');
+	if (isGatewayVoiceStateClearInFlight(snapshot)) return {snapshot, commands: []};
+	const desired = deriveVoiceEngineV2DesiredGatewayVoiceState(snapshot);
+	if (desired == null) return {snapshot, commands: []};
+	return onWriteRequested(snapshot, {...desired, viewerStreamKeys: [...viewerStreamKeys]});
+}
+
+function isGatewayVoiceStateClearInFlight(snapshot: VoiceEngineV2Snapshot): boolean {
+	const operationId = snapshot.gateway.operationId;
+	if (operationId == null) return false;
+	return snapshot.operations[String(operationId)]?.commandType === 'gateway.voiceState.clear';
 }
 
 export function deriveVoiceEngineV2DesiredGatewayVoiceState(
@@ -246,6 +264,7 @@ export function deriveVoiceEngineV2DesiredGatewayVoiceState(
 	const desired = snapshot.gateway.desiredVoiceState;
 	if (desired == null) return null;
 	if (desired.channelId == null) return null;
+	const pendingViewerStreamKeys = snapshot.gateway.desiredVoiceStateWrite?.viewerStreamKeys;
 	return {
 		guildId: desired.guildId,
 		channelId: desired.channelId,
@@ -253,6 +272,7 @@ export function deriveVoiceEngineV2DesiredGatewayVoiceState(
 		selfDeaf: desired.selfDeaf,
 		selfVideo: desired.selfVideo,
 		selfStream: desired.selfStream,
+		...(pendingViewerStreamKeys === undefined ? {} : {viewerStreamKeys: pendingViewerStreamKeys}),
 	};
 }
 
@@ -278,7 +298,13 @@ export function gatewayVoiceStateWriteMatchesReported(
 	if (write.selfDeaf !== reported.selfDeaf) return false;
 	if ((write.selfVideo ?? false) !== reported.selfVideo) return false;
 	if ((write.selfStream ?? false) !== reported.selfStream) return false;
-	return true;
+	if (write.viewerStreamKeys === undefined || reported.viewerStreamKeys === null) return true;
+	return viewerStreamKeysEqual(write.viewerStreamKeys, reported.viewerStreamKeys);
+}
+
+function viewerStreamKeysEqual(a: ReadonlyArray<string>, b: ReadonlyArray<string>): boolean {
+	if (a.length !== b.length) return false;
+	return a.every((key, index) => key === b[index]);
 }
 
 function gatewayVoiceStateWriteValuesEqual(
@@ -293,7 +319,10 @@ function gatewayVoiceStateWriteValuesEqual(
 	if (a.selfDeaf !== b.selfDeaf) return false;
 	if ((a.selfVideo ?? false) !== (b.selfVideo ?? false)) return false;
 	if ((a.selfStream ?? false) !== (b.selfStream ?? false)) return false;
-	return true;
+	if (a.viewerStreamKeys === undefined || b.viewerStreamKeys === undefined) {
+		return a.viewerStreamKeys === b.viewerStreamKeys;
+	}
+	return viewerStreamKeysEqual(a.viewerStreamKeys, b.viewerStreamKeys);
 }
 
 export function reconcileGatewayVoiceState(snapshot: VoiceEngineV2Snapshot): VoiceEngineV2Transition {

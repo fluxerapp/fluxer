@@ -66,6 +66,7 @@ import {
 	TrashIcon,
 	UserGearIcon,
 	WarningCircleIcon,
+	WaveformIcon,
 } from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
@@ -189,6 +190,7 @@ const targetIconMap: Record<AuditLogTargetType, IconComponent> = {
 	[AUDIT_LOG_TARGET_TYPES.WEBHOOK]: PlugIcon,
 	[AUDIT_LOG_TARGET_TYPES.EMOJI]: SmileyIcon,
 	[AUDIT_LOG_TARGET_TYPES.STICKER]: StampIcon,
+	[AUDIT_LOG_TARGET_TYPES.SOUNDBOARD_SOUND]: WaveformIcon,
 	[AUDIT_LOG_TARGET_TYPES.MESSAGE]: PencilSimpleIcon,
 };
 const changeToneIconMap: Record<AuditLogTone, IconComponent> = {

@@ -4,9 +4,11 @@ import styles from '@app/features/app/components/layout/ChannelItemIcon.module.c
 import {stopPropagationOnEnterSpace} from '@app/features/input/utils/KeyboardUtils';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import type {Icon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
+import type React from 'react';
 
 interface ChannelItemIconProps {
 	icon: Icon;
@@ -16,6 +18,10 @@ interface ChannelItemIconProps {
 	selected?: boolean;
 	tabIndex?: number;
 }
+
+const stopRowPointer = (event: React.PointerEvent) => {
+	event.stopPropagation();
+};
 
 export const ChannelItemIcon = observer(
 	({icon: Icon, label, onClick, className, selected = false, tabIndex = -1}: ChannelItemIconProps) => {
@@ -27,10 +33,13 @@ export const ChannelItemIcon = observer(
 						tabIndex={tabIndex}
 						className={clsx(
 							styles.iconButton,
+							isFluxerVoiceSwitchOn() && styles.iconButtonWideHit,
 							selected ? styles.iconButtonSelected : styles.iconButtonDefault,
 							className,
 						)}
 						aria-label={label}
+						onPointerDown={isFluxerVoiceSwitchOn() ? stopRowPointer : undefined}
+						onPointerUp={isFluxerVoiceSwitchOn() ? stopRowPointer : undefined}
 						onClick={(e) => {
 							e.stopPropagation();
 							onClick?.();

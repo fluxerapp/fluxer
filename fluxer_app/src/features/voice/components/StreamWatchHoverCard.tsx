@@ -7,13 +7,15 @@ import {Button} from '@app/features/ui/button/Button';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import styles from '@app/features/voice/components/StreamWatchHoverCard.module.css';
+import {END_TO_END_ENCRYPTED_DESCRIPTOR} from '@app/features/voice/e2ee/DAVEVerificationMessages';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {
 	ADD_STREAM_DESCRIPTOR,
 	WATCHING_STREAM_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MonitorPlayIcon, PlusIcon} from '@phosphor-icons/react';
+import {LockIcon, MonitorPlayIcon, PlusIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import type React from 'react';
 import {useCallback} from 'react';
@@ -35,6 +37,7 @@ const DOUBLE_CLICK_A_STREAMING_USER_IN_THE_PARTICIPANT_DESCRIPTOR = msg({
 interface StreamWatchHoverCardProps {
 	previewUrl: string | null;
 	isPreviewLoading: boolean;
+	isPreviewLocked?: boolean;
 	watchLabel: string;
 	onWatch: (event: React.SyntheticEvent) => void;
 	onPreviewClick?: (event: React.MouseEvent) => void;
@@ -51,6 +54,7 @@ interface StreamWatchHoverCardProps {
 export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 	previewUrl,
 	isPreviewLoading,
+	isPreviewLocked = false,
 	watchLabel,
 	onWatch,
 	onPreviewClick,
@@ -89,6 +93,17 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 		[onWatch, watchDisabled, isWatching],
 	);
 	const previewHoverLabel = isWatching ? i18n._(WATCHING_STREAM_DESCRIPTOR) : i18n._(WATCH_STREAM_DESCRIPTOR);
+	let previewFallback: React.ReactNode = i18n._(NO_PREVIEW_YET_DESCRIPTOR);
+	if (isPreviewLoading) {
+		previewFallback = <Spinner size="small" data-flx="voice.stream-watch-hover-card.spinner" />;
+	} else if (isPreviewLocked) {
+		previewFallback = (
+			<>
+				<LockIcon weight="fill" aria-hidden={true} data-flx="voice.stream-watch-hover-card.preview-lock-icon" />
+				{i18n._(END_TO_END_ENCRYPTED_DESCRIPTOR)}
+			</>
+		);
+	}
 	return (
 		<div
 			className={clsx(styles.card, isCompact ? styles.variantCompact : styles.variantList)}
@@ -120,11 +135,7 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 					/>
 				) : (
 					<div className={styles.previewFallback} data-flx="voice.stream-watch-hover-card.preview-fallback">
-						{isPreviewLoading ? (
-							<Spinner size="small" data-flx="voice.stream-watch-hover-card.spinner" />
-						) : (
-							i18n._(NO_PREVIEW_YET_DESCRIPTOR)
-						)}
+						{previewFallback}
 					</div>
 				)}
 				{!isCompact && (
@@ -188,6 +199,7 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 										<PlusIcon weight="bold" size={remFromPx(18)} data-flx="voice.stream-watch-hover-card.plus-icon" />
 									}
 									onClick={onAddStream}
+									disabled={isFluxerVoiceSwitchOn() && isSubmitting}
 									aria-label={i18n._(ADD_STREAM_DESCRIPTOR)}
 									data-flx="voice.stream-watch-hover-card.list-button.add-stream"
 								/>

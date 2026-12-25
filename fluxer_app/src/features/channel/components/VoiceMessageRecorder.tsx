@@ -4,6 +4,7 @@ import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {LimitResolver} from '@app/features/app/utils/LimitResolverAdapter';
 import styles from '@app/features/channel/components/VoiceMessageRecorder.module.css';
 import {MEDIA_NEEDS_HTTPS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {handleMediaPermissionBlocked} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isInsecureBrowserContext} from '@app/features/platform/utils/SecureContext';
 import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
@@ -11,14 +12,18 @@ import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {getReducedMotionProps} from '@app/features/ui/utils/ReducedMotionAnimation';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {resolveAudioContextConstructor} from '@app/features/voice/engine/VoiceSharedAudioContext';
+import {isPermissionDeniedError} from '@app/features/voice/engine/v2/VoiceEngineV2AppAdapterAssertions';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
+import {recordMicrophoneAcquireFailure} from '@app/features/voice/utils/MicrophoneAcquireDiagnostics';
+import {showRecordingDeviceFallback} from '@app/features/voice/utils/RecordingDeviceNotice';
 import {
 	computeVoiceWaveformFromAudioBuffer,
 	type PreparedVoiceMessage,
 	prepareVoiceMessageWav,
 } from '@app/features/voice/utils/VoiceMessageRecordingUtils';
 import {sendVoiceMessage} from '@app/features/voice/utils/VoiceMessageSendUtils';
-import {buildRecordingAudioConstraints} from '@app/features/voice/utils/VoiceProcessingProfile';
+import {acquireRecordingStream} from '@app/features/voice/utils/VoiceProcessingProfile';
 import {autoUpdate, FloatingPortal, flip, offset, shift, useFloating} from '@floating-ui/react';
 import {
 	VOICE_MESSAGE_HOLD_TOOLTIP_DURATION_MS,
@@ -420,7 +425,10 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 		}
 		let acquiredStream: MediaStream | null = null;
 		try {
-			const stream = await navigator.mediaDevices.getUserMedia({audio: buildRecordingAudioConstraints(VoiceSettings)});
+			const {stream, fellBackToDefault} = await acquireRecordingStream(VoiceSettings, (constraints) =>
+				navigator.mediaDevices.getUserMedia(constraints),
+			);
+			if (fellBackToDefault) showRecordingDeviceFallback(i18n);
 			acquiredStream = stream;
 			const recorder = new MediaRecorder(stream, {mimeType: preferredType});
 			chunksRef.current = [];
@@ -447,6 +455,11 @@ export default function VoiceMessageRecorder({channelId, disabled, tooltipAnchor
 			logger.error('Failed to start voice recording', error);
 			if (acquiredStream !== null && streamRef.current !== acquiredStream) {
 				acquiredStream.getTracks().forEach((track) => track.stop());
+			}
+			recordMicrophoneAcquireFailure('voiceMessage', error);
+			if (isFluxerVoiceSwitchOn() && isPermissionDeniedError(error)) {
+				handleMediaPermissionBlocked('microphone');
+				return;
 			}
 			showTooltip(i18n._(UNABLE_TO_START_RECORDING_PLEASE_ALLOW_MICROPHONE_ACCESS_DESCRIPTOR));
 		}

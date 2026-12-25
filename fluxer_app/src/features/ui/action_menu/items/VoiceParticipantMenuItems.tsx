@@ -2,12 +2,20 @@ import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateC
 import {CheckboxItem, SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
 import {LocalMuteIcon, SelfDeafenIcon, SelfMuteIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
 import styles from '@app/features/ui/action_menu/items/MenuItems.module.css';
+import {
+	formatUserBalance,
+	USER_BALANCE_DESCRIPTOR,
+	USER_BALANCE_SLIDER_MAX,
+} from '@app/features/ui/action_menu/items/voice_participant_menu_data/shared';
 import {MenuItemSlider} from '@app/features/ui/action_menu/MenuItemSlider';
-
+import {isActiveRoomFluxerVoice} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import EntranceSoundListenerPrefs from '@app/features/voice/state/EntranceSoundListenerPrefs';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
+import SoundboardPrefs from '@app/features/voice/state/SoundboardPrefs';
+import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
 import {VOICE_DEAFEN_DESCRIPTOR, VOICE_USER_VOLUME_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
+import {clampRemoteVoiceVolumePercent, voiceVolumeMaxPercent} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -109,7 +117,8 @@ interface ParticipantVolumeSliderProps {
 
 export const ParticipantVolumeSlider: React.FC<ParticipantVolumeSliderProps> = observer(({userId}) => {
 	const {i18n} = useLingui();
-	const participantVolume = ParticipantVolume.getVolume(userId);
+	const fluxerVoiceRoomActive = isActiveRoomFluxerVoice();
+	const participantVolume = clampRemoteVoiceVolumePercent(ParticipantVolume.getVolume(userId), fluxerVoiceRoomActive);
 	const handleChange = useCallback(
 		(value: number) => {
 			ParticipantVolume.setVolume(userId, value);
@@ -122,10 +131,65 @@ export const ParticipantVolumeSlider: React.FC<ParticipantVolumeSliderProps> = o
 			label={i18n._(VOICE_USER_VOLUME_DESCRIPTOR)}
 			value={participantVolume}
 			minValue={0}
-			maxValue={200}
+			maxValue={voiceVolumeMaxPercent(fluxerVoiceRoomActive)}
 			onChange={handleChange}
 			data-flx="ui.action-menu.items.voice-participant-menu-items.participant-volume-slider.menu-item-slider.change"
 		/>
+	);
+});
+
+export const ParticipantBalanceSlider: React.FC<ParticipantVolumeSliderProps> = observer(({userId}) => {
+	const {i18n} = useLingui();
+	const balance = Math.round(ParticipantVolume.getPan(userId) * USER_BALANCE_SLIDER_MAX);
+	const handleChange = useCallback(
+		(value: number) => {
+			ParticipantVolume.setPan(userId, value / USER_BALANCE_SLIDER_MAX);
+			VoiceRuntime.engine?.applyLocalAudioPreferencesForUser(userId);
+		},
+		[userId],
+	);
+	if (!isActiveRoomFluxerVoice()) {
+		return null;
+	}
+	return (
+		<MenuItemSlider
+			label={i18n._(USER_BALANCE_DESCRIPTOR)}
+			value={balance}
+			minValue={-USER_BALANCE_SLIDER_MAX}
+			maxValue={USER_BALANCE_SLIDER_MAX}
+			onChange={handleChange}
+			onFormat={(value) => formatUserBalance(i18n, value)}
+			data-flx="ui.action-menu.items.voice-participant-menu-items.participant-balance-slider"
+		/>
+	);
+});
+
+const MUTE_SOUNDBOARD_DESCRIPTOR = msg({
+	message: 'Mute soundboard',
+	comment:
+		"Voice menu checkbox label. Locally silences this user's soundboard and entrance sounds, only for the current user.",
+});
+
+interface SoundboardMuteMenuItemProps {
+	userId: string;
+}
+
+const SoundboardMuteCheckbox: React.FC<SoundboardMuteMenuItemProps> = observer(({userId}) => {
+	const {i18n} = useLingui();
+	const handleToggle = useCallback(
+		(checked: boolean) => {
+			SoundboardPrefs.setSoundboardMuted(userId, checked);
+		},
+		[userId],
+	);
+	return (
+		<CheckboxItem
+			checked={SoundboardPrefs.isSoundboardMuted(userId)}
+			onCheckedChange={handleToggle}
+			data-flx="ui.action-menu.items.voice-participant-menu-items.soundboard-mute-checkbox"
+		>
+			{i18n._(MUTE_SOUNDBOARD_DESCRIPTOR)}
+		</CheckboxItem>
 	);
 });
 
@@ -186,6 +250,22 @@ export const EntranceSoundListenerSubmenu: React.FC<EntranceSoundListenerSubmenu
 				</>
 			)}
 			data-flx="ui.action-menu.items.voice-participant-menu-items.entrance-sound-submenu"
+		/>
+	);
+});
+
+export const SoundboardMuteMenuItem: React.FC<SoundboardMuteMenuItemProps> = observer(({userId}) => {
+	if (!isSoundboardEnabled())
+		return (
+			<EntranceSoundListenerSubmenu
+				userId={userId}
+				data-flx="ui.action-menu.items.voice-participant-menu-items.soundboard-mute-menu-item.entrance-sound-listener-submenu"
+			/>
+		);
+	return (
+		<SoundboardMuteCheckbox
+			userId={userId}
+			data-flx="ui.action-menu.items.voice-participant-menu-items.soundboard-mute-menu-item.soundboard-mute-checkbox"
 		/>
 	);
 });

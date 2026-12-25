@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import Keybind from '@app/features/input/state/InputKeybind';
+import {subscribeFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import VoiceDevicePermissionState from '@app/features/voice/engine/VoiceDevicePermissionState';
 import {
 	createVoiceEngineV2AppAudioSettingsSnapshot,
@@ -22,6 +23,7 @@ interface VoiceEngineV2AppAudioPreferencesSnapshot {
 	readonly audioSettings: VoiceEngineV2AppAudioSettingsSnapshot;
 	readonly participantVolumes: Readonly<Record<string, number>>;
 	readonly participantMutes: Readonly<Record<string, boolean>>;
+	readonly participantPans: Readonly<Record<string, number>>;
 	readonly connectionVolumes: Readonly<Record<string, Readonly<Record<string, number>>>>;
 	readonly streamAudioRevision: number;
 	readonly pushToMuteActive: boolean;
@@ -55,6 +57,7 @@ function createVoiceEngineV2AppAudioPreferencesSnapshot(): VoiceEngineV2AppAudio
 		audioSettings: createVoiceEngineV2AppAudioSettingsSnapshot(),
 		participantVolumes: ParticipantVolume.volumes,
 		participantMutes: ParticipantVolume.localMutes,
+		participantPans: ParticipantVolume.pans,
 		connectionVolumes: ParticipantVolume.connectionVolumesByLocalConnectionId,
 		streamAudioRevision: StreamAudioPrefs.audioPrefsRevision,
 		pushToMuteActive: Keybind.isPushToMuteEffective(),
@@ -70,6 +73,7 @@ function createVoiceEngineV2AppAudioPreferencesSyncSources(): VoiceEngineV2AppAu
 			ParticipantVolume,
 			StreamAudioPrefs,
 			NoiseSuppressionAvailability,
+			{subscribe: subscribeFluxerVoiceCaptureActive},
 			{
 				subscribe: (listener) => reaction(() => [Keybind.transmitMode, Keybind.isPushToMuteEffective()], listener),
 			},
@@ -119,8 +123,10 @@ function syncVoiceEngineV2AppAudioPreferences(
 	}
 	if (
 		current.audioSettings.outputVolume !== previous.audioSettings.outputVolume ||
+		current.audioSettings.normalizeIncomingVoices !== previous.audioSettings.normalizeIncomingVoices ||
 		current.participantVolumes !== previous.participantVolumes ||
 		current.participantMutes !== previous.participantMutes ||
+		current.participantPans !== previous.participantPans ||
 		current.connectionVolumes !== previous.connectionVolumes ||
 		current.streamAudioRevision !== previous.streamAudioRevision
 	) {

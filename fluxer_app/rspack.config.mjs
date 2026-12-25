@@ -35,8 +35,10 @@ import {
 	DESKTOP_TABS_RAIL_DOCUMENT,
 	DESKTOP_TABS_STRIP_DOCUMENT,
 } from '../fluxer_common/js/fluxer-desktop-ipc/src/DesktopTabsContract.ts';
+import {createJsFilename, isWorkerPath} from './scripts/build/rspack/js-filenames.mjs';
 import {getLinguiSwcPluginConfig} from './scripts/build/rspack/lingui.mjs';
 import {staticFilesPlugin} from './scripts/build/rspack/static-files.mjs';
+import {workerBaseUriPlugin} from './scripts/build/rspack/worker-base-uri.mjs';
 import {moduleMapPlugin} from './scripts/module-map/index.ts';
 import * as BootStateBrowserFormat from './src/features/boot_state/BootStateBrowserFormat.ts';
 import {SNAPSHOT_SCHEMA_EPOCH} from './src/features/gateway/snapshot/SnapshotSchemaEpoch.ts';
@@ -534,10 +536,7 @@ const mode = resolveMode();
 const isProduction = mode === 'production';
 const isDevelopment = !isProduction;
 const isDesktopRenderer = envString('FLUXER_DESKTOP_RENDERER') === 'true';
-const devJsName = 'assets/[name].js';
 const devCssName = 'assets/[name].css';
-const productionJsName = 'assets/[contenthash:16].js';
-const productionWorkerJsName = 'assets/[contenthash:16].worker.js';
 const devCorsHeaders = {
 	'Access-Control-Allow-Origin': '*',
 	'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
@@ -596,44 +595,6 @@ function resolveBuildInfo() {
 	};
 }
 
-function getChunkRuntimeNames(runtime) {
-	if (runtime == null) {
-		return [];
-	}
-	if (typeof runtime === 'string') {
-		return [runtime];
-	}
-	if (typeof runtime[Symbol.iterator] === 'function') {
-		return [...runtime].filter((name) => typeof name === 'string');
-	}
-	return [];
-}
-
-function getChunkPathNames(pathData) {
-	const names = [];
-	const chunkName = pathData.chunk?.name;
-	if (typeof chunkName === 'string') {
-		names.push(chunkName);
-	}
-	names.push(...getChunkRuntimeNames(pathData.runtime));
-	names.push(...getChunkRuntimeNames(pathData.chunk?.runtime));
-	return names;
-}
-
-function isWorkerPath(pathData) {
-	return getChunkPathNames(pathData).some((name) => name.endsWith('.worker'));
-}
-
-function jsFilename(pathData) {
-	if (pathData.chunk?.name === 'sw') {
-		return 'sw.js';
-	}
-	if (!isProduction) {
-		return devJsName;
-	}
-	return isWorkerPath(pathData) ? productionWorkerJsName : productionJsName;
-}
-
 export default () => {
 	const linguiSwcPlugin = getLinguiSwcPluginConfig();
 	const buildInfo = resolveBuildInfo();
@@ -680,8 +641,8 @@ export default () => {
 			workerPublicPath: '/',
 			workerChunkLoading: false,
 			crossOriginLoading: isProduction && !isDesktopRenderer ? 'anonymous' : false,
-			filename: jsFilename,
-			chunkFilename: jsFilename,
+			filename: createJsFilename({isProduction}),
+			chunkFilename: createJsFilename({isProduction}),
 			cssFilename: isProduction ? 'assets/[contenthash:16].css' : devCssName,
 			cssChunkFilename: isProduction ? 'assets/[contenthash:16].css' : devCssName,
 			assetModuleFilename: isProduction ? 'assets/[contenthash:16][ext]' : 'assets/[name].[hash][ext]',
@@ -755,6 +716,7 @@ export default () => {
 					'bridge',
 					'index.ts',
 				),
+				'@fluxer/voice_client': path.join(MONOREPO_ROOT, 'fluxer_voice', 'client', 'src'),
 				...FLUXER_COMMON_JS_ALIASES,
 				'@pkgs': PKGS_DIR,
 				'assert/strict': BROWSER_ASSERT_STRICT_MODULE,
@@ -792,7 +754,13 @@ export default () => {
 					},
 				},
 				{
+					test: /\.worklet\.js$/,
+					resourceQuery: /^\?raw$/,
+					type: 'asset/source',
+				},
+				{
 					test: /[\\/]src[\\/].+\.worklet\.js$/,
+					resourceQuery: {not: [/^\?raw$/]},
 					type: 'asset/resource',
 					generator: {
 						filename: isProduction ? 'assets/[contenthash:16].worklet.js' : 'assets/[name].[hash].worklet.js',
@@ -961,6 +929,7 @@ export default () => {
 					]
 				: []),
 			nodeAssertStrictSchemePlugin(),
+			workerBaseUriPlugin(),
 			inlineScriptsPlugin(buildInfo.version),
 			fontPreloadPlugin(),
 			libfluxcoreWasmUrlPlugin({publicPath: workerWasmPublicPath ?? publicPath}),
@@ -1038,6 +1007,7 @@ export default () => {
 				staticCdnEndpoint: normalizedStaticCdnEndpoint,
 				fontsDir: path.join(MONOREPO_ROOT, 'fluxer_common', 'js', 'fluxer-fonts'),
 				wasmCratesDir: path.join(ROOT_DIR, 'rust'),
+				voiceCratesDir: path.join(MONOREPO_ROOT, 'fluxer_voice'),
 			}),
 			new DefinePlugin({
 				define: 'undefined',
@@ -1049,6 +1019,7 @@ export default () => {
 				'import.meta.env.MODE': JSON.stringify(mode),
 				'import.meta.env.BUILD_VERSION': JSON.stringify(buildInfo.version),
 				'import.meta.env.BUILD_CHANNEL': JSON.stringify(buildInfo.channel),
+				FLUXER_VOICE_CLIENT_ENABLED: JSON.stringify(true),
 			}),
 			{
 				apply(compiler) {

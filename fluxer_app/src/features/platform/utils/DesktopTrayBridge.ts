@@ -15,6 +15,7 @@ import ThemeSettingsState from '@app/features/theme_settings/state/ThemeSettings
 import {getElectronAPI, isDesktop} from '@app/features/ui/utils/NativeUtils';
 import StatusExpiry from '@app/features/user/state/StatusExpiry';
 import UserSettings from '@app/features/user/state/UserSettings';
+import {leaveVoiceChannelAsUser} from '@app/features/voice/commands/VoiceLeaveCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {selectVoiceEngineV2AppConnectionWithFallback} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
@@ -120,7 +121,7 @@ export function initializeDesktopTrayBridge(): (() => void) | null {
 				break;
 			}
 			case 'disconnect-voice': {
-				void VoiceRuntime.engine?.disconnectFromVoiceChannel('user');
+				leaveVoiceChannelAsUser({revealWindow: true});
 				break;
 			}
 			case 'check-for-updates': {

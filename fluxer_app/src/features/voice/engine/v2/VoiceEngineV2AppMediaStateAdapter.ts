@@ -38,9 +38,9 @@ function deriveStateOptions(options: VoiceEngineV2AppMediaStateUpdateOptions): V
 }
 
 class VoiceEngineV2AppMediaStateAdapter {
-	private suppressNextSync: Record<VoiceEngineV2AppMediaSource, boolean> = {
-		camera: false,
-		screen_share: false,
+	private suppressedEcho: Record<VoiceEngineV2AppMediaSource, boolean | null> = {
+		camera: null,
+		screen_share: null,
 	};
 
 	applyCameraState(enabled: boolean, options: VoiceEngineV2AppMediaStateUpdateOptions): void {
@@ -66,7 +66,7 @@ class VoiceEngineV2AppMediaStateAdapter {
 	handleLocalTrackStateChange(source: unknown, isPublished: boolean): boolean {
 		const mapped = this.mapSource(source);
 		if (!mapped) return false;
-		const suppressed = this.consumeSuppression(mapped);
+		const suppressed = this.consumeSuppressedEcho(mapped, isPublished);
 		const changed = this.updateLocalState(mapped, isPublished);
 		if (suppressed || !changed) {
 			if (suppressed) {
@@ -79,10 +79,6 @@ class VoiceEngineV2AppMediaStateAdapter {
 	}
 
 	resetLocalMediaState(reason: VoiceEngineV2AppMediaStateReason): void {
-		const suppress =
-			reason === 'disconnect' || reason === 'room_disconnect' || reason === 'cleanup' || reason === 'logout';
-		this.suppressNextSync.camera = suppress;
-		this.suppressNextSync.screen_share = suppress;
 		this.applyRequestedState('camera', false, {reason, sendUpdate: false});
 		this.applyRequestedState('screen_share', false, {reason, sendUpdate: false});
 	}
@@ -94,10 +90,10 @@ class VoiceEngineV2AppMediaStateAdapter {
 	): void {
 		const {forceSync = false, sendUpdate = true, reason} = options;
 		if (reason === 'user') {
-			this.suppressNextSync[source] = false;
+			this.suppressedEcho[source] = null;
 		}
 		if (!sendUpdate) {
-			this.suppressNextSync[source] = true;
+			this.suppressedEcho[source] = enabled;
 		}
 		const changed = this.updateLocalState(source, enabled);
 		if (!sendUpdate || (!changed && !forceSync)) return;
@@ -139,10 +135,10 @@ class VoiceEngineV2AppMediaStateAdapter {
 		return null;
 	}
 
-	private consumeSuppression(source: VoiceEngineV2AppMediaSource): boolean {
-		if (!this.suppressNextSync[source]) return false;
-		this.suppressNextSync[source] = false;
-		return true;
+	private consumeSuppressedEcho(source: VoiceEngineV2AppMediaSource, isPublished: boolean): boolean {
+		const echo = this.suppressedEcho[source];
+		this.suppressedEcho[source] = null;
+		return echo === isPublished;
 	}
 }
 

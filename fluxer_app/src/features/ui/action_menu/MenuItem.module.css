@@ -63,3 +63,8 @@
 	width: calc(100% + var(--menu-slider-track-padding) * 2);
 	margin-inline: calc(var(--menu-slider-track-padding) * -1);
 }
+
+.sliderDimmed .sliderContainer,
+.sliderDimmed .sliderValue {
+	opacity: 0.5;
+}

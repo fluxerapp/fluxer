@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {useLiveKitStreamTrackElementInfo} from '@app/features/voice/components/livekit_participant_tile/LiveKitStreamTrackInfo';
+import {StreamTrackPresentedFrames} from '@app/features/voice/components/StreamTrackPresentedFrames';
 import {useStoreVersion} from '@app/features/voice/engine/Store';
 import {
 	mergeVoiceMediaGraphTrackInfo,
@@ -12,29 +14,12 @@ import {
 import type {VoiceMediaGraphStatsTrackTarget} from '@app/features/voice/engine/VoiceMediaGraphStatsObservations';
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {TrackEvent} from 'livekit-client';
 import {useEffect, useMemo, useState} from 'react';
 
 export type StreamTrackInfo = VoiceMediaGraphTrackInfo;
-
-interface StreamTrackDimensions {
-	width: number;
-	height: number;
-}
-
-type StreamTrackElementSnapshot =
-	| HTMLMediaElement
-	| {
-			videoWidth?: number;
-			videoHeight?: number;
-	  };
-
-interface StreamTrackInfoSnapshot {
-	attachedElements?: ReadonlyArray<StreamTrackElementSnapshot> | null;
-	settings?: MediaTrackSettings | null;
-	publicationDimensions?: StreamTrackDimensions | null;
-}
 
 type NativeStreamTrackInfoTarget = VoiceMediaGraphNativeStatsTarget;
 
@@ -46,50 +31,12 @@ function isPositiveDimension(value: number | undefined): value is number {
 	return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
-function buildDimensions(width: number | undefined, height: number | undefined): StreamTrackDimensions | null {
-	if (!isPositiveDimension(width) || !isPositiveDimension(height)) {
-		return null;
-	}
-	return {width, height};
-}
-
-function getLargestAttachedElementDimensions(
-	attachedElements?: ReadonlyArray<StreamTrackElementSnapshot> | null,
-): StreamTrackDimensions | null {
-	if (!attachedElements || attachedElements.length === 0) {
-		return null;
-	}
-	let largest: StreamTrackDimensions | null = null;
-	for (const element of attachedElements) {
-		const next = buildDimensions(
-			'videoWidth' in element ? element.videoWidth : undefined,
-			'videoHeight' in element ? element.videoHeight : undefined,
-		);
-		if (!next) {
-			continue;
-		}
-		if (!largest || next.width * next.height > largest.width * largest.height) {
-			largest = next;
-		}
-	}
-	return largest;
-}
-
-function resolveStreamTrackInfoSnapshot(snapshot: StreamTrackInfoSnapshot): StreamTrackInfo | null {
-	const settingsDimensions = buildDimensions(snapshot.settings?.width, snapshot.settings?.height);
-	const publicationDimensions = buildDimensions(
-		snapshot.publicationDimensions?.width,
-		snapshot.publicationDimensions?.height,
-	);
-	const dimensions =
-		getLargestAttachedElementDimensions(snapshot.attachedElements) ?? settingsDimensions ?? publicationDimensions;
-	if (!dimensions) {
-		return null;
-	}
-	return {
-		...dimensions,
-		fps: Math.round(snapshot.settings?.frameRate ?? 0),
-	};
+function publicationTrackInfo(trackRef: TrackReferenceOrPlaceholder | null): StreamTrackInfo | null {
+	if (!trackRef || !isTrackReference(trackRef)) return null;
+	if (asVoiceTrackSource(trackRef.source) !== VoiceTrackSource.ScreenShare) return null;
+	const dimensions = trackRef.publication?.dimensions;
+	if (!isPositiveDimension(dimensions?.width) || !isPositiveDimension(dimensions?.height)) return null;
+	return {width: dimensions.width, height: dimensions.height, fps: 0};
 }
 
 function isScreenShareStatsTarget(trackRef: TrackReferenceOrPlaceholder | null, options?: NativeStreamTrackInfoTarget) {
@@ -114,55 +61,46 @@ function resolveStreamTrackStatsInfo(
 	return selectVoiceMediaGraphStreamTrackInfo(view, target);
 }
 
-function areStreamTrackInfosEqual(left: StreamTrackInfo | null, right: StreamTrackInfo | null): boolean {
-	if (left == null || right == null) {
-		return left === right;
-	}
-	return left.width === right.width && left.height === right.height && left.fps === right.fps;
+function screenShareVideoTrack(trackRef: TrackReferenceOrPlaceholder | null) {
+	if (!trackRef || !isTrackReference(trackRef)) return null;
+	if (asVoiceTrackSource(trackRef.source) !== VoiceTrackSource.ScreenShare) return null;
+	return trackRef.publication?.videoTrack ?? null;
+}
+
+type ScreenShareVideoTrack = NonNullable<ReturnType<typeof screenShareVideoTrack>>;
+
+interface PresentedStreamTrackInfo {
+	readonly track: ScreenShareVideoTrack;
+	readonly info: StreamTrackInfo | null;
 }
 
 export function useStreamTrackInfo(
 	trackRef: TrackReferenceOrPlaceholder | null,
 	options?: UseStreamTrackInfoOptions,
 ): StreamTrackInfo | null {
-	const [info, setInfo] = useState<StreamTrackInfo | null>(null);
+	const fluxerVoice = isFluxerVoiceSwitchOn();
+	const liveKitInfo = useLiveKitStreamTrackElementInfo(fluxerVoice ? null : trackRef);
+	const activeVideoTrack = fluxerVoice ? screenShareVideoTrack(trackRef) : null;
+	const [presented, setPresented] = useState<PresentedStreamTrackInfo | null>(null);
+	if (presented !== null && presented.track !== activeVideoTrack) setPresented(null);
 	const graphVersion = useStoreVersion(voiceMediaGraphStore);
 	useEffect(() => {
-		if (!trackRef || !isTrackReference(trackRef)) {
-			setInfo(null);
-			return;
+		if (activeVideoTrack === null) return;
+		const videoTrack = activeVideoTrack;
+		const presentedFrames = new StreamTrackPresentedFrames((info) => setPresented({track: videoTrack, info}));
+		function sync() {
+			presentedFrames.sync(videoTrack.attachedElements);
 		}
-		if (asVoiceTrackSource(trackRef.source) !== VoiceTrackSource.ScreenShare) {
-			setInfo(null);
-			return;
-		}
-		const publication = trackRef.publication;
-		const videoTrack = publication?.videoTrack;
-		if (!videoTrack) {
-			setInfo(null);
-			return;
-		}
-		const activeVideoTrack = videoTrack;
-		function update() {
-			const nextInfo = resolveStreamTrackInfoSnapshot({
-				attachedElements: activeVideoTrack.attachedElements,
-				settings: activeVideoTrack.mediaStreamTrack.getSettings(),
-				publicationDimensions: publication?.dimensions,
-			});
-			setInfo((current) => (areStreamTrackInfosEqual(current, nextInfo) ? current : nextInfo));
-		}
-		update();
-		activeVideoTrack.on(TrackEvent.ElementAttached, update);
-		activeVideoTrack.on(TrackEvent.ElementDetached, update);
-		activeVideoTrack.on(TrackEvent.VideoDimensionsChanged, update);
-		activeVideoTrack.on(TrackEvent.Restarted, update);
+		sync();
+		videoTrack.on(TrackEvent.ElementAttached, sync);
+		videoTrack.on(TrackEvent.ElementDetached, sync);
 		return () => {
-			activeVideoTrack.off(TrackEvent.ElementAttached, update);
-			activeVideoTrack.off(TrackEvent.ElementDetached, update);
-			activeVideoTrack.off(TrackEvent.VideoDimensionsChanged, update);
-			activeVideoTrack.off(TrackEvent.Restarted, update);
+			videoTrack.off(TrackEvent.ElementAttached, sync);
+			videoTrack.off(TrackEvent.ElementDetached, sync);
+			presentedFrames.stop();
 		};
-	}, [trackRef]);
+	}, [activeVideoTrack]);
+	const info = presented !== null && presented.track === activeVideoTrack ? presented.info : null;
 	const statsInfo = useMemo(() => {
 		if (!isScreenShareStatsTarget(trackRef, options)) return null;
 		const publicationTrackSid = isTrackReference(trackRef) ? trackRef.publication?.trackSid : null;
@@ -175,5 +113,6 @@ export function useStreamTrackInfo(
 			kind: 'video',
 		});
 	}, [trackRef, options?.nativeSource, options?.nativeTrackSid, options?.participantIdentity, graphVersion]);
-	return mergeStreamTrackInfo(info, statsInfo);
+	if (!fluxerVoice) return mergeStreamTrackInfo(liveKitInfo, statsInfo);
+	return mergeStreamTrackInfo(info, statsInfo) ?? publicationTrackInfo(trackRef);
 }

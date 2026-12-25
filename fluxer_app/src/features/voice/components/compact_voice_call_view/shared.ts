@@ -23,6 +23,10 @@ export interface CompactVoiceCallHeightToggle {
 	unreadCount?: number;
 }
 
+export interface CompactVoiceCallStageSlot {
+	join: React.ReactNode;
+}
+
 type CompactVoiceCallMediaMode = 'live' | 'placeholder';
 
 export interface CompactVoiceCallViewProps {
@@ -40,6 +44,7 @@ export interface CompactVoiceCallViewProps {
 	heightToggle?: CompactVoiceCallHeightToggle;
 	avatarFallbackFullBleed?: boolean;
 	mediaMode?: CompactVoiceCallMediaMode;
+	stageSlot?: CompactVoiceCallStageSlot;
 }
 
 export interface ResizeListeners {
@@ -76,7 +81,6 @@ export interface CompactVoiceCallContainerStyle extends React.CSSProperties {
 
 export const COMPACT_HEIGHT_DRAG_THRESHOLD_SQ = 9;
 export const COMPACT_HEIGHT_STEP = 16;
-export const VOICE_HUD_IDLE_TIMEOUT_MS = 2500;
 const COMPACT_METRICS_CHANGE_EPSILON = 0.5;
 
 export function toLayoutPx(value: number): number {

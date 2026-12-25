@@ -9,10 +9,11 @@ import {CompactComboboxRow} from '@app/features/user/components/modals/tabs/comp
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import styles from '@app/features/voice/components/VoiceConnectionStatus.module.css';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
-import type {VoiceNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionBackends';
 import {
 	getNoiseSuppressionChoiceValues,
 	getSelectedNoiseSuppressionChoice,
+	isNoiseSuppressionChoiceDisabled,
+	type NoiseSuppressionChoice,
 	setNoiseSuppressionChoice,
 } from '@app/features/voice/utils/noise_suppression/NoiseSuppressionChoices';
 import {
@@ -83,11 +84,13 @@ export const AudioProcessingModal = observer(() => {
 			desc: i18n._(TUNE_THE_PROCESSING_YOURSELF_DESCRIPTOR),
 		},
 	];
-	const noiseSuppressionOptions: Array<ComboboxOption<VoiceNoiseSuppressionBackend>> =
-		getNoiseSuppressionChoiceValues().map((backend) => ({
+	const noiseSuppressionOptions: Array<ComboboxOption<NoiseSuppressionChoice>> = getNoiseSuppressionChoiceValues().map(
+		(backend) => ({
 			value: backend,
 			label: getNoiseSuppressionChoiceLabel(i18n, backend),
-		}));
+			isDisabled: isNoiseSuppressionChoiceDisabled(backend),
+		}),
+	);
 	return (
 		<Modal.Root
 			size="small"
@@ -119,7 +122,7 @@ export const AudioProcessingModal = observer(() => {
 							className={styles.nsOptions}
 							data-flx="voice.voice-connection-status.audio-processing-modal.ns-options"
 						>
-							<CompactComboboxRow<VoiceNoiseSuppressionBackend>
+							<CompactComboboxRow<NoiseSuppressionChoice>
 								label={i18n._(VOICE_NOISE_SUPPRESSION_DESCRIPTOR)}
 								description={noiseSuppressionFallbackMessage}
 								value={noiseSuppressionChoice}

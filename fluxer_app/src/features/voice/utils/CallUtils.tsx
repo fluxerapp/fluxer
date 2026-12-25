@@ -5,6 +5,7 @@ import {showDmActionErrorModal} from '@app/features/app/components/alerts/DmActi
 import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
 import Channels from '@app/features/channel/state/Channels';
+import {isSystemDmChannel} from '@app/features/channel/utils/ChannelUtils';
 import {
 	START_VIDEO_CALL_DESCRIPTOR,
 	START_VOICE_CALL_DESCRIPTOR,
@@ -45,10 +46,12 @@ export interface CallStartConfirmationOptions {
 	silent?: boolean;
 	kind?: 'voice' | 'video';
 	showSilentCallTip?: boolean;
+	inputTimeStamp?: number;
 }
 
 export interface CallStartConfirmationEvent {
 	shiftKey?: boolean;
+	timeStamp?: number;
 }
 
 export function getCallStartRequestOptions(
@@ -59,10 +62,16 @@ export function getCallStartRequestOptions(
 		...options,
 		silent: Boolean(event?.shiftKey),
 		showSilentCallTip: true,
+		inputTimeStamp: event?.timeStamp,
 	};
 }
 
-async function checkAndStartCall(i18n: I18n, channelId: string, silent: boolean): Promise<boolean> {
+async function checkAndStartCall(
+	i18n: I18n,
+	channelId: string,
+	silent: boolean,
+	inputTimeStamp?: number,
+): Promise<boolean> {
 	try {
 		const {ringable} = await CallCommands.checkCallEligibility(channelId);
 		if (!ringable) {
@@ -71,7 +80,7 @@ async function checkAndStartCall(i18n: I18n, channelId: string, silent: boolean)
 			);
 			return false;
 		}
-		CallCommands.startCall(channelId, {silent});
+		CallCommands.startCall(channelId, {silent, inputTimeStamp});
 		if (silent) {
 			ToastCommands.createToast({type: 'info', children: i18n._(CALL_STARTED_WITHOUT_RINGING_DESCRIPTOR)});
 		}
@@ -93,7 +102,9 @@ export async function requestStartCall(
 	channelId: string,
 	options: CallStartConfirmationOptions = {},
 ): Promise<void> {
-	const {silent = false, kind = 'voice', showSilentCallTip = false} = options;
+	const channel = Channels.getChannel(channelId);
+	if (channel && isSystemDmChannel(channel)) return;
+	const {silent = false, kind = 'voice', showSilentCallTip = false, inputTimeStamp} = options;
 	if (!silent && canOfferP2pCall(channelId)) {
 		ModalCommands.push(
 			modal(() => (
@@ -117,7 +128,7 @@ export async function requestStartCall(
 	}
 	VoiceP2pConsent.revoke(channelId);
 	if (silent || !Accessibility.confirmBeforeStartingCalls) {
-		await checkAndStartCall(i18n, channelId, silent);
+		await checkAndStartCall(i18n, channelId, silent, inputTimeStamp);
 		return;
 	}
 	const isVideoCall = kind === 'video';

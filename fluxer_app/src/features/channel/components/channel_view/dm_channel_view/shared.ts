@@ -3,7 +3,6 @@
 import type {Channel} from '@app/features/channel/models/Channel';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import type {User} from '@app/features/user/models/User';
-import type {VoiceParticipantAvatarEntry} from '@app/features/voice/components/VoiceParticipantAvatarList';
 import type {Call} from '@app/features/voice/state/CallState';
 import {msg} from '@lingui/core/macro';
 
@@ -19,12 +18,12 @@ export const CALL_AVATAR_SPRING = {stiffness: 520, damping: 34, mass: 0.6} as co
 export interface CallParticipant {
 	user: User;
 	isRinging: boolean;
+	ringable: boolean;
 }
 
 export interface CallParticipantsRowProps {
 	call: Call;
 	channel: Channel;
-	participantAvatarEntries: ReadonlyArray<VoiceParticipantAvatarEntry>;
 	className?: string;
 }
 
@@ -72,11 +71,6 @@ export const CALL_AVAILABLE_DESCRIPTOR = msg({
 	message: 'Call available',
 	comment: 'Status text in the DM channel header pill when an ongoing call exists that the user can join.',
 });
-export const CONNECTING_DESCRIPTOR = msg({
-	message: 'Connecting…',
-	comment:
-		'Status text in the DM channel header pill while joining a call. Trailing ellipsis (typographically) is intentional.',
-});
 export const IN_CALL_DESCRIPTOR = msg({
 	message: 'In call',
 	comment: 'Status text in the DM channel header pill while the user is actively in the call on this device.',
@@ -96,11 +90,6 @@ export const VIEW_CALL_DESCRIPTOR = msg({
 export const JOIN_CALL_DESCRIPTOR = msg({
 	message: 'Join call',
 	comment: 'Action label in the DM channel header pill that joins an ongoing call.',
-});
-export const CONNECTING_2_DESCRIPTOR = msg({
-	message: 'Connecting...',
-	comment:
-		'Action label state in the DM channel header pill while the join request is in flight. Trailing ASCII ellipsis is intentional.',
 });
 export const JOIN_ON_THIS_DEVICE_DESCRIPTOR = msg({
 	message: 'Join on this device',

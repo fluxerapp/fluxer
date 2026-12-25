@@ -6,7 +6,7 @@ import {useCallHeaderState} from '@app/features/channel/components/channel_view/
 import type {Channel} from '@app/features/channel/models/Channel';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
-import {INCOMING_CALL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {INCOMING_CALL_DESCRIPTOR, TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {navigateToWithMobileHistory} from '@app/features/navigation/utils/MobileNavigation';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {DisconnectCallIcon} from '@app/features/ui/action_menu/ContextMenuIcons';
@@ -18,17 +18,23 @@ import {modal} from '@app/features/ui/commands/ModalCommands';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import styles from '@app/features/voice/components/bottomsheets/DirectCallLobbyBottomSheet.module.css';
+import {LiveKitDirectCallLobbyBottomSheet} from '@app/features/voice/components/bottomsheets/LiveKitDirectCallLobbyBottomSheet';
 import {
 	VoiceLobbyConnectionStats,
 	VoiceLobbyControls,
 } from '@app/features/voice/components/bottomsheets/VoiceLobbyShared';
 import {CompactVoiceCallView} from '@app/features/voice/components/CompactVoiceCallView';
 import {CameraPreviewModalInRoom} from '@app/features/voice/components/modals/CameraPreviewModal';
+import {selectVoiceCameraControl} from '@app/features/voice/components/VoiceControlBarStateMachine';
+import {VOICE_CONNECTION_FAILED_DESCRIPTOR} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
-import {VOICE_CAMERA_USER_LIMIT_REACHED_DESCRIPTOR} from '@app/features/voice/engine/media_engine_facade/shared';
-import {useCameraUserCapBlocked} from '@app/features/voice/hooks/useCameraUserCapBlocked';
+import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuards';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {useVoiceCameraControlSignals} from '@app/features/voice/hooks/useVoiceCameraControlSignals';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
+import {getVoiceCameraControlLabel} from '@app/features/voice/utils/VoiceCameraControlLabel';
 import {
 	INCOMING_CALL_ACCEPT_ACTION_DESCRIPTOR,
 	INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR,
@@ -39,7 +45,6 @@ import {
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {
 	CAMERA_OFF_DESCRIPTOR,
-	CONNECTING_DESCRIPTOR,
 	CONNECTION_ID_DESCRIPTOR,
 	ENDPOINT_DESCRIPTOR,
 	JITTER_DESCRIPTOR,
@@ -50,7 +55,6 @@ import {
 	PING_DESCRIPTOR,
 	UNMUTE_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
-import {VOICE_CHANNEL_CAMERA_USER_LIMIT} from '@fluxer/constants/src/LimitConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -96,7 +100,7 @@ interface DirectCallLobbyBottomSheetProps {
 	channel: Channel;
 }
 
-export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBottomSheet({
+const FluxerDirectCallLobbyBottomSheet = observer(function FluxerDirectCallLobbyBottomSheet({
 	isOpen,
 	onClose,
 	channel,
@@ -116,18 +120,17 @@ export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBotto
 	const isMuted = localSelfMute;
 	const isDeafened = voiceState ? voiceState.self_deaf : localSelfDeaf;
 	const isCameraOn = voiceState ? Boolean(voiceState.self_video) : localSelfVideo;
-	const cameraCapBlocked = useCameraUserCapBlocked(isCameraOn);
-	const cameraCapBlockedLabel = i18n._(VOICE_CAMERA_USER_LIMIT_REACHED_DESCRIPTOR, {
-		voiceChannelCameraUserLimit: VOICE_CHANNEL_CAMERA_USER_LIMIT,
-	});
+	const cameraControl = selectVoiceCameraControl(useVoiceCameraControlSignals(isCameraOn));
 	const callStatusLabel = useMemo(() => {
 		switch (callHeaderState.controlsVariant) {
 			case 'incoming':
 				return i18n._(INCOMING_CALL_DESCRIPTOR);
 			case 'join':
 				return i18n._(CALL_AVAILABLE_DESCRIPTOR);
-			case 'connecting':
-				return i18n._(CONNECTING_DESCRIPTOR);
+			case 'joining':
+				return callHeaderState.isCallFailedHere
+					? i18n._(VOICE_CONNECTION_FAILED_DESCRIPTOR)
+					: i18n._(VOICE_CALL_DESCRIPTOR);
 			case 'inCall':
 				return callHeaderState.isDeviceInRoomForChannelCall
 					? i18n._(IN_CALL_DESCRIPTOR)
@@ -135,7 +138,12 @@ export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBotto
 			default:
 				return i18n._(VOICE_CALL_DESCRIPTOR);
 		}
-	}, [callHeaderState.controlsVariant, callHeaderState.isDeviceInRoomForChannelCall, i18n.locale]);
+	}, [
+		callHeaderState.controlsVariant,
+		callHeaderState.isCallFailedHere,
+		callHeaderState.isDeviceInRoomForChannelCall,
+		i18n.locale,
+	]);
 	const handleToggleMute = useCallback(() => {
 		VoiceStateCommands.toggleSelfMute(null);
 	}, []);
@@ -187,35 +195,49 @@ export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBotto
 			logger.error('Failed to toggle camera:', err);
 		}
 	}, [isCameraOn]);
-	const handlePrimaryAction = useCallback(() => {
-		switch (callHeaderState.controlsVariant) {
-			case 'incoming':
-				CallCommands.joinCall(channel.id);
-				return;
-			case 'join':
-				CallCommands.joinCall(channel.id);
-				return;
-			case 'connecting':
-				return;
-			case 'inCall':
-				if (!callHeaderState.isDeviceInRoomForChannelCall) {
-					CallCommands.joinCall(channel.id);
+	const handlePrimaryAction = useCallback(
+		(event: VoiceJoinInputEvent) => {
+			switch (callHeaderState.controlsVariant) {
+				case 'incoming':
+					CallCommands.joinCall(channel.id, event.timeStamp, {answer: true});
 					return;
-				}
-				handleOpenCallView();
-				return;
-			default:
-				return;
-		}
-	}, [callHeaderState.controlsVariant, callHeaderState.isDeviceInRoomForChannelCall, channel.id, handleOpenCallView]);
+				case 'join':
+					CallCommands.joinCall(channel.id, event.timeStamp);
+					return;
+				case 'joining':
+					if (callHeaderState.isCallFailedHere) {
+						void VoiceRuntime.retryFailedVoiceConnection();
+						return;
+					}
+					handleOpenCallView();
+					return;
+				case 'inCall':
+					if (!callHeaderState.isDeviceInRoomForChannelCall) {
+						CallCommands.joinCall(channel.id, event.timeStamp);
+						return;
+					}
+					handleOpenCallView();
+					return;
+				default:
+					return;
+			}
+		},
+		[
+			callHeaderState.controlsVariant,
+			callHeaderState.isCallFailedHere,
+			callHeaderState.isDeviceInRoomForChannelCall,
+			channel.id,
+			handleOpenCallView,
+		],
+	);
 	const primaryButtonLabel = useMemo(() => {
 		switch (callHeaderState.controlsVariant) {
 			case 'incoming':
 				return i18n._(INCOMING_CALL_ACCEPT_ACTION_DESCRIPTOR);
 			case 'join':
 				return i18n._(JOIN_CALL_DESCRIPTOR);
-			case 'connecting':
-				return i18n._(CONNECTING_DESCRIPTOR);
+			case 'joining':
+				return callHeaderState.isCallFailedHere ? i18n._(TRY_AGAIN_DESCRIPTOR) : i18n._(OPEN_CALL_VIEW_DESCRIPTOR);
 			case 'inCall':
 				return callHeaderState.isDeviceInRoomForChannelCall
 					? i18n._(OPEN_CALL_VIEW_DESCRIPTOR)
@@ -223,9 +245,15 @@ export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBotto
 			default:
 				return i18n._(VOICE_CALL_DESCRIPTOR);
 		}
-	}, [callHeaderState.controlsVariant, callHeaderState.isDeviceInRoomForChannelCall, i18n.locale]);
+	}, [
+		callHeaderState.controlsVariant,
+		callHeaderState.isCallFailedHere,
+		callHeaderState.isDeviceInRoomForChannelCall,
+		i18n.locale,
+	]);
 	const shouldShowControls = callHeaderState.controlsVariant !== 'hidden';
-	const shouldShowDisconnect = callHeaderState.controlsVariant === 'inCall';
+	const shouldShowDisconnect =
+		callHeaderState.controlsVariant === 'inCall' || callHeaderState.controlsVariant === 'joining';
 	const title = useMemo(() => {
 		if (channel.name) return channel.name;
 		const dmName = ChannelUtils.getDMDisplayName(channel);
@@ -247,14 +275,12 @@ export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBotto
 						variant={
 							callHeaderState.controlsVariant === 'incoming' ||
 							callHeaderState.controlsVariant === 'join' ||
-							callHeaderState.controlsVariant === 'connecting' ||
 							(callHeaderState.controlsVariant === 'inCall' && !callHeaderState.isDeviceInRoomForChannelCall)
 								? 'secondary'
 								: 'primary'
 						}
 						onClick={handlePrimaryAction}
 						className={styles.fullWidth}
-						submitting={callHeaderState.controlsVariant === 'connecting'}
 						data-flx="voice.direct-call-lobby-bottom-sheet.full-width.primary-action"
 					>
 						{primaryButtonLabel}
@@ -316,8 +342,8 @@ export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBotto
 					isCameraOn={isCameraOn}
 					muteLabel={isMuted ? i18n._(UNMUTE_DESCRIPTOR) : i18n._(MUTE_DESCRIPTOR)}
 					deafenLabel={i18n._(isDeafened ? VOICE_UNDEAFEN_DESCRIPTOR : VOICE_DEAFEN_DESCRIPTOR)}
-					cameraCapBlocked={cameraCapBlocked}
-					cameraCapBlockedLabel={cameraCapBlockedLabel}
+					cameraDisabled={cameraControl.disabled}
+					cameraDisabledLabel={getVoiceCameraControlLabel(i18n, cameraControl.label)}
 					cameraOffLabel={i18n._(CAMERA_OFF_DESCRIPTOR)}
 					onToggleMute={handleToggleMute}
 					onToggleDeafen={handleToggleDeafen}
@@ -345,5 +371,21 @@ export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBotto
 				)}
 			</div>
 		</BottomSheet>
+	);
+});
+
+export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBottomSheet(
+	props: DirectCallLobbyBottomSheetProps,
+) {
+	return isFluxerVoiceSwitchOn() ? (
+		<FluxerDirectCallLobbyBottomSheet
+			{...props}
+			data-flx="voice.direct-call-lobby-bottom-sheet.fluxer-direct-call-lobby-bottom-sheet"
+		/>
+	) : (
+		<LiveKitDirectCallLobbyBottomSheet
+			{...props}
+			data-flx="voice.direct-call-lobby-bottom-sheet.live-kit-direct-call-lobby-bottom-sheet"
+		/>
 	);
 });

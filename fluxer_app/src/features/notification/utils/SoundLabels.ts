@@ -59,9 +59,22 @@ const SCREEN_SHARE_STOP_DESCRIPTOR = msg({
 	message: 'Screen share stop',
 	comment: 'Notification sound setting label. Sound played when screen sharing stops.',
 });
+const PUSH_TO_TALK_ACTIVATE_DESCRIPTOR = msg({
+	message: 'Push to talk on',
+	comment: 'Notification sound setting label. Sound played when the user presses the push-to-talk key in a call.',
+});
+const PUSH_TO_TALK_DEACTIVATE_DESCRIPTOR = msg({
+	message: 'Push to talk off',
+	comment: 'Notification sound setting label. Sound played when the user releases the push-to-talk key in a call.',
+});
 const COMMUNITY_MESSAGE_NOTIFICATIONS_DESCRIPTOR = msg({
 	message: 'Community message notifications',
 	comment: 'Notification sound setting label. Controls sounds for incoming messages in communities/servers.',
+});
+const OUTGOING_CALL_DESCRIPTOR = msg({
+	message: 'Outgoing call',
+	comment:
+		'Notification sound setting label. The ringing tone you hear while a call you started waits for someone to answer.',
 });
 const DIRECT_MESSAGE_NOTIFICATIONS_DESCRIPTOR = msg({
 	message: 'Direct message notifications',
@@ -84,9 +97,12 @@ export function getSoundLabels(i18n: I18n): Record<SoundType, string> {
 		[SoundType.ViewerLeave]: i18n._(VIEWER_LEAVES_STREAM_DESCRIPTOR),
 		[SoundType.VoiceDisconnect]: i18n._(VOICE_DISCONNECTED_DESCRIPTOR),
 		[SoundType.IncomingRing]: i18n._(INCOMING_CALL_DESCRIPTOR),
+		[SoundType.OutgoingRing]: i18n._(OUTGOING_CALL_DESCRIPTOR),
 		[SoundType.CameraOn]: i18n._(CAMERA_ON_DESCRIPTOR),
 		[SoundType.CameraOff]: i18n._(CAMERA_OFF_DESCRIPTOR),
 		[SoundType.ScreenShareStart]: i18n._(SCREEN_SHARE_START_DESCRIPTOR),
 		[SoundType.ScreenShareStop]: i18n._(SCREEN_SHARE_STOP_DESCRIPTOR),
+		[SoundType.PttActivate]: i18n._(PUSH_TO_TALK_ACTIVATE_DESCRIPTOR),
+		[SoundType.PttDeactivate]: i18n._(PUSH_TO_TALK_DEACTIVATE_DESCRIPTOR),
 	};
 }

@@ -582,14 +582,22 @@ export class VoiceEngineV2AppStatsHostAdapter extends Store {
 	private graphStatsConnectionId: string | null = null;
 
 	private transitionStats(event: VoiceStatsEvent): void {
-		this.update(() => {
-			this.applyStatsEvent(event);
-		});
-	}
-
-	private applyStatsEvent(event: VoiceStatsEvent): void {
 		this.statsSnapshot = transitionVoiceStatsSnapshot(this.statsSnapshot, event);
-		this.syncFromStatsSnapshot();
+		const context = this.statsSnapshot.context;
+		if (
+			this.currentLatency === context.currentLatency &&
+			this.averageLatency === context.averageLatency &&
+			this.latencyHistory === context.latencyHistory &&
+			this.voiceStats === context.voiceStats &&
+			this.perTrackStats === context.perTrackStats &&
+			this.statsTimeSeries === context.statsTimeSeries &&
+			this.publisherTransport === context.publisherTransport &&
+			this.subscriberTransport === context.subscriberTransport &&
+			this.reconnectionCount === context.reconnectionCount
+		) {
+			return;
+		}
+		this.update(() => this.syncFromStatsSnapshot());
 	}
 
 	private syncFromStatsSnapshot(): void {
@@ -631,7 +639,7 @@ export class VoiceEngineV2AppStatsHostAdapter extends Store {
 		assert.ok(room === null || typeof room === 'object', 'room must be null or object');
 		this.update(() => {
 			this.room = room;
-			this.applyStatsEvent({type: 'room.set', roomIdentity: room, now: Date.now()});
+			this.transitionStats({type: 'room.set', roomIdentity: room, now: Date.now()});
 		});
 		assert.equal(this.room, room, 'room must be persisted after set');
 	}
@@ -875,7 +883,7 @@ export class VoiceEngineV2AppStatsHostAdapter extends Store {
 		this.clearGraphStatsObservations();
 		this.update(() => {
 			this.room = null;
-			this.applyStatsEvent({type: 'stats.cleanup'});
+			this.transitionStats({type: 'stats.cleanup'});
 		});
 		assert.equal(this.latencyIntervalId, null, 'latencyIntervalId must be null after cleanup');
 		assert.equal(this.statsIntervalId, null, 'statsIntervalId must be null after cleanup');
@@ -888,7 +896,7 @@ export class VoiceEngineV2AppStatsHostAdapter extends Store {
 		this.clearGraphStatsObservations();
 		this.update(() => {
 			this.room = null;
-			this.applyStatsEvent({type: 'stats.reset'});
+			this.transitionStats({type: 'stats.reset'});
 		});
 		assert.equal(this.latencyIntervalId, null, 'latencyIntervalId must be null after reset');
 	}

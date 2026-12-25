@@ -3,18 +3,20 @@
 .container {
 	display: flex;
 	flex-direction: column;
-	gap: 1rem;
-	padding: 1rem;
+	gap: 16px;
+	padding: 16px max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px))
+		max(16px, env(safe-area-inset-left, 0px));
 }
 
 .buttonRow {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
+	gap: 8px;
 }
 
 .fullWidth {
 	width: 100%;
+	min-width: 0;
 	flex: 1;
 }
 

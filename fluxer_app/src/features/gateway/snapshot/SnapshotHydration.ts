@@ -222,7 +222,7 @@ function hydrateAccountMetadata(metadata: SnapshotAccountMetadataRow): void {
 	UserPinnedDM.setPinnedDMs(metadata.pinnedDmIds);
 	void FavoriteItemCommands.hydrateFromCache();
 	RtcRegions.setRegions(metadata.rtcRegions as Array<RtcRegionResponse>);
-	AuthSession.handleGatewayReady(metadata.authSessionIdHash);
+	AuthSession.handleGatewayReady(metadata.authSessionIdHash, metadata.staticClientSessionId);
 	WebAuthnCredentials.setCredentials(metadata.webAuthnCredentials);
 }
 
@@ -343,7 +343,10 @@ export function hydrateVisibleSnapshot(
 	}
 	runInAction(() => {
 		UserPinnedDM.setPinnedDMs(parsed.accountMetadata.pinnedDmIds);
-		AuthSession.handleGatewayReady(parsed.accountMetadata.authSessionIdHash);
+		AuthSession.handleGatewayReady(
+			parsed.accountMetadata.authSessionIdHash,
+			parsed.accountMetadata.staticClientSessionId,
+		);
 		Users.hydrateFromSnapshot(storageKey, parsed.selfUser, parsed.users);
 		Relationships.hydrateFromSnapshot(parsed.relationships);
 		Guilds.hydrateFromSnapshot(parsed.guilds);

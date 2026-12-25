@@ -9,6 +9,7 @@ import {
 } from '@app/features/app/domain_migration/DomainMigrationCore';
 import {getProtectedLocalStorage} from '@app/features/platform/state/ProtectedWebStorage';
 import {awaitHydration} from '@app/features/platform/utils/MobXPersistence';
+import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import VoiceDevicePermissionState from '@app/features/voice/engine/VoiceDevicePermissionState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {
@@ -115,22 +116,25 @@ function applyToVoiceSettings(): void {
 	const current = {
 		inputDeviceId: VoiceSettings.getInputDeviceId(),
 		outputDeviceId: VoiceSettings.getOutputDeviceId(),
+		streamsOutputDeviceId: VoiceSettings.getStreamsOutputDeviceId(),
 		videoDeviceId: VoiceSettings.getVideoDeviceId(),
 		screenShareAudioDeviceId: VoiceSettings.getScreenShareAudioDeviceId(),
 	};
 	const next = {
 		inputDeviceId: remapMigratedDeviceId('audioinput', current.inputDeviceId),
 		outputDeviceId: remapMigratedDeviceId('audiooutput', current.outputDeviceId),
+		streamsOutputDeviceId: remapMigratedDeviceId('audiooutput', current.streamsOutputDeviceId),
 		videoDeviceId: remapMigratedDeviceId('videoinput', current.videoDeviceId),
 		screenShareAudioDeviceId: remapMigratedDeviceId('audioinput', current.screenShareAudioDeviceId),
 	};
 	if (
 		next.inputDeviceId !== current.inputDeviceId ||
 		next.outputDeviceId !== current.outputDeviceId ||
+		next.streamsOutputDeviceId !== current.streamsOutputDeviceId ||
 		next.videoDeviceId !== current.videoDeviceId ||
 		next.screenShareAudioDeviceId !== current.screenShareAudioDeviceId
 	) {
-		VoiceSettings.updateSettings(next);
+		VoiceSettingsCommands.update(next);
 	}
 }
 

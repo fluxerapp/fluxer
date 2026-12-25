@@ -28,6 +28,7 @@ import Nagbar from '@app/features/ui/state/Nagbar';
 import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import UserProfile from '@app/features/user/state/UserProfile';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import SoundboardSounds from '@app/features/voice/state/SoundboardSounds';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {FAVORITES_GUILD_ID} from '@fluxer/constants/src/AppConstants';
 
@@ -72,6 +73,7 @@ export function handleGuildCreate(data: GuildReadyData, _context: GatewayHandler
 	GuildReadState.handleGuildCreate({guild: data});
 	Presence.handleGuildCreate(data);
 	StageChannels.handleGuildCreate(data);
+	SoundboardSounds.handleGuildCreate(data.id, data.soundboard_sounds);
 	VoiceRuntime.handleGuildCreate(data);
 	Messages.handleGuildCreate({guild: data});
 	ReadStates.handleGuildCreate({guild: data});

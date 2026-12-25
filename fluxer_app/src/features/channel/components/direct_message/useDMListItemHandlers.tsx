@@ -207,11 +207,12 @@ export function useDMListItemHandlers({
 	}, [recipient, closeAllSheets]);
 	const handleStartVoiceCall = useCallback(async () => {
 		if (!recipient || recipient.bot) return;
+		const inputTimeStamp = performance.now();
 		ModalCommands.runAfterBottomSheetClose(closeAllSheets, () => {
 			void (async () => {
 				try {
 					const dmChannelId = await PrivateChannelCommands.ensureDMChannel(recipient.id);
-					await CallUtils.requestStartCall(i18n, dmChannelId, {kind: 'voice'});
+					await CallUtils.requestStartCall(i18n, dmChannelId, {kind: 'voice', inputTimeStamp});
 				} catch (error) {
 					logger.error('Failed to start voice call:', error);
 				}
