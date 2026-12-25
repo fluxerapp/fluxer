@@ -8,12 +8,13 @@ import {
 } from '@app/features/accessibility/utils/FocusableElements';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 
-type JumpSection = 'communities' | 'channels' | 'user-area' | 'messages' | 'composer' | 'side-panel';
+type JumpSection = 'communities' | 'channels' | 'user-area' | 'call' | 'messages' | 'composer' | 'side-panel';
 
 const JUMP_SECTION_ORDER: ReadonlyArray<JumpSection> = [
 	'communities',
 	'channels',
 	'user-area',
+	'call',
 	'messages',
 	'composer',
 	'side-panel',

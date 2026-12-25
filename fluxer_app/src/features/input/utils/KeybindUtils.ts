@@ -50,6 +50,7 @@ export function formatAriaKeyShortcut(combo: KeyCombo): string | undefined {
 	if (combo.meta || (combo.ctrlOrMeta && isMacPlatform())) parts.push('Meta');
 	if (combo.alt) parts.push('Alt');
 	if (combo.shift) parts.push('Shift');
+	for (const code of combo.chord ?? []) parts.push(ariaKeyName(code));
 	if (!isPrimaryKeyAlreadyRepresentedByModifier(combo)) parts.push(ariaKeyName(rawKey));
 	return parts.join('+');
 }
@@ -155,12 +156,22 @@ export function formatKeyCombo(i18n: I18n, combo: KeyCombo): string {
 	return formatKeyComboParts(i18n, combo).join(' + ');
 }
 
+function formatRightSideModifierOnly(i18n: I18n, combo: KeyCombo): string | null {
+	if (!combo.modifierOnly || combo.bothSides || !combo.code?.endsWith('Right')) return null;
+	if (!isModifierKeyName(combo.code)) return null;
+	const flagCount = [combo.ctrlOrMeta, combo.ctrl, combo.alt, combo.shift, combo.meta].filter(Boolean).length;
+	if (flagCount > 1) return null;
+	return i18n._(RIGHT_KEY_DESCRIPTOR, {keyName: formatPrimaryKeySymbol(i18n, combo.code)});
+}
+
 export function formatKeyComboParts(i18n: I18n, combo: KeyCombo): Array<string> {
 	const parts: Array<string> = [];
 	if (combo.modifierOnly && combo.bothSides) {
 		const formatted = formatBothSidesModifier(i18n, combo);
 		if (formatted) return formatted;
 	}
+	const rightSideModifier = formatRightSideModifierOnly(i18n, combo);
+	if (rightSideModifier !== null) return [rightSideModifier];
 	if (combo.ctrl) {
 		parts.push(isMacPlatform() ? CONTROL_KEY_SYMBOL : i18n._(CTRL_DESCRIPTOR));
 	} else if (combo.ctrlOrMeta) {
@@ -181,6 +192,7 @@ export function formatKeyComboParts(i18n: I18n, combo: KeyCombo): Array<string> 
 		parts.push(formatGamepadButton(i18n, combo.gamepadButton));
 		return parts;
 	}
+	for (const code of combo.chord ?? []) parts.push(formatPrimaryKeySymbol(i18n, code));
 	const rawKey = getPrimaryKeyForComboDisplay(combo);
 	if (
 		isPrimaryKeyAlreadyRepresentedByModifier(combo) ||

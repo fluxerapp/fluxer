@@ -11,7 +11,7 @@ interface UseStreamWatchDoubleClickOptions {
 	streamParticipantIdentity: string | null;
 	guildId: string | null;
 	channelId: string | null;
-	startWatching: () => void;
+	startWatching: (inputTimeStamp?: number) => void;
 	onNavigateToWatch?: () => void;
 }
 
@@ -50,7 +50,7 @@ export function useStreamWatchDoubleClick({
 				event.preventDefault();
 				event.stopPropagation();
 				PopoutCommands.closeAll();
-				startWatching();
+				startWatching(event.timeStamp);
 				VoiceCallLayoutCommands.setLayoutMode('focus');
 				VoiceCallLayoutCommands.setPinnedParticipant(streamParticipantIdentity, VoiceTrackSource.ScreenShare);
 				if (isConnectedToChannel) {

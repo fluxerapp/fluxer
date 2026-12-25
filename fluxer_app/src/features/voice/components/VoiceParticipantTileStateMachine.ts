@@ -2,6 +2,7 @@
 
 import type {VoiceParticipantTilePresentation} from '@app/features/voice/components/voice_participant_tile/shared';
 import type {VoiceMediaGraphStreamTileState} from '@app/features/voice/engine/VoiceMediaGraphTileState';
+import {MEDIA_INDICATOR_DELAY_MS, MIN_SHOWN_MS} from '@app/features/voice/presentation/VoicePresentationTimings';
 import {assign, initialTransition, setup, transition} from 'xstate';
 
 export type VoiceParticipantTileScreenShareStateValue =
@@ -16,20 +17,24 @@ export interface VoiceParticipantTileScreenShareSignals {
 	isScreenShare: boolean;
 	isOwnScreenShare: boolean;
 	isFocusedPlaceholderTile: boolean;
-	isFocusPresentationTile: boolean;
+	presentation: VoiceParticipantTilePresentation;
 	isTrackReference: boolean;
 	cameraLocallyDisabled: boolean;
 	isRepublishGracePending: boolean;
 }
 
-export interface VoiceParticipantTileCameraBufferingSignals {
-	isScreenShare: boolean;
-	isFocusedPlaceholderTile: boolean;
-	cameraLocallyDisabled: boolean;
-	isOwnCameraHidden: boolean;
-	isCameraActive: boolean;
-	hasVideo: boolean;
-	hasRenderedVideoFrame: boolean;
+export interface VoiceParticipantTileFirstFrameSignals {
+	expected: boolean;
+	painted: boolean;
+	awaitingSinceMs: number | null;
+	indicatorShownSinceMs: number | null;
+	nowMs: number;
+}
+
+export interface VoiceParticipantTileFirstFrameView {
+	showVideo: boolean;
+	showIndicator: boolean;
+	nextChangeAtMs: number | null;
 }
 
 export interface VoiceParticipantTileStreamAudioSignals {
@@ -71,7 +76,7 @@ const DEFAULT_SIGNALS: VoiceParticipantTileScreenShareSignals = {
 	isScreenShare: false,
 	isOwnScreenShare: false,
 	isFocusedPlaceholderTile: false,
-	isFocusPresentationTile: false,
+	presentation: 'grid',
 	isTrackReference: false,
 	cameraLocallyDisabled: false,
 	isRepublishGracePending: false,
@@ -133,23 +138,25 @@ function shouldShowScreenShareBuffering(signals: VoiceParticipantTileScreenShare
 	}
 }
 
-export type ScreenShareBufferingPresentation = 'spinner' | 'last-frame';
+export type ScreenShareBufferingPresentation = 'opening' | 'video-frame' | 'last-frame';
 
 export interface ScreenShareBufferingPresentationSignals extends VoiceParticipantTileScreenShareSignals {
 	hasRetainedLastFrame: boolean;
+	hasPaintedFrame: boolean;
 }
 
 export function selectScreenShareBufferingPresentation(
 	signals: ScreenShareBufferingPresentationSignals,
 ): ScreenShareBufferingPresentation | null {
 	if (!shouldShowScreenShareBuffering(signals)) return null;
+	if (signals.hasPaintedFrame) return 'video-frame';
 	if (signals.hasRetainedLastFrame) return 'last-frame';
-	return 'spinner';
+	return 'opening';
 }
 
 function shouldShowStreamEnded(signals: VoiceParticipantTileScreenShareSignals): boolean {
 	if (!isRemoteVisibleScreenShare(signals)) return false;
-	if (signals.isFocusPresentationTile) return false;
+	if (signals.presentation !== 'grid') return false;
 	if (signals.graphTileState !== 'publicationMissing') return false;
 	if (signals.isRepublishGracePending) return false;
 	return !signals.isTrackReference;
@@ -158,9 +165,8 @@ function shouldShowStreamEnded(signals: VoiceParticipantTileScreenShareSignals):
 function shouldShowWatchPrompt(signals: VoiceParticipantTileScreenShareSignals): boolean {
 	if (!isRemoteVisibleScreenShare(signals)) return false;
 	if (graphTileStateHoldsWatchIntent(signals.graphTileState)) return false;
-	if (!signals.isTrackReference) return false;
 	if (signals.cameraLocallyDisabled) return false;
-	return !signals.isFocusPresentationTile;
+	return signals.presentation !== 'focus-secondary';
 }
 
 export function shouldShowTileStreamAudioControls(signals: VoiceParticipantTileStreamAudioSignals): boolean {
@@ -182,12 +188,23 @@ export function shouldShowTileControlPill(signals: VoiceParticipantTileControlPi
 	);
 }
 
-export function shouldShowCameraBuffering(signals: VoiceParticipantTileCameraBufferingSignals): boolean {
-	if (signals.isScreenShare) return false;
-	if (signals.isFocusedPlaceholderTile) return false;
-	if (signals.cameraLocallyDisabled) return false;
-	if (signals.isOwnCameraHidden) return false;
-	return signals.isCameraActive && (!signals.hasVideo || !signals.hasRenderedVideoFrame);
+export function selectVoiceParticipantTileFirstFrame(
+	signals: VoiceParticipantTileFirstFrameSignals,
+): VoiceParticipantTileFirstFrameView {
+	if (signals.painted) {
+		return {showVideo: true, showIndicator: false, nextChangeAtMs: null};
+	}
+	if (signals.expected && signals.awaitingSinceMs !== null) {
+		const dueMs = signals.awaitingSinceMs + MEDIA_INDICATOR_DELAY_MS;
+		const showIndicator = signals.nowMs >= dueMs;
+		return {showVideo: false, showIndicator, nextChangeAtMs: showIndicator ? null : dueMs};
+	}
+	if (signals.indicatorShownSinceMs === null) {
+		return {showVideo: false, showIndicator: false, nextChangeAtMs: null};
+	}
+	const holdUntilMs = signals.indicatorShownSinceMs + MIN_SHOWN_MS;
+	const showIndicator = signals.nowMs < holdUntilMs;
+	return {showVideo: false, showIndicator, nextChangeAtMs: showIndicator ? holdUntilMs : null};
 }
 
 export function selectVoiceParticipantTileCameraActive(signals: VoiceParticipantTileCameraActiveSignals): boolean {

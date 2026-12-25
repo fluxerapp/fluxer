@@ -56,6 +56,7 @@ export interface MenuSliderType {
 	onFormat?: (value: number) => string;
 	factoryDefaultValue?: number;
 	step?: number;
+	dimmed?: boolean;
 }
 
 export interface MenuCheckboxType {
@@ -411,6 +412,7 @@ const MenuSliderItem: React.FC<{item: MenuSliderType; isLast: boolean}> = observ
 					{item.label}
 				</span>
 				<Slider
+					className={item.dimmed ? styles.sliderDimmed : undefined}
 					defaultValue={item.value}
 					factoryDefaultValue={item.factoryDefaultValue ?? item.value}
 					minValue={item.minValue}

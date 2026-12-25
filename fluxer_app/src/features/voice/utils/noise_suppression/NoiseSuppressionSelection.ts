@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import NoiseSuppressionAvailability from '@app/features/voice/utils/noise_suppression/NoiseSuppressionAvailability';
 import {
 	detectWasmSimdSupport,
 	getNoiseSuppressionBackendDescriptor,
@@ -9,6 +10,7 @@ import {
 	type VoiceNoiseSuppressionBackend,
 } from '@app/features/voice/utils/noise_suppression/NoiseSuppressionBackends';
 import type {ResolvedVoiceProcessing} from '@app/features/voice/utils/VoiceProcessingProfile';
+import {supportsFluxerVoiceStereoCapture} from '@fluxer/voice_client/policy';
 
 const NOISE_SUPPRESSION_SAMPLE_RATE = 48000;
 const DEFAULT_NOISE_SUPPRESSION_BACKEND: VoiceNoiseSuppressionBackend = 'rnnoise';
@@ -22,13 +24,15 @@ export function readNoiseSuppressionRuntimeCapabilities(): NoiseSuppressionRunti
 }
 
 export function resolveNoiseSuppressionBackend(preference: unknown): VoiceNoiseSuppressionBackend {
-	return selectUsableNoiseSuppressionBackend(
-		isVoiceNoiseSuppressionBackend(preference) ? preference : DEFAULT_NOISE_SUPPRESSION_BACKEND,
-		readNoiseSuppressionRuntimeCapabilities(),
-	);
+	const requested = isVoiceNoiseSuppressionBackend(preference) ? preference : DEFAULT_NOISE_SUPPRESSION_BACKEND;
+	if (NoiseSuppressionAvailability.nativeEnhancedNoise !== null) {
+		return NoiseSuppressionAvailability.isNativeBackendSupported(requested) ? requested : 'standard';
+	}
+	return selectUsableNoiseSuppressionBackend(requested, readNoiseSuppressionRuntimeCapabilities());
 }
 
 export function supportsStereoCapture(profile: ResolvedVoiceProcessing): boolean {
+	if (profile.fluxerVoice) return supportsFluxerVoiceStereoCapture(profile.fluxerVoice.apm);
 	if (profile.echoCancellation || profile.autoGainControl) return false;
 	if (profile.browserNoiseSuppression || profile.deepFilter) return false;
 	return getNoiseSuppressionBackendDescriptor(profile.noiseSuppressionBackend).preservesInputChannels;

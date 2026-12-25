@@ -3,6 +3,7 @@
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import type {VoiceStateSyncPartial} from '@app/features/voice/engine/VoiceStateSyncTypes';
+import {isVoiceEngineV2AppParticipantSpeaking} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import {
 	buildVoiceParticipantIdentity,
 	parseVoiceParticipantIdentity,
@@ -21,6 +22,8 @@ const logger = new Logger('VoiceMediaEngineBridge');
 interface MediaEngineAccess {
 	channelId?: string | null;
 	connectionId?: string | null;
+	connectionAttemptId?: number;
+	isLiveConnectionAttempt?: (attemptId: number) => boolean;
 	connected?: boolean;
 	connecting?: boolean;
 	guildId?: string | null;
@@ -36,8 +39,10 @@ interface MediaEngineAccess {
 	) => Readonly<Record<string, VoiceMediaEngineVoiceState>>;
 	getVoiceStateByConnectionId?: (connectionId: string) => VoiceMediaEngineVoiceState | null;
 	syncLocalVoiceStateWithServer?: (partial: VoiceStateSyncPartial) => void;
+	reconcileLocalAudio?: (reason: string) => void;
 	setCameraEnabled?: (enabled: boolean) => Promise<void>;
 	upsertParticipant?: (participant: Participant) => void;
+	runSpeakingUpdate?: (update: () => void) => void;
 }
 
 export interface VoiceMediaEngineConnectionContext {
@@ -64,6 +69,7 @@ export interface VoiceMediaEngineVoiceState {
 	deaf?: boolean;
 	suppress?: boolean;
 	viewer_stream_keys?: ReadonlyArray<string>;
+	fluxer_voice?: boolean;
 }
 
 type VoiceEngineV2ParticipantWithAppPresence = VoiceEngineV2Participant & {
@@ -111,6 +117,15 @@ export function getVoiceConnectionContextFromMediaEngine(): VoiceMediaEngineConn
 	};
 }
 
+export function getVoiceConnectionAttemptIdFromMediaEngine(): number | null {
+	return getMediaEngine()?.connectionAttemptId ?? null;
+}
+
+export function isLiveVoiceConnectionAttemptFromMediaEngine(attemptId: number | null): boolean {
+	if (attemptId === null) return false;
+	return getMediaEngine()?.isLiveConnectionAttempt?.(attemptId) === true;
+}
+
 type VoiceMediaEngineVoiceStates = Readonly<
 	Record<string, Readonly<Record<string, Readonly<Record<string, VoiceMediaEngineVoiceState>>>>>
 >;
@@ -136,6 +151,7 @@ export function getVoiceEngineV2SnapshotFromMediaEngine(): VoiceEngineV2Snapshot
 export function setVoiceEngineV2ParticipantAudioLevelSpeaking(
 	identity: string,
 	speaking: boolean,
+	audible: boolean,
 	nowMs: number = Date.now(),
 ): boolean {
 	const store = getMediaEngine();
@@ -144,13 +160,44 @@ export function setVoiceEngineV2ParticipantAudioLevelSpeaking(
 		| VoiceEngineV2ParticipantWithAppPresence
 		| undefined;
 	if (!controller || !participant) return false;
-	const nextParticipant = {
-		...participant,
-		isAudioLevelSpeaking: speaking,
-		lastSpokeAt: speaking ? nowMs : (participant.lastSpokeAt ?? null),
-	};
-	controller.dispatch({type: 'room.participantJoined', participant: nextParticipant});
+	dispatchSpeakingParticipants(store, controller, [
+		{
+			...participant,
+			isAudioLevelSpeaking: speaking,
+			lastSpokeAt: speaking && audible ? nowMs : (participant.lastSpokeAt ?? null),
+		},
+	]);
 	return true;
+}
+
+export function stampVoiceEngineV2UserAudibleSpeech(userId: string, nowMs: number = Date.now()): void {
+	const store = getMediaEngine();
+	const controller = store?.voiceEngineV2Controller;
+	const participants = store?.voiceEngineV2Model?.participants as
+		| ReadonlyArray<VoiceEngineV2ParticipantWithAppPresence>
+		| undefined;
+	if (!controller || !participants) return;
+	const speakingParticipants = participants
+		.filter(
+			(participant) =>
+				parseVoiceParticipantIdentity(participant.identity).userId === userId &&
+				isVoiceEngineV2AppParticipantSpeaking(participant),
+		)
+		.map((participant) => ({...participant, lastSpokeAt: nowMs}));
+	if (speakingParticipants.length === 0) return;
+	dispatchSpeakingParticipants(store, controller, speakingParticipants);
+}
+
+function dispatchSpeakingParticipants(
+	store: MediaEngineAccess,
+	controller: VoiceEngineV2Controller,
+	participants: ReadonlyArray<VoiceEngineV2ParticipantWithAppPresence>,
+): void {
+	const dispatch = () => {
+		for (const participant of participants) controller.dispatch({type: 'room.participantJoined', participant});
+	};
+	if (store.runSpeakingUpdate) store.runSpeakingUpdate(dispatch);
+	else dispatch();
 }
 
 export function syncLocalVoiceStateWithServer(partial: VoiceStateSyncPartial): void {
@@ -159,6 +206,14 @@ export function syncLocalVoiceStateWithServer(partial: VoiceStateSyncPartial): v
 		store?.syncLocalVoiceStateWithServer?.(partial);
 	} catch (error) {
 		logger.error('Failed to sync voice state with server', error);
+	}
+}
+
+export function reconcileLocalAudioFromMediaEngine(reason: string): void {
+	try {
+		getMediaEngine()?.reconcileLocalAudio?.(reason);
+	} catch (error) {
+		logger.error('Failed to reconcile local audio', error);
 	}
 }
 
@@ -186,10 +241,12 @@ function streamKeysToWatchedStreams(
 ): {streams: Array<VoiceEngineV2WatchedStream>; unresolvedCount: number} {
 	const streams: Array<VoiceEngineV2WatchedStream> = [];
 	const seen = new Set<string>();
+	const localConnectionId = store.connectionId ?? null;
 	let unresolvedCount = 0;
 	for (const key of keys) {
 		const parsed = parseStreamKey(key);
 		if (!parsed?.connectionId) continue;
+		if (parsed.connectionId === localConnectionId) continue;
 		const participantIdentity = resolveParticipantIdentityForStreamKey(store, parsed.connectionId);
 		if (!participantIdentity) {
 			unresolvedCount += 1;

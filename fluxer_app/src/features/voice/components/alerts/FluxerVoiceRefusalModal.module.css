@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.message {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.helpLink {
+	align-self: flex-start;
+	color: var(--text-link);
+}

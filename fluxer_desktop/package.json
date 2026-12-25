@@ -38,6 +38,7 @@
 	},
 	"optionalDependencies": {
 		"@fluxer/app-store": "file:./native/app-store",
+		"@fluxer/fluxer-voice": "file:../fluxer_voice/desktop",
 		"@fluxer/gateway-socket": "file:./native/gateway-socket",
 		"@fluxer/hardware-encoder": "file:./native/hardware-encoder",
 		"@fluxer/linux-audio-capture": "file:./native/linux-audio-capture",

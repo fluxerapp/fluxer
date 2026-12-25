@@ -1,0 +1,249 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	height: 15rem;
+	min-width: 0;
+	contain: size layout;
+}
+
+.stateLine {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	height: 1.25rem;
+	flex: 0 0 auto;
+	min-width: 0;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	font-weight: 600;
+	color: var(--text-primary);
+}
+
+.stateIcon {
+	display: flex;
+	flex: 0 0 1rem;
+	width: 1rem;
+	height: 1rem;
+}
+
+.stateIconKeyed,
+.stateIconPending,
+.stateIconWarning {
+	width: 1rem;
+	height: 1rem;
+	transition: color var(--transition-fast);
+}
+
+.stateIconKeyed {
+	color: var(--status-online);
+}
+
+.stateIconPending {
+	color: var(--text-tertiary);
+}
+
+.stateIconWarning {
+	color: var(--status-warning);
+}
+
+.stateText {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.codeHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-2);
+	height: 1.5rem;
+	margin-top: var(--spacing-2);
+	flex: 0 0 auto;
+}
+
+.label {
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-secondary);
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.callCode {
+	height: 3rem;
+	margin-top: var(--spacing-1);
+	flex: 0 0 auto;
+}
+
+.hint {
+	height: 2rem;
+	margin: var(--spacing-1) 0 0;
+	flex: 0 0 auto;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-secondary);
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+
+.listBox {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	height: 5.5rem;
+	margin-top: var(--spacing-3);
+	flex: 0 0 auto;
+	min-width: 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+	overscroll-behavior: contain;
+}
+
+.heading {
+	flex: 0 0 1rem;
+	height: 1rem;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-secondary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	flex: 0 0 auto;
+	min-width: 0;
+}
+
+.streamRow {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	height: 2.25rem;
+	min-width: 0;
+	border-radius: 4px;
+	outline: none;
+}
+
+.streamRow:focus-visible,
+.verified:focus-visible {
+	box-shadow: 0 0 0 2px var(--focus-primary);
+}
+
+.name {
+	min-width: 0;
+	height: 1rem;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	font-weight: 600;
+	color: var(--text-primary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.stack {
+	display: inline-grid;
+	align-items: center;
+	min-width: 0;
+}
+
+.stackLayer {
+	grid-area: 1 / 1;
+	min-width: 0;
+}
+
+.hidden {
+	visibility: hidden;
+}
+
+.streamState {
+	height: 1rem;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-tertiary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.previewLine {
+	flex: 0 0 auto;
+	max-height: 2rem;
+	margin: 0;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-tertiary);
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+
+.peerRow {
+	display: grid;
+	grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: var(--spacing-2);
+	height: 1.75rem;
+	min-width: 0;
+}
+
+.peerRow .name {
+	font-weight: 500;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	height: 1.25rem;
+}
+
+.avatar {
+	display: flex;
+	width: 1.25rem;
+	height: 1.25rem;
+}
+
+.verified {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--spacing-1);
+	border-radius: 4px;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	font-weight: 600;
+	color: var(--status-online);
+	white-space: nowrap;
+	outline: none;
+}
+
+.verifiedIcon {
+	width: 0.75rem;
+	height: 0.75rem;
+}
+
+:global(html.reduced-motion) .stateIconKeyed,
+:global(html.reduced-motion) .stateIconPending,
+:global(html.reduced-motion) .stateIconWarning {
+	transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.stateIconKeyed,
+	.stateIconPending,
+	.stateIconWarning {
+		transition: none;
+	}
+}

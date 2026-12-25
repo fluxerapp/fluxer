@@ -1,15 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Logger} from '@app/features/platform/utils/AppLogger';
+import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {
 	type CapturedScreenShareTracks,
 	type DisplayScreenShareCaptureContext,
 	stopMediaTrack,
 	stopUnselectedStreamTracks,
 } from '@app/features/voice/engine/voice_screen_share_manager/shared';
+import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {SCREEN_SHARE_AUDIO_CAPTURE_CONSTRAINTS} from '@app/features/voice/utils/AudioPublishOptions';
-import {rememberCapturedDisplayAudioTrack} from '@app/features/voice/utils/NativeAudioCaptureBridge';
+import {
+	isNativeBridgeAudioTrack,
+	rememberCapturedDisplayAudioTrack,
+} from '@app/features/voice/utils/NativeAudioCaptureBridge';
 import {ScreenShareAudioCaptureError} from '@app/features/voice/utils/ScreenShareAudioCaptureError';
+import {showScreenShareAudioUnavailableToast} from '@app/features/voice/utils/ScreenShareAudioNotice';
+import {resolveScreenShareCursorCapture} from '@app/features/voice/utils/ScreenShareOptions';
 import type {ScreenShareCaptureOptions} from 'livekit-client';
+
+const logger = new Logger('DisplayMediaCapture');
 
 type DisplayMediaVideoConstraints = MediaTrackConstraints & {
 	cursor?: 'always' | 'motion' | 'never';
@@ -22,7 +32,10 @@ type DisplayMediaAudioConstraints = MediaTrackConstraints & {
 function resolveDisplayMediaCursorCapture(
 	displaySurface: DisplayMediaVideoConstraints['displaySurface'],
 ): 'always' | 'motion' | 'never' {
-	return displaySurface === 'window' ? 'never' : 'always';
+	return resolveScreenShareCursorCapture(
+		isFluxerVoiceCaptureActive() ? VoiceSettings.screenShareCursor : 'auto',
+		displaySurface,
+	);
 }
 
 function getDisplayMediaOptions(options?: ScreenShareCaptureOptions): DisplayMediaStreamOptions {
@@ -65,6 +78,28 @@ function getDisplayMediaOptions(options?: ScreenShareCaptureOptions): DisplayMed
 	} as DisplayMediaStreamOptions;
 }
 
+function capturesWholeScreen(stream: MediaStream): boolean {
+	return stream.getVideoTracks()[0]?.getSettings().displaySurface === 'monitor';
+}
+
+function dropWholeScreenAudio(stream: MediaStream): boolean {
+	if (!isFluxerVoiceCaptureActive() || !capturesWholeScreen(stream)) return false;
+	const browserAudioTracks = stream.getAudioTracks().filter((track) => !isNativeBridgeAudioTrack(track));
+	if (browserAudioTracks.length === 0) return false;
+	for (const track of browserAudioTracks) {
+		stream.removeTrack(track);
+		stopMediaTrack(track);
+	}
+	rememberCapturedDisplayAudioTrack(browserAudioTracks[0], true);
+	logger.warn('Whole screen audio from the browser includes the call itself, sharing video only');
+	showScreenShareAudioUnavailableToast('web-whole-screen-audio');
+	return true;
+}
+
+export function withWholeScreenAudioGuard(options: ScreenShareCaptureOptions): ScreenShareCaptureOptions {
+	return {...options, onDisplayMediaStream: dropWholeScreenAudio};
+}
+
 export async function createDisplayScreenShareTracks(
 	options?: ScreenShareCaptureOptions,
 	captureContext?: DisplayScreenShareCaptureContext,
@@ -75,6 +110,7 @@ export async function createDisplayScreenShareTracks(
 	const displayMediaOptions = getDisplayMediaOptions(options);
 	const stream = await navigator.mediaDevices.getDisplayMedia(displayMediaOptions);
 	try {
+		const droppedAudio = dropWholeScreenAudio(stream);
 		const videoTrack = stream.getVideoTracks()[0];
 		if (!videoTrack) {
 			throw new Error('No video track found in screen share capture');
@@ -84,7 +120,9 @@ export async function createDisplayScreenShareTracks(
 		}
 		const capturedAudioTrack = stream.getAudioTracks()[0];
 		const audioTrack = capturedAudioTrack?.readyState === 'live' ? capturedAudioTrack : undefined;
-		rememberCapturedDisplayAudioTrack(capturedAudioTrack, Boolean(capturedAudioTrack) && !audioTrack);
+		if (!droppedAudio) {
+			rememberCapturedDisplayAudioTrack(capturedAudioTrack, Boolean(capturedAudioTrack) && !audioTrack);
+		}
 		if (captureContext?.requireAudio && !audioTrack) {
 			throw new ScreenShareAudioCaptureError({
 				sourceId: captureContext.sourceId,

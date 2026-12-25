@@ -4,14 +4,25 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
+import {
+	isFluxerVoiceRoom,
+	setFluxerVoiceParticipantPan,
+	setFluxerVoiceParticipantVolume,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
+import {stampVoiceEngineV2UserAudibleSpeech} from '@app/features/voice/engine/VoiceMediaEngineBridge';
 import {isScreenShareAudioPublicationLike, VoiceTrackKind} from '@app/features/voice/engine/VoiceTrackSource';
-import {getRemoteVoicePlaybackBoost} from '@app/features/voice/state/RemoteVoicePlaybackBoost';
+import {
+	effectiveRemoteVoicePlaybackBoost,
+	getRemoteVoicePlaybackBoost,
+} from '@app/features/voice/state/RemoteVoicePlaybackBoost';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {
+	clampRemoteVoiceVolumePercent,
+	clampStoredRemoteVoiceVolumePercent,
+	clampVoicePan,
 	clampVoiceTrackTotalGain,
-	clampVoiceVolumePercent,
 	composeVoiceVolumeGain,
 	recalibrateStoredVoiceVolumes,
 } from '@app/features/voice/utils/VoiceVolumeUtils';
@@ -61,14 +72,15 @@ function getVoiceConnectionContext(): VoiceConnectionContextAccess {
 	}
 }
 
-export function isStreamAudioPlaybackEnabled(streamKey: string | null): boolean {
+export function isStreamAudioPlaybackEnabled(streamKey: string | null, userId: string | null): boolean {
 	if (getEffectiveAudioState().serverDeaf) return false;
-	return streamKey ? !StreamAudioPrefs.isMuted(streamKey) : true;
+	return streamKey ? !StreamAudioPrefs.isMuted(streamKey, userId) : true;
 }
 
 class ParticipantVolume {
 	volumes: Record<string, number> = {};
 	localMutes: Record<string, boolean> = {};
+	pans: Record<string, number> = {};
 	outputVolumeRecalibratedV1 = false;
 	connectionVolumesByLocalConnectionId: Record<string, Record<string, number>> = {};
 	private listeners = new Set<() => void>();
@@ -79,6 +91,7 @@ class ParticipantVolume {
 			{
 				listeners: false,
 				getVolume: false,
+				getPan: false,
 				isLocalMuted: false,
 				getConnectionVolume: false,
 				notifyListeners: false,
@@ -89,7 +102,7 @@ class ParticipantVolume {
 	}
 
 	private async initPersistence(): Promise<void> {
-		await makePersistent(this, 'ParticipantVolume', ['volumes', 'localMutes', 'outputVolumeRecalibratedV1']);
+		await makePersistent(this, 'ParticipantVolume', ['volumes', 'localMutes', 'pans', 'outputVolumeRecalibratedV1']);
 		this.applyOutputVolumeRecalibration();
 	}
 
@@ -103,7 +116,7 @@ class ParticipantVolume {
 	}
 
 	setVolume(userId: string, volume: number): void {
-		const clamped = clampVoiceVolumePercent(volume);
+		const clamped = clampStoredRemoteVoiceVolumePercent(volume);
 		this.volumes = {
 			...this.volumes,
 			[userId]: clamped,
@@ -112,11 +125,18 @@ class ParticipantVolume {
 		logger.debug(`Set volume for ${userId}: ${clamped}`);
 	}
 
+	setPan(userId: string, pan: number): void {
+		const clamped = clampVoicePan(pan);
+		const {[userId]: _previous, ...others} = this.pans;
+		this.pans = clamped === 0 ? others : {...others, [userId]: clamped};
+		this.notifyListeners();
+		logger.debug(`Set pan for ${userId}: ${clamped}`);
+	}
+
 	setLocalMute(userId: string, muted: boolean): void {
-		this.localMutes = {
-			...this.localMutes,
-			[userId]: muted,
-		};
+		const {[userId]: previous, ...others} = this.localMutes;
+		if (previous === true && !muted) stampVoiceEngineV2UserAudibleSpeech(userId);
+		this.localMutes = muted ? {...others, [userId]: true} : others;
 		this.notifyListeners();
 		logger.debug(`Set local mute for ${userId}: ${muted}`);
 	}
@@ -126,7 +146,7 @@ class ParticipantVolume {
 		if (!localConnectionId || !connectionId) {
 			return;
 		}
-		const clamped = clampVoiceVolumePercent(volume);
+		const clamped = clampStoredRemoteVoiceVolumePercent(volume);
 		const existingBucket = this.connectionVolumesByLocalConnectionId[localConnectionId] ?? {};
 		this.connectionVolumesByLocalConnectionId = {
 			...this.connectionVolumesByLocalConnectionId,
@@ -140,7 +160,11 @@ class ParticipantVolume {
 	}
 
 	getVolume(userId: string): number {
-		return clampVoiceVolumePercent(this.volumes[userId] ?? 100);
+		return clampStoredRemoteVoiceVolumePercent(this.volumes[userId] ?? 100);
+	}
+
+	getPan(userId: string): number {
+		return clampVoicePan(this.pans[userId] ?? 0);
 	}
 
 	getConnectionVolume(connectionId: string | null): number {
@@ -152,7 +176,7 @@ class ParticipantVolume {
 			return 100;
 		}
 		const bucket = this.connectionVolumesByLocalConnectionId[localConnectionId];
-		return clampVoiceVolumePercent(bucket?.[connectionId] ?? 100);
+		return clampStoredRemoteVoiceVolumePercent(bucket?.[connectionId] ?? 100);
 	}
 
 	isLocalMuted(userId: string): boolean {
@@ -175,11 +199,11 @@ class ParticipantVolume {
 	applySettingsToRoom(room: Room | null): void {
 		if (!room) return;
 		room.remoteParticipants.forEach((participant) => {
-			this.applySettingsToParticipant(participant);
+			this.applySettingsToParticipant(participant, room);
 		});
 	}
 
-	applySettingsToParticipant(participant: RemoteParticipant): void {
+	applySettingsToParticipant(participant: RemoteParticipant, room: Room): void {
 		const userId = idUser(participant.identity);
 		if (!userId) return;
 		const connectionId = idConnection(participant.identity);
@@ -187,21 +211,33 @@ class ParticipantVolume {
 		const streamKey = connectionId
 			? getStreamKey(connectionContext.guildId, connectionContext.channelId, connectionId)
 			: null;
-		const userVolume = this.getVolume(userId);
-		const connectionVolume = this.getConnectionVolume(connectionId);
+		const fluxerVoice = isFluxerVoiceRoom(room);
+		const userVolume = clampRemoteVoiceVolumePercent(this.getVolume(userId), fluxerVoice);
+		const connectionVolume = clampRemoteVoiceVolumePercent(this.getConnectionVolume(connectionId), fluxerVoice);
 		const outputVolume = VoiceSettings.getOutputVolume();
 		const locallyMuted = this.isLocalMuted(userId);
 		const {effectiveDeaf} = getEffectiveAudioState();
-		const streamAudioPlaybackEnabled = isStreamAudioPlaybackEnabled(streamKey);
+		const streamAudioPlaybackEnabled = isStreamAudioPlaybackEnabled(streamKey, userId);
+		const normalizeIncomingVoices = VoiceSettings.getNormalizeIncomingVoices();
+		setFluxerVoiceParticipantPan(room, participant.identity, this.getPan(userId));
 		participant.audioTrackPublications.forEach((pub) => {
 			const isScreenShareAudio = isScreenShareAudioPublicationLike(pub);
-			const streamVolume = streamKey ? StreamAudioPrefs.getVolume(streamKey) : 100;
+			const streamVolume = clampRemoteVoiceVolumePercent(
+				streamKey ? StreamAudioPrefs.getVolume(streamKey, userId) : 100,
+				fluxerVoice,
+			);
 			const baseVolume = isScreenShareAudio
 				? composeVoiceVolumeGain(streamVolume, outputVolume)
 				: composeVoiceVolumeGain(userVolume, connectionVolume, outputVolume);
-			const playbackBoost = isScreenShareAudio ? 1 : getRemoteVoicePlaybackBoost(participant.identity);
+			const playbackBoost = effectiveRemoteVoicePlaybackBoost(getRemoteVoicePlaybackBoost(participant.identity), {
+				normalizeIncomingVoices,
+				screenShareAudio: isScreenShareAudio,
+			});
 			const nextVolume = clampVoiceTrackTotalGain(baseVolume * playbackBoost);
 			const shouldDisable = isScreenShareAudio ? !streamAudioPlaybackEnabled : locallyMuted || effectiveDeaf;
+			if (fluxerVoice) {
+				setFluxerVoiceParticipantVolume(room, participant.identity, isScreenShareAudio, nextVolume, shouldDisable);
+			}
 			logger.debug('Applying remote audio publication prefs', {
 				participantIdentity: participant.identity,
 				source: pub.source,

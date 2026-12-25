@@ -9,6 +9,8 @@ import {
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import type {NormalizedVoiceState, VoiceGatewayVoiceStates} from '@app/features/voice/engine/VoiceGatewayStateMachine';
+import {goLiveStreamKey} from '@app/features/voice/state/GoLiveStreamKeys';
+import GoLiveStreams, {useGoLiveStreamsVersion} from '@app/features/voice/state/GoLiveStreams';
 import {useMemo, useRef} from 'react';
 
 export interface SpectatorEntry {
@@ -46,6 +48,22 @@ function findUserIdByConnectionId(allStates: Readonly<VoiceGatewayVoiceStates>, 
 	return null;
 }
 
+interface GoLiveViewers {
+	channelId: string;
+	userIds: ReadonlySet<string>;
+}
+
+function goLiveViewerIds(
+	parsed: ReturnType<typeof parseStreamKey>,
+	streamerUserId: string | null,
+): GoLiveViewers | null {
+	if (parsed === null || parsed.channelId === null || streamerUserId === null) return null;
+	const stream = GoLiveStreams.get(
+		goLiveStreamKey({guildId: parsed.guildId, channelId: parsed.channelId, ownerId: streamerUserId}),
+	);
+	return stream === null ? null : {channelId: stream.channelId, userIds: new Set(stream.viewerIds)};
+}
+
 function pushSpectatorEntry(
 	entries: Array<SpectatorEntry>,
 	voiceState: NormalizedVoiceState,
@@ -53,9 +71,13 @@ function pushSpectatorEntry(
 	streamKey: string,
 	localConnectionId: string | null | undefined,
 	streamerUserId: string | null | undefined,
+	goLiveViewers: GoLiveViewers | null,
 ): void {
-	const viewerStreamKeys = voiceState.viewer_stream_keys;
-	if (!viewerStreamKeys?.includes(streamKey)) return;
+	const watching =
+		goLiveViewers !== null
+			? goLiveViewers.userIds.has(voiceState.user_id) && voiceState.channel_id === goLiveViewers.channelId
+			: (voiceState.viewer_stream_keys?.includes(streamKey) ?? false);
+	if (!watching) return;
 	if (localConnectionId != null && voiceState.connection_id === localConnectionId) return;
 	if (streamerUserId != null && voiceState.user_id === streamerUserId) return;
 	if (seenConnections.has(voiceState.connection_id)) return;
@@ -73,6 +95,7 @@ function pushSpectatorEntry(
 export function useStreamSpectators(streamKey: string, streamerUserId?: string | null): StreamSpectatorsResult {
 	useMediaEngineVersion();
 	const allStates = MediaEngine.getAllVoiceStates();
+	const goLiveVersion = useGoLiveStreamsVersion();
 	const localConnectionId = MediaEngine.connectionId;
 	const spectatorSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
 	return useMemo(() => {
@@ -80,6 +103,7 @@ export function useStreamSpectators(streamKey: string, streamerUserId?: string |
 		const parsedStreamKey = parseStreamKey(streamKey);
 		const inferredStreamerUserId =
 			streamerUserId ?? (parsedStreamKey ? findUserIdByConnectionId(allStates, parsedStreamKey.connectionId) : null);
+		const goLiveViewers = goLiveViewerIds(parsedStreamKey, inferredStreamerUserId);
 		const entries: Array<SpectatorEntry> = [];
 		const seenConnections = new Set<string>();
 		for (const guildId in allStates) {
@@ -98,6 +122,7 @@ export function useStreamSpectators(streamKey: string, streamerUserId?: string |
 						streamKey,
 						localConnectionId,
 						inferredStreamerUserId,
+						goLiveViewers,
 					);
 				}
 			}
@@ -119,5 +144,5 @@ export function useStreamSpectators(streamKey: string, streamerUserId?: string |
 			viewerIds.push(entry.userId);
 		}
 		return {viewerIds, viewerUsers, spectatorEntries};
-	}, [allStates, localConnectionId, streamerUserId, streamKey]);
+	}, [allStates, localConnectionId, streamerUserId, streamKey, goLiveVersion]);
 }

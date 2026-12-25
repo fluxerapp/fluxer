@@ -156,11 +156,12 @@ export const GuildMemberActionsSheet: FC<GuildMemberActionsSheetProps> = observe
 			);
 		};
 		const handleStartVoiceCall = async () => {
+			const inputTimeStamp = performance.now();
 			ModalCommands.runAfterBottomSheetClose(onClose, () => {
 				void (async () => {
 					try {
 						const channelId = await PrivateChannelCommands.ensureDMChannel(user.id);
-						await CallUtils.requestStartCall(i18n, channelId, {kind: 'voice'});
+						await CallUtils.requestStartCall(i18n, channelId, {kind: 'voice', inputTimeStamp});
 					} catch (error) {
 						logger.error('Failed to start voice call', error);
 					}

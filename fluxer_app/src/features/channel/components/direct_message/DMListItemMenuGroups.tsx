@@ -18,7 +18,6 @@ import {
 	RecordDebugModal,
 	USER_RECORD_DESCRIPTOR,
 } from '@app/features/devtools/components/debug/RecordDebugModal';
-
 import {
 	ADD_NOTE_DESCRIPTOR,
 	ADD_TO_FAVORITE_CHANNELS_DESCRIPTOR,
@@ -77,6 +76,7 @@ import UserGuildSettings from '@app/features/user/state/UserGuildSettings';
 import UserSettings from '@app/features/user/state/UserSettings';
 import Users from '@app/features/user/state/Users';
 import {canPerform} from '@app/features/user/utils/AccountGates';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {hasActiveDirectCallWithUser} from '@app/features/voice/utils/PrivateCallMenuUtils';
 import {getMutedText} from '@app/lib/overlay/OverlayContextMenu';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
@@ -263,17 +263,19 @@ export function buildMobileMenuGroups({
 				onClick: handlers.handleViewProfile,
 			},
 		];
-		if (!hasActiveDirectCallWithUser(recipient.id)) {
-			profileItems.push({
-				icon: (
-					<VoiceCallIcon
-						size={20}
-						data-flx="channel.direct-message.dm-list-item-menu-groups.build-mobile-menu-groups.voice-call-icon"
-					/>
-				),
-				label: i18n._(START_VOICE_CALL_DESCRIPTOR),
-				onClick: handlers.handleStartVoiceCall,
-			});
+		if (!(restrictRecipientActions && isFluxerVoiceSwitchOn())) {
+			if (!hasActiveDirectCallWithUser(recipient.id)) {
+				profileItems.push({
+					icon: (
+						<VoiceCallIcon
+							size={20}
+							data-flx="channel.direct-message.dm-list-item-menu-groups.build-mobile-menu-groups.voice-call-icon"
+						/>
+					),
+					label: i18n._(START_VOICE_CALL_DESCRIPTOR),
+					onClick: handlers.handleStartVoiceCall,
+				});
+			}
 		}
 		if (!restrictRecipientActions) {
 			if (!StreamerMode.shouldHidePersonalInformation) {

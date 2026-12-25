@@ -70,7 +70,15 @@ export class Store implements StoreLike {
 	}
 }
 
-export function useStoreVersion(store: StoreLike): number {
-	const externalVersion = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+const subscribeNever = (): (() => void) => () => {};
+const readNoVersion = (): number => 0;
+
+export function useStoreVersion(store: StoreLike, enabled = true): number {
+	const externalVersion = useSyncExternalStore(
+		enabled ? store.subscribe : subscribeNever,
+		enabled ? store.getSnapshot : readNoVersion,
+		enabled ? store.getServerSnapshot : readNoVersion,
+	);
+	if (!enabled) return externalVersion;
 	return store.getMobxSnapshot?.() ?? externalVersion;
 }

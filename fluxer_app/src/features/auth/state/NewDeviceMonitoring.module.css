@@ -1,5 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
+.alertLinks {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+}
+
 .ignoreDeviceLink {
 	display: inline;
 	align-self: flex-start;

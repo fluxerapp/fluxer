@@ -12,6 +12,7 @@ import {
 	shouldShowDirectMessageSettings,
 	shouldShowFriendSettings,
 	shouldShowFriendsAndDirectMessageSettings,
+	shouldShowVoiceEncryptionSettings,
 } from '@app/features/user/components/settings_utils/SettingsVisibility';
 import type {SectionDefinition} from '@app/features/user/components/settings_utils/section_registry/SectionRegistryTypes';
 import {
@@ -34,6 +35,7 @@ import {
 	MUTUAL_GUILDS_DESCRIPTOR,
 	PROFILE_PRIVACY_LABEL_DESCRIPTOR as PROFILE_PRIVACY_DESCRIPTOR,
 	SENSITIVE_CONTENT_2_DESCRIPTOR,
+	VOICE_ENCRYPTION_DESCRIPTOR,
 } from '@app/features/user/utils/UserMessageDescriptors';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -419,6 +421,14 @@ export const privacySafetySections = [
 			SAFETY_DESCRIPTOR,
 		],
 		isAdvanced: false,
+	},
+	{
+		id: 'voice-encryption',
+		tabType: 'privacy_safety',
+		label: VOICE_ENCRYPTION_DESCRIPTOR,
+		keywords: [VOICE_ENCRYPTION_DESCRIPTOR, VOICE_DESCRIPTOR, PRIVACY_DESCRIPTOR],
+		isAdvanced: false,
+		isVisible: shouldShowVoiceEncryptionSettings,
 	},
 	{
 		id: 'data-export',

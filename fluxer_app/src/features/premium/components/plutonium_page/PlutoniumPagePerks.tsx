@@ -18,6 +18,7 @@ import {
 	PERK_CUSTOM_TAG_DESCRIPTOR,
 	PERK_ENTRANCE_SOUND_DESCRIPTOR,
 	PERK_GLOBAL_EXPRESSIONS_DESCRIPTOR,
+	PERK_GLOBAL_SOUNDS_DESCRIPTOR,
 	PERK_MESSAGE_CHARACTERS_DESCRIPTOR,
 	PERK_PER_COMMUNITY_PROFILES_DESCRIPTOR,
 	PERK_PROFILE_BADGE_DESCRIPTOR,
@@ -32,6 +33,7 @@ import {
 	showcasePerkIds,
 } from '@app/features/premium/components/plutonium_page/PlutoniumPageShowcase';
 import {getPremiumProductName, shouldShowFluxerPremiumIcon} from '@app/features/premium/utils/PremiumUtils';
+import {soundboardPerkListed} from '@app/features/premium/utils/SoundboardPerks';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {
 	BASE_VIDEO_QUALITY_CAPS,
@@ -58,6 +60,7 @@ type PerkId =
 	| 'screen_share'
 	| 'camera'
 	| 'global_expressions'
+	| 'global_sounds'
 	| 'animated_profile'
 	| 'per_guild_profiles'
 	| 'custom_discriminator'
@@ -79,12 +82,15 @@ const PERK_DEFINITIONS: ReadonlyArray<{id: PerkId; icon: PlutoniumPageIconName; 
 	{id: 'screen_share', icon: 'monitor', label: PERK_SCREEN_SHARE_DESCRIPTOR},
 	{id: 'camera', icon: 'videoCamera', label: PERK_CAMERA_DESCRIPTOR},
 	{id: 'global_expressions', icon: 'globe', label: PERK_GLOBAL_EXPRESSIONS_DESCRIPTOR},
+	{id: 'global_sounds', icon: 'waveform', label: PERK_GLOBAL_SOUNDS_DESCRIPTOR},
 	{id: 'animated_profile', icon: 'gif', label: PERK_ANIMATED_PROFILE_DESCRIPTOR},
 	{id: 'per_guild_profiles', icon: 'userCircle', label: PERK_PER_COMMUNITY_PROFILES_DESCRIPTOR},
 	{id: 'custom_discriminator', icon: 'hash', label: PERK_CUSTOM_TAG_DESCRIPTOR},
 	{id: 'profile_badge', icon: 'atom', label: PERK_PROFILE_BADGE_DESCRIPTOR},
 	{id: 'entrance_sounds', icon: 'speakerHigh', label: PERK_ENTRANCE_SOUND_DESCRIPTOR},
 ];
+
+const TIER_PERK_IDS: Partial<Record<PerkId, string>> = {global_sounds: 'global_expressions'};
 
 function findPerk(id: string): LimitTierPerk | undefined {
 	return LIMIT_TIER_PERKS.find((perk) => perk.id === id);
@@ -141,7 +147,7 @@ function resolveValues(i18n: I18n, id: PerkId): PerkRow['values'] | 'same' {
 					};
 		return values.free === values.premium ? 'same' : values;
 	}
-	const perk = findPerk(id);
+	const perk = findPerk(TIER_PERK_IDS[id] ?? id);
 	if (!perk) return 'same';
 	if (isBooleanTierPerk(perk)) {
 		const free = perk.limitKey
@@ -159,6 +165,7 @@ function buildRows(i18n: I18n): Array<PerkRow> {
 	const rows: Array<PerkRow> = [];
 	for (const definition of PERK_DEFINITIONS) {
 		if (definition.id === 'custom_discriminator' && RuntimeConfig.usesUniqueUsernames) continue;
+		if (!soundboardPerkListed(definition.id)) continue;
 		const values = resolveValues(i18n, definition.id);
 		if (values === 'same') continue;
 		rows.push({...definition, values});

@@ -37,6 +37,7 @@
 	display: flex;
 	align-items: center;
 	box-sizing: border-box;
+	height: var(--layout-voice-connection-height);
 	padding: 0 var(--spacing-3);
 }
 

@@ -119,6 +119,29 @@ export async function detectSilence(track: AudioTrack, timeOffset = 200): Promis
 	return false;
 }
 
+export async function detectSilenceOn(
+	track: AudioTrack,
+	ctx: AudioContext | undefined,
+	timeOffset = 200,
+): Promise<boolean> {
+	if (ctx?.state !== 'running') {
+		return false;
+	}
+	const analyser = ctx.createAnalyser();
+	analyser.fftSize = 2048;
+	const dataArray = new Uint8Array(analyser.frequencyBinCount);
+	const source = ctx.createMediaStreamSource(new MediaStream([track.mediaStreamTrack]));
+	source.connect(analyser);
+	try {
+		await sleep(timeOffset);
+		analyser.getByteTimeDomainData(dataArray);
+	} finally {
+		source.disconnect();
+		analyser.disconnect();
+	}
+	return !dataArray.some((sample) => sample !== 128 && sample !== 0);
+}
+
 export function getNewAudioContext(): AudioContext | undefined {
 	const AudioContext = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
 	if (AudioContext) {

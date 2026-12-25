@@ -37,6 +37,9 @@ import type {
 } from '@fluxer/voice_engine_v2/src/runtime/VoiceEngineV2Runtime';
 
 export class VoiceEngineV2Controller {
+	private modelSnapshot: VoiceEngineV2Snapshot | null = null;
+	private modelValue: VoiceEngineV2Model | null = null;
+
 	constructor(private readonly runtime: VoiceEngineV2Runtime) {}
 
 	get snapshot(): VoiceEngineV2Snapshot {
@@ -44,7 +47,12 @@ export class VoiceEngineV2Controller {
 	}
 
 	get model(): VoiceEngineV2Model {
-		return selectVoiceEngineV2Model(this.runtime.snapshot);
+		const snapshot = this.runtime.snapshot;
+		if (this.modelValue === null || this.modelSnapshot !== snapshot) {
+			this.modelValue = selectVoiceEngineV2Model(snapshot);
+			this.modelSnapshot = snapshot;
+		}
+		return this.modelValue;
 	}
 
 	subscribe(listener: VoiceEngineV2RuntimeListener): () => void {

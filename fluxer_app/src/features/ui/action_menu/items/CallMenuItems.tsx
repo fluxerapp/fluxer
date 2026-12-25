@@ -18,6 +18,7 @@ import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import CallState from '@app/features/voice/state/CallState';
 import * as CallUtils from '@app/features/voice/utils/CallUtils';
 import {hasActiveDirectCallWithUser} from '@app/features/voice/utils/PrivateCallMenuUtils';
+import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -28,7 +29,7 @@ const STOP_RINGING_DESCRIPTOR = msg({
 	message: 'Stop ringing',
 	comment: 'Action that stops ringing the selected participant in a voice call.',
 });
-const RING_DESCRIPTOR = msg({
+export const RING_DESCRIPTOR = msg({
 	message: 'Ring',
 	comment: 'Action that rings the selected participant in a voice call.',
 });
@@ -112,6 +113,23 @@ export const StartVideoCallMenuItem: React.FC<StartVideoCallMenuItemProps> = obs
 	);
 });
 
+export async function ringCallRecipient(i18n: I18n, channelId: string, userId: string): Promise<void> {
+	try {
+		await CallCommands.ringParticipants(channelId, [userId]);
+	} catch (error) {
+		logger.error('Failed to ring user:', error);
+		ModalCommands.push(
+			modal(() => (
+				<GenericErrorModal
+					title={i18n._(RING_FAILED_TITLE_DESCRIPTOR)}
+					message={i18n._(RING_FAILED_MESSAGE_DESCRIPTOR)}
+					data-flx="ui.action-menu.items.call-menu-items.ring-user.generic-error-modal"
+				/>
+			)),
+		);
+	}
+}
+
 interface RingUserMenuItemProps {
 	userId: string;
 	channelId: string;
@@ -126,20 +144,7 @@ export const RingUserMenuItem: React.FC<RingUserMenuItemProps> = observer(({user
 	const isRinging = call?.ringing.includes(userId) ?? false;
 	const handleRing = useCallback(async () => {
 		onClose();
-		try {
-			await CallCommands.ringParticipants(channelId, [userId]);
-		} catch (error) {
-			logger.error('Failed to ring user:', error);
-			ModalCommands.push(
-				modal(() => (
-					<GenericErrorModal
-						title={i18n._(RING_FAILED_TITLE_DESCRIPTOR)}
-						message={i18n._(RING_FAILED_MESSAGE_DESCRIPTOR)}
-						data-flx="ui.action-menu.items.call-menu-items.ring-user.generic-error-modal"
-					/>
-				)),
-			);
-		}
+		await ringCallRecipient(i18n, channelId, userId);
 	}, [channelId, userId, onClose, i18n]);
 	const handleStopRinging = useCallback(async () => {
 		onClose();

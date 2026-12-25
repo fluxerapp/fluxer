@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.grid {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-primary);
+	user-select: text;
+	min-width: 0;
+}
+
+.large {
+	display: grid;
+	grid-template-columns: repeat(3, max-content);
+	grid-auto-rows: 1.5rem;
+	column-gap: 1rem;
+	font-size: 1rem;
+	line-height: 1.5rem;
+	font-weight: 600;
+}
+
+.compact {
+	display: flex;
+	gap: 0.5em;
+	height: 1rem;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.pending {
+	color: var(--text-tertiary);
+	user-select: none;
+}
+
+.group {
+	white-space: nowrap;
+}
+
+.copy {
+	display: flex;
+	flex: 0 0 auto;
+	width: 1.5rem;
+	height: 1.5rem;
+}
+
+.copyButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border: none;
+	border-radius: 4px;
+	background: none;
+	color: var(--text-secondary);
+	cursor: pointer;
+}
+
+.copyButton:hover:not(:disabled) {
+	color: var(--text-primary);
+	background: var(--background-modifier-hover);
+}
+
+.copyButton:disabled {
+	color: var(--text-tertiary);
+	cursor: default;
+}
+
+.copyIcon {
+	width: 1rem;
+	height: 1rem;
+}

@@ -35,7 +35,7 @@ export interface VoiceEngineV2AppLiveKitMediaDelegate {
 }
 
 export interface VoiceEngineV2AppLiveKitConnectionDelegate {
-	startConnection?(guildId: string | null, channelId: string): boolean;
+	startConnection?(guildId: string | null, channelId: string): void;
 	connectToVoiceServer?(options: VoiceEngineV2ConnectOptions): Promise<void>;
 	disconnectFromVoiceChannel?(reason: 'user' | 'error' | 'server'): void;
 }
@@ -213,15 +213,11 @@ export class VoiceEngineV2AppLiveKitExecutionAdapter implements LiveKitMediaPort
 			throw buildOperatingError('connect', 'channelId is missing');
 		}
 		const guildId = this.resolveConnectGuildId(options);
-		let accepted = false;
 		try {
-			accepted = delegate.call(this.connection, guildId, channelId);
+			delegate.call(this.connection, guildId, channelId);
 		} catch (error) {
 			this.logger.warn('connect delegate threw', {error});
 			throw error instanceof Error ? error : buildOperatingError('connect', String(error));
-		}
-		if (!accepted) {
-			throw buildOperatingError('connect', 'connection delegate rejected request');
 		}
 	}
 

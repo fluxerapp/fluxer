@@ -10,12 +10,32 @@ import {
 	type LocalVoiceStateSnapshot,
 	transitionLocalVoiceStateSnapshot,
 } from '@app/features/voice/state/LocalVoiceStateMachine';
+import {type VoiceMuteWriter, voiceMuteTrace} from '@app/features/voice/utils/VoiceMuteTrace';
 import {makeAutoObservable, observable, reaction, runInAction} from 'mobx';
 
 const logger = new Logger('LocalVoiceState');
 
 interface VoiceConnectionContextAccess {
 	connectionId?: string | null;
+}
+
+interface LocalVoiceToggleOptions {
+	writer?: VoiceMuteWriter;
+}
+
+function defaultMuteWriter(event: LocalVoiceStateEvent): VoiceMuteWriter {
+	switch (event.type) {
+		case 'connection.sync':
+			return 'gateway_echo';
+		case 'connection.seed':
+			return 'join_seed';
+		case 'defaults.apply':
+			return 'defaults';
+		case 'preferences.reset':
+			return 'reset';
+		default:
+			return 'user';
+	}
 }
 
 function getActiveMediaEngineConnectionId(): string | null {
@@ -134,9 +154,16 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 		};
 	}
 
-	private transitionLocalState(event: LocalVoiceStateEvent): void {
+	private transitionLocalState(event: LocalVoiceStateEvent, writer: VoiceMuteWriter = defaultMuteWriter(event)): void {
+		const before = this.getActiveStateForRead();
+		const previousSelfMute = before.selfMute;
+		const previousSelfDeaf = before.selfDeaf;
 		this.machineSnapshot = transitionLocalVoiceStateSnapshot(this.machineSnapshot, event);
 		this.applyMachineSnapshotToObservableState();
+		const after = this.getActiveStateForRead();
+		if (after.selfMute !== previousSelfMute || after.selfDeaf !== previousSelfDeaf) {
+			voiceMuteTrace.record(writer, event.type, after);
+		}
 		this.notifyListeners();
 	}
 
@@ -300,30 +327,33 @@ class LocalVoiceState implements LocalVoiceConnectionState {
 		return this.getActiveStateForRead().hasUserSetDeaf;
 	}
 
-	toggleSelfMute(): void {
+	toggleSelfMute({writer = 'user'}: LocalVoiceToggleOptions = {}): void {
 		runInAction(() => {
-			this.transitionLocalState({type: 'mute.toggle', activeConnectionId: this.getActiveConnectionId()});
+			this.transitionLocalState({type: 'mute.toggle', activeConnectionId: this.getActiveConnectionId()}, writer);
 			logger.debug('User toggled self mute', {newSelfMute: this.getSelfMute(), hasUserSetMute: true});
 		});
 	}
 
-	toggleSelfDeaf(): void {
+	toggleSelfDeaf({writer = 'user'}: LocalVoiceToggleOptions = {}): void {
 		runInAction(() => {
-			this.transitionLocalState({type: 'deaf.toggle', activeConnectionId: this.getActiveConnectionId()});
+			this.transitionLocalState({type: 'deaf.toggle', activeConnectionId: this.getActiveConnectionId()}, writer);
 			logger.debug('User toggled self deaf', {newSelfDeaf: this.getSelfDeaf(), hasUserSetDeaf: true});
 		});
 	}
 
-	updateSelfMute(muted: boolean): void {
+	updateSelfMute(muted: boolean, writer: VoiceMuteWriter = 'user'): void {
 		runInAction(() => {
-			this.transitionLocalState({type: 'mute.update', activeConnectionId: this.getActiveConnectionId(), muted});
+			this.transitionLocalState({type: 'mute.update', activeConnectionId: this.getActiveConnectionId(), muted}, writer);
 			logger.debug('Self mute updated', {muted});
 		});
 	}
 
-	updateSelfDeaf(deafened: boolean): void {
+	updateSelfDeaf(deafened: boolean, writer: VoiceMuteWriter = 'user'): void {
 		runInAction(() => {
-			this.transitionLocalState({type: 'deaf.update', activeConnectionId: this.getActiveConnectionId(), deafened});
+			this.transitionLocalState(
+				{type: 'deaf.update', activeConnectionId: this.getActiveConnectionId(), deafened},
+				writer,
+			);
 			logger.debug('Self deaf updated', {deafened});
 		});
 	}

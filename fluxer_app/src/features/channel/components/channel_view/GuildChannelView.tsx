@@ -43,12 +43,20 @@ import {PoppedOutBar} from '@app/features/voice/components/popout/PoppedOutBar';
 import {StageHeader} from '@app/features/voice/components/stage/StageHeader';
 import {StageSidePanel} from '@app/features/voice/components/stage/StageSidePanel';
 import {StageView} from '@app/features/voice/components/stage/StageView';
+import stageStyles from '@app/features/voice/components/stage/VoiceStage.module.css';
+import {VOICE_STAGE_SLOT_PRIMARY_ATTRIBUTE} from '@app/features/voice/components/stage/VoiceStageControlSlot';
+import {VoiceStageStatusLine} from '@app/features/voice/components/stage/VoiceStageStatusLine';
 import {useVoiceCallFullscreenViewState} from '@app/features/voice/components/useVoiceCallAppFullscreen';
+import barStyles from '@app/features/voice/components/VoiceControlBar.module.css';
 import {VoiceE2EEIndicator} from '@app/features/voice/components/VoiceE2EEIndicator';
+import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuards';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {selectVoiceStagePhaseFor} from '@app/features/voice/engine/VoiceStageSelectors';
 import {useCompactCallExpansionState} from '@app/features/voice/hooks/useCompactCallExpansionState';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
+import FluxerVoiceRollout from '@app/features/voice/state/FluxerVoiceRollout';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import PopoutWindowManager from '@app/features/voice/state/PopoutWindowManager';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import StagePanel, {type StagePanelKind} from '@app/features/voice/state/StagePanel';
@@ -96,7 +104,7 @@ const VoiceChannelJoinEmptyState = observer(function VoiceChannelJoinEmptyState(
 	submitting,
 }: {
 	channel: Channel;
-	onJoin: () => void;
+	onJoin: (event: VoiceJoinInputEvent) => void;
 	submitting: boolean;
 }) {
 	const {i18n} = useLingui();
@@ -169,6 +177,47 @@ const VoiceChannelJoinEmptyState = observer(function VoiceChannelJoinEmptyState(
 		</div>
 	);
 });
+
+const VoiceChannelLobbyEmptyState = observer(function VoiceChannelLobbyEmptyState({channel}: {channel: Channel}) {
+	const channelName = channel.name ?? '';
+	return (
+		<div
+			className={styles.voiceJoinEmptyState}
+			data-flx="channel.channel-view.guild-channel-view.voice-channel-lobby-empty-state.voice-join-empty-state"
+		>
+			<div
+				className={styles.voiceJoinEmptyContent}
+				data-flx="channel.channel-view.guild-channel-view.voice-channel-lobby-empty-state.voice-join-empty-content"
+			>
+				<div
+					className={styles.voiceJoinEmptyMark}
+					aria-hidden="true"
+					data-flx="channel.channel-view.guild-channel-view.voice-channel-lobby-empty-state.voice-join-empty-mark"
+				>
+					<ChannelIcon
+						channel={channel}
+						className={styles.voiceJoinEmptyIcon}
+						data-flx="channel.channel-view.guild-channel-view.voice-channel-join-empty-state.voice-join-empty-icon"
+					/>
+				</div>
+				{channelName && (
+					<h2
+						className={styles.voiceJoinEmptyTitle}
+						data-flx="channel.channel-view.guild-channel-view.voice-channel-lobby-empty-state.voice-join-empty-title"
+					>
+						{channelName}
+					</h2>
+				)}
+				<VoiceE2EEIndicator
+					guildId={channel.guildId ?? null}
+					channelId={channel.id}
+					variant="voice_channel"
+					data-flx="channel.channel-view.guild-channel-view.voice-channel-lobby-empty-state.voice-e2-ee-indicator"
+				/>
+			</div>
+		</div>
+	);
+});
 const StageChannelJoinEmptyState = observer(function StageChannelJoinEmptyState({
 	channel,
 	onJoin,
@@ -187,6 +236,53 @@ const StageChannelJoinEmptyState = observer(function StageChannelJoinEmptyState(
 	);
 });
 
+const VoiceChannelJoinControl = observer(function VoiceChannelJoinControl({
+	channel,
+	onJoin,
+}: {
+	channel: Channel;
+	onJoin: (event: VoiceJoinInputEvent) => void;
+}) {
+	const {i18n} = useLingui();
+	const voiceLocked = !Permission.can(Permissions.CONNECT, channel);
+	const joinButton = (
+		<Button
+			type="button"
+			variant="primary"
+			onClick={voiceLocked ? undefined : onJoin}
+			disabled={voiceLocked}
+			fitContent
+			className={stageStyles.joinButton}
+			{...{[VOICE_STAGE_SLOT_PRIMARY_ATTRIBUTE]: ''}}
+			data-flx="channel.channel-view.guild-channel-view.voice-channel-join-control.button.join"
+		>
+			{i18n._(JOIN_VOICE_CHANNEL_DESCRIPTOR)}
+		</Button>
+	);
+	return (
+		<div
+			className={clsx(barStyles.container, stageStyles.joinContainer)}
+			data-flx="channel.channel-view.guild-channel-view.voice-channel-join-control.container"
+		>
+			{voiceLocked ? (
+				<Tooltip
+					text={i18n._(NO_VOICE_CONNECT_PERMISSION_DESCRIPTOR)}
+					data-flx="channel.channel-view.guild-channel-view.voice-channel-join-control.tooltip.locked"
+				>
+					<span
+						className={styles.voiceJoinDisabledWrap}
+						data-flx="channel.channel-view.guild-channel-view.voice-channel-join-control.voice-join-disabled-wrap"
+					>
+						{joinButton}
+					</span>
+				</Tooltip>
+			) : (
+				joinButton
+			)}
+		</div>
+	);
+});
+
 export const GuildChannelView = observer(({channelId, guildId}: GuildChannelViewProps) => {
 	const channel = Channels.getChannel(channelId);
 	const guild = guildId ? Guilds.getGuild(guildId) : null;
@@ -200,18 +296,26 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 	const {enabled: isMobileLayout} = MobileLayout;
 	const windowSize = Window.windowSize;
 	const isPwaVoiceTextSplitLayout = isMobileLayout && isPwaOnMobileOrTablet() && isPortraitDisplay(windowSize);
-	const room = VoiceRuntime.room;
-	const connectedChannelId = VoiceRuntime.channelId;
-	const connectedGuildId = VoiceRuntime.guildId;
+	const stageDraftHidden = StageStartDraft.hidesStage(channelId);
+	const stagePhase = isVoiceChannel ? selectVoiceStagePhaseFor(channel?.guildId ?? null, channelId) : null;
+	const isCallTargetThisChannel = stagePhase?.isCallTarget === true && !stageDraftHidden;
+	const isCallRevealedHere = stagePhase?.revealed === true && VoiceRuntime.room !== null && !stageDraftHidden;
+	const fluxerVoiceSwitch = isFluxerVoiceSwitchOn();
+	const fluxerVoice = fluxerVoiceSwitch && FluxerVoiceRollout.enabled;
 	const isConnectedToThisChannel = Boolean(
 		isVoiceChannel &&
-			connectedChannelId === channelId &&
-			(connectedGuildId ?? null) === (channel?.guildId ?? null) &&
-			(room || channel?.isStage()) &&
-			!StageStartDraft.hidesStage(channelId),
+			VoiceRuntime.channelId === channelId &&
+			(VoiceRuntime.guildId ?? null) === (channel?.guildId ?? null) &&
+			(VoiceRuntime.room || channel?.isStage()) &&
+			!stageDraftHidden,
 	);
+	const callShownHere = fluxerVoiceSwitch ? isCallTargetThisChannel : isConnectedToThisChannel;
+	const callMediaShownHere = fluxerVoiceSwitch ? isCallRevealedHere : isConnectedToThisChannel;
+	let compactCallMediaMode: 'live' | 'placeholder' | undefined;
+	if (!fluxerVoiceSwitch) compactCallMediaMode = isConnectedToThisChannel ? 'live' : 'placeholder';
+	const compactCallAudioOnly = fluxerVoiceSwitch ? undefined : !isConnectedToThisChannel;
 	const showPoppedOutChat =
-		isConnectedToThisChannel &&
+		callShownHere &&
 		!isMobileLayout &&
 		channel != null &&
 		Permission.can(Permissions.VIEW_CHANNEL | Permissions.READ_MESSAGE_HISTORY, channel) &&
@@ -239,15 +343,21 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 		openFullscreenView: handleOpenVoiceCallFullscreenView,
 		closeFullscreenView: handleCloseVoiceCallFullscreenView,
 	} = useVoiceCallFullscreenViewState({
-		active: isConnectedToThisChannel,
+		active: callShownHere,
 		scopeKey: `guild-voice:${channelId}`,
 	});
 	const {isPending: isVoiceConnectionPending, startConnection: startVoiceConnection} = usePendingVoiceConnection({
 		guildId: channel?.guildId,
 		channelId: channel?.id,
 	});
-	const handleVoiceJoinButtonClick = useCallback(() => {
-		startVoiceConnection({skipConfirm: true});
+	const handleVoiceJoinButtonClick = useCallback(
+		(event: VoiceJoinInputEvent) => {
+			startVoiceConnection({skipConfirm: true, inputTimeStamp: event.timeStamp});
+		},
+		[startVoiceConnection],
+	);
+	const handleStageJoinClick = useCallback(() => {
+		startVoiceConnection({skipConfirm: true, inputTimeStamp: performance.now()});
 	}, [startVoiceConnection]);
 	const voiceTextCallExpandedKey = getGuildVoiceCallExpansionKey(channelId);
 	const voiceTextUnreadCount = ReadStates.getUnreadCount(channelId);
@@ -411,24 +521,55 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			</ThreadSplitView>
 		);
 	}
-	const JoinEmptyState = isStageChannel ? StageChannelJoinEmptyState : VoiceChannelJoinEmptyState;
-	const voiceJoinEmptyState = isVoiceChannel ? (
-		<JoinEmptyState
-			channel={channel}
-			onJoin={handleVoiceJoinButtonClick}
-			submitting={isVoiceConnectionPending}
-			data-flx="channel.channel-view.guild-channel-view.voice-channel-join-empty-state"
-		/>
-	) : null;
+	let voiceLobbyEmptyState: React.ReactNode = null;
+	const showsLobbyEmptyState = isVoiceChannel && (fluxerVoice || !isConnectedToThisChannel);
+	if (showsLobbyEmptyState && isStageChannel) {
+		voiceLobbyEmptyState = (
+			<StageChannelJoinEmptyState
+				channel={channel}
+				onJoin={handleStageJoinClick}
+				submitting={isVoiceConnectionPending}
+				data-flx="channel.channel-view.guild-channel-view.stage-channel-join-empty-state"
+			/>
+		);
+	} else if (showsLobbyEmptyState && fluxerVoice) {
+		voiceLobbyEmptyState = (
+			<VoiceChannelLobbyEmptyState
+				channel={channel}
+				data-flx="channel.channel-view.guild-channel-view.voice-channel-lobby-empty-state"
+			/>
+		);
+	} else if (showsLobbyEmptyState) {
+		voiceLobbyEmptyState = (
+			<VoiceChannelJoinEmptyState
+				channel={channel}
+				onJoin={handleVoiceJoinButtonClick}
+				submitting={isVoiceConnectionPending}
+				data-flx="channel.channel-view.guild-channel-view.voice-channel-join-empty-state"
+			/>
+		);
+	}
+	const voiceStageSlot =
+		fluxerVoice && isVoiceChannel && !isStageChannel
+			? {
+					join: (
+						<VoiceChannelJoinControl
+							channel={channel}
+							onJoin={handleVoiceJoinButtonClick}
+							data-flx="channel.channel-view.guild-channel-view.voice-channel-join-control"
+						/>
+					),
+				}
+			: undefined;
 	const passesVerification = channel.isPrivate() || GuildVerification.canAccessGuild(channel.guildId || '');
 	if (isVoiceChannel) {
 		const isVoiceTextSplitView = isPwaVoiceTextSplitLayout && !isVoiceTextCallExpanded;
 		const shouldRenderMemberList =
 			isMemberListVisible && !isMobileLayout && !isSearchActive && LocationSplit.visibleChannelId === null;
-		const compactVoiceCallHeaderSupplement = isConnectedToThisChannel ? (
+		const compactVoiceCallHeaderSupplement = callMediaShownHere ? (
 			<LazyCompactVoiceCallStreamHeaderInfo
 				channel={channel}
-				enabled={isConnectedToThisChannel}
+				enabled={callMediaShownHere}
 				onOpenChange={setIsVoiceCallChromePinnedByStreamInfo}
 				data-flx="channel.channel-view.guild-channel-view.compact-voice-call-header-supplement.compact-voice-call-stream-header-info"
 			/>
@@ -491,12 +632,12 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 									isExpanded={true}
 									onToggleExpanded={handleToggleVoiceTextCallExpanded}
 									unreadCount={voiceTextUnreadCount}
-									mediaMode={isConnectedToThisChannel ? 'live' : 'placeholder'}
-									avatarFallback={!isConnectedToThisChannel ? voiceJoinEmptyState : undefined}
-									avatarFallbackFullBleed={!isConnectedToThisChannel}
-									audioOnly={!isConnectedToThisChannel}
-									hideControlBar={!isConnectedToThisChannel}
-									onFullscreenRequest={isConnectedToThisChannel ? handleOpenVoiceCallFullscreenView : undefined}
+									mediaMode={compactCallMediaMode}
+									avatarFallback={voiceLobbyEmptyState}
+									avatarFallbackFullBleed={fluxerVoice ? !isCallTargetThisChannel : !isConnectedToThisChannel}
+									audioOnly={compactCallAudioOnly}
+									hideControlBar={fluxerVoice ? !isCallRevealedHere : !isConnectedToThisChannel}
+									onFullscreenRequest={callShownHere ? handleOpenVoiceCallFullscreenView : undefined}
 									data-flx="channel.channel-view.guild-channel-view.stage-compact-call-surface"
 								/>
 							</div>
@@ -530,7 +671,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 						ref={voiceCallChromeRef}
 						className={clsx(
 							styles.voiceActiveHeaderWrapper,
-							isConnectedToThisChannel && !showPoppedOutChat && styles.voiceActiveHeaderWrapperOverlay,
+							callShownHere && !showPoppedOutChat && styles.voiceActiveHeaderWrapperOverlay,
 							isCallSurfaceExpanded && styles.voiceActiveHeaderWrapperExpanded,
 						)}
 						data-voice-call-header-pinned={isVoiceCallChromePinned ? 'true' : undefined}
@@ -556,6 +697,13 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 								memberListDefaultHiddenForChannel={memberListDefaultHiddenForChannel}
 								onBackClick={isMobileLayout && !isCallSurfaceExpanded ? handleOpenVoiceCallFromTextChat : undefined}
 								voiceCallHeaderSupplement={compactVoiceCallHeaderSupplement}
+								voiceCallStatusLine={
+									<VoiceStageStatusLine
+										guildId={channel.guildId ?? null}
+										channelId={channel.id}
+										data-flx="channel.channel-view.guild-channel-view.voice-stage-status-line"
+									/>
+								}
 								onVoiceCallChromePinChange={setIsVoiceCallChromePinnedByHeader}
 								data-flx="channel.channel-view.guild-channel-view.channel-header--2"
 							/>
@@ -572,13 +720,14 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 								isExpanded={isCallSurfaceExpanded}
 								onToggleExpanded={handleToggleVoiceTextCallExpanded}
 								unreadCount={voiceTextUnreadCount}
-								mediaMode={isConnectedToThisChannel ? 'live' : 'placeholder'}
-								avatarFallback={!isConnectedToThisChannel ? voiceJoinEmptyState : undefined}
-								avatarFallbackFullBleed={!isConnectedToThisChannel}
-								audioOnly={!isConnectedToThisChannel}
-								hideControlBar={!isConnectedToThisChannel}
-								onFullscreenRequest={isConnectedToThisChannel ? handleOpenVoiceCallFullscreenView : undefined}
-								reserveHeaderChrome={isConnectedToThisChannel}
+								mediaMode={compactCallMediaMode}
+								avatarFallback={voiceLobbyEmptyState}
+								avatarFallbackFullBleed={fluxerVoice ? !isCallTargetThisChannel : !isConnectedToThisChannel}
+								audioOnly={compactCallAudioOnly}
+								stageSlot={voiceStageSlot}
+								hideControlBar={fluxerVoice ? isStageChannel && !isCallRevealedHere : !isConnectedToThisChannel}
+								onFullscreenRequest={callShownHere ? handleOpenVoiceCallFullscreenView : undefined}
+								reserveHeaderChrome={callShownHere}
 								data-flx="channel.channel-view.guild-channel-view.channel-compact-call-surface--2"
 							/>
 						)}

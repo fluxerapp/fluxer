@@ -8,10 +8,14 @@ import {computeBitrate, monitorFrequency} from '../stats.ts';
 import type {LoggerOptions} from '../types.ts';
 import {isReactNative, isWeb} from '../utils.ts';
 import LocalTrack from './LocalTrack.ts';
-import type {AudioCaptureOptions} from './options.ts';
+import type {AudioCaptureOptions, MuteGatingSender} from './options.ts';
 import type {AudioProcessorOptions, TrackProcessor} from './processor/types.ts';
 import {Track} from './Track.ts';
-import {constraintsForOptions, detectSilence} from './utils.ts';
+import {constraintsForOptions, detectSilence, detectSilenceOn} from './utils.ts';
+
+function isMuteGatingSender(sender: RTCRtpSender | undefined): boolean {
+	return (sender as Partial<MuteGatingSender> | undefined)?.gatesMutedCapture === true;
+}
 
 export default class LocalAudioTrack extends LocalTrack<Track.Kind.Audio> {
 	stopOnMute: boolean = false;
@@ -38,11 +42,25 @@ export default class LocalAudioTrack extends LocalTrack<Track.Kind.Audio> {
 		this.checkForSilence();
 	}
 
+	override get sender(): RTCRtpSender | undefined {
+		return this._sender;
+	}
+
+	override set sender(sender: RTCRtpSender | undefined) {
+		const gated = isMuteGatingSender(this._sender) || isMuteGatingSender(sender);
+		this._sender = sender;
+		if (gated) this.applyMuteState(this._mediaStreamTrack, this.processor?.processedTrack);
+	}
+
 	protected override muteTargetFor(
 		rawTrack: MediaStreamTrack,
 		processedTrack: MediaStreamTrack | undefined,
 	): MediaStreamTrack {
 		return processedTrack ?? rawTrack;
+	}
+
+	protected override keepsCaptureWhileMuted(): boolean {
+		return this.source === Track.Source.Microphone && isMuteGatingSender(this._sender);
 	}
 
 	override async mute(): Promise<typeof this> {
@@ -288,7 +306,9 @@ export default class LocalAudioTrack extends LocalTrack<Track.Kind.Audio> {
 	}
 
 	async checkForSilence() {
-		const trackIsSilent = await detectSilence(this);
+		const trackIsSilent = isMuteGatingSender(this._sender)
+			? await detectSilenceOn(this, this.audioContext)
+			: await detectSilence(this);
 		if (trackIsSilent) {
 			if (!this.isMuted) {
 				this.log.debug('silence detected on local audio track', this.logContext);

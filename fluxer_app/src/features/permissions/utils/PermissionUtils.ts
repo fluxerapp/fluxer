@@ -11,6 +11,7 @@ import {
 	type PermissionScope,
 } from '@app/features/permissions/utils/PermissionLabelDescriptors';
 import Users from '@app/features/user/state/Users';
+import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
 import {
 	ChannelTypes,
 	DEFAULT_PERMISSIONS,
@@ -362,6 +363,12 @@ function generateGuildVoicePermissionSpec(i18n: I18n): PermissionSpec {
 			makePermissionEntry(i18n, Permissions.CONNECT),
 			makePermissionEntry(i18n, Permissions.SPEAK),
 			makePermissionEntry(i18n, Permissions.STREAM),
+			...(isSoundboardEnabled()
+				? [
+						makePermissionEntry(i18n, Permissions.USE_SOUNDBOARD),
+						makePermissionEntry(i18n, Permissions.USE_EXTERNAL_SOUNDS),
+					]
+				: []),
 			makePermissionEntry(i18n, Permissions.USE_VAD),
 			makePermissionEntry(i18n, Permissions.PRIORITY_SPEAKER),
 			makePermissionEntry(i18n, Permissions.MUTE_MEMBERS),
@@ -422,6 +429,12 @@ function generateChannelVoicePermissionSpec(i18n: I18n): PermissionSpec {
 			makePermissionEntry(i18n, Permissions.CONNECT, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.SPEAK, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.STREAM, {scope: 'channel'}),
+			...(isSoundboardEnabled()
+				? [
+						makePermissionEntry(i18n, Permissions.USE_SOUNDBOARD, {scope: 'channel'}),
+						makePermissionEntry(i18n, Permissions.USE_EXTERNAL_SOUNDS, {scope: 'channel'}),
+					]
+				: []),
 			makePermissionEntry(i18n, Permissions.USE_VAD, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.PRIORITY_SPEAKER, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.MUTE_MEMBERS, {scope: 'channel'}),

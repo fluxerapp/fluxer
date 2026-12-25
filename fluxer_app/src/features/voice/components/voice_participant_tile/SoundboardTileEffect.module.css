@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.effect {
+	position: absolute;
+	inset-block: 0.75rem auto;
+	inset-inline: auto 0.75rem;
+	z-index: 13;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 0.75rem;
+	background-color: var(--voice-overlay-strong);
+	pointer-events: none;
+	animation: soundboard-effect-in 160ms ease-out;
+}
+
+.emojiImage {
+	width: 1.75rem;
+	height: 1.75rem;
+	object-fit: contain;
+}
+
+.emojiText {
+	font-size: 1.5rem;
+	line-height: 1;
+}
+
+.soundGlyph {
+	width: 1.5rem;
+	height: 1.5rem;
+	color: var(--text-primary);
+}
+
+@keyframes soundboard-effect-in {
+	from {
+		opacity: 0;
+		transform: scale(0.85);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.effect {
+		animation: none;
+	}
+}

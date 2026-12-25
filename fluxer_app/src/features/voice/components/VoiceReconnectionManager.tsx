@@ -5,40 +5,58 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {AudioPlaybackPermissionModal} from '@app/features/voice/components/modals/AudioPlaybackPermissionModal';
+import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {useAudioPlayback} from '@livekit/components-react';
 import type {Room} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useRef} from 'react';
 
 const logger = new Logger('VoiceReconnectionManager');
+const LIVEKIT_RECONNECT_DELAY_MS = 1500;
+
+function reconnectNow(guildId: string, channelId: string, fluxerVoice: boolean): void {
+	if (fluxerVoice) {
+		MediaEngine.markReconnectionAttempted();
+		MediaEngine.connectToVoiceChannel(guildId, channelId);
+		return;
+	}
+	MediaEngine.connectToVoiceChannel(guildId, channelId);
+	MediaEngine.markReconnectionAttempted();
+}
+
 const AutoReconnectHandler = observer(() => {
 	useMediaEngineVersion();
 	const socket = GatewaySessions.foregroundConnection.socket;
-	const hasAttemptedReconnection = useRef(false);
+	const hasAttemptedLiveKitReconnection = useRef(false);
 	const lastChannel = MediaEngine.getLastConnectedChannel();
 	const shouldReconnect = MediaEngine.getShouldReconnect();
 	const lastChannelGuildId = lastChannel?.guildId ?? null;
 	const lastChannelId = lastChannel?.channelId ?? null;
 	useEffect(() => {
-		if (!socket || hasAttemptedReconnection.current) {
+		if (!socket) {
+			return;
+		}
+		const fluxerVoice = isFluxerVoiceSwitchOn();
+		if (!fluxerVoice && hasAttemptedLiveKitReconnection.current) {
 			return;
 		}
 		if (!lastChannelGuildId || !lastChannelId || !shouldReconnect) {
 			return;
 		}
 		const lastChannel = {guildId: lastChannelGuildId, channelId: lastChannelId};
-		logger.info('Attempting to reconnect to last voice channel', lastChannel);
-		hasAttemptedReconnection.current = true;
+		const delay = fluxerVoice ? MediaEngine.getReconnectDelay() : LIVEKIT_RECONNECT_DELAY_MS;
+		logger.info('Attempting to reconnect to last voice channel', {...lastChannel, delay});
+		if (!fluxerVoice) hasAttemptedLiveKitReconnection.current = true;
 		const timerId = setTimeout(() => {
 			const stillShouldReconnect = MediaEngine.getShouldReconnect();
 			if (stillShouldReconnect) {
-				MediaEngine.connectToVoiceChannel(lastChannel.guildId, lastChannel.channelId);
-				MediaEngine.markReconnectionAttempted();
+				reconnectNow(lastChannel.guildId, lastChannel.channelId, fluxerVoice);
 			} else {
 				logger.debug('Reconnection was cancelled, skipping');
 			}
-		}, 1500);
+		}, delay);
 		return () => clearTimeout(timerId);
 	}, [lastChannelGuildId, lastChannelId, shouldReconnect, socket]);
 	return null;
@@ -74,7 +92,7 @@ const AudioPlaybackHandler = observer(({room}: {room: Room}) => {
 	}, [canPlayAudio, startAudio]);
 	return null;
 });
-export const VoiceReconnectionManager = observer(() => {
+const VoiceReconnectionManagerUnscoped = observer(() => {
 	useMediaEngineVersion();
 	const room = MediaEngine.room;
 	return (
@@ -84,3 +102,5 @@ export const VoiceReconnectionManager = observer(() => {
 		</>
 	);
 });
+
+export const VoiceReconnectionManager = withVoiceRoomScope(VoiceReconnectionManagerUnscoped);

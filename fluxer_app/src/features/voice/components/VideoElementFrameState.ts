@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type React from 'react';
-import {useEffect, useState} from 'react';
 
 const VIDEO_FRAME_POLL_INTERVAL_MS = 125;
 const MAX_SHARED_VIDEO_FRAME_WATCHERS = 512;
@@ -23,12 +22,6 @@ export interface VideoElementRenderedFrameWatchOptions {
 const sharedVideoFramePollTargets = new Map<number, SharedVideoFramePollTarget>();
 let nextSharedVideoFramePollTargetId = 1;
 let sharedVideoFramePollIntervalId: number | null = null;
-
-export interface UseVideoRenderedFrameOptions {
-	enabled: boolean;
-	resetKey: string;
-	videoRef: React.RefObject<HTMLVideoElement | null>;
-}
 
 export function videoElementHasRenderedFrame(video: HTMLVideoElement | null): boolean {
 	if (!video) return false;
@@ -123,28 +116,4 @@ export function watchVideoElementRenderedFrame({videoRef, onFrame}: VideoElement
 		disposed = true;
 		clearWatchers();
 	};
-}
-
-export function useVideoRenderedFrame({enabled, resetKey, videoRef}: UseVideoRenderedFrameOptions): boolean {
-	const [hasRenderedFrame, setHasRenderedFrame] = useState(false);
-
-	useEffect(() => {
-		setHasRenderedFrame(false);
-	}, [resetKey]);
-
-	useEffect(() => {
-		if (!enabled) {
-			setHasRenderedFrame(false);
-			return;
-		}
-
-		return watchVideoElementRenderedFrame({
-			videoRef,
-			onFrame: () => {
-				setHasRenderedFrame(true);
-			},
-		});
-	}, [enabled, resetKey, videoRef]);
-
-	return enabled && hasRenderedFrame;
 }

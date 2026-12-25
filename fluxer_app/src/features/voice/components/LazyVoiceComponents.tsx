@@ -6,11 +6,25 @@ import type {CompactVoiceCallStreamHeaderInfo} from '@app/features/voice/compone
 import type {CompactVoiceCallViewProps} from '@app/features/voice/components/compact_voice_call_view/shared';
 import type {CameraPreviewModalInRoom} from '@app/features/voice/components/modals/CameraPreviewModal';
 import type {StreamSettingsMenuContent} from '@app/features/voice/components/StreamSettingsMenuContent';
+import {VoiceStageFrame} from '@app/features/voice/components/stage/VoiceStageFrame';
 import type {VoiceCallView} from '@app/features/voice/components/VoiceCallView';
 import type {VoiceAudioSettingsMenu} from '@app/features/voice/components/VoiceSettingsMenus';
+import type {VoiceDetailsPopout} from '@app/features/voice/components/voice_connection_status/VoiceDetailsPopout';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
 type NoProps = Record<string, never>;
+
+const CompactVoiceCallLoadingFrame = observer(function CompactVoiceCallLoadingFrame(props: CompactVoiceCallViewProps) {
+	if (!isFluxerVoiceSwitchOn()) return null;
+	return (
+		<VoiceStageFrame
+			{...props}
+			data-flx="voice.lazy-voice-components.compact-voice-call-loading-frame.voice-stage-frame"
+		/>
+	);
+});
 
 export const LazyVoiceCallView = createNamedLoadableComponent<React.ComponentProps<typeof VoiceCallView>>({
 	displayName: 'LazyVoiceCallView',
@@ -27,6 +41,7 @@ export const LazyCompactVoiceCallStreamHeaderInfo = createNamedLoadableComponent
 
 export const LazyCompactVoiceCallViewInner = createNamedLoadableComponent<CompactVoiceCallViewProps>({
 	displayName: 'LazyCompactVoiceCallViewInner',
+	LoadingComponent: CompactVoiceCallLoadingFrame,
 	load: async () =>
 		(await import('@app/features/voice/components/compact_voice_call_view/CompactVoiceCallViewInner'))
 			.CompactVoiceCallViewInner,
@@ -47,10 +62,18 @@ export const LazyVoiceAudioSettingsMenu = createNamedLoadableComponent<
 	load: async () => (await import('@app/features/voice/components/VoiceSettingsMenus')).VoiceAudioSettingsMenu,
 });
 
-export const LazyVoiceConnectionStatusInner = createNamedLoadableComponent<NoProps>({
-	displayName: 'LazyVoiceConnectionStatusInner',
+export const LazyVoiceDetailsPopout = createNamedLoadableComponent<
+	NonNullable<React.ComponentProps<typeof VoiceDetailsPopout>>
+>({
+	displayName: 'LazyVoiceDetailsPopout',
 	load: async () =>
-		(await import('@app/features/voice/components/voice_connection_status/VoiceConnectionStatusInner'))
+		(await import('@app/features/voice/components/voice_connection_status/VoiceDetailsPopout')).VoiceDetailsPopout,
+});
+
+export const LazyLiveKitConnectionStatusInner = createNamedLoadableComponent<NoProps>({
+	displayName: 'LazyLiveKitConnectionStatusInner',
+	load: async () =>
+		(await import('@app/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner'))
 			.VoiceConnectionStatusInner,
 });
 

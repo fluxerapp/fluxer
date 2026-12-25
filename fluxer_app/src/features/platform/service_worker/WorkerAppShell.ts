@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {APP_SHELL_BUILD_META_NAME, WORKER_CACHE_PREFIX} from '@app/features/platform/service_worker/WorkerCacheCleanup';
+import {isWorkerScriptUrl} from '@app/features/platform/service_worker/WorkerFetchRouting';
 import {servesSignedInShell} from '@app/features/platform/service_worker/WorkerNavigation';
 
 const APP_SHELL_CACHE_KEY = '/app-shell';
@@ -18,6 +19,7 @@ export interface AppShellRuntime {
 	readonly version: string;
 	readonly precacheName: string;
 	readonly navigationCacheName: string;
+	readonly workerScriptCacheName: string;
 	readonly networkTimeoutMs: number;
 	readonly onBuildMismatch: () => Promise<unknown>;
 	readonly onCacheWriteError: (error: unknown) => void;
@@ -38,6 +40,7 @@ async function appShellBuildId(response: Response): Promise<string | null> {
 }
 
 async function findCachedAsset(runtime: AppShellRuntime, request: Request): Promise<Response | undefined> {
+	if (isWorkerScriptUrl(request.url)) return undefined;
 	const names = (await runtime.caches.keys()).filter((name) => name.startsWith(`${WORKER_CACHE_PREFIX}-`));
 	for (const cacheName of names) {
 		const cached = await runtime.caches.match(request, {cacheName});
@@ -66,6 +69,31 @@ async function precacheEntry(runtime: AppShellRuntime, cache: Cache, entry: Prec
 export async function precacheAssets(runtime: AppShellRuntime, manifest: ReadonlyArray<PrecacheEntry>): Promise<void> {
 	const cache = await runtime.caches.open(runtime.precacheName);
 	await Promise.allSettled(manifest.map((entry) => precacheEntry(runtime, cache, entry)));
+}
+
+export async function fetchWorkerScript(
+	runtime: AppShellRuntime,
+	request: Request,
+	keepAlive: (work: Promise<unknown>) => void,
+): Promise<Response> {
+	let response: Response;
+	try {
+		response = await runtime.fetch(request);
+	} catch (error) {
+		const cached = await runtime.caches.match(request, {cacheName: runtime.workerScriptCacheName});
+		if (cached) return cached;
+		throw error;
+	}
+	if (response.ok && response.type !== 'opaque') {
+		const stored = response.clone();
+		keepAlive(
+			runtime.caches
+				.open(runtime.workerScriptCacheName)
+				.then((cache) => cache.put(request, stored))
+				.catch((error: unknown) => runtime.onCacheWriteError(error)),
+		);
+	}
+	return response;
 }
 
 async function readAppShell(runtime: AppShellRuntime): Promise<Response | undefined> {

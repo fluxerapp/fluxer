@@ -54,7 +54,8 @@ export function isVoicePopoutSupported(): boolean {
 }
 
 export function isVoicePopoutAlwaysOnTopSupported(): boolean {
-	return typeof getElectronAPI()?.popoutSetAlwaysOnTop === 'function';
+	const electronApi = getElectronAPI();
+	return typeof electronApi?.popoutSetAlwaysOnTop === 'function' && electronApi.popoutAlwaysOnTopSupported !== false;
 }
 
 interface AlwaysOnTopOperationState {
@@ -264,8 +265,9 @@ class PopoutWindowManagerStore {
 				this.alwaysOnTopOperations.delete(key);
 				return;
 			}
+			let applied: boolean;
 			try {
-				await operation;
+				applied = await operation;
 			} catch (error) {
 				if (
 					this.alwaysOnTopOperations.get(key) !== operationState ||
@@ -282,6 +284,14 @@ class PopoutWindowManagerStore {
 			}
 			if (this.alwaysOnTopOperations.get(key) !== operationState || !this.isCurrentPopout(key, descriptor.generation)) {
 				return;
+			}
+			if (!applied) {
+				logger.warn('Popout always-on-top was not applied by the window manager', {key, flag});
+				if (operationState.desired === flag) {
+					this.alwaysOnTopOperations.delete(key);
+					return;
+				}
+				continue;
 			}
 			runInAction(() => {
 				if (flag) {

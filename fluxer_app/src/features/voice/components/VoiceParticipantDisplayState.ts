@@ -5,6 +5,8 @@ import {
 	isVoiceEngineV2AppParticipantSpeaking,
 	type VoiceEngineV2AppParticipantSpeakingSnapshot,
 } from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 
 interface VoiceParticipantDisplaySnapshot extends VoiceEngineV2AppParticipantSpeakingSnapshot {
 	isMicrophoneEnabled?: boolean | null;
@@ -18,6 +20,7 @@ export interface ResolveVoiceParticipantSpeakingArgs {
 	isLocalConnection: boolean;
 	localSelfMute: boolean;
 	permissionMuted: boolean;
+	locallyMuted: boolean;
 }
 
 export interface ResolveVoiceParticipantDisplayStateArgs extends ResolveVoiceParticipantSpeakingArgs {
@@ -30,6 +33,7 @@ export interface VoiceParticipantDisplayState {
 	speaking: boolean;
 	selfMute: boolean;
 	selfDeaf: boolean;
+	localMute: boolean;
 	guildMute: boolean;
 	guildDeaf: boolean;
 	cameraOn: boolean;
@@ -49,9 +53,17 @@ function resolveSelfMute({
 	return voiceState?.self_mute ?? !(participant?.isMicrophoneEnabled ?? true);
 }
 
+function resolveLocalMute({
+	isLocalConnection,
+	locallyMuted,
+}: Pick<ResolveVoiceParticipantSpeakingArgs, 'isLocalConnection' | 'locallyMuted'>): boolean {
+	return !isLocalConnection && locallyMuted && isFluxerVoiceSwitchOn();
+}
+
 export function resolveVoiceParticipantSpeaking(args: ResolveVoiceParticipantSpeakingArgs): boolean {
 	if (!isVoiceEngineV2AppParticipantSpeaking(args.participant)) return false;
 	if (resolveSelfMute(args)) return false;
+	if (resolveLocalMute(args)) return false;
 	if (args.permissionMuted) return false;
 	if (args.voiceState?.mute ?? false) return false;
 	return true;
@@ -66,6 +78,7 @@ export function resolveVoiceParticipantDisplayState({
 	localSelfVideo = false,
 	localSelfStream = false,
 	permissionMuted,
+	locallyMuted,
 }: ResolveVoiceParticipantDisplayStateArgs): VoiceParticipantDisplayState {
 	const speaking = resolveVoiceParticipantSpeaking({
 		participant,
@@ -73,6 +86,7 @@ export function resolveVoiceParticipantDisplayState({
 		isLocalConnection,
 		localSelfMute,
 		permissionMuted,
+		locallyMuted,
 	});
 	const selfMute = resolveSelfMute({participant, voiceState, isLocalConnection, localSelfMute}) || permissionMuted;
 	const selfDeaf = isLocalConnection ? localSelfDeaf : (voiceState?.self_deaf ?? false);
@@ -82,6 +96,7 @@ export function resolveVoiceParticipantDisplayState({
 		speaking,
 		selfMute,
 		selfDeaf,
+		localMute: resolveLocalMute({isLocalConnection, locallyMuted}),
 		guildMute: voiceState?.mute ?? false,
 		guildDeaf: voiceState?.deaf ?? false,
 		cameraOn: remoteCameraOn || (isLocalConnection && localSelfVideo),
@@ -93,12 +108,14 @@ export interface VoiceParticipantAvatarEntryVoiceState {
 	speaking: boolean;
 	selfMute: boolean;
 	selfDeaf: boolean;
+	localMute: boolean;
 }
 
 export interface ResolveVoiceParticipantAvatarEntryVoiceStateArgs {
 	snapshot: VoiceParticipantDisplaySnapshot & {isLocal: boolean};
 	voiceState: VoiceState | null;
 	permissionMuted: boolean;
+	locallyMuted: boolean;
 	localEffectiveSelfMute: boolean;
 	localSelfDeaf: boolean;
 }
@@ -107,6 +124,7 @@ export function resolveVoiceParticipantAvatarEntryVoiceState({
 	snapshot,
 	voiceState,
 	permissionMuted,
+	locallyMuted,
 	localEffectiveSelfMute,
 	localSelfDeaf,
 }: ResolveVoiceParticipantAvatarEntryVoiceStateArgs): VoiceParticipantAvatarEntryVoiceState {
@@ -117,10 +135,40 @@ export function resolveVoiceParticipantAvatarEntryVoiceState({
 		localSelfMute: localEffectiveSelfMute,
 		localSelfDeaf,
 		permissionMuted,
+		locallyMuted,
 	});
 	return {
 		speaking: display.speaking,
 		selfMute: display.selfMute || display.guildMute,
 		selfDeaf: display.selfDeaf || display.guildDeaf,
+		localMute: display.localMute,
+	};
+}
+
+export interface VoiceSpeakerRankingSnapshot extends VoiceEngineV2AppParticipantSpeakingSnapshot {
+	lastSpokeAt?: number | null;
+}
+
+export interface VoiceSpeakerRanking {
+	speaking: boolean;
+	lastSpokeAt: number | null;
+}
+
+const UNRANKED_SPEAKER: VoiceSpeakerRanking = Object.freeze({speaking: false, lastSpokeAt: null});
+
+export function isVoiceIdentityLocallyMuted(localMutes: Readonly<Record<string, boolean>>, identity: string): boolean {
+	if (!isFluxerVoiceSwitchOn()) return false;
+	const {userId} = parseVoiceParticipantIdentity(identity);
+	return userId !== '' && localMutes[userId] === true;
+}
+
+export function resolveVoiceSpeakerRanking(
+	participant: VoiceSpeakerRankingSnapshot | null | undefined,
+	locallyMuted: boolean,
+): VoiceSpeakerRanking {
+	if (!participant || locallyMuted) return UNRANKED_SPEAKER;
+	return {
+		speaking: isVoiceEngineV2AppParticipantSpeaking(participant),
+		lastSpokeAt: participant.lastSpokeAt ?? null,
 	};
 }

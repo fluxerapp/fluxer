@@ -13,10 +13,11 @@ export interface OpenAndWatchStreamParams {
 	channelId: string | null;
 	userId: string;
 	connectionId: string;
+	inputTimeStamp?: number;
 }
 
 export interface OpenAndWatchStreamActions {
-	startWatching: () => void;
+	startWatching: (inputTimeStamp?: number) => void;
 	markPending: () => void;
 }
 
@@ -41,10 +42,10 @@ export function applyStreamWatchFocus(params: {
 }
 
 export function openAndWatchStream(params: OpenAndWatchStreamParams, actions: OpenAndWatchStreamActions): void {
-	const {streamKey, guildId, channelId, userId, connectionId} = params;
+	const {streamKey, guildId, channelId, userId, connectionId, inputTimeStamp} = params;
 	if (!streamKey || !userId || !connectionId) return;
 	const participantIdentity = buildVoiceParticipantIdentity(userId, connectionId);
-	actions.startWatching();
+	actions.startWatching(inputTimeStamp);
 	if (isConnectedToStreamChannel(guildId, channelId)) {
 		applyStreamWatchFocus({participantIdentity, guildId, channelId});
 		return;

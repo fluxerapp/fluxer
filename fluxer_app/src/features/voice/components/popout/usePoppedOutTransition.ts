@@ -16,10 +16,9 @@ export interface PoppedOutTransition {
 }
 
 export function usePoppedOutTransition(isPoppedOut: boolean): PoppedOutTransition {
-	const [snapshot, setSnapshot] = useState(() => createPoppedOutSurfaceSnapshot(isPoppedOut));
-	useEffect(() => {
-		setSnapshot((current) => transitionPoppedOutSurfaceSnapshot(current, {type: 'popout.update', isPoppedOut}));
-	}, [isPoppedOut]);
+	const [storedSnapshot, setSnapshot] = useState(() => createPoppedOutSurfaceSnapshot(isPoppedOut));
+	const snapshot = transitionPoppedOutSurfaceSnapshot(storedSnapshot, {type: 'popout.update', isPoppedOut});
+	if (snapshot !== storedSnapshot) setSnapshot(snapshot);
 	const handleTransitionEnd = useCallback(() => {
 		setSnapshot((current) => transitionPoppedOutSurfaceSnapshot(current, {type: 'popout.transition-end'}));
 	}, []);

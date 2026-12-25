@@ -2,6 +2,7 @@
 
 import * as SoundUtils from '@app/features/notification/utils/SoundUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {VoiceOutputContextLease} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import meSpeak from 'mespeak';
 import meSpeakConfig from 'mespeak/src/mespeak_config.json';
 import enUsVoice from 'mespeak/voices/en/en-us.json';
@@ -46,7 +47,7 @@ const VOICE_LOADERS: Record<string, VoiceLoader> = {
 };
 
 const loadedVoiceIdsByKey = new Map<string, string>();
-let activeSource: AudioBufferSourceNode | null = null;
+let activePlayback: {readonly source: AudioBufferSourceNode; readonly stop: () => void} | null = null;
 
 export function resolveVoiceKey(locale: string | null | undefined): string {
 	const normalized = (locale ?? '').replace(/_/g, '-').toLowerCase();
@@ -100,15 +101,17 @@ export async function synthesize(
 }
 
 export async function play(wav: ArrayBuffer, onEnded: () => void): Promise<{stop: () => void} | null> {
-	let context: AudioContext;
+	let lease: VoiceOutputContextLease;
 	try {
-		context = await SoundUtils.acquireOutputAudioContext();
+		lease = await SoundUtils.acquireOutputAudioContext();
 	} catch (error) {
 		logger.debug('Failed to acquire audio context for TTS fallback', error);
 		onEnded();
 		return null;
 	}
+	const context = lease.context;
 	if (context.state === 'suspended') {
+		lease.release();
 		onEnded();
 		return null;
 	}
@@ -116,6 +119,7 @@ export async function play(wav: ArrayBuffer, onEnded: () => void): Promise<{stop
 	try {
 		audioBuffer = await context.decodeAudioData(wav.slice(0));
 	} catch (error) {
+		lease.release();
 		logger.debug('Failed to decode TTS fallback audio', error);
 		onEnded();
 		return null;
@@ -126,9 +130,12 @@ export async function play(wav: ArrayBuffer, onEnded: () => void): Promise<{stop
 	gainNode.gain.value = 1;
 	source.connect(gainNode);
 	gainNode.connect(context.destination);
+	let cleanedUp = false;
 	const cleanup = () => {
-		if (activeSource === source) {
-			activeSource = null;
+		if (cleanedUp) return;
+		cleanedUp = true;
+		if (activePlayback?.source === source) {
+			activePlayback = null;
 		}
 		try {
 			source.disconnect();
@@ -136,35 +143,24 @@ export async function play(wav: ArrayBuffer, onEnded: () => void): Promise<{stop
 		try {
 			gainNode.disconnect();
 		} catch {}
+		lease.release();
+	};
+	const stop = () => {
+		source.onended = null;
+		try {
+			source.stop();
+		} catch {}
+		cleanup();
 	};
 	source.onended = () => {
 		cleanup();
 		onEnded();
 	};
-	activeSource = source;
+	activePlayback = {source, stop};
 	source.start();
-	return {
-		stop: () => {
-			source.onended = null;
-			try {
-				source.stop();
-			} catch {}
-			cleanup();
-		},
-	};
+	return {stop};
 }
 
 export function cancel(): void {
-	if (!activeSource) {
-		return;
-	}
-	const source = activeSource;
-	activeSource = null;
-	source.onended = null;
-	try {
-		source.stop();
-	} catch {}
-	try {
-		source.disconnect();
-	} catch {}
+	activePlayback?.stop();
 }

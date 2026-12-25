@@ -9,7 +9,9 @@ import {
 	getAllBotPermissions,
 	getPermissionFlagByKey,
 } from '@app/features/permissions/utils/PermissionUtils';
+import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
 import {normalizeBotInvitePermissions} from '@fluxer/constants/src/BotPermissionUtils';
+import {ALL_PERMISSIONS, SOUNDBOARD_DEFAULT_PERMISSIONS} from '@fluxer/constants/src/ChannelConstants';
 import {THREAD_AWARE_ALL_PERMISSIONS} from '@fluxer/constants/src/ThreadPermissionUtils';
 import {useLingui} from '@lingui/react/macro';
 import {useCallback, useMemo} from 'react';
@@ -30,9 +32,8 @@ export function parseRequestedBotPermissions(rawPermissions: string | null, thre
 	try {
 		const parsed = BigInt(rawPermissions);
 		if (parsed < 0n) return 0n;
-		return threadsActive
-			? normalizeBotInvitePermissions(parsed, THREAD_AWARE_ALL_PERMISSIONS)
-			: normalizeBotInvitePermissions(parsed);
+		const mask = threadsActive ? THREAD_AWARE_ALL_PERMISSIONS : ALL_PERMISSIONS;
+		return normalizeBotInvitePermissions(parsed, isSoundboardEnabled() ? mask : mask & ~SOUNDBOARD_DEFAULT_PERMISSIONS);
 	} catch (err) {
 		logger.warn('Failed to parse requested permissions', err);
 		return 0n;

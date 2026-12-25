@@ -35,7 +35,6 @@ import {
 	SEARCH_DESCRIPTOR,
 	SHOW_CHANNEL_LIST_DESCRIPTOR,
 	SHOW_MEMBERS_DESCRIPTOR,
-	VIDEO_CALL_DESCRIPTOR,
 } from '@app/features/channel/components/channel_header/shared';
 import {useChannelHeaderData} from '@app/features/channel/components/channel_header/useChannelHeaderData';
 import {CallButtons} from '@app/features/channel/components/channel_header_components/CallButtons';
@@ -50,6 +49,7 @@ import {
 	clickOverflowSlot,
 	isOverflowSlotHidden,
 } from '@app/features/channel/components/channel_header_components/HeaderOverflow';
+import {MobileCallButtons} from '@app/features/channel/components/channel_header_components/MobileCallButtons';
 import {
 	isUpdaterIconVisible,
 	UpdaterIcon,
@@ -136,11 +136,9 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import PopoutState from '@app/features/ui/state/Popout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as UserProfileCommands from '@app/features/user/commands/UserProfileCommands';
-import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
-import * as CallUtils from '@app/features/voice/utils/CallUtils';
-import {VOICE_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
@@ -152,11 +150,9 @@ import {
 	ListIcon,
 	MagnifyingGlassIcon,
 	PencilIcon,
-	PhoneIcon,
 	StarIcon,
 	UserPlusIcon,
 	UsersIcon,
-	VideoCameraIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
@@ -222,6 +218,7 @@ interface ChannelHeaderProps {
 	channel?: Channel;
 	leftContent?: React.ReactNode;
 	voiceCallHeaderSupplement?: React.ReactNode;
+	voiceCallStatusLine?: React.ReactNode;
 	showMembersToggle?: boolean;
 	showPins?: boolean;
 	onSearchSubmit?: (query: string, segments: Array<SearchSegment>) => void;
@@ -238,6 +235,7 @@ export const ChannelHeader = observer(
 		channel,
 		leftContent,
 		voiceCallHeaderSupplement = null,
+		voiceCallStatusLine = null,
 		showMembersToggle = false,
 		showPins = true,
 		onSearchSubmit,
@@ -253,6 +251,7 @@ export const ChannelHeader = observer(
 		const headerRef = useRef<HTMLElement>(null);
 		const {isMembersOpen} = MemberList;
 		const isMobile = MobileLayout.isMobileLayout();
+		const fluxerVoiceStatusLine = isFluxerVoiceSwitchOn() ? voiceCallStatusLine : null;
 		const isCallChannelConnected = Boolean(VoiceRuntime.connected && VoiceRuntime.channelId === channel?.id);
 		const isVoiceCallActive =
 			!isMobile &&
@@ -542,46 +541,6 @@ export const ChannelHeader = observer(
 				}
 			},
 			[channel, isDM, isGroupDM, recipient],
-		);
-		const handleMobileVoiceCall = useCallback(
-			async (event: React.MouseEvent) => {
-				if (!channel) return;
-				const isConnected = VoiceRuntime.connected;
-				const connectedChannelId = VoiceRuntime.channelId;
-				const isInCall = isConnected && connectedChannelId === channel.id;
-				if (isInCall) {
-					void CallCommands.leaveCall(channel.id);
-				} else if (CallState.hasActiveCall(channel.id)) {
-					CallCommands.joinCall(channel.id);
-				} else {
-					await CallUtils.requestStartCall(
-						i18n,
-						channel.id,
-						CallUtils.getCallStartRequestOptions(event, {kind: 'voice'}),
-					);
-				}
-			},
-			[channel, i18n],
-		);
-		const handleMobileVideoCall = useCallback(
-			async (event: React.MouseEvent) => {
-				if (!channel) return;
-				const isConnected = VoiceRuntime.connected;
-				const connectedChannelId = VoiceRuntime.channelId;
-				const isInCall = isConnected && connectedChannelId === channel.id;
-				if (isInCall) {
-					void CallCommands.leaveCall(channel.id);
-				} else if (CallState.hasActiveCall(channel.id)) {
-					CallCommands.joinCall(channel.id);
-				} else {
-					await CallUtils.requestStartCall(
-						i18n,
-						channel.id,
-						CallUtils.getCallStartRequestOptions(event, {kind: 'video'}),
-					);
-				}
-			},
-			[channel, i18n],
 		);
 		const handleToggleFavorite = useCallback(() => {
 			if (!channel || isPersonalNotes) return;
@@ -965,6 +924,7 @@ export const ChannelHeader = observer(
 								{channelName}
 							</span>
 						</Tooltip>
+						{fluxerVoiceStatusLine}
 						{!isMobile && (
 							<ChannelFollowButton
 								channel={channel}
@@ -1148,6 +1108,7 @@ export const ChannelHeader = observer(
 							{backButton}
 							<div className={styles.leftContentContainer} data-flx="channel.channel-header.left-content-container">
 								{headerTitle}
+								{isMobile ? fluxerVoiceStatusLine : null}
 							</div>
 						</div>
 						<div
@@ -1192,37 +1153,12 @@ export const ChannelHeader = observer(
 										</button>
 									</FocusRing>
 								)}
-							{isMobile && (isDM || isGroupDM) && !isPersonalNotes && (
-								<>
-									<FocusRing offset={-2} data-flx="channel.channel-header.focus-ring--8">
-										<button
-											type="button"
-											className={styles.iconButtonMobile}
-											aria-label={i18n._(VOICE_CALL_DESCRIPTOR)}
-											onClick={handleMobileVoiceCall}
-											data-flx="channel.channel-header.icon-button-mobile.mobile-voice-call"
-										>
-											<PhoneIcon
-												className={styles.buttonIconMobile}
-												data-flx="channel.channel-header.button-icon-mobile--2"
-											/>
-										</button>
-									</FocusRing>
-									<FocusRing offset={-2} data-flx="channel.channel-header.focus-ring--9">
-										<button
-											type="button"
-											className={styles.iconButtonMobile}
-											aria-label={i18n._(VIDEO_CALL_DESCRIPTOR)}
-											onClick={handleMobileVideoCall}
-											data-flx="channel.channel-header.icon-button-mobile.mobile-video-call"
-										>
-											<VideoCameraIcon
-												className={styles.buttonIconMobile}
-												data-flx="channel.channel-header.button-icon-mobile--3"
-											/>
-										</button>
-									</FocusRing>
-								</>
+							{isMobile && channel && !isPersonalNotes && (
+								<MobileCallButtons
+									channel={channel}
+									recipient={recipient}
+									data-flx="channel.channel-header.mobile-call-buttons"
+								/>
 							)}
 							{isMobile && channel && isPost && (
 								<FocusRing offset={-2} data-flx="channel.channel-header.focus-ring.jump-to-original-post">

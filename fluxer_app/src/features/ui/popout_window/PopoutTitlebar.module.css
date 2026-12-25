@@ -41,3 +41,32 @@
 	color: var(--text-primary);
 	background: var(--background-modifier-selected);
 }
+
+.overlay {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 50;
+	display: flex;
+	gap: 4px;
+	opacity: 0;
+	transition: opacity 150ms ease;
+}
+
+:global(html):hover .overlay,
+.overlay:focus-within {
+	opacity: 1;
+}
+
+.overlay .overlayButton {
+	width: 28px;
+	height: 28px;
+	border-radius: 6px;
+	background: rgb(0 0 0 / 0.6);
+	color: #fff;
+}
+
+.overlay .overlayButton.actionButtonActive {
+	background: rgb(255 255 255 / 0.24);
+}

@@ -90,9 +90,7 @@ export const VoiceSessionRestoreNagbar = observer(({isMobile}: {isMobile: boolea
 				VoiceSessionRestore.clearSnapshot();
 				return;
 			}
-			await VoiceRuntime.withEngine('session-restore', (engine) =>
-				engine.restoreVoiceSession(snapshot, restoreOptions),
-			);
+			await VoiceRuntime.restoreVoiceSession(snapshot, restoreOptions);
 		} catch (error) {
 			logger.error('Failed to restore voice session', error);
 		} finally {

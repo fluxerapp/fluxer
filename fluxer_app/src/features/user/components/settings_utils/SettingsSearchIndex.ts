@@ -272,6 +272,10 @@ export function searchSettings(query: string, tabs: Array<SettingsTab>): Array<S
 	return results;
 }
 
+export function getSearchableSettingItem(id: string): SearchableSettingItem | null {
+	return getSearchableItems().find((item) => item.id === id) ?? null;
+}
+
 export function getAdvancedSettingItems(): Array<SearchableSettingItem> {
 	return getSearchableItems().filter((item) => item.audience === 'advanced');
 }

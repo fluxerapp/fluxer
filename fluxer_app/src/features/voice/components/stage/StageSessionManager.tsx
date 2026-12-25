@@ -13,6 +13,9 @@ import {openStageWelcomeOnce} from '@app/features/voice/components/stage/StageWe
 import {useVoiceParticipantAvatarEntries} from '@app/features/voice/components/VoiceParticipantAvatarList';
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import {currentSoundOutputDeviceId} from '@app/features/voice/engine/VoiceStreamsOutput';
+import FluxerVoiceRollout from '@app/features/voice/state/FluxerVoiceRollout';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import {raisedHandsOf, syncRaisedHands} from '@app/features/voice/state/StageRaiseHandLines';
@@ -77,12 +80,13 @@ export const StageSessionManager = observer(function StageSessionManager() {
 	const previous = useRef<{channelId: string; role: StageRole} | null>(null);
 	const inviteShown = useRef<string | null>(null);
 	const moderating = stage !== null && canManageStageSpeakers(stage);
+	const showsLocalRaiseHands = stage !== null && moderating && localState?.fluxer_voice !== true;
 	const raisedHands =
-		stage && moderating && guildId
+		stage && showsLocalRaiseHands && guildId
 			? raisedHandsOf(Object.values(VoiceRuntime.getAllVoiceStatesInChannel(guildId, stage.id)))
 			: [];
 	const raisedKey = JSON.stringify(raisedHands.sort((a, b) => a.userId.localeCompare(b.userId)));
-	const raisedChannelId = stage && moderating ? stage.id : null;
+	const raisedChannelId = stage && showsLocalRaiseHands ? stage.id : null;
 	const speakers = useVoiceParticipantAvatarEntries({guildId, channelId: stage?.id ?? null});
 	const speaking = speakers.some((entry) => entry.speaking);
 	const recentlySpeaking = useRecentlySpeaking(speaking);
@@ -95,7 +99,10 @@ export const StageSessionManager = observer(function StageSessionManager() {
 	const musicConnection = stage?.id ?? null;
 	const musicPresent = role !== null;
 	const outputVolume = VoiceSettings.getOutputVolume() * (recentlySpeaking ? MUSIC_UNDER_VOICE : 1);
-	const outputDevice = VoiceSettings.getOutputDeviceId();
+	const outputDevice =
+		isFluxerVoiceSwitchOn() && FluxerVoiceRollout.enabled
+			? currentSoundOutputDeviceId()
+			: VoiceSettings.getOutputDeviceId();
 	useEffect(() => {
 		StageWaitingMusic.update({
 			connection: musicConnection,

@@ -29,44 +29,54 @@ interface UseVoiceCallAppFullscreenReturn {
 
 const VOICE_CALL_FULLSCREEN_ATTR = 'data-voice-call-fullscreen';
 
+const FULLSCREEN_CHANGE_EVENTS = [
+	'fullscreenchange',
+	'webkitfullscreenchange',
+	'mozfullscreenchange',
+	'MSFullscreenChange',
+] as const;
+
 export function useVoiceCallAppFullscreen(options: UseVoiceCallAppFullscreenOptions): UseVoiceCallAppFullscreenReturn {
 	const {containerRef} = options;
 	const [isFullscreen, setIsFullscreen] = useState(false);
-	const [supportsFullscreen] = useState(() => supportsFullscreenAPI());
+	const [supportsFullscreen, setSupportsFullscreen] = useState(() => supportsFullscreenAPI());
 	const initiatedFullscreenRef = useRef(false);
+	const getOwnerDocument = useCallback((): Document => containerRef.current?.ownerDocument ?? document, [containerRef]);
 	const handleFullscreenChange = useCallback(() => {
-		const fullscreenElement = getFullscreenElement();
+		const ownerDocument = getOwnerDocument();
+		const fullscreenElement = getFullscreenElement(ownerDocument);
 		if (!fullscreenElement) {
 			setIsFullscreen(false);
 			initiatedFullscreenRef.current = false;
-			document.documentElement.removeAttribute(VOICE_CALL_FULLSCREEN_ATTR);
+			ownerDocument.documentElement.removeAttribute(VOICE_CALL_FULLSCREEN_ATTR);
 			return;
 		}
 		const container = containerRef.current;
 		const active = initiatedFullscreenRef.current && container != null && fullscreenElement === container;
 		setIsFullscreen(active);
 		if (!active) {
-			document.documentElement.removeAttribute(VOICE_CALL_FULLSCREEN_ATTR);
+			ownerDocument.documentElement.removeAttribute(VOICE_CALL_FULLSCREEN_ATTR);
 		}
-	}, [containerRef]);
+	}, [containerRef, getOwnerDocument]);
 	useEffect(() => {
-		document.addEventListener('fullscreenchange', handleFullscreenChange);
-		document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-		document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-		document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+		const ownerDocument = getOwnerDocument();
+		setSupportsFullscreen(supportsFullscreenAPI(ownerDocument));
+		for (const eventName of FULLSCREEN_CHANGE_EVENTS) {
+			ownerDocument.addEventListener(eventName, handleFullscreenChange);
+		}
 		handleFullscreenChange();
 		return () => {
-			document.removeEventListener('fullscreenchange', handleFullscreenChange);
-			document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-			document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
-			document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+			for (const eventName of FULLSCREEN_CHANGE_EVENTS) {
+				ownerDocument.removeEventListener(eventName, handleFullscreenChange);
+			}
 		};
-	}, [handleFullscreenChange]);
+	}, [getOwnerDocument, handleFullscreenChange]);
 	const enterFullscreen = useCallback(async () => {
-		if (!supportsFullscreenAPI()) return;
 		const container = containerRef.current;
 		if (!container) return;
-		const fullscreenElement = getFullscreenElement();
+		const ownerDocument = container.ownerDocument;
+		if (!supportsFullscreenAPI(ownerDocument)) return;
+		const fullscreenElement = getFullscreenElement(ownerDocument);
 		if (fullscreenElement === container && initiatedFullscreenRef.current) {
 			setIsFullscreen(true);
 			return;
@@ -74,28 +84,28 @@ export function useVoiceCallAppFullscreen(options: UseVoiceCallAppFullscreenOpti
 		try {
 			initiatedFullscreenRef.current = true;
 			await requestFullscreen(container);
-			document.documentElement.setAttribute(VOICE_CALL_FULLSCREEN_ATTR, 'true');
+			ownerDocument.documentElement.setAttribute(VOICE_CALL_FULLSCREEN_ATTR, 'true');
 			setIsFullscreen(true);
 		} catch (error) {
 			initiatedFullscreenRef.current = false;
-			document.documentElement.removeAttribute(VOICE_CALL_FULLSCREEN_ATTR);
+			ownerDocument.documentElement.removeAttribute(VOICE_CALL_FULLSCREEN_ATTR);
 			logger.error('Failed to enter voice call view fullscreen:', error);
 		}
 	}, [containerRef]);
 	const exitFullscreen = useCallback(async () => {
-		const fullscreenElement = getFullscreenElement();
-		if (!fullscreenElement) {
+		const ownerDocument = getOwnerDocument();
+		if (!getFullscreenElement(ownerDocument)) {
 			setIsFullscreen(false);
 			return;
 		}
 		try {
-			await exitFullscreenAPI();
+			await exitFullscreenAPI(ownerDocument);
 		} catch (error) {
 			logger.error('Failed to exit voice call view fullscreen:', error);
 		} finally {
 			setIsFullscreen(false);
 		}
-	}, []);
+	}, [getOwnerDocument]);
 	const toggleFullscreen = useCallback(async () => {
 		if (isFullscreen) {
 			await exitFullscreen();
@@ -104,13 +114,16 @@ export function useVoiceCallAppFullscreen(options: UseVoiceCallAppFullscreenOpti
 		await enterFullscreen();
 	}, [enterFullscreen, exitFullscreen, isFullscreen]);
 	useEffect(() => {
+		const container = containerRef.current;
 		return () => {
-			if (!initiatedFullscreenRef.current || getFullscreenElement() !== containerRef.current) {
-				return;
-			}
-			void exitFullscreen();
+			if (!initiatedFullscreenRef.current || container == null) return;
+			const ownerDocument = container.ownerDocument;
+			if (getFullscreenElement(ownerDocument) !== container) return;
+			void exitFullscreenAPI(ownerDocument).catch((error) => {
+				logger.error('Failed to exit voice call view fullscreen:', error);
+			});
 		};
-	}, [containerRef, exitFullscreen]);
+	}, [containerRef]);
 	return {
 		isFullscreen,
 		supportsFullscreen,

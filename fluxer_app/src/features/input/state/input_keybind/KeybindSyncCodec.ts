@@ -31,6 +31,7 @@ export const generateCustomKeybindId = (): string => randomUuid();
 const toSyncedKeyCombo = (combo: KeyCombo): SyncedKeybindComboInit => ({
 	key: combo.key ?? '',
 	code: combo.code || undefined,
+	chord: combo.chord ? [...combo.chord] : [],
 	ctrlOrMeta: !!combo.ctrlOrMeta,
 	ctrl: !!combo.ctrl,
 	alt: !!combo.alt,
@@ -49,6 +50,7 @@ const fromSyncedKeyCombo = (combo: SyncedKeybindCombo | undefined): KeyCombo => 
 	return {
 		key: combo.key ?? '',
 		code: combo.code || undefined,
+		chord: combo.chord.length > 0 ? [...combo.chord] : undefined,
 		ctrlOrMeta: combo.ctrlOrMeta || undefined,
 		ctrl: combo.ctrl || undefined,
 		alt: combo.alt || undefined,

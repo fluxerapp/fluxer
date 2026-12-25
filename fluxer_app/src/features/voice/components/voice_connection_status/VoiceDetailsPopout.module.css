@@ -1,0 +1,262 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.popout {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+	width: 20rem;
+	max-width: calc(100vw - 2rem);
+	box-sizing: border-box;
+	padding: var(--spacing-3);
+	background-color: var(--form-surface-background);
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: 0.5rem;
+	color: var(--text-primary);
+	overflow: hidden;
+}
+
+.sheet {
+	width: 100%;
+	max-width: none;
+	padding: 0;
+	background-color: transparent;
+	border: none;
+	border-radius: 0;
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	height: 2.25rem;
+	min-width: 0;
+	flex: none;
+}
+
+.tabs {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 0;
+}
+
+.title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.125rem;
+	color: var(--text-primary);
+}
+
+.closeButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-sm);
+	background-color: transparent;
+	color: var(--text-primary-muted);
+	cursor: pointer;
+	transition:
+		background-color var(--transition-fast),
+		color var(--transition-fast);
+}
+
+:global(:where(html.window-focused, html.unfocused-fully-interactive):not(.window-focus-activation-guard))
+	.closeButton:hover {
+	background-color: var(--background-modifier-hover);
+	color: var(--text-primary);
+}
+
+.closeIcon {
+	width: 1rem;
+	height: 1rem;
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+	height: 15rem;
+	min-width: 0;
+	flex: none;
+	contain: size layout;
+}
+
+.privacyContent {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+	min-width: 0;
+}
+
+.chart {
+	display: block;
+	flex: none;
+	width: 100%;
+	height: 6.5rem;
+	overflow: visible;
+}
+
+.chartGridLine {
+	stroke: var(--background-modifier-accent);
+	stroke-width: 0.0625rem;
+}
+
+.chartGridText {
+	fill: var(--text-tertiary);
+	font-size: 0.625rem;
+	font-variant-numeric: tabular-nums;
+	text-anchor: end;
+	dominant-baseline: middle;
+}
+
+.chartLine {
+	fill: none;
+	stroke: var(--status-online);
+	stroke-width: 0.125rem;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.chartPoint {
+	fill: var(--status-online);
+}
+
+.stats {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--spacing-2);
+	margin: 0;
+	flex: none;
+}
+
+.stat {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.statLabel {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-secondary);
+}
+
+.statValue {
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-primary);
+}
+
+.statUnknown {
+	color: var(--text-tertiary);
+}
+
+.qualityTable {
+	width: 100%;
+	flex: none;
+	border-collapse: collapse;
+	table-layout: fixed;
+}
+
+.qualityColumn {
+	padding: 0 0 var(--spacing-1);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: start;
+	font-size: 0.75rem;
+	font-weight: 400;
+	line-height: 1rem;
+	color: var(--text-secondary);
+}
+
+.qualityRowLabel {
+	width: 5.5rem;
+	padding: var(--spacing-1) var(--spacing-2) var(--spacing-1) 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: start;
+	vertical-align: top;
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1rem;
+	color: var(--text-primary);
+}
+
+.qualityCell {
+	padding: var(--spacing-1) var(--spacing-1) var(--spacing-1) 0;
+	vertical-align: top;
+	min-width: 0;
+}
+
+.qualityPrimary,
+.qualitySecondary {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.qualityPrimary {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.125rem;
+	color: var(--text-primary);
+}
+
+.qualitySecondary {
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-secondary);
+}
+
+.qualityDetailValue {
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.25rem;
+	color: var(--text-primary);
+}
+
+.stackedLabel {
+	display: inline-grid;
+	max-width: 100%;
+}
+
+.stackedLabel > * {
+	grid-area: 1 / 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.stackedHidden {
+	visibility: hidden;
+}
+
+:global(html.reduced-motion) .closeButton {
+	transition: none;
+}

@@ -29,11 +29,7 @@ export const VoiceRegionTeleportOverlay = observer(function VoiceRegionTeleportO
 	return (
 		<div className={styles.overlay} data-flx={dataFlx}>
 			<div className={styles.tile} data-flx="voice.voice-region-teleport-overlay.tile">
-				<ScreenShareBufferingFrame
-					variant="full"
-					label={label}
-					data-flx="voice.voice-region-teleport-overlay.buffering-frame"
-				/>
+				<ScreenShareBufferingFrame label={label} data-flx="voice.voice-region-teleport-overlay.buffering-frame" />
 			</div>
 			<span className={styles.label} aria-hidden="true" data-flx="voice.voice-region-teleport-overlay.label">
 				{label}

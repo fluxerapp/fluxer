@@ -2,7 +2,10 @@
 
 import NewDeviceMonitoring from '@app/features/auth/state/NewDeviceMonitoring';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
-import {SHOW_NEW_DEVICE_ALERTS_DESCRIPTOR} from '@app/features/user/utils/UserMessageDescriptors';
+import {
+	HIGH_PACKET_PRIORITY_DESCRIPTOR,
+	SHOW_NEW_DEVICE_ALERTS_DESCRIPTOR,
+} from '@app/features/user/utils/UserMessageDescriptors';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {msg} from '@lingui/core/macro';
@@ -24,6 +27,19 @@ export const NewDeviceAlertsControl = observer(() => {
 			onChange={(value) => NewDeviceMonitoring.setSuppressAlerts(!value)}
 			compact
 			data-flx="user.advanced-settings-tab.switch.new-device-alerts"
+		/>
+	);
+});
+
+export const HighPacketPriorityControl = observer(() => {
+	const {i18n} = useLingui();
+	return (
+		<Switch
+			ariaLabel={i18n._(HIGH_PACKET_PRIORITY_DESCRIPTOR)}
+			value={VoiceSettings.qosHighPacketPriority}
+			onChange={(value) => VoiceSettingsCommands.update({qosHighPacketPriority: value})}
+			compact
+			data-flx="user.advanced-settings-tab.switch.high-packet-priority"
 		/>
 	);
 });

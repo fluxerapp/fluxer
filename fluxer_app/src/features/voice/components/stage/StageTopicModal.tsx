@@ -2,10 +2,8 @@
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
-import Authentication from '@app/features/auth/state/Authentication';
 import type {Channel} from '@app/features/channel/models/Channel';
 import {CANCEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import * as PermissionUtils from '@app/features/permissions/utils/PermissionUtils';
 import AppStorage, {subscribeAppStorageScope} from '@app/features/platform/state/PersistentStorage';
 import {Button} from '@app/features/ui/button/Button';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
@@ -18,7 +16,6 @@ import * as StageCommands from '@app/features/voice/commands/StageCommands';
 import {StageBadgeArt} from '@app/features/voice/components/stage/StageBadgeArt';
 import tokens from '@app/features/voice/components/stage/StageTokens.module.css';
 import styles from '@app/features/voice/components/stage/StageTopicModal.module.css';
-import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import {
@@ -43,8 +40,8 @@ import {
 	START_STAGE_SUBTITLE_DESCRIPTOR,
 	START_STAGE_TITLE_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
-import {canMentionEveryoneInStage, canModerateStage, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
-import {isStageModerator, STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
+import {canMentionEveryoneInStage, canModerateStage} from '@app/features/voice/utils/StageUtils';
+import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {useLingui} from '@lingui/react/macro';
 import {BroadcastIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -89,7 +86,7 @@ const StageTopicModal = observer(function StageTopicModal({channel, mode}: Stage
 		if (mode === 'start') {
 			const options = {topic, sendStartNotification: canNotify && data.notifyEveryone};
 			if (StageStartDraft.isDrafting(channel.id) && channel.guildId) {
-				await StageCommands.startStageFromDraft(channel.guildId, channel.id, options);
+				if (!(await StageCommands.startStageFromDraft(channel.guildId, channel.id, options))) return;
 			} else {
 				await StageCommands.startStage(channel.id, options);
 			}
@@ -300,57 +297,22 @@ const EndStageConfirm = observer(function EndStageConfirm({channel}: {channel: C
 	);
 });
 
-function isLastStageModeratorOnStage(channel: Channel, userId: string): boolean {
-	if (!StageChannels.isLive(channel.id) || !canModerateStage(channel)) return false;
-	const record = channel.toJSON();
-	let self = false;
-	for (const voiceState of Object.values(VoiceRuntime.getAllVoiceStatesInChannel(channel.guildId ?? '', channel.id))) {
-		if (!voiceState.user_id || !isStageSpeakerState(voiceState)) continue;
-		if (voiceState.user_id === userId) {
-			self = true;
-			continue;
-		}
-		if (isStageModerator(PermissionUtils.computePermissions(voiceState.user_id, record))) return false;
-	}
-	return self;
-}
+export const LAST_STAGE_MODERATOR_LEAVE_MODAL_KEY = 'last-stage-moderator-leave';
 
-export function leaveStageOrConfirm(channel: Channel, leave: () => Promise<void>): void {
-	const userId = Authentication.currentUserId;
-	if (!userId || !isLastStageModeratorOnStage(channel, userId)) {
-		void leave();
-		return;
-	}
-	ModalCommands.push(
-		modal(() => (
-			<LastModeratorLeaveConfirm
-				channel={channel}
-				leave={leave}
-				data-flx="voice.stage.stage-topic-modal.open-last-moderator-leave-confirm.confirm"
-			/>
-		)),
-	);
-}
-
-const LastModeratorLeaveConfirm = observer(function LastModeratorLeaveConfirm({
-	channel,
+export const LastModeratorLeaveConfirm = observer(function LastModeratorLeaveConfirm({
 	leave,
+	endStageAndLeave,
 }: {
-	channel: Channel;
 	leave: () => Promise<void>;
+	endStageAndLeave: () => Promise<void>;
 }) {
 	const {i18n} = useLingui();
 	const [submitting, setSubmitting] = useState(false);
-	const leaveOnly = () => {
-		ModalCommands.pop();
-		void leave();
-	};
+	const leaveOnly = () => void leave();
 	const leaveAndEnd = async () => {
 		setSubmitting(true);
 		try {
-			await StageCommands.endStage(channel.id, {disconnectAll: canModerateStage(channel)});
-			ModalCommands.pop();
-			await leave();
+			await endStageAndLeave();
 		} catch (error) {
 			StageCommands.showStageActionError(error);
 			setSubmitting(false);

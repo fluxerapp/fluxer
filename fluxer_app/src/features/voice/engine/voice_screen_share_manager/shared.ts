@@ -2,6 +2,12 @@
 
 import {getDesktopTroubleshootingSettings} from '@app/features/devtools/utils/DesktopTroubleshootingUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {
+	activeFluxerVoiceNativeScreenShare,
+	activeFluxerVoiceScreenCodec,
+	isActiveRoomFluxerVoice,
+	watchActiveFluxerVoiceLoweredFrameRate,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import SoftwareEncoderWarning from '@app/features/voice/state/SoftwareEncoderWarning';
@@ -15,6 +21,7 @@ import {
 } from '@app/features/voice/utils/CodecCapabilityDetector';
 import {
 	isSoftwareVideoEncodeExpectedSync,
+	isWebCodecsH264HardwareAvailable,
 	loadGpuEncoderReport,
 } from '@app/features/voice/utils/GpuEncoderCapabilities';
 import {loadNativeHardwareEncoderCapabilities} from '@app/features/voice/utils/NativeHardwareEncoderCapabilities';
@@ -29,11 +36,27 @@ import {
 	type ScreenShareContext,
 	type ScreenShareLayering,
 	type ScreenShareLimitClass,
+	type ScreenShareRateSource,
 	type ScreenShareTarget,
+	type ScreenShareTargetInput,
 } from '@app/features/voice/utils/ScreenShareOptions';
 import {ScreenShareRollbackIncompleteError} from '@app/features/voice/utils/ScreenShareRollbackIncompleteError';
 import {classifyVideoEncoderAcceleration} from '@app/features/voice/utils/VideoAccelerationClassification';
-import {getVideoQualityCaps} from '@app/features/voice/utils/VideoQualityEntitlement';
+import {getFluxerVoiceMediaCaps, getVideoQualityCaps} from '@app/features/voice/utils/VideoQualityEntitlement';
+import {
+	FLUXER_VOICE_HIGH_FRAME_RATE,
+	FluxerVoiceScreenEncoder,
+	fluxerVoiceScreenClampStale,
+	fluxerVoiceScreenRateOptions,
+	fluxerVoiceScreenRateProbeResult,
+	fluxerVoiceSoftwareH264Clamped,
+	probeFluxerVoiceScreenRate,
+} from '@fluxer/voice_client';
+import {
+	type NativeScreenSelfViewTrack,
+	nativeScreenShareOf,
+	screenShareCaptureSize,
+} from '@fluxer/voice_client/livekit';
 import {
 	BackupCodecPolicy,
 	type LocalParticipant,
@@ -42,6 +65,7 @@ import {
 	type ScreenShareCaptureOptions,
 	supportsScalabilityMode,
 	Track,
+	TrackEvent,
 	type TrackPublishOptions,
 	type VideoCodec,
 	type VideoEncoding,
@@ -63,6 +87,7 @@ export interface DeviceScreenShareCaptureOptions {
 export interface CapturedScreenShareTracks {
 	videoTrack: MediaStreamTrack;
 	audioTrack?: MediaStreamTrack;
+	confirmStarted?: () => Promise<void>;
 	displayCapture?: DisplayScreenShareCaptureContext;
 }
 
@@ -70,6 +95,12 @@ export interface DisplayScreenShareCaptureContext {
 	sourceId: string | null;
 	displayShareEnvironment: string | null;
 	requireAudio: boolean;
+}
+
+export interface NativeScreenShareHandle {
+	readonly track: MediaStreamTrack;
+	readonly audioTrack: MediaStreamTrack | null;
+	whenStarted(): Promise<void>;
 }
 
 export interface SimulcastTrackInfoLike {
@@ -209,6 +240,55 @@ function resolveActiveScreenShareContext(): ScreenShareContext {
 	return ActiveScreenShareSource.getShareContext() ?? 'display';
 }
 
+function activeFluxerVoiceScreenEncoder(): FluxerVoiceScreenEncoder {
+	if (activeFluxerVoiceNativeScreenShare() === null) return FluxerVoiceScreenEncoder.WEB;
+	return ActiveScreenShareSource.getIngress() === 'renderer'
+		? FluxerVoiceScreenEncoder.WEB
+		: FluxerVoiceScreenEncoder.NATIVE;
+}
+
+function fluxerVoiceHighRateProbe(
+	codec: ReturnType<typeof activeFluxerVoiceScreenCodec>,
+	size: {width: number; height: number},
+): boolean | null {
+	const nativeScreenShare = activeFluxerVoiceNativeScreenShare();
+	if (nativeScreenShare !== null) return nativeScreenShare.encodes(codec);
+	return codec === null ? null : fluxerVoiceScreenRateProbeResult(codec, size);
+}
+
+export function configuredFluxerVoiceScreenRates(): ScreenShareRateSource | undefined {
+	const caps = getFluxerVoiceMediaCaps();
+	if (caps === null) return undefined;
+	const codec = activeFluxerVoiceScreenCodec();
+	return {
+		codec,
+		options: (size) =>
+			fluxerVoiceScreenRateOptions({
+				caps,
+				codec,
+				size,
+				probe: fluxerVoiceHighRateProbe(codec, size),
+				displayFrameRate: ActiveScreenShareSource.getDisplayFrameRate(),
+			}),
+	};
+}
+
+function screenShareEncoderClampInput(): Pick<ScreenShareTargetInput, 'codec' | 'softwareEncoderClamp'> {
+	if (!isActiveRoomFluxerVoice()) {
+		return {
+			codec: getPreferredScreenShareCodec(),
+			softwareEncoderClamp: ActiveScreenShareSource.isSoftwareEncoderClamped(),
+		};
+	}
+	return {
+		softwareEncoderClamp: fluxerVoiceSoftwareH264Clamped(
+			activeFluxerVoiceScreenCodec(),
+			isWebCodecsH264HardwareAvailable(),
+			activeFluxerVoiceScreenEncoder(),
+		),
+	};
+}
+
 export function resolveConfiguredScreenShareTarget(
 	context: ScreenShareContext,
 	sourceDimensions: {width: number; height: number} | null,
@@ -222,9 +302,21 @@ export function resolveConfiguredScreenShareTarget(
 		sourceDimensions,
 		hintSetting: VoiceSettings.getScreenShareContentHint(),
 		bitrate: VoiceSettings.getScreenShareBitrateBudget(),
-		codec: getPreferredScreenShareCodec(),
-		softwareEncoderClamp: ActiveScreenShareSource.isSoftwareEncoderClamped(),
+		...screenShareEncoderClampInput(),
+		screenRates: configuredFluxerVoiceScreenRates(),
 	});
+}
+
+export async function probeConfiguredFluxerVoiceScreenRate(
+	context: ScreenShareContext,
+	sourceDimensions: {width: number; height: number} | null,
+): Promise<void> {
+	const caps = getFluxerVoiceMediaCaps();
+	const codec = activeFluxerVoiceScreenCodec();
+	if (caps === null || codec === null || caps.screen_max_framerate < FLUXER_VOICE_HIGH_FRAME_RATE) return;
+	if (activeFluxerVoiceScreenEncoder() === FluxerVoiceScreenEncoder.NATIVE) return;
+	const target = resolveConfiguredScreenShareTarget(context, sourceDimensions);
+	await probeFluxerVoiceScreenRate(codec, {width: target.width, height: target.height}, caps.screen_max_bitrate_bps);
 }
 
 export function resolveActiveScreenShareTarget(
@@ -234,6 +326,21 @@ export function resolveActiveScreenShareTarget(
 }
 
 function recommitClampedScreenShareTarget(committed: ScreenShareTarget): ScreenShareTarget {
+	if (isActiveRoomFluxerVoice()) {
+		if (
+			!fluxerVoiceScreenClampStale(
+				committed,
+				activeFluxerVoiceScreenCodec(),
+				isWebCodecsH264HardwareAvailable(),
+				activeFluxerVoiceScreenEncoder(),
+			)
+		) {
+			return committed;
+		}
+		const resolved = resolveActiveScreenShareTarget(committed.context);
+		ActiveScreenShareSource.setTarget(resolved);
+		return ActiveScreenShareSource.getTarget() ?? resolved;
+	}
 	if (committed.softwareEncoderClamped) return committed;
 	const resolved = resolveActiveScreenShareTarget(committed.context);
 	if (!resolved.softwareEncoderClamped) return committed;
@@ -329,6 +436,10 @@ export async function getEffectivePublishOptions(
 	if (!enabled) {
 		return publishOptions;
 	}
+	await probeConfiguredFluxerVoiceScreenRate(
+		resolveActiveScreenShareContext(),
+		ActiveScreenShareSource.getSourceDimensions(),
+	);
 	const committed = ensureCommittedScreenShareTarget();
 	await waitForGpuEncoderReportForPublish(options);
 	const target = recommitClampedScreenShareTarget(committed);
@@ -399,9 +510,7 @@ export interface ScreenShareSenderCodecOptions {
 }
 
 function readScreenShareCaptureSize(sender: RTCRtpSender): {width: number; height: number} | null {
-	const settings = sender.track?.getSettings();
-	if (!settings?.width || !settings.height) return null;
-	return {width: settings.width, height: settings.height};
+	return screenShareCaptureSize(sender.track);
 }
 
 function isSameScreenShareEncoding(current: RTCRtpEncodingParameters, next: RTCRtpEncodingParameters): boolean {
@@ -751,15 +860,34 @@ function classifyScreenShareSendLimit(
 	});
 }
 
-function syncScreenShareCaptureSize(sender: RTCRtpSender): void {
+function isKnownScreenShareSourceSize(size: {width: number; height: number}): boolean {
+	const known = ActiveScreenShareSource.getSourceDimensions();
+	return known !== null && known.width === size.width && known.height === size.height;
+}
+
+async function syncScreenShareCaptureSize(sender: RTCRtpSender): Promise<void> {
 	if (ActiveScreenShareSource.getTarget() === null) return;
 	const capture = readScreenShareCaptureSize(sender);
 	if (capture === null) return;
-	const known = ActiveScreenShareSource.getSourceDimensions();
-	if (known !== null && known.width === capture.width && known.height === capture.height) return;
+	if (isKnownScreenShareSourceSize(capture)) return;
+	const context = resolveActiveScreenShareContext();
+	await probeConfiguredFluxerVoiceScreenRate(context, capture);
+	if (ActiveScreenShareSource.getTarget() === null || isKnownScreenShareSourceSize(capture)) return;
 	ActiveScreenShareSource.setSourceDimensions(capture);
-	ActiveScreenShareSource.setTarget(resolveActiveScreenShareTarget());
+	ActiveScreenShareSource.setTarget(resolveActiveScreenShareTarget(context));
 	logger.debug('Screen share capture size changed; re-resolved the publish target', capture);
+}
+
+async function syncScreenShareRateCodec(): Promise<void> {
+	const committed = ActiveScreenShareSource.getTarget();
+	if (committed === null || committed.screenRates === null) return;
+	const codec = activeFluxerVoiceScreenCodec();
+	if (codec === committed.screenRateCodec) return;
+	const context = resolveActiveScreenShareContext();
+	await probeConfiguredFluxerVoiceScreenRate(context, ActiveScreenShareSource.getSourceDimensions());
+	if (ActiveScreenShareSource.getTarget() === null || activeFluxerVoiceScreenCodec() !== codec) return;
+	ActiveScreenShareSource.setTarget(resolveActiveScreenShareTarget(context));
+	logger.debug('Screen share encoder codec changed; re-resolved the publish target', {codec});
 }
 
 function countEncodedVideoFrames(stats: RTCStatsReport): number | null {
@@ -843,18 +971,48 @@ export interface ScreenShareEncoderMonitorOptions {
 	reEnforce: () => Promise<void>;
 }
 
+function requestedCaptureFrameRate(track: MediaStreamTrack): number | null {
+	const constraint = track.getConstraints().frameRate;
+	if (constraint === undefined) return null;
+	if (typeof constraint === 'number') return constraint;
+	return constraint.max ?? constraint.exact ?? constraint.ideal ?? null;
+}
+
+function recordScreenShareDisplayFrameRate(track: MediaStreamTrack): void {
+	if (ActiveScreenShareSource.getTarget()?.frameRate !== FLUXER_VOICE_HIGH_FRAME_RATE) return;
+	ActiveScreenShareSource.recordDisplayFrameRate(requestedCaptureFrameRate(track), track.getSettings().frameRate);
+}
+
 export function startScreenShareEncoderMonitor(options: ScreenShareEncoderMonitorOptions): () => void {
+	const stopsLateTicks = isActiveRoomFluxerVoice();
 	let cancelled = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let verified = false;
 	let framesEncoded: number | null = null;
 	let sendSnapshot: ScreenShareSendSnapshot | null = null;
 	let cpuLimitedTicks = 0;
+	let loweredFrameRateSender: RTCRtpSender | null = null;
+	let stopLoweredFrameRate = (): void => {};
+	const watchLoweredFrameRate = (): void => {
+		const sender = options.track.sender ?? null;
+		if (sender === loweredFrameRateSender) return;
+		stopLoweredFrameRate();
+		loweredFrameRateSender = sender;
+		stopLoweredFrameRate =
+			sender === null
+				? () => {}
+				: watchActiveFluxerVoiceLoweredFrameRate(sender, ActiveScreenShareSource.setLoweredFrameRate);
+	};
+	watchLoweredFrameRate();
 	const tick = async (): Promise<void> => {
+		watchLoweredFrameRate();
+		recordScreenShareDisplayFrameRate(options.track.mediaStreamTrack);
 		const sender = options.track.sender;
 		if (!sender) return;
 		const stats = await sender.getStats();
-		syncScreenShareCaptureSize(sender);
+		await syncScreenShareCaptureSize(sender);
+		await syncScreenShareRateCodec();
+		if (cancelled && stopsLateTicks) return;
 		const encoded = countEncodedVideoFrames(stats);
 		ActiveScreenShareSource.setEncoding(encoded !== null && framesEncoded !== null && encoded > framesEncoded);
 		framesEncoded = encoded;
@@ -888,7 +1046,45 @@ export function startScreenShareEncoderMonitor(options: ScreenShareEncoderMonito
 	return () => {
 		cancelled = true;
 		clearTimeout(timer);
+		stopLoweredFrameRate();
 		ActiveScreenShareSource.setEncoding(false);
 		ActiveScreenShareSource.setLimit(null);
 	};
+}
+
+const nativeScreenSelfViewTracks = new WeakMap<LocalVideoTrack, NativeScreenSelfViewTrack>();
+
+function nativeScreenSelfViewTrack(track: LocalVideoTrack): NativeScreenSelfViewTrack {
+	const existing = nativeScreenSelfViewTracks.get(track);
+	if (existing !== undefined) return existing;
+	const view: NativeScreenSelfViewTrack = {
+		get attachedElements() {
+			return track.attachedElements;
+		},
+		onElementsChanged: (listener) => {
+			track.on(TrackEvent.ElementAttached, listener);
+			track.on(TrackEvent.ElementDetached, listener);
+			return () => {
+				track.off(TrackEvent.ElementAttached, listener);
+				track.off(TrackEvent.ElementDetached, listener);
+			};
+		},
+	};
+	nativeScreenSelfViewTracks.set(track, view);
+	return view;
+}
+
+export function applyNativeScreenShareTarget(track: LocalVideoTrack, target: ScreenShareTarget): void {
+	const share = nativeScreenShareOf(track.mediaStreamTrack);
+	if (share === null) return;
+	share.observeSelfView(nativeScreenSelfViewTrack(track));
+	share.retarget(
+		{
+			fps: target.frameRate,
+			maxBitrate: target.maxBitrate,
+			maxWidth: target.width,
+			maxHeight: target.height,
+		},
+		getFluxerVoiceMediaCaps() ?? undefined,
+	);
 }

@@ -10,6 +10,7 @@ import {
 	type VoiceSubscriptionDebugSummary,
 	type VoiceSubscriptionDebugTransceiver,
 } from '@app/features/voice/diagnostics/VoiceSubscriptionDebugSummary';
+import {isActiveRoomFluxerVoice} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import type {VoiceMediaGraphSubscriptionCommand} from '@app/features/voice/engine/VoiceMediaGraph';
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
@@ -184,7 +185,7 @@ export function collectVoiceSubscriptionDebugReport(): VoiceSubscriptionDebugRep
 			guildId: MediaEngine.guildId,
 			channelId: MediaEngine.channelId,
 			connectionId: MediaEngine.connectionId,
-			voiceServerEndpoint: MediaEngine.voiceServerEndpoint,
+			voiceServerEndpoint: isActiveRoomFluxerVoice() ? null : MediaEngine.voiceServerEndpoint,
 			roomState: room?.state ?? null,
 			localIdentity: room?.localParticipant.identity ?? null,
 		},

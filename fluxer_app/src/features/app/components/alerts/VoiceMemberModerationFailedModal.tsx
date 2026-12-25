@@ -34,6 +34,25 @@ const UNKNOWN_MEMBER_MESSAGE_DESCRIPTOR = msg({
 	message: 'This member is no longer in the community. Refresh and try again.',
 	comment: 'Body of the error modal shown when a voice moderation action targets a member who no longer exists.',
 });
+const MOVE_REFUSED_TITLE_DESCRIPTOR = msg({
+	message: "Can't move them there",
+	comment:
+		'Title of the error modal shown when a moderator tries to move a member into a voice channel that refuses the move.',
+});
+const MOVE_P2P_CHANNEL_MESSAGE_DESCRIPTOR = msg({
+	message: "Members can't be moved into a peer-to-peer channel. They have to join it themselves.",
+	comment: 'Body of the error modal shown when a moderator tries to move a member into a peer-to-peer voice channel.',
+});
+const MOVE_TARGET_AGE_RESTRICTED_MESSAGE_DESCRIPTOR = msg({
+	message: "This member isn't eligible for mature content.",
+	comment:
+		"Body of the error modal shown when a moderator tries to move a member who isn't eligible for mature content into a mature voice channel.",
+});
+const MOVE_TARGET_UNSUPPORTED_MESSAGE_DESCRIPTOR = msg({
+	message: "Their app can't join the voice system that channel uses.",
+	comment:
+		"Body of the error modal shown when a moderator tries to move a member into a voice channel whose voice system the member's app can't join.",
+});
 
 function resolveContent(code: string | undefined, fallbackTitle: MessageDescriptor): {title: string; message: string} {
 	switch (code) {
@@ -51,6 +70,21 @@ function resolveContent(code: string | undefined, fallbackTitle: MessageDescript
 			return {
 				title: i18n._(UNKNOWN_MEMBER_TITLE_DESCRIPTOR),
 				message: i18n._(UNKNOWN_MEMBER_MESSAGE_DESCRIPTOR),
+			};
+		case APIErrorCodes.VOICE_MOVE_P2P_CHANNEL:
+			return {
+				title: i18n._(MOVE_REFUSED_TITLE_DESCRIPTOR),
+				message: i18n._(MOVE_P2P_CHANNEL_MESSAGE_DESCRIPTOR),
+			};
+		case APIErrorCodes.VOICE_MOVE_TARGET_AGE_RESTRICTED:
+			return {
+				title: i18n._(MOVE_REFUSED_TITLE_DESCRIPTOR),
+				message: i18n._(MOVE_TARGET_AGE_RESTRICTED_MESSAGE_DESCRIPTOR),
+			};
+		case APIErrorCodes.VOICE_MOVE_TARGET_UNSUPPORTED:
+			return {
+				title: i18n._(MOVE_REFUSED_TITLE_DESCRIPTOR),
+				message: i18n._(MOVE_TARGET_UNSUPPORTED_MESSAGE_DESCRIPTOR),
 			};
 		default:
 			return {
@@ -74,4 +108,8 @@ export function showVoiceMemberModerationFailedModal(error: unknown, fallbackTit
 			);
 		}),
 	);
+}
+
+export function showVoiceMoveFailedModal(error: unknown): void {
+	showVoiceMemberModerationFailedModal(error, MOVE_REFUSED_TITLE_DESCRIPTOR);
 }

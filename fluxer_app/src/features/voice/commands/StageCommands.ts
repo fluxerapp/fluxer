@@ -11,6 +11,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import Users from '@app/features/user/state/Users';
+import {confirmLeavingStageFor} from '@app/features/voice/commands/VoiceLeaveCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {playSelfJoinChimeOnce} from '@app/features/voice/engine/VoiceSelfJoinChime';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
@@ -197,6 +198,19 @@ function connectToStage(guildId: string, channelId: string): void {
 	void VoiceRuntime.withEngine('join', (engine) => engine.connectToVoiceChannel(guildId, channelId));
 }
 
+function confirmLeavingStageForStart(channelId: string): Promise<boolean> {
+	return new Promise((resolve) => {
+		if (
+			confirmLeavingStageFor(
+				channelId,
+				() => resolve(true),
+				() => resolve(false),
+			)
+		)
+			resolve(true);
+	});
+}
+
 function isInStageVoice(guildId: string, channelId: string): boolean {
 	return (
 		VoiceRuntime.connected &&
@@ -227,7 +241,8 @@ export async function startStageFromDraft(
 	guildId: string,
 	channelId: string,
 	options: {topic: string; sendStartNotification: boolean},
-): Promise<void> {
+): Promise<boolean> {
+	if (!(await confirmLeavingStageForStart(channelId))) return false;
 	const ownsConnection = StageStartDraft.hidesConnection(channelId);
 	if (
 		VoiceRuntime.channelId !== channelId ||
@@ -260,10 +275,11 @@ export async function startStageFromDraft(
 		await waitForVoice(onStage, STAGE_START_PROMOTE_TIMEOUT_MS);
 	}
 	if (token !== null) StageOptimisticRoles.settleIfMatched(token, VoiceRuntime.getCurrentUserVoiceState(guildId));
-	if (!StageStartDraft.isDrafting(channelId)) return;
+	if (!StageStartDraft.isDrafting(channelId)) return true;
 	StageStartDraft.end();
 	StageStartDraft.releaseListeners(channelId);
-	if (ownsConnection) void playSelfJoinChimeOnce(VoiceRuntime.connectionId, 'gateway');
+	if (ownsConnection) void playSelfJoinChimeOnce(VoiceRuntime.connectionId);
+	return true;
 }
 
 export async function updateStageTopic(channelId: string, topic: string): Promise<StageInstanceWire> {

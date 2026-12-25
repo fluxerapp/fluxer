@@ -29,7 +29,7 @@ import {TextChannelIcon} from '@app/features/ui/components/icons/TextChannelIcon
 import {ThreadChannelIcon} from '@app/features/ui/components/icons/ThreadChannelIcon';
 import {VoiceChannelIcon} from '@app/features/ui/components/icons/VoiceChannelIcon';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
-import {computeChannelE2EEStatus} from '@app/features/voice/state/ChannelE2EEStatus';
+import {computeChannelE2EEStatus, hasFluxerVoiceStates} from '@app/features/voice/state/ChannelE2EEStatus';
 import {ChannelTypes, isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {AtIcon, CaretDownIcon, type Icon, type IconProps, NotePencilIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
@@ -142,10 +142,14 @@ export function resolveChannelIcon(channel: ChannelIconSource, state: ChannelIco
 
 function deriveState(channel: ChannelIconSource): ChannelIconState {
 	if (!(channel instanceof Channel) || !isGuildVoiceLikeChannelType(channel.type)) return {};
+	const guildId = channel.guildId ?? null;
 	const connected = VoiceRuntime.connected && VoiceRuntime.channelId === channel.id;
 	return {
 		noConnect: !Permission.can(Permissions.CONNECT, channel),
-		e2ee: connected && computeChannelE2EEStatus(channel.guildId ?? null, channel.id) === 'encrypted',
+		e2ee:
+			connected &&
+			!hasFluxerVoiceStates(guildId, channel.id) &&
+			computeChannelE2EEStatus(guildId, channel.id) === 'encrypted',
 	};
 }
 

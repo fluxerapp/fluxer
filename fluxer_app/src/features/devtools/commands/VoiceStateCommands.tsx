@@ -10,12 +10,14 @@ import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import type {VoiceMuteWriter} from '@app/features/voice/utils/VoiceMuteTrace';
 import {isVoicePermissionMuteActive} from '@app/features/voice/utils/VoicePermissionUtils';
 
 const logger = new Logger('VoiceStateCommands');
 
-export async function toggleSelfDeaf(_guildId: string | null = null): Promise<void> {
+export async function toggleSelfDeaf(_guildId: string | null = null, writer: VoiceMuteWriter = 'user'): Promise<void> {
 	const connectedGuildId = VoiceRuntime.guildId;
 	const connectedChannelId = VoiceRuntime.channelId;
 	const currentDeaf = LocalVoiceState.getSelfDeaf();
@@ -29,7 +31,7 @@ export async function toggleSelfDeaf(_guildId: string | null = null): Promise<vo
 		connectedChannelId,
 		micPermissionState: MediaPermission.getMicrophonePermissionState(),
 	});
-	LocalVoiceState.toggleSelfDeaf();
+	LocalVoiceState.toggleSelfDeaf({writer});
 	const newDeafState = LocalVoiceState.getSelfDeaf();
 	const newMuteState = LocalVoiceState.getSelfMute();
 	logger.debug('Voice state updated', {newDeafState, newMuteState});
@@ -77,10 +79,12 @@ const requestMicrophoneDirectly = async (): Promise<boolean> => {
 	}
 };
 
-export async function toggleSelfMute(_guildId: string | null = null): Promise<void> {
+export async function toggleSelfMute(_guildId: string | null = null, writer: VoiceMuteWriter = 'user'): Promise<void> {
 	const connectedChannelId = VoiceRuntime.channelId;
 	const inCall = Boolean(VoiceRuntime.room?.localParticipant);
-	const willBeUnmuted = LocalVoiceState.getSelfMute() || LocalVoiceState.getSelfDeaf();
+	const fluxerVoice = isFluxerVoiceSwitchOn();
+	const microphoneDenied = fluxerVoice && MediaPermission.isMicrophoneExplicitlyDenied();
+	const willBeUnmuted = LocalVoiceState.getSelfMute() || LocalVoiceState.getSelfDeaf() || microphoneDenied;
 	const isPermissionMuted = isVoicePermissionMuteActive(
 		VoiceRuntime.getCurrentUserVoiceState(VoiceRuntime.guildId),
 		VoiceRuntime.guildId,
@@ -97,12 +101,19 @@ export async function toggleSelfMute(_guildId: string | null = null): Promise<vo
 		VoiceRuntime.engine?.syncLocalVoiceStateWithServer({self_mute: true});
 		return;
 	}
-	LocalVoiceState.toggleSelfMute();
+	if (microphoneDenied) {
+		if (!(await requestMicrophoneDirectly())) return;
+		if (!LocalVoiceState.getSelfMute() && !LocalVoiceState.getSelfDeaf()) {
+			SoundCommands.playSound(SoundType.Unmute);
+			return;
+		}
+	}
+	LocalVoiceState.toggleSelfMute({writer});
 	const newMute = LocalVoiceState.getSelfMute();
 	logger.debug('Voice state updated', {newMute, newDeaf: LocalVoiceState.getSelfDeaf()});
 	SoundCommands.playSound(newMute ? SoundType.Mute : SoundType.Unmute);
 	if (newMute || inCall) return;
-	if (MediaPermission.isMicrophoneExplicitlyDenied()) {
+	if (!fluxerVoice && MediaPermission.isMicrophoneExplicitlyDenied()) {
 		handleMicrophonePermissionBlocked();
 		return;
 	}
@@ -258,9 +269,7 @@ export async function bulkMoveConnections(connectionIds: Array<string>, targetCh
 		const voiceState = VoiceRuntime.getVoiceStateByConnectionId(connectionId);
 		if (!voiceState) continue;
 		if (localConnectionId && connectionId === localConnectionId) {
-			await VoiceRuntime.withEngine('join', (engine) =>
-				engine.connectToVoiceChannel(voiceState.guild_id ?? null, targetChannelId),
-			);
+			await VoiceRuntime.joinVoiceChannel(voiceState.guild_id ?? null, targetChannelId, {navigate: false});
 			continue;
 		}
 		socket.updateVoiceStateExplicit({

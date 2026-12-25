@@ -317,7 +317,7 @@ export const MIC_TEST_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
-export const ENTRANCE_SOUND_DESCRIPTOR = msg({
+export const JOIN_SOUND_DESCRIPTOR = msg({
 	message: 'Entrance sound',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
@@ -493,6 +493,18 @@ export const ALLOW_HEVC_SCREEN_SHARE_DESCRIPTOR = msg({
 	message: 'Allow H.265 (HEVC) for screen sharing',
 	comment:
 		'Settings search entry label for the H.265/HEVC screen-share opt-in. H.265 and HEVC are codec names and should stay literal.',
+});
+
+export const HIGH_PACKET_PRIORITY_DESCRIPTOR = msg({
+	message: 'Quality of Service high packet priority',
+	comment:
+		'Settings label for the desktop voice setting that marks voice and video packets so routers send them first. Quality of Service is a networking term.',
+});
+
+export const HIGH_PACKET_PRIORITY_DESCRIPTION_DESCRIPTOR = msg({
+	message:
+		'Marks voice and video packets so your router sends them first. Some routers and internet providers handle marked packets badly, so turn this off if calls break up.',
+	comment: 'Settings description for the desktop voice setting that marks voice and video packets as high priority.',
 });
 
 export const SHOW_NEW_DEVICE_ALERTS_DESCRIPTOR = msg({
@@ -743,6 +755,11 @@ export const ACTIVITY_SHARING_DESCRIPTOR = msg({
 export const SENSITIVE_CONTENT_2_DESCRIPTOR = msg({
 	message: 'Sensitive content',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
+});
+export const VOICE_ENCRYPTION_DESCRIPTOR = msg({
+	message: 'Voice encryption',
+	comment:
+		'Privacy and safety settings: heading of the group with the saved identity switch for end-to-end encrypted voice calls.',
 });
 
 export const DATE_MODE_LABEL_DESCRIPTOR = msg({

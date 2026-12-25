@@ -24,20 +24,25 @@ import {
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import {resolveConfiguredScreenShareTarget} from '@app/features/voice/engine/voice_screen_share_manager/shared';
+import {
+	configuredFluxerVoiceScreenRates,
+	probeConfiguredFluxerVoiceScreenRate,
+	resolveConfiguredScreenShareTarget,
+} from '@app/features/voice/engine/voice_screen_share_manager/shared';
 import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import ScreenSharePreviewSession from '@app/features/voice/state/ScreenSharePreviewSession';
 import VoiceSettings, {
 	MAX_WINDOWS_DESKTOP_AUDIO_DEVICES,
+	type ScreenshareResolution,
 	type StreamingMode,
 	WINDOWS_DEFAULT_PLAYBACK_DEVICE,
 } from '@app/features/voice/state/VoiceSettings';
 import {filterRoutableLinuxAudioSources} from '@app/features/voice/utils/LinuxAudioSourceRules';
 import {
-	getActiveWindowsDesktopAudioEndpoints,
 	getNativeAudioAvailabilityCached,
 	getNativeAudioAvailabilitySnapshot,
-	reconfigureWindowsDesktopAudioEndpoints,
 	refreshWindowsPlaybackDeviceListing,
 } from '@app/features/voice/utils/NativeAudioCaptureBridge';
 import {
@@ -82,6 +87,7 @@ import {
 	UNNAMED_INPUT_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import type {NativeAudioAvailability, NativeAudioPlaybackDevice} from '@app/types/electron.d';
+import {FluxerVoiceScreenRateBlock, fluxerVoiceScreenRateSelectable} from '@fluxer/voice_client';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -111,6 +117,46 @@ const FPS_DESCRIPTOR = msg({
 	message: '{frameRate} FPS',
 	comment: 'Frame rate option label in the video tab. FPS is a technical token and frameRate is a whole number.',
 });
+const SCREEN_RATE_ENCODER_BLOCKED_DESCRIPTOR = msg({
+	message: "Your device can't encode {resolution} at 120 FPS",
+	comment:
+		'Reason shown beside the unavailable 120 FPS option in the stream settings menu. {resolution} is the resolution option picked in the same menu, such as 1440p or Source. FPS is a technical token.',
+});
+const SCREEN_RATE_LEVEL_BLOCKED_DESCRIPTOR = msg({
+	message: "Your video codec can't send {resolution} at 120 FPS",
+	comment:
+		'Reason shown beside the unavailable 120 FPS option in the stream settings menu when the video format in use has no room for that size and rate. {resolution} is the resolution option picked in the same menu, such as 1440p or Source. FPS is a technical token.',
+});
+const SCREEN_RATE_DISPLAY_BLOCKED_DESCRIPTOR = msg({
+	message: 'Your display limits this stream to 60 FPS',
+	comment:
+		'Reason shown beside the unavailable 120 FPS option in the stream settings menu after the shared display delivered no more than 60 frames per second. FPS is a technical token.',
+});
+const SCREEN_RATE_LOWERED_DESCRIPTOR = msg({
+	message: 'Lowered to {frameRate} FPS to keep up',
+	comment:
+		'Notice in the stream settings menu when the stream had to lower its frame rate because the device could not encode fast enough. {frameRate} is a whole number such as 60. FPS is a technical token.',
+});
+
+function getScreenRateBlockedReason(
+	i18n: I18n,
+	blocked: FluxerVoiceScreenRateBlock | null,
+	resolution: ScreenshareResolution,
+): string | null {
+	if (blocked === FluxerVoiceScreenRateBlock.ENCODER) {
+		return i18n._(SCREEN_RATE_ENCODER_BLOCKED_DESCRIPTOR, {
+			resolution: getScreenShareResolutionLabel(i18n, offeredScreenShareResolution(resolution)),
+		});
+	}
+	if (blocked === FluxerVoiceScreenRateBlock.LEVEL) {
+		return i18n._(SCREEN_RATE_LEVEL_BLOCKED_DESCRIPTOR, {
+			resolution: getScreenShareResolutionLabel(i18n, offeredScreenShareResolution(resolution)),
+		});
+	}
+	if (blocked === FluxerVoiceScreenRateBlock.DISPLAY) return i18n._(SCREEN_RATE_DISPLAY_BLOCKED_DESCRIPTOR);
+	return null;
+}
+
 const SCREEN_SHARE_RESOLUTION_LABELS: Record<Exclude<OfferedScreenShareResolution, 'source'>, string> = {
 	low_480p: '480p',
 	medium: '720p',
@@ -218,6 +264,7 @@ async function runActiveStreamSettingsPush(
 	options: PushActiveStreamSettingsOptions,
 ): Promise<boolean> {
 	const sourceDimensions = ActiveScreenShareSource.getSourceDimensions();
+	await probeConfiguredFluxerVoiceScreenRate(shareContext, sourceDimensions);
 	const target = resolveConfiguredScreenShareTarget(shareContext, sourceDimensions);
 	ActiveScreenShareSource.setTarget(target);
 	const preferredDisplaySurface = getPreferredDisplaySurface(shareContext);
@@ -345,15 +392,36 @@ export const StreamSettingsMenuContent = observer(
 			caps: videoQualityCaps,
 			context: shareContext,
 		};
+		const [, setScreenRateProbeVersion] = useState(0);
+		const sourceDimensions = isFluxerVoiceSwitchOn() ? ActiveScreenShareSource.getSourceDimensions() : null;
 		const target: ScreenShareTarget = resolveScreenShareTarget({
 			...quality,
-			sourceDimensions: null,
+			sourceDimensions,
 			hintSetting: VoiceSettings.getScreenShareContentHint(),
 			bitrate: VoiceSettings.getScreenShareBitrateBudget(),
+			screenRates: configuredFluxerVoiceScreenRates(),
 		});
+		const screenRatesActive = target.screenRates !== null;
+		useEffect(() => {
+			if (!screenRatesActive) return;
+			let cancelled = false;
+			void probeConfiguredFluxerVoiceScreenRate(shareContext, sourceDimensions).then(() => {
+				if (!cancelled) setScreenRateProbeVersion((version) => version + 1);
+			});
+			return () => {
+				cancelled = true;
+			};
+		}, [screenRatesActive, target.screenRateCodec, shareContext, sourceDimensions, target.width, target.height]);
+		const loweredFrameRate = ActiveScreenShareSource.getLoweredFrameRate();
+		const loweredNotice =
+			loweredFrameRate === null ? null : i18n._(SCREEN_RATE_LOWERED_DESCRIPTOR, {frameRate: loweredFrameRate});
 		const presetOverriddenByContext = selectStreamSettingsPresetOverriddenByContext(currentMode, shareContext);
 		const captureAudioEnabled = getShareContextAudio(shareContext);
-		const currentHideStreamPreview = VoiceSettings.getHideStreamPreview();
+		const previewPerStream = ScreenSharePreviewSession.appliesPerStream();
+		const currentHideStreamPreview = previewPerStream
+			? ScreenSharePreviewSession.arePreviewsDisabled()
+			: VoiceSettings.getHideStreamPreview();
+		const userPreviewOptOut = ScreenSharePreviewSession.isUserOptedOut();
 		const currentAudioDeviceId = VoiceSettings.getScreenShareAudioDeviceId();
 		const effectiveAudioDeviceId = VoiceSettings.getEffectiveScreenShareAudioDeviceId();
 		const supportsStreamAudio = supportsStreamAudioCapture(shareContext);
@@ -522,9 +590,16 @@ export const StreamSettingsMenuContent = observer(
 			},
 			[isAppShare, isDeviceShare, shareContextResolved, runApply],
 		);
-		const handleHidePreviewToggle = useCallback((checked: boolean) => {
-			VoiceSettingsCommands.update({hideStreamPreview: checked});
-		}, []);
+		const handleHidePreviewToggle = useCallback(
+			(checked: boolean) => {
+				if (previewPerStream) {
+					ScreenSharePreviewSession.setPreviewEnabled(!checked);
+					return;
+				}
+				VoiceSettingsCommands.update({hideStreamPreview: checked});
+			},
+			[previewPerStream],
+		);
 		const handleAudioDeviceSelect = useCallback(
 			(deviceId: string) => {
 				if (currentAudioDeviceId === deviceId) return;
@@ -556,10 +631,12 @@ export const StreamSettingsMenuContent = observer(
 									</MenuGroupLabel>
 									{qualityMenuState.frameRates.map((option) => {
 										const isPlutoniumReserved = showPremiumFeatures && option.premium;
+										const blockedReason = getScreenRateBlockedReason(i18n, option.blocked, target.resolution);
 										return (
 											<MenuItemRadio
 												key={option.value}
 												selected={option.selected}
+												disabled={!fluxerVoiceScreenRateSelectable(option.blocked)}
 												onSelect={() => applyQualityWrite(option.write)}
 												data-flx="voice.stream-settings-menu-content.compact-live.frame-rate-option"
 											>
@@ -573,6 +650,14 @@ export const StreamSettingsMenuContent = observer(
 													>
 														{i18n._(FPS_DESCRIPTOR, {frameRate: option.value})}
 													</span>
+													{blockedReason && (
+														<span
+															className={styles.modeDescription}
+															data-flx="voice.stream-settings-menu-content.compact-live.frame-rate-blocked-reason"
+														>
+															{blockedReason}
+														</span>
+													)}
 													{isPlutoniumReserved && (
 														<PremiumBadge data-flx="voice.stream-settings-menu-content.compact-live.frame-rate-premium-badge" />
 													)}
@@ -580,6 +665,14 @@ export const StreamSettingsMenuContent = observer(
 											</MenuItemRadio>
 										);
 									})}
+									{loweredNotice && (
+										<MenuGroupLabel
+											className={styles.compactLiveGroupLabel}
+											data-flx="voice.stream-settings-menu-content.compact-live.frame-rate-lowered-notice"
+										>
+											{loweredNotice}
+										</MenuGroupLabel>
+									)}
 								</MenuGroup>
 								<MenuGroup data-flx="voice.stream-settings-menu-content.compact-live.resolution-group">
 									<MenuGroupLabel
@@ -676,6 +769,14 @@ export const StreamSettingsMenuContent = observer(
 												{i18n._(CAPTURE_DEVICES_USE_THE_GAMING_PRESET_DESCRIPTOR)}
 											</span>
 										)}
+										{loweredNotice && option.value === target.mode && (
+											<span
+												className={styles.modeDescription}
+												data-flx="voice.stream-settings-menu-content.mode-lowered-notice"
+											>
+												{loweredNotice}
+											</span>
+										)}
 									</span>
 									{isPlutoniumReserved && <PremiumBadge data-flx="voice.stream-settings-menu-content.premium-badge" />}
 								</span>
@@ -719,10 +820,12 @@ export const StreamSettingsMenuContent = observer(
 								<MenuGroup data-flx="voice.stream-settings-menu-content.menu-group--4">
 									{qualityMenuState.frameRates.map((option) => {
 										const isPlutoniumReserved = showPremiumFeatures && option.premium;
+										const blockedReason = getScreenRateBlockedReason(i18n, option.blocked, target.resolution);
 										return (
 											<MenuItemRadio
 												key={option.value}
 												selected={option.selected}
+												disabled={!fluxerVoiceScreenRateSelectable(option.blocked)}
 												onSelect={() => applyQualityWrite(option.write)}
 												data-flx="voice.stream-settings-menu-content.menu-item-radio.frame-rate-select"
 											>
@@ -730,6 +833,14 @@ export const StreamSettingsMenuContent = observer(
 													<span className={styles.rowLabel} data-flx="voice.stream-settings-menu-content.row-label--2">
 														{i18n._(FPS_DESCRIPTOR, {frameRate: option.value})}
 													</span>
+													{blockedReason && (
+														<span
+															className={styles.modeDescription}
+															data-flx="voice.stream-settings-menu-content.frame-rate-blocked-reason"
+														>
+															{blockedReason}
+														</span>
+													)}
 													{isPlutoniumReserved && (
 														<PremiumBadge data-flx="voice.stream-settings-menu-content.premium-badge--3" />
 													)}
@@ -761,6 +872,7 @@ export const StreamSettingsMenuContent = observer(
 					/>
 					<CheckboxItem
 						checked={currentHideStreamPreview}
+						disabled={userPreviewOptOut}
 						onCheckedChange={handleHidePreviewToggle}
 						data-flx="voice.stream-settings-menu-content.checkbox-item--2"
 					>
@@ -924,7 +1036,7 @@ interface WindowsDesktopAudioSubmenuProps {
 
 const WindowsDesktopAudioSubmenu = observer(({applyToLiveStream}: WindowsDesktopAudioSubmenuProps) => {
 	const {i18n} = useLingui();
-	if (applyToLiveStream && getActiveWindowsDesktopAudioEndpoints() === null) return null;
+	if (applyToLiveStream && MediaEngine.getScreenShareWindowsAudioEndpoints() === null) return null;
 	return (
 		<MenuItemSubmenu
 			label={i18n._(PLAYBACK_DEVICES_DESCRIPTOR)}
@@ -965,7 +1077,7 @@ function selectWindowsPlaybackDeviceRows(
 const WindowsDesktopAudioMenuGroup = observer(({applyToLiveStream}: WindowsDesktopAudioSubmenuProps) => {
 	const [devices, setDevices] = useState<Array<NativeAudioPlaybackDevice> | null>(null);
 	const [liveEndpoints, setLiveEndpoints] = useState(() =>
-		applyToLiveStream ? getActiveWindowsDesktopAudioEndpoints() : null,
+		applyToLiveStream ? MediaEngine.getScreenShareWindowsAudioEndpoints() : null,
 	);
 	useEffect(() => {
 		let cancelled = false;
@@ -990,13 +1102,13 @@ const WindowsDesktopAudioMenuGroup = observer(({applyToLiveStream}: WindowsDeskt
 			VoiceSettingsCommands.update({windowsDesktopAudioDevices: next});
 			return;
 		}
-		void reconfigureWindowsDesktopAudioEndpoints(next).then((result) => {
+		void MediaEngine.reconfigureScreenShareWindowsAudioEndpoints(next).then((result) => {
 			if (result === 'unsupported') {
 				logger.warn('Playback device change not applied, the share keeps its previous devices', {next});
 				return;
 			}
 			VoiceSettingsCommands.update({windowsDesktopAudioDevices: next});
-			setLiveEndpoints(getActiveWindowsDesktopAudioEndpoints());
+			setLiveEndpoints(MediaEngine.getScreenShareWindowsAudioEndpoints());
 		});
 	};
 	const atLimit = selected.length >= MAX_WINDOWS_DESKTOP_AUDIO_DEVICES;

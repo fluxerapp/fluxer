@@ -2,6 +2,8 @@
 
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import {getStreamKey, parseStreamKey} from '@app/features/voice/components/StreamKeys';
+import {setActiveFluxerVoiceWatchedStreamKeys} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {showFluxerVoiceStreamWatchRefusal} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceStreamWatchNotice';
 import {
 	syncLocalVoiceStateWithServer,
 	syncVoiceEngineV2WatchedStreamKeys,
@@ -19,6 +21,7 @@ import {ScreenShareWatchFailures} from '@app/features/voice/state/ScreenShareWat
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {ME} from '@fluxer/constants/src/AppConstants';
+import type {FluxerVoiceStreamWatchEndReason} from '@fluxer/voice_client/livekit';
 
 interface StopWatchingStreamKeyOptions {
 	guildId?: string | null;
@@ -84,6 +87,11 @@ function clearPinnedScreenShareIfMatches(
 	VoiceCallLayoutCommands.setPinnedParticipant(null);
 }
 
+function writeViewerStreamKeys(keys: ReadonlyArray<string>): void {
+	LocalVoiceState.updateViewerStreamKeys([...keys]);
+	syncVoiceEngineV2WatchedStreamKeys([...keys]);
+}
+
 function arrayDifference(left: ReadonlyArray<string>, right: ReadonlyArray<string>): Array<string> {
 	const rightSet = new Set(right);
 	return left.filter((key) => !rightSet.has(key));
@@ -115,6 +123,7 @@ export function getWatchedStreamKeys(): Array<string> {
 }
 
 function projectWatchedStreamKeys(keys: Array<string>, changed: boolean): void {
+	if (changed && setActiveFluxerVoiceWatchedStreamKeys(keys)) return;
 	if (changed) LocalVoiceState.updateViewerStreamKeys(keys);
 	syncVoiceEngineV2WatchedStreamKeys(keys);
 }
@@ -285,3 +294,13 @@ export function pruneInactiveWatchedStreamsForChannel({
 }
 
 voiceMediaGraphStore.subscribe(projectWatchIntentFromGraphTransition);
+
+export const fluxerVoiceStreamWatchLivePath = {
+	keys: (): ReadonlyArray<string> => LocalVoiceState.getViewerStreamKeys(),
+	write: writeViewerStreamKeys,
+	end: (key: string, reason: FluxerVoiceStreamWatchEndReason): void => {
+		const parsed = parseStreamKey(key);
+		stopWatchingStreamKey(key, {guildId: parsed?.guildId ?? null, channelId: parsed?.channelId ?? null});
+		showFluxerVoiceStreamWatchRefusal(reason);
+	},
+};

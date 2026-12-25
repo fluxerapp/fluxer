@@ -4,26 +4,38 @@ import {Endpoints} from '@app/features/app/constants/Endpoints';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
+import {fluxerVoicePrivacy} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {
 	STREAM_PREVIEW_CONTENT_TYPE_JPEG,
 	STREAM_PREVIEW_INITIAL_UPLOAD_INTERVAL_MS,
 	STREAM_PREVIEW_INITIAL_UPLOAD_MAX_ATTEMPTS,
 	STREAM_PREVIEW_REFRESH_INTERVAL_MS,
 } from '@fluxer/constants/src/StreamConstants';
-import {useEffect, useState} from 'react';
+import {
+	STREAM_PREVIEW_E2EE_CONTENT_TYPE,
+	type StreamPreviewBinding,
+	type StreamPreviewOpener,
+	viewStreamPreview,
+} from '@fluxer/voice_client/policy';
+import {useMemo, useSyncExternalStore} from 'react';
 
 const logger = new Logger('useStreamPreview');
 const PREVIEW_CACHE_MAX = 24;
+const PREVIEW_ACCEPT = `${STREAM_PREVIEW_E2EE_CONTENT_TYPE}, ${STREAM_PREVIEW_CONTENT_TYPE_JPEG}`;
 
 type StreamPreviewTimerHandle = number | NodeJS.Timeout;
 
-type StreamPreviewStatus = 'inactive' | 'idle' | 'loading' | 'ready' | 'missing' | 'error';
+type StreamPreviewStatus = 'inactive' | 'idle' | 'loading' | 'ready' | 'missing' | 'locked' | 'error';
 
 export interface StreamPreviewState {
 	previewUrl: string | null;
 	isPreviewLoading: boolean;
 	previewStatus: StreamPreviewStatus;
 	isPreviewUnavailable: boolean;
+	isPreviewLocked: boolean;
 }
 
 interface PreviewRecord {
@@ -32,6 +44,7 @@ interface PreviewRecord {
 	url: string | null;
 	fetchedAt: number;
 	missingAttemptCount: number;
+	lockedAttemptCount: number;
 	nextFetchAt: number;
 	lastUsedAt: number;
 	promise: Promise<void> | null;
@@ -47,6 +60,7 @@ const INACTIVE_PREVIEW_STATE: StreamPreviewState = {
 	isPreviewLoading: false,
 	previewStatus: 'inactive',
 	isPreviewUnavailable: true,
+	isPreviewLocked: false,
 };
 
 const previewRecords = new Map<string, PreviewRecord>();
@@ -58,6 +72,7 @@ function createPreviewRecord(streamKey: string): PreviewRecord {
 		url: null,
 		fetchedAt: 0,
 		missingAttemptCount: 0,
+		lockedAttemptCount: 0,
 		nextFetchAt: 0,
 		lastUsedAt: Date.now(),
 		promise: null,
@@ -130,7 +145,9 @@ function getPreviewRecordState(record: PreviewRecord): StreamPreviewState {
 		previewUrl: record.url,
 		isPreviewLoading: record.status === 'loading' || isMissingDuringInitialRetry,
 		previewStatus: record.status,
-		isPreviewUnavailable: record.url === null && (record.status === 'missing' || record.status === 'error'),
+		isPreviewUnavailable:
+			record.url === null && (record.status === 'missing' || record.status === 'locked' || record.status === 'error'),
+		isPreviewLocked: record.url === null && record.status === 'locked',
 	};
 }
 
@@ -139,13 +156,29 @@ function isSamePreviewState(a: StreamPreviewState, b: StreamPreviewState): boole
 		a.previewUrl === b.previewUrl &&
 		a.isPreviewLoading === b.isPreviewLoading &&
 		a.previewStatus === b.previewStatus &&
-		a.isPreviewUnavailable === b.isPreviewUnavailable
+		a.isPreviewUnavailable === b.isPreviewUnavailable &&
+		a.isPreviewLocked === b.isPreviewLocked
 	);
 }
 
-function applyPreviewRecordState(record: PreviewRecord, setState: (state: StreamPreviewState) => void): void {
-	const nextState = getPreviewRecordState(record);
-	setState(nextState);
+const IDLE_PREVIEW_STATE: StreamPreviewState = {
+	previewUrl: null,
+	isPreviewLoading: false,
+	previewStatus: 'idle',
+	isPreviewUnavailable: false,
+	isPreviewLocked: false,
+};
+
+const previewRecordSnapshots = new WeakMap<PreviewRecord, StreamPreviewState>();
+
+function readPreviewSnapshot(streamKey: string): StreamPreviewState {
+	const record = previewRecords.get(streamKey);
+	if (record === undefined) return IDLE_PREVIEW_STATE;
+	const previous = previewRecordSnapshots.get(record) ?? IDLE_PREVIEW_STATE;
+	const next = getPreviewRecordState(record);
+	if (isSamePreviewState(previous, next)) return previous;
+	previewRecordSnapshots.set(record, next);
+	return next;
 }
 
 function schedulePreviewFetch(record: PreviewRecord, delayMs: number): void {
@@ -183,6 +216,7 @@ function markPreviewReady(record: PreviewRecord, url: string, contentType: strin
 	record.fetchedAt = Date.now();
 	record.nextFetchAt = record.fetchedAt + STREAM_PREVIEW_REFRESH_INTERVAL_MS;
 	record.missingAttemptCount = 0;
+	record.lockedAttemptCount = 0;
 	record.lastUsedAt = record.fetchedAt;
 	logger.debug('useStreamPreview: preview ready', {
 		contentType,
@@ -212,6 +246,34 @@ function markPreviewMissing(record: PreviewRecord, status: number | null): void 
 	prunePreviewRecords();
 }
 
+function markPreviewLocked(record: PreviewRecord): void {
+	const now = Date.now();
+	record.status = record.url === null ? 'locked' : 'ready';
+	record.fetchedAt = 0;
+	record.lastUsedAt = now;
+	record.lockedAttemptCount += 1;
+	const shouldFastRetry = record.lockedAttemptCount < STREAM_PREVIEW_INITIAL_UPLOAD_MAX_ATTEMPTS;
+	record.nextFetchAt =
+		now + (shouldFastRetry ? STREAM_PREVIEW_INITIAL_UPLOAD_INTERVAL_MS : STREAM_PREVIEW_REFRESH_INTERVAL_MS);
+	logger.debug('useStreamPreview: preview sealed for a group this client is not in', {
+		attempt: record.lockedAttemptCount,
+		streamKey: record.streamKey,
+	});
+	notifyPreviewRecord(record);
+}
+
+function previewOpening(streamKey: string): {opener: StreamPreviewOpener | null; binding: StreamPreviewBinding | null} {
+	const parsed = parseStreamKey(streamKey);
+	const engine = VoiceRuntime.engine;
+	if (engine === null || parsed?.channelId == null || engine.channelId !== parsed.channelId) {
+		return {opener: null, binding: null};
+	}
+	const opener = fluxerVoicePrivacy(engine.room)?.streamPreviews ?? null;
+	const uploaderUserId = engine.connectionVoiceStates[parsed.connectionId]?.user_id ?? null;
+	if (opener === null || uploaderUserId === null) return {opener: null, binding: null};
+	return {opener, binding: {channelId: parsed.channelId, streamKey, uploaderUserId}};
+}
+
 function markPreviewError(record: PreviewRecord, error: unknown): void {
 	const now = Date.now();
 	record.status = 'error';
@@ -237,11 +299,13 @@ async function fetchPreviewRecord(record: PreviewRecord): Promise<void> {
 	clearPreviewTimer(record);
 	record.status = 'loading';
 	notifyPreviewRecord(record);
+	const fluxerVoice = isFluxerVoiceSwitchOn();
 	const promise = (async () => {
 		try {
-			const response = await http.get<ArrayBuffer>(Endpoints.STREAM_PREVIEW(record.streamKey), {
-				parse: 'binary',
-			});
+			const response = await http.get<ArrayBuffer>(
+				Endpoints.STREAM_PREVIEW(record.streamKey),
+				fluxerVoice ? {parse: 'binary', headers: {Accept: PREVIEW_ACCEPT}} : {parse: 'binary'},
+			);
 			logger.debug('useStreamPreview: HTTP response', {
 				ok: response.ok,
 				status: response.status,
@@ -253,7 +317,20 @@ async function fetchPreviewRecord(record: PreviewRecord): Promise<void> {
 				return;
 			}
 			const contentType = response.headers['content-type'] || STREAM_PREVIEW_CONTENT_TYPE_JPEG;
-			const blob = new Blob([response.body], {type: contentType});
+			if (!fluxerVoice) {
+				markPreviewReady(record, URL.createObjectURL(new Blob([response.body], {type: contentType})), contentType);
+				return;
+			}
+			const view = await viewStreamPreview({
+				contentType,
+				body: new Uint8Array(response.body),
+				...previewOpening(record.streamKey),
+			});
+			if (view.kind === 'locked') {
+				markPreviewLocked(record);
+				return;
+			}
+			const blob = new Blob([view.bytes], {type: STREAM_PREVIEW_CONTENT_TYPE_JPEG});
 			const url = URL.createObjectURL(blob);
 			markPreviewReady(record, url, contentType);
 		} catch (err) {
@@ -290,30 +367,41 @@ function startPreviewRecord(record: PreviewRecord): void {
 	scheduleNextPreviewFetch(record);
 }
 
+interface StreamPreviewSource {
+	readonly subscribe: (listener: () => void) => () => void;
+	readonly getSnapshot: () => StreamPreviewState;
+}
+
+const readInactivePreview = (): StreamPreviewState => INACTIVE_PREVIEW_STATE;
+
+const INACTIVE_PREVIEW_SOURCE: StreamPreviewSource = {
+	subscribe: () => () => {},
+	getSnapshot: readInactivePreview,
+};
+
+function createStreamPreviewSource(streamKey: string): StreamPreviewSource {
+	return {
+		subscribe: (listener) => {
+			const record = getPreviewRecord(streamKey);
+			record.subscribers.add(listener);
+			startPreviewRecord(record);
+			return () => {
+				record.subscribers.delete(listener);
+				if (record.subscribers.size === 0) {
+					clearPreviewTimer(record);
+				}
+				prunePreviewRecords();
+			};
+		},
+		getSnapshot: () => readPreviewSnapshot(streamKey),
+	};
+}
+
 export function useStreamPreview(enabled: boolean, streamKey: string): StreamPreviewState {
-	const [state, setState] = useState<StreamPreviewState>(() =>
-		enabled && streamKey ? getPreviewRecordState(getPreviewRecord(streamKey)) : INACTIVE_PREVIEW_STATE,
+	const previewKey = enabled && streamKey ? streamKey : null;
+	const source = useMemo(
+		() => (previewKey === null ? INACTIVE_PREVIEW_SOURCE : createStreamPreviewSource(previewKey)),
+		[previewKey],
 	);
-	useEffect(() => {
-		if (!enabled || !streamKey) {
-			setState(INACTIVE_PREVIEW_STATE);
-			return;
-		}
-		const record = getPreviewRecord(streamKey);
-		const applyState = () => {
-			const nextState = getPreviewRecordState(record);
-			setState((previousState) => (isSamePreviewState(previousState, nextState) ? previousState : nextState));
-		};
-		record.subscribers.add(applyState);
-		applyPreviewRecordState(record, setState);
-		startPreviewRecord(record);
-		return () => {
-			record.subscribers.delete(applyState);
-			if (record.subscribers.size === 0) {
-				clearPreviewTimer(record);
-			}
-			prunePreviewRecords();
-		};
-	}, [enabled, streamKey]);
-	return state;
+	return useSyncExternalStore(source.subscribe, source.getSnapshot, readInactivePreview);
 }

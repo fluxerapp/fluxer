@@ -3,6 +3,7 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {slideBy, slideIn, useChannelListScrollElement} from '@app/features/app/components/layout/ChannelListSlide';
 import styles from '@app/features/app/components/layout/StageLiveCard.module.css';
+import {pickLiveStageCard} from '@app/features/app/components/layout/StageLiveCardPick';
 import {StageSpeakerSlot, stageSpeakerLine} from '@app/features/app/components/layout/StageSidebarSummary';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
@@ -21,6 +22,8 @@ import {openStageTopicModal, openStartStageDraft} from '@app/features/voice/comp
 import {useVoiceParticipantAvatarEntries} from '@app/features/voice/components/VoiceParticipantAvatarList';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
+import FluxerVoiceRollout from '@app/features/voice/state/FluxerVoiceRollout';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import StageChannels, {type StageInstance, useStageCounts} from '@app/features/voice/state/StageChannels';
 import StageLiveCardDismissals from '@app/features/voice/state/StageLiveCardDismissals';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
@@ -85,8 +88,8 @@ function connectedStage(guild: Guild): Channel | null {
 	return canView(channel) ? channel : null;
 }
 
-function pickLiveStage(guild: Guild, connectedId: string | null): LiveStage | null {
-	const candidates: Array<{stage: LiveStage; rank: number; audience: number; position: number}> = [];
+function pickLiveStage(guild: Guild, connectedId: string | null, selectedId: string | null): LiveStage | null {
+	const candidates: Array<{stage: LiveStage; channelId: string; audience: number; position: number}> = [];
 	for (const instance of StageChannels.getLiveInstances(guild.id)) {
 		if (StageLiveCardDismissals.isDismissed(instance.id)) continue;
 		const channel = Channels.getChannel(instance.channelId);
@@ -94,13 +97,12 @@ function pickLiveStage(guild: Guild, connectedId: string | null): LiveStage | nu
 		const counts = StageChannels.getStageCounts(guild.id, channel.id);
 		candidates.push({
 			stage: {instance, channel},
-			rank: channel.id === connectedId ? 0 : 1,
+			channelId: channel.id,
 			audience: counts.listeners + counts.speakers,
 			position: channel.position ?? 0,
 		});
 	}
-	candidates.sort((a, b) => a.rank - b.rank || b.audience - a.audience || a.position - b.position);
-	return candidates[0]?.stage ?? null;
+	return pickLiveStageCard(candidates, connectedId, selectedId)?.stage ?? null;
 }
 
 function cardState(
@@ -358,7 +360,13 @@ const StageLiveCard = observer(function StageLiveCard({guild, selectedChannelId}
 	const renderedRef = useRef<CardState | null>(null);
 	const enabled = StageChannels.isGuildEnabled(guild.id);
 	const connected = enabled ? connectedStage(guild) : null;
-	const live = enabled ? pickLiveStage(guild, connected?.id ?? null) : null;
+	const live = enabled
+		? pickLiveStage(
+				guild,
+				connected?.id ?? null,
+				isFluxerVoiceSwitchOn() && FluxerVoiceRollout.enabled ? selectedChannelId : null,
+			)
+		: null;
 	let desired: CardState | null = null;
 	if (live) {
 		desired = cardState('live', live.channel, live.instance.topic, live.instance.id);

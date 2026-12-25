@@ -2,6 +2,7 @@
 
 import '@fluxer/schema/src/ZodJitless';
 import '@app/app/AbortSignalPolyfill';
+import {configureMobx} from '@app/app/MobxConfiguration';
 import {
 	loadDocumentDomainMigrationSide,
 	runDomainMigrationPreMount,
@@ -20,7 +21,6 @@ import {loadLazyModule} from '@app/features/platform/utils/LazyModuleLoader';
 import {installUnhandledRejectionReporter} from '@app/features/platform/utils/UnhandledRejectionReporter';
 import {captureCustomCssOffFromLocation} from '@app/features/theme_settings/state/CustomCssOff';
 import {PASSKEY_BRIDGE_PATH} from '@fluxer/constants/src/PasskeyConstants';
-import {configure} from 'mobx';
 
 const logger = new Logger('index');
 
@@ -36,7 +36,7 @@ async function bootstrap(): Promise<void> {
 	installUnhandledRejectionReporter();
 	installChunkIntegrityRecovery();
 
-	configure({disableErrorBoundaries: true, enforceActions: 'observed'});
+	configureMobx();
 
 	installRuntimeConfigEffects();
 	installDesktopTabsStorageBridge();

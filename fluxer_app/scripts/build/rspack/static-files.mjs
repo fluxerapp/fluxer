@@ -25,6 +25,11 @@ const WASM_LICENSE_FILES = [
 	{source: 'libfluxwebp/simd/LICENSE', asset: 'assets/libfluxwebp-LICENSE-EMSCRIPTEN.txt'},
 ];
 
+const VOICE_WASM_LICENSE_FILES = [
+	{source: 'client-core/NOTICE.md', asset: 'assets/libfluxvoice-NOTICE.txt'},
+	{source: 'protocol/LICENSE-WEBRTC.txt', asset: 'assets/libfluxvoice-LICENSE-WEBRTC.txt'},
+];
+
 function resolveStaticCdnEndpoint(staticCdnEndpoint) {
 	const value = staticCdnEndpoint?.trim().replace(/\/+$/, '');
 	return value || STATIC_CDN_ENDPOINT_PLACEHOLDER;
@@ -103,6 +108,7 @@ class StaticFilesPlugin {
 		this.staticCdnEndpoint = options.staticCdnEndpoint;
 		this.fontsDir = options.fontsDir;
 		this.wasmCratesDir = options.wasmCratesDir;
+		this.voiceCratesDir = options.voiceCratesDir;
 	}
 
 	emitLicenseFiles(compilation, dir, files, subject) {
@@ -157,6 +163,7 @@ class StaticFilesPlugin {
 						'NOTICE.md',
 					);
 					this.emitLicenseFiles(compilation, this.wasmCratesDir, WASM_LICENSE_FILES, 'WebAssembly modules');
+					this.emitLicenseFiles(compilation, this.voiceCratesDir, VOICE_WASM_LICENSE_FILES, 'voice WebAssembly module');
 				},
 			);
 		});

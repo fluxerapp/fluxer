@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import MemberSidebar from '@app/features/member/state/MemberSidebar';
-import {reaction} from 'mobx';
-import {useEffect, useState} from 'react';
+import {reaction, untracked} from 'mobx';
+import {useCallback, useSyncExternalStore} from 'react';
 
 interface UseMemberListMobileOptions {
 	guildId: string;
@@ -27,11 +27,11 @@ export function useMemberListMobile({
 	userId,
 	enabled = true,
 }: UseMemberListMobileOptions): boolean | undefined {
-	const [isMobile, setIsMobile] = useState(() => resolveMemberListMobile({guildId, channelId, userId, enabled}));
-	useEffect(() => {
-		return reaction(() => resolveMemberListMobile({guildId, channelId, userId, enabled}), setIsMobile, {
-			fireImmediately: true,
-		});
-	}, [guildId, channelId, userId, enabled]);
-	return isMobile;
+	const read = useCallback(
+		() => resolveMemberListMobile({guildId, channelId, userId, enabled}),
+		[guildId, channelId, userId, enabled],
+	);
+	const subscribe = useCallback((listener: () => void) => reaction(read, listener), [read]);
+	const getSnapshot = useCallback(() => untracked(read), [read]);
+	return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

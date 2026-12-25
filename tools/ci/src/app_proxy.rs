@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::app_wasm::wasm_export_names;
 use crate::common::{
     CALVER_SCHEME, CalverEnv, CommandSpec, append_github_env, append_github_output, collect_files,
     env_string, output_text, path_to_s3_key, remove_dir_if_exists, require_env, resolve_calver,
@@ -33,6 +34,13 @@ const CANONICAL_ASSETS_DIR: &str = "/assets";
 const AMD64_PLATFORM: &str = "linux/amd64";
 const ARM64_PLATFORM: &str = "linux/arm64";
 const PARITY_DIFF_LIMIT: usize = 20;
+const APP_BUILD_CHECK_DIR: &str = "app-build-check";
+const LIBDAVE_WASM: &str = "fluxer_voice/client/wasm/libdave/libdave.wasm";
+const LIBFLUXVOICE_EXPORTS: [&str; 3] = [
+    "__wbg_session_free",
+    "__wbg_sessionconfig_free",
+    "__wbg_capturechain_free",
+];
 
 #[derive(Debug, Args, Clone)]
 pub struct BuildAppProxyArgs {
@@ -55,6 +63,7 @@ enum AppProxyStep {
     VerifyPublishedAssets,
     VerifyAssetParity,
     UploadSourcemaps,
+    CheckAppBuild,
 }
 
 pub async fn run(args: BuildAppProxyArgs) -> Result<()> {
@@ -75,6 +84,7 @@ pub async fn run(args: BuildAppProxyArgs) -> Result<()> {
             )
             .await
         }
+        AppProxyStep::CheckAppBuild => check_app_build_step(),
     }
 }
 
@@ -242,6 +252,80 @@ fn ghcr_owner() -> Result<String> {
     Err(anyhow!(
         "GHCR owner must be set with GHCR_OWNER, GITHUB_REPOSITORY_OWNER, OWNER, or GITHUB_REPOSITORY"
     ))
+}
+
+fn check_app_build_step() -> Result<()> {
+    let output = runner_temp().join(APP_BUILD_CHECK_DIR);
+    remove_dir_if_exists(&output)?;
+    run_command(app_build_check_command(
+        &output,
+        &env_string("BUILD_VERSION").unwrap_or_default(),
+    ))?;
+    verify_app_dist(&output.join("dist"), Path::new(LIBDAVE_WASM))
+}
+
+fn app_build_check_command(output: &Path, build_version: &str) -> CommandSpec {
+    CommandSpec::new("docker")
+        .args([
+            "buildx",
+            "build",
+            "--file",
+            "fluxer_app_proxy/Dockerfile",
+            "--target",
+            "app-dist",
+            "--build-arg",
+        ])
+        .arg(format!("BUILD_VERSION={build_version}"))
+        .args(["--build-arg", "PUBLIC_ASSET_BASE_URL=", "--output"])
+        .arg(format!("type=local,dest={}", output.display()))
+        .arg(".")
+}
+
+fn verify_app_dist(dist: &Path, libdave_wasm: &Path) -> Result<()> {
+    let assets = asset_manifest_entries(dist)?;
+    let index_path = dist.join("index.html");
+    let index = fs::read_to_string(&index_path)
+        .with_context(|| format!("Failed to read {}", index_path.display()))?;
+    let unproduced = unproduced_references(&referenced_assets(&index), &assets);
+    ensure!(
+        unproduced.is_empty(),
+        "index.html references assets this build did not produce: {}",
+        unproduced.join(", ")
+    );
+
+    let wasm_assets = assets
+        .iter()
+        .filter(|asset| asset.ends_with(".wasm"))
+        .map(|asset| dist.join(asset))
+        .collect::<Vec<_>>();
+    let libdave = sha256_file(libdave_wasm)?;
+    let mut has_libdave = false;
+    let mut has_libfluxvoice = false;
+    for path in &wasm_assets {
+        has_libdave |= sha256_file(path)? == libdave;
+        let bytes = fs::read(path).with_context(|| format!("Failed to read {}", path.display()))?;
+        let exports = wasm_export_names(&bytes)
+            .with_context(|| format!("Failed to parse {}", path.display()))?;
+        has_libfluxvoice |= LIBFLUXVOICE_EXPORTS
+            .iter()
+            .all(|wanted| exports.iter().any(|name| name == wanted));
+    }
+    ensure!(
+        has_libdave,
+        "the app build does not ship {} byte for byte",
+        libdave_wasm.display()
+    );
+    ensure!(
+        has_libfluxvoice,
+        "the app build ships no libfluxvoice wasm exporting {}",
+        LIBFLUXVOICE_EXPORTS.join(", ")
+    );
+    println!(
+        "app build verified - {} assets, {} wasm modules, libdave and libfluxvoice present",
+        assets.len(),
+        wasm_assets.len()
+    );
+    Ok(())
 }
 
 fn generate_asset_manifest_step() -> Result<()> {

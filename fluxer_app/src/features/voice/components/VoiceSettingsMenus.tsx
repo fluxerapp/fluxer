@@ -7,7 +7,10 @@ import {CAMERA_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescripto
 import Keybind from '@app/features/input/state/InputKeybind';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {CheckboxItem, SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
-import {PRIORITIZE_SPEAKERS_DESCRIPTOR} from '@app/features/ui/action_menu/items/voice_participant_menu_data/shared';
+import {
+	PRIORITIZE_SPEAKERS_DESCRIPTOR,
+	SHOW_HIDDEN_STREAM_TILES_DESCRIPTOR,
+} from '@app/features/ui/action_menu/items/voice_participant_menu_data/shared';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
 import {MenuItemRadio} from '@app/features/ui/action_menu/MenuItemRadio';
@@ -31,11 +34,13 @@ import {
 	getLocalPublicationMediaStreamTrack,
 	getPrimaryLocalMicrophonePublication,
 } from '@app/features/voice/engine/VoiceTrackPublicationUtils';
+import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
 import CallState from '@app/features/voice/state/CallState';
 import {isActiveVoiceChannelP2p} from '@app/features/voice/state/ChannelP2pStatus';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoicePrompts from '@app/features/voice/state/VoicePrompts';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
+import {LIVE_VIDEOS_DESCRIPTOR, liveVideosLabel, liveVideosOptions} from '@app/features/voice/utils/LiveVideosSetting';
 import {hasDeviceLabels, resolveEffectiveDeviceId} from '@app/features/voice/utils/VoiceDeviceManager';
 import {
 	formatFallbackCameraLabel,
@@ -53,6 +58,11 @@ import {
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {getActiveVoiceProcessingMode, type VoiceProcessingMode} from '@app/features/voice/utils/VoiceProcessingProfile';
 import {
+	formatActiveVoiceRegion,
+	useVoiceCallRegions,
+	voiceRegionDisplayName,
+} from '@app/features/voice/utils/VoiceRegionDisplay';
+import {
 	CUSTOM_DESCRIPTOR_2 as CUSTOM_DESCRIPTOR,
 	DEFAULT_3_DESCRIPTOR,
 	MICROPHONE_DESCRIPTOR as MICROPHONE_2_DESCRIPTOR,
@@ -63,7 +73,6 @@ import {
 } from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {VOICE_VOLUME_MAX_PERCENT} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {AUTOMATIC_VOICE_REGION_ID} from '@fluxer/constants/src/ChannelConstants';
-import type {RtcRegionResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {
@@ -80,7 +89,7 @@ import {
 } from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {Fragment, useCallback, useEffect, useMemo, useState} from 'react';
 
 const INPUT_PROFILE_DESCRIPTOR = msg({
 	message: 'Input profile',
@@ -175,6 +184,32 @@ const VoiceAudioDeviceSubmenu: React.FC<VoiceAudioDeviceSubmenuProps> = observer
 				</>
 			)}
 			data-flx="voice.voice-settings-menus.audio-device-submenu"
+		/>
+	);
+});
+
+const VoiceLiveVideosSubmenu: React.FC = observer(() => {
+	const {i18n} = useLingui();
+	const selected = VoiceSettings.getMaxLiveVideos();
+	return (
+		<MenuItemSubmenu
+			label={i18n._(LIVE_VIDEOS_DESCRIPTOR)}
+			hint={liveVideosLabel(i18n, selected)}
+			render={() => (
+				<>
+					{liveVideosOptions(i18n).map((option) => (
+						<MenuItemRadio
+							key={option.value ?? 'auto'}
+							selected={selected === option.value}
+							onSelect={() => VoiceSettings.setMaxLiveVideos(option.value)}
+							data-flx="voice.voice-settings-menus.live-videos-submenu.option"
+						>
+							{option.label}
+						</MenuItemRadio>
+					))}
+				</>
+			)}
+			data-flx="voice.voice-settings-menus.live-videos-submenu"
 		/>
 	);
 });
@@ -644,62 +679,25 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 	const connectedChannel = connectedChannelId != null ? Channels.getChannel(connectedChannelId) : undefined;
 	void MediaEngine.getAllVoiceStates();
 	const canSwitchToStandardCall = isActiveVoiceChannelP2p() && (isDmVoiceCall || !connectedChannel?.rtcP2p);
+	const hasHiddenStreamTiles = MediaEngine.connectionId != null && CallMediaPrefs.hiddenStreamTileUserIds().length > 0;
 	const currentRegion =
 		isDmVoiceCall && connectedChannelId
 			? (CallState.getCall(connectedChannelId)?.region ?? AUTOMATIC_VOICE_REGION_ID)
 			: null;
-	const [regions, setRegions] = useState<Array<RtcRegionResponse>>([]);
+	const regions = useVoiceCallRegions(isDmVoiceCall ? connectedChannelId : null);
 	const [isChangingRegion, setIsChangingRegion] = useState(false);
-	useEffect(() => {
-		if (!isDmVoiceCall || !connectedChannelId) {
-			setRegions([]);
-			return undefined;
-		}
-		let cancelled = false;
-		void CallCommands.fetchCallRegions(connectedChannelId)
-			.then((fetchedRegions) => {
-				if (!cancelled) {
-					setRegions(fetchedRegions);
-				}
-			})
-			.catch((error) => {
-				logger.error('Failed to fetch DM call regions for more options menu:', error);
-				if (!cancelled) {
-					setRegions([]);
-				}
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [connectedChannelId, isDmVoiceCall]);
-	const getRegionDisplayName = useCallback(
-		(regionId: string, regionName: string): string => {
-			if (regionId === AUTOMATIC_VOICE_REGION_ID) {
-				return i18n._(AUTOMATIC_DESCRIPTOR);
-			}
-			if (regionName && regionName !== regionId) {
-				return regionName;
-			}
-			return regionId
-				.split('-')
-				.map((part) => {
-					const lower = part.toLowerCase();
-					if (lower === 'us') return 'US';
-					if (lower === 'eu') return 'EU';
-					return `${lower.slice(0, 1).toUpperCase()}${lower.slice(1)}`;
-				})
-				.join(' ');
-		},
-		[i18n],
-	);
 	const regionHint = useMemo(() => {
 		if (!currentRegion || currentRegion === AUTOMATIC_VOICE_REGION_ID) return i18n._(AUTOMATIC_DESCRIPTOR);
-		const matchedRegion = regions.find((region) => region.id === currentRegion);
-		if (matchedRegion) {
-			return getRegionDisplayName(matchedRegion.id, matchedRegion.name);
-		}
-		return currentRegion;
-	}, [currentRegion, getRegionDisplayName, regions, i18n.locale]);
+		return voiceRegionDisplayName(currentRegion, regions);
+	}, [currentRegion, regions, i18n]);
+	const activeRegionId = MediaEngine.voiceRegionId;
+	const activeRegionLine =
+		activeRegionId !== null &&
+		currentRegion !== null &&
+		currentRegion !== AUTOMATIC_VOICE_REGION_ID &&
+		currentRegion !== activeRegionId
+			? formatActiveVoiceRegion(i18n, activeRegionId, currentRegion, regions)
+			: null;
 	const handleRegionSelect = useCallback(
 		(regionId: string) => {
 			if (!connectedChannelId || isChangingRegion || currentRegion === regionId) {
@@ -737,21 +735,29 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 								</MenuItemRadio>
 								{regions
 									.filter((region) => region.id !== AUTOMATIC_VOICE_REGION_ID)
-									.sort((a, b) => getRegionDisplayName(a.id, a.name).localeCompare(getRegionDisplayName(b.id, b.name)))
-									.map((region) => {
-										const label = getRegionDisplayName(region.id, region.name);
-										return (
+									.sort((a, b) =>
+										voiceRegionDisplayName(a.id, regions).localeCompare(voiceRegionDisplayName(b.id, regions)),
+									)
+									.map((region) => (
+										<Fragment key={region.id}>
 											<MenuItemRadio
-												key={region.id}
 												selected={currentRegion === region.id}
 												disabled={isChangingRegion}
 												onSelect={() => handleRegionSelect(region.id)}
 												data-flx="voice.voice-settings-menus.voice-more-options-menu.menu-item-radio.region-select--2"
 											>
-												{label}
+												{voiceRegionDisplayName(region.id, regions)}
 											</MenuItemRadio>
-										);
-									})}
+											{currentRegion === region.id && activeRegionLine !== null && (
+												<MenuItem
+													disabled
+													data-flx="voice.voice-settings-menus.voice-more-options-menu.menu-item.active-region"
+												>
+													{activeRegionLine}
+												</MenuItem>
+											)}
+										</Fragment>
+									))}
 							</>
 						)}
 						data-flx="voice.voice-settings-menus.voice-more-options-menu.menu-item-submenu"
@@ -833,6 +839,24 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 				>
 					<Trans>Show screen share previews</Trans>
 				</CheckboxItem>
+				{hasHiddenStreamTiles && (
+					<MenuItem
+						icon={
+							<EyeIcon
+								weight="fill"
+								className={styles.icon}
+								data-flx="voice.voice-settings-menus.voice-more-options-menu.icon.show-hidden-stream-tiles"
+							/>
+						}
+						onClick={() => {
+							CallMediaPrefs.showHiddenStreamTiles();
+							onClose();
+						}}
+						data-flx="voice.voice-settings-menus.voice-more-options-menu.menu-item.show-hidden-stream-tiles"
+					>
+						{i18n._(SHOW_HIDDEN_STREAM_TILES_DESCRIPTOR)}
+					</MenuItem>
+				)}
 				<CheckboxItem
 					icon={
 						<UsersIcon
@@ -861,6 +885,7 @@ export const VoiceMoreOptionsMenu: React.FC<VoiceMoreOptionsMenuProps> = observe
 				>
 					{i18n._(PRIORITIZE_SPEAKERS_DESCRIPTOR)}
 				</CheckboxItem>
+				<VoiceLiveVideosSubmenu data-flx="voice.voice-settings-menus.voice-more-options-menu.live-videos-submenu" />
 				{canSwitchToStandardCall && (
 					<MenuItem
 						icon={

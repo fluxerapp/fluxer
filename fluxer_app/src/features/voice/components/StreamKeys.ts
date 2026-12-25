@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {parseGoLiveStreamKey} from '@app/features/voice/state/GoLiveStreamKeys';
 import {ME} from '@fluxer/constants/src/AppConstants';
 
 interface ParsedStreamKey {
@@ -20,6 +21,7 @@ export function getStreamKey(
 }
 
 export function parseStreamKey(streamKey: string): ParsedStreamKey | null {
+	if (parseGoLiveStreamKey(streamKey) !== null) return null;
 	const parts = streamKey.split(':');
 	if (parts.length === 2 && parts[0] === 'stream') {
 		return {guildId: null, channelId: null, connectionId: parts[1]};

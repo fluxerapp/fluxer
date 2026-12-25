@@ -44,3 +44,7 @@ export function scopePortalHostToDocument(host: PortalHostElement, scopeDocument
 	if (host == null) return null;
 	return host.ownerDocument === scopeDocument ? host : null;
 }
+
+export function resolveDocumentPortalRoot(host: PortalHostElement, scopeDocument: Document): HTMLElement {
+	return scopePortalHostToDocument(host, scopeDocument) ?? scopeDocument.body;
+}

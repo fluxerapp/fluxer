@@ -35,6 +35,7 @@ interface EngineHandoffEngine {
 
 interface EngineHandoffForeground {
 	readonly foregroundAccountKey: string | null;
+	stageVoiceStates: boolean;
 	beginForegroundDemotionHandover(accountKey: string): boolean;
 	finishForegroundDemotionHandover(accountKey: string): Promise<GatewayHandoffSeed | null>;
 	rollbackForegroundDemotionHandover(accountKey: string): Promise<void>;
@@ -173,7 +174,12 @@ export class EngineForegroundHandoff {
 				capture !== null &&
 				capture.cursor.sessionId === seed.sessionId &&
 				account?.gatewayEndpoint != null
-					? {sessionId: seed.sessionId, sequence: seed.sequence, gatewayUrl: account.gatewayEndpoint}
+					? {
+							sessionId: seed.sessionId,
+							sequence: seed.sequence,
+							gatewayUrl: account.gatewayEndpoint,
+							stageVoiceStates: foreground.stageVoiceStates,
+						}
 					: null;
 			const demotion: AccountEngineDemotion = {
 				accountKey,
@@ -299,11 +305,13 @@ export class EngineForegroundHandoff {
 		if (session === null || session.sessionId !== capture.cursor.sessionId) {
 			return 'hydrated';
 		}
+		this.host.foreground.stageVoiceStates = session.stageVoiceStates === true;
 		const started = await this.host.foreground.startResumedSession(accountKey, {
 			sessionId: session.sessionId,
 			sequence: session.sequence,
 		});
 		if (!started) {
+			this.host.foreground.stageVoiceStates = false;
 			return 'hydrated';
 		}
 		this.awaitingLive.add(accountKey);

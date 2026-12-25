@@ -4,6 +4,8 @@ import {assign, initialTransition, type SnapshotFrom, setup, transition} from 'x
 
 const VOICE_LOCAL_AUDIO_RECONCILE_REASON_LIMIT = 8;
 const VOICE_LOCAL_AUDIO_RECONCILE_FOLLOW_UP_WARN_LIMIT = 16;
+const VOICE_MICROPHONE_FAILURE_RETRY_BASE_MS = 1_000;
+const VOICE_MICROPHONE_FAILURE_RETRY_MAX_MS = 30_000;
 
 export type VoiceLocalAudioReconcileCoalescerEvent = {type: 'run.requested'; reason: string} | {type: 'run.settled'};
 
@@ -139,8 +141,10 @@ export function shouldWarnAboutVoiceLocalAudioReconcileFollowUpRuns(
 
 export type VoiceMicrophoneFailureLatchEvent =
 	| {type: 'microphone.enableFailed'; channelId: string | null; inputDeviceId: string | null}
+	| {type: 'microphone.endedBurst'; channelId: string | null; inputDeviceId: string | null; bursts: number}
 	| {type: 'microphone.enableSucceeded'}
 	| {type: 'mute.userIntentChanged'}
+	| {type: 'audio.held'}
 	| {type: 'scope.observed'; channelId: string | null; inputDeviceId: string | null}
 	| {type: 'latch.reset'};
 
@@ -173,6 +177,15 @@ const voiceMicrophoneFailureLatchMachine = setup({
 					}
 				: context,
 		),
+		recordEndedBurst: assign(({context, event}) =>
+			event.type === 'microphone.endedBurst'
+				? {
+						channelId: event.channelId,
+						inputDeviceId: event.inputDeviceId,
+						failureCount: Math.max(context.failureCount + 1, event.bursts),
+					}
+				: context,
+		),
 		clearLatch: assign(() => createLatchContext()),
 	},
 	guards: {
@@ -188,13 +201,16 @@ const voiceMicrophoneFailureLatchMachine = setup({
 		clear: {
 			on: {
 				'microphone.enableFailed': {target: 'latched', actions: 'recordFailure'},
+				'microphone.endedBurst': {target: 'latched', actions: 'recordEndedBurst'},
 			},
 		},
 		latched: {
 			on: {
 				'microphone.enableFailed': {actions: 'recordFailure'},
+				'microphone.endedBurst': {actions: 'recordEndedBurst'},
 				'microphone.enableSucceeded': {target: 'clear', actions: 'clearLatch'},
 				'mute.userIntentChanged': {target: 'clear', actions: 'clearLatch'},
+				'audio.held': {target: 'clear', actions: 'clearLatch'},
 				'latch.reset': {target: 'clear', actions: 'clearLatch'},
 				'scope.observed': {guard: 'isOutOfScope', target: 'clear', actions: 'clearLatch'},
 			},
@@ -221,4 +237,10 @@ export function isVoiceMicrophoneFailureLatchActive(snapshot: VoiceMicrophoneFai
 
 export function selectVoiceMicrophoneFailureCount(snapshot: VoiceMicrophoneFailureLatchSnapshot): number {
 	return snapshot.context.failureCount;
+}
+
+export function selectVoiceMicrophoneFailureRetryDelayMs(snapshot: VoiceMicrophoneFailureLatchSnapshot): number | null {
+	if (!isVoiceMicrophoneFailureLatchActive(snapshot)) return null;
+	const doublings = Math.min(Math.max(snapshot.context.failureCount - 1, 0), 5);
+	return Math.min(VOICE_MICROPHONE_FAILURE_RETRY_BASE_MS * 2 ** doublings, VOICE_MICROPHONE_FAILURE_RETRY_MAX_MS);
 }

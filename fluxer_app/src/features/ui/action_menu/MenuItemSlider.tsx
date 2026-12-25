@@ -15,13 +15,17 @@ interface MenuItemSliderProps {
 	minValue?: number;
 	maxValue?: number;
 	disabled?: boolean;
+	dimmed?: boolean;
 	onChange?: (value: number) => void;
 	onFormat?: (value: number) => string;
 	step?: number;
 }
 
 export const MenuItemSlider = React.forwardRef<HTMLDivElement, MenuItemSliderProps>(
-	({label, value, minValue = 0, maxValue = 100, disabled = false, onChange, onFormat, step = 1}, forwardedRef) => {
+	(
+		{label, value, minValue = 0, maxValue = 100, disabled = false, dimmed = false, onChange, onFormat, step = 1},
+		forwardedRef,
+	) => {
 		useLingui();
 		const [localValue, setLocalValue] = useState(value);
 		const localValueRef = useRef(value);
@@ -85,6 +89,7 @@ export const MenuItemSlider = React.forwardRef<HTMLDivElement, MenuItemSliderPro
 				ref={forwardedRef}
 				className={clsx(styles.sliderItem, {
 					[styles.disabled]: disabled,
+					[styles.sliderDimmed]: dimmed && !disabled,
 				})}
 				disabled={disabled}
 				closeOnClick={false}

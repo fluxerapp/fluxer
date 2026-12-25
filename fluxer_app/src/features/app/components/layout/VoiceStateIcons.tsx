@@ -9,6 +9,7 @@ import {
 	getVoiceDeafenedStatusLabel,
 	getVoiceNoSpeakPermissionLabel,
 	VOICE_MUTED_BY_MODERATORS_DESCRIPTOR,
+	VOICE_MUTED_FOR_YOU_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -28,6 +29,7 @@ interface Props {
 	isGuildMuted: boolean;
 	isGuildDeafened: boolean;
 	isPermissionMuted?: boolean;
+	isLocallyMuted?: boolean;
 	isCurrentUser?: boolean;
 	isCameraOn?: boolean;
 	isScreenSharing?: boolean;
@@ -41,6 +43,7 @@ export const VoiceStateIcons = observer(
 		isGuildMuted,
 		isGuildDeafened,
 		isPermissionMuted = false,
+		isLocallyMuted = false,
 		isCurrentUser = false,
 		isCameraOn,
 		isScreenSharing,
@@ -52,10 +55,13 @@ export const VoiceStateIcons = observer(
 			muteLabel = i18n._(VOICE_MUTED_BY_MODERATORS_DESCRIPTOR);
 		} else if (isPermissionMuted) {
 			muteLabel = getVoiceNoSpeakPermissionLabel(i18n, isCurrentUser);
+		} else if (isLocallyMuted) {
+			muteLabel = i18n._(VOICE_MUTED_FOR_YOU_DESCRIPTOR);
 		} else {
 			muteLabel = i18n._(MUTED_DESCRIPTOR);
 		}
-		const muteClassName = isGuildMuted || isPermissionMuted ? styles.iconGuildAction : styles.iconMuted;
+		const muteClassName =
+			isGuildMuted || isPermissionMuted || isLocallyMuted ? styles.iconGuildAction : styles.iconMuted;
 		const deafenLabel = isGuildDeafened
 			? getVoiceDeafenedByModeratorsStatusLabel(i18n, isCurrentUser)
 			: getVoiceDeafenedStatusLabel(i18n, isCurrentUser);
@@ -70,7 +76,7 @@ export const VoiceStateIcons = observer(
 						/>
 					</Tooltip>
 				)}
-				{(isGuildMuted || isPermissionMuted || isSelfMuted) && (
+				{(isGuildMuted || isPermissionMuted || isLocallyMuted || isSelfMuted) && (
 					<Tooltip text={muteLabel} data-flx="app.voice-state-icons.tooltip--2">
 						<MicrophoneSlashIcon
 							weight="fill"

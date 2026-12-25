@@ -2,7 +2,9 @@
 
 import {isAppNavigationPath} from '@app/features/platform/service_worker/WorkerNavigation';
 
-export type WorkerFetchRoute = 'ignore' | 'asset' | 'metadata' | 'navigation';
+export type WorkerFetchRoute = 'ignore' | 'asset' | 'worker-script' | 'metadata' | 'navigation';
+
+const WORKER_SCRIPT_PATH = /\/assets\/[^/]+\.voice\.worker\.js$/u;
 
 interface WorkerUrlPattern {
 	readonly protocol: string;
@@ -13,7 +15,11 @@ interface WorkerUrlPattern {
 
 export interface WorkerStaticRoute {
 	readonly condition: {readonly urlPattern: WorkerUrlPattern};
-	readonly source: 'network' | {cacheName: string};
+	readonly source: 'network' | 'fetch-event' | {cacheName: string};
+}
+
+export function isWorkerScriptUrl(href: string): boolean {
+	return WORKER_SCRIPT_PATH.test(new URL(href).pathname);
 }
 
 function urlPattern(url: URL, pathname: string): WorkerUrlPattern {
@@ -33,10 +39,13 @@ export function getWorkerStaticRoutes(
 	);
 	return [
 		{condition: {urlPattern: urlPattern(new URL(workerOrigin), '/api/*')}, source: 'network'},
-		...Array.from(assetBases, (base): WorkerStaticRoute => {
+		...Array.from(assetBases, (base): Array<WorkerStaticRoute> => {
 			const url = new URL(base);
-			return {condition: {urlPattern: urlPattern(url, url.pathname)}, source: {cacheName}};
-		}),
+			return [
+				{condition: {urlPattern: urlPattern(url, `${url.pathname}.voice.worker.js`)}, source: 'fetch-event'},
+				{condition: {urlPattern: urlPattern(url, url.pathname)}, source: {cacheName}},
+			];
+		}).flat(),
 	];
 }
 
@@ -55,6 +64,9 @@ export function getWorkerFetchRoute(
 		return 'ignore';
 	}
 	const url = new URL(request.url);
+	if (url.origin === workerOrigin && isWorkerScriptUrl(url.href)) {
+		return 'worker-script';
+	}
 	if (assetUrls.has(url.href) && request.cache !== 'reload') {
 		return 'asset';
 	}

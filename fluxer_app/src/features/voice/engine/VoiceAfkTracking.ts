@@ -15,6 +15,8 @@ function shouldMoveToGuildAfkChannel(state: GuildAfkChannelMoveState): boolean {
 
 type AfkTickState = Readonly<{
 	hasRecentVoiceActivity: boolean;
+	isStreaming: boolean;
+	isCameraOn: boolean;
 	channelId: string;
 	afkChannelId: string | null | undefined;
 	afkTimeoutSeconds: number | null | undefined;
@@ -22,7 +24,7 @@ type AfkTickState = Readonly<{
 }>;
 
 export function shouldMoveToAfkOnTick(state: AfkTickState): boolean {
-	if (state.hasRecentVoiceActivity) return false;
+	if (state.hasRecentVoiceActivity || state.isStreaming || state.isCameraOn) return false;
 	return shouldMoveToGuildAfkChannel({
 		channelId: state.channelId,
 		afkChannelId: state.afkChannelId,

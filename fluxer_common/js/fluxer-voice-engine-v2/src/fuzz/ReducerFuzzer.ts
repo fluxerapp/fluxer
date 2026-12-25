@@ -370,6 +370,7 @@ function tryMaterialiseConnectionEvent(
 				selfStream: prng.nextBool(0.5),
 				suppress: false,
 				requestToSpeakTimestamp: null,
+				viewerStreamKeys: null,
 			},
 		};
 	}

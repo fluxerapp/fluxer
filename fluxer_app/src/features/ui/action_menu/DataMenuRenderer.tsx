@@ -120,6 +120,7 @@ export const DataMenuItemsRenderer: React.FC<DataMenuItemsRendererProps> = obser
 							onChange={item.onChange}
 							onFormat={item.onFormat}
 							step={item.step}
+							dimmed={item.dimmed}
 							data-flx="ui.action-menu.data-menu-renderer.menu-item-slider.change"
 						/>
 					);

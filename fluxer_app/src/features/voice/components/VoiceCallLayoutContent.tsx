@@ -6,17 +6,28 @@ import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {FocusMembersRowDivider} from '@app/features/voice/components/FocusMembersRowDivider';
+import {LiveKitVoiceGridLayout} from '@app/features/voice/components/livekit_call_layout/LiveKitVoiceGridLayout';
+import type {VoiceGridCapacityInfo} from '@app/features/voice/components/stage/VoiceStageGrid';
+import {VoiceStageGridScroller} from '@app/features/voice/components/stage/VoiceStageGridScroller';
+import {useVoiceGalleryPaging, type VoiceGalleryViewport} from '@app/features/voice/components/useVoiceGalleryPaging';
 import {
-	createVoiceCallLayoutPresentationSnapshot,
+	createVoiceCallLayoutPresentation,
 	selectVoiceCallLayoutPresentationModel,
-	transitionVoiceCallLayoutPresentationSnapshot,
+	toggleVoiceCallLayoutPresentationParticipants,
+	updateVoiceCallLayoutPresentation,
 	type VoiceCallLayoutPresentationInput,
 } from '@app/features/voice/components/VoiceCallLayoutPresentationStateMachine';
 import styles from '@app/features/voice/components/VoiceCallView.module.css';
-import {type VoiceGridCapacityInfo, VoiceGridLayout} from '@app/features/voice/components/VoiceGridLayout';
-import type {VoiceGridEntry} from '@app/features/voice/components/VoiceParticipantConsolidation';
+import {VoiceGalleryPageControls} from '@app/features/voice/components/VoiceGalleryPageControls';
+import {VoiceGridLayout} from '@app/features/voice/components/VoiceGridLayout';
+import type {VoiceGridEntry, VoiceGridTrackEntry} from '@app/features/voice/components/VoiceParticipantConsolidation';
 import {VoiceParticipantTile} from '@app/features/voice/components/VoiceParticipantTile';
+import {isActiveRoomFluxerVoice} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
+import VoiceGalleryView from '@app/features/voice/state/VoiceGalleryView';
+import {voiceGalleryOnScreenVideo} from '@app/features/voice/utils/VoiceGalleryPaging';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {ParticipantContext, TrackRefContext, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
@@ -27,7 +38,7 @@ import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
-function trackToEntry(trackRef: TrackReferenceOrPlaceholder, index: number): VoiceGridEntry {
+function trackToEntry(trackRef: TrackReferenceOrPlaceholder, index: number): VoiceGridTrackEntry {
 	const key =
 		trackRef.source != null
 			? `${trackRef.participant.identity}-${trackRef.source}`
@@ -94,6 +105,17 @@ const COMPACT_FOCUS_STYLE: FocusLayoutStyle = {
 	'--focus-mini-grid-gap': '0.5rem',
 };
 const DEFAULT_FOCUS_MAIN_ASPECT_RATIO = 16 / 9;
+
+function cameraIdentities(trackRefs: ReadonlyArray<TrackReferenceOrPlaceholder | null>): Set<string> {
+	const identities = new Set<string>();
+	for (const trackRef of trackRefs) {
+		if (trackRef != null && asVoiceTrackSource(trackRef.source) === VoiceTrackSource.Camera) {
+			identities.add(trackRef.participant.identity);
+		}
+	}
+	return identities;
+}
+
 export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 	channel,
 	layoutMode,
@@ -131,10 +153,11 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 		);
 	}, [carouselTracks, focusMainTrack]);
 	const membersRowVisible = VoiceCallLayout.focusMembersRowVisible;
+	const hasFocusMainTrack = focusMainTrack != null;
 	const presentationInput = useMemo<VoiceCallLayoutPresentationInput>(
 		() => ({
 			layoutMode,
-			hasFocusMainTrack: focusMainTrack != null,
+			hasFocusMainTrack,
 			secondaryFocusTrackCount: secondaryFocusTracks.length,
 			compact,
 			isVoiceCallAppFullscreen,
@@ -143,7 +166,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 		}),
 		[
 			layoutMode,
-			focusMainTrack,
+			hasFocusMainTrack,
 			secondaryFocusTracks.length,
 			compact,
 			isVoiceCallAppFullscreen,
@@ -151,28 +174,14 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 			hasScreenShare,
 		],
 	);
-	const [presentationSnapshot, setPresentationSnapshot] = useState(() =>
-		createVoiceCallLayoutPresentationSnapshot(presentationInput),
+	const [storedPresentation, setStoredPresentation] = useState(() =>
+		createVoiceCallLayoutPresentation(presentationInput),
 	);
-	const currentPresentationSnapshot = useMemo(
-		() =>
-			transitionVoiceCallLayoutPresentationSnapshot(presentationSnapshot, {
-				type: 'presentation.update',
-				input: presentationInput,
-			}),
-		[presentationInput, presentationSnapshot],
-	);
-	useEffect(() => {
-		setPresentationSnapshot((snapshot) =>
-			transitionVoiceCallLayoutPresentationSnapshot(snapshot, {
-				type: 'presentation.update',
-				input: presentationInput,
-			}),
-		);
-	}, [presentationInput]);
+	const presentation = updateVoiceCallLayoutPresentation(storedPresentation, presentationInput);
+	if (presentation !== storedPresentation) setStoredPresentation(presentation);
 	const presentationModel = useMemo(
-		() => selectVoiceCallLayoutPresentationModel(currentPresentationSnapshot),
-		[currentPresentationSnapshot],
+		() => selectVoiceCallLayoutPresentationModel(presentation.snapshot),
+		[presentation.snapshot],
 	);
 	const mainLayout = presentationModel.mainLayout;
 	const canShowParticipantsGridPanel = presentationModel.canShowParticipantsGridPanel;
@@ -184,13 +193,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 	const shouldRenderFocusFallbackGrid = presentationModel.shouldRenderFocusFallbackGrid;
 	const shouldWrapScreenShareGrid = presentationModel.shouldWrapScreenShareGrid;
 	const handleToggleParticipantsGrid = useCallback(() => {
-		setPresentationSnapshot((snapshot) => {
-			const latestSnapshot = transitionVoiceCallLayoutPresentationSnapshot(snapshot, {
-				type: 'presentation.update',
-				input: presentationInput,
-			});
-			return transitionVoiceCallLayoutPresentationSnapshot(latestSnapshot, {type: 'participants.toggle'});
-		});
+		setStoredPresentation((stored) => toggleVoiceCallLayoutPresentationParticipants(stored, presentationInput));
 	}, [presentationInput]);
 	const participantsToggleLabel = isParticipantsExpanded
 		? i18n._(HIDE_PARTICIPANTS_DESCRIPTOR)
@@ -585,49 +588,136 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 		showMembersRow,
 		visibleCameraTracks,
 	]);
-	const gridLayoutNode = useMemo(() => {
+	const galleryPagingEnabled = isActiveRoomFluxerVoice();
+	const [galleryViewport, setGalleryViewport] = useState<VoiceGalleryViewport | null>(null);
+	const handleGridCapacityChange = useCallback(
+		(info: VoiceGridCapacityInfo) => {
+			if (galleryViewport?.width !== info.viewportWidth || galleryViewport.height !== info.viewportHeight) {
+				setGalleryViewport({width: info.viewportWidth, height: info.viewportHeight});
+			}
+			onGridCapacityChange?.(galleryPagingEnabled ? {...info, overflow: false} : info);
+		},
+		[galleryPagingEnabled, galleryViewport, onGridCapacityChange],
+	);
+	const gallery = useVoiceGalleryPaging({
+		entries: gridEntries,
+		enabled: galleryPagingEnabled && mainLayout === 'grid',
+		viewport: galleryViewport,
+		compact,
+	});
+	const focusSecondaryOnScreen = showMembersRow || isParticipantsExpanded;
+	useEffect(() => {
+		if (mainLayout === 'focus') {
+			VoiceGalleryView.update({
+				onScreenVideo: cameraIdentities([focusMainTrack, ...(focusSecondaryOnScreen ? secondaryFocusTracks : [])]),
+				focusedVideo: cameraIdentities([focusMainTrack]),
+				pageSize: null,
+			});
+			return;
+		}
+		VoiceGalleryView.update({
+			onScreenVideo: voiceGalleryOnScreenVideo(gallery.entries),
+			focusedVideo: new Set(),
+			pageSize: gallery.pageSize,
+		});
+	}, [focusMainTrack, focusSecondaryOnScreen, gallery.entries, gallery.pageSize, mainLayout, secondaryFocusTracks]);
+	useEffect(() => () => VoiceGalleryView.reset(), []);
+	const galleryPage = gallery.page;
+	const galleryPageCount = gallery.pageCount;
+	const setGalleryPage = gallery.setPage;
+	const galleryEntries = gallery.entries;
+	const gridLayoutNode = useMemo(
+		() => (
+			<div className={styles.galleryPaged} data-flx="voice.voice-call-layout-content.grid-layout-node.gallery-paged">
+				<VoiceStageGridScroller
+					compact={compact}
+					wrapScreenShare={shouldWrapScreenShareGrid}
+					data-flx="voice.voice-call-layout-content.grid-layout-node.voice-stage-grid-scroller"
+				>
+					<VoiceGridLayout
+						entries={galleryEntries}
+						guildId={channel.guildId ?? null}
+						channelId={channel.id}
+						compact={compact}
+						onCapacityChange={handleGridCapacityChange}
+						onExpandUser={onExpandUser}
+						data-flx="voice.voice-call-layout-content.grid-layout-node.voice-grid-layout"
+					>
+						<VoiceParticipantTile
+							guildId={channel.guildId}
+							channelId={channel.id}
+							data-flx="voice.voice-call-layout-content.grid-layout-node.voice-participant-tile"
+						/>
+					</VoiceGridLayout>
+				</VoiceStageGridScroller>
+				<VoiceGalleryPageControls
+					page={galleryPage}
+					pageCount={galleryPageCount}
+					onPage={setGalleryPage}
+					data-flx="voice.voice-call-layout-content.grid-layout-node.gallery-page-controls"
+				/>
+			</div>
+		),
+		[
+			channel.guildId,
+			channel.id,
+			compact,
+			galleryEntries,
+			galleryPage,
+			galleryPageCount,
+			handleGridCapacityChange,
+			onExpandUser,
+			setGalleryPage,
+			shouldWrapScreenShareGrid,
+		],
+	);
+	const liveKitGridEntries = useMemo(
+		() => gridEntries.filter((entry): entry is VoiceGridTrackEntry => entry.kind === 'track'),
+		[gridEntries],
+	);
+	const liveKitGridLayoutNode = useMemo(() => {
 		const gridLayoutBody = (
 			<div
 				className={clsx(styles.gridLayoutScrollBody, compact && styles.gridLayoutScrollBodyCompact)}
-				data-flx="voice.voice-call-layout-content.grid-layout-node.grid-layout-scroll-body"
+				data-flx="voice.voice-call-layout-content.live-kit-grid-layout-node.grid-layout-scroll-body"
 			>
 				<div
 					className={clsx(styles.gridLayoutWrapper, compact && styles.gridLayoutWrapperCompact)}
-					data-flx="voice.voice-call-layout-content.grid-layout-node.grid-layout-wrapper"
+					data-flx="voice.voice-call-layout-content.live-kit-grid-layout-node.grid-layout-wrapper"
 				>
 					{shouldWrapScreenShareGrid ? (
 						<div
 							className={styles.screenshareGridLayout}
-							data-flx="voice.voice-call-layout-content.grid-layout-node.screenshare-grid-layout"
+							data-flx="voice.voice-call-layout-content.live-kit-grid-layout-node.screenshare-grid-layout"
 						>
-							<VoiceGridLayout
-								entries={gridEntries}
+							<LiveKitVoiceGridLayout
+								entries={liveKitGridEntries}
 								compact={compact}
 								onCapacityChange={onGridCapacityChange}
 								onExpandUser={onExpandUser}
-								data-flx="voice.voice-call-layout-content.grid-layout-node.voice-grid-layout"
+								data-flx="voice.voice-call-layout-content.live-kit-grid-layout-node.voice-grid-layout"
 							>
 								<VoiceParticipantTile
 									guildId={channel.guildId}
 									channelId={channel.id}
-									data-flx="voice.voice-call-layout-content.grid-layout-node.voice-participant-tile"
+									data-flx="voice.voice-call-layout-content.live-kit-grid-layout-node.voice-participant-tile"
 								/>
-							</VoiceGridLayout>
+							</LiveKitVoiceGridLayout>
 						</div>
 					) : (
-						<VoiceGridLayout
-							entries={gridEntries}
+						<LiveKitVoiceGridLayout
+							entries={liveKitGridEntries}
 							compact={compact}
 							onCapacityChange={onGridCapacityChange}
 							onExpandUser={onExpandUser}
-							data-flx="voice.voice-call-layout-content.grid-layout-node.voice-grid-layout--2"
+							data-flx="voice.voice-call-layout-content.live-kit-grid-layout-node.voice-grid-layout--2"
 						>
 							<VoiceParticipantTile
 								guildId={channel.guildId}
 								channelId={channel.id}
-								data-flx="voice.voice-call-layout-content.grid-layout-node.voice-participant-tile--2"
+								data-flx="voice.voice-call-layout-content.live-kit-grid-layout-node.voice-participant-tile--2"
 							/>
-						</VoiceGridLayout>
+						</LiveKitVoiceGridLayout>
 					)}
 				</div>
 			</div>
@@ -639,7 +729,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 				className={styles.gridLayoutScroller}
 				contentClassName={styles.gridLayoutScrollerContent}
 				overflow="hidden"
-				data-flx="voice.voice-call-layout-content.grid-layout-node.grid-layout-scroller"
+				data-flx="voice.voice-call-layout-content.live-kit-grid-layout-node.grid-layout-scroller"
 			>
 				{gridLayoutBody}
 			</Scroller>
@@ -648,7 +738,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 		channel.guildId,
 		channel.id,
 		compact,
-		gridEntries,
+		liveKitGridEntries,
 		onExpandUser,
 		onGridCapacityChange,
 		shouldWrapScreenShareGrid,
@@ -658,8 +748,8 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 			case 'focus':
 				return focusLayoutNode;
 			default:
-				return gridLayoutNode;
+				return isFluxerVoiceSwitchOn() ? gridLayoutNode : liveKitGridLayoutNode;
 		}
-	}, [focusLayoutNode, gridLayoutNode, mainLayout]);
+	}, [focusLayoutNode, gridLayoutNode, liveKitGridLayoutNode, mainLayout]);
 	return <>{mainContentNode}</>;
 });

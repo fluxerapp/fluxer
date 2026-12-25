@@ -190,6 +190,11 @@ export const PERK_GLOBAL_EXPRESSIONS_DESCRIPTOR = msg({
 	message: 'Use custom emojis and stickers in any community',
 	comment: 'Plutonium page list item and illustration caption for global emojis and stickers.',
 });
+export const PERK_GLOBAL_SOUNDS_DESCRIPTOR = msg({
+	message: 'Use soundboard sounds from your communities in any voice channel or call',
+	comment:
+		'Plutonium page list item for playing soundboard sounds from one community in voice channels of other communities and in calls.',
+});
 export const PERK_SCREEN_SHARE_DESCRIPTOR = msg({
 	message: 'Screen share quality',
 	comment: 'Plutonium page list item for screen share resolution and frame rate.',

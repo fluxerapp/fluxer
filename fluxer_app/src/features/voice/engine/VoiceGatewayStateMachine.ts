@@ -38,6 +38,7 @@ export type VoiceGatewayStateEvent =
 	| {type: 'connection.open'; guilds: ReadonlyArray<GuildReadyData>}
 	| {type: 'guild.create'; guild: GuildReadyData}
 	| {type: 'guild.delete'; guildId: string}
+	| {type: 'channel.delete'; channelId: string}
 	| {type: 'clear.all'};
 
 function createEmptyVoiceGatewayStateContext(): VoiceGatewayStateContext {
@@ -286,6 +287,16 @@ function removeGuild(context: VoiceGatewayStateContext, guildId: string): VoiceG
 	};
 }
 
+function removeChannel(context: VoiceGatewayStateContext, channelId: string): VoiceGatewayStateContext {
+	let next = context;
+	for (const [connectionId, voiceState] of Object.entries(context.connectionVoiceStates)) {
+		if (voiceState.channel_id === channelId) {
+			next = removeConnection(next, connectionId);
+		}
+	}
+	return next;
+}
+
 function replaceAllFromGuilds(guilds: ReadonlyArray<GuildReadyData>): VoiceGatewayStateContext {
 	let next = createEmptyVoiceGatewayStateContext();
 	for (const guild of guilds) {
@@ -337,6 +348,9 @@ const voiceGatewayStateMachine = setup({
 		deleteGuild: assign(({context, event}) =>
 			event.type === 'guild.delete' ? removeGuild(context, event.guildId) : context,
 		),
+		deleteChannel: assign(({context, event}) =>
+			event.type === 'channel.delete' ? removeChannel(context, event.channelId) : context,
+		),
 		clearAll: assign(() => createEmptyVoiceGatewayStateContext()),
 	},
 }).createMachine({
@@ -352,6 +366,7 @@ const voiceGatewayStateMachine = setup({
 				'connection.open': {actions: 'openConnection'},
 				'guild.create': {actions: 'createGuild'},
 				'guild.delete': {actions: 'deleteGuild'},
+				'channel.delete': {actions: 'deleteChannel'},
 				'clear.all': {actions: 'clearAll'},
 			},
 		},

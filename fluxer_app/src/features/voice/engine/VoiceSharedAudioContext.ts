@@ -3,12 +3,16 @@
 import assert from 'node:assert/strict';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {VOICE_TRACK_MAX_TOTAL_GAIN} from '@app/features/voice/utils/VoiceVolumeUtils';
+import {type VoiceAudioContextLease, VoiceAudioDeviceWarmup, VoiceOutputAudioContext} from '@fluxer/voice_client/media';
 
 const logger = new Logger('VoiceSharedAudioContext');
 
 type AudioContextConstructor = typeof AudioContext;
+export type VoiceOutputContextLease = VoiceAudioContextLease;
 
 const MASTER_SOFT_CLIP_KNEE = 0.8;
+const AUDIO_DEVICE_WARM_IDLE_TIMEOUT_MS = 2_000;
+const AUDIO_DEVICE_WARM_FALLBACK_DELAY_MS = 1_000;
 const MASTER_SOFT_CLIP_CURVE_POINTS = 8192;
 
 interface VoiceOutputRoute {
@@ -37,6 +41,10 @@ export function supportsVoiceOutputDeviceSelection(): boolean {
 
 export function canRouteVoiceAudioContextOutput(context: AudioContext): boolean {
 	return voiceOutputRoutes.has(context) && supportsVoiceOutputElementRouting();
+}
+
+export function getVoiceAudioContextOutputNode(context: AudioContext): AudioNode | null {
+	return voiceOutputRoutes.get(context)?.output ?? null;
 }
 
 export function setVoiceAudioContextOutput(context: AudioContext, sinkId: string): Promise<void> {
@@ -144,8 +152,6 @@ function installMasterSoftClip(context: AudioContext): void {
 	}
 }
 
-let sharedAudioContext: AudioContext | null = null;
-
 export function resolveAudioContextConstructor(): AudioContextConstructor | null {
 	if (typeof window === 'undefined') return null;
 	const ctor =
@@ -185,19 +191,55 @@ function installResumeOnUserGesture(context: AudioContext): void {
 	body.addEventListener('click', handleResume);
 }
 
-export function getSharedVoiceAudioContext(): AudioContext | null {
-	if (sharedAudioContext && sharedAudioContext.state !== 'closed') {
-		return sharedAudioContext;
-	}
-	sharedAudioContext = createVoiceAudioContext({latencyHint: 'interactive'});
-	if (!sharedAudioContext) return null;
-	assert.notEqual(sharedAudioContext.state, 'closed', 'shared voice AudioContext must not start closed');
-	installMasterSoftClip(sharedAudioContext);
-	if (sharedAudioContext.state === 'suspended') {
-		void sharedAudioContext.resume().catch((error) => {
+function createSharedVoiceAudioContext(): AudioContext | null {
+	const context = createVoiceAudioContext({latencyHint: 'interactive'});
+	if (!context) return null;
+	assert.notEqual(context.state, 'closed', 'shared voice AudioContext must not start closed');
+	installMasterSoftClip(context);
+	if (context.state === 'suspended') {
+		void context.resume().catch((error) => {
 			logger.debug('Initial resume of shared voice AudioContext rejected', {error});
 		});
-		installResumeOnUserGesture(sharedAudioContext);
+		installResumeOnUserGesture(context);
 	}
-	return sharedAudioContext;
+	return context;
+}
+
+const sharedVoiceOutput = new VoiceOutputAudioContext({logger, create: createSharedVoiceAudioContext});
+
+export function getSharedVoiceAudioContext(): AudioContext | null {
+	return sharedVoiceOutput.get();
+}
+
+export function acquireSharedVoiceAudioContext(): VoiceOutputContextLease | null {
+	return sharedVoiceOutput.acquire();
+}
+
+export function ownSharedVoiceAudioContext(owner: object): void {
+	sharedVoiceOutput.own(owner);
+}
+
+export function releaseSharedVoiceAudioContext(owner: object | null): void {
+	if (owner === null) return;
+	sharedVoiceOutput.disown(owner);
+}
+
+function whenBrowserIdle(run: () => void): () => void {
+	if (typeof window.requestIdleCallback === 'function') {
+		const handle = window.requestIdleCallback(run, {timeout: AUDIO_DEVICE_WARM_IDLE_TIMEOUT_MS});
+		return () => window.cancelIdleCallback(handle);
+	}
+	const handle = window.setTimeout(run, AUDIO_DEVICE_WARM_FALLBACK_DELAY_MS);
+	return () => window.clearTimeout(handle);
+}
+
+const voiceAudioDeviceWarmup = new VoiceAudioDeviceWarmup({
+	logger,
+	enumerate: () => navigator.mediaDevices.enumerateDevices(),
+	whenIdle: whenBrowserIdle,
+});
+
+export function warmVoiceAudioDevices(): void {
+	if (typeof navigator === 'undefined' || typeof navigator.mediaDevices?.enumerateDevices !== 'function') return;
+	voiceAudioDeviceWarmup.request();
 }

@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import type {
+	VoiceJoinChimeSequenceIdentity,
+	VoiceJoinChimeSequenceResult,
+} from '@app/features/voice/engine/VoiceSelfJoinChime';
+
+const SELF_JOIN_CHIME_START_DEADLINE_MS = 1500;
+const VOICE_JOIN_CHIME_SEQUENCE_RETENTION_MS = 30_000;
+const VOICE_JOIN_CHIME_SEQUENCE_MAX_ENTRIES = 64;
+
+interface VoiceJoinChimeSequenceEntry {
+	key: string;
+	joinToken: string | null;
+	controller: AbortController;
+	result: VoiceJoinChimeSequenceResult | null;
+	expired: boolean;
+	resultPromise: Promise<VoiceJoinChimeSequenceResult>;
+	resolveResult: (result: VoiceJoinChimeSequenceResult) => void;
+	startPromise: Promise<VoiceJoinChimeSequenceResult> | null;
+	deadline: ReturnType<typeof setTimeout> | null;
+	cleanup: ReturnType<typeof setTimeout> | null;
+}
+
+const voiceJoinChimeSequenceEntries = new Map<string, VoiceJoinChimeSequenceEntry>();
+
+function getVoiceJoinChimeSequenceKey(identity: VoiceJoinChimeSequenceIdentity): string {
+	return JSON.stringify([identity.channelId, identity.userId]);
+}
+
+function removeVoiceJoinChimeSequenceEntry(
+	entry: VoiceJoinChimeSequenceEntry,
+	pendingResult: VoiceJoinChimeSequenceResult = entry.startPromise ? 'unavailable' : 'expired-before-start',
+): void {
+	if (voiceJoinChimeSequenceEntries.get(entry.key) !== entry) return;
+	if (entry.result === null) {
+		entry.controller.abort();
+		entry.result = pendingResult;
+		entry.resolveResult(pendingResult);
+	}
+	if (entry.deadline) clearTimeout(entry.deadline);
+	if (entry.cleanup) clearTimeout(entry.cleanup);
+	voiceJoinChimeSequenceEntries.delete(entry.key);
+}
+
+function settleVoiceJoinChimeSequenceEntry(
+	entry: VoiceJoinChimeSequenceEntry,
+	result: VoiceJoinChimeSequenceResult,
+): void {
+	if (entry.result !== null) return;
+	entry.result = result;
+	if (entry.deadline) clearTimeout(entry.deadline);
+	entry.deadline = null;
+	entry.resolveResult(result);
+	entry.cleanup = setTimeout(() => {
+		removeVoiceJoinChimeSequenceEntry(entry);
+	}, VOICE_JOIN_CHIME_SEQUENCE_RETENTION_MS);
+}
+
+function createVoiceJoinChimeSequenceEntry(key: string, joinToken: string | null = null): VoiceJoinChimeSequenceEntry {
+	while (voiceJoinChimeSequenceEntries.size >= VOICE_JOIN_CHIME_SEQUENCE_MAX_ENTRIES) {
+		const oldest = voiceJoinChimeSequenceEntries.values().next().value;
+		if (!oldest) break;
+		removeVoiceJoinChimeSequenceEntry(oldest);
+	}
+	let resolveResult!: (result: VoiceJoinChimeSequenceResult) => void;
+	const resultPromise = new Promise<VoiceJoinChimeSequenceResult>((resolve) => {
+		resolveResult = resolve;
+	});
+	const entry: VoiceJoinChimeSequenceEntry = {
+		key,
+		joinToken,
+		controller: new AbortController(),
+		result: null,
+		expired: false,
+		resultPromise,
+		resolveResult,
+		startPromise: null,
+		deadline: null,
+		cleanup: null,
+	};
+	entry.deadline = setTimeout(() => {
+		entry.expired = true;
+		entry.controller.abort();
+		settleVoiceJoinChimeSequenceEntry(entry, entry.startPromise ? 'unavailable' : 'expired-before-start');
+	}, SELF_JOIN_CHIME_START_DEADLINE_MS);
+	voiceJoinChimeSequenceEntries.set(key, entry);
+	return entry;
+}
+
+function getOrCreateVoiceJoinChimeSequenceEntry(identity: VoiceJoinChimeSequenceIdentity): VoiceJoinChimeSequenceEntry {
+	const key = getVoiceJoinChimeSequenceKey(identity);
+	return voiceJoinChimeSequenceEntries.get(key) ?? createVoiceJoinChimeSequenceEntry(key);
+}
+
+export function startLiveKitJoinChimeSequence(
+	identity: VoiceJoinChimeSequenceIdentity,
+	joinToken: string | null,
+	start: (signal: AbortSignal) => Promise<boolean>,
+): Promise<VoiceJoinChimeSequenceResult> {
+	let entry = getOrCreateVoiceJoinChimeSequenceEntry(identity);
+	const exactJoinToken = joinToken && joinToken.length > 0 ? joinToken : null;
+	if (
+		(exactJoinToken && entry.joinToken && exactJoinToken !== entry.joinToken) ||
+		(entry.expired && !entry.startPromise)
+	) {
+		removeVoiceJoinChimeSequenceEntry(entry);
+		entry = createVoiceJoinChimeSequenceEntry(getVoiceJoinChimeSequenceKey(identity), exactJoinToken);
+	}
+	if (entry.joinToken === null) entry.joinToken = exactJoinToken;
+	if (entry.startPromise) return entry.startPromise;
+	if (entry.result !== null) return Promise.resolve(entry.result);
+	const startedEntry = entry;
+	const startPromise = Promise.resolve()
+		.then(() => start(startedEntry.controller.signal))
+		.then(
+			(result) => {
+				const sequenceResult = result ? 'started' : 'unavailable';
+				settleVoiceJoinChimeSequenceEntry(startedEntry, sequenceResult);
+				return startedEntry.result ?? sequenceResult;
+			},
+			() => {
+				settleVoiceJoinChimeSequenceEntry(startedEntry, 'unavailable');
+				return 'unavailable' as const;
+			},
+		);
+	entry.startPromise = Promise.race([startPromise, entry.resultPromise]);
+	return entry.startPromise;
+}
+
+export function waitForLiveKitJoinChimeSequence(
+	identity: VoiceJoinChimeSequenceIdentity,
+): Promise<VoiceJoinChimeSequenceResult> {
+	return getOrCreateVoiceJoinChimeSequenceEntry(identity).resultPromise;
+}
+
+export function discardLiveKitJoinChimeSequence(identity: VoiceJoinChimeSequenceIdentity): void {
+	const entry = voiceJoinChimeSequenceEntries.get(getVoiceJoinChimeSequenceKey(identity));
+	if (entry) removeVoiceJoinChimeSequenceEntry(entry, 'expired-before-start');
+}

@@ -12,16 +12,26 @@ import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import {selectVoiceMediaGraphViewerStreamKeys} from '@app/features/voice/engine/VoiceMediaGraph';
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
+import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
+import PopoutWindowManager, {
+	getVoiceTilePopoutKey,
+	type VoicePopoutDescriptor,
+	type VoiceTilePopoutSource,
+} from '@app/features/voice/state/PopoutWindowManager';
 import {
+	collectVoicePiPCameraCandidates,
 	createScreenSharePiPSnapshot,
+	pickVoicePiPCameraTarget,
 	type ScreenSharePiPConditions,
-	type ScreenSharePiPScreenShare,
-	type ScreenSharePiPScreenShareSource,
+	type ScreenSharePiPMode,
 	type ScreenSharePiPSnapshot,
 	selectScreenSharePiPCommands,
 	selectScreenSharePiPMode,
 	transitionScreenSharePiPSnapshot,
+	type VoicePiPTarget,
+	type VoicePiPTargetOrigin,
 } from '@app/features/voice/state/ScreenSharePiPStateMachine';
+import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {
 	buildVoiceParticipantIdentity,
@@ -48,10 +58,10 @@ const ROOM_TRACK_EVENTS: ReadonlyArray<RoomEvent> = [
 ];
 
 function buildScreenShare(
-	screenShare: Omit<ScreenSharePiPScreenShare, 'source'>,
-	source: ScreenSharePiPScreenShareSource,
-): ScreenSharePiPScreenShare {
-	return {...screenShare, source};
+	screenShare: Omit<VoicePiPTarget, 'source' | 'origin'>,
+	origin: VoicePiPTargetOrigin,
+): VoicePiPTarget {
+	return {...screenShare, source: 'screen_share', origin};
 }
 
 function isWatchedScreenShare(guildId: string | null, channelId: string, connectionId: string): boolean {
@@ -59,11 +69,7 @@ function isWatchedScreenShare(guildId: string | null, channelId: string, connect
 	return selectVoiceMediaGraphViewerStreamKeys(voiceMediaGraphStore.getGraphSnapshot()).includes(streamKey);
 }
 
-function pickLiveKitScreenShare(
-	room: Room,
-	channelId: string,
-	guildId: string | null,
-): ScreenSharePiPScreenShare | null {
+function pickLiveKitScreenShare(room: Room, channelId: string, guildId: string | null): VoicePiPTarget | null {
 	for (const participant of room.remoteParticipants.values()) {
 		for (const publication of participant.trackPublications.values()) {
 			if (publication.source !== Track.Source.ScreenShare) continue;
@@ -84,10 +90,7 @@ function pickLiveKitScreenShare(
 	return null;
 }
 
-function pickRemoteScreenShareFromSnapshots(
-	channelId: string,
-	guildId: string | null,
-): ScreenSharePiPScreenShare | null {
+function pickRemoteScreenShareFromSnapshots(channelId: string, guildId: string | null): VoicePiPTarget | null {
 	const snapshots = MediaEngine.participants;
 	const connectionVoiceStates = MediaEngine.connectionVoiceStates;
 	for (const participantIdentity in snapshots) {
@@ -112,7 +115,7 @@ function pickRemoteScreenShareFromSnapshots(
 	return null;
 }
 
-function pickLocalSelfShare(channelId: string): ScreenSharePiPScreenShare | null {
+function pickLocalSelfShare(channelId: string): VoicePiPTarget | null {
 	if (!LocalVoiceState.getSelfStream()) return null;
 	const localConnectionId = MediaEngine.connectionId;
 	if (!localConnectionId) return null;
@@ -129,16 +132,13 @@ function pickLocalSelfShare(channelId: string): ScreenSharePiPScreenShare | null
 	);
 }
 
-function pickRemoteScreenShare(channelId: string, guildId: string | null): ScreenSharePiPScreenShare | null {
+function pickRemoteScreenShare(channelId: string, guildId: string | null): VoicePiPTarget | null {
 	const room = MediaEngine.room;
 	const fromRoom = room ? pickLiveKitScreenShare(room, channelId, guildId) : null;
 	return fromRoom ?? pickRemoteScreenShareFromSnapshots(channelId, guildId);
 }
 
-function pickWatchedScreenShareFromOpenPiP(
-	channelId: string | null,
-	guildId: string | null,
-): ScreenSharePiPScreenShare | null {
+function pickWatchedScreenShareFromOpenPiP(channelId: string | null, guildId: string | null): VoicePiPTarget | null {
 	if (!channelId) return null;
 	const content = PiP.getContent();
 	if (content?.type !== 'stream') return null;
@@ -155,26 +155,36 @@ function pickWatchedScreenShareFromOpenPiP(
 	);
 }
 
-function detectScreenSharePiPContent(
-	channelId: string | null,
-	guildId: string | null,
-): ScreenSharePiPScreenShare | null {
+function detectPiPTarget(channelId: string | null, guildId: string | null): VoicePiPTarget | null {
 	if (!channelId) return null;
 	return (
 		pickWatchedScreenShareFromOpenPiP(channelId, guildId) ??
 		pickRemoteScreenShare(channelId, guildId) ??
-		pickLocalSelfShare(channelId)
+		pickLocalSelfShare(channelId) ??
+		pickVoicePiPCameraTarget(
+			collectVoicePiPCameraCandidates({
+				channelId,
+				localConnectionId: MediaEngine.connectionId,
+				participants: MediaEngine.participants,
+				connectionVoiceStates: MediaEngine.connectionVoiceStates,
+				localMutes: ParticipantVolume.localMutes,
+			}),
+			VoiceCallLayout.pinnedParticipantIdentity,
+		)
 	);
 }
 
-function getClosedReason(conditions: ScreenSharePiPConditions): string | null {
-	if (!conditions.connectedChannelId) return 'not-connected-to-voice';
-	if (!conditions.screenShare) return 'no-watched-screen-share';
-	if (conditions.isMobile) return 'mobile-layout';
-	if (conditions.disabledBySetting) return 'disabled-by-setting';
-	if (conditions.disabledBySession) return 'disabled-for-session';
-	if (conditions.selectedChannelId === conditions.connectedChannelId) return 'selected-channel-is-connected-channel';
-	return null;
+const TILE_POPOUT_SOURCES_BY_TARGET: Record<VoicePiPTarget['source'], ReadonlyArray<VoiceTilePopoutSource>> = {
+	camera: ['camera', 'user'],
+	screen_share: ['screen_share'],
+};
+
+function isPiPTargetPoppedOut(channelId: string | null, target: VoicePiPTarget | null): boolean {
+	if (channelId && PopoutWindowManager.isCallPopoutOpenForChannel(channelId)) return true;
+	if (!target) return false;
+	return TILE_POPOUT_SOURCES_BY_TARGET[target.source].some((source) =>
+		PopoutWindowManager.isOpen(getVoiceTilePopoutKey(target.participantIdentity, source)),
+	);
 }
 
 interface ScreenSharePublicationDebugInfo {
@@ -260,12 +270,12 @@ class ScreenSharePiPController {
 	start(): void {
 		if (this.started) return;
 		this.started = true;
-		logger.debug('Starting screen-share PiP controller');
+		logger.debug('Starting PiP controller');
 		deferUntilModulesLoaded(() => this.bootstrap());
 	}
 
 	private bootstrap(): void {
-		logger.debug('Bootstrapping screen-share PiP controller');
+		logger.debug('Bootstrapping PiP controller');
 		reaction(
 			() => MediaEngine.room,
 			(room) => this.handleRoomChange(room),
@@ -293,6 +303,9 @@ class ScreenSharePiPController {
 			isMobile: MobileLayout.isMobileLayout(),
 			disabledBySetting: VoiceSettings.disablePictureInPicturePopoutScreenShare,
 			disabledBySession: PiP.getSessionDisable(),
+			pinnedParticipantIdentity: VoiceCallLayout.pinnedParticipantIdentity,
+			popouts: PopoutWindowManager.popouts,
+			localMutes: ParticipantVolume.localMutes,
 		};
 	}
 
@@ -328,18 +341,18 @@ class ScreenSharePiPController {
 			trigger,
 			conditions,
 			previousMode.kind,
-			nextMode.kind,
+			nextMode,
 			commands.map((command) => command.type),
 		);
 		if (commands.length === 0) return;
 		for (const command of commands) {
 			switch (command.type) {
 				case 'open':
-					logger.debug('Opening screen-share PiP', {content: command.content});
+					logger.debug('Opening PiP', {content: command.content});
 					PiPCommands.openPiP(command.content);
 					break;
 				case 'close':
-					logger.debug('Closing screen-share PiP');
+					logger.debug('Closing PiP');
 					PiPCommands.closePiP();
 					break;
 			}
@@ -350,18 +363,18 @@ class ScreenSharePiPController {
 		trigger: string,
 		conditions: ScreenSharePiPConditions,
 		previousMode: string,
-		nextMode: string,
+		nextMode: ScreenSharePiPMode,
 		commandTypes: Array<string>,
 	): void {
-		const closedReason = nextMode === 'closed' ? getClosedReason(conditions) : null;
 		const debugState = {
 			previousMode,
-			nextMode,
-			closedReason,
+			nextMode: nextMode.kind,
+			closedReason: nextMode.kind === 'closed' ? nextMode.reason : null,
 			connectedChannelId: conditions.connectedChannelId,
 			selectedChannelId: conditions.selectedChannelId,
 			connectedGuildId: conditions.connectedGuildId,
-			screenShare: conditions.screenShare,
+			target: conditions.target,
+			poppedOut: conditions.poppedOut,
 			isMobile: conditions.isMobile,
 			disabledBySetting: conditions.disabledBySetting,
 			disabledBySession: conditions.disabledBySession,
@@ -377,7 +390,7 @@ class ScreenSharePiPController {
 		const key = JSON.stringify(debugState);
 		if (commandTypes.length === 0 && key === this.lastDecisionLogKey) return;
 		this.lastDecisionLogKey = key;
-		logger.debug('Screen-share PiP decision', {
+		logger.debug('PiP decision', {
 			trigger,
 			commandTypes,
 			...debugState,
@@ -387,11 +400,12 @@ class ScreenSharePiPController {
 	private deriveConditions(): ScreenSharePiPConditions {
 		const connectedChannelId = MediaEngine.channelId;
 		const connectedGuildId = MediaEngine.guildId ?? null;
-		const screenShare = detectScreenSharePiPContent(connectedChannelId, connectedGuildId);
+		const target = detectPiPTarget(connectedChannelId, connectedGuildId);
 		return {
 			connectedChannelId,
 			connectedGuildId,
-			screenShare,
+			target,
+			poppedOut: isPiPTargetPoppedOut(connectedChannelId, target),
 			selectedChannelId: SelectedChannel.currentChannelId,
 			isMobile: MobileLayout.isMobileLayout(),
 			disabledBySetting: VoiceSettings.disablePictureInPicturePopoutScreenShare,
@@ -407,6 +421,9 @@ interface ReactiveInputs {
 	isMobile: boolean;
 	disabledBySetting: boolean;
 	disabledBySession: boolean;
+	pinnedParticipantIdentity: string | null;
+	popouts: Readonly<Record<string, VoicePopoutDescriptor>>;
+	localMutes: Readonly<Record<string, boolean>>;
 }
 
 function shallowReactiveInputsEqual(a: ReactiveInputs, b: ReactiveInputs): boolean {
@@ -416,7 +433,10 @@ function shallowReactiveInputsEqual(a: ReactiveInputs, b: ReactiveInputs): boole
 		a.selectedChannelId === b.selectedChannelId &&
 		a.isMobile === b.isMobile &&
 		a.disabledBySetting === b.disabledBySetting &&
-		a.disabledBySession === b.disabledBySession
+		a.disabledBySession === b.disabledBySession &&
+		a.pinnedParticipantIdentity === b.pinnedParticipantIdentity &&
+		a.popouts === b.popouts &&
+		a.localMutes === b.localMutes
 	);
 }
 

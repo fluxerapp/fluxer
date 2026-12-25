@@ -19,6 +19,7 @@ import styles from '@app/features/voice/components/StreamSpectatorsPopout.module
 import type {SpectatorEntry} from '@app/features/voice/components/useStreamSpectators';
 import {resolveVoiceParticipantAvatarEntryVoiceState} from '@app/features/voice/components/VoiceParticipantDisplayState';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
+import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
 import {VIEW_PROFILE_FOR_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {
@@ -240,10 +241,11 @@ const SpectatorRow = observer(function SpectatorRow({
 	});
 	const voiceState = connectionId ? MediaEngine.getVoiceStateByConnectionId(connectionId) : null;
 	const isCurrentUser = Users.getCurrentUser()?.id === user.id;
-	const {selfMute, selfDeaf} = resolveVoiceParticipantAvatarEntryVoiceState({
+	const {selfMute, selfDeaf, localMute} = resolveVoiceParticipantAvatarEntryVoiceState({
 		snapshot: {isLocal: false},
 		voiceState,
 		permissionMuted: isParticipantVoicePermissionMuted({voiceState, guildId, channelId, isCurrentUser}),
+		locallyMuted: !isCurrentUser && ParticipantVolume.isLocalMuted(user.id),
 		localEffectiveSelfMute: false,
 		localSelfDeaf: false,
 	});
@@ -301,7 +303,7 @@ const SpectatorRow = observer(function SpectatorRow({
 				<AvatarWithPresence
 					user={user}
 					size={24}
-					muted={selfMute}
+					muted={selfMute || localMute}
 					deafened={selfDeaf}
 					guildId={guildId}
 					data-flx="voice.stream-spectators-popout.spectator-row.avatar-with-presence"

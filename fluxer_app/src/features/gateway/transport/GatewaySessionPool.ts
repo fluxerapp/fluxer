@@ -25,6 +25,7 @@ import SessionManager from '@app/features/platform/state/AuthSession';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import LocalPresence from '@app/features/presence/state/LocalPresence';
 import ReadStates from '@app/features/read_state/state/ReadStates';
+import {isStageVoiceStatesSession, setStageVoiceStatesSession} from '@app/features/voice/state/StageVoiceStatesSession';
 import {reaction} from 'mobx';
 
 const logger = new Logger('GatewaySessionPool');
@@ -53,6 +54,12 @@ class GatewaySessionPool {
 			foreground: {
 				get foregroundAccountKey() {
 					return connection.foregroundAccountKey;
+				},
+				get stageVoiceStates() {
+					return isStageVoiceStatesSession();
+				},
+				set stageVoiceStates(granted: boolean) {
+					setStageVoiceStatesSession(granted);
 				},
 				beginForegroundDemotionHandover: (accountKey) =>
 					this.foregroundConnection.beginForegroundDemotionHandover(accountKey),

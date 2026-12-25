@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {acquireOutputAudioContext} from '@app/features/notification/utils/SoundUtils';
+import {acquireOutputAudioContext, routeOutputAudioContext} from '@app/features/notification/utils/SoundUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {VoiceOutputContextLease} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import stageWaitingTrack from '@app/media/sounds/stage-waiting.ogg';
 import {makeAutoObservable, observable} from 'mobx';
 
@@ -25,6 +26,7 @@ export interface StageMusicInputs {
 }
 
 interface Playback {
+	lease: VoiceOutputContextLease;
 	source: AudioBufferSourceNode;
 	gain: GainNode;
 }
@@ -103,7 +105,7 @@ class StageWaitingMusic {
 		this.volume = Math.max(0, Math.min(2, inputs.outputVolumePercent / 100)) * MUSIC_GAIN;
 		if (inputs.outputDevice !== this.outputDevice) {
 			this.outputDevice = inputs.outputDevice;
-			if (this.playback) void acquireOutputAudioContext();
+			if (this.playback) routeOutputAudioContext(this.playback.lease.context);
 		}
 		const running = this.connection !== null && this.present && !this.live;
 		if (running !== this.running) {
@@ -132,10 +134,15 @@ class StageWaitingMusic {
 	}
 
 	private async start(generation: number): Promise<void> {
+		let lease: VoiceOutputContextLease | null = null;
 		try {
-			const ctx = await acquireOutputAudioContext();
+			lease = await acquireOutputAudioContext();
+			const ctx = lease.context;
 			const buffer = await this.loadBuffer(ctx);
-			if (!buffer || generation !== this.generation || this.playback) return;
+			if (!buffer || generation !== this.generation || this.playback) {
+				lease.release();
+				return;
+			}
 			const source = ctx.createBufferSource();
 			source.buffer = buffer;
 			source.loop = true;
@@ -146,8 +153,9 @@ class StageWaitingMusic {
 			gain.gain.linearRampToValueAtTime(this.appliedGain, now + FADE_IN_SECONDS);
 			source.connect(gain).connect(ctx.destination);
 			source.start();
-			this.playback = {source, gain};
+			this.playback = {lease, source, gain};
 		} catch (error) {
+			lease?.release();
 			logger.debug('Stage waiting music failed to start', {error});
 		}
 	}
@@ -156,7 +164,7 @@ class StageWaitingMusic {
 		const playback = this.playback;
 		this.playback = null;
 		if (!playback) return;
-		const {source, gain} = playback;
+		const {lease, source, gain} = playback;
 		const now = gain.context.currentTime;
 		gain.gain.cancelScheduledValues(now);
 		gain.gain.setValueAtTime(Math.max(SILENT_GAIN, gain.gain.value), now);
@@ -164,6 +172,7 @@ class StageWaitingMusic {
 		source.onended = () => {
 			source.disconnect();
 			gain.disconnect();
+			lease.release();
 			if (!this.playback) this.buffer = null;
 		};
 		source.stop(now + FADE_OUT_SECONDS);

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import {switchToSavedAccount} from '@app/features/auth/utils/AccountSwitcherModalUtils';
 import * as PrivateChannelCommands from '@app/features/channel/commands/PrivateChannelCommands';
+import Channels from '@app/features/channel/state/Channels';
 import {
 	openAccountRouteInNewTab,
 	openRouteInLocationTab,
@@ -21,13 +23,16 @@ import * as NavigationCommands from '@app/features/navigation/commands/Navigatio
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
 import {handleDeepLinkUrl, isAppDeepLink} from '@app/features/navigation/utils/DeepLinkUtils';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
+import Permission from '@app/features/permissions/state/Permission';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import type {QuickSwitcherExecutableResult} from '@app/features/search/state/QuickSwitcherTypes';
 import {QUICK_SWITCHER_OVERLAY_ID} from '@app/features/search/state/QuickSwitcherTypes';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {FAVORITES_GUILD_ID, ME} from '@fluxer/constants/src/AppConstants';
-import {ChannelTypes} from '@fluxer/constants/src/ChannelConstants';
+import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {QuickSwitcherResultTypes} from '@fluxer/constants/src/QuickSwitcherConstants';
 
 export function hide(): void {
@@ -47,24 +52,24 @@ export function moveSelection(direction: 'up' | 'down'): void {
 	select(nextIndex);
 }
 
-export async function confirmSelection(): Promise<void> {
+export async function confirmSelection(inputTimeStamp?: number): Promise<void> {
 	const result = QuickSwitcher.getSelectedResult();
 	if (!result) return;
-	await switchTo(result);
+	await switchTo(result, inputTimeStamp);
 }
 
-export async function confirmSelectionInNewTab(): Promise<void> {
+export async function confirmSelectionInNewTab(inputTimeStamp?: number): Promise<void> {
 	const result = QuickSwitcher.getSelectedResult();
 	if (!result) return;
-	await switchToInNewTab(result);
+	await switchToInNewTab(result, inputTimeStamp);
 }
 
-export async function switchToInNewTab(result: QuickSwitcherExecutableResult): Promise<void> {
+export async function switchToInNewTab(result: QuickSwitcherExecutableResult, inputTimeStamp?: number): Promise<void> {
 	if (isLocationTabsActive() && (await openInNewTab(result))) {
 		hide();
 		return;
 	}
-	await switchTo(result);
+	await switchTo(result, inputTimeStamp);
 }
 
 export async function switchToOtherAccount(accountKey: string, redirectAfterSwitch?: string): Promise<void> {
@@ -139,7 +144,14 @@ async function openInNewTab(result: QuickSwitcherExecutableResult): Promise<bool
 	return true;
 }
 
-export async function switchTo(result: QuickSwitcherExecutableResult): Promise<void> {
+function joinVoiceChannelFromQuickSwitcher(guildId: string, channelId: string, inputTimeStamp?: number): void {
+	if (!isFluxerVoiceSwitchOn() || Accessibility.voiceChannelJoinRequiresDoubleClick) return;
+	const channel = Channels.getChannel(channelId);
+	if (!channel || !Permission.can(Permissions.CONNECT, channel)) return;
+	void VoiceRuntime.joinVoiceChannel(guildId, channelId, {navigate: false, inputTimeStamp});
+}
+
+export async function switchTo(result: QuickSwitcherExecutableResult, inputTimeStamp?: number): Promise<void> {
 	try {
 		if (takeNewLocationTabIntent() && (await openInNewTab(result))) return;
 		switch (result.type) {
@@ -177,6 +189,7 @@ export async function switchTo(result: QuickSwitcherExecutableResult): Promise<v
 			case QuickSwitcherResultTypes.VOICE_CHANNEL: {
 				if (result.guild) {
 					NavigationCommands.selectChannel(result.guild.id, result.channel.id);
+					joinVoiceChannelFromQuickSwitcher(result.guild.id, result.channel.id, inputTimeStamp);
 				}
 				break;
 			}

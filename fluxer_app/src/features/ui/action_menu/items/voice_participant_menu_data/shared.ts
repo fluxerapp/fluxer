@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
+import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
 export const COPY_DEVICE_ID_DESCRIPTOR = msg({
@@ -11,9 +14,48 @@ export const CONNECTION_VOLUME_DESCRIPTOR = msg({
 	comment:
 		'Voice menu slider label that controls volume for a single device or connection of the selected participant.',
 });
+export const USER_BALANCE_DESCRIPTOR = msg({
+	message: 'User balance',
+	comment: 'Voice menu slider label that moves the voice of a specific user to the left or right speaker.',
+});
+const BALANCE_LEFT_DESCRIPTOR = msg({
+	message: 'Left {percent}',
+	comment:
+		'Voice menu balance slider value when a user is moved toward the left speaker. {percent} is a formatted percentage such as 40%.',
+});
+const BALANCE_RIGHT_DESCRIPTOR = msg({
+	message: 'Right {percent}',
+	comment:
+		'Voice menu balance slider value when a user is moved toward the right speaker. {percent} is a formatted percentage such as 40%.',
+});
+const BALANCE_CENTER_DESCRIPTOR = msg({
+	message: 'Center',
+	context: 'voice-balance',
+	comment: 'Voice menu balance slider value when a user plays equally from both speakers.',
+});
+export const USER_BALANCE_SLIDER_MAX = 100;
+
+export function formatUserBalance(i18n: I18n, value: number): string {
+	const rounded = Math.round(value);
+	if (rounded === 0) {
+		return i18n._(BALANCE_CENTER_DESCRIPTOR);
+	}
+	const percent = formatRoundedPercentage(getFormattingLocale(), Math.abs(rounded));
+	return i18n._(rounded < 0 ? BALANCE_LEFT_DESCRIPTOR : BALANCE_RIGHT_DESCRIPTOR, {percent});
+}
+
 export const STREAM_VOLUME_DESCRIPTOR = msg({
 	message: 'Stream volume',
 	comment: 'Voice menu slider label that controls volume of an incoming screen share with audio.',
+});
+export const HIDE_STREAM_TILE_DESCRIPTOR = msg({
+	message: 'Hide tile',
+	comment:
+		'Voice screen share menu action that hides this stream tile from the call view. You keep watching and hearing the stream.',
+});
+export const SHOW_HIDDEN_STREAM_TILES_DESCRIPTOR = msg({
+	message: 'Show hidden streams',
+	comment: 'Call view menu action that shows the stream tiles you hid again.',
 });
 export const STOP_STREAMING_DESCRIPTOR = msg({
 	message: 'Stop streaming',

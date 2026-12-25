@@ -132,6 +132,7 @@ export interface VoiceEngineV2GatewayVoiceState {
 	selfStream: boolean;
 	suppress: boolean;
 	requestToSpeakTimestamp: string | null;
+	viewerStreamKeys: ReadonlyArray<string> | null;
 }
 
 export interface VoiceEngineV2GatewayVoiceStateWrite {
@@ -141,6 +142,7 @@ export interface VoiceEngineV2GatewayVoiceStateWrite {
 	selfDeaf: boolean;
 	selfVideo?: boolean;
 	selfStream?: boolean;
+	viewerStreamKeys?: ReadonlyArray<string>;
 }
 
 export interface VoiceEngineV2GatewayDesiredVoiceState {
@@ -150,6 +152,7 @@ export interface VoiceEngineV2GatewayDesiredVoiceState {
 	selfDeaf: boolean;
 	selfVideo: boolean;
 	selfStream: boolean;
+	viewerStreamKeys?: ReadonlyArray<string>;
 }
 
 type VoiceEngineV2LiveKitConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'failed';

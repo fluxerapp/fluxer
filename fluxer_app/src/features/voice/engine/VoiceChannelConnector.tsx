@@ -1,190 +1,129 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Channels from '@app/features/channel/state/Channels';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
-import {modal} from '@app/features/ui/commands/ModalCommands';
-import Users from '@app/features/user/state/Users';
-import {VoiceChannelFullModal} from '@app/features/voice/components/alerts/VoiceChannelFullModal';
-import {VoiceConnectionConfirmModal} from '@app/features/voice/components/alerts/VoiceConnectionConfirmModal';
-import {VoiceP2pConsentModal} from '@app/features/voice/components/alerts/VoiceP2pConsentModal';
 import {
 	getAllVoiceStatesInChannelFromMediaEngine,
+	getVoiceConnectionAttemptIdFromMediaEngine,
 	getVoiceConnectionContextFromMediaEngine,
 	getVoiceEngineV2SnapshotFromMediaEngine,
+	isLiveVoiceConnectionAttemptFromMediaEngine,
 	type VoiceMediaEngineVoiceState,
 } from '@app/features/voice/engine/VoiceMediaEngineBridge';
 import type {VoiceStateSyncPartial} from '@app/features/voice/engine/VoiceStateSyncTypes';
-import {selectVoiceEngineV2AppSyncSelfMuteForVoiceStatePayload} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
-import {isChannelP2p} from '@app/features/voice/state/ChannelP2pStatus';
+import {
+	selectVoiceEngineV2AppSelfMuteForVoiceStatePayload,
+	selectVoiceEngineV2AppTransmitMutedForVoiceStatePayload,
+} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceP2pConsent from '@app/features/voice/state/VoiceP2pConsent';
-import VoiceP2pRollout from '@app/features/voice/state/VoiceP2pRollout';
-import VoicePrompts from '@app/features/voice/state/VoicePrompts';
 import {applyVoiceSpeakPermissionToSelfMute} from '@app/features/voice/utils/VoicePermissionUtils';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT} from '@fluxer/constants/src/LimitConstants';
+import {
+	awaitFluxerVoiceJoinGate,
+	type FluxerVoiceGatewayRefusal,
+	type FluxerVoiceJoinGate,
+	type FluxerVoiceJoinGateReason,
+	fluxerVoiceJoinGate,
+	fluxerVoicePreJoinDecision,
+	fluxerVoiceRefusalReason,
+	VoiceConnectStep,
+	voiceConnectTimeline,
+} from '@fluxer/voice_client/support';
 
 const logger = new Logger('VoiceChannelConnector');
 
-export function showVoiceChannelFullModal(): void {
-	ModalCommands.push(
-		modal(() => (
-			<VoiceChannelFullModal data-flx="voice.engine.voice-channel-connector.show-voice-channel-full-modal.voice-channel-full-modal" />
-		)),
-	);
+let lastFluxerVoiceJoinGate: FluxerVoiceJoinGate | null = null;
+
+export function fluxerVoiceRefusalOfLastJoin(refusal: FluxerVoiceGatewayRefusal): FluxerVoiceJoinGateReason | null {
+	return fluxerVoiceRefusalReason(refusal, lastFluxerVoiceJoinGate);
 }
 
-function countOtherVoiceConnections(guildId: string | null, channelId: string): number {
-	const voiceStates = getAllVoiceStatesInChannelFromMediaEngine(guildId ?? ME, channelId);
-	const currentConnectionId = getVoiceConnectionContextFromMediaEngine()?.connectionId;
-	const currentUserId = Users.getCurrentUser()?.id;
-	let count = 0;
-	for (const connectionId in voiceStates) {
-		const voiceState = voiceStates[connectionId];
-		if (!voiceState) continue;
-		if (voiceState.connection_id === currentConnectionId) continue;
-		if (guildId === null && voiceState.user_id === currentUserId) continue;
-		count += 1;
-	}
-	return count;
-}
-
-export function checkChannelLimit(guildId: string | null, channelId: string): boolean {
-	const limits: Array<number> = [];
-	const userLimit = guildId ? Channels.getChannel(channelId)?.userLimit : undefined;
-	if (userLimit && userLimit > 0) limits.push(userLimit);
-	if (isChannelP2p(guildId, channelId)) limits.push(VoiceP2pRollout.maxParticipants);
-	if (limits.length === 0) return true;
-	if (countOtherVoiceConnections(guildId, channelId) < Math.min(...limits)) return true;
-	showVoiceChannelFullModal();
-	return false;
-}
-
-function isEmptyPinnedP2pChannel(guildId: string | null, channelId: string): boolean {
-	return (
-		VoiceP2pRollout.enabled &&
-		guildId !== null &&
-		Channels.getChannel(channelId)?.rtcP2p === true &&
-		countOtherVoiceConnections(guildId, channelId) === 0
-	);
-}
-
-export function requestP2pConsent(
-	guildId: string | null,
-	channelId: string,
-	onAgree: () => void,
-	onCancel: () => void,
+function selfMuteForVoiceStatePayload(
+	snapshot: NonNullable<ReturnType<typeof getVoiceEngineV2SnapshotFromMediaEngine>>,
 ): boolean {
-	if (VoiceP2pConsent.isAgreed(channelId)) return true;
-	if (VoicePrompts.getSkipP2pJoinConfirm()) {
-		VoiceP2pConsent.agree(channelId);
-		return true;
-	}
-	const intent = isEmptyPinnedP2pChannel(guildId, channelId) ? 'start' : 'join';
-	ModalCommands.push(
-		modal(() => (
-			<VoiceP2pConsentModal
-				intent={intent}
-				allowStandard={false}
-				onP2p={() => {
-					VoiceP2pConsent.agree(channelId);
-					onAgree();
-				}}
-				onCancel={onCancel}
-				data-flx="voice.engine.voice-channel-connector.request-p2p-consent.voice-p2p-consent-modal"
-			/>
-		)),
-	);
-	return false;
+	if (selectVoiceEngineV2AppSelfMuteForVoiceStatePayload(snapshot)) return true;
+	return !isFluxerVoiceSwitchOn() && selectVoiceEngineV2AppTransmitMutedForVoiceStatePayload(snapshot);
 }
 
-export function checkP2pConsent(
-	guildId: string | null,
-	channelId: string,
-	onAgree: () => void,
-	onCancel: () => void,
-): boolean {
-	if (!isChannelP2p(guildId, channelId) && !isEmptyPinnedP2pChannel(guildId, channelId)) return true;
-	return requestP2pConsent(guildId, channelId, onAgree, onCancel);
+function targetVoiceStates(guildId: string | null, channelId: string): Array<VoiceMediaEngineVoiceState> {
+	return Object.values(getAllVoiceStatesInChannelFromMediaEngine(guildId ?? ME, channelId));
 }
 
-function resolveVoiceConnectionLimit(guildId: string | null, channelId: string): number {
-	if (!guildId) return VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT;
-	const channel = Channels.getChannel(channelId);
-	return channel?.voiceConnectionLimit ?? VOICE_CHANNEL_CONNECTION_LIMIT_DEFAULT;
-}
-
-export function checkMultipleConnections(
-	guildId: string | null,
-	channelId: string,
-	onSwitchDevice: () => Promise<void>,
-	onJustJoin: () => void,
-	onCancel: () => void,
-): boolean {
-	const user = Users.getCurrentUser();
-	if (!user) return true;
-	if (!GatewaySessions.foregroundConnection.socket) return true;
-	const voiceStateGuildId = guildId ?? ME;
-	const voiceStates = getAllVoiceStatesInChannelFromMediaEngine(voiceStateGuildId, channelId);
-	const currentConnectionId = getVoiceConnectionContextFromMediaEngine()?.connectionId;
-	const userStates: Array<VoiceMediaEngineVoiceState> = [];
-	for (const connectionId in voiceStates) {
-		const voiceState = voiceStates[connectionId];
-		if (!voiceState) continue;
-		if (voiceState.user_id !== user.id) continue;
-		if (voiceState.connection_id === currentConnectionId) continue;
-		userStates.push(voiceState);
-	}
-	if (userStates.length > 0) {
-		const connectionLimit = resolveVoiceConnectionLimit(guildId, channelId);
-		const allowJustJoin = userStates.length < connectionLimit;
-		ModalCommands.push(
-			modal(() => (
-				<VoiceConnectionConfirmModal
-					guildId={guildId}
-					channelId={channelId}
-					allowJustJoin={allowJustJoin}
-					connectionLimit={connectionLimit}
-					existingConnectionsCount={userStates.length}
-					onSwitchDevice={async () => {
-						for (const vs of userStates) {
-							if (vs.connection_id) {
-								sendVoiceStateDisconnect(guildId, vs.connection_id);
-							}
-						}
-						await onSwitchDevice();
-					}}
-					onJustJoin={onJustJoin}
-					onCancel={onCancel}
-					data-flx="voice.engine.voice-channel-connector.check-multiple-connections.voice-connection-confirm-modal"
-				/>
-			)),
-		);
-		return false;
-	}
-	return true;
-}
+export type VoiceStateConnectSettled = (write: number | null) => void;
 
 export function sendVoiceStateConnect(
 	guildId: string | null,
 	channelId: string,
-	viewerStreamKeys: ReadonlyArray<string> = [],
+	viewerStreamKeys: ReadonlyArray<string>,
+	onFluxerVoiceRefused: (reason: FluxerVoiceJoinGateReason) => void,
+	keptConnectionId: string | null,
+	settled?: VoiceStateConnectSettled,
 ): void {
+	const attemptId = getVoiceConnectionAttemptIdFromMediaEngine();
+	const gate = fluxerVoiceJoinGate();
+	if (!gate.ok && targetVoiceStates(guildId, channelId).some((voiceState) => voiceState.fluxer_voice === true)) {
+		void awaitFluxerVoiceJoinGate().then((joinGate) => {
+			if (
+				!isLiveVoiceConnectionAttemptFromMediaEngine(attemptId) ||
+				getVoiceConnectionContextFromMediaEngine()?.channelId !== channelId
+			) {
+				settled?.(null);
+				return;
+			}
+			sendVoiceStateConnectWithGate(
+				guildId,
+				channelId,
+				viewerStreamKeys,
+				joinGate,
+				onFluxerVoiceRefused,
+				keptConnectionId,
+				settled,
+			);
+		});
+		return;
+	}
+	sendVoiceStateConnectWithGate(
+		guildId,
+		channelId,
+		viewerStreamKeys,
+		gate,
+		onFluxerVoiceRefused,
+		keptConnectionId,
+		settled,
+	);
+}
+
+function sendVoiceStateConnectWithGate(
+	guildId: string | null,
+	channelId: string,
+	viewerStreamKeys: ReadonlyArray<string>,
+	gate: FluxerVoiceJoinGate,
+	onFluxerVoiceRefused: (reason: FluxerVoiceJoinGateReason) => void,
+	keptConnectionId: string | null,
+	settled: VoiceStateConnectSettled | undefined,
+): void {
+	lastFluxerVoiceJoinGate = gate;
+	const decision = fluxerVoicePreJoinDecision(targetVoiceStates(guildId, channelId), gate);
+	if (decision.type === 'refuse') {
+		logger.warn('Not joining a fluxer_voice call this client cannot run', {channelId, reason: decision.reason});
+		settled?.(null);
+		onFluxerVoiceRefused(decision.reason);
+		return;
+	}
 	const socket = GatewaySessions.foregroundConnection.socket;
 	if (!socket) {
 		logger.warn('No socket');
+		settled?.(null);
 		return;
 	}
 	const snapshot = getVoiceEngineV2SnapshotFromMediaEngine();
-	const effectiveSelfMute = snapshot
-		? selectVoiceEngineV2AppSyncSelfMuteForVoiceStatePayload(snapshot)
-		: LocalVoiceState.getSelfMute();
+	const effectiveSelfMute = snapshot ? selfMuteForVoiceStatePayload(snapshot) : LocalVoiceState.getSelfMute();
 	const selfMute = applyVoiceSpeakPermissionToSelfMute(guildId, channelId, effectiveSelfMute);
-	const connectionId = getVoiceConnectionContextFromMediaEngine()?.connectionId ?? null;
+	const connectionId = keptConnectionId ?? getVoiceConnectionContextFromMediaEngine()?.connectionId ?? null;
 	VoiceP2pConsent.commit(channelId);
-	socket.updateVoiceStateExplicit({
+	const write = socket.writeVoiceState({
 		guild_id: guildId,
 		channel_id: channelId,
 		self_mute: selfMute,
@@ -194,7 +133,10 @@ export function sendVoiceStateConnect(
 		viewer_stream_keys: viewerStreamKeys,
 		connection_id: connectionId,
 		...(VoiceP2pConsent.isAgreed(channelId) ? {p2p: true} : {}),
+		...(decision.withField ? {fluxer_voice: true} : {}),
 	});
+	voiceConnectTimeline.mark(VoiceConnectStep.OP4_SENT);
+	settled?.(write);
 }
 
 export function sendVoiceStateDisconnect(guildId: string | null, connectionId: string | null): void {
@@ -225,9 +167,7 @@ export function syncVoiceStateToServer(
 	const socket = GatewaySessions.foregroundConnection.socket;
 	if (!socket) return false;
 	const snapshot = getVoiceEngineV2SnapshotFromMediaEngine();
-	const effectiveSelfMute = snapshot
-		? selectVoiceEngineV2AppSyncSelfMuteForVoiceStatePayload(snapshot)
-		: LocalVoiceState.getSelfMute();
+	const effectiveSelfMute = snapshot ? selfMuteForVoiceStatePayload(snapshot) : LocalVoiceState.getSelfMute();
 	const selfMute = applyVoiceSpeakPermissionToSelfMute(guildId, channelId, partial?.self_mute ?? effectiveSelfMute);
 	return socket.updateVoiceStateExplicit({
 		guild_id: guildId,

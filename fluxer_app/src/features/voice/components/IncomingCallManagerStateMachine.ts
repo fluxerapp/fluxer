@@ -44,13 +44,25 @@ export interface IncomingRingSignals {
 	shouldPlayIncomingRing: boolean;
 	ringSoundEnabled: boolean;
 	ringActive: boolean;
+	dndActive: boolean;
+}
+
+export interface IncomingRingQuietSignals {
+	fluxerVoiceCall: boolean;
+	presenceDnd: boolean;
+	shellAllowsRing: boolean;
+}
+
+export function isIncomingRingQuiet(signals: IncomingRingQuietSignals): boolean {
+	return signals.fluxerVoiceCall && (signals.presenceDnd || !signals.shellAllowsRing);
 }
 
 export function resolveIncomingRingCommand(signals: IncomingRingSignals): IncomingRingCommand {
-	if (signals.shouldPlayIncomingRing && signals.ringSoundEnabled && !signals.ringActive) {
+	const audible = signals.shouldPlayIncomingRing && !signals.dndActive;
+	if (audible && signals.ringSoundEnabled && !signals.ringActive) {
 		return 'start';
 	}
-	if (!signals.shouldPlayIncomingRing && signals.ringActive) {
+	if (!audible && signals.ringActive) {
 		return 'stop';
 	}
 	return 'none';

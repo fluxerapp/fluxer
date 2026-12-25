@@ -320,7 +320,7 @@ export function useChannelMenuData(
 							allowStandard={false}
 							onP2p={() => {
 								VoiceP2pConsent.agree(channel.id);
-								void VoiceRuntime.withEngine('join', (engine) => engine.connectToVoiceChannel(guildId, channel.id));
+								void VoiceRuntime.joinVoiceChannel(guildId, channel.id, {navigate: true});
 							}}
 							onCancel={() => {}}
 							data-flx="ui.action-menu.items.channel-menu-data.handle-start-p2p-call.voice-p2p-consent-modal"

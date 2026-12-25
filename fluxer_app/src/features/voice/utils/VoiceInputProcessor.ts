@@ -3,6 +3,7 @@
 import Keybind from '@app/features/input/state/InputKeybind';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isAbortError} from '@app/features/platform/utils/PlatformHelpers';
+import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {
 	acquireVoiceInputSource,
 	discardVoiceInputContext,
@@ -71,7 +72,7 @@ function resolveVoiceInputConfig(): VoiceInputConfig {
 	);
 	return {
 		backend: profile.noiseSuppressionBackend,
-		inputVolumePercent: VoiceSettings.getInputVolume(),
+		inputVolumePercent: isFluxerVoiceCaptureActive() ? 100 : VoiceSettings.getInputVolume(),
 		gateEnabled: isVoiceActivityGateEnabled(),
 		gateAuto: profile.mode !== 'custom' || VoiceSettings.getVadAutoSensitivity(),
 		gateThresholdRms: getLocalSpeakingThresholdRms(VoiceSettings.getVadThreshold()),
@@ -185,7 +186,7 @@ export class VoiceInputGraph {
 		if (this.disposed || !this.sourceTrack) return;
 		const backend =
 			this.slot.key === 'passthrough' ? readCaptureNoiseSuppressionBackend(this.sourceTrack) : this.slot.key;
-		NoiseSuppressionAvailability.setVoiceInputRuntime(owner, backend, this.sourceTrack.getSettings(), this.context);
+		NoiseSuppressionAvailability.setVoiceInputRuntime(owner, backend, this.sourceTrack.getSettings());
 	}
 
 	private readLevelRms(): number {

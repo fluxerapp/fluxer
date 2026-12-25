@@ -16,6 +16,7 @@ import type {
 	VoiceParticipantMenuSurface,
 } from '@app/features/ui/action_menu/items/VoiceParticipantMenuTypes';
 import {VoiceParticipantOwnStreamMenuTail} from '@app/features/ui/action_menu/items/VoiceParticipantStreamMenuBuilder';
+import {VoiceParticipantVerificationAction} from '@app/features/ui/action_menu/items/VoiceParticipantVerificationAction';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
 import type {User} from '@app/features/user/models/User';
@@ -183,6 +184,15 @@ export const VoiceParticipantContextMenu: React.FC<VoiceParticipantContextMenuPr
 						guild={guild}
 						onClose={onClose}
 						data-flx="ui.action-menu.voice-participant-context-menu.edit-community-profile-menu-item"
+					/>
+				)}
+				{!isCurrentUser && (
+					<VoiceParticipantVerificationAction
+						userId={user.id}
+						connectionId={connectionId}
+						displayName={participantName}
+						onClose={onClose}
+						data-flx="ui.action-menu.voice-participant-context-menu.voice-participant-verification-action"
 					/>
 				)}
 				{!isCurrentUser && !user.bot && !isStageTarget && (

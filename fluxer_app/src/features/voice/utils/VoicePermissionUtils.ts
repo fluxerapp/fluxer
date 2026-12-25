@@ -6,8 +6,10 @@ import Guilds from '@app/features/guild/state/Guilds';
 import Permission from '@app/features/permissions/state/Permission';
 import Users from '@app/features/user/state/Users';
 import voiceEngineV2AppVoiceStateAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppVoiceStateAdapter';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import StageChannels from '@app/features/voice/state/StageChannels';
-import {isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
+import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
+import {isStageChannelId, isStageSpeakerState} from '@app/features/voice/utils/StageUtils';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 
@@ -40,8 +42,8 @@ function isLocalStageSpeaker(guildId: string | null | undefined, channelId: stri
 }
 
 export function isStageVideoAllowed(guildId: string, channelId: string): boolean {
-	const guild = Guilds.getGuild(guildId);
-	const maxVideoUsers = guild?.maxStageVideoChannelUsers ?? STAGE_LIMITS.DEFAULT_MAX_VIDEO_USERS;
+	if (getLocalStageVoiceState(guildId, channelId)?.fluxer_voice === true) return true;
+	const maxVideoUsers = Guilds.getGuild(guildId)?.maxStageVideoChannelUsers ?? STAGE_LIMITS.DEFAULT_MAX_VIDEO_USERS;
 	const videoEnabled = StageChannels.getCounts(channelId).videoEnabled;
 	if (videoEnabled !== null) return videoEnabled;
 	const counts = StageChannels.getStageCounts(guildId, channelId);
@@ -65,6 +67,30 @@ function getStageChannelPermissions(guildId: string, channelId: string, permissi
 	};
 }
 
+type StageRoleVoiceState = Parameters<typeof StageOptimisticRoles.roleOf>[0];
+
+export function isStageSpeakerPending(
+	channelId: string | null | undefined,
+	voiceState: (StageRoleVoiceState & {channel_id?: string | null}) | null | undefined,
+): boolean {
+	if (!channelId || !isStageChannelId(channelId)) return false;
+	const ownState = voiceState?.channel_id === channelId ? voiceState : null;
+	return StageOptimisticRoles.roleOf(ownState) === 'speaker' && !isStageSpeakerState(ownState);
+}
+
+export function canStreamInVoiceChannel(
+	guildId: string | null | undefined,
+	channelId: string | null | undefined,
+	voiceState: (StageRoleVoiceState & {channel_id?: string | null}) | null | undefined,
+): boolean {
+	if (!guildId || !channelId) return true;
+	if (!isStageChannelId(channelId)) return Permission.can(Permissions.STREAM, {channelId});
+	if (isStageSpeakerPending(channelId, voiceState)) {
+		return Permission.can(Permissions.STREAM, {channelId}) && isStageVideoAllowed(guildId, channelId);
+	}
+	return getVoiceChannelPermissions(channelId)?.canStream ?? false;
+}
+
 export function getVoiceChannelPermissions(channelId: string | null | undefined): VoiceChannelPermissions | null {
 	if (!channelId) return null;
 	const permissions = Permission.getChannelPermissions(channelId);
@@ -73,8 +99,10 @@ export function getVoiceChannelPermissions(channelId: string | null | undefined)
 	if (channel?.type === ChannelTypes.GUILD_STAGE_VOICE && channel.guildId) {
 		return getStageChannelPermissions(channel.guildId, channelId, permissions);
 	}
+	const isAfkChannel =
+		isFluxerVoiceSwitchOn() && channel?.guildId != null && Guilds.getGuild(channel.guildId)?.afkChannelId === channelId;
 	return {
-		canSpeak: (permissions & Permissions.SPEAK) === Permissions.SPEAK,
+		canSpeak: !isAfkChannel && (permissions & Permissions.SPEAK) === Permissions.SPEAK,
 		canStream: (permissions & Permissions.STREAM) === Permissions.STREAM,
 		canUseVideo: (permissions & Permissions.STREAM) === Permissions.STREAM,
 		canConnect: (permissions & Permissions.CONNECT) === Permissions.CONNECT,

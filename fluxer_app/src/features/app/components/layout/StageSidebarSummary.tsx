@@ -24,6 +24,7 @@ import {
 	STAGE_SPEAKER_AND_OTHERS_DESCRIPTOR,
 	STAGE_TWO_SPEAKERS_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
+import {groupVoiceParticipantRows} from '@app/features/voice/utils/VoiceParticipantRows';
 import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {HeadphonesIcon, type Icon, MicrophoneIcon} from '@phosphor-icons/react';
@@ -120,13 +121,12 @@ const StageSidebarSpeakers = observer(function StageSidebarSpeakers({
 }) {
 	const voiceStates = VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId);
 	const currentUserId = Users.currentUser?.id ?? null;
-	const byUser = new Map<string, Array<VoiceParticipantAvatarEntry>>();
-	for (const entry of speakers) {
-		const group = byUser.get(entry.userId);
-		if (group) group.push(entry);
-		else byUser.set(entry.userId, [entry]);
-	}
-	return Array.from(byUser.values(), (group) => {
+	const rows = groupVoiceParticipantRows(speakers, (entry) => ({
+		key: entry.key,
+		userId: entry.userId,
+		isSelf: entry.isLocal,
+	}));
+	return rows.map(({key, members: group}) => {
 		const [first] = group;
 		const states = group.flatMap((entry) => {
 			const state = voiceStates[entry.connectionId];
@@ -135,7 +135,7 @@ const StageSidebarSpeakers = observer(function StageSidebarSpeakers({
 		if (states.length > 1) {
 			return (
 				<GroupedVoiceParticipant
-					key={first.userId}
+					key={key}
 					user={first.user}
 					voiceStates={states}
 					guildId={guildId}
@@ -146,7 +146,7 @@ const StageSidebarSpeakers = observer(function StageSidebarSpeakers({
 		}
 		return (
 			<VoiceParticipantItem
-				key={first.userId}
+				key={key}
 				user={first.user}
 				voiceState={states[0] ?? null}
 				guildId={guildId}

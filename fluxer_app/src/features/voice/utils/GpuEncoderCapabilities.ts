@@ -576,6 +576,11 @@ export function loadHardwareVideoEncodeProfiles(): Promise<ReadonlyArray<Hardwar
 	return pendingHardwareVideoEncodeProfiles;
 }
 
+export function isWebCodecsH264HardwareAvailable(): boolean | null {
+	if (hardwareVideoEncodeProfiles === null) return null;
+	return hardwareVideoEncodeProfiles.some((profile) => profile.codec === 'h264');
+}
+
 export interface SoftwareVideoEncodeExpectationInput {
 	platform: NativePlatform;
 	h264HardwareProfileCount: number | null;

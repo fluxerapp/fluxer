@@ -7,13 +7,17 @@ export interface CompactVoiceCallPresentationInput {
 	readonly fillHeight?: boolean;
 	readonly showAvatarFallback?: boolean;
 	readonly hasRenderableCallMedia?: boolean;
+	readonly contentHeight?: number | null;
 }
+
+const COMPACT_SHORT_CONTENT_HEIGHT = 280;
 
 interface CompactVoiceCallPresentationMachineContext {
 	audioOnly: boolean;
 	fillHeight: boolean;
 	showAvatarFallback: boolean;
 	hasRenderableCallMedia: boolean;
+	contentHeight: number | null;
 }
 
 type CompactVoiceCallPresentationMachineEvent = {
@@ -21,12 +25,18 @@ type CompactVoiceCallPresentationMachineEvent = {
 	input: CompactVoiceCallPresentationInput;
 };
 
-type CompactVoiceCallPresentationStateValue = 'compactCallLayout' | 'fullHeightCallLayout' | 'avatarFallback' | 'empty';
+type CompactVoiceCallPresentationStateValue =
+	| 'compactShortCallLayout'
+	| 'compactCallLayout'
+	| 'fullHeightCallLayout'
+	| 'avatarFallback'
+	| 'empty';
 
 export interface CompactVoiceCallPresentationModel {
 	readonly stateValue: CompactVoiceCallPresentationStateValue;
 	readonly shouldRenderCallLayout: boolean;
 	readonly useFullHeightCallLayout: boolean;
+	readonly useShortCallLayout: boolean;
 	readonly shouldShowAvatarFallback: boolean;
 	readonly shouldForceFloatingHudVisible: boolean;
 }
@@ -39,11 +49,22 @@ function normalizeCompactVoiceCallPresentationInput(
 		fillHeight: input.fillHeight ?? false,
 		showAvatarFallback: input.showAvatarFallback ?? true,
 		hasRenderableCallMedia: input.hasRenderableCallMedia ?? false,
+		contentHeight: input.contentHeight ?? null,
 	};
 }
 
 function shouldRenderCallLayout(context: CompactVoiceCallPresentationMachineContext): boolean {
 	return !context.audioOnly && (context.hasRenderableCallMedia || context.fillHeight);
+}
+
+function shouldUseShortCallLayout(context: CompactVoiceCallPresentationMachineContext): boolean {
+	const {contentHeight} = context;
+	return (
+		contentHeight !== null &&
+		contentHeight > 0 &&
+		contentHeight < COMPACT_SHORT_CONTENT_HEIGHT &&
+		shouldRenderCallLayout(context)
+	);
 }
 
 function shouldUseFullHeightCallLayout(context: CompactVoiceCallPresentationMachineContext): boolean {
@@ -61,6 +82,7 @@ const compactVoiceCallPresentationStateMachine = setup({
 		input: CompactVoiceCallPresentationInput;
 	},
 	guards: {
+		usesShortCallLayout: ({context}) => shouldUseShortCallLayout(context),
 		usesFullHeightCallLayout: ({context}) => shouldUseFullHeightCallLayout(context),
 		usesCompactCallLayout: ({context}) => shouldRenderCallLayout(context),
 		showsAvatarFallback: ({context}) => shouldShowAvatarFallback(context),
@@ -75,11 +97,17 @@ const compactVoiceCallPresentationStateMachine = setup({
 	states: {
 		routing: {
 			always: [
+				{guard: 'usesShortCallLayout', target: 'compactShortCallLayout'},
 				{guard: 'usesFullHeightCallLayout', target: 'fullHeightCallLayout'},
 				{guard: 'usesCompactCallLayout', target: 'compactCallLayout'},
 				{guard: 'showsAvatarFallback', target: 'avatarFallback'},
 				{target: 'empty'},
 			],
+		},
+		compactShortCallLayout: {
+			on: {
+				'presentation.update': {target: 'routing', actions: 'applyInput'},
+			},
 		},
 		fullHeightCallLayout: {
 			on: {
@@ -115,6 +143,7 @@ function createCompactVoiceCallPresentationSnapshot(
 function getCompactVoiceCallPresentationStateValue(
 	snapshot: CompactVoiceCallPresentationMachineSnapshot,
 ): CompactVoiceCallPresentationStateValue {
+	if (snapshot.value === 'compactShortCallLayout') return 'compactShortCallLayout';
 	if (snapshot.value === 'fullHeightCallLayout') return 'fullHeightCallLayout';
 	if (snapshot.value === 'compactCallLayout') return 'compactCallLayout';
 	if (snapshot.value === 'avatarFallback') return 'avatarFallback';
@@ -125,14 +154,18 @@ function selectCompactVoiceCallPresentationModel(
 	snapshot: CompactVoiceCallPresentationMachineSnapshot,
 ): CompactVoiceCallPresentationModel {
 	const stateValue = getCompactVoiceCallPresentationStateValue(snapshot);
-	const shouldRenderResolvedCallLayout = stateValue === 'compactCallLayout' || stateValue === 'fullHeightCallLayout';
+	const shouldRenderResolvedCallLayout =
+		stateValue === 'compactShortCallLayout' ||
+		stateValue === 'compactCallLayout' ||
+		stateValue === 'fullHeightCallLayout';
 	const shouldShowResolvedAvatarFallback = stateValue === 'avatarFallback';
 	return {
 		stateValue,
 		shouldRenderCallLayout: shouldRenderResolvedCallLayout,
 		useFullHeightCallLayout: stateValue === 'fullHeightCallLayout',
+		useShortCallLayout: stateValue === 'compactShortCallLayout',
 		shouldShowAvatarFallback: shouldShowResolvedAvatarFallback,
-		shouldForceFloatingHudVisible: shouldShowResolvedAvatarFallback,
+		shouldForceFloatingHudVisible: !snapshot.context.fillHeight,
 	};
 }
 

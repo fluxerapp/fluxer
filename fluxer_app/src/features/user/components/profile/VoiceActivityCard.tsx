@@ -35,10 +35,13 @@ import {
 	createVoiceParticipantSortSnapshot,
 	sortVoiceParticipantItemsWithSnapshot,
 } from '@app/features/voice/components/VoiceParticipantSortUtils';
+import {END_TO_END_ENCRYPTED_DESCRIPTOR} from '@app/features/voice/e2ee/DAVEVerificationMessages';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import type {UserVoiceActivity} from '@app/features/voice/hooks/useUserVoiceActivities';
 import {useVoiceJoinEligibility} from '@app/features/voice/hooks/useVoiceJoinEligibility';
+import {useVoicePrewarmIntent, type VoicePrewarmIntentHandlers} from '@app/features/voice/hooks/useVoicePrewarmIntent';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {JOIN_STAGE_DESCRIPTOR} from '@app/features/voice/utils/StageMessageDescriptors';
 import {canViewStreamPreview} from '@app/features/voice/utils/StreamPreviewPermissionUtils';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
@@ -46,7 +49,7 @@ import {ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {PhoneIcon} from '@phosphor-icons/react';
+import {LockIcon, PhoneIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -127,7 +130,7 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 		hasConnectPermission: () =>
 			Permission.can(Permissions.CONNECT, {guildId: guildId ?? undefined, channelId: channelId ?? undefined}),
 	});
-	const {previewUrl, isPreviewLoading} = useStreamPreview(
+	const {previewUrl, isPreviewLoading, isPreviewLocked} = useStreamPreview(
 		isStreaming && !!streamKey && canFetchStreamPreview,
 		streamKey ?? '',
 	);
@@ -141,9 +144,20 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 	);
 	const {isWatching, isPendingJoin, canWatch, startWatching} = useStreamWatchState(streamWatchArgs);
 	const handleVoiceConnected = useCallback(() => {
-		NavigationCommands.selectChannel(guildId ?? ME, channelId);
+		if (!isFluxerVoiceSwitchOn()) NavigationCommands.selectChannel(guildId ?? ME, channelId);
+		else if (channelId) VoiceRuntime.releaseJoinNavigation({guildId: guildId ?? null, channelId});
 		onNavigate?.();
 	}, [guildId, channelId, onNavigate]);
+	const watchPrewarm = useVoicePrewarmIntent(
+		!isConnectedToChannel && canWatch && channelId
+			? () => VoiceRuntime.prewarmVoiceTarget('watchControl', guildId ?? null, channelId)
+			: null,
+	);
+	const joinPrewarm = useVoicePrewarmIntent(
+		!isConnectedToChannel && canJoin && channelId
+			? () => VoiceRuntime.prewarmVoiceTarget('channelRow', guildId ?? null, channelId)
+			: null,
+	);
 	const {isPending: isJoining, startConnection: startJoinConnection} = usePendingVoiceConnection({
 		guildId,
 		channelId,
@@ -158,6 +172,7 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 				channelId: channelId ?? null,
 			});
 		}
+		if (channelId) VoiceRuntime.releaseJoinNavigation({guildId: guildId ?? null, channelId});
 		onNavigate?.();
 	}, [voiceState.user_id, connectionId, guildId, channelId, onNavigate]);
 	const {isPending: isWatchingStarting, markPending: markWatchPending} = usePendingVoiceConnection({
@@ -177,20 +192,24 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 					channelId: channelId ?? null,
 					userId: streamingUser.id,
 					connectionId,
+					inputTimeStamp: event.timeStamp,
 				},
 				{startWatching, markPending: markWatchPending},
 			);
 		},
 		[startWatching, voiceState.user_id, connectionId, guildId, channelId, streamKey, markWatchPending],
 	);
-	const handleJoinOrOpenVoice = useCallback(() => {
-		if (isConnectedToChannel) {
-			NavigationCommands.selectChannel(guildId ?? ME, channelId);
-			onNavigate?.();
-		} else if (canJoin && channelId) {
-			startJoinConnection({skipConfirm: true});
-		}
-	}, [isConnectedToChannel, canJoin, guildId, channelId, onNavigate, startJoinConnection]);
+	const handleJoinOrOpenVoice = useCallback(
+		(event: React.MouseEvent) => {
+			if (isConnectedToChannel) {
+				NavigationCommands.selectChannel(guildId ?? ME, channelId);
+				onNavigate?.();
+			} else if (canJoin && channelId) {
+				startJoinConnection({skipConfirm: true, inputTimeStamp: event.timeStamp});
+			}
+		},
+		[isConnectedToChannel, canJoin, guildId, channelId, onNavigate, startJoinConnection],
+	);
 	const avatarSortSnapshotRef = useRef(createVoiceParticipantSortSnapshot());
 	const avatarStackUsers = useMemo(() => {
 		const ownerUser = Users.getUser(voiceState.user_id);
@@ -278,10 +297,12 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 				<StreamPreviewSection
 					previewUrl={previewUrl}
 					isPreviewLoading={isPreviewLoading}
+					isPreviewLocked={isPreviewLocked}
 					isWatching={isWatching}
 					isPendingJoin={isPendingJoin}
 					canWatch={canWatch}
 					onWatch={handleWatchStream}
+					watchIntent={watchPrewarm}
 					watchLabel={isWatching ? i18n._(WATCHING_DESCRIPTOR) : i18n._(WATCH_STREAM_DESCRIPTOR)}
 					isSubmitting={isWatchingStarting}
 					data-flx="user.profile.voice-activity-card.stream-preview-section"
@@ -314,6 +335,11 @@ export const VoiceActivityCard: React.FC<VoiceActivityCardProps> = observer(({ac
 						compact
 						fitContainer
 						onClick={handleJoinOrOpenVoice}
+						onPointerEnter={joinPrewarm.onPointerEnter}
+						onPointerLeave={joinPrewarm.onPointerLeave}
+						onFocus={joinPrewarm.onFocus}
+						onBlur={joinPrewarm.onBlur}
+						onPointerDown={() => VoiceRuntime.warmJoinActivation()}
 						leftIcon={
 							<ActionIcon
 								weight="fill"
@@ -475,18 +501,48 @@ const VoiceActivityContext: React.FC<VoiceActivityContextProps> = observer(({cha
 interface StreamPreviewSectionProps {
 	previewUrl: string | null;
 	isPreviewLoading: boolean;
+	isPreviewLocked: boolean;
 	isWatching: boolean;
 	isPendingJoin: boolean;
 	canWatch: boolean;
 	onWatch: (event: React.SyntheticEvent) => void;
+	watchIntent: VoicePrewarmIntentHandlers;
 	watchLabel: string;
 	isSubmitting?: boolean;
 }
 
 const StreamPreviewSection: React.FC<StreamPreviewSectionProps> = observer(
-	({previewUrl, isPreviewLoading, isWatching, isPendingJoin, canWatch, onWatch, watchLabel, isSubmitting}) => {
+	({
+		previewUrl,
+		isPreviewLoading,
+		isPreviewLocked,
+		isWatching,
+		isPendingJoin,
+		canWatch,
+		onWatch,
+		watchIntent,
+		watchLabel,
+		isSubmitting,
+	}) => {
 		const {i18n} = useLingui();
 		const isDisabled = !canWatch || isPendingJoin || isWatching || isSubmitting;
+		let previewFallback: React.ReactNode = i18n._(NO_PREVIEW_YET_DESCRIPTOR);
+		if (isPreviewLoading) {
+			previewFallback = (
+				<Spinner size="small" data-flx="user.profile.voice-activity-card.stream-preview-section.spinner" />
+			);
+		} else if (isPreviewLocked) {
+			previewFallback = (
+				<>
+					<LockIcon
+						weight="fill"
+						aria-hidden={true}
+						data-flx="user.profile.voice-activity-card.stream-preview-section.preview-lock-icon"
+					/>
+					{i18n._(END_TO_END_ENCRYPTED_DESCRIPTOR)}
+				</>
+			);
+		}
 		const handleClick = useCallback(
 			(event: React.MouseEvent) => {
 				if (isDisabled) return;
@@ -498,6 +554,11 @@ const StreamPreviewSection: React.FC<StreamPreviewSectionProps> = observer(
 			<div
 				className={clsx(styles.previewContainer, isSubmitting && styles.previewSubmitting)}
 				onClick={handleClick}
+				onPointerEnter={watchIntent.onPointerEnter}
+				onPointerLeave={watchIntent.onPointerLeave}
+				onFocus={watchIntent.onFocus}
+				onBlur={watchIntent.onBlur}
+				onPointerDown={isDisabled ? undefined : () => VoiceRuntime.warmJoinActivation()}
 				role="button"
 				tabIndex={isDisabled ? -1 : 0}
 				aria-label={watchLabel}
@@ -522,11 +583,7 @@ const StreamPreviewSection: React.FC<StreamPreviewSectionProps> = observer(
 						className={styles.previewFallback}
 						data-flx="user.profile.voice-activity-card.stream-preview-section.preview-fallback"
 					>
-						{isPreviewLoading ? (
-							<Spinner size="small" data-flx="user.profile.voice-activity-card.stream-preview-section.spinner" />
-						) : (
-							i18n._(NO_PREVIEW_YET_DESCRIPTOR)
-						)}
+						{previewFallback}
 					</div>
 				)}
 				{!isDisabled && (

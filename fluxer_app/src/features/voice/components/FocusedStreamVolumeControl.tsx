@@ -3,15 +3,18 @@
 import {STREAM_VOLUME_DESCRIPTOR} from '@app/features/ui/action_menu/items/voice_participant_menu_data/shared';
 import {MediaVerticalVolumeControl} from '@app/features/voice/components/media_player/components/MediaVerticalVolumeControl';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
+import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
+import {isActiveRoomFluxerVoice} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {
 	asVoiceTrackSource,
 	isScreenShareAudioPublicationLike,
 	VoiceTrackSource,
 } from '@app/features/voice/engine/VoiceTrackSource';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {VOICE_VOLUME_MAX_SLIDER_VOLUME} from '@app/features/voice/utils/VoiceVolumeUtils';
+import {clampRemoteVoiceVolumePercent, voiceVolumeMaxPercent} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {useLingui} from '@lingui/react/macro';
 import type {TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {observer} from 'mobx-react-lite';
@@ -25,7 +28,7 @@ interface FocusedStreamVolumeControlProps {
 	className?: string;
 }
 
-export const FocusedStreamVolumeControl: React.FC<FocusedStreamVolumeControlProps> = observer(
+const FocusedStreamVolumeControlUnscoped: React.FC<FocusedStreamVolumeControlProps> = observer(
 	function FocusedStreamVolumeControl({track, guildId, channelId, className}) {
 		const {i18n} = useLingui();
 		useMediaEngineVersion();
@@ -40,26 +43,30 @@ export const FocusedStreamVolumeControl: React.FC<FocusedStreamVolumeControlProp
 			[...track.participant.audioTrackPublications.values()].some((publication) =>
 				isScreenShareAudioPublicationLike(publication),
 			);
-		const isMuted = streamKey ? StreamAudioPrefs.isMuted(streamKey) : false;
+		const isMuted = streamKey ? StreamAudioPrefs.isMuted(streamKey, userId) : false;
 		const handleToggleMute = useCallback(() => {
 			if (!streamKey || !userId) return;
-			StreamAudioPrefs.setMuted(streamKey, !StreamAudioPrefs.isMuted(streamKey));
+			StreamAudioPrefs.setMuted(streamKey, userId, !StreamAudioPrefs.isMuted(streamKey, userId));
 			MediaEngine.applyLocalAudioPreferencesForUser(userId);
 		}, [streamKey, userId]);
 		const handleVolumeChange = useCallback(
 			(volume: number) => {
 				if (!streamKey || !userId) return;
-				StreamAudioPrefs.setVolume(streamKey, Math.round(volume * 100));
+				StreamAudioPrefs.setVolume(streamKey, userId, Math.round(volume * 100));
 				MediaEngine.applyLocalAudioPreferencesForUser(userId);
 			},
 			[streamKey, userId],
 		);
 		if (!streamKey || !userId || !hasStreamAudio) return null;
+		const fluxerVoiceRoomActive = isActiveRoomFluxerVoice();
 		return (
 			<MediaVerticalVolumeControl
-				volume={StreamAudioPrefs.getVolume(streamKey) / 100}
+				volume={
+					clampRemoteVoiceVolumePercent(StreamAudioPrefs.getVolume(streamKey, userId), fluxerVoiceRoomActive) / 100
+				}
 				isMuted={isMuted}
-				maxVolume={VOICE_VOLUME_MAX_SLIDER_VOLUME}
+				mutedDisplay={isFluxerVoiceSwitchOn() ? 'dimmed' : 'zero'}
+				maxVolume={voiceVolumeMaxPercent(fluxerVoiceRoomActive) / 100}
 				onVolumeChange={handleVolumeChange}
 				onToggleMute={handleToggleMute}
 				iconSize={18}
@@ -70,4 +77,8 @@ export const FocusedStreamVolumeControl: React.FC<FocusedStreamVolumeControlProp
 			/>
 		);
 	},
+);
+
+export const FocusedStreamVolumeControl: React.FC<FocusedStreamVolumeControlProps> = withVoiceRoomScope(
+	FocusedStreamVolumeControlUnscoped,
 );

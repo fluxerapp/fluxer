@@ -296,3 +296,7 @@
 	color: var(--text-primary-muted);
 	text-align: center;
 }
+
+.sliderDimmed {
+	opacity: 0.5;
+}

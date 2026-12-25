@@ -12,11 +12,13 @@ import {
 } from '@app/features/ui/action_menu/ContextMenuIcons';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
+import liveKitStyles from '@app/features/voice/components/bottomsheets/LiveKitVoiceLobbyShared.module.css';
 import styles from '@app/features/voice/components/bottomsheets/VoiceLobbyShared.module.css';
 import {
 	formatMilliseconds,
 	formatPacketLossPercent,
 } from '@app/features/voice/components/voice_connection_status/shared';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {getOpenVoiceVideoSettingsLabel} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
@@ -35,8 +37,8 @@ interface VoiceLobbyControlsProps {
 	muteAriaLabel?: string;
 	deafenLabel: string;
 	deafenAriaLabel?: string;
-	cameraCapBlocked: boolean;
-	cameraCapBlockedLabel: string;
+	cameraDisabled: boolean;
+	cameraDisabledLabel: string;
 	cameraOffLabel: string;
 	onToggleMute: () => void;
 	onToggleDeafen: () => void;
@@ -57,8 +59,8 @@ export function VoiceLobbyControls({
 	muteAriaLabel,
 	deafenLabel,
 	deafenAriaLabel,
-	cameraCapBlocked,
-	cameraCapBlockedLabel,
+	cameraDisabled,
+	cameraDisabledLabel,
 	cameraOffLabel,
 	onToggleMute,
 	onToggleDeafen,
@@ -66,11 +68,12 @@ export function VoiceLobbyControls({
 	onOpenVoiceSettings,
 }: VoiceLobbyControlsProps) {
 	const {i18n} = useLingui();
+	const lobbyStyles = isFluxerVoiceSwitchOn() ? styles : liveKitStyles;
 	return (
-		<div className={styles.actionButtons} data-flx={`${dataFlx}.action-buttons`}>
+		<div className={lobbyStyles.actionButtons} data-flx={`${dataFlx}.action-buttons`}>
 			<button
 				type="button"
-				className={styles.actionButton}
+				className={lobbyStyles.actionButton}
 				onClick={micLocked ? undefined : onToggleMute}
 				disabled={micLocked}
 				aria-label={muteAriaLabel}
@@ -78,22 +81,25 @@ export function VoiceLobbyControls({
 				data-flx={muteButtonDataFlx}
 			>
 				<div
-					className={clsx(styles.iconContainer, isMuted ? styles.iconContainerDanger : styles.iconContainerBrand)}
+					className={clsx(
+						lobbyStyles.iconContainer,
+						isMuted ? lobbyStyles.iconContainerDanger : lobbyStyles.iconContainerBrand,
+					)}
 					data-flx={`${dataFlx}.icon-container`}
 				>
 					{isMuted ? (
-						<MicrophoneOffIcon className={styles.actionIcon} size={24} data-flx={`${dataFlx}.action-icon`} />
+						<MicrophoneOffIcon className={lobbyStyles.actionIcon} size={24} data-flx={`${dataFlx}.action-icon`} />
 					) : (
-						<MicrophoneOnIcon className={styles.actionIcon} size={24} data-flx={`${dataFlx}.action-icon--2`} />
+						<MicrophoneOnIcon className={lobbyStyles.actionIcon} size={24} data-flx={`${dataFlx}.action-icon--2`} />
 					)}
 				</div>
-				<span className={styles.actionText} data-flx={`${dataFlx}.action-text`}>
+				<span className={lobbyStyles.actionText} data-flx={`${dataFlx}.action-text`}>
 					{muteLabel}
 				</span>
 			</button>
 			<button
 				type="button"
-				className={styles.actionButton}
+				className={lobbyStyles.actionButton}
 				onClick={deafenLocked ? undefined : onToggleDeafen}
 				disabled={deafenLocked}
 				aria-label={deafenAriaLabel}
@@ -101,24 +107,27 @@ export function VoiceLobbyControls({
 				data-flx={`${dataFlx}.action-button.toggle-deafen`}
 			>
 				<div
-					className={clsx(styles.iconContainer, isDeafened ? styles.iconContainerDanger : styles.iconContainerTertiary)}
+					className={clsx(
+						lobbyStyles.iconContainer,
+						isDeafened ? lobbyStyles.iconContainerDanger : lobbyStyles.iconContainerTertiary,
+					)}
 					data-flx={`${dataFlx}.icon-container--2`}
 				>
 					{isDeafened ? (
 						<DeafenIcon
-							className={styles.actionIconSecondary}
+							className={lobbyStyles.actionIconSecondary}
 							size={24}
 							data-flx={`${dataFlx}.action-icon-secondary`}
 						/>
 					) : (
 						<UndeafenIcon
-							className={styles.actionIconSecondary}
+							className={lobbyStyles.actionIconSecondary}
 							size={24}
 							data-flx={`${dataFlx}.action-icon-secondary--2`}
 						/>
 					)}
 				</div>
-				<span className={styles.actionText} data-flx={`${dataFlx}.action-text--2`}>
+				<span className={lobbyStyles.actionText} data-flx={`${dataFlx}.action-text--2`}>
 					{deafenLabel}
 				</span>
 			</button>
@@ -127,60 +136,60 @@ export function VoiceLobbyControls({
 					const cameraToggleButton = (
 						<button
 							type="button"
-							className={styles.actionButton}
-							onClick={cameraCapBlocked ? undefined : onToggleCamera}
-							disabled={cameraCapBlocked}
-							aria-label={cameraCapBlocked ? cameraCapBlockedLabel : undefined}
+							className={lobbyStyles.actionButton}
+							onClick={cameraDisabled ? undefined : onToggleCamera}
+							disabled={cameraDisabled}
+							aria-label={cameraDisabled ? cameraDisabledLabel : undefined}
 							aria-pressed={isCameraOn}
 							data-flx={`${dataFlx}.action-button.toggle-camera`}
 						>
 							<div
 								className={clsx(
-									styles.iconContainer,
-									isCameraOn ? styles.iconContainerSuccess : styles.iconContainerTertiary,
+									lobbyStyles.iconContainer,
+									isCameraOn ? lobbyStyles.iconContainerSuccess : lobbyStyles.iconContainerTertiary,
 								)}
 								data-flx={`${dataFlx}.icon-container--3`}
 							>
 								{isCameraOn ? (
-									<CameraOnIcon className={styles.actionIcon} size={24} data-flx={`${dataFlx}.action-icon--3`} />
+									<CameraOnIcon className={lobbyStyles.actionIcon} size={24} data-flx={`${dataFlx}.action-icon--3`} />
 								) : (
 									<CameraOffIcon
-										className={styles.actionIconSecondary}
+										className={lobbyStyles.actionIconSecondary}
 										size={24}
 										data-flx={`${dataFlx}.action-icon-secondary--3`}
 									/>
 								)}
 							</div>
-							<span className={styles.actionText} data-flx={`${dataFlx}.action-text--3`}>
+							<span className={lobbyStyles.actionText} data-flx={`${dataFlx}.action-text--3`}>
 								{isCameraOn ? i18n._(CAMERA_ON_DESCRIPTOR) : cameraOffLabel}
 							</span>
 						</button>
 					);
-					if (!cameraCapBlocked) return cameraToggleButton;
+					if (!cameraDisabled) return cameraToggleButton;
 					return (
-						<Tooltip text={cameraCapBlockedLabel} data-flx={`${dataFlx}.tooltip.camera-cap`}>
+						<Tooltip text={cameraDisabledLabel} data-flx={`${dataFlx}.tooltip.camera-cap`}>
 							{cameraToggleButton}
 						</Tooltip>
 					);
 				})()}
 			<button
 				type="button"
-				className={styles.actionButton}
+				className={lobbyStyles.actionButton}
 				onClick={onOpenVoiceSettings}
 				aria-label={getOpenVoiceVideoSettingsLabel(i18n)}
 				data-flx={`${dataFlx}.action-button.open-voice-settings`}
 			>
 				<div
-					className={clsx(styles.iconContainer, styles.iconContainerTertiary)}
+					className={clsx(lobbyStyles.iconContainer, lobbyStyles.iconContainerTertiary)}
 					data-flx={`${dataFlx}.icon-container--4`}
 				>
 					<SettingsIcon
-						className={styles.actionIconSecondary}
+						className={lobbyStyles.actionIconSecondary}
 						size={24}
 						data-flx={`${dataFlx}.action-icon-secondary--4`}
 					/>
 				</div>
-				<span className={styles.actionText} data-flx={`${dataFlx}.action-text--4`}>
+				<span className={lobbyStyles.actionText} data-flx={`${dataFlx}.action-text--4`}>
 					{i18n._(SETTINGS_DESCRIPTOR)}
 				</span>
 			</button>

@@ -4,21 +4,13 @@ import {initialTransition, setup, transition} from 'xstate';
 
 type LocalParticipantMediaControl = 'camera' | 'screenShare';
 type LocalParticipantMediaControlStateValue = 'waiting' | 'permissionBlocked' | 'capBlocked' | 'active' | 'ready';
-type LocalParticipantCameraLabelKey =
-	| 'waitingForConnection'
-	| 'noCameraPermission'
-	| 'cameraUserCapReached'
-	| 'turnOffCamera'
-	| 'turnOnCamera';
-type LocalParticipantScreenShareLabelKey =
-	| 'waitingForConnection'
-	| 'noScreenSharePermission'
-	| 'configureOrEndScreenShare'
-	| 'shareScreen';
+type LocalParticipantCameraLabelKey = 'noCameraPermission' | 'cameraUserCapReached' | 'turnOffCamera' | 'turnOnCamera';
+type LocalParticipantScreenShareLabelKey = 'noScreenSharePermission' | 'configureOrEndScreenShare' | 'shareScreen';
 type LocalParticipantScreenShareClickAction = 'none' | 'openPicker' | 'openMenu';
 
 interface LocalParticipantControlSignals {
 	isConnected: boolean;
+	isCameraQueueable: boolean;
 	canStream: boolean;
 	isCameraEnabled: boolean;
 	isCameraUserCapReached: boolean;
@@ -53,7 +45,7 @@ interface LocalParticipantControlsViewState {
 }
 
 const CAMERA_LABEL_BY_STATE: Record<LocalParticipantMediaControlStateValue, LocalParticipantCameraLabelKey> = {
-	waiting: 'waitingForConnection',
+	waiting: 'turnOnCamera',
 	permissionBlocked: 'noCameraPermission',
 	capBlocked: 'cameraUserCapReached',
 	active: 'turnOffCamera',
@@ -62,7 +54,7 @@ const CAMERA_LABEL_BY_STATE: Record<LocalParticipantMediaControlStateValue, Loca
 
 const SCREEN_SHARE_LABEL_BY_STATE: Record<LocalParticipantMediaControlStateValue, LocalParticipantScreenShareLabelKey> =
 	{
-		waiting: 'waitingForConnection',
+		waiting: 'shareScreen',
 		permissionBlocked: 'noScreenSharePermission',
 		capBlocked: 'shareScreen',
 		active: 'configureOrEndScreenShare',
@@ -78,7 +70,8 @@ const localParticipantMediaControlStateMachine = setup({
 		events: LocalParticipantMediaControlEvent;
 	},
 	guards: {
-		isDisconnected: ({event}) => !event.signals.isConnected,
+		isDisconnected: ({event}) =>
+			!event.signals.isConnected && !(event.control === 'camera' && event.signals.isCameraQueueable),
 		isPermissionBlocked: ({event}) => !event.signals.canStream && !isControlEnabled(event.control, event.signals),
 		isCapBlocked: ({event}) =>
 			event.control === 'camera' && event.signals.isCameraUserCapReached && !event.signals.isCameraEnabled,

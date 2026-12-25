@@ -10,10 +10,10 @@ import {
 	setVoiceEngineV2ParticipantAudioLevelSpeaking,
 } from '@app/features/voice/engine/VoiceMediaEngineBridge';
 import {resolveAudioContextConstructor} from '@app/features/voice/engine/VoiceSharedAudioContext';
-import {selectVoiceEngineV2AppParticipants} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import EntranceSoundListenerPrefs from '@app/features/voice/state/EntranceSoundListenerPrefs';
 import VoiceRegionTeleport from '@app/features/voice/state/VoiceRegionTeleport';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
+import {selectVoiceEngineV2Model} from '@fluxer/voice_engine_v2/src/core/selectors';
 
 const logger = new Logger('EntranceSoundPlaybackEngine');
 
@@ -91,7 +91,7 @@ class EntranceSoundPlaybackEngine {
 		const snapshot = getVoiceEngineV2SnapshotFromMediaEngine();
 		if (!snapshot) return [];
 		const identities: Array<string> = [];
-		for (const {identity} of selectVoiceEngineV2AppParticipants(snapshot).participants) {
+		for (const {identity} of selectVoiceEngineV2Model(snapshot).participants) {
 			const match = IDENTITY_RE.exec(identity);
 			if (match && match[1] === userId) {
 				identities.push(identity);
@@ -102,7 +102,7 @@ class EntranceSoundPlaybackEngine {
 
 	private setSpeakingFor(userId: string, speaking: boolean): void {
 		for (const identity of this.findParticipantIdentities(userId)) {
-			setVoiceEngineV2ParticipantAudioLevelSpeaking(identity, speaking);
+			setVoiceEngineV2ParticipantAudioLevelSpeaking(identity, speaking, speaking);
 		}
 	}
 

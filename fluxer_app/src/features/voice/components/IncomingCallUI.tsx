@@ -18,6 +18,7 @@ import type {User} from '@app/features/user/models/User';
 import type {IncomingCallMode} from '@app/features/voice/components/IncomingCallPlacement';
 import styles from '@app/features/voice/components/IncomingCallUI.module.css';
 import {useIncomingCallDrag} from '@app/features/voice/components/useIncomingCallDrag';
+import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuards';
 import {
 	INCOMING_CALL_ACCEPT_ACTION_DESCRIPTOR,
 	INCOMING_CALL_DECLINE_ACTION_DESCRIPTOR,
@@ -65,7 +66,7 @@ interface CallActionProps {
 	kind: 'accept' | 'decline';
 	label: string;
 	combo: KeyCombo;
-	onClick: () => void;
+	onClick: (event: VoiceJoinInputEvent) => void;
 }
 
 const CallAction: React.FC<CallActionProps> = ({kind, label, combo, onClick}) => {
@@ -108,7 +109,7 @@ export interface IncomingCallUIProps {
 	initiator: User | null;
 	video: boolean;
 	mode: IncomingCallMode;
-	onAccept: () => void;
+	onAccept: (event: VoiceJoinInputEvent) => void;
 	onDecline: () => void;
 	onIgnore: () => void;
 }

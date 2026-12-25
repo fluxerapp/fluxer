@@ -9,6 +9,7 @@ type FetchStatus = 'idle' | 'pending' | 'success' | 'error';
 
 class AuthSessions {
 	authSessionIdHash: string | null = null;
+	staticClientSessionId: string | null = null;
 	authSessions: Array<AuthSessionModel> = [];
 	fetchStatus: FetchStatus = 'idle';
 	isDeleteError = false;
@@ -17,12 +18,14 @@ class AuthSessions {
 		makeAutoObservable(this, {}, {autoBind: true});
 	}
 
-	handleGatewayReady(authSessionIdHash: string | null): void {
+	handleGatewayReady(authSessionIdHash: string | null, staticClientSessionId: string | null): void {
 		this.authSessionIdHash = authSessionIdHash;
+		this.staticClientSessionId = staticClientSessionId;
 	}
 
 	handleAuthSessionChange(authSessionIdHash: string): void {
 		this.authSessionIdHash = authSessionIdHash;
+		this.staticClientSessionId = null;
 	}
 
 	fetchPending(): void {

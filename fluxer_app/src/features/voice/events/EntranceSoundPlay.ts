@@ -28,10 +28,12 @@ export function handleEntranceSoundPlay(data: EntranceSoundPlayPayload, _context
 		});
 		return;
 	}
-	void waitForVoiceJoinChimeSequence({
-		userId: data.user_id,
-		channelId: data.channel_id,
-	}).then((result) => {
+	void (
+		waitForVoiceJoinChimeSequence({
+			userId: data.user_id,
+			channelId: data.channel_id,
+		}) ?? Promise.resolve(null)
+	).then((result) => {
 		if (result === 'expired-before-start') return;
 		if (!VoiceRuntime.connected || VoiceRuntime.channelId !== data.channel_id) return;
 		return EntranceSoundPlaybackEngine.play({

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from 'node:assert/strict';
+import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import VoiceDevicePermissionState from '@app/features/voice/engine/VoiceDevicePermissionState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import type {VoiceNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionBackends';
@@ -13,7 +14,9 @@ import {
 
 export interface VoiceEngineV2AppAudioSettingsSnapshot {
 	readonly inputVolume: number;
+	readonly inputGainInEngine: boolean;
 	readonly outputVolume: number;
+	readonly normalizeIncomingVoices: boolean;
 	readonly vadThreshold: number;
 	readonly vadAutoSensitivity: boolean;
 	readonly voiceActivityGate: boolean;
@@ -42,6 +45,8 @@ function resolveEffectiveInputDeviceId(): string {
 function assertAudioSettingsSnapshot(snapshot: VoiceEngineV2AppAudioSettingsSnapshot, name: string): void {
 	assert.ok(snapshot !== null && typeof snapshot === 'object', `${name} must be an object`);
 	assert.equal(typeof snapshot.inputVolume, 'number', `${name}.inputVolume must be a number`);
+	assert.equal(typeof snapshot.inputGainInEngine, 'boolean', `${name}.inputGainInEngine must be a boolean`);
+	assert.equal(typeof snapshot.normalizeIncomingVoices, 'boolean', `${name}.normalizeIncomingVoices must be a boolean`);
 	assert.equal(typeof snapshot.outputVolume, 'number', `${name}.outputVolume must be a number`);
 	assert.equal(typeof snapshot.vadThreshold, 'number', `${name}.vadThreshold must be a number`);
 	assert.equal(typeof snapshot.vadAutoSensitivity, 'boolean', `${name}.vadAutoSensitivity must be a boolean`);
@@ -61,7 +66,9 @@ export function createVoiceEngineV2AppAudioSettingsSnapshot(): VoiceEngineV2AppA
 	const profile = resolveVoiceProcessingFromStateForDeviceLabel(VoiceSettings, activeInputDeviceLabel);
 	return {
 		inputVolume: VoiceSettings.getInputVolume(),
+		inputGainInEngine: isFluxerVoiceCaptureActive(),
 		outputVolume: VoiceSettings.getOutputVolume(),
+		normalizeIncomingVoices: VoiceSettings.getNormalizeIncomingVoices(),
 		vadThreshold: VoiceSettings.getVadThreshold(),
 		vadAutoSensitivity: VoiceSettings.getVadAutoSensitivity(),
 		voiceActivityGate: isVoiceActivityGateEnabled(),
@@ -124,6 +131,7 @@ export function hasVoiceEngineV2InputProcessorSettingsChanged(
 	if (previous.vadAutoSensitivity !== current.vadAutoSensitivity) return true;
 	if (previous.vadThreshold !== current.vadThreshold) return true;
 	if (previous.inputVolume !== current.inputVolume) return true;
+	if (previous.inputGainInEngine !== current.inputGainInEngine) return true;
 	if (previous.processingMode !== current.processingMode) return true;
 	return false;
 }

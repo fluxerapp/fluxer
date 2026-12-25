@@ -3,9 +3,11 @@
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {MORE_OPTIONS_DESCRIPTOR, WATCH_STREAM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {CheckboxItem, SubMenu as MenuItemSubmenu} from '@app/features/ui/action_menu/ContextMenu';
 import {
 	ChangeStreamIcon,
+	HideIcon,
 	LocalMuteIcon,
 	PopOutIcon,
 	TurnOffStreamIcon,
@@ -13,6 +15,7 @@ import {
 import type {VoiceParticipantMenuScreenShareSource} from '@app/features/ui/action_menu/items/VoiceParticipantMenuTypes';
 import {
 	CHANGE_STREAM_DESCRIPTOR,
+	HIDE_STREAM_TILE_DESCRIPTOR,
 	MUTE_PLAYBACK_DESCRIPTOR,
 	PAUSE_OWN_STREAM_PREVIEW_DESCRIPTOR,
 	POP_OUT_STREAM_DESCRIPTOR,
@@ -32,15 +35,25 @@ import type {
 } from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
+import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import {copyVoiceDiagnostics} from '@app/features/voice/commands/VoiceDiagnosticsCommands';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
+import {
+	canShowVoiceStreamPrivacyCode,
+	openVoiceStreamPrivacyCodeFromMenu,
+} from '@app/features/voice/commands/VoiceStreamPrivacyCodeCommands';
 import {changeActiveScreenShare, stopActiveScreenShare} from '@app/features/voice/components/ActiveScreenShareMenu';
 import {openScreenSharePreviewPrivacyModal} from '@app/features/voice/components/LazyVoiceComponents';
 import {COPY_STATS_JSON_DESCRIPTOR} from '@app/features/voice/components/StatsForNerdsCopyDescriptors';
+import {PRIVACY_CODE_DESCRIPTOR} from '@app/features/voice/e2ee/DAVEVerificationMessages';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
+import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
+import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import PopoutWindowManager, {isVoicePopoutSupported} from '@app/features/voice/state/PopoutWindowManager';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
+import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {isScreenShareRollbackIncompleteError} from '@app/features/voice/utils/ScreenShareRollbackIncompleteError';
 import {handleScreenShareError} from '@app/features/voice/utils/ScreenShareUtils';
@@ -48,6 +61,7 @@ import {VOICE_STOP_WATCHING_DESCRIPTOR} from '@app/features/voice/utils/VoiceMes
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
+import {LockIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
@@ -64,6 +78,7 @@ interface VoiceParticipantStreamMenuBuilderOptions {
 	isCurrentUserConnectedToVoice: boolean;
 	source: VoiceParticipantMenuScreenShareSource;
 	streamVolume: number;
+	streamVolumeMax: number;
 	isStreamMuted: boolean;
 	showMyOwnScreenShare: boolean;
 	pauseOwnScreenSharePreviewOnUnfocus: boolean;
@@ -140,7 +155,7 @@ function buildOwnStreamChangeAction(options: VoiceParticipantStreamMenuBuilderOp
 function buildStreamAudioActions(
 	options: VoiceParticipantStreamMenuBuilderOptions,
 ): Array<MenuCheckboxType | MenuSliderType> {
-	const {i18n, source, streamVolume, isStreamMuted, userId} = options;
+	const {i18n, source, streamVolume, streamVolumeMax, isStreamMuted, userId} = options;
 	const streamState = source.state;
 	if (streamState.kind !== 'remote-watched') return [];
 	if (!streamState.hasAudio) return [];
@@ -155,7 +170,7 @@ function buildStreamAudioActions(
 			label: i18n._(MUTE_PLAYBACK_DESCRIPTOR),
 			checked: isStreamMuted,
 			onChange: (checked: boolean) => {
-				StreamAudioPrefs.setMuted(source.streamKey, checked);
+				StreamAudioPrefs.setMuted(source.streamKey, userId, checked);
 				VoiceRuntime.engine?.applyLocalAudioPreferencesForUser(userId);
 			},
 		},
@@ -163,9 +178,10 @@ function buildStreamAudioActions(
 			label: i18n._(STREAM_VOLUME_DESCRIPTOR),
 			value: streamVolume,
 			minValue: 0,
-			maxValue: 200,
+			maxValue: streamVolumeMax,
+			dimmed: isStreamMuted && isFluxerVoiceSwitchOn(),
 			onChange: (value: number) => {
-				StreamAudioPrefs.setVolume(source.streamKey, value);
+				StreamAudioPrefs.setVolume(source.streamKey, userId, value);
 				VoiceRuntime.engine?.applyLocalAudioPreferencesForUser(userId);
 			},
 			onFormat: (value: number) => formatRoundedPercentage(getFormattingLocale(), value),
@@ -210,6 +226,50 @@ function buildStreamPopoutAction(options: VoiceParticipantStreamMenuBuilderOptio
 			});
 			if (didOpen) onClose();
 		},
+	};
+}
+
+function buildStreamHideTileAction(options: VoiceParticipantStreamMenuBuilderOptions): MenuItemType | null {
+	const {i18n, source, participantIdentity, userId, isCurrentUserConnectedToVoice, onClose} = options;
+	const callId = VoiceRuntime.connectionId;
+	if (!isFluxerVoiceSwitchOn()) return null;
+	if (source.state.kind !== 'remote-watched' || !participantIdentity || !callId || !isCurrentUserConnectedToVoice) {
+		return null;
+	}
+	return {
+		icon: (
+			<HideIcon
+				size={16}
+				data-flx="ui.action-menu.items.voice-participant-stream-menu-builder.build-stream-hide-tile-action.hide-icon"
+			/>
+		),
+		label: i18n._(HIDE_STREAM_TILE_DESCRIPTOR),
+		onClick: () => {
+			CallMediaPrefs.setStreamTileHidden(userId, true);
+			if (
+				VoiceCallLayout.pinnedParticipantIdentity === participantIdentity &&
+				VoiceCallLayout.pinnedParticipantSource === VoiceTrackSource.ScreenShare
+			) {
+				VoiceCallLayoutCommands.setPinnedParticipant(null);
+			}
+			onClose();
+		},
+	};
+}
+
+function buildStreamPrivacyCodeAction(options: VoiceParticipantStreamMenuBuilderOptions): MenuItemType | null {
+	const {i18n, userId, connectionId, isCurrentUserConnectedToVoice, onClose} = options;
+	if (!connectionId || !isCurrentUserConnectedToVoice || !canShowVoiceStreamPrivacyCode()) return null;
+	return {
+		icon: (
+			<LockIcon
+				size={remFromPx(16)}
+				weight="fill"
+				data-flx="ui.action-menu.items.voice-participant-stream-menu-builder.build-stream-privacy-code-action.lock-icon"
+			/>
+		),
+		label: i18n._(PRIVACY_CODE_DESCRIPTOR),
+		onClick: () => openVoiceStreamPrivacyCodeFromMenu({userId, sessionId: connectionId}, onClose),
 	};
 }
 
@@ -264,8 +324,12 @@ export function buildVoiceParticipantStreamMenu(
 	const groups: Array<MenuGroupType> = [{items: stateActions}];
 	const audioActions = buildStreamAudioActions(options);
 	if (audioActions.length > 0) groups.push({items: audioActions});
-	const popoutAction = buildStreamPopoutAction(options);
-	if (popoutAction) groups.push({items: [popoutAction]});
+	const viewActions = [
+		buildStreamHideTileAction(options),
+		buildStreamPopoutAction(options),
+		buildStreamPrivacyCodeAction(options),
+	].filter((action): action is MenuItemType => action !== null);
+	if (viewActions.length > 0) groups.push({items: viewActions});
 	const moreOptions = buildStreamMoreOptions(options);
 	if (moreOptions) groups.push({items: [moreOptions]});
 	return groups;

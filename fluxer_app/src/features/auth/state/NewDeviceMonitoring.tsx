@@ -15,6 +15,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import {showsFluxerVoiceSettings} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import VoiceDevicePermissionState from '@app/features/voice/engine/VoiceDevicePermissionState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import type {VoiceDeviceState} from '@app/features/voice/utils/VoiceDeviceManager';
@@ -55,6 +56,30 @@ const IgnoreDeviceLink: React.FC<IgnoreDeviceLinkProps> = ({deviceName, onClick}
 	>
 		<Trans>Don't suggest {deviceName} again</Trans>
 	</button>
+);
+
+interface NewDeviceAlertLinksProps {
+	deviceName: string;
+	onIgnoreDevice: () => void;
+	onStopAlerts: () => void;
+}
+
+const NewDeviceAlertLinks: React.FC<NewDeviceAlertLinksProps> = ({deviceName, onIgnoreDevice, onStopAlerts}) => (
+	<div className={styles.alertLinks} data-flx="auth.new-device-monitoring.alert-links">
+		<IgnoreDeviceLink
+			deviceName={deviceName}
+			onClick={onIgnoreDevice}
+			data-flx="auth.new-device-monitoring.new-device-alert-links.ignore-device-link"
+		/>
+		<button
+			type="button"
+			className={styles.ignoreDeviceLink}
+			onClick={onStopAlerts}
+			data-flx="auth.new-device-monitoring.stop-alerts-link.click.button"
+		>
+			<Trans>Stop showing new device alerts</Trans>
+		</button>
+	</div>
 );
 
 class NewDeviceMonitoring {
@@ -239,14 +264,29 @@ class NewDeviceMonitoring {
 						primaryVariant="primary"
 						secondaryText={i18n._(NOT_NOW_DESCRIPTOR)}
 						checkboxContent={
-							<IgnoreDeviceLink
-								deviceName={deviceName}
-								onClick={() => {
-									this.addToIgnored(deviceIds);
-									ModalCommands.popWithKey(NEW_DEVICE_MODAL_KEY);
-								}}
-								data-flx="auth.new-device-monitoring.ignore-device-link.add-to-ignored"
-							/>
+							showsFluxerVoiceSettings() ? (
+								<NewDeviceAlertLinks
+									deviceName={deviceName}
+									onIgnoreDevice={() => {
+										this.addToIgnored(deviceIds);
+										ModalCommands.popWithKey(NEW_DEVICE_MODAL_KEY);
+									}}
+									onStopAlerts={() => {
+										this.setSuppressAlerts(true);
+										ModalCommands.popWithKey(NEW_DEVICE_MODAL_KEY);
+									}}
+									data-flx="auth.new-device-monitoring.alert-links.actions"
+								/>
+							) : (
+								<IgnoreDeviceLink
+									deviceName={deviceName}
+									onClick={() => {
+										this.addToIgnored(deviceIds);
+										ModalCommands.popWithKey(NEW_DEVICE_MODAL_KEY);
+									}}
+									data-flx="auth.new-device-monitoring.ignore-device-link.add-to-ignored"
+								/>
+							)
 						}
 						onPrimary={(dontAskAgain) => {
 							if (inputDeviceId !== undefined && outputDeviceId !== undefined) {

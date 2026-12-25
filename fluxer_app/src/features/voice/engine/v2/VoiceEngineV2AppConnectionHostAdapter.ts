@@ -1,24 +1,61 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from 'node:assert/strict';
+import Accounts from '@app/features/auth/state/Accounts';
 import Authentication from '@app/features/auth/state/Authentication';
+import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {safeReaction} from '@app/features/platform/utils/SafeReaction';
+import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
+import {
+	noteConnectedCallCaptureEngine,
+	setFluxerVoiceCaptureActive,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
+import {
+	createFluxerVoiceRoom,
+	type FluxerVoiceRoomStage,
+	type FluxerVoiceRoomTarget,
+	fluxerVoiceCaptureTargetOptions,
+	voiceRoomEngine,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
+import {
+	claimFluxerVoiceRoomNoiseState,
+	FluxerVoiceAppFailure,
+	fluxerVoiceRoomEndNotice,
+	fluxerVoiceRoomStageRole,
+	holdFluxerVoiceRoomPlayout,
+	releaseFluxerVoiceRoomEngine,
+	selectFluxerVoiceEngineRefusal,
+	VoiceRoomEngine,
+	voiceServerUpdateEngine,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {checkFluxerVoiceServer} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceServerCheck';
 import {
 	createVoiceMeshRoom,
 	holdVoiceMeshConversion,
 	isVoiceMeshRoom,
 } from '@app/features/voice/engine/mesh/VoiceMeshRoom';
 import {Store} from '@app/features/voice/engine/Store';
+import type {VoiceAudibleInput} from '@app/features/voice/engine/VoiceAudible';
+import {VoiceAudibleDeadline} from '@app/features/voice/engine/VoiceAudibleDeadline';
+import {VoiceCallPriorityHold} from '@app/features/voice/engine/VoiceCallPower';
 import {sendVoiceStateDisconnect} from '@app/features/voice/engine/VoiceChannelConnector';
 import {
 	createVoiceConnectionSnapshot,
 	getVoiceConnectionFailedTarget,
-	isLatestVoiceConnectionAttempt,
+	holdsConnectingVoiceServerGrant,
+	isLiveVoiceConnectionAttempt,
 	isVoiceConnectionFailed,
-	selectVoiceConnectionServerUpdateDecision,
+	isVoiceConnectionInChannelMove,
+	settleVoiceConnectionServerUpdateDecision,
 	transitionVoiceConnectionSnapshot,
 	type VoiceConnectionEvent,
+	type VoiceConnectionFailureReason,
+	type VoiceConnectionInPlaceFailure,
 	type VoiceConnectionLocalDisconnectReason,
+	type VoiceConnectionReconnectKind,
+	type VoiceConnectionRejoinTarget,
+	type VoiceConnectionSettledServerUpdateDecision,
 	type VoiceConnectionSnapshot,
 } from '@app/features/voice/engine/VoiceConnectionStateMachine';
 import {VoiceConnectionThrottle} from '@app/features/voice/engine/VoiceConnectionThrottle';
@@ -28,7 +65,12 @@ import {
 	ownE2EEWorker,
 	releaseE2EEWorker,
 } from '@app/features/voice/engine/VoiceE2EEKeyProvider';
-import {getSharedVoiceAudioContext} from '@app/features/voice/engine/VoiceSharedAudioContext';
+import {voiceInputContexts} from '@app/features/voice/engine/VoiceInputAudioContext';
+import {
+	getSharedVoiceAudioContext,
+	ownSharedVoiceAudioContext,
+	releaseSharedVoiceAudioContext,
+} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import {
 	releaseCaptureWithRepublishedTrack,
 	selectLocalMediaPublicationsForConnectionRepublish,
@@ -42,18 +84,40 @@ import {
 	isReadyToRepublishTrack,
 } from '@app/features/voice/engine/v2/VoiceEngineV2AppAdapterAssertions';
 import {VoiceEngineV2AppReconnectPolicy} from '@app/features/voice/engine/v2/VoiceEngineV2AppReconnectPolicy';
+import {
+	type VoiceRoomAttempt,
+	VoiceRoomAttempts,
+	type VoiceRoomSupersession,
+} from '@app/features/voice/engine/v2/VoiceEngineV2AppRoomAttempts';
+import voiceEngineV2AppVoiceStateAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppVoiceStateAdapter';
+import {AUDIBLE_DEADLINE_MS} from '@app/features/voice/presentation/VoicePresentationTimings';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import VoiceRegionTeleport from '@app/features/voice/state/VoiceRegionTeleport';
 import {
 	findVideoPublishCodecPolicyViolation,
 	getRoomVideoPublishDefaults,
 } from '@app/features/voice/utils/CodecCapabilityDetector';
 import {getH264HardwareProfilesSync} from '@app/features/voice/utils/GpuEncoderCapabilities';
+import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {
 	clearScreenShareDecodeFailures,
 	getVideoDecoderExclusionsSync,
 	loadVideoDecoderExclusions,
 } from '@app/features/voice/utils/VideoDecoderCapabilities';
 import {getScreenShareBitrateCeilingBps} from '@app/features/voice/utils/VideoQualityEntitlement';
+import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
+import {
+	FluxerVoiceStageListenerSwitch,
+	type FluxerVoiceStagePromotion,
+	type FluxerVoiceStageRole,
+	FluxerVoiceStageSwitchEnd,
+	fluxerVoicePrewarmPolicy,
+	fluxerVoiceStageJoin,
+	fluxerVoiceStageRoleOf,
+	isFluxerVoiceStageListenerSwitch,
+	VoiceConnectStep,
+	voiceConnectTimeline,
+} from '@fluxer/voice_client/support';
 import type {
 	ExternalE2EEKeyProvider,
 	LocalTrack,
@@ -62,16 +126,22 @@ import type {
 	RoomOptions,
 	TrackPublishOptions,
 } from 'livekit-client';
-import {Room as LiveKitRoom, Track} from 'livekit-client';
+import {Room as LiveKitRoom, RoomEvent, Track} from 'livekit-client';
 import {makeObservable, observableRef} from 'mobx';
 import type {Subscription} from 'rxjs';
 import {timer} from 'rxjs';
 
 const logger = new Logger('VoiceEngineV2AppConnectionHostAdapter');
+const voiceCallPriorityHold = new VoiceCallPriorityHold(getElectronAPI);
+const fluxerVoiceLogger = new Logger('FluxerVoice');
 const VOICE_SERVER_TIMEOUT_MS = 5000;
+const HELD_STAGE_JOIN_TIMEOUT_MS = 65_000;
+const LOST_VOICE_SERVER_TIMEOUT_MS = 30_000;
 const QUEUED_JOIN_MAX_RETRY_MS = 30_000;
 const QUEUED_JOIN_MIN_JITTER_MS = 250;
 const QUEUED_JOIN_MAX_RETRIES = 30;
+
+export type VoiceAudibleTimeoutHandler = (attemptId: number, guildId: string | null, channelId: string) => void;
 const VIDEO_DECODER_EXCLUSION_TIMEOUT_MS = 500;
 
 export interface VoiceServerUpdateData {
@@ -83,6 +153,10 @@ export interface VoiceServerUpdateData {
 	e2ee_key?: string | null;
 	ice_servers?: Array<Pick<RTCIceServer, 'urls'>>;
 	room?: string | null;
+	fluxer_voice?: boolean;
+	region_id?: string;
+	native_desktop?: boolean;
+	media_transport?: unknown;
 }
 
 interface VoiceConnectionState {
@@ -110,6 +184,15 @@ type VoiceConnectFailureHandler = (
 	attemptId: number,
 	error: unknown,
 ) => void | Promise<void>;
+export interface FluxerVoiceHandlers {
+	onFailed: (failure: FluxerVoiceAppFailure, guildId: string | null, channelId: string) => void;
+	rejoinTarget: () => VoiceConnectionRejoinTarget | null;
+	onRejoinRequested: (room: Room, guildId: string | null, channelId: string) => void;
+	microphoneOpening: (channelId: string) => boolean;
+	microphoneFault: (failing: boolean) => void;
+	stagePromoted: (room: Room, channelId: string, promotion: FluxerVoiceStagePromotion) => void;
+	stageDemoted: (room: Room, channelId: string) => void;
+}
 
 const initialConnectionState: VoiceConnectionState = {
 	room: null,
@@ -127,6 +210,104 @@ const initialHotSwapState: RegionHotSwapState = {
 	inProgress: false,
 };
 const REGION_HOT_SWAP_TIMEOUT_MS = 10000;
+const GRANTED_CONNECTION_IDS_MAX = 64;
+
+function fluxerVoiceOwnStageRole(connectionId: string): FluxerVoiceStageRole {
+	return fluxerVoiceStageRoleOf(voiceEngineV2AppVoiceStateAdapter.getVoiceStateByConnectionId(connectionId) ?? null);
+}
+
+function fluxerVoiceRoomStage(
+	channelId: string,
+	raw: VoiceServerUpdateData,
+	handlers: Pick<FluxerVoiceHandlers, 'stagePromoted' | 'stageDemoted'> | undefined,
+): FluxerVoiceRoomStage | null {
+	const connectionId = raw.connection_id;
+	const join = fluxerVoiceStageJoin(isStageChannelId(channelId), fluxerVoiceOwnStageRole(connectionId));
+	if (join === null) return null;
+	return {
+		join,
+		ownVoiceState: () => voiceEngineV2AppVoiceStateAdapter.getVoiceStateByConnectionId(connectionId),
+		promoted: (room, promotion) => handlers?.stagePromoted(room, channelId, promotion),
+		demoted: (room) => handlers?.stageDemoted(room, channelId),
+	};
+}
+
+function fluxerVoiceRoomTarget(
+	raw: VoiceServerUpdateData,
+	guildId: string | null,
+	channelId: string,
+	handlers: FluxerVoiceHandlers | undefined,
+	room: () => Room | null,
+): FluxerVoiceRoomTarget {
+	return {
+		endpoint: raw.endpoint,
+		token: raw.token,
+		connectionId: raw.connection_id,
+		userId: requireCurrentUserId(),
+		guildId,
+		channelId,
+		identityOwnerKey: requireIdentityOwnerKey(),
+		buildIdentity: buildVoiceParticipantIdentity,
+		audioContext: requireSharedVoiceAudioContext,
+		inputContexts: voiceInputContexts,
+		...fluxerVoiceCaptureTargetOptions(),
+		microphoneOpening: () => handlers?.microphoneOpening(channelId) === true,
+		onMicrophoneError: (failing) => handlers?.microphoneFault(failing),
+		logger: fluxerVoiceLogger,
+		mediaTransport: raw.media_transport,
+		onRejoinRequested: () => {
+			const current = room();
+			if (current !== null) handlers?.onRejoinRequested(current, guildId, channelId);
+		},
+		confirmMainGateway: (timeoutMs) =>
+			GatewaySessions.foregroundConnection.socket?.confirmLive(timeoutMs) ?? Promise.resolve(false),
+		watchMainGatewayRecovery: (onRecovered) =>
+			safeReaction(
+				() => GatewaySessions.foregroundConnection.isConnected,
+				(connected) => {
+					if (connected) onRecovered();
+				},
+			),
+		checkVoiceServer: (endpoint, timeoutMs) => checkFluxerVoiceServer(raw.connection_id, endpoint, timeoutMs),
+	};
+}
+
+type RoomCreatedHandler = (
+	room: Room,
+	attemptId: number,
+	guildId: string | null,
+	channelId: string,
+	connected?: boolean,
+) => void;
+
+interface PreparedServerMove {
+	readonly update: VoiceServerUpdateData;
+	readonly handlers: FluxerVoiceHandlers;
+	readonly lost: () => void;
+	readonly settle: () => void;
+	connecting: Promise<void> | null;
+	room: Room | null;
+	ready: boolean;
+	adopted: boolean;
+	previousLoss: (() => void) | null;
+	promotion: FluxerVoiceStagePromotion | null;
+	live: boolean;
+}
+
+function preparedFor(prepared: PreparedServerMove, raw: VoiceServerUpdateData): boolean {
+	return (
+		prepared.update.connection_id === raw.connection_id &&
+		prepared.update.channel_id === raw.channel_id &&
+		prepared.update.endpoint === raw.endpoint &&
+		prepared.update.token === raw.token
+	);
+}
+
+interface StageListenerSwitchFlight {
+	readonly control: FluxerVoiceStageListenerSwitch<Room>;
+	readonly connectionId: string;
+	readonly previousRoom: Room;
+}
 
 async function getRoomVideoDecoderExclusions(): Promise<RoomOptions['subscriberVideoCodecExclusions']> {
 	let timeoutId: NodeJS.Timeout | undefined;
@@ -203,6 +384,18 @@ function requireCurrentUserId(): string {
 	return userId;
 }
 
+function requireIdentityOwnerKey(): string {
+	const accountKey = Accounts.currentAccountKey;
+	assertNonEmptyString(accountKey, 'fluxer_voice identity owner key');
+	return accountKey;
+}
+
+function requireSharedVoiceAudioContext(): AudioContext {
+	const audioContext = getSharedVoiceAudioContext();
+	assert.ok(audioContext !== null, 'fluxer_voice needs the shared voice AudioContext');
+	return audioContext;
+}
+
 function createRoomConnectOptions(): RoomConnectOptions {
 	const connectOptions: RoomConnectOptions = {
 		autoSubscribe: false,
@@ -215,14 +408,27 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 	connectionState: VoiceConnectionState = initialConnectionState;
 	hotSwapState: RegionHotSwapState = initialHotSwapState;
 	private connectionSnapshot: VoiceConnectionSnapshot = createVoiceConnectionSnapshot();
-	private throttle = new VoiceConnectionThrottle();
+	private throttle = new VoiceConnectionThrottle({
+		currentAttemptId: () => this.connectionSnapshot.context.connectionAttemptId,
+		isLiveAttempt: (attemptId) => isLiveVoiceConnectionAttempt(this.connectionSnapshot, attemptId),
+	});
+	private readonly audibleDeadline = new VoiceAudibleDeadline();
+	private audibleTimeoutHandler: VoiceAudibleTimeoutHandler | null = null;
 	private reconnect = new VoiceEngineV2AppReconnectPolicy();
 	private voiceServerTimeoutSub: Subscription | null = null;
 	private queuedJoinRetrySub: Subscription | null = null;
+	private abandonedAfterTimeout: string | null = null;
+	private readonly grantedConnectionIds = new Set<string>();
 	private queuedJoinRetries: {attemptId: number; count: number} = {attemptId: -1, count: 0};
+	private heldStageJoinAttemptId = -1;
 	private hotSwapTimeoutSub: Subscription | null = null;
+	private attemptRoomEngine: {attemptId: number; engine: VoiceRoomEngine} | null = null;
+	private readonly roomAttempts = new VoiceRoomAttempts<Room>();
 	private isLocalDisconnecting = false;
 	private hotSwapOperationQueue: Array<HotSwapQueuedOperation> = [];
+	private stageListenerSwitch: StageListenerSwitchFlight | null = null;
+	private preparedServerMove: PreparedServerMove | null = null;
+	private heldMoveLoss: {loss: (() => void) | null} | null = null;
 
 	constructor() {
 		super();
@@ -270,6 +476,37 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 		return this.reconnect.shouldAutoReconnect;
 	}
 
+	get reconnectDelay(): number {
+		return this.reconnect.reconnectDelay;
+	}
+
+	get reconnectRetryLeft(): boolean {
+		return this.reconnect.canRetry(this.connectionState.guildId, this.connectionState.channelId);
+	}
+
+	continueReconnect(): void {
+		this.reconnect.setReconnectState('error');
+	}
+
+	wasGrantedConnection(connectionId: string): boolean {
+		return this.grantedConnectionIds.has(connectionId);
+	}
+
+	private noteGrantedConnection(connectionId: string): void {
+		if (this.grantedConnectionIds.has(connectionId)) return;
+		if (this.grantedConnectionIds.size >= GRANTED_CONNECTION_IDS_MAX) {
+			const oldest = this.grantedConnectionIds.values().next().value;
+			if (oldest !== undefined) this.grantedConnectionIds.delete(oldest);
+		}
+		this.grantedConnectionIds.add(connectionId);
+	}
+
+	takeAbandonedAfterTimeout(connectionId: string): boolean {
+		if (this.abandonedAfterTimeout !== connectionId) return false;
+		this.abandonedAfterTimeout = null;
+		return true;
+	}
+
 	get disconnecting(): boolean {
 		return this.isLocalDisconnecting;
 	}
@@ -282,8 +519,85 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 		return isVoiceConnectionFailed(this.connectionSnapshot);
 	}
 
+	get inChannelMove(): boolean {
+		return isVoiceConnectionInChannelMove(this.connectionSnapshot);
+	}
+
 	get connectFailedTarget(): {guildId: string | null; channelId: string} | null {
 		return getVoiceConnectionFailedTarget(this.connectionSnapshot);
+	}
+
+	get connectFailureReason(): VoiceConnectionFailureReason {
+		return this.connectionSnapshot.context.failureReason;
+	}
+
+	get connectionAttemptId(): number {
+		return this.connectionSnapshot.context.connectionAttemptId;
+	}
+
+	get connectingRoom(): Room | null {
+		return this.roomAttempts.connectingRoom(this.connectionAttemptId);
+	}
+
+	get attemptStartedAt(): number {
+		return this.connectionSnapshot.context.attemptStartedAt;
+	}
+
+	get reconnectKind(): VoiceConnectionReconnectKind | null {
+		return this.connectionSnapshot.context.reconnectKind;
+	}
+
+	get signalDownSince(): number | null {
+		return this.connectionSnapshot.context.signalDownSince;
+	}
+
+	isLiveConnectionAttempt(attemptId: number): boolean {
+		return this.throttle.isLatestAttempt(attemptId);
+	}
+
+	setAudibleTimeoutHandler(handler: VoiceAudibleTimeoutHandler | null): void {
+		this.audibleTimeoutHandler = handler;
+	}
+
+	observeAudibleDeadline(
+		attemptId: number,
+		room: Room | null,
+		input: VoiceAudibleInput,
+		callKeysExpected: boolean,
+	): void {
+		this.audibleDeadline.observe(attemptId, room, input, callKeysExpected);
+	}
+
+	failAttemptInPlace(
+		attemptId: number,
+		guildId: string | null,
+		channelId: string,
+		reason: VoiceConnectionInPlaceFailure,
+	): void {
+		this.closeConnection('error');
+		this.reconnect.endEpisode('error');
+		this.throttle.setInFlightConnect(false);
+		this.update(() => {
+			this.transitionConnection({type: 'attempt.fail', attemptId, guildId, channelId, reason});
+		});
+		logger.debug('Failed in place', {attemptId, channelId, reason});
+	}
+
+	cancelAttemptForReplacement(): void {
+		this.invalidateAttempt();
+	}
+
+	connectThrottleRemainingMs(): number {
+		return this.throttle.remainingMs();
+	}
+
+	warnConnectThrottled(): void {
+		logger.warn('Connection throttled');
+	}
+
+	noteConnectRequestSent(guildId: string | null, channelId: string): void {
+		this.throttle.recordConnectRequest();
+		this.scheduleVoiceServerTimeout(guildId, channelId);
 	}
 
 	private async drainHotSwapQueue(): Promise<void> {
@@ -333,11 +647,19 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			voiceServerEndpoint: context.voiceServerEndpoint,
 			connectionId: context.connectionId,
 		};
+		if (context.connectionId !== null) this.noteGrantedConnection(context.connectionId);
 		this.hotSwapState = {
 			pendingRoom: context.hotSwap.pendingRoom as Room | null,
 			previousRoom: context.hotSwap.previousRoom as Room | null,
 			inProgress: context.hotSwap.inProgress,
 		};
+		const fluxerVoiceRoom =
+			this.currentRoomEngine(context.connectionAttemptId, this.connectionState.room) === VoiceRoomEngine.FLUXER_VOICE;
+		voiceCallPriorityHold.set((context.connected || context.reconnecting) && fluxerVoiceRoom);
+		setFluxerVoiceCaptureActive((context.connecting || context.connected) && fluxerVoiceRoom);
+		if (context.connected && this.connectionState.room !== null) {
+			noteConnectedCallCaptureEngine(fluxerVoiceRoom ? 'fluxerVoice' : 'livekit');
+		}
 		const isTeleporting = this.hotSwapState.inProgress;
 		if (isTeleporting && !wasTeleporting) {
 			VoiceRegionTeleport.beginTeleport(context.channelId);
@@ -348,57 +670,271 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 	}
 
 	private isLatestConnectionAttempt(attemptId: number): boolean {
-		return (
-			isLatestVoiceConnectionAttempt(this.connectionSnapshot, attemptId) && this.throttle.isLatestAttempt(attemptId)
-		);
+		return this.throttle.isLatestAttempt(attemptId);
 	}
 
-	private syncThrottleToCurrentAttempt(): void {
-		this.throttle.setLatestAttemptId(this.connectionSnapshot.context.connectionAttemptId);
+	private invalidateAttempt(): void {
+		this.audibleDeadline.clear();
+		this.update(() => {
+			this.transitionConnection({type: 'attempt.invalidate'});
+		});
 	}
 
-	private invalidateThrottleAttempt(): void {
-		this.throttle.setLatestAttemptId(this.connectionSnapshot.context.connectionAttemptId + 1);
+	private scheduleAudibleTimeout(
+		attemptId: number,
+		guildId: string | null,
+		channelId: string,
+		supersededRoom: Room | null,
+	): void {
+		if (!isFluxerVoiceSwitchOn()) {
+			this.audibleDeadline.clear();
+			return;
+		}
+		this.audibleDeadline.arm(attemptId, supersededRoom, () => {
+			if (!this.isLatestConnectionAttempt(attemptId)) return;
+			logger.warn('Voice transport not ready before the join deadline', {attemptId, guildId, channelId});
+			this.audibleTimeoutHandler?.(attemptId, guildId, channelId);
+		});
 	}
 
-	startConnection(guildId: string | null, channelId: string): boolean {
+	startConnection(guildId: string | null, channelId: string, attemptStartedAt = performance.now()): void {
 		assertOptionalNonEmptyString(guildId, 'startConnection.guildId');
 		assertNonEmptyString(channelId, 'startConnection.channelId');
-		if (this.throttle.shouldThrottle()) {
-			logger.warn('Connection throttled');
-			return false;
-		}
-		this.throttle.recordConnectRequest();
 		this.update(() => {
-			this.transitionConnection({type: 'connection.start', guildId, channelId});
+			this.transitionConnection({type: 'connection.start', guildId, channelId, at: attemptStartedAt});
 		});
-		this.syncThrottleToCurrentAttempt();
 		this.throttle.setInFlightConnect(true);
 		this.scheduleVoiceServerTimeout(guildId, channelId);
 		logger.debug('Connection started', {guildId, channelId});
-		return true;
 	}
 
-	recoverConnectionExpectation(guildId: string | null, channelId: string): void {
+	recoverConnectionExpectation(guildId: string | null, channelId: string, held: VoiceServerUpdateData | null): void {
 		assertOptionalNonEmptyString(guildId, 'recoverConnectionExpectation.guildId');
 		assertNonEmptyString(channelId, 'recoverConnectionExpectation.channelId');
 		this.throttle.recordConnectRequest();
+		const adopt = held !== null && held.channel_id === channelId && this.adoptsPreparedServerMove(held);
 		this.update(() => {
-			this.transitionConnection({type: 'connection.recoverExpectation', guildId, channelId});
+			this.transitionConnection({
+				type: 'connection.recoverExpectation',
+				guildId,
+				channelId,
+				adopt,
+				at: performance.now(),
+			});
 		});
-		this.syncThrottleToCurrentAttempt();
 		this.throttle.setInFlightConnect(true);
 		this.scheduleVoiceServerTimeout(guildId, channelId);
 		logger.debug('Connection expectation recovered', {guildId, channelId});
 	}
 
+	prepareServerMove(raw: VoiceServerUpdateData, handlers: FluxerVoiceHandlers): Promise<boolean> {
+		assertVoiceServerUpdateShape(raw, 'prepareServerMove.raw');
+		const current = this.preparedServerMove;
+		if (current !== null) this.supersedePreparedServerMove(current.update);
+		const keptLoss = this.heldMoveLoss?.loss ?? null;
+		this.heldMoveLoss = null;
+		const {channel_id: channelId, endpoint, token} = raw;
+		if (raw.fluxer_voice !== true || raw.e2ee_key || !channelId || !endpoint || !token) return Promise.resolve(false);
+		let wake = (): void => {};
+		const connecting = new Promise<void>((resolve) => {
+			wake = resolve;
+		});
+		const deadline = timer(AUDIBLE_DEADLINE_MS).subscribe(() =>
+			this.failPreparedServerMove(prepared, 'the target did not connect before the join deadline'),
+		);
+		const prepared: PreparedServerMove = {
+			update: raw,
+			handlers,
+			lost: () => this.failPreparedServerMove(prepared, 'the target session ended before the switch'),
+			settle: () => {
+				deadline.unsubscribe();
+				prepared.connecting = null;
+				wake();
+			},
+			connecting,
+			room: null,
+			ready: false,
+			adopted: false,
+			previousLoss: keptLoss,
+			promotion: null,
+			live: false,
+		};
+		this.preparedServerMove = prepared;
+		const settled = this.connectPreparedServerMove(prepared, channelId, endpoint, token);
+		void settled.finally(prepared.settle);
+		return Promise.race([settled, connecting.then(() => prepared.ready)]);
+	}
+
+	private async connectPreparedServerMove(
+		prepared: PreparedServerMove,
+		channelId: string,
+		endpoint: string,
+		token: string,
+	): Promise<boolean> {
+		const {update: raw, handlers} = prepared;
+		const guildId = raw.guild_id ?? null;
+		const stage: Pick<FluxerVoiceHandlers, 'stagePromoted' | 'stageDemoted'> = {
+			stagePromoted: (room, stageChannelId, promotion) => {
+				if (prepared.live) handlers.stagePromoted(room, stageChannelId, promotion);
+				else prepared.promotion = promotion;
+			},
+			stageDemoted: (room, stageChannelId) => {
+				prepared.promotion = null;
+				if (prepared.live) handlers.stageDemoted(room, stageChannelId);
+			},
+		};
+		let room: Room;
+		try {
+			room = await createFluxerVoiceRoom(
+				createRoomOptions(null, undefined).roomOptions,
+				fluxerVoiceRoomTarget(raw, guildId, channelId, handlers, () => (prepared.adopted ? prepared.room : null)),
+				{
+					regionId: raw.region_id ?? null,
+					nativeDesktop: raw.native_desktop === true,
+					stage: fluxerVoiceRoomStage(channelId, raw, stage),
+					heldPlayout: {onFirstAudioDecoded: () => {}},
+				},
+			);
+		} catch (error) {
+			logger.warn('Server move: the target voice room could not be created', {error, channelId});
+			this.failPreparedServerMove(prepared, null);
+			return false;
+		}
+		if (this.preparedServerMove !== prepared) {
+			releaseFluxerVoiceRoomEngine(room);
+			return false;
+		}
+		prepared.room = room;
+		ownSharedVoiceAudioContext(room);
+		room.once(RoomEvent.Disconnected, prepared.lost);
+		try {
+			await room.connect(endpoint, token, createRoomConnectOptions());
+		} catch (error) {
+			logger.warn('Server move: the target voice room did not connect', {error, channelId});
+			this.failPreparedServerMove(prepared, null);
+			return false;
+		}
+		if (this.preparedServerMove !== prepared || prepared.room !== room) return false;
+		prepared.ready = true;
+		logger.debug('Server move: the target voice room is connected', {channelId, connectionId: raw.connection_id});
+		return true;
+	}
+
+	discardPreparedServerMove(raw?: VoiceServerUpdateData): void {
+		const prepared = this.preparedServerMove;
+		if (raw !== undefined && prepared?.update !== raw) return;
+		const keptLoss = this.heldMoveLoss?.loss ?? null;
+		this.heldMoveLoss = null;
+		if (prepared !== null) this.dropPreparedServerMove(prepared, null);
+		keptLoss?.();
+	}
+
+	supersedePreparedServerMove(raw: VoiceServerUpdateData): void {
+		const prepared = this.preparedServerMove;
+		if (prepared === null || prepared.update !== raw) return;
+		const {previousLoss} = prepared;
+		prepared.previousLoss = null;
+		this.heldMoveLoss = {loss: previousLoss};
+		this.dropPreparedServerMove(prepared, null);
+	}
+
+	closePreparedServerMove(): void {
+		this.heldMoveLoss = null;
+		const prepared = this.preparedServerMove;
+		if (prepared === null) return;
+		prepared.previousLoss = null;
+		this.dropPreparedServerMove(prepared, null);
+	}
+
+	holdServerMoveLoss(): void {
+		if (this.preparedServerMove === null && this.heldMoveLoss === null) this.heldMoveLoss = {loss: null};
+	}
+
+	adoptsPreparedServerMove(raw: VoiceServerUpdateData): boolean {
+		const prepared = this.preparedServerMove;
+		return prepared?.ready === true && prepared.room !== null && preparedFor(prepared, raw);
+	}
+
+	private preparedServerMoveConnecting(raw: VoiceServerUpdateData): Promise<void> | null {
+		const prepared = this.preparedServerMove;
+		if (prepared?.connecting == null || !preparedFor(prepared, raw)) return null;
+		logger.debug('Server move: waiting for the target voice room to connect before adopting it', {
+			channelId: raw.channel_id,
+		});
+		return prepared.connecting;
+	}
+
+	private dropAwaitedServerMove(raw: VoiceServerUpdateData): void {
+		const prepared = this.preparedServerMove;
+		if (prepared === null || !preparedFor(prepared, raw)) return;
+		this.dropPreparedServerMove(prepared, 'its server update was not taken');
+	}
+
+	private takePreparedServerMove(raw: VoiceServerUpdateData): PreparedServerMove | null {
+		const prepared = this.preparedServerMove;
+		if (prepared === null) return null;
+		const matches = this.adoptsPreparedServerMove(raw);
+		prepared.previousLoss = null;
+		this.heldMoveLoss = null;
+		if (!matches) {
+			this.dropPreparedServerMove(prepared, null);
+			return null;
+		}
+		prepared.adopted = true;
+		this.preparedServerMove = null;
+		prepared.room?.off(RoomEvent.Disconnected, prepared.lost);
+		return prepared;
+	}
+
+	private goLivePreparedStage(prepared: PreparedServerMove): void {
+		prepared.live = true;
+		const {room, promotion} = prepared;
+		prepared.promotion = null;
+		const channelId = prepared.update.channel_id;
+		if (room === null || promotion === null || !channelId || !promotion.current()) return;
+		prepared.handlers.stagePromoted(room, channelId, promotion);
+	}
+
+	private failPreparedServerMove(prepared: PreparedServerMove, reason: string | null): void {
+		if (this.preparedServerMove !== prepared) return;
+		if (reason !== null) logger.warn('Server move: the prepared target voice room ended', {reason});
+		this.releasePreparedRoom(prepared);
+	}
+
+	private dropPreparedServerMove(prepared: PreparedServerMove, reason: string | null): void {
+		if (this.preparedServerMove !== prepared) return;
+		this.preparedServerMove = null;
+		if (reason !== null) logger.warn('Server move: dropping the prepared target voice room', {reason});
+		const {previousLoss} = prepared;
+		prepared.previousLoss = null;
+		this.releasePreparedRoom(prepared);
+		previousLoss?.();
+	}
+
+	private releasePreparedRoom(prepared: PreparedServerMove): void {
+		const {room} = prepared;
+		prepared.room = null;
+		prepared.ready = false;
+		prepared.settle();
+		if (room === null) return;
+		room.removeAllListeners();
+		try {
+			room.disconnect(false);
+		} catch (error) {
+			logger.warn('Server move: failed to disconnect the prepared target voice room', {error});
+		}
+		releaseSharedVoiceAudioContext(room);
+		releaseFluxerVoiceRoomEngine(room);
+	}
+
 	handleVoiceServerUpdate(
 		raw: VoiceServerUpdateData,
-		onRoomCreated: (room: Room, attemptId: number, guildId: string | null, channelId: string) => void,
+		onRoomCreated: RoomCreatedHandler,
 		onBeforeReconnect?: (isChannelMove: boolean, previousRoom: Room) => boolean | undefined,
 		onRoomClosed?: (room: Room, attemptId: number) => void,
 		onHotSwapComplete?: (newRoom: Room, attemptId: number, guildId: string | null, channelId: string) => void,
 		onConnectFailed?: VoiceConnectFailureHandler,
+		fluxerVoiceHandlers?: FluxerVoiceHandlers,
 	): void {
 		assertVoiceServerUpdateShape(raw, 'handleVoiceServerUpdate.raw');
 		assert.equal(typeof onRoomCreated, 'function', 'handleVoiceServerUpdate.onRoomCreated must be a function');
@@ -409,18 +945,27 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			onRoomClosed,
 			onHotSwapComplete,
 			onConnectFailed,
+			fluxerVoiceHandlers,
 		);
 	}
 
 	private async handleVoiceServerUpdateAsync(
 		raw: VoiceServerUpdateData,
-		onRoomCreated: (room: Room, attemptId: number, guildId: string | null, channelId: string) => void,
+		onRoomCreated: RoomCreatedHandler,
 		onBeforeReconnect?: (isChannelMove: boolean, previousRoom: Room) => boolean | undefined,
 		onRoomClosed?: (room: Room, attemptId: number) => void,
 		onHotSwapComplete?: (newRoom: Room, attemptId: number, guildId: string | null, channelId: string) => void,
 		onConnectFailed?: VoiceConnectFailureHandler,
+		fluxerVoiceHandlers?: FluxerVoiceHandlers,
 	): Promise<void> {
-		const decision = selectVoiceConnectionServerUpdateDecision(this.connectionSnapshot, raw);
+		const preparedConnecting = this.preparedServerMoveConnecting(raw);
+		if (preparedConnecting !== null) {
+			const {guildId, channelId} = this.connectionState;
+			if (guildId === (raw.guild_id ?? null) && channelId === raw.channel_id) this.clearVoiceServerTimeout();
+			await preparedConnecting;
+		}
+		const decision = this.selectServerUpdateDecision(raw, fluxerVoiceHandlers?.rejoinTarget() ?? null);
+		if (preparedConnecting !== null && decision.type !== 'accept') this.dropAwaitedServerMove(raw);
 		const {
 			guildId: expectedGuildId,
 			channelId: expectedChannelId,
@@ -476,7 +1021,55 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				});
 			}
 		}
-		if (decision.isRegionChange) {
+		const fluxerVoice = raw.fluxer_voice === true;
+		fluxerVoicePrewarmPolicy.noteGrant(decision.resolvedChannelId, fluxerVoice);
+		if (fluxerVoice) voiceConnectTimeline.mark(VoiceConnectStep.VOICE_SERVER_UPDATE);
+		const engineRefusal = selectFluxerVoiceEngineRefusal(
+			fluxerVoice,
+			isChannelMove,
+			this.currentRoomEngine(attemptId, existingRoom),
+		);
+		if (engineRefusal !== null) {
+			logger.warn('Refusing a VOICE_SERVER_UPDATE for another voice engine', {
+				failure: engineRefusal,
+				channelId: decision.resolvedChannelId,
+			});
+			fluxerVoiceHandlers?.onFailed(engineRefusal, decision.guildId, decision.resolvedChannelId);
+			return;
+		}
+		if (
+			fluxerVoice &&
+			connected &&
+			existingRoom !== null &&
+			isFluxerVoiceStageListenerSwitch({
+				stageChannel: isStageChannelId(decision.resolvedChannelId),
+				sameChannel: !isChannelMove,
+				currentRole: fluxerVoiceRoomStageRole(existingRoom),
+				currentConnectionId: this.connectionState.connectionId,
+				role: fluxerVoiceOwnStageRole(raw.connection_id),
+				connectionId: raw.connection_id,
+			})
+		) {
+			if (this.stageListenerSwitch?.connectionId === raw.connection_id) {
+				logger.debug('Ignoring a repeated VOICE_SERVER_UPDATE for the stage listener switch in flight', {
+					connectionId: raw.connection_id,
+				});
+				return;
+			}
+			await this.switchStageListener(
+				raw,
+				existingRoom,
+				attemptId,
+				decision.guildId,
+				decision.resolvedChannelId,
+				onRoomCreated,
+				onHotSwapComplete,
+				fluxerVoiceHandlers,
+			);
+			return;
+		}
+		if (this.stageListenerSwitch !== null) this.abortHotSwap();
+		if (decision.isRegionChange && !fluxerVoice) {
 			logger.debug('VOICE_SERVER_UPDATE: region change detected, attempting hot-swap', {
 				previousEndpoint: currentEndpoint,
 				newEndpoint: endpoint,
@@ -508,6 +1101,15 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				previousRoom = null;
 			}
 		}
+		const supersession = this.roomAttempts.open(
+			attemptId,
+			previousRoom === null ? null : {room: previousRoom, stopTracks: shouldStopPreviousRoomTracks},
+			!isChannelMove,
+		);
+		this.closeSupersededRoom(supersession);
+		const roomAttempt = supersession.attempt;
+		this.attemptRoomEngine = {attemptId, engine: voiceServerUpdateEngine(fluxerVoice, !!raw.ice_servers)};
+		if (!fluxerVoice) noteConnectedCallCaptureEngine('livekit');
 		this.update(() => {
 			this.transitionConnection({
 				type: 'voiceServer.accepted',
@@ -517,43 +1119,86 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				room: raw.room ?? null,
 				connectionId,
 				isChannelMove,
+				adopt: fluxerVoice && this.adoptsPreparedServerMove(raw),
+				at: performance.now(),
 			});
 		});
+		this.scheduleAudibleTimeout(attemptId, guildId, resolvedChannelId, existingRoom);
 		this.throttle.setInFlightConnect(true);
 		const e2eeKey = raw.e2ee_key ?? null;
 		clearScreenShareDecodeFailures();
-		const subscriberVideoCodecExclusions = await getRoomVideoDecoderExclusions();
+		const subscriberVideoCodecExclusions = fluxerVoice ? undefined : await getRoomVideoDecoderExclusions();
 		if (
+			roomAttempt.superseded ||
 			!this.isLatestConnectionAttempt(attemptId) ||
 			this.connectionState.guildId !== guildId ||
 			this.connectionState.channelId !== resolvedChannelId
 		) {
-			logger.warn('Aborting LiveKit room creation after codec probing because attempt is stale', {attemptId});
+			logger.warn('Aborting voice room creation after codec probing because attempt is stale', {attemptId});
+			this.abandonRoomAttempt(roomAttempt);
 			return;
 		}
 		const {roomOptions, e2eeKeyProvider, e2eeWorker} = createRoomOptions(e2eeKey, subscriberVideoCodecExclusions);
-		const room = raw.ice_servers
-			? createVoiceMeshRoom(roomOptions, {
-					iceServers: raw.ice_servers,
-					guildId,
-					channelId: resolvedChannelId,
-					connectionId: raw.connection_id,
-					userId: requireCurrentUserId(),
-				})
-			: new LiveKitRoom(roomOptions);
+		let room: Room;
+		const prepared = fluxerVoice ? this.takePreparedServerMove(raw) : null;
+		const preparedRoom = prepared?.room ?? null;
+		if (preparedRoom !== null) {
+			room = preparedRoom;
+		} else if (fluxerVoice) {
+			let fluxerVoiceRoom: Room | null = null;
+			const target = fluxerVoiceRoomTarget(raw, guildId, resolvedChannelId, fluxerVoiceHandlers, () => fluxerVoiceRoom);
+			try {
+				fluxerVoiceRoom = await createFluxerVoiceRoom(roomOptions, target, {
+					regionId: raw.region_id ?? null,
+					nativeDesktop: raw.native_desktop === true,
+					stage: fluxerVoiceRoomStage(resolvedChannelId, raw, fluxerVoiceHandlers),
+					heldPlayout: null,
+				});
+			} catch (error) {
+				logger.error('Failed to load the fluxer_voice client', {error, channelId: resolvedChannelId});
+				if (!this.abandonRoomAttempt(roomAttempt) || !this.isLatestConnectionAttempt(attemptId)) return;
+				this.throttle.setInFlightConnect(false);
+				fluxerVoiceHandlers?.onFailed(FluxerVoiceAppFailure.CHUNK_LOAD_FAILED, guildId, resolvedChannelId);
+				return;
+			}
+			if (
+				roomAttempt.superseded ||
+				!this.isLatestConnectionAttempt(attemptId) ||
+				this.connectionState.guildId !== guildId ||
+				this.connectionState.channelId !== resolvedChannelId
+			) {
+				logger.warn('Aborting fluxer_voice room creation because attempt is stale', {attemptId});
+				releaseFluxerVoiceRoomEngine(fluxerVoiceRoom);
+				this.abandonRoomAttempt(roomAttempt);
+				return;
+			}
+			room = fluxerVoiceRoom;
+		} else if (raw.ice_servers) {
+			room = createVoiceMeshRoom(roomOptions, {
+				iceServers: raw.ice_servers,
+				guildId,
+				channelId: resolvedChannelId,
+				connectionId: raw.connection_id,
+				userId: requireCurrentUserId(),
+			});
+		} else {
+			room = new LiveKitRoom(roomOptions);
+		}
 		ownE2EEWorker(room, e2eeWorker);
+		ownSharedVoiceAudioContext(room);
 		let roomClosed = false;
 		const closeRoom = () => {
 			if (roomClosed) return;
 			roomClosed = true;
 			releaseE2EEWorker(room);
+			releaseSharedVoiceAudioContext(room);
+			releaseFluxerVoiceRoomEngine(room);
 			onRoomClosed?.(room, attemptId);
 		};
 		const failConnectBeforeRoomConnect = (message: string, error?: unknown) => {
 			logger.error(message, error);
 			closeRoom();
-			this.disconnectPreviousRoom(previousRoom);
-			if (!this.isLatestConnectionAttempt(attemptId)) return;
+			if (!this.abandonRoomAttempt(roomAttempt) || !this.isLatestConnectionAttempt(attemptId)) return;
 			this.update(() => {
 				this.transitionConnection({type: 'connection.failed', reason: 'error'});
 			});
@@ -562,22 +1207,31 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			void onConnectFailed?.(guildId, resolvedChannelId, connectionId, attemptId, error ?? new Error(message));
 		};
 		const connectRoom = () => {
-			if (!this.isLatestConnectionAttempt(attemptId)) {
+			if (!this.isLatestConnectionAttempt(attemptId) || !roomAttempt.connecting(room)) {
 				closeRoom();
+				this.abandonRoomAttempt(roomAttempt);
 				return;
 			}
-			onRoomCreated(room, attemptId, guildId, resolvedChannelId);
+			claimFluxerVoiceRoomNoiseState(room);
+			onRoomCreated(room, attemptId, guildId, resolvedChannelId, preparedRoom !== null);
+			this.emitChange();
 			if (!endpoint || !token) {
 				failConnectBeforeRoomConnect('Missing endpoint or token', {endpoint, hasToken: !!token});
 				return;
 			}
-			logger.debug('Attempting to connect to LiveKit', {endpoint, guildId, channelId: resolvedChannelId});
-			const connectOptions = createRoomConnectOptions();
-			room
-				.connect(endpoint, token, connectOptions)
+			logger.debug('Connecting the voice room', {endpoint, guildId, channelId: resolvedChannelId});
+			const connecting =
+				preparedRoom === null ? room.connect(endpoint, token, createRoomConnectOptions()) : Promise.resolve();
+			connecting
 				.then(() => {
-					this.disconnectPreviousRoom(previousRoom, shouldStopPreviousRoomTracks);
-					logger.debug('LiveKit connection succeeded');
+					if (!this.roomAttempts.settle(roomAttempt)) {
+						closeRoom();
+						return;
+					}
+					if (fluxerVoice) voiceConnectTimeline.mark(VoiceConnectStep.ROOM_CONNECTED);
+					if (preparedRoom !== null) holdFluxerVoiceRoomPlayout(preparedRoom, false);
+					this.releasePreviousRoom(roomAttempt, true);
+					logger.debug('Voice room connected');
 					const connectionState = this.connectionState;
 					const connectedEventAlreadyApplied = connectionState.connected && connectionState.room == null;
 					if (
@@ -600,11 +1254,16 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 					this.update(() => {
 						this.transitionConnection({type: 'connection.roomReady', room, attemptId});
 					});
+					if (prepared !== null) this.goLivePreparedStage(prepared);
 				})
 				.catch((error) => {
 					closeRoom();
-					this.disconnectPreviousRoom(previousRoom);
-					logger.error('LiveKit connection failed', {error, endpoint});
+					if (!this.abandonRoomAttempt(roomAttempt)) return;
+					logger.error('Voice room connection failed', {error, endpoint});
+					if (fluxerVoiceRoomEndNotice(room) !== null) {
+						if (this.isLatestConnectionAttempt(attemptId)) this.throttle.setInFlightConnect(false);
+						return;
+					}
 					if (this.isLatestConnectionAttempt(attemptId)) {
 						this.update(() => {
 							this.transitionConnection({type: 'connection.failed', reason: 'error'});
@@ -686,6 +1345,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			return;
 		}
 		const newRoom = new LiveKitRoom(roomOptions);
+		ownSharedVoiceAudioContext(newRoom);
 		this.update(() => {
 			this.transitionConnection({type: 'hotSwap.start', pendingRoom: newRoom, previousRoom: existingRoom});
 		});
@@ -714,6 +1374,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 					} catch (error) {
 						logger.warn('Region hot-swap: cancelled cleanup disconnect failed', {error});
 					}
+					releaseSharedVoiceAudioContext(newRoom);
 					return;
 				}
 				logger.debug('Region hot-swap: new room connected, republishing tracks');
@@ -743,10 +1404,12 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 					} catch (error) {
 						logger.warn('Region hot-swap: cancelled-during-republish disconnect failed', {error});
 					}
+					releaseSharedVoiceAudioContext(newRoom);
 					return;
 				}
 				logger.debug('Region hot-swap: swapping room pointer');
 				const previousRoom = existingRoom;
+				this.scheduleAudibleTimeout(attemptId, guildId, channelId, previousRoom);
 				onRoomCreated(newRoom, attemptId, guildId, channelId);
 				previousRoom.removeAllListeners();
 				this.update(() => {
@@ -767,6 +1430,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 					logger.warn('Region hot-swap: failed to disconnect old room', {error});
 				}
 				releaseE2EEWorker(previousRoom);
+				releaseSharedVoiceAudioContext(previousRoom);
 				logger.debug('Region hot-swap: complete', {
 					previousEndpoint: this.connectionState.voiceServerEndpoint,
 					newEndpoint: endpoint,
@@ -781,6 +1445,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				} catch (cleanupError) {
 					logger.warn('Region hot-swap: failed disconnect after connect failure', {cleanupError});
 				}
+				if (this.connectionState.room !== newRoom) releaseSharedVoiceAudioContext(newRoom);
 				if (
 					!this.hotSwapState.inProgress ||
 					this.hotSwapState.pendingRoom !== newRoom ||
@@ -796,6 +1461,167 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				this.clearHotSwapQueue();
 				logger.debug('Region hot-swap: keeping old room on previous endpoint');
 			});
+	}
+
+	private async switchStageListener(
+		raw: VoiceServerUpdateData,
+		previousRoom: Room,
+		attemptId: number,
+		guildId: string | null,
+		channelId: string,
+		onRoomCreated: (room: Room, attemptId: number, guildId: string | null, channelId: string) => void,
+		onHotSwapComplete?: (newRoom: Room, attemptId: number, guildId: string | null, channelId: string) => void,
+		handlers?: FluxerVoiceHandlers,
+	): Promise<void> {
+		const keptLoss =
+			this.stageListenerSwitch?.previousRoom === previousRoom
+				? this.stageListenerSwitch.control.handOverPreviousLoss()
+				: null;
+		this.abortHotSwap();
+		const lost = (): void => control.failed(new Error('The new stage listener session ended before the switch'));
+		const live = (): boolean =>
+			this.stageListenerSwitch?.control === control &&
+			this.isLatestConnectionAttempt(attemptId) &&
+			this.connectionState.room === previousRoom;
+		const stageHandlers: FluxerVoiceHandlers | undefined =
+			handlers === undefined
+				? undefined
+				: {
+						...handlers,
+						stagePromoted: (room, _channelId, promotion) => control.promoted(room, promotion),
+						stageDemoted: (room) => control.demoted(room),
+					};
+		const control: FluxerVoiceStageListenerSwitch<Room> = new FluxerVoiceStageListenerSwitch<Room>({
+			open: () =>
+				createFluxerVoiceRoom(
+					createRoomOptions(null, undefined).roomOptions,
+					fluxerVoiceRoomTarget(raw, guildId, channelId, stageHandlers, () => control.nextRoom ?? control.switchedRoom),
+					{
+						regionId: raw.region_id ?? null,
+						nativeDesktop: raw.native_desktop === true,
+						stage: fluxerVoiceRoomStage(channelId, raw, stageHandlers),
+						heldPlayout: {onFirstAudioDecoded: () => control.firstAudioDecoded()},
+					},
+				),
+			admit: (room) => {
+				if (!live()) return false;
+				ownSharedVoiceAudioContext(room);
+				this.update(() => {
+					this.transitionConnection({type: 'hotSwap.start', pendingRoom: room, previousRoom});
+				});
+				room.once(RoomEvent.Disconnected, lost);
+				logger.debug('Stage listener switch: connecting the new receive-only session', {
+					channelId,
+					connectionId: raw.connection_id,
+				});
+				return true;
+			},
+			connect: (room) => room.connect(raw.endpoint, raw.token, createRoomConnectOptions()),
+			current: (room) => live() && this.hotSwapState.inProgress && this.hotSwapState.pendingRoom === room,
+			releaseNextPlayout: (room) => holdFluxerVoiceRoomPlayout(room, false),
+			holdPreviousPlayout: () => holdFluxerVoiceRoomPlayout(previousRoom, true),
+			switched: (room) => {
+				room.off(RoomEvent.Disconnected, lost);
+				this.completeStageListenerSwitch(raw, control, previousRoom, room, attemptId, guildId, channelId, {
+					onRoomCreated,
+					onHotSwapComplete,
+				});
+			},
+			abandoned: (end, error, room) => {
+				if (this.stageListenerSwitch?.control === control) this.stageListenerSwitch = null;
+				if (end === FluxerVoiceStageSwitchEnd.CANCELLED) return;
+				fluxerVoiceLogger.warn('voice.fluxer_voice_stage_switch.failed', {
+					end,
+					error,
+					outcome: room === null ? null : fluxerVoiceRoomEndNotice(room),
+					channelId,
+				});
+			},
+			dispose: (room) => this.disposeStageListenerRoom(room),
+			promoted: (room, promotion) => handlers?.stagePromoted(room, channelId, promotion),
+			demoted: (room) => handlers?.stageDemoted(room, channelId),
+			schedule: (delayMs, run) => {
+				const timeout = setTimeout(run, delayMs);
+				return () => clearTimeout(timeout);
+			},
+		});
+		this.stageListenerSwitch = {control, connectionId: raw.connection_id, previousRoom};
+		if (keptLoss !== null) control.previousLost(keptLoss);
+		await control.start();
+	}
+
+	absorbRoomDisconnect(room: Room, loss: () => void): boolean {
+		const flight = this.stageListenerSwitch;
+		if (flight !== null && flight.previousRoom === room) return flight.control.previousLost(loss);
+		if (this.connectionState.room !== room) return false;
+		const prepared = this.preparedServerMove;
+		const superseded = this.heldMoveLoss;
+		if (prepared === null && superseded === null) return false;
+		logger.debug('Server move: the old room ended while the move keeps it, deferring its loss');
+		if (prepared !== null) prepared.previousLoss = loss;
+		else if (superseded !== null) superseded.loss = loss;
+		return true;
+	}
+
+	private completeStageListenerSwitch(
+		raw: VoiceServerUpdateData,
+		control: FluxerVoiceStageListenerSwitch<Room>,
+		previousRoom: Room,
+		nextRoom: Room,
+		attemptId: number,
+		guildId: string | null,
+		channelId: string,
+		callbacks: {
+			readonly onRoomCreated: (room: Room, attemptId: number, guildId: string | null, channelId: string) => void;
+			readonly onHotSwapComplete?: (
+				newRoom: Room,
+				attemptId: number,
+				guildId: string | null,
+				channelId: string,
+			) => void;
+		},
+	): void {
+		if (this.stageListenerSwitch?.control === control) this.stageListenerSwitch = null;
+		this.scheduleAudibleTimeout(attemptId, guildId, channelId, previousRoom);
+		claimFluxerVoiceRoomNoiseState(nextRoom);
+		callbacks.onRoomCreated(nextRoom, attemptId, guildId, channelId);
+		previousRoom.removeAllListeners();
+		this.update(() => {
+			this.transitionConnection({
+				type: 'hotSwap.complete',
+				room: nextRoom,
+				endpoint: raw.endpoint,
+				voiceServerRoom: raw.room ?? null,
+				connectionId: raw.connection_id,
+			});
+		});
+		callbacks.onHotSwapComplete?.(nextRoom, attemptId, guildId, channelId);
+		void this.drainHotSwapQueue();
+		try {
+			previousRoom.disconnect(false);
+		} catch (error) {
+			logger.warn('Stage listener switch: failed to disconnect the previous session', {error});
+		}
+		releaseSharedVoiceAudioContext(previousRoom);
+		releaseFluxerVoiceRoomEngine(previousRoom);
+		logger.debug('Stage listener switch: complete', {channelId, connectionId: raw.connection_id});
+	}
+
+	private disposeStageListenerRoom(room: Room): void {
+		room.removeAllListeners();
+		try {
+			room.disconnect(false);
+		} catch (error) {
+			logger.warn('Stage listener switch: failed to disconnect the new session', {error});
+		}
+		releaseSharedVoiceAudioContext(room);
+		releaseFluxerVoiceRoomEngine(room);
+		if (this.hotSwapState.inProgress && this.hotSwapState.pendingRoom === room) {
+			this.update(() => {
+				this.transitionConnection({type: 'hotSwap.reset'});
+			});
+			this.clearHotSwapQueue();
+		}
 	}
 
 	private async republishLocalTracks(oldRoom: Room, newRoom: Room): Promise<void> {
@@ -874,6 +1700,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 	abortHotSwap(): void {
 		assert.ok(this.hotSwapOperationQueue.length <= 4096, 'abortHotSwap pre-condition: queue under cap');
 		assert.ok(this.connectionSnapshot !== null, 'abortHotSwap pre-condition: connection snapshot present');
+		this.stageListenerSwitch?.control.cancel();
 		if (!this.hotSwapState.inProgress) return;
 		const {pendingRoom, previousRoom} = this.hotSwapState;
 		logger.debug('Aborting region hot-swap');
@@ -884,6 +1711,8 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			} catch (error) {
 				logger.warn('Failed to disconnect pending hot-swap room', {error});
 			}
+			releaseSharedVoiceAudioContext(pendingRoom);
+			releaseFluxerVoiceRoomEngine(pendingRoom);
 		}
 		this.update(() => {
 			this.transitionConnection({type: 'hotSwap.abort'});
@@ -909,21 +1738,29 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 
 	markDisconnected(reason: 'user' | 'error' | 'server' = 'user'): void {
 		assertDisconnectReason(reason, 'markDisconnected.reason');
+		this.stageListenerSwitch?.control.cancel();
 		this.update(() => {
 			this.transitionConnection({type: 'connection.disconnected', reason});
 		});
-		this.invalidateThrottleAttempt();
+		this.invalidateAttempt();
 		this.throttle.setInFlightConnect(false);
 		this.reconnect.setReconnectState(reason);
 		logger.debug('Connection terminated', {reason});
 	}
 
-	markReconnecting(): void {
+	markReconnecting(kind: VoiceConnectionReconnectKind = 'media'): void {
 		assert.ok(this.connectionSnapshot !== null, 'markReconnecting pre-condition: connection snapshot present');
 		this.update(() => {
-			this.transitionConnection({type: 'connection.reconnecting'});
+			this.transitionConnection({type: 'connection.reconnecting', kind, at: performance.now()});
 		});
-		logger.debug('Connection reconnecting');
+		logger.debug('Connection reconnecting', {kind});
+	}
+
+	markSignalReconnecting(): void {
+		this.update(() => {
+			this.transitionConnection({type: 'connection.signalReconnecting', at: performance.now()});
+		});
+		logger.debug('Signalling reconnecting while media flows');
 	}
 
 	markReconnected(): void {
@@ -937,55 +1774,78 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 
 	disconnectFromVoiceChannel(reason: 'user' | 'error' | 'server' = 'user'): void {
 		assertDisconnectReason(reason, 'disconnectFromVoiceChannel.reason');
+		this.closeConnection(reason);
+		this.reconnect.setReconnectState(reason);
+		logger.debug('Disconnected from voice channel', {reason});
+	}
+
+	private closeConnection(reason: 'user' | 'error' | 'server'): void {
 		const {room} = this.connectionState;
 		this.update(() => {
 			this.isLocalDisconnecting = reason === 'user';
 		});
 		this.clearVoiceServerTimeout();
 		this.abortHotSwap();
-		if (room) {
-			room.removeAllListeners();
-			room.disconnect();
-			releaseE2EEWorker(room);
-		}
+		this.closePreparedServerMove();
+		if (room) this.endRoom(room);
+		this.closeAbandonedRoom(room);
 		this.update(() => {
 			this.transitionConnection({type: 'connection.disconnected', reason});
 		});
-		this.invalidateThrottleAttempt();
-		this.reconnect.setReconnectState(reason);
+		this.invalidateAttempt();
 		this.update(() => {
 			this.isLocalDisconnecting = false;
 		});
-		logger.debug('Disconnected from voice channel', {reason});
 	}
 
-	disconnectForChannelMove(): void {
+	handleVoiceServerLost(connectionId: string): void {
+		if (this.connectionState.connectionId !== connectionId) return;
+		const {room, guildId, channelId} = this.connectionState;
+		this.abortHotSwap();
+		if (room) this.endRoom(room);
+		this.update(() => {
+			this.transitionConnection({type: 'voiceServer.lost'});
+		});
+		if (channelId !== null) {
+			this.scheduleVoiceServerTimeout(guildId, channelId, LOST_VOICE_SERVER_TIMEOUT_MS);
+		}
+	}
+
+	disconnectForChannelMove(adopt = false): void {
 		assert.ok(this.connectionSnapshot !== null, 'disconnectForChannelMove pre-condition: connection snapshot present');
 		const {room} = this.connectionState;
+		const adopting = adopt && this.preparedServerMove?.ready === true;
+		if (this.preparedServerMove !== null) this.preparedServerMove.previousLoss = null;
+		this.heldMoveLoss = null;
 		this.clearVoiceServerTimeout();
 		this.abortHotSwap();
-		if (room) {
-			room.removeAllListeners();
-			room.disconnect();
-			releaseE2EEWorker(room);
-		}
+		if (room) this.endRoom(room);
 		this.update(() => {
-			this.transitionConnection({type: 'connection.disconnectForChannelMove'});
+			this.transitionConnection({type: 'connection.disconnectForChannelMove', adopt: adopting});
 		});
-		this.invalidateThrottleAttempt();
+		this.invalidateAttempt();
 		logger.debug('Disconnected for channel move (preserving connectionId)');
 	}
 
 	private disconnectRoomForTerminalUnload(room: Room | null, label: string): void {
 		if (!room) return;
 		try {
+			this.endRoom(room);
+			logger.debug('Terminal unload voice room disconnect requested', {label});
+		} catch (error) {
+			logger.warn('Terminal unload voice room disconnect failed', {label, error});
+		}
+	}
+
+	private endRoom(room: Room): void {
+		try {
 			room.removeAllListeners();
 			room.disconnect();
-			logger.debug('Terminal unload LiveKit room disconnect requested', {label});
-		} catch (error) {
-			logger.warn('Terminal unload LiveKit room disconnect failed', {label, error});
+		} finally {
+			releaseE2EEWorker(room);
+			releaseSharedVoiceAudioContext(room);
+			releaseFluxerVoiceRoomEngine(room);
 		}
-		releaseE2EEWorker(room);
 	}
 
 	hasTerminalUnloadTransports(): boolean {
@@ -998,6 +1858,8 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			this.connectionSnapshot !== null,
 			'disconnectTransportsForTerminalUnload pre-condition: snapshot present',
 		);
+		this.stageListenerSwitch?.control.cancel();
+		this.closePreparedServerMove();
 		const {room} = this.connectionState;
 		const {pendingRoom, previousRoom} = this.hotSwapState;
 		this.clearVoiceServerTimeout();
@@ -1013,7 +1875,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			this.isLocalDisconnecting = false;
 			this.transitionConnection({type: 'connection.cleanup'});
 		});
-		this.invalidateThrottleAttempt();
+		this.invalidateAttempt();
 	}
 
 	markReconnectionAttempted(): void {
@@ -1053,11 +1915,12 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 	resetConnectionState(): void {
 		assert.ok(this.connectionSnapshot !== null, 'resetConnectionState pre-condition: snapshot present');
 		this.abortHotSwap();
+		this.closePreparedServerMove();
 		this.update(() => {
 			this.isLocalDisconnecting = false;
 			this.transitionConnection({type: 'connection.reset'});
 		});
-		this.invalidateThrottleAttempt();
+		this.invalidateAttempt();
 		this.throttle.setInFlightConnect(false);
 	}
 
@@ -1066,22 +1929,72 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 		this.throttle.setInFlightConnect(false);
 	}
 
+	private closeSupersededRoom({supersededRoom, releasedPrevious}: VoiceRoomSupersession<Room>): void {
+		if (releasedPrevious !== null) this.disconnectPreviousRoom(releasedPrevious.room);
+		if (supersededRoom === null) return;
+		logger.info('Closing the voice room a newer VOICE_SERVER_UPDATE superseded before it connected');
+		supersededRoom.removeAllListeners();
+		supersededRoom.disconnect();
+		releaseFluxerVoiceRoomEngine(supersededRoom);
+	}
+
+	private closeAbandonedRoom(closedRoom: Room | null): void {
+		const {supersededRoom, releasedPrevious} = this.roomAttempts.abandon();
+		if (releasedPrevious !== null && releasedPrevious.room !== closedRoom) {
+			this.disconnectPreviousRoom(releasedPrevious.room);
+		}
+		if (supersededRoom === null) return;
+		logger.info('Closing the voice room still connecting at teardown');
+		supersededRoom.removeAllListeners();
+		supersededRoom.disconnect();
+		releaseFluxerVoiceRoomEngine(supersededRoom);
+	}
+
+	private abandonRoomAttempt(attempt: VoiceRoomAttempt<Room>): boolean {
+		if (!this.roomAttempts.settle(attempt)) return false;
+		this.releasePreviousRoom(attempt, false);
+		return true;
+	}
+
+	private releasePreviousRoom(attempt: VoiceRoomAttempt<Room>, connected: boolean): void {
+		const previous = attempt.takePrevious();
+		if (previous === null) return;
+		this.disconnectPreviousRoom(previous.room, connected ? previous.stopTracks : true);
+	}
+
 	abortConnection(): void {
 		assert.ok(this.connectionSnapshot !== null, 'abortConnection pre-condition: snapshot present');
 		this.clearVoiceServerTimeout();
 		this.abortHotSwap();
+		this.closePreparedServerMove();
 		this.update(() => {
 			this.isLocalDisconnecting = false;
 			this.transitionConnection({type: 'connection.abort'});
 		});
-		this.invalidateThrottleAttempt();
+		this.invalidateAttempt();
 		this.throttle.setInFlightConnect(false);
 		logger.debug('Connection aborted due to gateway error');
 	}
 
-	private scheduleVoiceServerTimeout(guildId: string | null, channelId: string): void {
+	noteHeldStageJoin(guildId: string | null, channelId: string): void {
+		if (!isFluxerVoiceSwitchOn()) return;
+		const state = this.connectionState;
+		if (state.connected || state.guildId !== guildId || state.channelId !== channelId) return;
+		if (this.voiceServerTimeoutSub === null) return;
+		const attemptId = this.connectionSnapshot.context.connectionAttemptId;
+		if (this.heldStageJoinAttemptId === attemptId) return;
+		this.heldStageJoinAttemptId = attemptId;
+		logger.debug('Stage join queued by the gateway, waiting for the voice server', {guildId, channelId});
+		this.scheduleVoiceServerTimeout(guildId, channelId, HELD_STAGE_JOIN_TIMEOUT_MS);
+	}
+
+	private scheduleVoiceServerTimeout(
+		guildId: string | null,
+		channelId: string,
+		timeoutMs = VOICE_SERVER_TIMEOUT_MS,
+	): void {
 		this.clearVoiceServerTimeout();
-		this.voiceServerTimeoutSub = timer(VOICE_SERVER_TIMEOUT_MS).subscribe(() => {
+		this.voiceServerTimeoutSub = timer(timeoutMs).subscribe(() => {
 			let didTimeout = false;
 			let abandonedConnectionId: string | null = null;
 			this.update(() => {
@@ -1094,12 +2007,13 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 					didTimeout = true;
 					abandonedConnectionId = this.connectionState.connectionId;
 					this.transitionConnection({type: 'voiceServer.timeout', guildId, channelId});
-					this.invalidateThrottleAttempt();
+					this.invalidateAttempt();
 					this.throttle.setInFlightConnect(false);
 					this.reconnect.setReconnectState('error');
 				}
 			});
 			if (didTimeout) {
+				this.abandonedAfterTimeout = this.reconnect.canRetry(guildId, channelId) ? abandonedConnectionId : null;
 				logger.debug('Sending voice state disconnect for abandoned voice connection after timeout', {
 					guildId,
 					channelId,
@@ -1108,6 +2022,34 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				sendVoiceStateDisconnect(guildId, abandonedConnectionId);
 			}
 		});
+	}
+
+	private selectServerUpdateDecision(
+		raw: VoiceServerUpdateData,
+		rejoin: VoiceConnectionRejoinTarget | null,
+	): VoiceConnectionSettledServerUpdateDecision {
+		return settleVoiceConnectionServerUpdateDecision(this.connectionSnapshot, raw, rejoin, (guildId, channelId) => {
+			logger.info('Taking a VOICE_SERVER_UPDATE for the running rejoin back into its channel', {
+				guildId,
+				channelId,
+				connectionId: raw.connection_id,
+			});
+			this.recoverConnectionExpectation(guildId, channelId, null);
+			return this.connectionSnapshot;
+		});
+	}
+
+	get holdsConnectingGrant(): boolean {
+		return holdsConnectingVoiceServerGrant(this.connectionSnapshot, this.roomAttempts.pendingAttemptId);
+	}
+
+	get holdsStageJoin(): boolean {
+		return this.heldStageJoinAttemptId === this.connectionSnapshot.context.connectionAttemptId;
+	}
+
+	private currentRoomEngine(attemptId: number, existingRoom: Room | null): VoiceRoomEngine | null {
+		if (this.attemptRoomEngine?.attemptId === attemptId) return this.attemptRoomEngine.engine;
+		return existingRoom !== null ? voiceRoomEngine(existingRoom) : null;
 	}
 
 	private disconnectPreviousRoom(previousRoom: Room | null, stopTracks = true): void {
@@ -1121,6 +2063,8 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			logger.warn('Failed to disconnect previous room', error);
 		}
 		releaseE2EEWorker(previousRoom);
+		releaseSharedVoiceAudioContext(previousRoom);
+		releaseFluxerVoiceRoomEngine(previousRoom);
 	}
 
 	private getPreviousRoomNonScreenShareTracks(previousRoom: Room): Array<LocalTrack> {
@@ -1205,17 +2149,14 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 		const {room} = this.connectionState;
 		this.clearVoiceServerTimeout();
 		this.abortHotSwap();
-		if (room) {
-			room.removeAllListeners();
-			room.disconnect();
-			releaseE2EEWorker(room);
-		}
+		this.closePreparedServerMove();
+		if (room) this.endRoom(room);
 		this.update(() => {
 			this.isLocalDisconnecting = false;
 			this.transitionConnection({type: 'connection.cleanup'});
 		});
 		this.throttle.reset();
-		this.invalidateThrottleAttempt();
+		this.invalidateAttempt();
 		this.reconnect.cleanup();
 		logger.debug('Cleanup complete');
 	}

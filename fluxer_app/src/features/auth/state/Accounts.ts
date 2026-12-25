@@ -308,6 +308,7 @@ class Accounts {
 		const account = this.requireAccount(accountKey);
 		for (const supersededKey of supersededAccountKeys(this.orderedAccounts, account)) {
 			try {
+				await this.voice.deleteSavedVoiceIdentity(supersededKey);
 				await SessionManager.removeAccount(supersededKey);
 				AccountAccess.forgetAccount(supersededKey);
 			} catch (error) {
@@ -321,6 +322,8 @@ class Accounts {
 			const resolvedAccountKey = this.requireAccount(accountKey).storageKey;
 			if (this.currentAccountKey === resolvedAccountKey) {
 				await this.leaveActiveVoiceChannel(VoiceAccountExitReason.ACCOUNT_REMOVED);
+			} else {
+				await this.voice.deleteSavedVoiceIdentity(resolvedAccountKey);
 			}
 			await SessionManager.removeAccount(resolvedAccountKey);
 			AccountAccess.forgetAccount(resolvedAccountKey);

@@ -3,14 +3,6 @@
 import type {EffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import {assign, initialTransition, type SnapshotFrom, setup, transition} from 'xstate';
 
-type VoiceMediaPermissionWarmupState =
-	| 'unknown'
-	| 'checking'
-	| 'granted'
-	| 'denied'
-	| 'unavailable'
-	| 'failedContinuing';
-
 type VoiceMediaMicrophoneState =
 	| 'disabled'
 	| 'enabling'
@@ -61,7 +53,6 @@ interface VoiceMediaRefreshContext {
 }
 
 interface VoiceMediaContext {
-	permissionWarmup: VoiceMediaPermissionWarmupState;
 	microphone: VoiceMediaMicrophoneContext;
 	speakingDetector: VoiceMediaSpeakingDetectorState;
 	refresh: VoiceMediaRefreshContext;
@@ -73,11 +64,7 @@ interface VoiceMediaContext {
 }
 
 export type VoiceMediaEvent =
-	| {type: 'permission.warmup.start'}
-	| {type: 'permission.warmup.granted'}
 	| {type: 'permission.warmup.denied'}
-	| {type: 'permission.warmup.unavailable'}
-	| {type: 'permission.warmup.failedContinuing'}
 	| {
 			type: 'microphone.enable.request';
 			hasPublication: boolean;
@@ -124,7 +111,6 @@ const DEFAULT_AUDIO_CONTROLS: VoiceMediaAudioControls = {
 
 function initialContext(): VoiceMediaContext {
 	return {
-		permissionWarmup: 'unknown',
 		microphone: {
 			state: 'disabled',
 			hasPublication: false,
@@ -180,7 +166,6 @@ function handleWarmupDenied(context: VoiceMediaContext): VoiceMediaContext {
 	return appendCommands(
 		{
 			...context,
-			permissionWarmup: 'denied',
 			microphone: {
 				state: 'permissionDenied',
 				hasPublication: false,
@@ -444,7 +429,12 @@ function reconcileAudio(
 	const effectiveMute = event.permissionMuted || event.audioState.effectiveMute || event.audioState.effectiveDeaf;
 	const commands: Array<VoiceMediaCommand> = [];
 	if (event.permissionMuted) {
-		commands.push({type: 'microphone.disable'}, {type: 'voiceState.syncSelfMute', selfMute: true});
+		commands.push(
+			event.hasLiveMicrophonePublication
+				? {type: 'microphone.mutePublications', reason: 'speak permission denied'}
+				: {type: 'microphone.disable'},
+			{type: 'voiceState.syncSelfMute', selfMute: true},
+		);
 	} else if (effectiveMute) {
 		commands.push({type: 'microphone.mutePublications', reason: 'voice state update'});
 	} else if (!event.hasLiveMicrophonePublication) {
@@ -493,11 +483,7 @@ const voiceMediaStateMachine = setup({
 		events: VoiceMediaEvent;
 	},
 	actions: {
-		warmupStart: assign(({context}) => ({...context, permissionWarmup: 'checking'})),
-		warmupGranted: assign(({context}) => ({...context, permissionWarmup: 'granted'})),
 		warmupDenied: assign(({context}) => handleWarmupDenied(context)),
-		warmupUnavailable: assign(({context}) => ({...context, permissionWarmup: 'unavailable'})),
-		warmupFailedContinuing: assign(({context}) => ({...context, permissionWarmup: 'failedContinuing'})),
 		requestMicrophoneEnable: assign(({context, event}) =>
 			event.type === 'microphone.enable.request' ? requestMicrophoneEnable(context, event) : context,
 		),
@@ -628,11 +614,7 @@ const voiceMediaStateMachine = setup({
 	states: {
 		tracking: {
 			on: {
-				'permission.warmup.start': {actions: 'warmupStart'},
-				'permission.warmup.granted': {actions: 'warmupGranted'},
 				'permission.warmup.denied': {actions: 'warmupDenied'},
-				'permission.warmup.unavailable': {actions: 'warmupUnavailable'},
-				'permission.warmup.failedContinuing': {actions: 'warmupFailedContinuing'},
 				'microphone.enable.request': {actions: 'requestMicrophoneEnable'},
 				'microphone.enable.success': {actions: 'completeMicrophoneEnable'},
 				'microphone.enable.failure': {actions: 'failMicrophoneEnable'},

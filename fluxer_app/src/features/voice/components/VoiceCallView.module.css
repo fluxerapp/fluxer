@@ -65,21 +65,32 @@
 	position: absolute;
 	inset: 0;
 	border-radius: var(--radius-lg);
-	border: 0 solid var(--voice-status-success);
-	transition-property: border;
-	transition-delay: 0.1s;
-	transition-duration: 0.2s;
+	border: var(--speaking-indicator-width) solid var(--voice-status-success);
+	opacity: 0;
+	transition: opacity 0.2s 0.1s;
+	will-change: opacity;
 	pointer-events: none;
 }
 
 .pinnedParticipant::after {
-	border-width: 0 !important;
+	display: none;
 }
 
 .lkParticipantTile[data-speaking='true']::after {
+	opacity: 1;
 	transition-delay: 0s;
-	transition-duration: 0.2s;
+}
+
+.liveKitSpeakingRing::after {
+	border-width: 0;
+	opacity: 1;
+	transition: border-width 0.2s 0.1s;
+	will-change: auto;
+}
+
+.liveKitSpeakingRing[data-speaking='true']::after {
 	border-width: var(--speaking-indicator-width);
+	transition-delay: 0s;
 }
 
 .lkParticipantTile video {
@@ -911,11 +922,13 @@
 	--voice-hud-pointer-events: auto;
 }
 
-.voiceRoot.pointerActive,
-.voiceRoot:not(.voiceCallFullscreen):has(:focus-visible),
-.voiceRoot.contextMenuActive,
-.voiceRoot.keyboardModeActive,
-.voiceRoot.interactionActive {
+.voiceRoot.hudVisible,
+.voiceRoot.keyboardModeActive:focus-within,
+.voiceRoot.interactionActive,
+.voiceRoot.liveKitHud.pointerActive,
+.voiceRoot.liveKitHud:not(.voiceCallFullscreen):has(:focus-visible),
+.voiceRoot.liveKitHud.contextMenuActive,
+.voiceRoot.liveKitHud.keyboardModeActive {
 	--voice-hud-opacity: 1;
 	--voice-hud-pointer-events: auto;
 }
@@ -1283,6 +1296,14 @@
 	--voice-call-safe-bottom-padding: 0px;
 }
 
+.root:not(.liveKitHud):has(.mainContentGrid) .voiceEdgeFadeTop::before {
+	bottom: 0;
+}
+
+.root:not(.liveKitHud):has(.mainContentGrid) .voiceEdgeFadeBottom::before {
+	height: 100%;
+}
+
 .mainContentFocusFullscreen {
 	--voice-call-horizontal-padding: 0px;
 	--voice-call-safe-top-padding: 0px;
@@ -1496,24 +1517,102 @@
 	--stage-hud-opacity: 1;
 }
 
-.stageHud .stageHudItem {
+.stageHud :is(.stageHudItem, .stageHudBar) {
 	opacity: var(--stage-hud-opacity);
 	transition: opacity 160ms ease-out;
 }
 
 @media (hover: hover) {
-	.stageHud:not(.pointerActive, .contextMenuActive, .keyboardModeActive, .stageHudPinned, :has(.stageHudItem:hover)) {
+	.stageHud:not(
+		.hudVisible,
+		.liveKitHud.pointerActive,
+		.liveKitHud.contextMenuActive,
+		.liveKitHud.keyboardModeActive,
+		.stageHudPinned,
+		.keyboardModeActive:focus-within,
+		:has(:is(.stageHudItem, .stageHudBar):hover)
+	) {
 		--stage-hud-opacity: 0;
 	}
 
-	.stageHud:not(.pointerActive, .contextMenuActive, .keyboardModeActive, .stageHudPinned, :has(.stageHudItem:hover))
+	.stageHud:not(
+			.hudVisible,
+			.liveKitHud.pointerActive,
+			.liveKitHud.contextMenuActive,
+			.liveKitHud.keyboardModeActive,
+			.stageHudPinned,
+			.keyboardModeActive:focus-within,
+			:has(:is(.stageHudItem, .stageHudBar):hover)
+		)
 		:is(.stageHudItem, .stageHudItem *) {
 		pointer-events: none;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.stageHud .stageHudItem {
+	.stageHud :is(.stageHudItem, .stageHudBar) {
 		transition: none;
+	}
+}
+
+.galleryPaged {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	min-height: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.galleryPageArrow {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+	transform: translateY(-50%);
+}
+
+.galleryPageArrowPrevious {
+	inset-inline-start: 0.5rem;
+}
+
+.galleryPageArrowNext {
+	inset-inline-end: 0.5rem;
+}
+
+.galleryPagePosition {
+	position: absolute;
+	bottom: 0.5rem;
+	left: 50%;
+	z-index: 2;
+	transform: translateX(-50%);
+	padding: 0.125rem 0.5rem;
+	border-radius: 0.5rem;
+	background: rgb(0 0 0 / 0.6);
+	color: var(--text-primary);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
+.popoutCallContainer {
+	container-type: size;
+	container-name: voice-popout-call;
+}
+
+@container voice-popout-call (max-height: 200px) {
+	.voiceHeader,
+	.mainContent,
+	.voiceCallPendingMain {
+		display: none;
+	}
+
+	.root {
+		grid-template-rows: 0 0 minmax(0, 1fr);
+	}
+
+	.controlBarContainer {
+		align-self: center;
+		padding-top: 0;
+		padding-bottom: 0;
 	}
 }

@@ -159,6 +159,10 @@
 	overflow: hidden;
 }
 
+.layoutHostShort {
+	padding-bottom: var(--compact-call-grid-safe-bottom);
+}
+
 .layoutHostFullHeight {
 	--voice-call-horizontal-padding: clamp(1rem, 8vw, 14rem);
 	width: 100%;

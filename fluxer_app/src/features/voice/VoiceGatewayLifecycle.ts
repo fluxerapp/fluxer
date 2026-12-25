@@ -12,6 +12,10 @@ export function reportGatewayErrorToVoice(error: GatewayErrorData): void {
 	VoiceRuntime.handleGatewayError(error);
 }
 
+export function noteMainGatewayDisconnectToVoice(): void {
+	VoiceRuntime.handleMainGatewayDisconnect();
+}
+
 export function teardownVoiceForFatalGatewayCrash(): void {
 	VoiceRuntime.cleanup();
 }

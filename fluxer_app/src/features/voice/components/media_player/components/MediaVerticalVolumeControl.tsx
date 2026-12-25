@@ -32,6 +32,7 @@ interface MediaVerticalVolumeControlProps {
 	position?: 'above' | 'below';
 	maxVolume?: number;
 	ariaLabel?: string;
+	mutedDisplay?: 'zero' | 'dimmed';
 }
 
 const POPOUT_GAP = 8;
@@ -46,6 +47,7 @@ export function MediaVerticalVolumeControl({
 	position = 'above',
 	maxVolume = 1,
 	ariaLabel,
+	mutedDisplay = 'zero',
 }: MediaVerticalVolumeControlProps) {
 	const {i18n} = useLingui();
 	const buttonRef = useRef<HTMLButtonElement>(null);
@@ -85,7 +87,7 @@ export function MediaVerticalVolumeControl({
 		};
 	}, [portalHost]);
 	const Icon = getVolumeIcon(volume, isMuted);
-	const displayVolume = isMuted ? 0 : volume;
+	const displayVolume = isMuted && mutedDisplay === 'zero' ? 0 : volume;
 	const isOpen = isHovered || isDragging;
 	const updatePopoutPosition = useCallback(() => {
 		const button = buttonRef.current;
@@ -246,7 +248,7 @@ export function MediaVerticalVolumeControl({
 						onValueChange={handleSliderValueChange}
 						onPointerInteractionChange={handleSliderInteractionChange}
 						stopEventPropagation
-						className={styles.volumeSlider}
+						className={clsx(styles.volumeSlider, isMuted && mutedDisplay === 'dimmed' && styles.volumeSliderDimmed)}
 						data-flx="voice.media-player.media-vertical-volume-control.volume-slider"
 					/>
 				</div>

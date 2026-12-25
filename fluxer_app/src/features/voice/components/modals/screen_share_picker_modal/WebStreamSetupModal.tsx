@@ -9,7 +9,6 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {type SegmentedTab, SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import {supportsDesktopScreenShareAudioCapture} from '@app/features/ui/utils/NativeUtils';
-import PrivacyPreferences from '@app/features/user/state/PrivacyPreferences';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import styles from '@app/features/voice/components/modals/screen_share_picker_modal/WebStreamSetupModal.module.css';
 import {useVideoQualityCaps} from '@app/features/voice/components/StreamSettingsMenuContent';
@@ -18,6 +17,9 @@ import {
 	type StreamSettingsQualityWrite,
 	selectStreamSettingsQualityMenuState,
 } from '@app/features/voice/components/StreamSettingsMenuContentStateMachine';
+import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import ScreenSharePreviewSession from '@app/features/voice/state/ScreenSharePreviewSession';
 import VoiceSettings, {type StreamingMode} from '@app/features/voice/state/VoiceSettings';
 import {
 	resolveScreenShareFrameRate,
@@ -37,7 +39,7 @@ import {useLingui} from '@lingui/react/macro';
 import {AtomIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useCallback, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 
 const logger = new Logger('WebStreamSetupModal');
 
@@ -68,6 +70,12 @@ const SHARE_AUDIO_HINT_DESCRIPTOR = msg({
 	comment:
 		'Description under the "Share audio" switch in the web stream setup modal. The browser picker owns the final audio choice.',
 });
+const SHARE_AUDIO_WHOLE_SCREEN_HINT_DESCRIPTOR = msg({
+	message:
+		"Your browser lets you choose whether to include audio when you pick what to share. To share a whole screen's sound, use the desktop app.",
+	comment:
+		'Description under the "Share audio" switch in the web stream setup modal. The browser picker makes the final audio choice. A whole screen shares without audio on web because the browser would also capture the call.',
+});
 const PREVIEW_IMAGE_DESCRIPTOR = msg({
 	message: 'Share a preview image',
 	comment:
@@ -76,6 +84,11 @@ const PREVIEW_IMAGE_DESCRIPTOR = msg({
 const PREVIEW_IMAGE_HINT_DESCRIPTOR = msg({
 	message: 'People can see a still image of what you share before they start watching.',
 	comment: 'Description under the "Share a preview image" switch in the web stream setup modal.',
+});
+const PREVIEW_NOT_E2EE_DESCRIPTOR = msg({
+	message: "Preview images aren't end-to-end encrypted.",
+	comment:
+		'Helper text under the "Share a preview image" switch. Preview images are uploaded outside the call encryption.',
 });
 const SUMMARY_DESCRIPTOR = msg({
 	message: '{resolution} at {fps} FPS',
@@ -193,10 +206,21 @@ export const WebStreamSetupModal = observer(() => {
 		},
 		[target.mode],
 	);
-	const previewsEnabled = !PrivacyPreferences.getDisableStreamPreviews();
+	useEffect(() => ScreenSharePreviewSession.beginSetup(), []);
+	const previewsEnabled = !ScreenSharePreviewSession.arePreviewsDisabled();
 	const handlePreviewsToggle = useCallback((enabled: boolean) => {
-		PrivacyPreferences.setDisableStreamPreviews(!enabled);
+		ScreenSharePreviewSession.setPreviewEnabled(enabled);
 	}, []);
+	const previewSwitch = (
+		<Switch
+			label={i18n._(PREVIEW_IMAGE_DESCRIPTOR)}
+			description={i18n._(PREVIEW_IMAGE_HINT_DESCRIPTOR)}
+			value={previewsEnabled}
+			disabled={ScreenSharePreviewSession.isUserOptedOut()}
+			onChange={handlePreviewsToggle}
+			data-flx="voice.web-stream-setup-modal.show-previews"
+		/>
+	);
 	const handleStream = useCallback(async () => {
 		if (starting) return;
 		setStarting(true);
@@ -281,19 +305,26 @@ export const WebStreamSetupModal = observer(() => {
 						{supportsAudio && (
 							<Switch
 								label={i18n._(SHARE_AUDIO_DESCRIPTOR)}
-								description={i18n._(SHARE_AUDIO_HINT_DESCRIPTOR)}
+								description={i18n._(
+									isFluxerVoiceCaptureActive() ? SHARE_AUDIO_WHOLE_SCREEN_HINT_DESCRIPTOR : SHARE_AUDIO_HINT_DESCRIPTOR,
+								)}
 								value={shareAudio}
 								onChange={setShareAudio}
 								data-flx="voice.web-stream-setup-modal.share-audio"
 							/>
 						)}
-						<Switch
-							label={i18n._(PREVIEW_IMAGE_DESCRIPTOR)}
-							description={i18n._(PREVIEW_IMAGE_HINT_DESCRIPTOR)}
-							value={previewsEnabled}
-							onChange={handlePreviewsToggle}
-							data-flx="voice.web-stream-setup-modal.show-previews"
-						/>
+						{isFluxerVoiceSwitchOn() ? (
+							<div className={styles.previewSwitch} data-flx="voice.web-stream-setup-modal.preview-switch">
+								{previewSwitch}
+								{ScreenSharePreviewSession.appliesPerStream() && (
+									<p className={styles.previewHelper} data-flx="voice.web-stream-setup-modal.preview-e2ee-helper">
+										{i18n._(PREVIEW_NOT_E2EE_DESCRIPTOR)}
+									</p>
+								)}
+							</div>
+						) : (
+							previewSwitch
+						)}
 					</div>
 				</div>
 			</Modal.Content>

@@ -32,8 +32,8 @@ export function supportsRequestIdleCallback(_window: Window): _window is Window 
 	return 'requestIdleCallback' in _window;
 }
 
-export function getExtendedDocument(): ExtendedDocument {
-	return document as ExtendedDocument;
+export function getExtendedDocument(ownerDocument: Document = document): ExtendedDocument {
+	return ownerDocument as ExtendedDocument;
 }
 
 function isExtendedWindow(_window: Window): _window is ExtendedWindow {

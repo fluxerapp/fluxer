@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import NoiseSuppressionAvailability from '@app/features/voice/utils/noise_suppression/NoiseSuppressionAvailability';
 import type {VoiceNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionBackends';
@@ -7,8 +8,15 @@ import {resolveNoiseSuppressionBackend} from '@app/features/voice/utils/noise_su
 import {
 	getActiveInputDeviceLabel,
 	getActiveVoiceProcessingMode,
+	resolveFluxerVoiceCaptureFromState,
 	resolveVoiceProcessingFromStateForDeviceLabel,
 } from '@app/features/voice/utils/VoiceProcessingProfile';
+import {NsMode} from '@fluxer/voice_client/policy';
+
+export interface NoiseSuppressionState {
+	readonly mode: VoiceNoiseSuppressionBackend | NsMode;
+	readonly fallback: string | null;
+}
 
 export function readNoiseSuppressionBackend(): VoiceNoiseSuppressionBackend {
 	return resolveNoiseSuppressionBackend(VoiceSettings.getNoiseSuppressionBackend());
@@ -28,22 +36,38 @@ export function readEffectiveNoiseSuppressionBackend(): VoiceNoiseSuppressionBac
 	);
 }
 
+function deepFilterFallback(): string | null {
+	if (NoiseSuppressionAvailability.nativeEnhancedNoise === false) return 'unavailable';
+	if (NoiseSuppressionAvailability.failures.get('deep_filter')?.active === true) return 'failed';
+	if (NoiseSuppressionAvailability.deepFilterSuspended) return 'suspended';
+	return NoiseSuppressionAvailability.deepFilterPending ? 'loading' : null;
+}
+
+export function readNoiseSuppressionState(): NoiseSuppressionState {
+	if (!isFluxerVoiceCaptureActive()) return {mode: readEffectiveNoiseSuppressionBackend(), fallback: null};
+	const mode = resolveFluxerVoiceCaptureFromState(VoiceSettings).noiseMode;
+	return {mode, fallback: mode === NsMode.DEEP_FILTER ? deepFilterFallback() : null};
+}
+
 export function readVoiceInputDiagnostics() {
 	const profile = resolveVoiceProcessingFromStateForDeviceLabel(
 		VoiceSettings,
 		getActiveInputDeviceLabel(VoiceSettings),
 	);
 	const capture = NoiseSuppressionAvailability.captureSettings;
+	const browserEchoCancellation =
+		capture?.echoCancellation === undefined ? profile.echoCancellation : Boolean(capture.echoCancellation);
+	const browserAutoGainControl = capture?.autoGainControl ?? profile.autoGainControl;
+	const engineApm = profile.fluxerVoice?.apm;
+	const noiseSuppression = readNoiseSuppressionState();
 	return {
-		echoCancellation:
-			capture?.echoCancellation === undefined ? profile.echoCancellation : Boolean(capture.echoCancellation),
+		echoCancellation: engineApm === undefined ? browserEchoCancellation : engineApm.aecEnabled,
 		browserNoiseSuppression: capture?.noiseSuppression ?? profile.browserNoiseSuppression,
-		autoGainControl: capture?.autoGainControl ?? profile.autoGainControl,
-		noiseSuppressionBackend: readEffectiveNoiseSuppressionBackend(),
-		requestedNoiseSuppressionBackend: readRequestedNoiseSuppressionBackend(),
+		autoGainControl: engineApm === undefined ? browserAutoGainControl : engineApm.agcEnabled,
+		noiseSuppressionMode: noiseSuppression.mode,
+		noiseSuppressionFallback: noiseSuppression.fallback,
 		processingMode: profile.mode,
 		voiceInputGraphUnavailable: NoiseSuppressionAvailability.voiceInputGraphUnavailable,
-		deepFilterLevels: NoiseSuppressionAvailability.deepFilterLevels,
 	};
 }
 

@@ -2,6 +2,7 @@
 
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import {clamp} from '@app/features/ui/components/slider/SliderMath';
+import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import '@app/features/voice/components/VoiceCallView.module.css';
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import Channels from '@app/features/channel/state/Channels';
@@ -13,6 +14,10 @@ import {appZoomPx, getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomU
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {
+	disconnectVoiceWithoutFluxerVoice,
+	leaveVoiceChannelAsUser,
+} from '@app/features/voice/commands/VoiceLeaveCommands';
 import styles from '@app/features/voice/components/PiPOverlay.module.css';
 import {PiPFooter} from '@app/features/voice/components/pip_overlay/PiPFooter';
 import {PiPHeader} from '@app/features/voice/components/pip_overlay/PiPHeader';
@@ -41,7 +46,8 @@ import {useFindTrackRef} from '@app/features/voice/components/pip_overlay/useFin
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {useStreamSpectators} from '@app/features/voice/components/useStreamSpectators';
 import {VoiceParticipantTile} from '@app/features/voice/components/VoiceParticipantTile';
-import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
+import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
+import {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {VOICE_DISCONNECT_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {msg} from '@lingui/core/macro';
@@ -88,7 +94,7 @@ interface DragState {
 	dragging: boolean;
 }
 
-export const PiPOverlayInner = observer(function PiPOverlayInner({content, room}: PiPOverlayInnerProps) {
+const PiPOverlayInnerUnscoped = observer(function PiPOverlayInner({content, room}: PiPOverlayInnerProps) {
 	if (!room) {
 		return (
 			<PiPOverlayInnerBase
@@ -107,6 +113,8 @@ export const PiPOverlayInner = observer(function PiPOverlayInner({content, room}
 		/>
 	);
 });
+
+export const PiPOverlayInner = withVoiceRoomScope(PiPOverlayInnerUnscoped);
 
 const PiPOverlayInnerWithLiveKitTrack = observer(function PiPOverlayInnerWithLiveKitTrack({
 	content,
@@ -626,7 +634,11 @@ const PiPOverlayInnerBase = observer(function PiPOverlayInnerBase({content, room
 	);
 	const handleDisconnect = useCallback(async (e: React.MouseEvent) => {
 		e.stopPropagation();
-		await MediaEngine.disconnectFromVoiceChannel('user');
+		if (isFluxerVoiceSwitchOn()) {
+			leaveVoiceChannelAsUser({afterLeave: () => PiP.close()});
+			return;
+		}
+		await disconnectVoiceWithoutFluxerVoice();
 		PiP.close();
 	}, []);
 	const returnToCall = useCallback(() => {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {observeResize} from '@app/features/platform/utils/SharedResizeObserver';
+import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import ContextMenu from '@app/features/ui/state/ContextMenu';
 import {
 	getScreenShareVideoSubscriptionRecoveryKey,
@@ -8,7 +8,6 @@ import {
 	screenShareVideoSubscriptionRecoveryCoordinator,
 } from '@app/features/voice/components/voice_participant_tile/ScreenShareVideoSubscriptionRecovery';
 import {logger} from '@app/features/voice/components/voice_participant_tile/shared';
-import {resolveDevicePixelRatio} from '@app/features/voice/DevicePixelRatio';
 import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
 import {useStoreVersion} from '@app/features/voice/engine/Store';
@@ -23,21 +22,15 @@ import {
 } from '@app/features/voice/engine/VoiceTrackSource';
 import VoiceEngineV2AppSubscriptionAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppSubscriptionAdapter';
 import {
-	applyScreenShareViewerDemand,
-	isWithinScreenShareViewerDemandDeadBand,
-	measureScreenShareViewerDemand,
-	releaseScreenShareViewerDemand,
-	SCREEN_SHARE_VIEWER_DEMAND_DEBOUNCE_MS,
 	type ScreenSharePublicationOperation,
-	type ScreenShareViewerDemandDimensions,
 	syncScreenSharePublication,
 	syncWatchedScreenSharePublications,
 } from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
 import {isTrackReference, TrackRefContext, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {type Participant, ParticipantEvent, type RemoteTrackPublication, type Track} from 'livekit-client';
-import {autorun} from 'mobx';
+import {untracked} from 'mobx';
 import type React from 'react';
-import {useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 
 const SCREEN_SHARE_SOURCE = VoiceTrackSource.ScreenShare as Track.Source;
 const SCREEN_SHARE_AUDIO_SOURCE = VoiceTrackSource.ScreenShareAudio as Track.Source;
@@ -79,43 +72,89 @@ export function useEffectiveTrackRef(explicit?: TrackReferenceOrPlaceholder) {
 	return (explicit ?? ctx) as TrackReferenceOrPlaceholder | undefined;
 }
 
-export function useIntersection<T extends Element>(enabled: boolean) {
-	const ref = useRef<T | null>(null);
-	const [isIntersecting, setIsIntersecting] = useState(false);
-	useEffect(() => {
-		if (!enabled) {
-			setIsIntersecting(false);
-			return;
-		}
-		const el = ref.current;
-		if (!el) return;
-		const ownerWindow = el.ownerDocument.defaultView ?? window;
-		if (typeof ownerWindow.IntersectionObserver === 'undefined') {
-			setIsIntersecting(true);
-			return;
-		}
-		const observer = new ownerWindow.IntersectionObserver(
-			(observerEntries) => setIsIntersecting(observerEntries.some((entry) => entry.isIntersecting)),
+const subscribeNever = (): (() => void) => () => {};
+const readFalse = (): boolean => false;
+
+function hasIntersectionObserver(element: Element | null): boolean {
+	const ownerWindow = element?.ownerDocument.defaultView ?? window;
+	return typeof ownerWindow.IntersectionObserver !== 'undefined';
+}
+
+class IntersectionRef<T extends Element> implements React.RefObject<T | null> {
+	private element: T | null = null;
+	private listener: (() => void) | null = null;
+	private observer: IntersectionObserver | null = null;
+	private intersecting = false;
+
+	get current(): T | null {
+		return this.element;
+	}
+
+	set current(element: T | null) {
+		if (element === this.element) return;
+		this.element = element;
+		this.observe();
+	}
+
+	readonly subscribe = (listener: () => void): (() => void) => {
+		this.listener = listener;
+		this.observe();
+		return () => {
+			this.listener = null;
+			this.observe();
+			this.intersecting = false;
+		};
+	};
+
+	readonly read = (): boolean => !hasIntersectionObserver(this.element) || this.intersecting;
+
+	private observe(): void {
+		this.observer?.disconnect();
+		this.observer = null;
+		const element = this.element;
+		const listener = this.listener;
+		if (element === null || listener === null || !hasIntersectionObserver(element)) return;
+		const ownerWindow = element.ownerDocument.defaultView ?? window;
+		this.observer = new ownerWindow.IntersectionObserver(
+			(observerEntries) => {
+				const intersecting = observerEntries.some((entry) => entry.isIntersecting);
+				if (intersecting === this.intersecting) return;
+				this.intersecting = intersecting;
+				listener();
+			},
 			{rootMargin: '120px', threshold: [0, 0.1]},
 		);
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, [enabled]);
+		this.observer.observe(element);
+	}
+}
+
+export function useIntersection<T extends Element>(enabled: boolean) {
+	const [ref] = useState(() => new IntersectionRef<T>());
+	const isIntersecting = useSyncExternalStore(
+		enabled ? ref.subscribe : subscribeNever,
+		enabled ? ref.read : readFalse,
+		readFalse,
+	);
 	return {ref, isIntersecting};
 }
 
+function isContextMenuOnElement(element: HTMLElement | null): boolean {
+	const target = ContextMenu.contextMenu?.target?.target;
+	return target instanceof Node && element !== null && element.contains(target);
+}
+
+class TileContextMenuActive {
+	constructor(private readonly tileElRef: React.RefObject<HTMLElement | null>) {}
+
+	readonly subscribe = (listener: () => void): (() => void) =>
+		safeReaction(() => isContextMenuOnElement(this.tileElRef.current), listener);
+
+	readonly read = (): boolean => untracked(() => isContextMenuOnElement(this.tileElRef.current));
+}
+
 export function useTileContextMenuActive(tileElRef: React.RefObject<HTMLElement | null>) {
-	const [open, setOpen] = useState(false);
-	useEffect(() => {
-		const disposer = autorun(() => {
-			const cm = ContextMenu.contextMenu;
-			const target = cm?.target?.target;
-			const el = tileElRef.current;
-			setOpen(Boolean(cm && target instanceof Node && el?.contains(target)));
-		});
-		return () => disposer();
-	}, [tileElRef]);
-	return open;
+	const source = useMemo(() => new TileContextMenuActive(tileElRef), [tileElRef]);
+	return useSyncExternalStore(source.subscribe, source.read, source.read);
 }
 
 type ManagedVideoPublicationRef = React.RefObject<RemoteTrackPublication | null>;
@@ -258,6 +297,20 @@ interface ScreenShareAudioPublicationState {
 	hasTrack: boolean;
 }
 
+const NO_SCREEN_SHARE_AUDIO_PUBLICATION: ScreenShareAudioPublicationState = Object.freeze({
+	publication: null,
+	hasTrack: false,
+});
+
+const SCREEN_SHARE_AUDIO_PUBLICATION_EVENTS = [
+	ParticipantEvent.TrackPublished,
+	ParticipantEvent.TrackUnpublished,
+	ParticipantEvent.TrackSubscribed,
+	ParticipantEvent.TrackUnsubscribed,
+	ParticipantEvent.TrackMuted,
+	ParticipantEvent.TrackUnmuted,
+] as const;
+
 function unsubscribeRemotePublication(publication: RemoteTrackPublication | null, label: string): void {
 	syncScreenSharePublication({
 		publication,
@@ -279,111 +332,52 @@ function getScreenShareAudioPublication(participant: Participant): RemoteTrackPu
 	return null;
 }
 
+class ScreenShareAudioPublicationSource {
+	private state = NO_SCREEN_SHARE_AUDIO_PUBLICATION;
+
+	constructor(private readonly participant: Participant) {}
+
+	readonly subscribe = (listener: () => void): (() => void) => {
+		const update = () => {
+			const previous = this.state;
+			const next = this.read();
+			logger.debug('Resolved screen share audio publication', {
+				participantIdentity: this.participant.identity,
+				trackSid: next.publication?.trackSid ?? null,
+				hasTrack: next.hasTrack,
+				isSubscribed: next.publication?.isSubscribed ?? null,
+				source: next.publication?.source ?? null,
+				trackName: next.publication?.trackName ?? null,
+			});
+			if (next !== previous) listener();
+		};
+		for (const event of SCREEN_SHARE_AUDIO_PUBLICATION_EVENTS) this.participant.on(event, update);
+		return () => {
+			for (const event of SCREEN_SHARE_AUDIO_PUBLICATION_EVENTS) this.participant.off(event, update);
+		};
+	};
+
+	readonly read = (): ScreenShareAudioPublicationState => {
+		const publication = getScreenShareAudioPublication(this.participant);
+		const hasTrack = Boolean(publication?.track);
+		if (publication === this.state.publication && hasTrack === this.state.hasTrack) return this.state;
+		this.state = publication === null ? NO_SCREEN_SHARE_AUDIO_PUBLICATION : {publication, hasTrack};
+		return this.state;
+	};
+}
+
+const readNoScreenShareAudioPublication = (): ScreenShareAudioPublicationState => NO_SCREEN_SHARE_AUDIO_PUBLICATION;
+
 export function useScreenShareAudioPublication(
 	participant: Participant,
 	enabled: boolean,
 ): ScreenShareAudioPublicationState {
-	const [publication, setPublication] = useState<RemoteTrackPublication | null>(null);
-	const [hasTrack, setHasTrack] = useState(false);
-	useEffect(() => {
-		if (!enabled) {
-			setPublication(null);
-			setHasTrack(false);
-			return;
-		}
-		const update = () => {
-			const next = getScreenShareAudioPublication(participant);
-			logger.debug('Resolved screen share audio publication', {
-				participantIdentity: participant.identity,
-				trackSid: next?.trackSid ?? null,
-				hasTrack: Boolean(next?.track),
-				isSubscribed: next?.isSubscribed ?? null,
-				source: next?.source ?? null,
-				trackName: next?.trackName ?? null,
-			});
-			setPublication((previousPublication) => {
-				const nextPublication = next ?? null;
-				return previousPublication === nextPublication ? previousPublication : nextPublication;
-			});
-			setHasTrack(Boolean(next?.track));
-		};
-		update();
-		participant.on(ParticipantEvent.TrackPublished, update);
-		participant.on(ParticipantEvent.TrackUnpublished, update);
-		participant.on(ParticipantEvent.TrackSubscribed, update);
-		participant.on(ParticipantEvent.TrackUnsubscribed, update);
-		participant.on(ParticipantEvent.TrackMuted, update);
-		participant.on(ParticipantEvent.TrackUnmuted, update);
-		return () => {
-			participant.off(ParticipantEvent.TrackPublished, update);
-			participant.off(ParticipantEvent.TrackUnpublished, update);
-			participant.off(ParticipantEvent.TrackSubscribed, update);
-			participant.off(ParticipantEvent.TrackUnsubscribed, update);
-			participant.off(ParticipantEvent.TrackMuted, update);
-			participant.off(ParticipantEvent.TrackUnmuted, update);
-		};
-	}, [participant, enabled]);
-	return {publication, hasTrack};
-}
-
-let nextScreenShareViewerDemandKey = 0;
-
-export function useScreenShareViewerDemand({
-	enabled,
-	publication,
-	videoRef,
-	onError,
-}: {
-	enabled: boolean;
-	publication: RemoteTrackPublication | null | undefined;
-	videoRef: React.RefObject<HTMLVideoElement | null>;
-	onError?: (operation: ScreenSharePublicationOperation, label: string, error: unknown) => void;
-}): void {
-	const viewerKeyRef = useRef<string | null>(null);
-	if (viewerKeyRef.current === null) {
-		nextScreenShareViewerDemandKey += 1;
-		viewerKeyRef.current = `screen-share-viewer-${nextScreenShareViewerDemandKey}`;
-	}
-	const viewerKey = viewerKeyRef.current;
-	const trackSid = publication?.trackSid ?? null;
-	const onErrorRef = useRef(onError);
-	onErrorRef.current = onError;
-	useEffect(() => {
-		if (!enabled || !publication || !trackSid) return;
-		const element = videoRef.current;
-		if (!element) return;
-		const label = 'screen share video publication';
-		const handleError = (operation: ScreenSharePublicationOperation, errorLabel: string, error: unknown) => {
-			logger.error(`${operation} failed for ${errorLabel}`, error);
-			onErrorRef.current?.(operation, errorLabel, error);
-		};
-		let applied: ScreenShareViewerDemandDimensions | null = null;
-		let timeoutId: ReturnType<typeof setTimeout> | null = null;
-		const apply = () => {
-			timeoutId = null;
-			const target = videoRef.current;
-			const next = measureScreenShareViewerDemand(
-				target,
-				resolveDevicePixelRatio(target?.ownerDocument.defaultView ?? null),
-			);
-			if (!next || isWithinScreenShareViewerDemandDeadBand(applied, next)) return;
-			applied = next;
-			applyScreenShareViewerDemand({publication, label, viewerKey, dimensions: next, onError: handleError});
-		};
-		const schedule = () => {
-			if (timeoutId !== null) return;
-			timeoutId = setTimeout(apply, SCREEN_SHARE_VIEWER_DEMAND_DEBOUNCE_MS);
-		};
-		schedule();
-		const stopObserving = typeof ResizeObserver === 'undefined' ? null : observeResize(element, schedule);
-		return () => {
-			if (timeoutId !== null) {
-				clearTimeout(timeoutId);
-			}
-			stopObserving?.();
-			releaseScreenShareViewerDemand({publication, label, trackSid, viewerKey, onError: handleError});
-		};
-	}, [enabled, publication, trackSid, videoRef, viewerKey]);
+	const source = useMemo(() => new ScreenShareAudioPublicationSource(participant), [participant]);
+	return useSyncExternalStore(
+		enabled ? source.subscribe : subscribeNever,
+		enabled ? source.read : readNoScreenShareAudioPublication,
+		readNoScreenShareAudioPublication,
+	);
 }
 
 export function useScreenshareWatchSubscription(opts: {
