@@ -517,6 +517,7 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 				{showMembersToggle && (
 					<div
 						className={styles.focusMembersToggleWrap}
+						data-voice-call-members-toggle
 						data-flx="voice.voice-call-layout-content.focus-layout-node.members-toggle-wrap"
 					>
 						<FocusRing
