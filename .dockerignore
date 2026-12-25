@@ -29,6 +29,7 @@
 /fluxer_app/pkgs/libfluxwebp/
 /fluxer_app/src/features/i18n/locales/*/messages.mjs
 /fluxer_app/pkgs/markdown_parser/
+/fluxer_voice/client/generated/
 /fluxer_voice/dave/wasm/build/
 /fluxer_voice/dave/wasm/vendor/
 /fluxer_voice/third-party/deep_filter/models/

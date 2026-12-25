@@ -2260,6 +2260,31 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
+  fluxer_voice/client:
+    dependencies:
+      '@fluxer/desktop_ipc':
+        specifier: workspace:*
+        version: link:../../fluxer_common/js/fluxer-desktop-ipc
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 2.5.0
+      eventemitter3:
+        specifier: 'catalog:'
+        version: 5.0.4
+      livekit-client:
+        specifier: workspace:*
+        version: link:../../fluxer_app/pkgs/livekit-client
+      tiny-invariant:
+        specifier: 'catalog:'
+        version: 1.3.3
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: catalog:ts7
+        version: 7.0.2
+
 packages:
 
   '@arborium/ada@2.18.2':

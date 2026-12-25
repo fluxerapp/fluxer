@@ -1,0 +1,39 @@
+{
+	"name": "@fluxer/voice_client",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"sideEffects": [
+		"./src/media/nativeVideoWorker.ts",
+		"./src/media/remoteVideo.worker.ts",
+		"./src/media/worker.ts",
+		"./src/signalling/VoiceTimerWorker.ts",
+		"./src/support/index.ts",
+		"./src/support/WebVoiceSupport.ts"
+	],
+	"exports": {
+		".": "./src/index.ts",
+		"./e2ee": "./src/e2ee/index.ts",
+		"./support": "./src/support/index.ts",
+		"./livekit": "./src/livekit/index.ts",
+		"./media": "./src/media/index.ts",
+		"./policy": "./src/policy/index.ts",
+		"./protocol": "./src/protocol/index.ts",
+		"./session": "./src/session/index.ts",
+		"./worker": "./src/media/worker.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@fluxer/desktop_ipc": "workspace:*",
+		"@noble/hashes": "catalog:",
+		"eventemitter3": "catalog:",
+		"livekit-client": "workspace:*",
+		"tiny-invariant": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"typescript": "catalog:ts7"
+	}
+}

@@ -95,6 +95,8 @@ export interface ScreenShareCaptureOptions {
 	suppressLocalAudioPlayback?: boolean;
 
 	preferCurrentTab?: boolean;
+
+	onDisplayMediaStream?: (stream: MediaStream) => void;
 }
 
 export interface AudioCaptureOptions {
@@ -305,3 +307,7 @@ export const ScreenSharePresets = {
 	h1080fps30: new VideoPreset(1920, 1080, 5_000_000, 30, 'medium'),
 	original: new VideoPreset(0, 0, 20_000_000, 60, 'high'),
 } as const;
+
+export interface MuteGatingSender {
+	readonly gatesMutedCapture: true;
+}

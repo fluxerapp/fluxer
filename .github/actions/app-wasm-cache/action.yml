@@ -16,7 +16,7 @@ runs:
       id: key
       if: always()
       shell: bash
-      run: echo "key=app-wasm-${{ runner.os }}-1.100.1-${{ hashFiles('Cargo.lock', 'tools/ci/src/app_wasm.rs', 'fluxer_app/rust/libfluxcore/Cargo.toml', 'fluxer_app/rust/libfluxcore/.cargo/config.toml', 'fluxer_app/rust/libfluxcore/src/**', 'fluxer_app/rust/libfluxwebp/Cargo.toml', 'fluxer_app/rust/libfluxwebp/src/**', 'fluxer_app/rust/libfluxwebp/shim/**', 'fluxer_app/rust/libfluxwebp/simd/**', 'fluxer_common/js/fluxer-markdown-parser/rust/Cargo.toml', 'fluxer_common/js/fluxer-markdown-parser/rust/.cargo/config.toml', 'fluxer_common/js/fluxer-markdown-parser/rust/src/**') }}" >> "$GITHUB_OUTPUT"
+      run: echo "key=app-wasm-${{ runner.os }}-1.100.1-${{ hashFiles('Cargo.lock', 'tools/ci/src/app_wasm.rs', 'fluxer_app/rust/libfluxcore/Cargo.toml', 'fluxer_app/rust/libfluxcore/.cargo/config.toml', 'fluxer_app/rust/libfluxcore/src/**', 'fluxer_app/rust/libfluxwebp/Cargo.toml', 'fluxer_app/rust/libfluxwebp/src/**', 'fluxer_app/rust/libfluxwebp/shim/**', 'fluxer_app/rust/libfluxwebp/simd/**', 'fluxer_common/js/fluxer-markdown-parser/rust/Cargo.toml', 'fluxer_common/js/fluxer-markdown-parser/rust/.cargo/config.toml', 'fluxer_common/js/fluxer-markdown-parser/rust/src/**', 'Cargo.toml', 'fluxer_voice/wasm/Cargo.toml', 'fluxer_voice/wasm/src/**', 'fluxer_voice/client-core/Cargo.toml', 'fluxer_voice/client-core/src/**', 'fluxer_voice/protocol/Cargo.toml', 'fluxer_voice/protocol/src/**', 'fluxer_voice/dave/Cargo.toml', 'fluxer_voice/dave/build.rs', 'fluxer_voice/dave/src/**', 'fluxer_voice/third-party/sonora/**', 'fluxer_voice/third-party/nnnoiseless/**', 'fluxer_voice/third-party/scan_fmt/**') }}" >> "$GITHUB_OUTPUT"
     - name: Restore artifacts
       id: cache
       if: inputs.mode == 'restore'
@@ -26,6 +26,7 @@ runs:
           fluxer_app/pkgs/libfluxcore
           fluxer_app/pkgs/libfluxwebp
           fluxer_app/pkgs/markdown_parser
+          fluxer_voice/client/generated/libfluxvoice
         key: ${{ steps.key.outputs.key }}
     - name: Save artifacts
       if: always() && inputs.mode == 'save'
@@ -35,4 +36,5 @@ runs:
           fluxer_app/pkgs/libfluxcore
           fluxer_app/pkgs/libfluxwebp
           fluxer_app/pkgs/markdown_parser
+          fluxer_voice/client/generated/libfluxvoice
         key: ${{ steps.key.outputs.key }}

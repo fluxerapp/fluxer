@@ -11,6 +11,7 @@
 		"fluxer_app_proxy/src/routes/saturation_preboot.js",
 		"fluxer_app/src/features/voice/utils/camera-effects/models/selfie_segmentation_256x256.d.onnx.ts",
 		"fluxer_app/src/media/images/*.d.svg.ts",
+		"fluxer_voice/client/wasm/libdave/libdave.d.ts",
 		"fluxer_voice/third-party/**"
 	],
 	"ignoreIssues": {
@@ -79,6 +80,9 @@
 		},
 		"fluxer_common/js/fluxer-schema": {
 			"project": ["src/**/*.ts", "!src/gen/**"]
+		},
+		"fluxer_voice/client": {
+			"entry": ["src/media/worklets/*.worklet.js"]
 		},
 		"fluxer_common/js/fluxer-voice-engine-v2": {
 			"entry": ["src/**/*.bench.ts"]

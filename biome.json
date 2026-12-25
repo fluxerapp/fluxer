@@ -201,8 +201,10 @@
 			"linter": {"rules": {"style": {"noRestrictedImports": "off"}}}
 		},
 		{
-			"includes": ["fluxer_app/src/**/*.worklet.js"],
-			"javascript": {"globals": ["AudioWorkletProcessor", "registerProcessor", "sampleRate", "currentTime"]}
+			"includes": ["fluxer_app/src/**/*.worklet.js", "fluxer_voice/client/src/**/*.worklet.js"],
+			"javascript": {
+				"globals": ["AudioWorkletProcessor", "registerProcessor", "sampleRate", "currentTime", "currentFrame"]
+			}
 		},
 		{
 			"includes": ["fluxer_app/src/features/app/config/WebAppHostedImages.json"],
@@ -256,6 +258,8 @@
 			"!fluxer_rexctl/internal/adminapi/configschema.json",
 			"!fluxer_rexctl/internal/settings/catalog.json",
 			"!fluxer_rexctl/internal/stack/profiles.json",
+			"!fluxer_voice/client/wasm/libdave/libdave.js",
+			"!fluxer_voice/client/wasm/libdave/libdave.d.ts",
 			"!fluxer_gateway/test/fixtures"
 		],
 		"ignoreUnknown": true
