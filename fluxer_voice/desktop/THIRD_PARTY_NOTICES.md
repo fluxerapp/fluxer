@@ -4,7 +4,7 @@ This file lists the third-party software inside the native voice addon of the Fl
 
 ## License of the addon
 
-Fluxer is licensed under AGPL-3.0-or-later, and its source code is at https://github.com/fluxerapp/fluxer. The addon links FFmpeg and x264 statically. Both are licensed under GPL-2.0-or-later, which allows their use under version 3 of the GPL, and version 3 of the GPL allows combining them with AGPL-3.0 code. The addon as a whole is distributed under AGPL-3.0-or-later. As section 13 of both licenses says, the terms of GPL-3.0-or-later continue to apply to the FFmpeg and x264 parts of the addon, and every other library keeps the license reproduced for it below.
+Fluxer is licensed under AGPL-3.0-or-later, and its source code is at https://github.com/fluxerapp/fluxer. The addon links FFmpeg and x264 statically. Both are licensed under GPL-2.0-or-later, which allows their use under version 3 of the GPL, and version 3 of the GPL allows combining them with AGPL-3.0 code. The addon as a whole is distributed under AGPL-3.0-or-later. As section 13 of both licenses states, the terms of GPL-3.0-or-later continue to apply to the FFmpeg and x264 parts of the addon, and every other library keeps the license reproduced for it below.
 
 FFmpeg contains code of the Independent JPEG Group's software, whose license asks executable distributions to say so: this software is based in part on the work of the Independent JPEG Group.
 
@@ -338,7 +338,7 @@ The exact source archive of every C library below is mirrored at the address in 
 
 ## License texts
 
-Each text below is reproduced from the source it names. A crate that is not listed under any text publishes no license file, and its license is the SPDX expression in the table above.
+Each text below is reproduced from the source listed with it. A crate that is not listed under any text publishes no license file, and its license is the SPDX expression in the table above.
 
 ### FFmpeg 9.0.2: LICENSE.md
 

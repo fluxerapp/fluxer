@@ -1431,7 +1431,7 @@ impl Session {
                 event = "voice_identify_refused",
                 reason = "landed_move_unhosted",
                 client_class = self.client_class.label(),
-                "voice identify named a landed move for a room this node does not host"
+                "voice identify referred to a completed move for a room this node does not host"
             );
             return Err(Close::voice(VoiceCloseCode::AuthenticationFailed, reason::NONE).into());
         }
@@ -1812,7 +1812,7 @@ impl Session {
                     event = "voice_resume_refused",
                     reason = "moved",
                     client_class = self.client_class.label(),
-                    "voice resume reached a node the session moved away from"
+                    "voice resume arrived at a node the session moved away from"
                 );
                 Err(Close::voice(close, reason::NONE).into())
             }
@@ -1823,7 +1823,7 @@ impl Session {
                 tracing::info!(
                     event = "voice_resume_redirected",
                     client_class = self.client_class.label(),
-                    "voice resume reached a node the session moved away from and was redirected"
+                    "voice resume arrived at a node the session moved away from and was redirected"
                 );
                 self.send(VoiceOpcode::Move, redirect.to_value())?;
                 Err(Close::voice(close, reason::NONE).into())
@@ -2016,7 +2016,7 @@ impl Session {
             handle
                 .room()
                 .channel_id()
-                .expect("a hosted stream room names its media session")
+                .expect("a hosted stream room has its media session")
                 .to_string()
         } else {
             self.identified

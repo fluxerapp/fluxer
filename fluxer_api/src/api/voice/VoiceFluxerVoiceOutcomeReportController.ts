@@ -28,7 +28,7 @@ export function VoiceFluxerVoiceOutcomeReportController(app: HonoApp) {
 			operationId: 'create_voice_fluxer_voice_outcome_report',
 			summary: 'Report how a voice session ended',
 			description:
-				'Records which voice engine a session ran on, why the desktop native engine was not used or stopped, how the session ended and how smooth it was. The report names the voice connection it is about, which must come from a Fluxer voice server grant given to the caller in the last 24 hours, and each connection is counted by how its session ended: a later report for the same connection replaces one that named a failure, and a connection whose session ended cleanly takes no further report. It has no user content and no per-user audio levels, and Fluxer counts it by engine, reason, outcome and operating system with no connection or user in the counts.',
+				'Records which voice engine a session ran on, why the desktop native engine was not used or stopped, how the session ended and how smooth it was. The report identifies the voice connection it is about, which must come from a Fluxer voice server grant given to the caller in the last 24 hours, and each connection is counted by how its session ended: a later report for the same connection replaces one that reported a failure, and a connection whose session ended cleanly takes no further report. It has no user content and no per-user audio levels, and Fluxer counts it by engine, reason, outcome and operating system with no connection or user in the counts.',
 			requestSchema: VoiceFluxerVoiceOutcomeReportRequest,
 			responseSchema: null,
 			statusCode: 204,

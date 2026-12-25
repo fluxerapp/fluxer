@@ -22,7 +22,7 @@ pub enum VoiceDecoderError {
     Configure { request: i32, code: i32 },
     #[error("opus_decode_float failed with {0}")]
     Decode(i32),
-    #[error("the output holds {len} samples, {needed} are needed")]
+    #[error("the output has room for {len} samples, {needed} are needed")]
     Output { len: usize, needed: usize },
 }
 

@@ -2867,7 +2867,7 @@ impl Pump {
         let remote = self
             .remote_audio
             .get_mut(entry)
-            .expect("the stream holds a slot");
+            .expect("the stream has a slot");
         remote.last_frame = remote.last_frame.max(frame.arrival);
         let stream = remote.stream;
         let pushed = self.audio.push_remote(

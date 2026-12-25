@@ -1,0 +1,288 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Soundboard
+description: Soundboard sound objects, the guild soundboard routes, and the routes that play a sound or your entrance sound in a voice channel.
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+These routes answer 404 unless the instance turns the soundboard on with `soundboard_enabled` in its Fluxer voice configuration. While it is off, [entrance sounds](/http-api/entrance-sounds/) work as before.
+
+A soundboard sound is a short audio clip that anyone in a voice channel can play for everyone else in it. There is a list of default sounds every user can use, and a guild can store its own sounds. Members use a guild's sounds in that guild, and premium users can use them in every guild they are a member of.
+
+Playing a sound sends a [Voice Channel Effect Send](/gateway/events/#voice-channel-effect-send) event to everyone in the channel, the sender included. The event has only the sound ID and volume. Each client fetches the clip from the [Media Proxy](/media-proxy/routes/) at `/soundboard-sounds/{sound_id}` and plays it locally, so the soundboard works the same with every voice engine and nothing is mixed into the sender's microphone.
+
+## Soundboard sound object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| sound_id | snowflake | The ID of the sound |
+| name | string | The name of the sound (2-32 characters) |
+| volume | float | The volume of the sound, from 0 to 1 |
+| emoji_id | ?snowflake | The ID of the sound's custom emoji |
+| emoji_name | ?string | The unicode character of the sound's emoji |
+| guild_id? | snowflake | The ID of the guild the sound belongs to, absent for default sounds |
+| available | boolean | Whether the sound can be used. A guild with more sounds than its [limit](#sound-limits) keeps the oldest ones available |
+| user?<sup>1</sup> | [partial user](/http-api/users/#partial-user-object) object | The account that created the sound |
+| user_id?<sup>2</sup> | snowflake | The ID of the account that created the sound |
+
+<sup>1</sup> Only on the create and update responses, and on [List guild soundboard sounds](#list-guild-soundboard-sounds) and [Get guild soundboard sound](#get-guild-soundboard-sound) when you have [CREATE_EXPRESSIONS](/http-api/permissions/) or [MANAGE_EXPRESSIONS](/http-api/permissions/)
+
+<sup>2</sup> Only in Gateway events
+
+### Example
+
+```json
+{
+  "sound_id": "1501314428688998190",
+  "name": "airhorn",
+  "volume": 0.5,
+  "emoji_id": null,
+  "emoji_name": "🔊",
+  "guild_id": "1501314428688998100",
+  "available": true
+}
+```
+
+## Sound limits
+
+A guild can have 8 sounds, set by the `max_guild_soundboard_sounds` [limit key](/http-api/instance/#limit-keys). With [MORE_SOUNDBOARD](/http-api/guilds/#guild-features) the limit is `max_guild_soundboard_sounds_more` (96). When a guild loses `MORE_SOUNDBOARD`, it keeps its sounds, the oldest ones up to the limit stay available, and Fluxer sends a [Guild Soundboard Sounds Update](/gateway/events/#guild-soundboard-sounds-update) event for the sounds that changed.
+
+A guild with at least one sound has the [SOUNDBOARD](/http-api/guilds/#guild-features) feature. Fluxer sets it with the first sound and clears it with the last.
+
+## List default soundboard sounds
+
+<RouteHeader method="GET" path="/v1/soundboard-default-sounds" bot />
+
+Returns the sounds every user can use, as an array of [soundboard sound](#soundboard-sound-object) objects without `guild_id`.
+
+### Default sounds
+
+Every instance has the same 14 default sounds. Their IDs are small numbers rather than snowflakes, their volume is 1, they are always available, and their audio comes from the [Media Proxy](/media-proxy/routes/#get-soundboard-sound) like any other sound. To use one as an entrance sound, set `join_sound` to its `sound_id` with `guild_id` `"0"`.
+
+| sound_id | name | emoji_name |
+| --- | --- | --- |
+| 1 | Quack | 🦆 |
+| 2 | Air horn | 📯 |
+| 3 | Crickets | 🦗 |
+| 4 | Golf clap | ⛳ |
+| 5 | Sad trombone | 🎺 |
+| 6 | Ba dum tss | 🥁 |
+| 7 | Yay | 🙌 |
+| 8 | Applause | 👏 |
+| 9 | Drumroll | 🪘 |
+| 10 | Record scratch | 💿 |
+| 11 | Gasp | 😱 |
+| 12 | Laugh track | 😂 |
+| 13 | Boing | 🪀 |
+| 14 | Ta-da | 🎉 |
+
+The clips are CC0 recordings from Freesound. Their authors are listed in the [third-party licenses](https://github.com/fluxerapp/fluxer/blob/main/fluxer_static/THIRD_PARTY_LICENSES.md).
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | array[[soundboard sound](#soundboard-sound-object) object] | The default sounds were returned |
+
+The rate limit is 30 requests per 10 seconds, on the `soundboard:default:list::user_id` bucket.
+
+## List guild soundboard sounds
+
+<RouteHeader method="GET" path="/v1/guilds/{guild_id}/soundboard-sounds" bot />
+
+Returns the guild's sounds. You need to be a member of the guild.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | object with `items`, an array[[soundboard sound](#soundboard-sound-object) object] | The sounds were returned |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_GUILD` when you aren't a member |
+
+The rate limit is 60 requests per 10 seconds, on the `guild:soundboard:list::guild_id` bucket.
+
+## Get guild soundboard sound
+
+<RouteHeader method="GET" path="/v1/guilds/{guild_id}/soundboard-sounds/{sound_id}" bot />
+
+Returns one of the guild's sounds. You need to be a member of the guild.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [soundboard sound](#soundboard-sound-object) object | The sound was returned |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_SOUNDBOARD_SOUND` when the sound isn't in the guild |
+
+This route shares the `guild:soundboard:list::guild_id` bucket with List guild soundboard sounds.
+
+## Create guild soundboard sound
+
+<RouteHeader method="POST" path="/v1/guilds/{guild_id}/soundboard-sounds" bot auditReason />
+
+Creates a sound and returns it. You need [CREATE_EXPRESSIONS](/http-api/permissions/). Fluxer sends a [Guild Soundboard Sound Create](/gateway/events/#guild-soundboard-sound-create) event and writes a `SOUNDBOARD_SOUND_CREATE` [audit log entry](/http-api/guild-audit-logs/).
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| name | string | The name of the sound (2-32 characters) |
+| sound | base64 string | The MP3 or OGG file as base64 or a data URL, at most 512 KiB and 5.2 seconds |
+| volume? | ?float | The volume of the sound, from 0 to 1 (default 1) |
+| emoji_id? | ?snowflake | The ID of a custom emoji for the sound |
+| emoji_name? | ?string | A unicode emoji for the sound, ignored when `emoji_id` is set |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [soundboard sound](#soundboard-sound-object) object | The sound was created |
+| 400 | [error response](/http-api/#error-response) | `MAX_GUILD_SOUNDBOARD_SOUNDS` when the guild is at its [limit](#sound-limits), `SOUNDBOARD_SOUND_INVALID_FORMAT` for a file that isn't MP3 or OGG, `SOUNDBOARD_SOUND_DURATION_EXCEEDS_LIMIT` for a clip over 5.2 seconds, or another invalid field |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without CREATE_EXPRESSIONS |
+
+The rate limit is 10 requests per 30 seconds, on the `guild:soundboard:create::guild_id` bucket.
+
+## Modify guild soundboard sound
+
+<RouteHeader method="PATCH" path="/v1/guilds/{guild_id}/soundboard-sounds/{sound_id}" bot auditReason />
+
+Updates a sound and returns it. The creator needs [CREATE_EXPRESSIONS](/http-api/permissions/) or [MANAGE_EXPRESSIONS](/http-api/permissions/), and anyone else needs MANAGE_EXPRESSIONS. Fluxer sends a [Guild Soundboard Sound Update](/gateway/events/#guild-soundboard-sound-update) event and writes a `SOUNDBOARD_SOUND_UPDATE` audit log entry.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| name? | string | The name of the sound (2-32 characters) |
+| volume? | ?float | The volume of the sound, from 0 to 1. Null sets it to 1 |
+| emoji_id? | ?snowflake | The ID of a custom emoji for the sound |
+| emoji_name? | ?string | A unicode emoji for the sound |
+
+Sending either emoji field replaces both. Send null in both to remove the emoji.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [soundboard sound](#soundboard-sound-object) object | The sound was updated |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without the permission for this sound |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_SOUNDBOARD_SOUND` when the sound isn't in the guild |
+
+The rate limit is 20 requests per 10 seconds, on the `guild:soundboard:update::guild_id` bucket.
+
+## Delete guild soundboard sound
+
+<RouteHeader method="DELETE" path="/v1/guilds/{guild_id}/soundboard-sounds/{sound_id}" bot auditReason />
+
+Deletes a sound and its file and returns 204. The creator needs [CREATE_EXPRESSIONS](/http-api/permissions/) or [MANAGE_EXPRESSIONS](/http-api/permissions/), and anyone else needs MANAGE_EXPRESSIONS. Fluxer sends a [Guild Soundboard Sound Delete](/gateway/events/#guild-soundboard-sound-delete) event and writes a `SOUNDBOARD_SOUND_DELETE` audit log entry.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | none | The sound was deleted |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without the permission for this sound |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_SOUNDBOARD_SOUND` when the sound isn't in the guild |
+
+The rate limit is 10 requests per 30 seconds, on the `guild:soundboard:delete::guild_id` bucket.
+
+## Get soundboard sound guild
+
+<RouteHeader method="GET" path="/v1/soundboard-sounds/{sound_id}/guild/{guild_id}" />
+
+Returns the public presentation of the guild that owns the sound, as an [expression source guild](/http-api/expressions/#expression-source-guild-object) object. The guild must be discoverable. You don't need to be a member.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [expression source guild](/http-api/expressions/#expression-source-guild-object) object | The guild was returned |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_SOUNDBOARD_SOUND` when the sound isn't in the guild, or `UNKNOWN_GUILD` when the guild isn't discoverable |
+
+The rate limit is 60 requests per 10 seconds, on the `guild:soundboard:source::user_id` bucket.
+
+## Send soundboard sound
+
+<RouteHeader method="POST" path="/v1/channels/{channel_id}/send-soundboard-sound" bot />
+
+Plays a sound in a voice channel and returns 204. Fluxer sends a [Voice Channel Effect Send](/gateway/events/#voice-channel-effect-send) event to everyone in the channel, you included.
+
+You need to be connected to the channel, and you can't be server muted, deafened or suppressed. In a guild channel you need [SPEAK](/http-api/permissions/) and [USE_SOUNDBOARD](/http-api/permissions/). A default sound or a sound from the channel's guild needs nothing more. A sound from another guild also needs [USE_EXTERNAL_SOUNDS](/http-api/permissions/) in a guild channel, premium, and membership of the sound's guild. The soundboard works in DM and group DM calls, where every guild sound counts as a sound from another guild. Stage channels don't support the soundboard.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| sound_id | snowflake | The ID of the sound to send |
+| source_guild_id? | ?snowflake | The ID of the sound's guild, not required |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | none | The sound was sent |
+| 400 | [error response](/http-api/#error-response) | `USER_NOT_IN_VOICE` when you aren't connected to the channel, or `INVALID_CHANNEL_TYPE` for a stage or a channel without voice |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you are server muted, deafened or suppressed, or a permission or premium is missing |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_SOUNDBOARD_SOUND` when the sound doesn't exist or isn't available |
+
+The rate limit is 1 request per 1.75 seconds, on the `voice:soundboard:send::user_id::channel_id` bucket. Official clients wait 2 seconds between sends in a channel.
+
+## Send custom call sound
+
+<RouteHeader method="POST" path="/v1/channels/{channel_id}/custom-call-sounds" />
+
+Plays your entrance sound in a guild voice channel and returns 204. Your client calls this once after you join. Fluxer sends a [Voice Channel Effect Send](/gateway/events/#voice-channel-effect-send) event to everyone in the channel, you included.
+
+Your entrance sound is the `join_sound` of your [guild settings](/http-api/users/settings/#user-guild-settings-object) for the channel's guild, or else the one on your DM settings row, which applies to every guild. When neither is set, or the sound was deleted or isn't available, Fluxer returns 204 and sends nothing. DM and group DM calls also get 204 and no event. Entrance sounds need premium, and the same rules as [Send soundboard sound](#send-soundboard-sound) apply.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| animation_type? | ?integer | The type of animation, 0 for `PREMIUM` or 1 for `BASIC` (default 1) |
+| animation_id? | ?integer | The ID of the animation, from 0 to 20 (default 0) |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | none | The entrance sound was sent, or there was nothing to send |
+| 400 | [error response](/http-api/#error-response) | `USER_NOT_IN_VOICE` when you aren't connected to the channel, or `INVALID_CHANNEL_TYPE` for a stage |
+| 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` without premium, a missing permission, or when you are server muted, deafened or suppressed |
+
+The rate limit is 3 requests per 30 seconds, on the `voice:custom_call_sound:send::user_id::channel_id` bucket.
+
+## Legacy sounds
+
+Entrance sounds you uploaded before the soundboard became legacy sounds. A legacy sound keeps its ID, name and audio and works only as your own `join_sound`, with `guild_id` set to `"0"`. It never appears in a guild's soundboard or the default list, and nobody can send it with [Send soundboard sound](#send-soundboard-sound) or use it as their entrance sound. No route creates, uploads or edits a legacy sound. Accounts that never had an entrance sound have none. Bot tokens can't call these routes.
+
+## List legacy sounds
+
+<RouteHeader method="GET" path="/v1/users/@me/legacy-sounds" />
+
+Returns your legacy sounds as [soundboard sound objects](#soundboard-sound-object) with `volume` 1, no emoji, `available` true, your `user_id` and no `guild_id`.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | array[[soundboard sound](#soundboard-sound-object)] | Your legacy sounds, empty when you have none |
+
+The rate limit is 30 requests per minute, on the `user:legacy_sound:list` bucket.
+
+## Delete legacy sound
+
+<RouteHeader method="DELETE" path="/v1/users/@me/legacy-sounds/{sound_id}" />
+
+Deletes one of your legacy sounds and its audio. Every `join_sound` of yours that pointed at it is cleared, and each changed settings row sends a [User Guild Settings Update](/gateway/events/#user-guild-settings-update) event.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | none | The sound was deleted |
+| 404 | [error response](/http-api/#error-response) | `UNKNOWN_SOUNDBOARD_SOUND` when you have no legacy sound with this ID |
+
+The rate limit is 20 requests per minute, on the `user:legacy_sound:delete` bucket.

@@ -5,7 +5,7 @@ import {z} from 'zod';
 
 export const VoiceFluxerVoiceServerCheckRequest = z.object({
 	connection_id: createStringType(1, 128).describe(
-		'The voice connection whose server is checked, as its join grant named it. It must come from a Fluxer voice server grant given to the caller',
+		'The voice connection whose server is checked, as given in its join grant. It must come from a Fluxer voice server grant given to the caller',
 	),
 	endpoint: createStringType(1, 512).describe(
 		'The voice server endpoint the connection or one of its Go Live stream connections is resuming to. It must be the server the connection was placed on or last joined, or a server it was given a stream connection on',

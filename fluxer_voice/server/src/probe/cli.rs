@@ -79,7 +79,7 @@ pub struct ProbeArgs {
         long,
         value_name = "PATH",
         required_unless_present = "reach",
-        help = "File holding a connect token minted by the API"
+        help = "File containing a connect token minted by the API"
     )]
     pub token_file: Option<PathBuf>,
     #[arg(
@@ -94,7 +94,7 @@ pub struct ProbeArgs {
         value_name = "DURATION",
         default_value = "10s",
         value_parser = parse_hold,
-        help = "How long to hold the session after Ready, at most 15s so it ends well before the node's 20 s media deadline, for example 15s or 500ms"
+        help = "How long to keep the session open after Ready, at most 15s so it ends well before the node's 20 s media deadline, for example 15s or 500ms"
     )]
     pub duration: Duration,
 }

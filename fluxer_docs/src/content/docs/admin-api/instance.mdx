@@ -163,6 +163,10 @@ The rollout that lets small calls connect people directly, without the voice ser
 
 Selection decides who can start a peer-to-peer call, and anyone can join one while `enabled` is true. Setting `enabled` to false makes new calls use the voice servers, and a running peer-to-peer call keeps going until it ends.
 
+:::note[Fluxer voice server]
+The `fluxer_voice` settings and the `FLUXER_VOICE` [guild feature](/http-api/guilds/#guild-features) need a Fluxer voice server, which self-hosting doesn't support yet. They do nothing until `fluxer_voice.enabled` is true.
+:::
+
 ## Captcha configuration object
 
 The ALTCHA proof-of-work check on [gated operations](/topics/captcha/).

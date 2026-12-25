@@ -23,7 +23,7 @@ pub enum SpanRefusal {
     NotHome,
     #[error("only a satellite applies replicated changes")]
     NotSatellite,
-    #[error("the home holds no lease and opens no DAVE step")]
+    #[error("the home has no lease and opens no DAVE step")]
     Held,
     #[error("a higher home epoch deposed this home, so it sequences nothing")]
     Demoted,

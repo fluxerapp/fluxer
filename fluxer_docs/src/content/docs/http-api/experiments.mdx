@@ -31,6 +31,7 @@ An experiment is an instance-wide rollout that decides whether an account gets a
 | self_assignable_roles? | [self-assignable roles assignment](#self-assignable-roles-assignment-object) object | The caller's self-assignable roles assignment |
 | polls? | [polls assignment](#polls-assignment-object) object | The caller's polls assignment |
 | favorites? | [favorites assignment](#favorites-assignment-object) object | The caller's favorites assignment |
+| fluxer_voice? | [fluxer_voice assignment](#fluxer_voice-assignment-object) object | Present only while the fluxer_voice experiment is on |
 
 ## Plutonium page assignment object
 
@@ -104,6 +105,16 @@ The instance admin sets the rollout in the [self-assignable roles configuration]
 | experiment_enabled | boolean | Always true |
 
 [Favorites](/http-api/favorites/) is available to every account. The assignment is always `{"enabled": true, "experiment_enabled": true}`. It's kept for older clients that show saved media without it.
+
+## fluxer_voice assignment object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Always true. Request [stage voice states](/gateway/event-filtering/#stage-voice-states) with the `STAGE_VOICE_STATES` [session flag](/gateway/commands/#session-flags) |
+
+The Gateway honours the flag only while the experiment is on, and reports it in [Ready](/gateway/events/#ready).
 
 ## Get experiment assignments
 

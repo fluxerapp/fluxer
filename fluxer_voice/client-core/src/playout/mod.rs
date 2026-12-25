@@ -100,7 +100,7 @@ pub enum PlayoutError {
     UnknownStream(u32),
     #[error("playout stream {0} exists")]
     StreamExists(u32),
-    #[error("the playout holds {0} streams")]
+    #[error("the playout has {0} streams")]
     Full(usize),
     #[error(transparent)]
     Decoder(#[from] VoiceDecoderError),
@@ -432,7 +432,7 @@ impl Playout {
         let Some(samples) = opus_packet_samples(primary) else {
             return Ok(InsertOutcome::Malformed);
         };
-        let samples = u32::try_from(samples).expect("an Opus packet holds at most 120 ms");
+        let samples = u32::try_from(samples).expect("an Opus packet contains at most 120 ms");
         let Some(timestamp) = slot.timeline.map(packet.timestamp, samples, arrival.0) else {
             return Ok(InsertOutcome::Late);
         };

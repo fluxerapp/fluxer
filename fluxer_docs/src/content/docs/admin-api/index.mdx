@@ -149,6 +149,29 @@ Each route needs one or more ACLs, and the caller needs at least one of them. Th
 | voice:join_token:create | Creates join tokens for new voice servers |
 | voice:join_token:list | Reads join tokens |
 | voice:join_token:revoke | Revokes join tokens |
+| voice:ops_autobalance:update | Changes the automatic balance policy and pace limits |
+| voice:ops_canary:update | Starts, promotes and aborts the voice server canary |
+| voice:ops_drain:run | Drains and undrains Fluxer voice servers |
+| voice:ops_job:control | Pauses, resumes, cancels and reverts voice operations jobs |
+| voice:ops_job:list | Reads voice operations jobs, their calls and the servers of a call |
+| voice:ops_move:run | Moves, rebalances and gathers calls between Fluxer voice servers |
+| voice:ops_node:list | Reads Fluxer voice servers for operations, the canary and the balance policy |
+| voice:ops_node:update | Cordons, reactivates and maintains Fluxer voice servers |
+| voice:ops_pin:list | Reads placement pins and explains placement |
+| voice:ops_pin:update | Changes placement pins and weights |
+| voice:qos_community:bypass | Lets a voice quality raise lift audio past the channel bitrate |
+| voice:qos_dm:list | Shows direct message calls in voice quality live views and events |
+| voice:qos_live:act | Resets voice quality strikes or clears a ladder |
+| voice:qos_live:list | Reads live voice quality rooms, sessions, premium streams and events |
+| voice:qos_node:list | Reads voice quality state of Fluxer voice servers and the summary |
+| voice:qos_node:update | Changes the voice quality policy of a Fluxer voice server and starts a reconcile |
+| voice:qos_priority:grant | Lets a voice quality raise give class 3 or 4 to a guild, channel or everyone |
+| voice:qos_profile:list | Reads the voice quality profile |
+| voice:qos_profile:update | Replaces the voice quality profile |
+| voice:qos_rule:create | Creates voice quality rules |
+| voice:qos_rule:delete | Deletes voice quality rules |
+| voice:qos_rule:list | Reads, previews and explains voice quality rules |
+| voice:qos_rule:update | Changes voice quality rules |
 | voice:region:create | Creates [voice](/admin-api/voice/) regions |
 | voice:region:delete | Deletes voice regions |
 | voice:region:list | Reads voice regions |
@@ -291,6 +314,15 @@ Expect values that aren't in this table.
 | limit_config | Limit configuration |
 | registration_url | Admin-issued registration URL |
 | gateway | Gateway cluster |
+| voice_ops_job | Voice operations job |
+| voice_ops_node | Operator state of a Fluxer voice server |
+| voice_ops_pin | Placement pin |
+| voice_ops_policy | Voice operations canary, balance policy, weights or pace limits |
+| voice_ops_room | A call on Fluxer voice servers |
+| voice_qos_node | Voice quality policy of a Fluxer voice server |
+| voice_qos_profile | Voice quality profile |
+| voice_qos_room | Live voice quality rooms |
+| voice_qos_rule | Voice quality rule |
 | voice_region | Voice region |
 | voice_server | Voice server registration |
 | voice_join_token | Voice join token |
@@ -314,6 +346,7 @@ These entries have `access` set to `read`.
 | Value | Description |
 | --- | --- |
 | check_blocklist_entry | A value was checked against a blocklist |
+| explain_voice_ops_placement | Voice server placement was explained |
 | get_admin_api_key | An Admin API key was read |
 | get_application | An application was read |
 | get_archive | An archive was read |
@@ -327,6 +360,14 @@ These entries have `access` set to `read`.
 | get_message_shred_status | The state of a message shred job was read |
 | get_report | A report was read |
 | get_user | An account was read |
+| get_voice_ops_autobalance | The automatic balance policy was read |
+| get_voice_ops_job_rooms | The calls of a voice operations job were read |
+| get_voice_ops_pin | A placement pin was read |
+| get_voice_ops_room_topology | The voice servers of a call were read |
+| get_voice_qos_live_room | The live voice quality sessions of a room were read |
+| get_voice_qos_live_user | The live voice quality sessions of an account were read |
+| get_voice_qos_profile | The voice quality profile was read |
+| get_voice_qos_rule | A voice quality rule was read |
 | get_voice_region | A voice region was read |
 | get_voice_server | A voice server was read |
 | get_voice_state_counts | Gateway voice state counts were read |
@@ -364,10 +405,22 @@ These entries have `access` set to `read`.
 | list_user_sessions | An account's login sessions were read |
 | list_user_sso_identities | The single sign-on identities of an account were read |
 | list_voice_join_tokens | Voice join tokens were listed |
+| list_voice_ops_jobs | Voice operations jobs were listed |
+| list_voice_ops_pins | Placement pins were listed |
+| list_voice_qos_events | Voice quality events were listed |
+| list_voice_qos_live_rooms | Live voice quality rooms were listed |
+| list_voice_qos_premium_streams | Live premium streams were listed |
+| list_voice_qos_rules | Voice quality rules were listed |
 | list_voice_regions | Voice regions were listed |
 | list_voice_servers | The voice servers of a region were listed |
 | list_webauthn_credentials | An account's WebAuthn credentials were read |
 | lookup_sso_identity | The account holding a single sign-on subject was looked up |
+| preview_voice_ops_drain | A drain was planned, and nothing was saved |
+| preview_voice_ops_job | A move was planned, and nothing was saved |
+| preview_voice_ops_revert | A revert was planned, and nothing was saved |
+| preview_voice_ops_undrain | An undrain was planned, and nothing was saved |
+| preview_voice_qos_rule | The effect of a voice quality rule change was previewed, and nothing was saved |
+| resolve_voice_qos | The voice quality policy of an account in a channel was explained |
 | search_audit_logs | The Admin audit log was searched |
 | search_guilds | Guilds were listed or searched |
 | search_messages | The messages of a channel were searched, or one message was looked up |
@@ -381,6 +434,7 @@ These entries have `access` set to `write`.
 
 | Value | Description |
 | --- | --- |
+| abort_voice_ops_canary | The voice server canary was aborted and its servers drained |
 | annotate_enforcement_decision | A note was added to an enforcement decision |
 | annotate_report | A note was added to a report |
 | approve_discovery_application | A discovery application was approved |
@@ -405,6 +459,7 @@ These entries have `access` set to `write`.
 | cancel_bulk_message_deletion | A bulk message deletion an account scheduled for itself was cancelled |
 | cancel_deletion | A scheduled account deletion was cancelled |
 | cancel_job | Cancellation of a job was requested |
+| cancel_voice_ops_job | A voice operations job was cancelled |
 | change_dob | A date of birth was changed |
 | change_email | An email address was changed |
 | change_username | A username or discriminator was changed |
@@ -412,6 +467,7 @@ These entries have `access` set to `write`.
 | clear_fields | Profile fields of an account, or fields of a guild, were cleared |
 | clear_report_legal_hold | The legal hold on a report was cleared |
 | clear_role_icon | The icon of a guild role was cleared |
+| clear_voice_qos_ladder | The voice quality ladder of an account was cleared on its voice servers |
 | create_admin_api_key | An Admin API key was created |
 | create_badge | A custom badge was made |
 | create_password_reset_link | A password reset link was created for an account |
@@ -419,6 +475,9 @@ These entries have `access` set to `write`.
 | create_sign_in_link | A sign-in link was created for an admin account |
 | create_user | An account was created by an Admin |
 | create_voice_join_token | A voice join token was created |
+| create_voice_ops_job | A voice operations job was started |
+| create_voice_ops_pin | A placement pin was created |
+| create_voice_qos_rule | A voice quality rule was created |
 | create_voice_region | A voice region was created |
 | create_voice_server | A voice server was registered |
 | create_voice_server_test_token | A test token for a voice server was signed |
@@ -429,10 +488,13 @@ These entries have `access` set to `write`.
 | delete_message | One message was deleted |
 | delete_report | A report was deleted with its stored evidence |
 | delete_thread | A thread was deleted |
+| delete_voice_ops_pin | A placement pin was deleted |
+| delete_voice_qos_rule | A voice quality rule was deleted |
 | delete_voice_region | A voice region was deleted |
 | delete_voice_server | A registered voice server was deleted |
 | delete_webauthn_credential | A WebAuthn credential was removed from an account |
 | disable_mfa | Multi-factor authentication was disabled on an account |
+| drain_voice_ops_node | A Fluxer voice server was drained |
 | end_enforcement_decision | An enforcement decision was ended as lifted or reversed |
 | force_add_to_guild | An account was added to a guild while bypassing the ban check |
 | generate_gift_codes | Gift codes were generated |
@@ -442,7 +504,9 @@ These entries have `access` set to `write`.
 | link_sso_identity | A single sign-on subject was bound to an account by hand |
 | migrate_sso_identities | Single sign-on subjects were moved from an earlier provider ID to the provider in use |
 | move_badge | One custom badge was moved in the display order |
+| pause_voice_ops_job | A voice operations job was paused |
 | preview_message_shred | The messages a shred would delete were listed |
+| promote_voice_ops_canary | The voice server canary was promoted |
 | purge_asset | A stored media asset was purged |
 | purge_guild_emoji_asset | A guild emoji asset was purged |
 | purge_guild_sticker_asset | A guild sticker asset was purged |
@@ -454,6 +518,7 @@ These entries have `access` set to `write`.
 | release_report_review | A review claim on a report was released |
 | reload_guild | One guild was reloaded on the main Gateway |
 | reload_guilds | Many guilds were reloaded on the main Gateway |
+| reconcile_voice_qos | A voice quality reconcile was started |
 | remove_discovery_listing | A guild was removed from discovery |
 | remove_premium | Premium was removed from an account |
 | remove_relationship | One relationship was removed from an account |
@@ -464,7 +529,10 @@ These entries have `access` set to `write`.
 | replace_built_in_badge_image | The image of a built-in badge was replaced |
 | resend_verification_email | An email verification message was requested again for an account |
 | reset_built_in_badge_image | A built-in badge went back to its built-in image |
+| reset_voice_qos_strikes | The voice quality strikes of an account were reset on its voice servers |
 | resolve_report | A report was updated or resolved |
+| resume_voice_ops_job | A voice operations job was resumed |
+| revert_voice_ops_job | A job to move calls back was started |
 | revoke_admin_api_key | An Admin API key was revoked |
 | revoke_gift_code | A gift code nobody had redeemed was revoked |
 | revoke_recovery_kit | The recovery kit of an account was revoked |
@@ -498,6 +566,7 @@ These entries have `access` set to `write`.
 | unban_profile_substring | A substring was removed from the profile substring blocklist |
 | unban_url | A URL was removed from the URL blocklist |
 | unban_url_domain | A domain was removed from the URL domain blocklist |
+| undrain_voice_ops_node | A Fluxer voice server was set back to active |
 | unlink_sso_identities | The single sign-on subjects of an account were released |
 | update_admin_api_key | An Admin API key was renamed or its ACLs were replaced |
 | update_badge | A custom badge was updated |
@@ -515,6 +584,15 @@ These entries have `access` set to `write`.
 | update_settings | General guild settings were changed |
 | update_user_badges | The custom badges of an account were replaced |
 | update_vanity | A guild custom invite code was changed |
+| update_voice_ops_autobalance | The automatic balance policy was replaced |
+| update_voice_ops_canary | The voice server canary was started or changed |
+| update_voice_ops_node | The operator state of a Fluxer voice server was changed |
+| update_voice_ops_pace_limits | The pace limits were replaced |
+| update_voice_ops_pin | A placement pin was changed |
+| update_voice_ops_weights | The placement weights were replaced |
+| update_voice_qos_node | The voice quality policy of a Fluxer voice server was changed |
+| update_voice_qos_profile | The voice quality profile was replaced |
+| update_voice_qos_rule | A voice quality rule was changed |
 | update_voice_region | A voice region was updated |
 | update_voice_server | A registered voice server was updated |
 | upload_branding_asset | An instance branding asset was uploaded or cleared |

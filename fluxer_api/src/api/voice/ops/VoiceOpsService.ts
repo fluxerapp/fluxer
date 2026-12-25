@@ -593,7 +593,7 @@ export class VoiceOpsService {
 				},
 				{
 					actor: {kind: 'system', cause: `node_signal:${server.serverId}:${bootId ?? 'unknown'}`},
-					reason: 'The server is stopping and asked for its calls to move',
+					reason: 'The server is stopping and requested a move of its calls',
 					includeDm: true,
 				},
 			);
@@ -632,7 +632,7 @@ export class VoiceOpsService {
 		}
 		await this.deps.states.change(node, {
 			adminState: 'active',
-			reason: 'The server restarted after it asked for its calls to move',
+			reason: 'The server restarted after it requested a move of its calls',
 			by: `system:node_boot:${node.serverId}:${bootId}`,
 		});
 		return true;

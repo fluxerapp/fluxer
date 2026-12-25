@@ -108,7 +108,7 @@ Routes that need `MANAGE_MESSAGES` also follow the guild's [MFA level](/http-api
 | 27 | STAGE_START<sup>1</sup> | A stage started, with the topic as `content` |
 | 28 | STAGE_END<sup>1</sup> | A stage ended, with the topic as `content` |
 | 29 | STAGE_SPEAKER<sup>1</sup> | The author became a speaker in a stage |
-| 30 | STAGE_RAISE_HAND<sup>1</sup> | The author raised a hand in a stage for the first time. Fluxer no longer posts it, and older messages keep the type |
+| 30 | STAGE_RAISE_HAND<sup>1</sup> | The author raised a hand in a stage for the first time. Fluxer posts it only in stages on the Fluxer voice server, and older messages keep the type |
 | 31 | STAGE_TOPIC<sup>1</sup> | The topic of a stage changed, with the new topic as `content` |
 | 46 | POLL_RESULT | A poll ended, with the results in a [`poll_result` embed](/http-api/polls/#poll-result-messages) |
 

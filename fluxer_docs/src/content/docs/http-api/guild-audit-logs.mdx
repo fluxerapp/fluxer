@@ -113,6 +113,9 @@ Each value is an `action_type`, and the `action_type` query filter takes the sam
 | 110 | THREAD_CREATE | Thread created. `target_id` is the thread |
 | 111 | THREAD_UPDATE | Thread changed. `target_id` is the thread and the option is `type` |
 | 112 | THREAD_DELETE | Thread deleted. `target_id` is the thread and the option is `type` |
+| 130 | SOUNDBOARD_SOUND_CREATE | Soundboard sound created. `target_id` is the sound |
+| 131 | SOUNDBOARD_SOUND_UPDATE | Soundboard sound changed. `target_id` is the sound |
+| 132 | SOUNDBOARD_SOUND_DELETE | Soundboard sound deleted. `target_id` is the sound |
 
 <sup>1</sup> The options are `id`, `type`, `channel_id` and `role_name`, and `role_name` is recorded only for a role other than `@everyone`
 

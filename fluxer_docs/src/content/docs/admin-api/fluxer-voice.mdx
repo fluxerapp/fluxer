@@ -1,0 +1,1246 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Admin Fluxer voice
+description: Choose which calls use the Fluxer voice server, register Fluxer voice servers and check a guild before you grant FLUXER_VOICE.
+draft: true
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+The Fluxer voice server is a second voice backend next to LiveKit. [Voice](/voice/#fluxer-voice) describes what clients see. This page covers the `fluxer_voice` section of the [instance configuration](/admin-api/instance/), which picks the calls that start on the Fluxer voice server, the voice servers those calls run on and the route that checks a guild before you move it. [Fluxer voice server](/operator/fluxer-voice/) covers running one.
+
+## How a call gets the Fluxer voice server
+
+Fluxer picks the voice system when the first person joins an empty channel or call. A new call starts on the Fluxer voice server only while `enabled` is true, and only when one of these picks it.
+
+| Basis | Calls it picks |
+| --- | --- |
+| `FLUXER_VOICE` [guild feature](/http-api/guilds/#guild-features) | Every voice channel of the guild |
+| `scope_guild_voice` | Voice channels of the guilds in `forced_guild_ids`, unless the guild is in `excluded_guild_ids` |
+| `scope_guild_voice_by_user` | Voice channel calls that a [selected account](#selected-accounts) starts from a client that can join the Fluxer voice server |
+| `scope_dm` | Direct message calls where both people are selected accounts and the caller's client can join the Fluxer voice server |
+| `scope_group_dm` | Group direct message calls where the caller and every recipient are selected accounts and the caller's client can join the Fluxer voice server |
+
+On an instance with no LiveKit server at all, every new call, stages included, starts on the Fluxer voice server while `enabled` is true, without any basis.
+
+`enabled` set to false overrides every basis. While it's false, a granted `FLUXER_VOICE` feature, the guilds in `forced_guild_ids` and every selected account do nothing, and new calls use LiveKit or peer-to-peer voice. A call already on the Fluxer voice server keeps going, and people who join it are still placed on it, until everyone has left.
+
+A channel with `rtc_p2p` never starts on the Fluxer voice server, and neither does a call that Fluxer can start peer-to-peer for a join that requests it. When a call is picked and no Fluxer voice server can take it, the join is refused with `VOICE_ENGINE_UNAVAILABLE`, and the call doesn't move to LiveKit. [Fluxer voice](/gateway/events/#fluxer-voice) lists the rules for clients that can't join.
+
+### Selected accounts
+
+An account is selected when it's in `forced_user_ids`, or when the sampling hash of its ID and `user_salt` falls inside `forced_user_basis_points`. An account in `excluded_user_ids` is never selected.
+
+## Fluxer voice configuration object
+
+The `fluxer_voice` section of the instance configuration. A setting that was never saved uses the default in its table.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether any new call can start on the Fluxer voice server (default false) |
+| config_version | integer | Revision counter that Fluxer raises on each change |
+| scope_guild_voice | boolean | Whether the guilds in `forced_guild_ids` start new calls on the Fluxer voice server (default false) |
+| scope_guild_voice_by_user | boolean | Whether voice channel calls started by selected accounts do (default false) |
+| scope_dm | boolean | Whether direct message calls between selected accounts do (default false) |
+| scope_group_dm | boolean | Whether group direct message calls of selected accounts do (default false) |
+| forced_guild_ids | array[snowflake] | Guilds picked while `scope_guild_voice` is true (up to 1000 entries, default empty) |
+| excluded_guild_ids | array[snowflake] | Guilds that `forced_guild_ids` never picks, which takes precedence over that list. It doesn't stop the `FLUXER_VOICE` feature (up to 1000 entries, default empty) |
+| forced_user_ids | array[snowflake] | Accounts always selected (up to 1000 entries, default empty) |
+| forced_user_basis_points | integer | Share of accounts selected, in basis points (0-10000, default 0) |
+| user_salt | string | Salt of the sampling hash (1-64 printable ASCII characters, default `fluxer-voice-user-v1`) |
+| excluded_user_ids | array[snowflake] | Accounts never selected, which takes precedence over every other rule for accounts (up to 1000 entries, default empty) |
+| room_users_max? | ?integer | Most people in one room on the Fluxer voice server, or null or absent for no limit of its own (2-16384) |
+| room_connections_max? | ?integer | Most connections in one room on the Fluxer voice server, or null or absent for no limit of its own (2-16384) |
+| soundboard_enabled | boolean | Whether the guild soundboard and join sounds are on for every guild, on both voice systems. While it is off, [entrance sounds](/http-api/entrance-sounds/) work as before (default false) |
+| stage_link_share | number | Share of a Fluxer voice server's egress budget that its links to other servers of the same stage may use. A lower share spreads a large stage audience over more servers (0.01-1, default 0.25) |
+| desktop_native | [desktop native configuration](#desktop-native-configuration-object) object | Which desktop apps use their built-in voice engine for calls on the Fluxer voice server |
+
+### Switches
+
+The API sends `enabled` and `soundboard_enabled` to every Gateway node as soon as they change, and each node reads them again every 30 seconds. Gateway nodes need no restart.
+
+[Instance discovery](/http-api/instance/#instance-features-object) has `fluxer_voice` and `soundboard` in its features while each switch is on. While either is on, or always on a self-hosted instance, open clients check discovery again every 5 minutes while the app is visible, so a switch turning off applies within about 5 minutes. On other instances, a client that loaded with both switches off applies one turning on only after a reload.
+
+- While `enabled` is off, no new call starts on the Fluxer voice server. The Gateway closes a connection that sends opcodes `18` to `22` with `4001`, ignores the `STAGE_VOICE_STATES` [session flag](/gateway/commands/#session-flags) and leaves `static_client_session_id` out of [Ready](/gateway/events/#ready-object).
+- While `soundboard_enabled` is off, the [soundboard routes](/http-api/soundboard/) answer 404, the Gateway closes a connection that sends opcode `31` with `4001`, and Guild Create has no `soundboard_sounds`. About 30 seconds after it turns on, Fluxer sends the stored sounds of each guild in a [Guild Soundboard Sounds Update](/gateway/events/#guild-soundboard-sounds-update).
+
+### Room limits
+
+Every room also stops at the limits its Fluxer voice servers report. A room on one server accepts up to that server's `FLUXER_VOICE_SERVER_ROOM_CONNECTIONS_HARD_MAX`, which defaults to the number of sessions the server can accept, measured from its memory and cores. A room that spans several servers accepts up to the sum of their limits. An encrypted room also stops at the member limit of its encryption group, which the server reports and which is about 3,000 members, because every new member has to receive the whole group state. With `room_users_max` and `room_connections_max` unset, these are the only limits. A value above them has no effect. The next join past a limit is refused with `VOICE_CHANNEL_FULL`. `room_users_max` counts people, so someone who is already in the room can add another connection, such as a second device.
+
+`user_limit` and `voice_connection_limit` of a guild voice channel still apply on the Fluxer voice server.
+
+### Example
+
+```json
+{
+  "enabled": true,
+  "config_version": 14,
+  "scope_guild_voice": true,
+  "scope_guild_voice_by_user": false,
+  "scope_dm": false,
+  "scope_group_dm": false,
+  "forced_guild_ids": ["1240089126418694144"],
+  "excluded_guild_ids": [],
+  "forced_user_ids": [],
+  "forced_user_basis_points": 0,
+  "user_salt": "fluxer-voice-user-v1",
+  "excluded_user_ids": [],
+  "room_users_max": 50,
+  "desktop_native": {
+    "enabled": false,
+    "platforms": [],
+    "forced_user_ids": [],
+    "user_basis_points": 0,
+    "user_salt": "fluxer-voice-native-v1"
+  }
+}
+```
+
+## Desktop native configuration object
+
+Which desktop apps use their built-in voice engine, in place of the browser engine, for calls on the Fluxer voice server. Fluxer checks it only for a join that already got the Fluxer voice server, and marks that grant with `native_desktop` in [Voice Server Update](/gateway/events/#voice-server-update).
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether any desktop app gets the built-in engine (default false) |
+| platforms | array[string] | The platforms that can get it, from `windows`, `macos` and `linux` (default empty) |
+| forced_user_ids | array[snowflake] | Accounts that always get it on those platforms (up to 1000 entries, default empty) |
+| user_basis_points | integer | Share of accounts that get it, in basis points (0-10000, default 0) |
+| user_salt | string | Salt of the sampling hash (1-64 printable ASCII characters, default `fluxer-voice-native-v1`) |
+
+A join from a platform that isn't in `platforms`, or from a client that doesn't say its platform, never gets it.
+
+## Change the configuration
+
+Read the section with [Get instance configuration](/admin-api/instance/#get-instance-configuration), which needs `instance:config:view`, and change it with [Update instance configuration](/admin-api/instance/#update-instance-configuration), which needs `instance:config:update`. Send `fluxer_voice` with any fields except `config_version`. A save follows these rules:
+
+- Fields you leave out keep their saved value, and `desktop_native` is merged field by field.
+- Null clears `room_users_max` or `room_connections_max`.
+- Fluxer raises `config_version` only when the save changes something.
+- A save writes an `update_instance_config` [audit entry](/admin-api/#admin-audit-entry-object), and a read writes `get_instance_config`.
+
+```json
+{
+  "fluxer_voice": {
+    "enabled": true,
+    "scope_guild_voice": true,
+    "forced_guild_ids": ["1240089126418694144"],
+    "room_users_max": null
+  }
+}
+```
+
+## Fluxer voice servers
+
+A Fluxer voice server is an [Admin voice server](/admin-api/voice/#admin-voice-server-object) with `backend` set to `fluxer_voice`, in a voice region like any other. Register one with [Create voice server](/admin-api/voice/#create-voice-server) and a `media_origin`, or with `rexctl voice add --engine fluxer-voice` or a join token, as in [Fluxer voice server](/operator/fluxer-voice/). These rules apply to them:
+
+- Clients open signalling on `endpoint` and send media to `media_origin`, the `https://` origin of the server's UDP media port, such as `https://voice.example.com:7900`.
+- Calls on the Fluxer voice server use only `fluxer_voice` servers, and LiveKit calls never use them.
+- A `fluxer_voice` server that is draining, down or at its soft connection limit gets no new rooms. Rooms already on a draining or full server keep going there. When a server is down, the next join to a room on it goes to another server.
+- When a call's region has no `fluxer_voice` server, the call goes to the nearest region that has one.
+- [Create voice server test token](/admin-api/voice/#create-voice-server-test-token) fails with `VOICE_SERVER_UNSUPPORTED_BACKEND` for a `fluxer_voice` server.
+
+[Create voice join token](/admin-api/voice/#create-voice-join-token) also takes `backend`. With `fluxer_voice`, only a Fluxer voice server can join with the token, and with `livekit`, only a LiveKit server. Null or absent accepts either.
+
+## ACLs and audit actions
+
+| Task | ACL | Audit action |
+| --- | --- | --- |
+| Read the `fluxer_voice` section | `instance:config:view` | `get_instance_config` |
+| Change the `fluxer_voice` section | `instance:config:update` | `update_instance_config` |
+| Grant or remove `FLUXER_VOICE` with [Update guild](/admin-api/guilds/#update-guild) | `guild:update:features` | `update_features` |
+| [Check a guild](#get-guild-fluxer-voice-readiness) | `guild:lookup` | `get_guild_fluxer_voice_readiness` |
+| Register a Fluxer voice server | `voice:server:create` | `create_voice_server` |
+| Change `backend`, `media_origin` or `draining` | `voice:server:update` | `update_voice_server` |
+| Remove a Fluxer voice server | `voice:server:delete` | `delete_voice_server` |
+| Create a join token for a Fluxer voice server | `voice:join_token:create` | `create_voice_join_token` |
+
+## Get guild Fluxer voice readiness
+
+<RouteHeader method="GET" path="/v1/admin/guilds/{guild_id}/fluxer-voice-readiness" auditReason />
+
+Counts the members and bot members of a guild before you grant `FLUXER_VOICE` or add the guild to `forced_guild_ids`. Bots can't join calls on the Fluxer voice server. Requires `guild:lookup`.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| member_count | integer | The members of the guild |
+| bot_member_count | integer | The bot members the scan found |
+| bot_count_complete | boolean | Whether the scan read every member. It stops at 50,000 members and then returns false |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The counts were returned |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_GUILD` when the guild doesn't exist |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Voice quality
+
+Fluxer sets the quality of every call on a Fluxer voice server from one policy per session. The API works it out and pushes it to the voice server, and the voice server measures each stream and enforces that policy on it. These routes are under `/v1/admin/voice/qos`.
+
+The policy of a session combines, field by field:
+
+| Order | Input | How it combines |
+| --- | --- | --- |
+| 1 | Hard bounds of the voice server | An upper bound nothing can pass |
+| 2 | Permissions, server mute and `deny` | Turns a source off |
+| 3 | Cap rules | The lowest cap applies |
+| 4 | The channel bitrate of the community | An upper bound on microphone bitrate, unless a raise has `bypass_community` |
+| 5 | Raise rules | The highest raise applies |
+| 6 | The limit configuration, with premium and guild features | The baseline |
+| 7 | The [voice quality profile](#voice-quality-profile-object) | The fallback |
+
+The result doesn't depend on the order rules were saved in. Adding a raise never lowers a field, and adding a cap never raises one. A rule only acts on a voice server whose mode lets it.
+
+| Mode | What the voice server does |
+| --- | --- |
+| off | Ignores voice quality policy and behaves as before it existed |
+| observe | Measures and records what it would do, and changes nothing |
+| hint | Sends clients their limits, steps simulcast layers down and orders contended resources |
+| enforce | Also polices, pauses and ends streams that stay over their limits |
+
+The voice server's mode is the lower of its own setting and the [node policy](#update-voice-quality-node). A freeze keeps every ladder at its current step and stops it from stepping further. The profile and rules set a default mode, with the most specific one applying, and a session runs at the lower of the two.
+
+Media is end to end encrypted, so a voice server never decodes it. It counts bytes, packets, layers and frames for certain, reads the frame size of VP8, H.264 and H.265 from the bytes encryption leaves in the clear, and asks a few viewers what they decoded for AV1 and VP9. Live views show how each size is known:
+
+| Grade | Meaning |
+| --- | --- |
+| certain | Measured from bytes the voice server forwards |
+| verified | Read from bytes encryption leaves in the clear, which viewers decode too |
+| attested | Reported by several viewers who decoded it |
+| declared | Reported by the sending client |
+| unknown | Not known |
+
+### Voice quality rule object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| rule_id | snowflake | ID of the rule |
+| subject | [target](#voice-quality-target-object) object | Who the rule applies to, `user`, `guild`, `channel` or `everyone` |
+| scope | [target](#voice-quality-target-object) object | Where it applies, `global`, `guild` or `channel` |
+| effect | string | `raise` lifts the fields it sets, `cap` lowers them |
+| fields | [rule fields](#voice-quality-rule-fields-object) object | The fields the rule sets |
+| cap_class | ?string | `abuse`, `staff`, `load` or `room` on a cap, null on a raise |
+| exempt_caps | array[string] | Cap kinds a raise for a person skips, from `load` and `room` |
+| bypass_community | array[string] | Audio fields a raise lifts past the channel bitrate, from `mic_max_bitrate_bps` and `screen_audio_max_bitrate_bps` |
+| mode | string | `enforce`, or `observe` to show the rule in the explain trace only |
+| note | ?string | Staff note, up to 512 characters, never shown to users |
+| public_reason | string | Reason code clients see when the rule lowers quality: `entitlement`, `channel`, `community`, `staff`, `node_busy` or `over_limit` |
+| expires_at | ?ISO8601 timestamp | When the rule stops applying, or null |
+| active | boolean | Whether the rule hasn't expired |
+| created_by | ?snowflake | Staff member who created the rule |
+| created_at | ISO8601 timestamp | When it was created |
+| updated_by | ?snowflake | Staff member who last changed it |
+| updated_at | ISO8601 timestamp | When it last changed |
+| version | integer | Raised by one on every change |
+
+### Voice quality target object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| kind | string | `user`, `guild`, `channel` or `everyone` for a subject, `global`, `guild` or `channel` for a scope |
+| id? | ?snowflake | ID of the person, guild or channel, absent or null for `everyone` and `global` |
+
+A person takes any scope. A guild takes `global` or its own guild, and a channel takes `global` or its own channel. A guild scope with a channel outside that guild is refused. Fluxer stores a rule for a guild or a channel as `everyone` in that scope, so `{"kind": "channel", "id": "1"}` with a global scope comes back as `everyone` with the channel as scope. Guild subjects and guild scopes never match direct message calls, while a person and a channel scope with the call's channel ID do.
+
+### Voice quality rule fields object
+
+Every field is optional, and a rule contains only the fields it sets.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| class? | integer | Priority class: 0 background, 1 standard, 2 elevated, 3 high, 4 critical |
+| screen_max_bitrate_bps? | integer | Most bits per second over every layer of a screen share |
+| screen_max_framerate? | integer | Most frames per second of a screen share |
+| screen_max_pixels? | integer | Most pixels in one screen share frame |
+| screen_max_long_edge? | integer | Most pixels along the longer edge of a screen share frame |
+| screen_max_layers? | integer | Most simulcast layers of a screen share |
+| camera_max_bitrate_bps? | integer | Most bits per second over every layer of a camera |
+| camera_max_framerate? | integer | Most frames per second of a camera |
+| camera_max_pixels? | integer | Most pixels in one camera frame |
+| camera_max_long_edge? | integer | Most pixels along the longer edge of a camera frame |
+| camera_max_layers? | integer | Most simulcast layers of a camera |
+| mic_max_bitrate_bps? | integer | Most Opus bits per second of the microphone |
+| screen_audio_max_bitrate_bps? | integer | Most Opus bits per second of screen share audio |
+| egress_max_bps? | integer | Most video bits per second the person receives |
+| room_video_ceiling_bps? | integer | Most video bits per second one viewer in the room receives, on a cap for a guild or a channel |
+| room_egress_budget_bps? | integer | Most bits per second the room sends to everyone together, on a cap for a guild or a channel |
+| room_ingress_budget_bps? | integer | Most bits per second the room receives from everyone together, on a cap for a guild or a channel |
+| resolution_trust? | string | `declared_ok`, `attested` or `verified_required`, the strictest applying |
+| mode? | string | Default mode of the sessions the rule matches |
+| deny? | array[string] | Sources that may not be sent: `screen`, `camera`, `mic` and `screen_audio` |
+
+A cap below the floor is refused: 150,000 bits per second for video and download fields, 5 frames per second, 8,000 bits per second for audio, 320 pixels of long edge, 57,600 pixels and 1 layer. A cap of 0 on a screen, camera or audio field is stored as that source in `deny`, and a 0 anywhere else is refused. Values above what any plan can get are refused too, such as 50,000,000 for `screen_max_bitrate_bps`.
+
+A raise to class 3 or 4 for anything but a person also needs `voice:qos_priority:grant`, and a raise with `bypass_community` needs `voice:qos_community:bypass`. Without them the save fails with `MISSING_ACL`.
+
+### Session restrictions
+
+To cap one streamer or stop one stream, save a cap for that person scoped to the channel, with an expiry. It outlasts a rejoin and goes through the same checks, push and audit as any other rule.
+
+```json
+{
+  "subject": {"kind": "user", "id": "1240089126418694144"},
+  "scope": {"kind": "channel", "id": "1240089126418694150"},
+  "effect": "cap",
+  "cap_class": "staff",
+  "fields": {"deny": ["screen"]},
+  "expires_at": "2026-11-19T21:10:00Z",
+  "note": "Stream reported as flashing"
+}
+```
+
+### Mode report object
+
+Returned when a rule is saved or previewed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| effective_mode | string | Highest mode among the voice servers with a session the rule matches, or among every voice server with `qos.v1` when none is live |
+| node_modes | array[object] | `server_id`, `mode`, `frozen_by` and `hosts_targets` of each voice server with `qos.v1` |
+| warning | ?string | `targets_only_on_observe_nodes` when an enforcing rule can't act yet because those servers are off or in observe, or null |
+
+### Voice quality node status object
+
+Every live read lists the voice servers it asked, so a missing server never looks like an empty call.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| server_id | string | ID of the voice server |
+| region_id | string | Its region |
+| status | string | `ok`, `unreachable`, `unsupported` for a server without `qos.v1`, or `error` |
+| error | ?string | Short error code when the status isn't `ok` |
+
+## List voice quality rules
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/rules" auditReason />
+
+Returns [voice quality rule](#voice-quality-rule-object) objects by rule ID. Rules scoped to a direct message channel are listed only with `voice:qos_dm:list`. Requires `voice:qos_rule:list`.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| subject? | string | Only rules for `everyone`, `user:<id>`, `guild:<id>` or `channel:<id>` |
+| scope? | string | Only rules in `global`, `guild:<id>` or `channel:<id>` |
+| effect? | string | Only `raise` or `cap` rules |
+| active? | boolean | true for rules that haven't expired, false for expired ones, absent for both |
+| cursor? | snowflake | `next_cursor` of the previous page |
+| limit? | integer | Most rules to return (1-200, default 50) |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| rules | array[[voice quality rule](#voice-quality-rule-object) object] | The rules |
+| next_cursor | ?string | Cursor of the next page, or null at the end |
+| hidden_dm_rules | integer | Rules scoped to a direct message channel that are hidden from you without `voice:qos_dm:list`. It counts every stored rule, whatever the filters and cursor, so a filter can't show whether a person or a direct message channel has one |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The rules were returned |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Get voice quality rule
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/rules/{rule_id}" auditReason />
+
+Returns one rule, expired or not, as `rule`. A rule scoped to a direct message channel is returned only with `voice:qos_dm:list`. Requires `voice:qos_rule:list`.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | `{"rule": rule}` | The rule was returned |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_QOS_RULE` when the rule doesn't exist, or when it's scoped to a direct message channel and you don't have `voice:qos_dm:list` |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Create voice quality rule
+
+<RouteHeader method="POST" path="/v1/admin/voice/qos/rules" auditReason />
+
+Saves a rule and pushes it to the live sessions it matches. Needs an `X-Audit-Log-Reason` header. Requires `voice:qos_rule:create`, plus the extra ACLs in [rule fields](#voice-quality-rule-fields-object) when the rule uses them, and `voice:qos_dm:list` for a rule scoped to a direct message channel.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| subject | [target](#voice-quality-target-object) object | Who the rule applies to |
+| scope | [target](#voice-quality-target-object) object | Where it applies |
+| effect | string | `raise` or `cap` |
+| fields | [rule fields](#voice-quality-rule-fields-object) object | At least one field |
+| cap_class? | string | Required on a cap, refused on a raise |
+| exempt_caps? | array[string] | Only on a raise for a person |
+| bypass_community? | array[string] | Only on a raise that sets those audio fields |
+| mode? | string | `enforce` (default) or `observe` |
+| note? | ?string | Staff note, up to 512 characters |
+| public_reason? | string | Default `staff` |
+| expires_at? | ?ISO8601 timestamp | In the future and at most 365 days ahead |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| rule | [voice quality rule](#voice-quality-rule-object) object | The saved rule, normalised |
+| mode_report | [mode report](#mode-report-object) object | Where the rule can act |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The rule was saved |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when the reason header is missing or a field, pair, floor or expiry is invalid |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` when an extra ACL is missing, or `voice:qos_dm:list` for a direct message channel |
+
+The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
+
+## Update voice quality rule
+
+<RouteHeader method="PATCH" path="/v1/admin/voice/qos/rules/{rule_id}" auditReason />
+
+Changes a rule. Send `version` from your last read and only the fields to change, and null clears `cap_class`, `exempt_caps`, `bypass_community`, `note` or `expires_at`. The merged rule goes through the same checks as a new one. Needs an `X-Audit-Log-Reason` header. Requires `voice:qos_rule:update`, plus the extra ACLs when the merged rule uses them. A rule scoped to a direct message channel, before or after the change, also needs `voice:qos_dm:list`, so a rule can't be moved into or out of a direct message call without it. That check comes before the version check.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | `{"rule": rule, "mode_report": mode report}` | The rule was saved |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` as for a new rule, or when `version` is missing |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` when an extra ACL is missing, or `voice:qos_dm:list` for a rule scoped to a direct message channel before or after the change |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_QOS_RULE` when the rule doesn't exist |
+| 409 | [error response](/admin-api/#error-response) | `VOICE_QOS_RULE_VERSION_CONFLICT` when the stored version isn't `version` |
+
+The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
+
+## Delete voice quality rule
+
+<RouteHeader method="DELETE" path="/v1/admin/voice/qos/rules/{rule_id}" auditReason />
+
+Deletes a rule and pushes the change to the sessions it matched. A rule scoped to a direct message channel also needs `voice:qos_dm:list`. Needs an `X-Audit-Log-Reason` header. Requires `voice:qos_rule:delete`.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| version | integer | Version from your last read |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | `{"deleted": true, "rule": rule}` | The rule was deleted, and `rule` is how it was |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` for a rule scoped to a direct message channel without `voice:qos_dm:list` |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_QOS_RULE` when the rule doesn't exist |
+| 409 | [error response](/admin-api/#error-response) | `VOICE_QOS_RULE_VERSION_CONFLICT` when the stored version isn't `version` |
+
+The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
+
+## Preview voice quality rule
+
+<RouteHeader method="POST" path="/v1/admin/voice/qos/rules/preview" auditReason />
+
+Works out which live sessions a change would affect and how, without saving anything or pushing to a voice server. Send `rule` to preview a new rule, `replaces_rule_id` to preview a deletion, or both to preview an edit. The rule goes through the same checks and extra ACLs as a save. Direct message calls are counted and listed only with `voice:qos_dm:list`, and a rule scoped to a direct message channel needs it too. Requires `voice:qos_rule:list`. It's audited as a read.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| affected_sessions | integer | Live sessions whose policy would change |
+| affected_users | integer | Distinct people among them |
+| diffs | array[object] | Up to 100 sessions, each with `server_id`, `room`, `user_id` and `changes`, a list of `field`, `before` and `after` |
+| truncated | boolean | Whether more sessions change than `diffs` lists |
+| nodes | array[[node status](#voice-quality-node-status-object) object] | The voice servers asked |
+| mode_report | [mode report](#mode-report-object) object | Where the rule could act |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The preview was worked out |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` when the rule or the rule it replaces is scoped to a direct message channel and the caller lacks `voice:qos_dm:list` |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Explain voice quality limits
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/resolve" auditReason />
+
+Resolves the policy a person would get in a channel from the stored rules, and reports which input set each field. Requires `voice:qos_rule:list`, and `voice:qos_dm:list` for a direct message channel. A `guild_id` the channel isn't in fails with `INVALID_FORM_BODY`.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| user_id | snowflake | The person |
+| guild_id? | snowflake | The guild, absent for a direct message call |
+| channel_id | snowflake | The voice channel or direct message channel |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| effective | [rule fields](#voice-quality-rule-fields-object) object | The resolved policy |
+| tier | string | `standard`, `premium`, `guild_perk` or `staff`, from what lifted the video fields |
+| labels | array[string] | Short provenance labels |
+| mode | string | Default mode before voice server ceilings |
+| valid_until | ?ISO8601 timestamp | When the result changes by itself, such as a rule or premium ending |
+| trace | array[object] | Per field: `field`, `value`, `winner` and `candidates`. Each candidate has `input`, `rule_id` (the voice quality rule, or null), `limit_rule_id` (the limit configuration rule behind an entitlement, or null), `value`, `applied` and `note`. The last entries explain `resolution_trust`, `mode`, `deny` and `tier` |
+| matched_rule_ids | array[snowflake] | Every rule that matches, observe rules included |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Voice quality profile object
+
+The instance defaults every session starts from.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| mode | string | Default mode of every session (default `observe`) |
+| classes | array[object] | Five entries, one per class, with `weight` (1-1000) and `grace_multiplier` (1-4) |
+| trait_classes | map[string, integer] | Priority class given to people with a user trait, up to 64 traits |
+| reserves | object | `ingress_reserve_percent`, `session_reserve_percent` and `reserve_trigger_percent` |
+| ladder | object | Enforcement timings in milliseconds and ratios in percent |
+| stream_attestation | object | How many viewers are asked about AV1 and VP9 sizes, and how often |
+| protected_share_max | integer | Percent of the egress budget priority streams may use (default 40) |
+| defaults | object | `screen_max_layers`, `camera_max_layers`, `resolution_trust` and `egress_max_bps` |
+
+## Get voice quality profile
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/profile" auditReason />
+
+Returns the profile as `profile`, with defaults filled in when none was saved. Requires `voice:qos_profile:list`.
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Replace voice quality profile
+
+<RouteHeader method="PUT" path="/v1/admin/voice/qos/profile" auditReason />
+
+Replaces the profile with the [profile](#voice-quality-profile-object) object you send, fields left out taking their defaults, and resolves every live session again. Needs an `X-Audit-Log-Reason` header. Requires `voice:qos_profile:update`. The audit entry lists the fields that changed.
+
+The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
+
+## List live voice quality rooms
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/live/rooms" auditReason />
+
+Lists live rooms on voice servers with `qos.v1`, filtered on each server. Direct message calls are left out unless you send `include_dm=true`, which needs `voice:qos_dm:list`. The audit entry is written before any voice server is asked. Requires `voice:qos_live:list`.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id? | snowflake | Only rooms of this guild |
+| channel_id? | snowflake | Only the room of this channel |
+| server_id? | string | Only rooms on this voice server |
+| tier? | string | Only rooms with a session at this tier |
+| min_class? | integer | Only rooms with a session at this class or above |
+| include_dm? | boolean | Whether to include direct message calls (default false) |
+| cursor? | string | `next_cursor` of the previous page |
+| limit? | integer | Most rooms to return (1-200, default 50) |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| rooms | array[object] | Each room with `server_id`, `region_id`, `room`, `guild_id`, `channel_id`, `dm`, `sessions`, `users`, `premium_streams`, `highest_ladder_level` (the highest step any source is on, from `inform` to `disconnect`), `modes` and `topology`, the [live topology](#live-voice-quality-topology-object) when the room runs on more than one voice server or is being moved, else null |
+| next_cursor | ?string | Cursor of the next page, or null at the end |
+| nodes | array[[node status](#voice-quality-node-status-object) object] | The voice servers asked. With none, the list is empty and nothing is marked missing |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The rooms were returned |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when `guild_id` isn't the guild of `channel_id` |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` when `include_dm=true`, or a direct message `channel_id`, comes without `voice:qos_dm:list` |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_CHANNEL` when `channel_id` doesn't exist |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Get live voice quality room
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/live/rooms/{room}" auditReason />
+
+Returns every session of one room, `guild_<guild_id>_channel_<channel_id>` or `dm_channel_<channel_id>`. A direct message call also needs `voice:qos_dm:list`. Requires `voice:qos_live:list`.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| sessions | array[[live session](#live-voice-quality-session-object) object] | The sessions |
+| topology | ?[live topology](#live-voice-quality-topology-object) object | The voice servers of the room when it runs on more than one or is being moved, else null |
+| nodes | array[[node status](#voice-quality-node-status-object) object] | The voice servers asked |
+
+When a room runs on more than one voice server, each connection is listed once, from its home's report.
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+### Live voice quality topology object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| home | string | Voice server that hosts the room and its encryption group |
+| home_epoch | integer | Counts each change of home |
+| topology_epoch | integer | Counts each change of the servers the room runs on |
+| satellites | array[string] | Other voice servers hosting some of its connections |
+| moving | boolean | Whether a [voice operations job](#voice-operations) has locked the room |
+
+### Live voice quality session object
+
+One connection, as its voice server reports it. It has no IP address and no media.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| server_id | string | Voice server |
+| region_id | string | Its region |
+| room | string | Room name |
+| guild_id | ?snowflake | Guild, or null for a direct message call |
+| channel_id | ?snowflake | Channel |
+| dm | boolean | Whether it's a direct message call |
+| user_id | snowflake | The person |
+| connection_id | string | The connection |
+| tier | string | `standard`, `premium`, `guild_perk` or `staff` |
+| class | integer | Priority class |
+| mode | string | Mode the session runs at |
+| labels | array[string] | Provenance labels |
+| version | object | Applied policy version, `epoch` and `hlc` |
+| digest | string | Digest of the applied policy, 32 hex characters |
+| client_class | string | Kind of client, such as web or native |
+| owner? | string | Voice server that serves the connection: its satellite when it was split off, else the home of the room, else `server_id` |
+| negotiated | boolean | Whether the client takes server limits |
+| deny | integer | Sources turned off, as bits: 1 screen, 2 camera, 4 microphone, 8 screen audio |
+| trust | string | Resolution trust in force |
+| audio | object | `mic_max_bitrate_bps` and `screen_audio_max_bitrate_bps` granted |
+| watching | integer | Streams the person watches |
+| sources | array[[live source](#live-voice-quality-source-object) object] | Each source the person sends |
+
+### Live voice quality source object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| source | string | `screen`, `camera`, `mic` or `screen_audio` |
+| codec | string | Codec the source sends |
+| level | string | Enforcement step: `inform`, `pace`, `shed`, `thin`, `police`, `pause`, `revoke` or `disconnect` |
+| cause? | string | Why the source is on that step |
+| premium | boolean | Whether a screen share runs at the premium grant, which one screen share per person per room gets |
+| opaque | boolean | Whether the client encrypts the whole frame, so its size can't be read |
+| attested_over | boolean | Whether viewers reported a size above the grant |
+| limits | object | `max_bitrate_bps`, `max_framerate`, `max_pixels`, `max_long_edge` and `max_layers` in force |
+| layers | array[object] | Each layer with `rid`, `ssrc`, `granted_bps`, `granted_framerate` and `granted_pixels` |
+| strikes | object | `pauses`, `revokes`, `reports`, `expires_ms` and `blocked_until_ms` |
+| observed? | object | What the voice server measures: `bps`, `framerate`, `verified_pixels`, `grade` and `dropped_permille` |
+
+## Get live voice quality sessions of a person
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/live/users/{user_id}" auditReason />
+
+Returns every live session of one person with the same body as [Get live voice quality room](#get-live-voice-quality-room), plus `hidden_dm_sessions`. Sessions in direct message calls are shown only with `voice:qos_dm:list`, and without it `hidden_dm_sessions` counts the ones left out. Requires `voice:qos_live:list`.
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## List live premium streams
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/live/premium-streams" auditReason />
+
+Lists live screen shares and cameras of people above the standard tier, and screen shares at the premium grant, with what was granted and what the voice server measures, highest granted bitrate first. Direct message calls are listed only with `voice:qos_dm:list`. Requires `voice:qos_live:list`.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| streams | array[object] | Each stream with its room, `user_id`, `connection_id`, `tier`, `source`, `codec`, `premium`, `granted_bps`, `granted_framerate` and `granted_pixels` over its layers, `observed_bps`, `observed_framerate`, `observed_pixels` and `size_grade` (null before the first measurement), `level`, `cause` and `strikes` |
+| nodes | array[[node status](#voice-quality-node-status-object) object] | The voice servers asked |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## Reset live voice quality state
+
+<RouteHeader method="POST" path="/v1/admin/voice/qos/live/users/{user_id}/actions" auditReason />
+
+Resets strikes or clears the enforcement ladder of a person on the voice servers they're on. This state is gone after a voice server restart anyway, so use a rule for anything that must outlast a rejoin. Direct message calls need `voice:qos_dm:list`. Without it they're left alone and counted in `hidden_dm_rooms`, and a `room` that refers to one fails with `MISSING_ACL`. Needs an `X-Audit-Log-Reason` header. Requires `voice:qos_live:act`.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| action | string | `reset_strikes` or `clear_ladder` |
+| room? | string | Only this room, absent for every room the person is in |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| results | array[object] | Per room: `server_id`, `room`, `status` and `error` |
+| nodes | array[[node status](#voice-quality-node-status-object) object] | The voice servers asked for the person's sessions |
+| hidden_dm_rooms | integer | Direct message calls of the person left alone without `voice:qos_dm:list` |
+
+The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
+
+## List voice quality events
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/events" auditReason />
+
+Lists the enforcement history of the last 30 days, oldest first, for exactly one of `user_id`, `guild_id` or `channel_id`. Events record policing and above, strikes and attestation outcomes, with IDs, numbers and reason codes only. A guild lists only calls in its own channels. A person lists events in direct message calls only with `voice:qos_dm:list`. A direct message channel, sent as `channel_id` or `guild_id`, also needs `voice:qos_dm:list`. An unknown `channel_id` fails with `UNKNOWN_CHANNEL`. Requires `voice:qos_live:list`.
+
+### Query parameters
+
+| Field | Type | Description |
+| --- | --- | --- |
+| user_id? | snowflake | Events of this person |
+| guild_id? | snowflake | Events in this guild |
+| channel_id? | snowflake | Events in this channel |
+| since? | ISO8601 timestamp | Oldest event, at most 30 days back (default 24 hours back) |
+| limit? | integer | Most events to return (1-500, default 100) |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| events | array[object] | Each event with `server_id`, `seq`, `kind` (`ladder`, `strike`, `attestation` or `action`), `room`, `user_id`, `scope_id` (the guild, or the channel of a direct message call), `source`, `from` and `to` as enforcement steps, `reason`, `applied` (false when the voice server only observed it), `measured`, `limits` and `at` in Unix milliseconds |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The events were returned |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when not exactly one of `user_id`, `guild_id` or `channel_id` is sent, or `since` is more than 30 days ago |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` when a direct message channel, sent as `channel_id` or `guild_id`, comes without `voice:qos_dm:list` |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_CHANNEL` when `channel_id` doesn't exist |
+
+The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
+
+## List voice quality nodes
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/nodes" />
+
+Lists every active Fluxer voice server. It has no data about people and isn't audited, so the Admin panel can poll it. Requires `voice:qos_node:list`.
+
+### Voice quality node object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| server_id | string | ID of the voice server |
+| region_id | string | Its region |
+| status | string | `ok`, `unreachable`, `unsupported` or `error`, as in the [node status](#voice-quality-node-status-object) object |
+| error | ?string | Short error code when the status isn't `ok` |
+| capabilities | array[string] | Capabilities the server reports, such as `qos.v1` |
+| mode | ?string | Mode the server runs at |
+| env_mode | ?string | Mode the server was started with |
+| frozen_by | ?string | `local` for a freeze set on the voice server itself, which only that server lifts, `node` for one set with [Update voice quality node](#update-voice-quality-node), or null |
+| node_digest | ?string | Digest of the node policy the server applied |
+| applied_policy | ?object | The node policy the server applied after clamping it, with its `version` |
+| policy_in_step | ?boolean | Whether the server applied the stored policy version, or null when unknown |
+| bounds | ?object | Hard bounds from the server's env: mode, budgets, reserves and the screen and camera ceilings |
+| rooms | ?integer | Rooms on the server |
+| sessions_by_tier | map[string, integer] | Sessions by tier |
+| sessions_by_class | map[string, integer] | Sessions by priority class |
+| sources_by_level | map[string, integer] | Sources by enforcement step |
+| last_event_seq | ?integer | Sequence of the newest event in the server's ring |
+| drift_sessions | ?integer | Sessions the last reconcile found out of step and pushed again, or null before the first |
+| drift_checked_at | ?ISO8601 timestamp | When that reconcile ran |
+| policy | object | The node policy stored in the API: `version`, `mode`, `frozen`, budgets, `thresholds`, `reserves`, `guard`, `protected_share_max` and `attestation_streams_max` |
+
+## Get voice quality summary
+
+<RouteHeader method="GET" path="/v1/admin/voice/qos/summary" />
+
+Returns fleet totals: voice servers in total, answering and by mode, freezes and local freezes, servers out of step with their stored policy, sessions by tier and class, sources by enforcement step, drifted sessions, pushes waiting in the outbox and active rules. It isn't audited. Requires `voice:qos_node:list`.
+
+The rate limit is 600 requests per minute, on the `admin:voice_qos:poll` bucket.
+
+## Update voice quality node
+
+<RouteHeader method="PATCH" path="/v1/admin/voice/qos/nodes/{server_id}" auditReason />
+
+Changes the node policy of one Fluxer voice server, stores it at a new version and pushes it. The voice server clamps every value to its env bounds, and budgets can only go lower. Lowering the mode or freezing acts at once, and raising rolls out. Unknown fields are refused. Needs an `X-Audit-Log-Reason` header. Requires `voice:qos_node:update`.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| mode? | ?string | Mode ceiling, or null for the env value |
+| freeze? | boolean | true keeps every ladder at its current step, false lifts a freeze set from the API |
+| egress_budget_bps? | ?integer | Egress budget, or null for the env bound |
+| ingress_budget_bps? | ?integer | Ingress budget, or null for the env bound |
+| thresholds? | ?object | Ladder thresholds and timings to merge into the stored ones, or null to clear them: `pace_permille` (1050-3000), `police_permille` (1050-5000) and `gross_permille` (1500-10000) of the limit, `grace_camera_ms`, `grace_screen_ms` and `grace_native_screen_ms` (500-30000) and `revoke_cooldown_ms` (1000-600000) |
+| reserves? | ?object | `ingress_percent` and `session_percent` kept for class 3 and 4, merged into the stored ones, or null to clear them |
+| guard? | ?object | Egress guard thresholds in percent of the egress budget, merged into the stored ones, or null to clear them: `start_below_top_percent` (60-95) starts new streams a layer below the top, `over_budget_percent` (80-100) steps a stream down each second, `recovery_below_percent` (40-90) lifts a step each second, `refusal_lift_below_percent` (60-95) allows refused streams again, `room_screen_share_percent` (20-80) and `room_screen_recovery_below_percent` (10-70) bound the screen shares of one voice channel. A set that is out of order falls back to the defaults (90, 100, 80, 90, 50 and 40) |
+| protected_share_max? | ?integer | Percent of egress protected for class 2 and above |
+| attestation_streams_max? | ?integer | Most streams with viewer attestation at once |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | `{"node": node}` | The policy was saved and pushed, with the [node](#voice-quality-node-object) as it now reports. A server that can't be reached gets it from the next reconcile |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_SERVER` when there's no Fluxer voice server with that ID |
+
+The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
+
+## Reconcile voice quality
+
+<RouteHeader method="POST" path="/v1/admin/voice/qos/reconcile" auditReason />
+
+Resolves the sessions of a scope again and pushes every policy whose digest differs, without waiting for the next round every 60 seconds. `node:<server_id>` also checks the node and room policy of that server and resolves every session on it. `channel:<id>` needs a channel that exists, and a direct message channel also needs `voice:qos_dm:list`. Needs an `X-Audit-Log-Reason` header. Requires `voice:qos_node:update`.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| scope | string | `all`, `node:<server_id>`, `user:<id>`, `guild:<id>` or `channel:<id>` |
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| scope | string | The scope |
+| queued | boolean | Whether the reconcile was queued. It's false when this API process doesn't run voice quality, such as when voice is off |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | response body | The reconcile was queued, or `queued` is false |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when the reason header is missing or the scope is invalid |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` for a direct message channel without `voice:qos_dm:list` |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_CHANNEL` when the channel doesn't exist, or `UNKNOWN_VOICE_SERVER` when the server doesn't exist |
+
+The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
+
+## Voice quality ACLs and audit actions
+
+No role gets these ACLs by default.
+
+| Task | ACL | Audit action |
+| --- | --- | --- |
+| List, read, preview and explain rules | `voice:qos_rule:list` | `list_voice_qos_rules`, `get_voice_qos_rule`, `preview_voice_qos_rule`, `resolve_voice_qos` |
+| Create a rule | `voice:qos_rule:create` | `create_voice_qos_rule` |
+| Change a rule | `voice:qos_rule:update` | `update_voice_qos_rule` |
+| Delete a rule | `voice:qos_rule:delete` | `delete_voice_qos_rule` |
+| Raise a guild, channel or everyone to class 3 or 4 | `voice:qos_priority:grant` | as the save |
+| Lift audio past the channel bitrate | `voice:qos_community:bypass` | as the save |
+| Read the profile | `voice:qos_profile:list` | `get_voice_qos_profile` |
+| Replace the profile | `voice:qos_profile:update` | `update_voice_qos_profile` |
+| Read live rooms, sessions, premium streams and events | `voice:qos_live:list` | `list_voice_qos_live_rooms`, `get_voice_qos_live_room`, `get_voice_qos_live_user`, `list_voice_qos_premium_streams`, `list_voice_qos_events` |
+| See direct message calls and read or write rules scoped to them | `voice:qos_dm:list` | as the read or write |
+| Reset strikes or clear a ladder | `voice:qos_live:act` | `reset_voice_qos_strikes`, `clear_voice_qos_ladder` |
+| Read voice servers and the summary | `voice:qos_node:list` | none, these are polled |
+| Change a node policy or reconcile | `voice:qos_node:update` | `update_voice_qos_node`, `reconcile_voice_qos` |
+
+## Voice operations
+
+Voice operations move calls between Fluxer voice servers while they run. These routes are under `/v1/admin/voice/ops`. Every change is a job that is saved, audited and safe to retry, and every job can be planned first with a dry run that saves nothing.
+
+A client that can move is taken to the new server before it leaves the old one, with no reconnect and no new encryption group. An older client reconnects, which the plan warns about before anything starts. Moving calls ships turned off, and while it's off a job that would move a call fails with `VOICE_MOVES_DISABLED`.
+
+| Operator state | New calls | People joining a call it hosts | Calls moved onto it |
+| --- | --- | --- | --- |
+| active | yes | yes | yes |
+| cordoned | no | yes | no |
+| draining | no | yes | no |
+| drained | no | none left | no |
+| maintenance | no | no | no, and health alerts are quiet |
+
+A drain moves the server to draining and, when its calls are gone, to drained. Maintenance is allowed only from drained. A server that is stopping by itself reports `self_draining`, which is apart from the operator state.
+
+Each server also has a migration mode, which starts as `manual`.
+
+| Migration mode | What it allows |
+| --- | --- |
+| off | Nothing moves. The server refuses every move, drain move and rescue |
+| manual | Jobs run, the ones staff start and the ones the system starts, such as the drain of a stopping server. A call whose home server goes down is not rescued |
+| auto | Everything `manual` allows. A call running on more than one server is also rescued when its home server goes down, on the server with most of its people. That server and the lost home must both be on `auto` |
+
+| Verb | Route |
+| --- | --- |
+| Cordon, reactivate or maintain a server | [Change the operator state](#change-the-operator-state-of-a-voice-server) |
+| Drain a server, waiting or moving its calls | [Drain a voice server](#drain-a-voice-server) |
+| Move calls or people, even out load, gather a call | [Move, rebalance or gather calls](#move-rebalance-or-gather-calls) |
+| Pause, resume, cancel or revert a job | [Control a job](#control-a-voice-operations-job) |
+| Keep a guild, channel or direct message call on a server, pool or region | [Placement pins](#create-placement-pin) |
+| Send a share of new calls to servers running a new build | [Canary](#start-or-change-the-voice-server-canary) |
+| Even out servers on a schedule | [Automatic balance](#replace-the-automatic-balance-policy) |
+
+### Selector object
+
+Every move takes one selector. Values inside one field are alternatives, fields must all match, and `exclude` is taken away afterwards.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| nodes? | array[string] | Calls on these voice servers |
+| regions? | array[string] | Calls in these regions |
+| pools? | array[string] | Calls on servers with these labels |
+| rooms? | array[string] | These rooms |
+| guilds? | array[snowflake] | Calls of these guilds |
+| channels? | array[snowflake] | Calls of these channels |
+| dm_calls? | array[snowflake] | These direct message calls. Needs `voice:qos_dm:list` |
+| users? | array[snowflake] | Calls these people are in. Without `voice:qos_dm:list` only guild calls match |
+| min_class?, max_class? | integer | Calls with a session at or between these classes |
+| has_screen?, has_video? | boolean | Calls with a screen share or a camera |
+| client_mix? | string | `seamless_only` for calls where every client can move without reconnecting |
+| fraction? | integer | A stable 1 to 100 percent share of what matched |
+| max_rooms?, max_participants?, sessions_max? | integer | Limits on what is picked |
+| exclude? | selector object | What to leave out, without its own `exclude` |
+
+The calls a job picked are saved when it starts, so a revert moves exactly those back.
+
+### Voice operations node object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| server_id | string | ID of the voice server |
+| region_id | string | Its region |
+| status | string | `ok` when the API has a fresh report, else `unreachable` |
+| up | boolean | Whether the server is active and answering |
+| self_draining | boolean | Whether the server itself is stopping |
+| admin_state | string | Operator state |
+| admin_state_reason, admin_state_by | ?string | Why and by whom the state last changed |
+| admin_state_at | ?ISO8601 timestamp | When it last changed |
+| reported_state | ?string | Operator state the server last reported |
+| migrate_mode | string | `off`, `manual` or `auto` |
+| labels | array[string] | Labels, which are also its pools |
+| build | ?string | Build it runs |
+| canary | boolean | Whether it's a canary server |
+| capabilities | array[string] | Capabilities it reports, such as `migrate.v2` |
+| migrate_capable | boolean | Whether calls can move onto it without reconnecting |
+| sessions, egress_bps, egress_budget_bps | ?integer | Load it reports |
+| sessions_max | integer | Session ceiling |
+| utilisation_permille | ?integer | Highest of its session, egress and ingress use, in thousandths |
+| rooms, spanned_rooms, links, reservations | ?integer | Rooms it hosts, rooms running on more than one server, links to other servers and calls reserved for incoming moves |
+| running_jobs | array[snowflake] | Jobs draining it or moving calls off it |
+
+### Voice operations job object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| job_id | snowflake | ID of the job |
+| kind | string | `drain`, `move`, `rebalance` or `collapse` |
+| state | string | `planned`, `running`, `paused`, `cancelling`, `done`, `cancelled` or `failed` |
+| origin | string | `operator`, `node_signal`, `region_change`, `health_rescue`, `autobalance`, `revert` or `span_expiry` |
+| actor_id | ?snowflake | Who started it, or null for a job the system started |
+| actor_cause | ?string | What started a system job, such as the stopping server and its boot, or the balance policy version and its author |
+| reason | string | The audit log reason |
+| action_id | ?string | The idempotency key it was started with |
+| granularity | string | `room` moves whole calls, `participants` moves only the people picked and leaves the call on both servers |
+| selector_fields | map[string, integer] | Selector field names with how many values each has. [List the calls of a job](#list-the-calls-of-a-voice-operations-job) shows the values |
+| target, scope, band | ?object | Where calls go, and for a rebalance the regions or pools and the utilisation band |
+| max_moves | ?integer | Most calls a rebalance moves |
+| legacy | string | What happens to clients that can't move: `rejoin`, `wait` or `skip_room` |
+| deadline_s, on_deadline | ?integer, string | Deadline and what happens to what is left at it, `rejoin` or `leave` |
+| pace | object | The pace in force |
+| follow | boolean | Whether new calls of what the selector lists keep off the servers the job moves calls from and prefer the ones it moves them to while it runs |
+| drain | ?object | `server_id`, `region_id` and `mode` of a drain |
+| canary | boolean | Whether it moves calls onto canary servers |
+| revert_of | ?snowflake | The job it reverts |
+| counters | object | `rooms_total`, `rooms_done`, `rooms_failed`, `rooms_skipped`, `participants_moved`, `legacy_moved`, `fell_back` and `fresh_groups` |
+| breaker | ?object | Why the job paused itself: `reason` (`fell_back`, `fresh_group`, `target_failures` or `no_capacity`), `percent`, `at` and `target`. A drain paused for `no_capacity` found no server to take the stage on `target`, and it goes on by itself once one can |
+| deadline_at, finished_at | ?ISO8601 timestamp | Deadline and end |
+| created_at, updated_at | ISO8601 timestamp | When it started and last changed |
+| version | integer | Changes on every update |
+
+### Voice operations plan object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| rooms | array[object] | Each call with `room`, `guild_id`, `dm`, `source`, `source_region`, `kind`, `targets` (`server_id`, `region_id`, `score`), `participants`, `hand_home`, `seamless`, `legacy`, `egress_bps`, `ingress_bps`, `cross_region` and `added_delay_ms` |
+| skipped | array[object] | `room` and `reason` of each call left where it is |
+| hidden_dm_rooms | integer | Direct message calls the plan moves or skips that are hidden from you without `voice:qos_dm:list` |
+| warnings | array[object] | Each with `code`, the fields that apply and `message`, such as "18 people will reconnect because their app is out of date, and their camera or screen share will stop". `dm_calls` counts the direct message calls the plan moves, with `hidden` set to how many of them you can't see. `dm_calls_left_out` counts the direct message calls the selector matched but left out because you don't have `voice:qos_dm:list`. It is never sent for a selector that lists `users` or `rooms`, so a plan can't show whether someone is in a direct message call or whether a listed direct message call is running |
+| per_target | map[string, object] | `rooms` and `sessions` each target takes |
+| clients | object | `seamless` and `legacy` people moved |
+| class_mix | map[string, integer] | People moved per class |
+| link_bps | integer | Bandwidth the links between servers have while calls move |
+| expected_seconds | integer | How long it should take |
+| pace | object | The pace the plan uses |
+
+### Job result object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| job | ?[job](#voice-operations-job-object) object | The job, or null for a dry run or when there was nothing to do |
+| plan | ?[plan](#voice-operations-plan-object) object | The plan, or null when `action_id` returned an earlier job |
+| dry_run | boolean | Whether nothing was saved |
+| existing | boolean | Whether `action_id` matched an earlier request |
+
+## List voice servers for operations
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/nodes" />
+
+Returns every Fluxer voice server. The panel polls it, so it has no data about people and isn't audited. Requires `voice:ops_node:list`.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| nodes | array[[node](#voice-operations-node-object) object] | The servers |
+| moves_enabled | boolean | Whether calls may move at all |
+| api_ready | boolean | Whether every API server runs a build that can move calls |
+| lagging_api_pods | array[string] | API servers that can't yet |
+
+The rate limit is 600 requests per minute, on the `admin:voice_ops:poll` bucket.
+
+## Change the operator state of a voice server
+
+<RouteHeader method="PATCH" path="/v1/admin/voice/ops/nodes/{server_id}" auditReason />
+
+Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_node:update`.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| state? | string | `active`, `cordoned` or `maintenance` |
+| labels? | array[string] | Labels, up to 16 |
+| migrate_mode? | string | `off`, `manual` or `auto` |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | `{"node": node}` | The state was saved and pushed to the server |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_SERVER` |
+| 409 | [error response](/admin-api/#error-response) | `VOICE_OPS_STATE_TRANSITION_INVALID`, such as maintenance from anything but drained |
+
+## Drain a voice server
+
+<RouteHeader method="POST" path="/v1/admin/voice/ops/nodes/{server_id}/drain" auditReason />
+
+Stops new calls on the server. `wait` lets its calls end by themselves. `move` moves every call off it, direct message calls included, people who can move first and older clients last. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_drain:run`.
+
+A `move` drain first places each call on another server in the same region. A call that no server in the region can take goes to the nearest other region with a server that can, and the plan marks it with `cross_region`, `added_delay_ms` and a `cross_region` warning. With `{"auto": true, "allow_cross_region": false}` such a call is skipped with `no_target` and stays where it is. A server that stops by itself drains in the same way, with other regions allowed.
+
+People on older apps are asked to reconnect to the new server as their call moves. At the deadline, `rejoin` asks anyone still on the old server to reconnect again, and `leave` disconnects them.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| mode | string | `wait` or `move` |
+| target? | object | For `move`, where calls go. `{"nodes": [...]}`, `{"pool": ...}`, `{"region": ...}` or `{"auto": true}`, with `allow_cross_region` defaulting to true for a drain. The same region is always tried first |
+| deadline_s? | integer | For `move`, seconds until people on older apps who haven't moved are handled by `on_deadline` |
+| on_deadline? | string | `rejoin` (default) or `leave` |
+| pace? | object | Pace limits for this job |
+| dry_run? | boolean | Plan it and save nothing. A dry run is audited as a read |
+| action_id? | string | Send it again to get the first job |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [job result](#job-result-object) with `node` | The drain started, or was planned |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_SERVER` |
+| 409 | [error response](/admin-api/#error-response) | `VOICE_MOVES_DISABLED` or `VOICE_MIGRATION_API_NOT_READY` for a `move` drain |
+| 503 | [error response](/admin-api/#error-response) | `VOICE_OPS_TABLES_MISSING` when the job tables don't exist yet |
+
+## Undrain a voice server
+
+<RouteHeader method="POST" path="/v1/admin/voice/ops/nodes/{server_id}/undrain" auditReason />
+
+Sets the server back to active. `rebalance` is `none` (default) to take only new calls, `back` to move home the calls its last drain moved away, including calls it moved to another region, or `fleet` to fill it with calls from its region. The move starts only once the server is active again. `dry_run` and `action_id` work as for a drain. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_drain:run`.
+
+## Evacuate a voice server
+
+<RouteHeader method="POST" path="/v1/admin/voice/ops/nodes/{server_id}/evacuate" auditReason />
+
+Asks the server over its signed control call to close every call at once and stop, as `fluxer-voice drain --now` does on the host. People reconnect to another server. To move calls without a reconnect, drain with `move` first. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_drain:run`.
+
+### Response body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| server_id | string | The server |
+| outcome | string | `evacuating` when the server took the call, `unsupported` when its build has no evacuate call, `unreachable` when it didn't answer |
+
+A `404` with `UNKNOWN_VOICE_SERVER` means the server isn't registered.
+
+## Turn moving calls on or off
+
+<RouteHeader method="PUT" path="/v1/admin/voice/ops/moves" auditReason />
+
+Turns moving calls between voice servers on or off for every server. While it's off, move jobs and `move` drains are refused, and a server that stops waits for its calls to end before it closes them. Moves already running finish. It's off until someone turns it on. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_node:update`.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| enabled | boolean | Whether calls may move |
+
+Returns `{"moves_enabled": boolean}`.
+
+## Move, rebalance or gather calls
+
+<RouteHeader method="POST" path="/v1/admin/voice/ops/jobs" auditReason />
+
+Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_move:run`, and `voice:qos_dm:list` when the selector lists `dm_calls`.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| kind | string | `move`, `rebalance` or `collapse` |
+| selector | [selector](#selector-object) object | What to move |
+| target? | object | `{"nodes": [...]}`, `{"pool": ...}`, `{"region": ...}` or `{"auto": true}`. A move needs one |
+| granularity? | string | `room` or `participants` |
+| scope?, band?, max_moves? | object, object, integer | For a rebalance |
+| options? | object | `legacy`, `deadline_s`, `on_deadline`, `pace`, `follow`, `dry_run`, `action_id`, `allow_lower_bounds`, `allow_mode_change` and `span_ttl_s` |
+
+`follow` covers the guilds, channels, direct message calls, rooms and people the selector lists. While the job runs, a new call of one of them keeps off the servers the job moves calls from and prefers the servers it moves them to, so a call started during a move doesn't start on a server the move is emptying. A server to keep off is passed over only while another server can take the call. A person covers the direct message calls they start only when the job could see direct message calls. This ends when the job ends, is cancelled or is reverted, and within 45 seconds when no API server is running the job any more.
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [job result](#job-result-object) | The job started, or was planned |
+| 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` for `dm_calls` without `voice:qos_dm:list` |
+| 409 | [error response](/admin-api/#error-response) | `VOICE_MIGRATION_CONFLICT` when every picked call is already moving, `VOICE_MIGRATION_API_NOT_READY` or `VOICE_MOVES_DISABLED` |
+| 503 | [error response](/admin-api/#error-response) | `VOICE_OPS_TABLES_MISSING` |
+
+## List voice operations jobs
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/jobs" auditReason />
+
+Returns [jobs](#voice-operations-job-object) newest first, filtered by `state`, `kind`, `node` and `active`, with `cursor` and `limit` (1-100, default 50). With filters a page can contain fewer jobs than `limit` while `next_cursor` is still set, because one request reads a bounded number of jobs. Keep paging until `next_cursor` is null. Requires `voice:ops_job:list`.
+
+## Get a voice operations job
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/jobs/{job_id}" />
+
+Returns `{"job": job}`. The panel polls it and its selector shows only field names and counts, so it isn't audited. Fails with `UNKNOWN_VOICE_OPS_JOB`. Requires `voice:ops_job:list`.
+
+## List the calls of a voice operations job
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/jobs/{job_id}/rooms" auditReason />
+
+Returns `job_id`, the full `selector`, `rooms` with each call's step, targets, outcome and counts, and `hidden_dm_rooms`. Without `voice:qos_dm:list` direct message calls and `dm_calls` values are left out. Requires `voice:ops_job:list`.
+
+## Control a voice operations job
+
+<RouteHeader method="POST" path="/v1/admin/voice/ops/jobs/{job_id}/pause" auditReason />
+<RouteHeader method="POST" path="/v1/admin/voice/ops/jobs/{job_id}/resume" auditReason />
+<RouteHeader method="POST" path="/v1/admin/voice/ops/jobs/{job_id}/cancel" auditReason />
+<RouteHeader method="POST" path="/v1/admin/voice/ops/jobs/{job_id}/revert" auditReason />
+
+Pause lets people already moving finish and starts no new moves. Resume starts a paused job again and clears its breaker. Cancel stops the job and takes calls it was moving back, with `finish_in_flight` (default true) letting people already moving arrive first. Revert starts a job that moves everything a finished job moved back, and takes `dry_run` and `action_id`. Pause, resume and cancel return `{"job": job}`, revert returns a [job result](#job-result-object). Each fails with `UNKNOWN_VOICE_OPS_JOB`, or `VOICE_OPS_JOB_STATE_CONFLICT` when the job can't do that in its state. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_job:control`.
+
+## Get the servers of a call
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/rooms/{room}/topology" auditReason />
+
+Returns the `home`, `home_region`, epochs, `satellites`, `span_until`, the `move_lock` of the job that has locked the call, and for each server what it reports: `role`, epochs, whether it's `held`, the connection owners and its links. A direct message call also needs `voice:qos_dm:list`. Requires `voice:ops_job:list`.
+
+## Explain voice server placement
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/placement/explain" auditReason />
+
+Scores every server for a new call (`guild_id`, `channel_id`, `region_id`) or for moving a live `room`. Returns `purpose`, the `weights` and each server with `eligible`, the filters it `failed`, `utilisation_permille`, the score `terms` and the `score`, lowest first. A new call is scored the way the API places one, with its pins, the `follow` of running jobs, the soft limits and the canary steer, so within `region_id` the first eligible server is where the call would start. A server a running job keeps calls off fails `follow_avoid`, a server at its connection or load soft limit fails `soft_limit` and a server the canary steer leaves out fails `canary`. A `channel_id` is looked up to find its guild. A direct message call, given by its `room` or by a `channel_id` that has no guild, also needs `voice:qos_dm:list`, so pins on direct message calls stay hidden. Requires `voice:ops_pin:list`.
+
+## Placement pin object
+
+| Field | Type | Description |
+| --- | --- | --- |
+| rule_id | snowflake | ID of the pin |
+| subject | object | `kind` (`guild`, `channel` or `dm_call`) and `id` |
+| target | object | `{"nodes": [...]}`, `{"pool": ...}` or `{"region": ...}` |
+| mode | string | `prefer` makes matching servers score better, `require` leaves out servers that don't match |
+| note | ?string | Staff note |
+| expires_at | ?ISO8601 timestamp | When it stops applying |
+| active | boolean | Whether it hasn't expired |
+| created_by, updated_by | ?snowflake | Who saved it |
+| created_at, updated_at | ISO8601 timestamp | When |
+| version | integer | Send it back to change or delete the pin |
+
+Pins apply to new calls. When a call starts, `require` pins keep it to servers that match every one of them, in any region. When none of those servers can take the call, it's refused with `VOICE_ENGINE_UNAVAILABLE` and never placed elsewhere. `prefer` pins favour matching servers in the region the call would use. A preferred server is chosen only while its load is within a few points of the least loaded server, and one that is full is passed over. A call that is already running stays where it is, unless a `require` pin is created with `enforce_now`.
+
+## List placement pins
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/pins" auditReason />
+
+Returns `pins`, `hidden_dm_pins` and the placement `weights`. Pins on direct message calls are left out without `voice:qos_dm:list`. [Get a placement pin](#placement-pin-object) is `GET /v1/admin/voice/ops/pins/{rule_id}` and fails with `UNKNOWN_VOICE_OPS_PIN`. Requires `voice:ops_pin:list`.
+
+## Create placement pin
+
+<RouteHeader method="POST" path="/v1/admin/voice/ops/pins" auditReason />
+
+Takes `subject`, `target`, `mode`, `enforce_now`, `expires_at` and `note`. `enforce_now` on a requirement starts a job that moves live calls that break it, and the response has that `job`, or the `job_error` code when it was refused (`VOICE_MOVES_DISABLED`, `VOICE_MIGRATION_API_NOT_READY`, `VOICE_MIGRATION_CONFLICT` or `VOICE_OPS_TABLES_MISSING`) and the pin was kept. When the job fails for any other reason the pin is removed again and nothing is audited. A pin on a direct message call also needs `voice:qos_dm:list`. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_pin:update`.
+
+## Update or delete a placement pin
+
+<RouteHeader method="PATCH" path="/v1/admin/voice/ops/pins/{rule_id}" auditReason />
+<RouteHeader method="DELETE" path="/v1/admin/voice/ops/pins/{rule_id}" auditReason />
+
+A change takes `version` with `target`, `mode`, `expires_at` and `note`. A delete takes `version` as a query parameter. Both fail with `VOICE_OPS_PIN_VERSION_CONFLICT` when the pin changed since you read it. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_pin:update`.
+
+## Replace the placement weights
+
+<RouteHeader method="PUT" path="/v1/admin/voice/ops/placement/weights" auditReason />
+
+Takes the weights `region`, `utilisation`, `class_headroom`, `pin_prefer`, `build_mismatch`, `guild_spread`, `recent_moves` and `rtt` as whole numbers. A weight left out goes back to its default. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_pin:update`.
+
+## Get the voice server canary
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/canary" />
+
+Returns the `canary`, its `state` (`none`, `running`, `promoted` or `aborted`), `version`, `by`, `at`, the `cause` when its guard stopped it and its `fill_job_id`. The panel polls it, so it isn't audited. Requires `voice:ops_node:list`.
+
+## Start or change the voice server canary
+
+<RouteHeader method="PUT" path="/v1/admin/voice/ops/canary" auditReason />
+
+Takes `build`, `nodes`, `weight_percent`, `fill_rooms` and `guard` (`fell_back_permille` and `failure_permille`). Within the region a new call would use anyway, a stable `weight_percent` share of new calls goes to the canary servers there and every other new call stays off them, so a canary never pulls calls into its region or out of another. A region with no canary server, or with only canary servers, places its calls as before. `fill_rooms` also moves that share of live calls in their regions onto them, and when that move can't start (for example `VOICE_MOVES_DISABLED`) the whole change is refused and nothing is saved. Sending it again while a canary runs cancels the fill job of the canary it replaces, letting people already moving arrive first. The guard watches the canary servers themselves: a canary server that restarts without first saying it was stopping, or people dropping off canary servers because their media was lost or timed out at a rate at least `failure_permille` above the other servers (once 50 people have left canary servers), aborts the canary. So does a fill job whose moved people fall back past `fell_back_permille` or whose calls fail past `failure_permille`. A guard abort shows the system as its actor in the audit log. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_canary:update`.
+
+## Promote or abort the voice server canary
+
+<RouteHeader method="POST" path="/v1/admin/voice/ops/canary/promote" auditReason />
+<RouteHeader method="POST" path="/v1/admin/voice/ops/canary/abort" auditReason />
+
+Promote ends the canary and its servers take new calls like any other. Abort cancels its fill job and drains its servers, moving their calls off when moves are on and waiting for them to end otherwise. When no drain can start, for example before the job tables exist, it cordons the server so it takes no new calls. Only then does the canary end, and `nodes` lists what happened on each server. A server that could not be drained or cordoned stays in the canary alone at `weight_percent` 0, so no new call goes to it, and sending abort again tries it again. Both fail with `VOICE_OPS_CANARY_NOT_RUNNING`. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_canary:update`.
+
+## Get the automatic balance policy
+
+<RouteHeader method="GET" path="/v1/admin/voice/ops/autobalance" auditReason />
+
+Returns `autobalance`, its `version`, `by`, `at`, `last_job_id` and the `pace_limits`. Requires `voice:ops_node:list`.
+
+## Replace the automatic balance policy
+
+<RouteHeader method="PUT" path="/v1/admin/voice/ops/autobalance" auditReason />
+
+Takes `enabled`, `scope`, `band`, `interval_s` (60-86400) and `max_moves`. It starts disabled. Each interval one API server plans a rebalance and starts it only when it moves something, as the system, citing the policy version and who saved it. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_autobalance:update`.
+
+## Replace the pace limits
+
+<RouteHeader method="PUT" path="/v1/admin/voice/ops/pace-limits" auditReason />
+
+Takes the ceilings `source_room_moves`, `target_room_moves`, `fleet_room_moves`, `target_arrivals_per_second`, `room_participant_moves`, `legacy_closes_per_second`, `keyframes_per_second` and `guild_rooms` that every job's pace is held under. A limit left out goes back to its maximum. Needs an `X-Audit-Log-Reason` header. Requires `voice:ops_autobalance:update`.
+
+## Voice operations ACLs and audit actions
+
+No role gets these ACLs by default. Writes are rate limited at 100 requests per minute on the `admin:guild:modify` bucket and reads at 200 on `admin:lookup`.
+
+| Task | ACL | Audit action |
+| --- | --- | --- |
+| Read servers, the canary and the balance policy | `voice:ops_node:list` | none for the polled servers and canary, `get_voice_ops_autobalance` |
+| Change a server's operator state | `voice:ops_node:update` | `update_voice_ops_node` |
+| Drain or undrain a server | `voice:ops_drain:run` | `drain_voice_ops_node`, `undrain_voice_ops_node`, or `preview_voice_ops_drain` and `preview_voice_ops_undrain` for a dry run |
+| Move, rebalance or gather calls | `voice:ops_move:run` | `create_voice_ops_job`, or `preview_voice_ops_job` for a dry run |
+| Read jobs, their calls and a call's servers | `voice:ops_job:list` | `list_voice_ops_jobs`, `get_voice_ops_job_rooms`, `get_voice_ops_room_topology`, none for a polled job |
+| Pause, resume, cancel or revert a job | `voice:ops_job:control` | `pause_voice_ops_job`, `resume_voice_ops_job`, `cancel_voice_ops_job`, `revert_voice_ops_job`, `preview_voice_ops_revert` |
+| Read pins and explain placement | `voice:ops_pin:list` | `list_voice_ops_pins`, `get_voice_ops_pin`, `explain_voice_ops_placement` |
+| Change pins and weights | `voice:ops_pin:update` | `create_voice_ops_pin`, `update_voice_ops_pin`, `delete_voice_ops_pin`, `update_voice_ops_weights` |
+| Run the canary | `voice:ops_canary:update` | `update_voice_ops_canary`, `promote_voice_ops_canary`, `abort_voice_ops_canary` |
+| Change the balance policy and pace limits | `voice:ops_autobalance:update` | `update_voice_ops_autobalance`, `update_voice_ops_pace_limits` |
+| See direct message calls | `voice:qos_dm:list` | as the read or write |

@@ -210,7 +210,7 @@ impl QuicSession {
             match decision {
                 EgressPopDecision::Ready => {}
                 EgressPopDecision::NeedsLaneRoom => {
-                    unreachable!("a pop given the lane room never asks for it again")
+                    unreachable!("a pop given the lane room never requests it again")
                 }
                 EgressPopDecision::Pending { due } => {
                     self.media_due_at = Some(due);

@@ -862,7 +862,7 @@ impl RoomRosterSender {
         message.validate()?;
         if !message.is_membership() {
             return Err(LinkError::Transport(
-                "the roster stream holds membership changes only".to_owned(),
+                "the roster stream contains membership changes only".to_owned(),
             ));
         }
         write_frame(&mut self.send, message).await
@@ -906,7 +906,7 @@ impl RoomRosterReceiver {
         message.validate()?;
         if !message.is_membership() {
             return Err(LinkError::Transport(
-                "the roster stream holds membership changes only".to_owned(),
+                "the roster stream contains membership changes only".to_owned(),
             ));
         }
         Ok(Some(message))

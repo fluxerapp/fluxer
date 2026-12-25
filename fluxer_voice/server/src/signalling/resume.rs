@@ -461,7 +461,10 @@ impl ResumeBuffer {
             if reason == Eviction::None {
                 break;
             }
-            let oldest = self.frames.pop_front().expect("a full buffer holds frames");
+            let oldest = self
+                .frames
+                .pop_front()
+                .expect("a full buffer contains frames");
             self.forget(oldest);
             self.evicted_frames += 1;
             eviction = eviction.merge(reason);
@@ -552,7 +555,7 @@ impl ResumeBuffer {
             if is_origin(first, seq_ack, self.wrapped) {
                 self.acknowledged_seq = seq_ack;
                 self.unacknowledged_count = u32::try_from(self.frames.len())
-                    .expect("the buffer holds at most RESUME_BUFFER_FRAMES_MAX frames");
+                    .expect("the buffer contains at most RESUME_BUFFER_FRAMES_MAX frames");
                 self.eviction = Eviction::None;
             }
             return;
@@ -565,7 +568,7 @@ impl ResumeBuffer {
             self.forget(frame);
         }
         let remaining = u32::try_from(self.frames.len())
-            .expect("the buffer holds at most RESUME_BUFFER_FRAMES_MAX frames");
+            .expect("the buffer contains at most RESUME_BUFFER_FRAMES_MAX frames");
         assert!(remaining <= self.unacknowledged_count);
         self.acknowledged_seq = seq_ack;
         self.unacknowledged_count = remaining;

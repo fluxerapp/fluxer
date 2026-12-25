@@ -48,7 +48,7 @@ pub enum FecError {
     Truncated,
     #[error("FEC packet protects {count} media packets, outside 1..=48")]
     Count { count: usize },
-    #[error("FEC mask is empty or reaches past its media count")]
+    #[error("FEC mask is empty or extends past its media count")]
     Mask,
 }
 

@@ -98,7 +98,7 @@ impl std::fmt::Display for SnapshotError {
             }
             Self::PlaneTooSmall { plane, len, need } => write!(
                 formatter,
-                "snapshot plane {plane} holds {len} bytes, {need} needed"
+                "snapshot plane {plane} has {len} bytes, {need} needed"
             ),
             Self::StrideTooSmall {
                 plane,
@@ -112,7 +112,7 @@ impl std::fmt::Display for SnapshotError {
             Self::Scale { rows } => write!(formatter, "libswscale wrote {rows} snapshot rows"),
             Self::Superseded => write!(formatter, "a newer snapshot request replaced this one"),
             Self::NoFrame => write!(formatter, "no captured frame is available"),
-            Self::GpuOnly => write!(formatter, "the frame lives in a tiled GPU buffer"),
+            Self::GpuOnly => write!(formatter, "the frame is in a tiled GPU buffer"),
             Self::UnsupportedFormat(format) => {
                 write!(formatter, "pixel format {format:#x} cannot be snapshotted")
             }

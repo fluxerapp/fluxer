@@ -43,6 +43,8 @@ The public description of one instance.
 
 <sup>2</sup> Guilds keep the feature behind a hidden badge, so a discoverable guild is still listed in discovery. When a guild has more than one of these badges, clients show the next badge that isn't hidden
 
+`voice_origins` also lists the origins of every [Fluxer voice server](/voice/#fluxer-voice): its `wss://` endpoint and its `https://` media origin.
+
 ## Guild badge object
 
 A custom badge that instance admins give to guilds. A guild lists the badges it has in `badge_ids`. Clients look up the IDs they don't know with [List guild badges](#list-guild-badges), skip the IDs it leaves out, and show the badges in ascending `position` order.
@@ -150,6 +152,8 @@ Instance-wide switches to check before you offer a feature.
 | self_hosted | boolean | Whether the instance is self-hosted |
 | presigned_attachment_uploads | boolean | Whether you can request presigned attachment upload URLs |
 | proxy_attachments_through_api? | boolean | Whether [attachment URLs point at the API](/http-api/messages/#attachment-urls-on-the-api), false when missing |
+| soundboard? | boolean | Whether the [soundboard](/http-api/soundboard/) is on, false when missing. While it's off, guilds use the older entrance sounds |
+| fluxer_voice? | boolean | Whether the instance has `enabled` on in its Fluxer voice configuration, false when missing |
 | emails_enabled | boolean | Whether the instance sends email |
 | phone_verification_enabled | boolean | Deprecated. Always false |
 | discovery_enabled? | boolean | Whether the Explore community directory is available, true when missing |
@@ -353,7 +357,7 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | feature_early_access | Beta features (user) |
 | feature_global_expressions | Using expressions in every guild (user) |
 | feature_guild_create | Creating communities while the instance restricts it (user) |
-| feature_higher_video_quality | Screen shares up to 2160p at 120 FPS and cameras up to 1080p, even when the `max_screen_share_resolution`, `max_screen_share_frame_rate` and `max_camera_resolution` limits are lower (user) |
+| feature_higher_video_quality | Screen shares up to 2160p at 120 FPS and 50 Mbps, and cameras up to 1080p at 60 FPS and 8 Mbps, even when the `max_screen_share_resolution`, `max_screen_share_frame_rate`, `max_screen_share_bitrate`, `max_camera_resolution`, `max_camera_frame_rate` and `max_camera_bitrate` limits are lower. It doesn't change `max_screen_share_audio_bitrate` (user) |
 | feature_per_guild_profiles | A different banner, bio and accent colour in each guild (user) |
 | feature_voice_entrance_sounds | A sound when joining voice (user) |
 | guild_visit_history_days_unverified | Days of history an unverified account sees while [visiting](/http-api/guilds/#visiting-guilds) a guild (user) |
@@ -361,6 +365,8 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | max_attachments_per_message | Maximum attachments per message (user and guild) |
 | max_bio_length | Maximum characters in a bio, 320 by default and at most 1000 (user) |
 | max_bot_attachment_file_size | Maximum size of each attachment a bot uploads in bytes, 52428800 by default. A bot gets the lower of this and `max_attachment_file_size` (user and guild) |
+| max_camera_bitrate | Highest camera video bitrate in bits per second, 4000000 by default, 150000 to 8000000 (user) |
+| max_camera_frame_rate | Highest camera frame rate, 60 by default, 15 to 60 (user) |
 | max_camera_resolution | Tallest camera video in pixels, 720 or 1080 (user) |
 | max_channels_per_category | Maximum channels per category (guild) |
 | max_custom_backgrounds | Maximum custom profile backgrounds (user) |
@@ -377,6 +383,8 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | max_guild_invites | Maximum active invites per guild (guild) |
 | max_guild_members | Maximum members per guild (guild) |
 | max_guild_roles | Maximum roles per guild (guild) |
+| max_guild_soundboard_sounds | Maximum soundboard sounds per guild (guild) |
+| max_guild_soundboard_sounds_more | Maximum soundboard sounds per guild with `MORE_SOUNDBOARD` (guild) |
 | max_guild_stickers | Maximum stickers per guild (guild) |
 | max_guild_stickers_more | Alias of `max_guild_stickers` for older clients (guild) |
 | max_guild_visits | Maximum guilds a user can [visit](/http-api/guilds/#visiting-guilds) at once, halved for unverified accounts (user) |
@@ -390,6 +398,7 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | max_private_channels_per_user | Maximum direct message channels per user (user) |
 | max_reactions_per_message | Maximum distinct reactions per message (guild) |
 | max_relationships | Maximum friends and blocked users (user) |
+| max_screen_share_audio_bitrate | Highest screen share audio bitrate in bits per second, 128000 by default, 8000 to 512000 (user) |
 | max_screen_share_bitrate | Highest screen share bitrate in bits per second, 1000000 to 50000000 (user) |
 | max_screen_share_frame_rate | Highest screen share frame rate, 30 to 120, rounded down to 30, 60 or 120 (user) |
 | max_screen_share_resolution | Tallest screen share in pixels, 720 to 2160, rounded down to 720, 1080, 1440 or 2160, where 2160 also allows the source resolution (user) |
@@ -399,6 +408,7 @@ A `feature_` key is `1` when the feature is available and `0` when it isn't. The
 | max_webhooks_per_channel | Maximum webhooks per channel (guild) |
 | max_webhooks_per_guild | Maximum webhooks per guild (guild) |
 | sticker_max_size | Maximum sticker upload size in bytes, up to 104857600 (guild) |
+| voice_qos_class | Priority on shared voice resources, from 0 for background to 4 for critical, 1 by default. Higher classes keep their quality first when a voice server runs short of bandwidth or session slots. A voice quality profile can also give a trait a class, and the higher of the two applies (user) |
 
 Threads and forums have fixed [thread](/http-api/threads/#thread-lifecycle), [thread member](/http-api/thread-members/) and [forum](/http-api/forums/#forum-channel-fields) limits.
 

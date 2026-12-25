@@ -700,7 +700,7 @@ fn job_card(
                     p class="mb-2 text-sm text-neutral-500" { (rooms.hidden_dm_rooms) " direct message calls are hidden from you." }
                 }
                 @if rooms.rooms.is_empty() {
-                    p class="text-sm text-neutral-500" { "This job holds no calls." }
+                    p class="text-sm text-neutral-500" { "This job has no calls." }
                 } @else {
                     div class="table-scroll overflow-x-auto" {
                         table class="min-w-full divide-y divide-neutral-200" {
@@ -1114,7 +1114,7 @@ fn autobalance_tab(
                 }
             }))
             (card_with_header("Pace limits", html! {
-                p class="mb-3 text-sm text-neutral-500" { "Every job's pace is held under these." }
+                p class="mb-3 text-sm text-neutral-500" { "Every job's pace stays under these." }
                 form method="post" action=(post_action(config, "pace_limits")) class="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end" {
                     (csrf_input(params.csrf_token))
                     @for (key, label) in PACE_KEYS {

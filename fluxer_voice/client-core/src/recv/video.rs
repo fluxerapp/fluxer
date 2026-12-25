@@ -594,7 +594,10 @@ impl ReorderBuffer {
                 .map(|entry| entry.frame.data.len())
                 .sum();
             while self.is_full() {
-                let newest = self.entries.pop_back().expect("a full buffer holds frames");
+                let newest = self
+                    .entries
+                    .pop_back()
+                    .expect("a full buffer contains frames");
                 self.bytes -= newest.frame.data.len();
             }
             *dropped += (before - self.entries.len()) as u64;

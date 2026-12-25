@@ -261,13 +261,13 @@ impl LinkAgreement {
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, thiserror::Error)]
 pub enum LinkRefusal {
-    #[error("the peers speak different link protocol majors")]
+    #[error("the peers use different link protocol majors")]
     ProtoMajor,
     #[error("the peers share no DAVE protocol version")]
     DaveVersions,
     #[error("the peers share no snapshot schema")]
     SnapshotSchema,
-    #[error("the hello names a different node than the grant")]
+    #[error("the hello is for a different node than the grant")]
     Peer,
 }
 

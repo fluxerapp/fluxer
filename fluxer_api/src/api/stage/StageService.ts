@@ -497,7 +497,10 @@ export class StageService {
 
 	private runsOnFluxerVoice(guildId: GuildID, channelId: ChannelID): Promise<boolean> {
 		return Promise.resolve(this.deps.fluxerVoice?.runs(guildId, channelId) ?? false).catch((error) => {
-			Logger.warn({error, channelId: channelId.toString()}, 'Could not tell the engine of a stage, taking LiveKit');
+			Logger.warn(
+				{error, channelId: channelId.toString()},
+				'Could not determine the engine of a stage, taking LiveKit',
+			);
 			return false;
 		});
 	}

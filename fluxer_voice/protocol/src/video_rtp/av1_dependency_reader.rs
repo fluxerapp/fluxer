@@ -100,7 +100,7 @@ fn read_structure(reader: &mut BitReader<'_>) -> Option<Av1DependencyStructure> 
             NEXT_LAYER_TEMPORAL => temporal_id = temporal_id.checked_add(1)?,
             NEXT_LAYER_SPATIAL => temporal_id = 0,
             NEXT_LAYER_END => break,
-            _ => unreachable!("two bits hold four values"),
+            _ => unreachable!("two bits encode four values"),
         }
     }
     for _ in 0..template_len * usize::from(decode_targets) {

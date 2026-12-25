@@ -352,7 +352,7 @@ pub enum MediaError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum PublishError {
-    #[error("stale publish generation {generation}, the session holds {held}")]
+    #[error("stale publish generation {generation}, the session is at {held}")]
     StaleGeneration { generation: u64, held: u64 },
     #[error("media session has ended")]
     SessionEnded,
@@ -393,7 +393,7 @@ pub enum SinkWantsError {
     TooMany,
     #[error("invalid sink want")]
     InvalidWant,
-    #[error("sink want names an unknown ssrc")]
+    #[error("sink want refers to an unknown ssrc")]
     UnknownSsrc,
     #[error("media session has ended")]
     SessionEnded,

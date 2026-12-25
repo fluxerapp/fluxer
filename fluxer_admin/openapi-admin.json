@@ -12921,7 +12921,7 @@
 					}
 				},
 				"summary": "Move, rebalance or gather calls",
-				"description": "Starts a job that moves the calls or people a selector picks onto a target, evens out load, or gathers a call onto one server. options.dry_run returns the plan with targets and warnings and saves nothing. options.action_id makes a retry return the first job. Without VOICE_QOS_DM_LIST a selector reaches guild calls only and dm_calls is refused. Fails with VOICE_MIGRATION_CONFLICT when every selected call is already moving, VOICE_MIGRATION_API_NOT_READY, VOICE_MOVES_DISABLED or VOICE_OPS_TABLES_MISSING. Needs an X-Audit-Log-Reason header. Creates audit log entry. Requires VOICE_OPS_MOVE_RUN permission.",
+				"description": "Starts a job that moves the calls or people a selector picks onto a target, evens out load, or gathers a call onto one server. options.dry_run returns the plan with targets and warnings and saves nothing. options.action_id makes a retry return the first job. Without VOICE_QOS_DM_LIST a selector matches guild calls only and dm_calls is refused. Fails with VOICE_MIGRATION_CONFLICT when every selected call is already moving, VOICE_MIGRATION_API_NOT_READY, VOICE_MOVES_DISABLED or VOICE_OPS_TABLES_MISSING. Needs an X-Audit-Log-Reason header. Creates audit log entry. Requires VOICE_OPS_MOVE_RUN permission.",
 				"security": [{"adminApiKey": []}],
 				"requestBody": {
 					"required": true,
@@ -13415,7 +13415,7 @@
 					}
 				},
 				"summary": "List the calls of a voice operations job",
-				"description": "Lists every call a job holds with its step and outcome, and the full selector. Direct message calls and dm_calls values are shown only with VOICE_QOS_DM_LIST. Requires VOICE_OPS_JOB_LIST permission.",
+				"description": "Lists every call in a job with its step and outcome, and the full selector. Direct message calls and dm_calls values are shown only with VOICE_QOS_DM_LIST. Requires VOICE_OPS_JOB_LIST permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -14210,7 +14210,7 @@
 					}
 				},
 				"summary": "Explain voice server placement",
-				"description": "Scores every voice server for a new call, or for moving a live call, and shows the filters each one failed and the score terms. A direct message call, also one named by a channel_id without a guild, needs VOICE_QOS_DM_LIST too. Requires VOICE_OPS_PIN_LIST permission.",
+				"description": "Scores every voice server for a new call, or for moving a live call, and shows the filters each one failed and the score terms. A direct message call, also one given by a channel_id without a guild, needs VOICE_QOS_DM_LIST too. Requires VOICE_OPS_PIN_LIST permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -14360,7 +14360,7 @@
 					}
 				},
 				"summary": "Get the servers of a call",
-				"description": "Gets the home and satellites of a call, the job that holds it, and what each server reports about its role, owners and links. A direct message call also needs VOICE_QOS_DM_LIST. Requires VOICE_OPS_JOB_LIST permission.",
+				"description": "Gets the home and satellites of a call, the job that has locked it, and what each server reports about its role, owners and links. A direct message call also needs VOICE_QOS_DM_LIST. Requires VOICE_OPS_JOB_LIST permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -14832,7 +14832,7 @@
 					}
 				},
 				"summary": "Reset a person's live voice quality state",
-				"description": "Resets strikes or clears the enforcement ladder of a person on the voice servers they are on. This is transient, so use a rule for anything that must outlast a rejoin. Direct message calls need VOICE_QOS_DM_LIST: without it they are left alone and counted in hidden_dm_rooms, and a room that names one fails with MISSING_ACL. Needs an X-Audit-Log-Reason header. Creates audit log entry. Requires VOICE_QOS_LIVE_ACT permission.",
+				"description": "Resets strikes or clears the enforcement ladder of a person on the voice servers they are on. This is transient, so use a rule for anything that must outlast a rejoin. Direct message calls need VOICE_QOS_DM_LIST: without it they are left alone and counted in hidden_dm_rooms, and a room that refers to one fails with MISSING_ACL. Needs an X-Audit-Log-Reason header. Creates audit log entry. Requires VOICE_QOS_LIVE_ACT permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -16119,7 +16119,7 @@
 					}
 				},
 				"summary": "Create voice server",
-				"description": "Creates a new voice server in a region. On an instance that is not self-hosted a fluxer_voice server starts cordoned, whatever draining says, until an operator makes it active in voice operations. Requires the VOICE_SERVER_CREATE permission.",
+				"description": "Creates a new voice server in a region. On an instance that is not self-hosted a fluxer_voice server starts cordoned, whatever draining is set to, until an operator makes it active in voice operations. Requires the VOICE_SERVER_CREATE permission.",
 				"security": [{"adminApiKey": []}],
 				"parameters": [
 					{
@@ -17245,7 +17245,7 @@
 					"subject": {"allOf": [{"$ref": "#/components/schemas/VoiceQosRuleSubjectSchemaInput"}]},
 					"scope": {"allOf": [{"$ref": "#/components/schemas/VoiceQosRuleScopeSchemaInput"}]},
 					"effect": {
-						"description": "Whether the rule raises or caps the fields it names",
+						"description": "Whether the rule raises or caps the fields it sets",
 						"allOf": [{"$ref": "#/components/schemas/VoiceQosRuleEffectSchema"}]
 					},
 					"fields": {"allOf": [{"$ref": "#/components/schemas/VoiceQosRuleFieldsSchema"}]},
@@ -17367,7 +17367,7 @@
 					"subject": {"$ref": "#/components/schemas/VoiceQosRuleSubjectSchemaInput"},
 					"scope": {"$ref": "#/components/schemas/VoiceQosRuleScopeSchemaInput"},
 					"effect": {
-						"description": "Whether the rule raises or caps the fields it names",
+						"description": "Whether the rule raises or caps the fields it sets",
 						"allOf": [{"$ref": "#/components/schemas/VoiceQosRuleEffectSchema"}]
 					},
 					"fields": {"allOf": [{"$ref": "#/components/schemas/VoiceQosRuleFieldsSchema"}]},
@@ -17511,7 +17511,7 @@
 					},
 					"protected_share_max": {
 						"default": 40,
-						"description": "Share of the egress budget priority streams may hold",
+						"description": "Share of the egress budget priority streams may use",
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 100
@@ -17619,7 +17619,7 @@
 					"nodes": {
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/VoiceQosNodeStatusResponse"},
-						"description": "Voice servers asked for the sessions of the person"
+						"description": "Voice servers queried for the sessions of the person"
 					},
 					"hidden_dm_rooms": {
 						"type": "integer",
@@ -18086,7 +18086,7 @@
 								"outcome": {
 									"type": "string",
 									"enum": ["evacuating", "cordoned", "unchanged", "failed"],
-									"description": "evacuating: a drain moves its calls away. cordoned: it takes no new calls. unchanged: it was already out of new calls and kept its state. failed: it could not be held out of new calls or is gone"
+									"description": "evacuating: a drain moves its calls away. cordoned: it takes no new calls. unchanged: it was already out of new calls and kept its state. failed: it could not be kept out of new calls or is gone"
 								},
 								"job_id": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]}
 							},
@@ -32099,7 +32099,7 @@
 					"selector_fields": {
 						"type": "object",
 						"additionalProperties": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
-						"description": "Selector field names with how many values each holds. The values are on the rooms route"
+						"description": "Selector field names with how many values each has. The values are on the rooms route"
 					},
 					"target": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/VoiceOpsTargetSchema"}]},
 					"scope": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/VoiceOpsScopeSchema"}]},
@@ -33043,15 +33043,15 @@
 			"VoiceQosLiveTopology": {
 				"type": "object",
 				"properties": {
-					"home": {"type": "string", "description": "Voice server that holds the room and its encryption group"},
+					"home": {"type": "string", "description": "Voice server that hosts the room and its encryption group"},
 					"home_epoch": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
 					"topology_epoch": {"type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991},
 					"satellites": {
 						"type": "array",
 						"items": {"type": "string"},
-						"description": "Other voice servers that hold some of its connections"
+						"description": "Other voice servers that host some of its connections"
 					},
-					"moving": {"type": "boolean", "description": "Whether a voice operations job holds the room"}
+					"moving": {"type": "boolean", "description": "Whether a voice operations job has locked the room"}
 				},
 				"required": ["home", "home_epoch", "topology_epoch", "satellites", "moving"],
 				"additionalProperties": false
@@ -33102,7 +33102,7 @@
 					},
 					"dm": {"type": "boolean", "description": "Whether the room is a direct message or group direct message call"},
 					"owner": {
-						"description": "Voice server that owns this connection when the room spans servers, from the home of the room",
+						"description": "Voice server that serves this connection when the room spans servers, from the home of the room",
 						"type": "string"
 					}
 				},
@@ -33641,7 +33641,7 @@
 					"stream_attestation": {"allOf": [{"$ref": "#/components/schemas/VoiceQosAttestationSchema"}]},
 					"protected_share_max": {
 						"default": 40,
-						"description": "Share of the egress budget priority streams may hold",
+						"description": "Share of the egress budget priority streams may use",
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 100

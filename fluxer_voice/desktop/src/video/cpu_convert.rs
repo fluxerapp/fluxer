@@ -79,7 +79,7 @@ impl std::fmt::Display for CpuConvertError {
             ),
             Self::PlaneTooSmall { plane, len, need } => write!(
                 formatter,
-                "CPU conversion plane {plane} holds {len} bytes, {need} needed"
+                "CPU conversion plane {plane} has {len} bytes, {need} needed"
             ),
             Self::Scaler => write!(formatter, "libswscale refused the CPU conversion scaler"),
             Self::Scale { rows } => {

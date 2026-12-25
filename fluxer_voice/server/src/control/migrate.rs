@@ -1199,7 +1199,7 @@ impl MigDesk {
         let peer = arrivals
             .peer(&claim.conn)
             .cloned()
-            .expect("an admitted arrival names an imported peer");
+            .expect("an admitted arrival refers to an imported peer");
         Ok(Some(Arrival {
             plan,
             peer: Box::new(peer),
@@ -3316,7 +3316,7 @@ impl MigDesk {
                         event = "voice_mig_move_seed_ignored",
                         room,
                         node = from.as_ref(),
-                        "voice migration ignored a move seed that names no imported peer of the sender"
+                        "voice migration ignored a move seed that refers to no imported peer of the sender"
                     );
                 }
                 Vec::new()
@@ -3369,7 +3369,7 @@ impl MigDesk {
                 conn = remote.conn(),
                 ssrc,
                 yielded,
-                "a stage speaker found its SSRC held by a span peer and asked its owner to renumber it"
+                "a stage speaker found its SSRC in use by a span peer and requested a renumber from its owner"
             );
             sent += usize::from(yielded);
         }

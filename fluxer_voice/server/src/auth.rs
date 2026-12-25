@@ -178,7 +178,7 @@ impl ConnectClaims {
             tracing::warn!(
                 event = "voice_migrate_claim_refused",
                 error = "connection_mismatch",
-                "voice migrate claim names another connection and the session negotiates no moves"
+                "voice migrate claim is for another connection and the session negotiates no moves"
             );
             return None;
         }

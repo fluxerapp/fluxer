@@ -257,7 +257,7 @@ impl StageRoom {
                     conn = conn.as_str(),
                     holder = holder.as_str(),
                     ssrc,
-                    "the stage root refused a speaker whose SSRC another speaker holds"
+                    "the stage root refused a speaker whose SSRC another speaker uses"
                 );
                 let refusal = SpeakerRefusal {
                     root_epoch: self.tree.epochs().root,
@@ -1011,7 +1011,7 @@ impl StageDesk {
                     .tree
                     .parent()
                     .cloned()
-                    .expect("a handed over root has a parent");
+                    .expect("a transferred root has a parent");
                 let forward = entry.forward_set();
                 let messages = reroot::handover(&new_root, epochs.root, &entry.roster, &forward);
                 entry.roster.hand_over(epochs.root);
@@ -1680,7 +1680,7 @@ impl StageDesk {
                 origin = speaker.node.as_str(),
                 conn = speaker.conn.as_str(),
                 ssrc,
-                "a stage speaker found its SSRC held by a speaker of another tree and asked it to renumber"
+                "a stage speaker found its SSRC in use by a speaker of another tree and requested a renumber"
             );
             let request = SpeakerYield {
                 origin: speaker.node.clone(),
@@ -1726,7 +1726,7 @@ impl StageDesk {
                 room = name,
                 holder,
                 ssrcs = ?ssrcs,
-                "a stage speaker found its SSRCs held here and asked the holder to rejoin"
+                "a stage speaker found its SSRCs in use here and requested a rejoin from the other speaker"
             );
         }
         if !yields.is_empty() {

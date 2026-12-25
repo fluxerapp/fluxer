@@ -1,0 +1,126 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Voice identity
+description: How a session publishes its DAVE identity key for calls on the Fluxer voice server, and how to check a key against a user.
+draft: true
+---
+
+import RouteHeader from '@/components/RouteHeader.astro';
+
+Calls on the Fluxer voice server are end-to-end encrypted with DAVE. Each authentication session has its own DAVE identity key, which it publishes here. Other members of a call on the Fluxer voice server use [Match voice public key](#match-voice-public-key) to check that a key they saw in the call belongs to the account it claims. Calls on LiveKit don't use these routes.
+
+Both routes are user-only. A bot token or an OAuth2 bearer token gets 403 `ACCESS_DENIED`.
+
+:::note[An identity key isn't a media key]
+The identity key identifies the session inside a call on the Fluxer voice server. It never encrypts media, and no media key passes through these routes.
+:::
+
+## Static client session ID
+
+Every published key belongs to the static client session ID of the session that published it. It's a lowercase UUID string, version 8, derived from the authentication session. [Ready](/gateway/events/#ready-object) has it as `static_client_session_id` when the session isn't a bot and the instance has `enabled` on in its Fluxer voice configuration. It isn't the voice `session_id` of a single connection.
+
+Sign with the exact string from Ready. Fluxer works out the ID again from the token you send, so a signature over any other value fails.
+
+## DAVE key version values
+
+| Value | Description |
+| --- | --- |
+| 1 | A compressed P-256 public key with a DER ECDSA self-signature |
+
+Any other value returns 400 `INVALID_FORM_BODY`.
+
+## DAVE public key data
+
+`public_key` and `signature` are data URIs. Each one starts with the exact prefix `data:application/octet-stream;base64,` and then has standard Base64 with padding. Whitespace at the start or end of the value is removed first. Fluxer then decodes the Base64, encodes it again and compares the result with what you sent, so the URL-safe alphabet, missing padding, whitespace inside the value and an empty value all return 400 `INVALID_FORM_BODY`. Each data URI is 1-256 characters.
+
+### Public key
+
+The decoded value is 33 bytes, a compressed P-256 point whose first byte is `0x02` or `0x03`. It has to be a valid point on the curve. A valid public key data URI is 81 characters.
+
+### Self-signature
+
+The decoded value is a DER-encoded ECDSA P-256 signature, made with the private key of the published public key over the SHA-256 digest of this 101-byte content. The length prefixes follow the MLS variable-length encoding of RFC 9420.
+
+| Offset | Width | Field | Value |
+| --- | --- | --- | --- |
+| 0 | 1 byte | Label length | `0x1c`, which is 28 |
+| 1 | 28 bytes | Label | The ASCII text `MLS 1.0 DiscordSelfSignature` |
+| 29 | 2 bytes | Message length | `0x40` `0x46`, which is 70 |
+| 31 | 36 bytes | Static client session ID | The ASCII [static client session ID](#static-client-session-id) |
+| 67 | 1 byte | Separator | `0x3a`, an ASCII colon |
+| 68 | 33 bytes | Public key | The same 33 bytes as `public_key` |
+
+:::caution[The label is a protocol constant]
+The label is part of the DAVE protocol and is the same for every client. Don't translate or change it.
+:::
+
+## Voice public key match object
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| is_match | boolean | Whether the user currently has this public key published for the key version in the request |
+
+### Example
+
+```json
+{
+  "is_match": true
+}
+```
+
+## Publish voice public key
+
+<RouteHeader method="PUT" path="/v1/voice/public-keys" />
+
+Publishes the DAVE identity key of your current session and returns 204. Publishing again from the same session replaces its key. Keys of your other sessions stay in place until the account is at its limit.
+
+An account keeps up to 16 keys for each key version. When all 16 are taken, a key from a new session replaces the least recently used one. A key counts as used when its session publishes it, and when its session sends [Identify](/gateway/commands/#identify) more than 24 hours after its last use. Another user matching the key doesn't count.
+
+Fluxer checks the self-signature before it stores anything. After storing the key, it checks that your session still exists. If the session ended in the meantime, the key is removed and the request returns 401 `INVALID_TOKEN`.
+
+Signing out of a session or revoking it removes its key, signing out of every session removes all of them, and deleting the account removes every key it has. No Gateway event is sent when a key is published, replaced or removed.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| key_version | integer | The [DAVE key version](#dave-key-version-values), always 1 |
+| public_key | string | The [public key](#public-key) data URI (1-256 characters) |
+| signature | string | The [self-signature](#self-signature) data URI (1-256 characters) |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 204 | empty | The key was published or replaced a key |
+| 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` when the key version, a data URI or the public key fails a check |
+| 400 | [error response](/http-api/#error-response) | `DAVE_INVALID_PUBLIC_KEY_SELF_SIGNATURE` when the signature doesn't verify against the public key and your static client session ID |
+| 401 | [error response](/http-api/#error-response) | `INVALID_TOKEN` when your session ended while the key was stored |
+
+The rate limit is 10 requests per hour, on the `voice:dave:public_key:upload` bucket.
+
+## Match voice public key
+
+<RouteHeader method="POST" path="/v1/voice/{user_id}/match-public-key" />
+
+Returns a [voice public key match](#voice-public-key-match-object) object that reports whether the user currently has this public key published. Any user can check any other user, with no shared community, call or relationship needed. The response never shows how many keys the user has or any key you didn't send.
+
+`is_match` is false for an unknown user, for a user with no published keys and for a key that matches none of them. A match means the account published the key from one of its sessions. It doesn't mean that the session is in a call. A key stops matching once its session is signed out or revoked, or a newer key replaces it.
+
+### JSON body
+
+| Field | Type | Description |
+| --- | --- | --- |
+| key_version | integer | The [DAVE key version](#dave-key-version-values), always 1 |
+| public_key | string | The [public key](#public-key) data URI to check (1-256 characters) |
+
+### Response
+
+| Status | Body | Condition |
+| --- | --- | --- |
+| 200 | [voice public key match](#voice-public-key-match-object) object | The check ran |
+| 400 | [error response](/http-api/#error-response) | `INVALID_FORM_BODY` when the user ID, the key version, the data URI or the public key fails a check |
+
+The rate limit is 120 requests per minute, on the `voice:dave:public_key:match` bucket.

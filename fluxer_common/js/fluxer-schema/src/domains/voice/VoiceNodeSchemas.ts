@@ -132,7 +132,7 @@ export const VoiceNodeResponse = z.object({
 	features: z
 		.array(z.string())
 		.describe(
-			'What this API supports for voice servers. server_addresses means it accepts public_ipv4 and public_ipv6 in updates, stopping means it accepts stopping in updates, evacuate means it moves calls off a stopping server that asks for it, migrate means participant events may have topology and owner epochs, operator_state means the operator state of the server lives on the API',
+			'What this API supports for voice servers. server_addresses means it accepts public_ipv4 and public_ipv6 in updates, stopping means it accepts stopping in updates, evacuate means it moves calls off a stopping server that requests it, migrate means participant events may have topology and owner epochs, operator_state means the operator state of the server is stored on the API',
 		),
 	health: VoiceServerHealthResponse.describe('Health of the server as this API node last saw it'),
 });
@@ -184,7 +184,7 @@ export const UpdateVoiceNodeRequest = z
 		path: ['stopping'],
 	})
 	.refine((data) => data.evacuate !== true || data.stopping === true, {
-		error: 'Only a stopping server asks for an evacuation',
+		error: 'Only a stopping server requests an evacuation',
 		path: ['evacuate'],
 	})
 	.refine((data) => (data.evacuate === true) === (data.stop_grace_ms !== undefined), {

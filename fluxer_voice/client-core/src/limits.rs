@@ -292,7 +292,7 @@ impl LocalLimits {
                 .layers
                 .iter()
                 .find(|limit| (limit.grant.track, limit.grant.layer) == key)
-                .expect("a valid limit set names every local video layer");
+                .expect("a valid limit set covers every local video layer");
         }
         for track in [VideoTrack::Camera, VideoTrack::Screen] {
             self.sources[track_index(track)] = limits
@@ -469,5 +469,5 @@ fn primary_ssrc(ssrcs: &[SsrcAssignment], track: VideoTrack, layer: u8) -> u32 {
         .iter()
         .find(|assignment| assignment.kind == SsrcKind::Video { track, layer })
         .map(|assignment| assignment.ssrc)
-        .expect("a valid grant set names only assigned layers")
+        .expect("a valid grant set covers only assigned layers")
 }

@@ -8,6 +8,8 @@ import {Steps, Tabs, TabItem} from '@astrojs/starlight/components';
 
 Every Fluxer instance comes with one LiveKit voice server inside it. You can add more, near people elsewhere or on machines with spare CPU and bandwidth.
 
+Self-hosted voice runs on LiveKit. The Fluxer voice server isn't available for self-hosting yet.
+
 ## <span id="without-rexctl"></span>Plain LiveKit
 
 A voice server is plain [LiveKit](https://docs.livekit.io/home/self-hosting/deployment/) with a config Fluxer writes. Run one of these commands where Fluxer runs. It registers the server with your instance and prints its LiveKit config.
@@ -99,7 +101,7 @@ Keep the config private, because it has the server's key and secret. It also tel
    curl -fsSL https://fluxer.dev/install.sh | sh -s -- voice chat.example.com fvj_...
    ```
 
-   rexctl opens the ports in ufw or firewalld, gets a certificate and tests the server. When a step fails, run the same command again.
+   rexctl opens the ports in ufw or firewalld, gets a certificate and tests the server. When a step fails, rexctl takes out what it started, so run the same command again.
 
 </Steps>
 
@@ -167,6 +169,12 @@ Open the ports it prints in your provider's firewall as well. Its test can't see
 ## <span id="hostnames-and-certificates"></span>Hostnames
 
 Without a hostname, a joined server uses the machine's IPv4 address with a short-lived certificate. To use a hostname, point its `A` and `AAAA` records at the machine and pass `--hostname`, or switch later with `rexctl voice hostname <id> <host>`. On Cloudflare, set the record to "DNS only". Every server on one voice machine uses the same address.
+
+## Tunnels and proxies
+
+A tunnel, such as Cloudflare Tunnel, or a proxy, such as Cloudflare's, passes signalling, the WebSocket an app opens to set up a call. It never passes call audio or video. Media goes from apps directly to the voice server on its media ports, so those ports have to be open to the internet on the machine that runs the server. LiveKit gives apps its public IP address for media, so its endpoint can be behind a proxy. `rexctl voice add` refuses to add a server while Fluxer runs through a tunnel, unless you pass `--force`.
+
+Each call runs on one voice server, and the audio, video and screen shares of everyone in it go through that server. Fluxer works only with voice servers you run. Hosted media services can't take their place.
 
 ## <span id="machines-with-ipv4-and-ipv6"></span><span id="machines-with-only-ipv6"></span><span id="callers-with-only-ipv4"></span>IPv6
 
@@ -277,7 +285,7 @@ A relay that gets a stop signal keeps forwarding for up to 30 seconds, or `FLUXE
 | `rexctl voice list` | Shows every server |
 | `rexctl doctor` | Checks the servers and says how to fix what it finds |
 | [`rexctl voice drain`, `resync` and `set`](/operator/rexctl/#rexctl-voice) | Change one server |
-| `rexctl voice remove <id>` | On the machine that runs the server, drains it, unregisters it and deletes it |
+| `rexctl voice remove <id>` | On the machine that runs the server, drains it, unregisters it and deletes it. rexctl keeps the machine's certificate for 7 days, so a join with the same hostname in that time doesn't ask Let's Encrypt for a new one. `rexctl uninstall` deletes it unless you pass `--keep-data` |
 | `rexctl voice remove <id> --forget` | On the Fluxer machine, removes a plain LiveKit server or one on a machine that's gone |
 
 Bot protection, such as Cloudflare's, has to let voice machines through to `/`, `/.well-known/fluxer`, `/api/voice/` and `/api/webhooks/livekit`.

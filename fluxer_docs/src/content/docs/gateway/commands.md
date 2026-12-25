@@ -20,7 +20,13 @@ Clients send commands over the [Gateway](/gateway/overview/) WebSocket as JSON, 
 | 14 | [Lazy Request](#lazy-request) | [Guild Sync](/gateway/events/#guild-sync) and member list, thread list and stage audience list updates |
 | 15 | [Request Guild Counts](#request-guild-counts) | [Guild Counts Update](/gateway/events/#guild-counts-update) |
 | 16 | [Request Channel Member Counts](#request-channel-member-counts) | [Channel Member Counts Update](/gateway/events/#channel-member-counts-update) |
+| 18 | [Stream Create](#stream-create) | [Stream Create](/gateway/events/#stream-create) and [Stream Server Update](/gateway/events/#stream-server-update), or [Stream Delete](/gateway/events/#stream-delete) |
+| 19 | [Stream Delete](#stream-delete) | [Stream Delete](/gateway/events/#stream-delete) |
+| 20 | [Stream Watch](#stream-watch) | [Stream Create](/gateway/events/#stream-create) and [Stream Server Update](/gateway/events/#stream-server-update), or [Stream Delete](/gateway/events/#stream-delete) |
+| 21 | [Stream Ping](#stream-ping) | [Stream Server Update](/gateway/events/#stream-server-update) or none |
+| 22 | [Stream Set Paused](#stream-set-paused) | [Stream Update](/gateway/events/#stream-update) |
 | 28 | [Request Forum Unreads](/gateway/threads/#request-forum-unreads) | [Forum Unreads](/gateway/threads/#forum-unreads) |
+| 31 | [Request Soundboard Sounds](#request-soundboard-sounds) | [Soundboard Sounds](/gateway/events/#soundboard-sounds) |
 
 Every command counts against the [payload budgets](/gateway/limits-and-rate-limits/#connection-and-command-rate-limits).
 
@@ -37,7 +43,7 @@ Every command counts against the [payload budgets](/gateway/limits-and-rate-limi
 | A payload with `op` but no `d`, other than Identify and Resume | `4001` | `Unknown opcode` |
 | Identify or Resume with no `d`, or on a session that is already authenticated | `4005` | `Already authenticated` |
 
-Request Guild Members, Lazy Request, Request Guild Counts and Request Channel Member Counts never close the connection when they have a `d`, and they skip input they cannot parse. [Request Forum Unreads](/gateway/threads/#request-forum-unreads) closes with `4001` when its `d` is not an object.
+Request Guild Members, Lazy Request, Request Guild Counts and Request Channel Member Counts never close the connection when they have a `d`, and they skip input they cannot parse. [Request Forum Unreads](/gateway/threads/#request-forum-unreads) closes with `4001` when its `d` is not an object, and [Request Soundboard Sounds](#request-soundboard-sounds) closes with `4002` and reason `Invalid soundboard sounds payload`.
 
 ## Heartbeat
 
@@ -121,6 +127,7 @@ Identify closes the connection on these faults.
 | 1 &lt;&lt; 3 | GUILD_VISITS | The session receives the guilds the account is [visiting](/http-api/guilds/#visiting-guilds) |
 | 1 &lt;&lt; 4 | STAGE_CHANNELS | The client supports [stage channels](/voice/#client-support) |
 | 1 &lt;&lt; 5 | FAVORITES | The client reads [Favorites](/http-api/favorites/). Ready has `favorites`, and `favorite_memes` is empty. Put the three `FAVORITE_MEME_*` events in `ignored_events` |
+| 1 &lt;&lt; 6 | STAGE_VOICE_STATES | The session gets [every stage voice state](/gateway/event-filtering/#stage-voice-states), the audience included. Fluxer ignores it unless the instance has `enabled` on in its Fluxer voice configuration when the session identifies |
 
 Undefined bits are ignored.
 
@@ -138,7 +145,7 @@ Undefined bits are ignored.
 | latitude?<sup>3</sup> | number or string | The client latitude, at most 32 characters as a string |
 | longitude?<sup>3</sup> | number or string | The client longitude, at most 32 characters as a string |
 
-<sup>1</sup> A session without it gets `VOICE_E2EE_REQUIRED` when it joins a voice channel with encrypted call media
+<sup>1</sup> A session without it, other than a bot, gets `VOICE_E2EE_REQUIRED` when it joins a voice channel or call with encrypted call media and everyone already in it has it. Stages don't need it
 
 <sup>2</sup> Used only when `presence` is absent or null. Otherwise the [initial presence object](#initial-presence-object) decides
 
@@ -248,16 +255,19 @@ Opcode `4` joins, moves, updates or leaves the voice membership of the current s
 | latitude? | number or string | The client latitude, used to pick a voice region |
 | longitude? | number or string | The client longitude, used to pick a voice region |
 | p2p?<sup>5</sup> | boolean | Whether the client agrees to peer-to-peer media for a new connection, or leaves the mesh on an existing one |
+| fluxer_voice?<sup>6</sup> | boolean | Whether this connection can join a room on the [Fluxer voice server](/voice/#fluxer-voice) |
 
 <sup>1</sup> A `channel_id` with no `connection_id` opens a new connection and one with it updates or moves that connection. Leaving a guild with `channel_id: null` and no `connection_id` disconnects every connection the session has in that guild
 
 <sup>2</sup> Only `true` and the string `"true"` set the flag
 
-<sup>3</sup> Set like the other flags, and `false` is published when the member lacks `STREAM` in the channel. It sends no [Voice Server Update](/gateway/events/#voice-server-update)
+<sup>3</sup> Set like the other flags, and `false` is published when the member lacks `STREAM` in the channel. It sends no [Voice Server Update](/gateway/events/#voice-server-update). A connection on the Fluxer voice server ignores `self_stream` and `viewer_stream_keys` and uses the [Go Live stream commands](#go-live-streams)
 
 <sup>4</sup> Each entry is the stream key of a live connection that matches this update's scope, guild and channel. Fluxer drops an update with any other entry
 
 <sup>5</sup> Only the JSON Boolean `true` agrees. On an existing connection, `false` [moves the whole channel or call to LiveKit](/gateway/events/#peer-to-peer-voice), except in a guild voice channel with `rtc_p2p` set. A bot session never agrees
+
+<sup>6</sup> Send `true` only when the client can run the Fluxer voice engine, and only the JSON Boolean `true` counts. A session without it is refused from Fluxer voice rooms with `VOICE_E2EE_REQUIRED`. A bot session is refused from them with the same code and its own message, whatever it sends. See [Fluxer voice](/gateway/events/#fluxer-voice)
 
 ```json
 {
@@ -456,3 +466,114 @@ Opcode `16` requests the member and online counts for channels in one guild.
 ```
 
 An invalid or unconnected guild gives an empty result. Results arrive in one [Channel Member Counts Update](/gateway/events/#channel-member-counts-update), and a channel is counted only when it isn't a thread and you have `VIEW_CHANNEL` and `VIEW_CHANNEL_MEMBERS` in it.
+
+## Request Soundboard Sounds
+
+Opcode `31` requests the soundboard sounds of guilds.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_ids | array[snowflake] | The IDs of the guilds to get soundboard sounds for |
+
+```json
+{
+  "op": 31,
+  "d": {
+    "guild_ids": ["1189375200000092608"]
+  }
+}
+```
+
+Each guild you are a member of answers with one [Soundboard Sounds](/gateway/events/#soundboard-sounds) event. Guilds you are not a member of, including guilds you are only visiting, are skipped, and a request without guild IDs does nothing.
+
+Opcode `31` works only while the instance has `soundboard_enabled` on in its Fluxer voice configuration. While it is off, the Gateway closes the connection with `4001`, as for any unknown opcode. The Gateway applies a change to the switch within seconds. About 30 seconds after the switch turns on, Fluxer sends the stored sounds of each guild in a [Guild Soundboard Sounds Update](/gateway/events/#guild-soundboard-sounds-update).
+
+## Go Live streams
+
+Opcodes `18` to `22` start, watch and end Go Live streams in voice channels and calls on Fluxer's new voice system. They work only while the instance has `enabled` on in its Fluxer voice configuration. While it is off, the Gateway closes the connection with `4001`, as for any unknown opcode. While it is on, a voice connection on the older voice system shares its screen through the [Voice State Update](#voice-state-update) fields `self_stream` and `viewer_stream_keys` instead, and the Gateway answers its stream commands with a [Stream Delete](/gateway/events/#stream-delete) with reason `unauthorized`.
+
+A stream key identifies one stream, so each user has at most one stream per channel:
+
+| Stream | Key |
+| --- | --- |
+| Guild voice channel | `guild:{guild_id}:{channel_id}:{owner_id}` |
+| DM or group DM call | `call:{channel_id}:{owner_id}` |
+
+A command whose `d` is not an object closes with `4002`. A key in another format gets a Stream Delete with reason `parse_failed`. The five commands share a budget of 20 per 10 seconds.
+
+### Stream Create
+
+Opcode `18` starts your stream in the voice channel or call your session is connected to. You need `STREAM` in a guild channel. On a stage you need to be a speaker. Starting a stream from another device ends the stream you had there.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| type | string | `guild` or `call` |
+| guild_id? | ?snowflake | The guild for `guild`, `null` or absent for `call` |
+| channel_id | snowflake | The voice channel or call |
+| preferred_region? | ?string | Accepted and ignored. The stream runs on the voice server of the channel |
+
+```json
+{
+  "op": 18,
+  "d": {
+    "type": "guild",
+    "guild_id": "1189375200000092608",
+    "channel_id": "1189375200000092610"
+  }
+}
+```
+
+Your voice state gets `self_stream: true` and you receive [Stream Create](/gateway/events/#stream-create) and [Stream Server Update](/gateway/events/#stream-server-update).
+
+### Stream Delete
+
+Opcode `19` ends your own stream, or stops watching someone else's.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| stream_key | string | The stream key |
+
+```json
+{
+  "op": 19,
+  "d": {
+    "stream_key": "guild:1189375200000092608:1189375200000092610:1189375200000092611"
+  }
+}
+```
+
+### Stream Watch
+
+Opcode `20` starts watching a stream in the voice channel or call your session is connected to.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| stream_key | string | The stream key |
+
+```json
+{
+  "op": 20,
+  "d": {
+    "stream_key": "call:1189375200000092620:1189375200000092611"
+  }
+}
+```
+
+You receive [Stream Create](/gateway/events/#stream-create) and [Stream Server Update](/gateway/events/#stream-server-update), and the owner and the other viewers receive [Stream Update](/gateway/events/#stream-update).
+
+### Stream Ping
+
+Opcode `21` requests the stream's voice server again, as the owner or a viewer. You get a Stream Server Update with a fresh `token`, or with `endpoint: null` while that server is down. Send it after a `null` endpoint once your voice connection has a new server.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| stream_key | string | The stream key |
+
+### Stream Set Paused
+
+Opcode `22` pauses or resumes your own stream. The owner and the viewers receive [Stream Update](/gateway/events/#stream-update) with the new `paused`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| stream_key | string | The stream key |
+| paused | boolean | Whether the stream is paused |

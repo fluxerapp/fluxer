@@ -775,7 +775,7 @@ impl Room {
                 event = "voice_channel_media_generation_superseded",
                 room = self.id.0.as_str(),
                 operation,
-                "voice channel media state change named a session generation the media plane no longer holds"
+                "voice channel media state change referred to a session generation the media plane no longer has"
             );
             return None;
         }
