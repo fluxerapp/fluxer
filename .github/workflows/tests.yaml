@@ -322,6 +322,27 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      - name: Check the voice server has no forbidden dependencies
+        run: |
+          set -euo pipefail
+          tree=$(cargo tree -p fluxer-voice-server -e normal,build --locked)
+          grep -q '^fluxer-voice-server ' <<<"$tree"
+          if grep -E '(^|[^a-z-])(tonic|prost|iroh|fluxer-config|fluxer-service-catalog|fluxer-protocol-rs)( |$)' <<<"$tree"; then
+            exit 1
+          fi
+
+      - name: Write the voice server notices from the locked dependencies
+        run: |
+          set -euo pipefail
+          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+            python3 -I fluxer_voice/server/scripts/third_party_notices.py \
+              --target "$target" \
+              --out "$RUNNER_TEMP/fluxer-voice-notices-$target" \
+              --openssl-license /usr/share/doc/libssl-dev/copyright \
+              --openssl-license /usr/share/common-licenses/Apache-2.0 \
+              --libstdcxx-license /usr/share/doc/libstdc++6/copyright
+          done
+
   gateway:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

@@ -1420,18 +1420,13 @@ fn local_release_assets(
     asset_dir: Option<&Path>,
 ) -> Result<Vec<LocalReleaseAsset>> {
     let Some(channel) = desktop_channel(component) else {
-        ensure!(
-            asset_dir.is_none(),
-            "Release assets are supported only for desktop components"
-        );
-        return Ok(Vec::new());
+        return match asset_dir {
+            Some(asset_dir) => read_release_asset_dir(asset_dir, &format!("{component}-")),
+            None => Ok(Vec::new()),
+        };
     };
     let asset_dir = asset_dir.context("Desktop releases require --asset-dir")?;
-    ensure!(
-        asset_dir.is_dir(),
-        "Desktop release asset directory does not exist: {}",
-        asset_dir.display()
-    );
+    ensure_release_asset_dir(asset_dir)?;
     let product = desktop_release_product(channel)?;
     let prefix = format!("{product}-{version}-");
     let descriptor_name = desktop_release_descriptor_filename(channel, version)?;
@@ -1442,63 +1437,7 @@ fn local_release_assets(
     )
     .with_context(|| format!("Failed to parse {}", descriptor_path.display()))?;
     validate_desktop_release_descriptor(&descriptor, channel, version, source_sha)?;
-    let mut entries = fs::read_dir(asset_dir)
-        .with_context(|| {
-            format!(
-                "Failed to read desktop release assets in {}",
-                asset_dir.display()
-            )
-        })?
-        .collect::<std::result::Result<Vec<_>, _>>()?;
-    entries.sort_by_key(std::fs::DirEntry::file_name);
-    ensure!(
-        !entries.is_empty(),
-        "Desktop release asset directory is empty: {}",
-        asset_dir.display()
-    );
-
-    let mut assets = Vec::with_capacity(entries.len());
-    let mut case_folded_names = BTreeMap::<String, String>::new();
-    for entry in entries {
-        let path = entry.path();
-        let metadata = fs::symlink_metadata(&path)
-            .with_context(|| format!("Failed to inspect release asset {}", path.display()))?;
-        ensure!(
-            metadata.file_type().is_file(),
-            "Release asset must be a regular file: {}",
-            path.display()
-        );
-        ensure!(
-            metadata.len() > 0,
-            "Release asset is empty: {}",
-            path.display()
-        );
-        let name = entry
-            .file_name()
-            .into_string()
-            .map_err(|name| anyhow::anyhow!("Release asset name is not valid UTF-8: {name:?}"))?;
-        ensure!(
-            name.bytes()
-                .all(|byte| { byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_') }),
-            "Release asset name is not clean and URL-safe: {name:?}"
-        );
-        ensure!(
-            name.starts_with(&prefix),
-            "Release asset {name:?} must start with {prefix:?}"
-        );
-        if let Some(existing) = case_folded_names.insert(name.to_ascii_lowercase(), name.clone()) {
-            ensure!(
-                existing == name,
-                "Release asset names differ only by case: {existing:?} and {name:?}"
-            );
-        }
-        assets.push(LocalReleaseAsset {
-            digest: sha256_file(&path)?,
-            path,
-            name,
-            size: metadata.len(),
-        });
-    }
+    let assets = read_release_asset_dir(asset_dir, &prefix)?;
     let expected_names = descriptor
         .assets
         .iter()
@@ -1540,6 +1479,71 @@ fn local_release_assets(
         );
     }
     validate_desktop_release_module_files(&descriptor, asset_dir)?;
+    Ok(assets)
+}
+
+fn ensure_release_asset_dir(asset_dir: &Path) -> Result<()> {
+    ensure!(
+        asset_dir.is_dir(),
+        "Release asset directory does not exist: {}",
+        asset_dir.display()
+    );
+    Ok(())
+}
+
+fn read_release_asset_dir(asset_dir: &Path, prefix: &str) -> Result<Vec<LocalReleaseAsset>> {
+    ensure_release_asset_dir(asset_dir)?;
+    let mut entries = fs::read_dir(asset_dir)
+        .with_context(|| format!("Failed to read release assets in {}", asset_dir.display()))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+    ensure!(
+        !entries.is_empty(),
+        "Release asset directory is empty: {}",
+        asset_dir.display()
+    );
+    let mut assets = Vec::with_capacity(entries.len());
+    let mut case_folded_names = BTreeMap::<String, String>::new();
+    for entry in entries {
+        let path = entry.path();
+        let metadata = fs::symlink_metadata(&path)
+            .with_context(|| format!("Failed to inspect release asset {}", path.display()))?;
+        ensure!(
+            metadata.file_type().is_file(),
+            "Release asset must be a regular file: {}",
+            path.display()
+        );
+        ensure!(
+            metadata.len() > 0,
+            "Release asset is empty: {}",
+            path.display()
+        );
+        let name = entry
+            .file_name()
+            .into_string()
+            .map_err(|name| anyhow::anyhow!("Release asset name is not valid UTF-8: {name:?}"))?;
+        ensure!(
+            name.bytes()
+                .all(|byte| { byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_') }),
+            "Release asset name is not clean and URL-safe: {name:?}"
+        );
+        ensure!(
+            name.starts_with(prefix),
+            "Release asset {name:?} must start with {prefix:?}"
+        );
+        if let Some(existing) = case_folded_names.insert(name.to_ascii_lowercase(), name.clone()) {
+            ensure!(
+                existing == name,
+                "Release asset names differ only by case: {existing:?} and {name:?}"
+            );
+        }
+        assets.push(LocalReleaseAsset {
+            digest: sha256_file(&path)?,
+            path,
+            name,
+            size: metadata.len(),
+        });
+    }
     Ok(assets)
 }
 
