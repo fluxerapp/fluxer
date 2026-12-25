@@ -19,9 +19,8 @@ You need a 64-bit Linux machine with 2 CPU cores, 2 GB of memory at least, 4 GB 
 
 ```sh
 mkdir fluxer && cd fluxer
-url=https://github.com/fluxerapp/fluxer/releases/latest/download
-curl -fLO "$url/compose.yaml"
-curl -fLO "$url/fluxer.env"
+curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/compose.yaml
+curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/fluxer.env
 ```
 
 Set `FLUXER_DOMAIN` in `fluxer.env`, then run `docker compose up -d` and `docker compose exec fluxer fluxerd setup-token`. On a machine with IPv6, leave out the `AAAA` record for now, or [put a reverse proxy in front](#ipv6).
@@ -61,9 +60,8 @@ The answer is the machine's address. If it isn't, wait a few minutes. Leave out 
 
    ```sh
    mkdir fluxer && cd fluxer
-   url=https://github.com/fluxerapp/fluxer/releases/latest/download
-   curl -fLO "$url/compose.yaml"
-   curl -fLO "$url/fluxer.env"
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/compose.yaml
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/fluxer.env
    ```
 
    `ls` in that folder now lists `compose.yaml` and `fluxer.env`.

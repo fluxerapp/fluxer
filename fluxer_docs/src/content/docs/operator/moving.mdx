@@ -371,9 +371,8 @@ When docker compose in the old folder says that rexctl manages the instance, mov
 
    ```sh
    mkdir ~/fluxer-container && cd ~/fluxer-container
-   url=https://github.com/fluxerapp/fluxer/releases/latest/download
-   curl -fLO "$url/compose.yaml"
-   curl -fLO "$url/fluxer.env"
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/compose.yaml
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/fluxer.env
    ```
 
 4. Open `fluxer.env` and set `FLUXER_DOMAIN` to the same value as `FLUXER_DOMAIN` in the old `.env`. Copy over the other settings you changed in `.env`, such as email and [the ones below](#settings-that-dont-move-by-themselves). Leave out the passwords and keys from the top of `.env`, which the import keeps. Keys you added yourself, such as `FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64` or the Stripe keys, go in `fluxer.env` like any other setting. Leave out the settings of PostgreSQL, Valkey, NATS, SeaweedFS, Meilisearch, images, memory limits and `COMPOSE_FILE` as well, because the new container runs its own. Then check the settings.

@@ -43,9 +43,8 @@ Right after its first start, with voice and search on, a machine running Fluxer 
 
    ```sh
    mkdir fluxer && cd fluxer
-   url=https://github.com/fluxerapp/fluxer/releases/latest/download
-   curl -fLO "$url/compose.yaml"
-   curl -fLO "$url/fluxer.env"
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/compose.yaml
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/fluxer.env
    ```
 
    Change `FLUXER_DOMAIN=chat.example.com` in `fluxer.env` to your own domain, or to the Pi's [IP address](/operator/requirements/#with-an-ip-address). On a home network, also set `FLUXER_LIVEKIT_NODE_IP` to your public IPv4 address, which helps calls from outside your network connect.
