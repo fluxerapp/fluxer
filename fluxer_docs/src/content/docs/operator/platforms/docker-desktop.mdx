@@ -30,9 +30,8 @@ Docker Desktop with 4 GB of memory for its VM, which Fluxer shares with Docker a
 
    ```sh
    mkdir fluxer && cd fluxer
-   url=https://github.com/fluxerapp/fluxer/releases/latest/download
-   curl -fLO "$url/compose.yaml"
-   curl -fLO "$url/fluxer.env"
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/compose.yaml
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/fluxer.env
    ```
 
    `ls` lists both files.
@@ -72,9 +71,8 @@ Use Docker Desktop with the WSL 2 backend, and run every command in a WSL termin
 
    ```sh
    mkdir ~/fluxer && cd ~/fluxer
-   url=https://github.com/fluxerapp/fluxer/releases/latest/download
-   curl -fLO "$url/compose.yaml"
-   curl -fLO "$url/fluxer.env"
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/compose.yaml
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/fluxer.env
    ```
 
    Keep the folder under `~`, never under `/mnt/c`. `ls` lists both files.

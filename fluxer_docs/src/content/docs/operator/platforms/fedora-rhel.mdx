@@ -64,9 +64,8 @@ Then [set up Podman and Quadlet](/operator/platforms/podman/), with the sysctl f
 
    ```sh
    mkdir fluxer && cd fluxer
-   url=https://github.com/fluxerapp/fluxer/releases/latest/download
-   curl -fLO "$url/compose.yaml"
-   curl -fLO "$url/fluxer.env"
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/compose.yaml
+   curl -fLO https://github.com/fluxerapp/fluxer/releases/latest/download/fluxer.env
    ```
 
    Change `FLUXER_DOMAIN=chat.example.com` in `fluxer.env` to your domain.
