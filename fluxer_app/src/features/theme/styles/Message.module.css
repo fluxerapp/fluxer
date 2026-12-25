@@ -1174,6 +1174,38 @@
 	margin-inline-start: 0.25rem;
 }
 
+.mobileLayout:not(.messagePreview) .messageAuthorInfo {
+	display: flex;
+	align-items: baseline;
+}
+
+.mobileLayout:not(.messagePreview) .messageAuthorRow {
+	display: flex;
+	flex: 0 1 auto;
+	flex-wrap: nowrap;
+}
+
+.mobileLayout:not(.messagePreview) .messageAuthorPart {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: baseline;
+	min-inline-size: 0;
+}
+
+.mobileLayout:not(.messagePreview) .messageAuthorName > :first-child {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mobileLayout:not(.messagePreview) .messageAuthorPart > :not(.messageAuthorName),
+.mobileLayout:not(.messagePreview) .messageAuthorName > :not(:first-child),
+.mobileLayout:not(.messagePreview) .messageTimestamp,
+.mobileLayout:not(.messagePreview) .silentMessageIcon {
+	flex-shrink: 0;
+}
+
 .editedTimestamp {
 	margin-inline-start: 0.0625rem;
 	display: inline-block;
