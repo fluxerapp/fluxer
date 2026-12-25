@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -207,6 +208,7 @@ type Preview struct {
 	SuggestedHostname string                `json:"suggested_hostname"`
 	SoftLimit         *int                  `json:"soft_connection_limit"`
 	WebhookURL        string                `json:"webhook_url"`
+	EventsURL         string                `json:"events_url"`
 	APICodeVersion    int                   `json:"api_code_version"`
 	Release           string                `json:"release"`
 	ExpiresAt         string                `json:"expires_at"`
@@ -224,6 +226,7 @@ type JoinRequest struct {
 	SoftLimit  int      `json:"soft_connection_limit,omitempty"`
 	PublicIPv4 string   `json:"public_ipv4,omitempty"`
 	PublicIPv6 string   `json:"public_ipv6,omitempty"`
+	Backend    string   `json:"backend,omitempty"`
 }
 
 type Joined struct {
@@ -231,6 +234,7 @@ type Joined struct {
 	RegionID   string `json:"region_id"`
 	Endpoint   string `json:"endpoint"`
 	WebhookURL string `json:"webhook_url"`
+	EventsURL  string `json:"events_url"`
 	NodeURL    string `json:"node_url"`
 }
 
@@ -317,6 +321,7 @@ func nodeToken(key, secret, method string, body []byte, now time.Time) string {
 		"sha256": digest,
 		"iat":    now.Unix(),
 		"exp":    now.Add(nodeTokenLife).Unix(),
+		"jti":    rand.Text(),
 	})
 }
 

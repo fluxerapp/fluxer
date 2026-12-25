@@ -11,6 +11,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/native"
@@ -41,7 +42,7 @@ type voiceCtr struct {
 func newVoiceContainer(inst *instance.Instance, u *ui.UI, connect Connect) *nativeRT {
 	r := newNative(inst, u)
 	r.ctr = &voiceCtr{inst: inst, connect: connect}
-	r.n.Dial, r.n.Host = r.ctr.dial, r.ctr.hostState
+	r.n.Dial, r.n.Host, r.n.ExecIn = r.ctr.dial, r.ctr.hostState, r.ctr.exec
 	return r
 }
 
@@ -90,6 +91,14 @@ func (c *voiceCtr) dial(ctx context.Context, target string) (net.Conn, error) {
 	return e.DialSingle(ctx, VoiceContainer, "fluxerd", "dial", target)
 }
 
+func (c *voiceCtr) exec(ctx context.Context, service string, opts engine.ExecOptions, cmd ...string) error {
+	e, err := c.engine(ctx)
+	if err != nil {
+		return err
+	}
+	return e.ExecSingle(ctx, VoiceContainer, opts, append([]string{"fluxerd", "exec", "--voice-only", service, "--"}, cmd...)...)
+}
+
 func (c *voiceCtr) hostState(ctx context.Context) (string, int) {
 	e, err := c.engine(ctx)
 	if err != nil {
@@ -100,6 +109,10 @@ func (c *voiceCtr) hostState(ctx context.Context) (string, int) {
 		return "inactive", 0
 	}
 	return unitState(got), got.RestartCount
+}
+
+func VoiceContainerStop(inst *instance.Instance) time.Duration {
+	return max(VoiceStop, deploy.InstanceFluxerVoiceStop(inst))
 }
 
 func VoiceContainerSpec(inst *instance.Instance, version string, env map[string]string) engine.SingleSpec {
@@ -121,7 +134,7 @@ func VoiceContainerSpec(inst *instance.Instance, version string, env map[string]
 		CapAdd:       voiceCaps,
 		SecurityOpt:  []string{securityNoNewPrivilege},
 		Labels:       map[string]string{LabelManagedBy: ManagedByRexctl, LabelVersion: version, labelRole: roleVoice},
-		StopTimeout:  int(VoiceStop / time.Second),
+		StopTimeout:  int(VoiceContainerStop(inst) / time.Second),
 		Restart:      restartPolicy(inst),
 	}
 	s.Labels[labelSpec] = specHash(s)

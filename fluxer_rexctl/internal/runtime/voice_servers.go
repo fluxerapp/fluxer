@@ -20,7 +20,7 @@ type VoiceServers interface {
 	Internal(srv *instance.VoiceServer) string
 	Write(srv *instance.VoiceServer) error
 	Start(ctx context.Context, s *ui.Step, srv *instance.VoiceServer) error
-	Restart(ctx context.Context, srv *instance.VoiceServer) error
+	Restart(ctx context.Context, s *ui.Step, srv *instance.VoiceServer) error
 	Stale(srv *instance.VoiceServer, image string) bool
 	State(ctx context.Context, srv *instance.VoiceServer) string
 	Logs(ctx context.Context, w io.Writer, srv *instance.VoiceServer, o LogOptions) error

@@ -47,7 +47,7 @@ func runUninstall(ctx context.Context, app *App, keepData, deleteBackups bool, c
 		return err
 	}
 	if inst.State.IsVoice() {
-		return runVoiceMachineUninstall(ctx, app, inst)
+		return runVoiceMachineUninstall(ctx, app, inst, keepData)
 	}
 	r, err := app.Runtime(ctx, inst)
 	if err != nil {

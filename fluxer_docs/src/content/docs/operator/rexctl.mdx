@@ -1293,13 +1293,13 @@ rexctl version --json
 
 ## rexctl voice
 
-Run standalone LiveKit voice servers next to Fluxer with `rexctl voice add`, or on other machines with `rexctl voice token` and `rexctl voice join`.
+Run extra voice servers next to Fluxer with `rexctl voice add`, or on other machines with `rexctl voice token` and `rexctl voice join`.
 
 To run without the bundled voice server, run `rexctl config set voice.bundled false`, or install with `rexctl install --no-bundled-voice`. Calls then go only to the servers you add. `rexctl config set voice.bundled true` brings the bundled server back.
 
 ### rexctl voice add
 
-Add standalone LiveKit voice servers next to your instance on this machine. Each one gets its own ID, ports, keys and path on your domain, and rexctl registers it with your instance.
+Add voice servers next to your instance on this machine. Each one gets its own ID, ports, keys and path on your domain, and rexctl registers it with your instance.
 
 Run `rexctl voice add`
 
@@ -1321,8 +1321,8 @@ rexctl voice add --new-region fra --region-name Frankfurt --lat 50.1 --long 8.7
 | `--force` |  | Add servers even when Fluxer runs through a tunnel. |
 | `--id string` |  | Server ID, such as fra-server-2. With `--print`, a registered server's ID prints a new config with a new secret. |
 | `--image string` |  | LiveKit image to run. |
-| `--ip string` |  | Public IPv4 address LiveKit gives to clients, also the address the ports bind to when it's on this machine. |
-| `--ipv6 string` |  | Public IPv6 address LiveKit gives to clients. |
+| `--ip string` |  | Public IPv4 address the server gives to clients, also the address the ports bind to when it's on this machine. |
+| `--ipv6 string` |  | Public IPv6 address the server gives to clients. |
 | `--lat float` |  | Latitude of the server. |
 | `--long float` |  | Longitude of the server. |
 | `--memory string` |  | Memory limit for the server, such as 2g. |
@@ -1338,7 +1338,7 @@ rexctl voice add --new-region fra --region-name Frankfurt --lat 50.1 --long 8.7
 
 ### rexctl voice drain
 
-Stop sending new calls to a voice server.
+Stop sending new calls to a voice server. Calls on it go on until they end. To end its calls at once, run `rexctl voice remove <id> --now` on the machine that runs it. That also takes the server off the instance. For a server that rexctl doesn't run, such as one added with `--print`, run `rexctl voice remove <id> --forget` on the Fluxer machine instead. The voice server bundled with Fluxer can't be removed. To run without it, run `rexctl config set voice.bundled false`.
 
 Run `rexctl voice drain <id>`
 
@@ -1358,7 +1358,7 @@ rexctl voice hostname ams-server-1 voice.example.com
 
 ### rexctl voice join
 
-Install a standalone LiveKit voice server on this machine and register it with the Fluxer instance at `<domain>`. Get the token with `rexctl voice token` on the Fluxer machine, or with Add a voice server in the admin panel. The token works once. rexctl also reads it from `FLUXER_VOICE_JOIN_TOKEN` or, with `--token-stdin`, from standard input. The server offers IPv4 and IPv6 when the machine has both. On a machine with only IPv6, pass `--hostname` with an AAAA record that points here.
+Install a standalone voice server on this machine and register it with the Fluxer instance at `<domain>`. The token sets which voice software the server runs. Get the token with `rexctl voice token` on the Fluxer machine, or with Add a voice server in the admin panel. The token works once. rexctl also reads it from `FLUXER_VOICE_JOIN_TOKEN` or, with `--token-stdin`, from standard input. The server offers IPv4 and IPv6 when the machine has both. On a machine with only IPv6, pass `--hostname` with an AAAA record that points here.
 
 Run `rexctl voice join <domain> [token]`
 
@@ -1372,8 +1372,8 @@ Run `rexctl voice join <domain> [token]`
 | `--http-port int` |  | Port for your own proxy, with `--no-edge`. |
 | `--id string` |  | Server ID, such as fra-server-2. With `--print`, a registered server's ID prints a new config with a new secret. |
 | `--image string` |  | LiveKit image to run. |
-| `--ip string` |  | Public IPv4 address LiveKit gives to clients, also the address the ports bind to when it's on this machine. |
-| `--ipv6 string` |  | Public IPv6 address LiveKit gives to clients. |
+| `--ip string` |  | Public IPv4 address the server gives to clients, also the address the ports bind to when it's on this machine. |
+| `--ipv6 string` |  | Public IPv6 address the server gives to clients. |
 | `--lat float` |  | Latitude of the server. |
 | `--long float` |  | Longitude of the server. |
 | `--memory string` |  | Memory limit for the server, such as 2g. |

@@ -73,6 +73,7 @@ type Env struct {
 	ApplySettings func(ctx context.Context, changes map[string]*string) error
 	Resolve       func(ctx context.Context) error
 	OldAuthority  func(ctx context.Context) (was, now string, err error)
+	RefreshVoice  func(ctx context.Context, moved []string)
 
 	phase         Phase
 	prepared      bool
@@ -163,8 +164,10 @@ var order = []string{
 	"voice-tls",
 	"voice-registration",
 	"voice-webhook",
+	"voice-reach",
 	"voice-keys",
 	"voice-health",
+	"voice-fluxer-only",
 	"client-ip",
 	"sso-provider",
 	"connection-providers",

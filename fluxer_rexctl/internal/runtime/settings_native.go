@@ -404,7 +404,7 @@ func ResolvePending(ctx context.Context, rt Runtime, s *ui.Step) error {
 		if err != nil {
 			return err
 		}
-		return r.engineError(deploy.Resolve(ctx, r.inst, e), "Couldn't put the old settings back.")
+		return r.engineError(deploy.Resolve(ctx, r.inst, e, stepEvents(s)), "Couldn't put the old settings back.")
 	case *containerRT:
 		return resolveContainerPending(ctx, r, s)
 	case *nativeRT:

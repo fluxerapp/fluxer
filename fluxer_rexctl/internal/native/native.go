@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/envfile"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
@@ -27,6 +28,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/setup"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/stack"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/voice"
 )
 
 const (
@@ -49,7 +51,6 @@ const (
 
 	FirstName        = "fluxer"
 	VoiceMachineName = "voice"
-	voiceChildPrefix = "livekit-"
 	etcRoot          = "/etc/fluxer"
 	varRoot          = "/var/lib/fluxer"
 	loopbackEnv      = "FLUXER_LOOPBACK_ADDRESS"
@@ -79,6 +80,7 @@ type Stack struct {
 	Runtime string
 	Dial    func(ctx context.Context, target string) (net.Conn, error)
 	Host    func(ctx context.Context) (state string, restarts int)
+	ExecIn  func(ctx context.Context, service string, opts engine.ExecOptions, cmd ...string) error
 
 	replaced string
 }
@@ -187,7 +189,7 @@ var fluxerdEntries = []string{
 }
 
 func ReservedName(name string) bool {
-	return slices.Contains(fluxerdEntries, name) || strings.HasPrefix(name, voiceChildPrefix)
+	return slices.Contains(fluxerdEntries, name) || voice.IsChild(name)
 }
 
 func SettingsTaken(name string) bool {
@@ -220,7 +222,7 @@ func Nested(root string) []string {
 	}
 	var out []string
 	for _, e := range ents {
-		if !e.IsDir() || ReservedName(e.Name()) {
+		if !e.IsDir() || slices.Contains(fluxerdEntries, e.Name()) || strings.HasPrefix(e.Name(), voice.NativeChild("")) {
 			continue
 		}
 		if _, err := os.Stat(filepath.Join(SettingsPath(e.Name()), envFileName)); err == nil {
@@ -339,6 +341,7 @@ func (s *Stack) BootUnit() host.BootUnit {
 		CertsDir: s.Inst.Path(instance.CertsDir),
 		Stopped:  s.StoppedMarker(),
 		Voice:    s.Inst.State.IsVoice(),
+		Drain:    s.Inst.State.IsVoice() && s.Inst.State.HasFluxerVoice(),
 	}
 }
 

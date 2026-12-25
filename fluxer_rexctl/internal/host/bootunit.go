@@ -74,6 +74,7 @@ type BootUnit struct {
 	CertsDir  string
 	Stopped   string
 	Voice     bool
+	Drain     bool
 }
 
 type BootUnitState struct {
@@ -241,6 +242,8 @@ func (u BootUnit) execPath() string {
 	return LibexecBinary
 }
 
+const VoiceEvacuation = 16*time.Minute + 30*time.Second
+
 func bootStopTimeout(grace time.Duration) time.Duration {
 	t := grace + time.Minute
 	if t < 3*time.Minute {
@@ -292,7 +295,11 @@ func (u BootUnit) renderNative() string {
 	b.WriteString("Restart=on-failure\n")
 	b.WriteString("RestartSec=5\n")
 	b.WriteString("TimeoutStartSec=15min\n")
-	b.WriteString("TimeoutStopSec=130\n")
+	if u.Drain {
+		fmt.Fprintf(&b, "TimeoutStopSec=%d\n", int(bootStopTimeout(VoiceEvacuation).Seconds()))
+	} else {
+		b.WriteString("TimeoutStopSec=130\n")
+	}
 	b.WriteString("KillMode=mixed\n")
 	fmt.Fprintf(&b, "RuntimeDirectory=%s\n", runtimeDirName(u.Project, u.FHS))
 	b.WriteString("RuntimeDirectoryMode=0750\n")

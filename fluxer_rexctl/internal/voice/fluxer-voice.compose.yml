@@ -1,0 +1,48 @@
+services:
+  fluxer-voice:
+    image: ${FLUXER_IMAGE:?Set FLUXER_IMAGE}
+    command: ["run", "--voice-only"]
+    restart: unless-stopped
+    stop_grace_period: 17m
+    user: "0:0"
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges
+    logging:
+      driver: json-file
+      options:
+        max-size: ${FLUXER_LOG_MAX_SIZE:-10m}
+        max-file: "${FLUXER_LOG_MAX_FILE:-3}"
+    environment:
+      FLUXER_VOICE_ONLY: "true"
+      FLUXER_EDGE_MODE: none
+    volumes:
+      - ./:/etc/fluxer/voice/${FLUXER_VOICE_ID:?Set FLUXER_VOICE_ID}:ro
+      - data:/var/lib/fluxer
+    ports:
+      - "${FLUXER_VOICE_BIND_IP:+${FLUXER_VOICE_BIND_IP}:}${FLUXER_VOICE_UDP_PORT:?Set FLUXER_VOICE_UDP_PORT}:${FLUXER_VOICE_UDP_PORT:?Set FLUXER_VOICE_UDP_PORT}/udp"
+    networks:
+      fluxer:
+        aliases:
+          - voice-${FLUXER_VOICE_ID:?Set FLUXER_VOICE_ID}
+    healthcheck:
+      test: ["CMD", "/opt/fluxer/current/bin/fluxerd", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+      start_interval: 1s
+
+volumes:
+  data:
+
+networks:
+  fluxer:
+    external: true
+    name: ${FLUXER_VOICE_NETWORK:?Set FLUXER_VOICE_NETWORK}

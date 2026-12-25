@@ -25,6 +25,8 @@ import (
 
 const killGrace = 10 * time.Second
 
+var ErrNotRunning = errors.New("not running")
+
 type ExitError struct {
 	Code   int
 	Stderr string
@@ -100,7 +102,7 @@ func (p *Project) target(ctx context.Context, c client.APIClient, service string
 			}
 		}
 	}
-	return "", &Error{Op: "exec", Class: ClassOther, Err: fmt.Errorf("%s is not running", service)}
+	return "", &Error{Op: "exec", Class: ClassOther, Err: fmt.Errorf("%s is %w", service, ErrNotRunning)}
 }
 
 func (p *Project) Exec(ctx context.Context, service string, o ExecOptions, command ...string) error {

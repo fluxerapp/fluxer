@@ -699,7 +699,7 @@ func (a *App) guard(ctx context.Context, inst *instance.Instance, withEnv bool) 
 		return nil, err
 	}
 	interrupted := deploy.Interrupted(inst)
-	if err := deploy.Resolve(ctx, inst, e); err != nil {
+	if err := deploy.Resolve(ctx, inst, e, func(ev engine.Event) { a.UI.Detail("%s %s", ev.ID, ev.Text) }); err != nil {
 		return nil, rt.EngineError("", err)
 	}
 	if interrupted != "" {

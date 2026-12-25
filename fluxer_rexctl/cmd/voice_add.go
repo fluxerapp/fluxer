@@ -53,6 +53,7 @@ type voiceFlags struct {
 	Count       int
 	Runtime     string
 	Print       bool
+	Engine      string
 }
 
 func addVoiceOverrideFlags(c *cobra.Command, f *voiceFlags) {
@@ -61,8 +62,8 @@ func addVoiceOverrideFlags(c *cobra.Command, f *voiceFlags) {
 	fl.StringVar(&f.Region, "region", "", "existing voice region for the server")
 	fl.Float64Var(&f.Lat, "lat", 0, "latitude of the server")
 	fl.Float64Var(&f.Long, "long", 0, "longitude of the server")
-	fl.StringVar(&f.IP, "ip", "", "public IPv4 address LiveKit gives to clients, also the address the ports bind to when it's on this machine")
-	fl.StringVar(&f.IPv6, "ipv6", "", "public IPv6 address LiveKit gives to clients")
+	fl.StringVar(&f.IP, "ip", "", "public IPv4 address the server gives to clients, also the address the ports bind to when it's on this machine")
+	fl.StringVar(&f.IPv6, "ipv6", "", "public IPv6 address the server gives to clients")
 	fl.BoolVar(&f.NoIPv6, "no-ipv6", false, "give clients only the IPv4 address, even when this machine has IPv6")
 	fl.IntVar(&f.TCPPort, "tcp-port", 0, "TCP port for media")
 	fl.IntVar(&f.UDPPort, "udp-port", 0, "UDP port for media")
@@ -71,6 +72,109 @@ func addVoiceOverrideFlags(c *cobra.Command, f *voiceFlags) {
 	fl.StringVar(&f.Image, "image", "", "LiveKit image to run")
 	fl.BoolVar(&f.NoFirewall, "no-firewall", false, "leave the firewall on this machine alone")
 	fl.BoolVar(&f.DryRun, "dry-run", false, "show what would happen and change nothing")
+	fl.StringVar(&f.Engine, "engine", "", "voice server software, livekit or fluxer-voice")
+	_ = fl.MarkHidden("engine")
+}
+
+const fluxerVoiceMemoryText = "the machine's memory, or its cgroup memory limit when that is lower"
+
+func checkEngine(f *voiceFlags) error {
+	switch {
+	case f.Engine == "":
+		return nil
+	case !voice.ValidEngine(f.Engine):
+		return ui.Usage(fmt.Sprintf("Pass --engine as %s. %s isn't one.", ui.JoinOr(voice.Engines), f.Engine))
+	case f.Engine != voice.EngineFluxerVoice:
+		return nil
+	case f.TCPPort > 0:
+		return ui.Usage("A Fluxer voice server takes media on one UDP port. Leave out --tcp-port.")
+	case f.Image != "":
+		return ui.Usage("A Fluxer voice server runs from the Fluxer release itself. Leave out --image.")
+	case f.Memory != "":
+		return ui.Usage(fmt.Sprintf("A Fluxer voice server sizes itself from %s. Leave out --memory.", fluxerVoiceMemoryText))
+	case f.Print:
+		return ui.Usage("rexctl voice add --print prints a LiveKit config. Run rexctl voice token --engine fluxer-voice and join with it instead.")
+	}
+	return nil
+}
+
+func pickVoicePorts(taken map[host.Port]bool, engine string, tcp, udp int) (int, int, error) {
+	if engine == voice.EngineFluxerVoice {
+		if udp == 0 {
+			udp = voice.PickUDPPort(taken, freeOnHost)
+		}
+		if udp == 0 {
+			return 0, 0, ui.Refused("No free UDP port is left for voice on this machine.", "Pass --udp-port.")
+		}
+		return 0, udp, nil
+	}
+	if tcp == 0 || udp == 0 {
+		pt, pu := voice.PickPorts(taken, freeOnHost)
+		tcp, udp = orInt(tcp, pt), orInt(udp, pu)
+	}
+	if tcp == 0 || udp == 0 {
+		return 0, 0, ui.Refused("No free pair of ports is left for voice on this machine.", "Pass --tcp-port and --udp-port.")
+	}
+	return tcp, udp, nil
+}
+
+func metricsToken(engine string) (string, error) {
+	if engine != voice.EngineFluxerVoice {
+		return "", nil
+	}
+	return voice.NewSecret()
+}
+
+func checkMediaHost(f *voiceFlags) error {
+	if f.Hostname == "" {
+		return nil
+	}
+	if f.Engine != voice.EngineFluxerVoice {
+		return ui.Usage("Pass --hostname with --engine fluxer-voice. A LiveKit server takes media on the address of your instance.")
+	}
+	name := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(f.Hostname), "."))
+	if !validMediaHost(name) {
+		return ui.Usage(fmt.Sprintf("Pass --hostname as a hostname such as media.example.com, without https:// or a port. %s isn't one.", f.Hostname))
+	}
+	f.Hostname = name
+	return nil
+}
+
+func validMediaHost(name string) bool {
+	if _, err := netip.ParseAddr(name); err == nil || name == "" || len(name) > 253 || !strings.Contains(name, ".") {
+		return false
+	}
+	for label := range strings.SplitSeq(name, ".") {
+		if label == "" || len(label) > 63 || strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+			return false
+		}
+		for _, r := range label {
+			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func checkMediaHostDNS(ctx context.Context, app *App, name, publicIPv4, publicIPv6 string) error {
+	if name == "" {
+		return nil
+	}
+	answer, err := hostnameLookup()(ctx, name)
+	result := voice.HostnameMissing
+	if err == nil {
+		result = voice.CheckHostname(answer, publicIPv4, publicIPv6, voice.InterfaceAddresses())
+	}
+	addrs := ui.JoinAnd(slices.DeleteFunc([]string{publicIPv4, publicIPv6}, func(s string) bool { return s == "" }))
+	switch {
+	case result.Usable():
+		hostnameNote(app, name, result)
+		return nil
+	case result == voice.HostnameProxied:
+		return ui.Refused(fmt.Sprintf("%s goes through the Cloudflare proxy, and call media can't.", name), "Set the record to DNS only, then run the same command again.")
+	}
+	return ui.Refused(fmt.Sprintf("%s doesn't point at this machine.", name), fmt.Sprintf("Point it at %s with DNS only, then run the same command again.", addrs))
 }
 
 func checkHTTPBind(f *voiceFlags, local []string) error {
@@ -93,6 +197,9 @@ func checkHTTPBind(f *voiceFlags, local []string) error {
 
 func validateVoiceFlags(c *cobra.Command, f *voiceFlags) error {
 	if err := checkServerID(f.ID); err != nil {
+		return err
+	}
+	if err := checkEngine(f); err != nil {
 		return err
 	}
 	if f.NewRegion != "" && !voice.ValidID(f.NewRegion) {
@@ -150,7 +257,7 @@ func newVoiceAddCmd(app *App) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "add",
 		Short: "Add voice servers on this Fluxer machine",
-		Long: "Add standalone LiveKit voice servers next to your instance on this machine. " +
+		Long: "Add voice servers next to your instance on this machine. " +
 			"Each one gets its own ID, ports, keys and path on your domain, and rexctl registers it with your instance.",
 		Example: "  rexctl voice add\n" +
 			"  rexctl voice add --count 2\n" +
@@ -159,6 +266,9 @@ func newVoiceAddCmd(app *App) *cobra.Command {
 		Args: noArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			if err := validateVoiceFlags(c, f); err != nil {
+				return err
+			}
+			if err := checkMediaHost(f); err != nil {
 				return err
 			}
 			if f.Print || f.Endpoint != "" {
@@ -186,6 +296,8 @@ func newVoiceAddCmd(app *App) *cobra.Command {
 	c.Flags().BoolVar(&f.Force, "force", false, "add servers even when Fluxer runs through a tunnel")
 	c.Flags().BoolVar(&f.Print, "print", false, "register a server you run yourself with plain LiveKit and print its LiveKit config, with --endpoint")
 	c.Flags().StringVar(&f.Endpoint, "endpoint", "", "public wss:// URL of the LiveKit server you run yourself, with --print")
+	c.Flags().StringVar(&f.Hostname, "hostname", "", "DNS-only hostname that points at this machine, for call media of a Fluxer voice server")
+	_ = c.Flags().MarkHidden("hostname")
 	return c
 }
 
@@ -326,15 +438,18 @@ func planVoiceAdd(ctx context.Context, app *App, vs rt.VoiceServers, inst *insta
 	if nodeIPv6 != "" && nodeIP == "" {
 		nodeIP = publicIP
 	}
+	if err := checkMediaHostDNS(ctx, app, f.Hostname, publicIP, nodeIPv6); err != nil {
+		return nil, err
+	}
 	memory := f.Memory
-	if memory == "" {
+	if memory == "" && f.Engine != voice.EngineFluxerVoice {
 		memory = strings.TrimSpace(inst.Setting("FLUXER_LIVEKIT_MEMORY_LIMIT"))
 		if _, ok := voice.ParseBytes(memory); !ok {
 			memory = voice.DefaultMemory
 		}
 	}
 	image := f.Image
-	if image == "" && vs.Images() {
+	if image == "" && vs.Images() && f.Engine != voice.EngineFluxerVoice {
 		image = instanceLiveKitImage(inst)
 	}
 	_, cpus := host.Hardware()
@@ -358,29 +473,29 @@ func planVoiceAdd(ctx context.Context, app *App, vs rt.VoiceServers, inst *insta
 			return nil, ui.Refused(fmt.Sprintf("A voice server or Compose project with the ID %s already exists.", id), "Pass --id with another ID.")
 		}
 		ids = append(ids, id)
-		tcp, udp := f.TCPPort, f.UDPPort
-		if tcp == 0 || udp == 0 {
-			pt, pu := voice.PickPorts(ports, freeOnHost)
-			if tcp == 0 {
-				tcp = pt
-			}
-			if udp == 0 {
-				udp = pu
-			}
+		tcp, udp, err := pickVoicePorts(ports, f.Engine, f.TCPPort, f.UDPPort)
+		if err != nil {
+			return nil, err
 		}
-		if tcp == 0 || udp == 0 {
-			return nil, ui.Refused("No free pair of ports is left for voice on this machine.", "Pass --tcp-port and --udp-port.")
+		if tcp > 0 {
+			ports[host.Port{Number: tcp, Proto: "tcp"}] = true
 		}
-		ports[host.Port{Number: tcp, Proto: "tcp"}] = true
 		ports[host.Port{Number: udp, Proto: "udp"}] = true
 		secret, err := voice.NewSecret()
 		if err != nil {
 			return nil, err
 		}
+		metrics, err := metricsToken(f.Engine)
+		if err != nil {
+			return nil, err
+		}
 		srv := instance.VoiceServer{
 			ID:        id,
+			Engine:    voice.EngineState(f.Engine),
+			Metrics:   metrics,
 			Region:    region,
 			Endpoint:  base + voice.Path(id),
+			MediaHost: f.Hostname,
 			Key:       voice.Key(id),
 			Secret:    secret,
 			TCPPort:   tcp,
@@ -436,32 +551,41 @@ func showVoiceAddSummary(app *App, inst *instance.Instance, region string, plans
 	for i, p := range plans {
 		s := p.srv
 		ip := p.publicIP
-		if s.NodeIP == "" && ip != "" {
+		if s.NodeIP == "" && ip != "" && !s.FluxerVoice() {
 			ip += ", found with STUN"
 		} else if ip == "" {
 			ip = "LiveKit finds it with STUN"
+			if s.FluxerVoice() {
+				ip = "unknown, clients use the endpoint's hostname"
+			}
 		}
 		memory := s.Memory
 		if n, ok := voice.ParseBytes(s.Memory); ok && n > 0 {
 			memory = ui.Bytes(int64(n))
 		}
-		image, _, _ := strings.Cut(cmp.Or(s.Image, "the release's LiveKit"), "@")
+		image, _, _ := strings.Cut(cmp.Or(s.Image, "the release's "+voice.EngineName(s.Engine)), "@")
 		rows := []ui.KV{
 			{Key: "Region", Value: region},
 			{Key: "Endpoint", Value: s.Endpoint},
 			{Key: "Public IPv4", Value: ip},
 			{Key: "Public IPv6", Value: orNone(s.NodeIPv6)},
-			{Key: "Ports", Value: fmt.Sprintf("%d/tcp, %d/udp", s.TCPPort, s.UDPPort)},
-			{Key: "LiveKit", Value: image},
+			{Key: "Ports", Value: strings.Join(portStrings(voicePortStrings(&s)), ", ")},
+			{Key: voice.EngineName(s.Engine), Value: image},
 			{Key: "Memory", Value: memory},
 			{Key: "Soft limit", Value: plural(p.softLimit, "connection", "connections")},
-			{Key: "Webhook", Value: s.Webhook},
+			webhookRow(&s),
 		}
 		if hostMem > 0 {
 			rows[6].Hint = "of " + ui.Bytes(int64(hostMem)) + " on this machine"
 		}
+		if s.FluxerVoice() {
+			rows[6] = ui.KV{Key: "Memory", Value: "sized by the server from " + fluxerVoiceMemoryText}
+		}
 		if f.HasCoords {
 			rows = append(rows, ui.KV{Key: "Location", Value: fmt.Sprintf("%.2f, %.2f", f.Lat, f.Long)})
+		}
+		if s.FluxerVoice() {
+			rows = append(rows, ui.KV{Key: "Media", Value: voice.MediaOrigin(s.Endpoint, s.MediaHost, s.UDPPort)})
 		}
 		card := ui.Card{Title: "Voice server " + s.ID + " on " + inst.Domain(), Rows: rows}
 		if i == len(plans)-1 {
@@ -549,6 +673,11 @@ func addOneVoiceServer(ctx context.Context, app *App, api *adminapi.Client, vs r
 		lat, long := float32(f.Lat), float32(f.Long)
 		body.Latitude, body.Longitude = &lat, &long
 	}
+	if saved.FluxerVoice() {
+		backend := adminapi.CreateVoiceServerRequestBodyBackendFluxerVoice
+		origin := voice.MediaOrigin(srv.Endpoint, srv.MediaHost, srv.UDPPort)
+		body.Backend, body.MediaOrigin = &backend, &origin
+	}
 	if v4 := cmp.Or(srv.NodeIP, plan.publicIP); v4 != "" {
 		body.PublicIpv4 = &v4
 	}
@@ -556,10 +685,15 @@ func addOneVoiceServer(ctx context.Context, app *App, api *adminapi.Client, vs r
 		v6 := srv.NodeIPv6
 		body.PublicIpv6 = &v6
 	}
+	base, dial := deploy.VoiceProbeTarget(inst, saved)
+	if saved.MediaHost != "" {
+		if err := waitForEndpoint(ctx, base, dial, true, time.Minute); err != nil {
+			return ui.Wrap(err, fmt.Sprintf("%s doesn't respond, and your instance asks it for its media host.", srv.ID), undo)
+		}
+	}
 	if _, err := api.CreateVoiceServer(ctx, srv.Region, body); err != nil {
 		return ui.Wrap(adminapi.Explain(err), fmt.Sprintf("Couldn't register %s with your instance.", srv.ID), undo)
 	}
-	base, dial := deploy.VoiceProbeTarget(inst, saved)
 	if err := waitForEndpoint(ctx, base, dial, true, time.Minute); err != nil {
 		return ui.Wrap(err, fmt.Sprintf("%s doesn't respond through the edge.", srv.Endpoint), undo)
 	}
@@ -572,14 +706,53 @@ func addOneVoiceServer(ctx context.Context, app *App, api *adminapi.Client, vs r
 		return ui.Wrap(adminapi.Explain(err), fmt.Sprintf("%s runs, and it's still draining.", srv.ID), fmt.Sprintf("Run rexctl voice undrain %s.", srv.ID))
 	}
 	app.UI.OK("Added voice server %s at %s.", srv.ID, srv.Endpoint)
-	results := runTransportTests(ctx, srv.Endpoint, serverPaths(saved), func() (string, error) {
-		return voice.TestToken(srv.Key, srv.Secret, voice.TestRoom(), time.Now()), nil
-	}, true)
-	reportTransports(app, results, true)
+	if saved.FluxerVoice() {
+		enableFluxerVoiceOnly(ctx, app, api, inst)
+	}
+	testLocalVoiceServer(ctx, app, base, dial, saved, true)
 	app.UI.Info("%s", providerPortsText(saved))
 	return nil
 }
 
 func providerPortsText(srv *instance.VoiceServer) string {
-	return fmt.Sprintf("Open %d/tcp and %d/udp in your provider's firewall too, such as a Hetzner Cloud Firewall or an AWS security group.", srv.TCPPort, srv.UDPPort)
+	return fmt.Sprintf("Open %s in your provider's firewall too, such as a Hetzner Cloud Firewall or an AWS security group.", ui.JoinAnd(portStrings(voicePortStrings(srv))))
+}
+
+func webhookRow(srv *instance.VoiceServer) ui.KV {
+	if srv.FluxerVoice() {
+		return ui.KV{Key: "Events", Value: srv.Events}
+	}
+	return ui.KV{Key: "Webhook", Value: srv.Webhook}
+}
+
+func testLocalVoiceServer(ctx context.Context, app *App, base, dial string, srv *instance.VoiceServer, insecure bool) bool {
+	if !srv.FluxerVoice() {
+		results := runTransportTests(ctx, srv.Endpoint, serverPaths(srv), func() (string, error) {
+			return voice.TestToken(srv.Key, srv.Secret, voice.TestRoom(), time.Now()), nil
+		}, insecure)
+		return reportTransports(app, results, true)
+	}
+	return reportFluxerVoicePing(ctx, app, base, dial, srv, insecure)
+}
+
+func reportFluxerVoicePing(ctx context.Context, app *App, base, dial string, srv *instance.VoiceServer, insecure bool) bool {
+	pctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	ping, err := voice.FluxerVoicePing(pctx, base, dial, srv.Key, srv.Secret, insecure)
+	if err != nil {
+		app.UI.Warn(fmt.Sprintf("%s doesn't reply to a signed ping (%v).", srv.ID, err), "Run rexctl voice logs "+srv.ID+" to see why.")
+		return false
+	}
+	want := voice.MediaOrigin(srv.Endpoint, srv.MediaHost, srv.UDPPort)
+	if ping.ServerID != srv.ID || ping.MediaOrigin != want {
+		app.UI.Warn(fmt.Sprintf("%s replies as %s with the media origin %s, not %s.", srv.ID, ping.ServerID, ping.MediaOrigin, want), "Run rexctl voice status "+srv.ID+", then rexctl restart.")
+		return false
+	}
+	app.UI.OK("%s replies to a signed ping and takes media at %s.", srv.ID, ping.MediaOrigin)
+	if used, _, err := host.PortInUse("udp", srv.UDPPort); err == nil && !used {
+		app.UI.Warn(fmt.Sprintf("Nothing listens on %d/udp on this machine.", srv.UDPPort), "Run rexctl voice logs "+srv.ID+" to see why.")
+		return false
+	}
+	app.UI.Info("This test ran on the machine that runs the server. It can't see a firewall at your provider or your router.")
+	return true
 }

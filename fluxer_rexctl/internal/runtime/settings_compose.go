@@ -65,11 +65,7 @@ func (s composeSettings) Apply(ctx context.Context, step *ui.Step, p *deploy.Pre
 				return proj.Logs(context.WithoutCancel(ctx), engine.LogsOptions{Tail: startLogLines, Stdout: w})
 			})
 		},
-		OnEvent: func(ev engine.Event) {
-			if ev.Text != "" && step != nil {
-				step.Log(ev.ID + " " + ev.Text)
-			}
-		},
+		OnEvent: stepEvents(step),
 	}
 	change, err := deploy.SetPrepared(ctx, inst, e, p, opts)
 	if err != nil {

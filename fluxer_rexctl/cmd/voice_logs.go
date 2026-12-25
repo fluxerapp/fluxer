@@ -102,7 +102,7 @@ func voiceRestart(ctx context.Context, app *App, inst *instance.Instance, args [
 		ids[i] = s.ID
 	}
 	if ask {
-		if err := confirmVoice(app, fmt.Sprintf("Restart %s? Calls on it reconnect.", ui.JoinAnd(ids))); err != nil {
+		if err := confirmVoice(app, voiceRestartQuestion(ctx, owner, ids)); err != nil {
 			return err
 		}
 	}
@@ -111,13 +111,16 @@ func voiceRestart(ctx context.Context, app *App, inst *instance.Instance, args [
 		return err
 	}
 	return app.Locked(ctx, owner, func() error {
+		if restored, err := restoreVoiceContainer(ctx, app, owner, false); err != nil || restored {
+			return err
+		}
 		for _, srv := range servers {
 			err := app.UI.Step(ctx, "Restarting voice server "+srv.ID, func(ctx context.Context, s *ui.Step) error {
 				var err error
 				if isBundled(owner, srv) {
 					err = r.Restart(ctx, s, []string{"voice"})
 				} else {
-					err = rt.VoiceOf(r).Restart(ctx, srv)
+					err = rt.VoiceOf(r).Restart(ctx, s, srv)
 				}
 				if err != nil {
 					return err
@@ -131,4 +134,15 @@ func voiceRestart(ctx context.Context, app *App, inst *instance.Instance, args [
 		}
 		return nil
 	})
+}
+
+func voiceRestartQuestion(ctx context.Context, inst *instance.Instance, ids []string) string {
+	if need, err := voiceContainerState(ctx, inst); err == nil && need == voiceContainerStale && len(ids) < len(inst.State.Voice) {
+		all := make([]string, len(inst.State.Voice))
+		for i, s := range inst.State.Voice {
+			all[i] = s.ID
+		}
+		return fmt.Sprintf("The voice container's settings changed, so rexctl recreates it and restarts %s. Restart them? Calls on them reconnect.", ui.JoinAnd(all))
+	}
+	return fmt.Sprintf("Restart %s? Calls on it reconnect.", ui.JoinAnd(ids))
 }

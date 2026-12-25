@@ -251,6 +251,127 @@ func ensureContainerVoiceHost(ctx context.Context, app *App, inst *instance.Inst
 	return saveVoiceState(inst)
 }
 
+type voiceContainerNeed int
+
+const (
+	voiceContainerKept voiceContainerNeed = iota
+	voiceContainerDown
+	voiceContainerStale
+)
+
+func voiceContainerState(ctx context.Context, inst *instance.Instance) (voiceContainerNeed, error) {
+	if !inst.State.IsVoice() || inst.State.Runtime != instance.RuntimeContainer || !inst.State.HasFluxerVoice() {
+		return voiceContainerKept, nil
+	}
+	e, err := rt.VoiceEngine(ctx, inst)
+	if err != nil {
+		return voiceContainerKept, err
+	}
+	have, ok, err := e.Inspect(ctx, rt.VoiceContainer)
+	if err != nil {
+		return voiceContainerKept, rt.ContainerError(err, "Couldn't read the state of the voice container.")
+	}
+	return voiceContainerNeedOf(inst, have, ok), nil
+}
+
+func voiceContainerNeedOf(inst *instance.Instance, have engine.Single, ok bool) voiceContainerNeed {
+	switch {
+	case !ok || !have.Running():
+		return voiceContainerDown
+	case inst.State.Release == "":
+		return voiceContainerKept
+	case rt.VoiceContainerCurrent(have, rt.VoiceContainerSpec(inst, inst.State.Release, voiceHostEnv(inst))):
+		return voiceContainerKept
+	}
+	return voiceContainerStale
+}
+
+func restoreVoiceContainer(ctx context.Context, app *App, inst *instance.Instance, drain bool) (bool, error) {
+	need, err := voiceContainerState(ctx, inst)
+	if err != nil || need == voiceContainerKept {
+		return false, err
+	}
+	e, err := rt.VoiceEngine(ctx, inst)
+	if err != nil {
+		return false, err
+	}
+	vs, err := engineVoice(ctx, app, inst, e)
+	if err != nil {
+		return false, err
+	}
+	var drained []*instance.VoiceServer
+	if drain && need == voiceContainerStale {
+		drained = drainVoiceHost(ctx, app, inst)
+	}
+	down := map[string]bool{}
+	err = app.UI.Step(ctx, "Recreating the voice container", func(ctx context.Context, s *ui.Step) error {
+		if err := ensureVoiceHost(ctx, app, inst, nil, s); err != nil {
+			for _, srv := range drained {
+				down[srv.ID] = !voiceServerUp(ctx, vs, srv)
+			}
+			return withFix(err, upgradeFailedFix(drained, down))
+		}
+		var failed error
+		ids := make([]string, 0, len(inst.State.Voice))
+		for i := range inst.State.Voice {
+			srv := &inst.State.Voice[i]
+			ids = append(ids, srv.ID)
+			if waitVoiceServerUp(ctx, vs, srv, deploy.VoiceStartTimeout) {
+				continue
+			}
+			if err := vs.Start(ctx, s, srv); err != nil {
+				down[srv.ID] = true
+				failed = cmp.Or(failed, err)
+			}
+		}
+		if failed != nil {
+			return withFix(failed, upgradeFailedFix(drained, down))
+		}
+		s.Done("Recreated the voice container with %s.", ui.JoinAnd(ids))
+		return nil
+	})
+	undrainVoiceHost(ctx, app, inst, drained, down)
+	return true, err
+}
+
+func drainVoiceHost(ctx context.Context, app *App, inst *instance.Instance) []*instance.VoiceServer {
+	var drained []*instance.VoiceServer
+	for i := range inst.State.Voice {
+		srv := &inst.State.Voice[i]
+		active, draining, err := voiceServerFlags(ctx, nil, inst, srv)
+		if err == nil && active && !draining && startUpgradeDrain(ctx, app, nil, inst, srv) {
+			drained = append(drained, srv)
+		}
+	}
+	for _, srv := range drained {
+		waitForDrain(ctx, app, inst, srv, defaultDrainTimeout)
+	}
+	return drained
+}
+
+func undrainVoiceHost(ctx context.Context, app *App, inst *instance.Instance, drained []*instance.VoiceServer, down map[string]bool) {
+	for _, srv := range drained {
+		if !down[srv.ID] {
+			endUpgradeDrain(ctx, app, nil, inst, srv)
+		}
+	}
+}
+
+func waitVoiceServerUp(ctx context.Context, vs rt.VoiceServers, srv *instance.VoiceServer, limit time.Duration) bool {
+	deadline := time.Now().Add(limit)
+	for !voiceServerUp(ctx, vs, srv) {
+		if time.Now().After(deadline) {
+			return false
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(time.Second):
+		}
+	}
+	return true
+}
+
 func removeVoiceHost(ctx context.Context, inst *instance.Instance, data bool) error {
 	if inst.State.Runtime == instance.RuntimeNative {
 		n := native.New(inst)
@@ -374,12 +495,16 @@ func upgradeVoiceHost(ctx context.Context, app *App, inst *instance.Instance, p 
 		return err
 	}
 	if p.target == "" {
+		restored, err := restoreVoiceContainer(ctx, app, inst, true)
+		if err != nil {
+			return err
+		}
 		for _, srv := range p.pending {
 			if err := upgradeVoiceServer(ctx, app, vs, nil, inst, srv, srv.Image, defaultDrainTimeout); err != nil {
 				return err
 			}
 		}
-		if len(p.pending) == 0 {
+		if len(p.pending) == 0 && !restored {
 			app.UI.OK("Every voice server on this machine is up to date.")
 		}
 		return nil
@@ -388,17 +513,7 @@ func upgradeVoiceHost(ctx context.Context, app *App, inst *instance.Instance, p 
 	if err != nil {
 		return err
 	}
-	var drained []*instance.VoiceServer
-	for i := range inst.State.Voice {
-		srv := &inst.State.Voice[i]
-		active, draining, err := voiceServerFlags(ctx, nil, inst, srv)
-		if err == nil && active && !draining && startUpgradeDrain(ctx, app, nil, inst, srv) {
-			drained = append(drained, srv)
-		}
-	}
-	for _, srv := range drained {
-		waitForDrain(ctx, app, inst, srv, defaultDrainTimeout)
-	}
+	drained := drainVoiceHost(ctx, app, inst)
 	down := map[string]bool{}
 	err = app.UI.Step(ctx, "Upgrading the voice service to Fluxer "+rel.Version, func(ctx context.Context, s *ui.Step) error {
 		err := ensureVoiceHost(ctx, app, inst, rel, s)
@@ -427,11 +542,7 @@ func upgradeVoiceHost(ctx context.Context, app *App, inst *instance.Instance, p 
 		s.Done("Upgraded the voice service to Fluxer %s.", rel.Version)
 		return nil
 	})
-	for _, srv := range drained {
-		if !down[srv.ID] {
-			endUpgradeDrain(ctx, app, nil, inst, srv)
-		}
-	}
+	undrainVoiceHost(ctx, app, inst, drained, down)
 	if err != nil {
 		return err
 	}

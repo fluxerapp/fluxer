@@ -15,6 +15,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/adminapi"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/checks"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
@@ -443,13 +444,76 @@ func newStopCmd(app *App) *cobra.Command {
 	return c
 }
 
-func announceVoice(s *ui.Step, inst *instance.Instance, verb string) {
-	switch n := len(inst.State.Voice); {
-	case n == 1:
-		s.Info("%s the voice server %s too. Calls on it end.", verb, inst.State.Voice[0].ID)
-	case n > 1:
-		s.Info("%s %d voice servers too. Calls on them end.", verb, n)
+const othersUnknown = -1
+
+func announceVoice(ctx context.Context, app *App, r rt.Runtime, s *ui.Step, inst *instance.Instance, verb string) {
+	others := othersUnknown
+	if rt.KindOf(inst) == rt.Compose && slices.ContainsFunc(inst.State.Voice, func(srv instance.VoiceServer) bool { return srv.FluxerVoice() }) {
+		others = fluxerVoiceServersElsewhere(ctx, app, r, inst)
 	}
+	if line := voiceStopLine(inst, verb, others); line != "" {
+		s.Info("%s", line)
+	}
+}
+
+func fluxerVoiceServersElsewhere(ctx context.Context, app *App, r rt.Runtime, inst *instance.Instance) int {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	t, err := r.Admin(ctx)
+	if err != nil {
+		return othersUnknown
+	}
+	regions, err := app.adminFor(inst, t).VoiceRegions(ctx)
+	if err != nil {
+		return othersUnknown
+	}
+	return otherFluxerVoiceServers(regions, inst)
+}
+
+func otherFluxerVoiceServers(regions []adminapi.VoiceRegion, inst *instance.Instance) int {
+	n := 0
+	for _, region := range regions {
+		for _, s := range region.Servers {
+			if s.Backend == adminapi.VoiceServerAdminResponseBackendFluxerVoice && s.IsActive && !s.Draining && s.Health.Status == "up" && inst.State.VoiceServer(s.ServerId) == nil {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func voiceStopLine(inst *instance.Instance, verb string, others int) string {
+	servers := inst.State.Voice
+	if len(servers) == 0 {
+		return ""
+	}
+	what, it := "the voice server "+servers[0].ID, "it"
+	if len(servers) > 1 {
+		what, it = fmt.Sprintf("%d voice servers", len(servers)), "them"
+	}
+	drains := slices.ContainsFunc(servers, func(srv instance.VoiceServer) bool { return srv.FluxerVoice() })
+	if rt.KindOf(inst) != rt.Compose || !drains {
+		return fmt.Sprintf("%s %s too. Calls on %s end.", verb, what, it)
+	}
+	ends := slices.ContainsFunc(servers, func(srv instance.VoiceServer) bool { return !srv.FluxerVoice() })
+	line := fmt.Sprintf("%s %s first.", verb, what)
+	if drains {
+		line += fluxerVoiceDrainText(others, int(deploy.FluxerVoiceStop.Minutes()))
+	}
+	if ends {
+		line += " Calls on LiveKit servers end."
+	}
+	return line
+}
+
+func fluxerVoiceDrainText(others, minutes int) string {
+	switch {
+	case others == 0:
+		return fmt.Sprintf(" No other Fluxer voice server can take their calls, so calls on Fluxer voice servers end after the drain, which can take up to %d minutes.", minutes)
+	case others > 0:
+		return fmt.Sprintf(" Fluxer voice servers move their calls to other Fluxer voice servers first, which can take up to %d minutes.", minutes)
+	}
+	return fmt.Sprintf(" Fluxer voice servers move their calls to other Fluxer voice servers first, which can take up to %d minutes. Calls with no other server to go to end after the drain.", minutes)
 }
 
 func runStop(ctx context.Context, app *App) error {
@@ -462,12 +526,9 @@ func runStop(ctx context.Context, app *App) error {
 			return err
 		}
 		err := app.UI.Step(ctx, "Stopping Fluxer", func(ctx context.Context, s *ui.Step) error {
-			announceVoice(s, inst, "Stopping")
-			if err := r.Stop(ctx, s); err != nil {
+			announceVoice(ctx, app, r, s, inst, "Stopping")
+			if err := stopWithVoice(ctx, app, r, s, inst.State.HasFluxerVoice()); err != nil {
 				return err
-			}
-			if err := r.Voice().StopAll(ctx, s); err != nil {
-				app.UI.Detail("%v", err)
 			}
 			s.Done("Stopped Fluxer.")
 			return nil
@@ -482,6 +543,22 @@ func runStop(ctx context.Context, app *App) error {
 		app.UI.Info("Run rexctl start to start it again.")
 		return nil
 	})
+}
+
+func stopWithVoice(ctx context.Context, app *App, r rt.Runtime, s *ui.Step, voiceFirst bool) error {
+	if !voiceFirst {
+		if err := r.Stop(ctx, s); err != nil {
+			return err
+		}
+		if err := r.Voice().StopAll(ctx, s); err != nil {
+			app.UI.Detail("%v", err)
+		}
+		return nil
+	}
+	if err := r.Voice().StopAll(ctx, s); err != nil {
+		app.UI.Detail("%v", err)
+	}
+	return r.Stop(ctx, s)
 }
 
 func newDownCmd(app *App) *cobra.Command {
@@ -514,7 +591,7 @@ func runDown(ctx context.Context, app *App) error {
 			title, done = "Stopping Fluxer", "Stopped Fluxer's container."
 		}
 		err := app.UI.Step(ctx, title, func(ctx context.Context, s *ui.Step) error {
-			announceVoice(s, inst, "Removing")
+			announceVoice(ctx, app, r, s, inst, "Removing")
 			if err := r.Voice().StopAll(ctx, s); err != nil {
 				app.UI.Detail("%v", err)
 			}
@@ -544,6 +621,13 @@ func runBootStop(ctx context.Context, app *App) error {
 	e, err := app.Engine(ctx, inst)
 	if err != nil {
 		return err
+	}
+	return bootStop(ctx, app, inst, e)
+}
+
+func bootStop(ctx context.Context, app *App, inst *instance.Instance, e *engine.Engine) error {
+	if inst.State.HasFluxerVoice() {
+		stopLocalVoiceServers(ctx, app, inst, e)
 	}
 	p, err := deploy.Load(ctx, inst, e)
 	if err != nil {

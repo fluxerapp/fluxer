@@ -3,6 +3,7 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/url"
@@ -41,9 +42,13 @@ func planJoin(ctx context.Context, app *App, client *voice.Client, e *engine.Eng
 	if err != nil {
 		return joinError(err, plan.domain, "")
 	}
+	engine, err := joinEngineFor(plan.preview, plan.domain, f)
+	if err != nil {
+		return err
+	}
 	plan.image, plan.imageWhy = joinImage(f)
 	plan.firewall, _ = host.DetectFirewall(ctx)
-	if err := planEdge(ctx, app, e, inst, plan, f); err != nil {
+	if err := planEdge(ctx, app, e, inst, plan, f, engine); err != nil {
 		return err
 	}
 	plan.netIPv6 = plan.reach.PublicIPv6 != ""
@@ -57,22 +62,27 @@ func planJoin(ctx context.Context, app *App, client *voice.Client, e *engine.Eng
 		}
 	}
 	tcp, udp := f.TCPPort, f.UDPPort
-	if existing := inst.State.VoiceServer(id); existing != nil {
+	existing := inst.State.VoiceServer(id)
+	if existing != nil && existing.Engine == voice.EngineState(engine) {
 		tcp, udp = existing.TCPPort, existing.UDPPort
 	}
-	if tcp == 0 || udp == 0 {
-		pt, pu := voice.PickPorts(takenVoicePorts(ctx, e, inst), freeOnHost)
-		tcp, udp = orInt(tcp, pt), orInt(udp, pu)
-	}
-	if tcp == 0 || udp == 0 {
-		return ui.Refused("No free pair of ports is left for voice on this machine.", "Pass --tcp-port and --udp-port.")
+	tcp, udp, err = pickVoicePorts(takenVoicePorts(ctx, e, inst), engine, tcp, udp)
+	if err != nil {
+		return err
 	}
 	secret, err := voice.NewSecret()
 	if err != nil {
 		return err
 	}
-	if existing := inst.State.VoiceServer(id); existing != nil {
+	metrics, err := metricsToken(engine)
+	if err != nil {
+		return err
+	}
+	if existing != nil {
 		secret = existing.Secret
+		if existing.Metrics != "" {
+			metrics = existing.Metrics
+		}
 	}
 	memory := f.Memory
 	if memory == "" {
@@ -102,6 +112,8 @@ func planJoin(ctx context.Context, app *App, client *voice.Client, e *engine.Eng
 	}
 	plan.srv = instance.VoiceServer{
 		ID:        id,
+		Engine:    voice.EngineState(engine),
+		Metrics:   metrics,
 		Region:    plan.preview.Region.ID,
 		Key:       voice.Key(id),
 		Secret:    secret,
@@ -128,7 +140,28 @@ func planJoin(ctx context.Context, app *App, client *voice.Client, e *engine.Eng
 	if u, err := url.Parse(plan.srv.Endpoint); err == nil {
 		plan.srv.Hostname = u.Hostname()
 	}
+	if plan.srv.FluxerVoice() {
+		plan.srv.Project, plan.srv.Webhook = voice.FluxerVoiceChild(id), ""
+		events, node := voice.FluxerVoiceURLs(plan.disc.APIPublic)
+		plan.srv.Events, plan.srv.NodeURL = cmp.Or(plan.preview.EventsURL, events), node
+	}
 	return planFluxerdServer(inst, plan, f)
+}
+
+func joinEngineFor(preview *voice.Preview, domain string, f *voiceFlags) (string, error) {
+	switch {
+	case preview.EventsURL == "":
+		return cmp.Or(f.Engine, voice.EngineLiveKit), nil
+	case f.Engine == voice.EngineLiveKit:
+		return "", ui.Refused(fmt.Sprintf("This join token on %s is for a Fluxer voice server.", domain), "Leave out --engine, or run rexctl voice token --engine livekit on the Fluxer machine for a LiveKit token.")
+	}
+	if f.Memory != "" {
+		return "", ui.Usage(fmt.Sprintf("A Fluxer voice server sizes itself from %s. Leave out --memory.", fluxerVoiceMemoryText))
+	}
+	if f.Email != "" && !voice.PublicEmail(f.Email) {
+		return "", ui.Usage(fmt.Sprintf("Let's Encrypt takes only an email address on a public domain, and %s isn't one. Pass another --email, or leave it out.", f.Email))
+	}
+	return voice.EngineFluxerVoice, nil
 }
 
 func planFluxerdServer(inst *instance.Instance, plan *joinPlan, f *voiceFlags) error {
@@ -138,20 +171,44 @@ func planFluxerdServer(inst *instance.Instance, plan *joinPlan, f *voiceFlags) e
 			return err
 		}
 	}
+	existing := inst.State.VoiceServer(s.ID)
 	if f.NoEdge {
-		return nil
+		if !s.FluxerVoice() {
+			return nil
+		}
+		return pickFluxerdPorts(inst, s, existing)
 	}
 	s.HTTPBind = ""
-	if existing := inst.State.VoiceServer(s.ID); existing != nil && existing.HTTPPort > 0 {
+	if existing != nil && existing.HTTPPort > 0 {
 		s.HTTPPort = existing.HTTPPort
+	}
+	return pickFluxerdPorts(inst, s, existing)
+}
+
+func pickFluxerdPorts(inst *instance.Instance, s *instance.VoiceServer, existing *instance.VoiceServer) error {
+	var others []instance.VoiceServer
+	for _, other := range inst.State.Voice {
+		if other.ID != s.ID {
+			others = append(others, other)
+		}
+	}
+	taken := instance.LocalVoicePorts(others)
+	if s.HTTPPort == 0 {
+		s.HTTPPort = voice.PickNativeHTTPPort(taken, freeOnHost)
+	}
+	if s.HTTPPort == 0 {
+		return ui.Refused("No free local port is left for another voice server.", "Remove a voice server you no longer use, then try again.")
+	}
+	if !s.FluxerVoice() {
+		s.AdminPort = 0
 		return nil
 	}
-	var taken []int
-	for _, other := range inst.State.Voice {
-		taken = append(taken, other.HTTPPort)
+	if existing != nil && existing.AdminPort > 0 {
+		s.AdminPort = existing.AdminPort
+		return nil
 	}
-	s.HTTPPort = voice.PickNativeHTTPPort(taken, freeOnHost)
-	if s.HTTPPort == 0 {
+	s.AdminPort = voice.PickNativeHTTPPort(append(taken, s.HTTPPort), freeOnHost)
+	if s.AdminPort == 0 {
 		return ui.Refused("No free local port is left for another voice server.", "Remove a voice server you no longer use, then try again.")
 	}
 	return nil
@@ -273,9 +330,13 @@ func joinImage(f *voiceFlags) (string, string) {
 	return voice.DefaultImage, "the pin of this rexctl"
 }
 
-func planEdge(ctx context.Context, app *App, e *engine.Engine, inst *instance.Instance, plan *joinPlan, f *voiceFlags) error {
+func planEdge(ctx context.Context, app *App, e *engine.Engine, inst *instance.Instance, plan *joinPlan, f *voiceFlags, joinEngine string) error {
 	if f.NoEdge {
 		plan.edge = voice.EdgeNone
+		return nil
+	}
+	if joinEngine == voice.EngineFluxerVoice && fluxerdVoice(inst) && inst.State.VoiceEdge != nil && inst.State.VoiceEdge.Instance == "" {
+		plan.edge = voice.EdgeOwn
 		return nil
 	}
 	var owners []engine.PortOwner
@@ -465,7 +526,7 @@ func showJoinSummary(app *App, plan *joinPlan, f *voiceFlags) {
 	case plan.ipCert:
 		cert = "Let's Encrypt IP address certificate for " + plan.address + ", renewed about every 6 days"
 	}
-	ports := []string{fmt.Sprintf("%d/tcp", s.TCPPort), fmt.Sprintf("%d/udp", s.UDPPort)}
+	ports := portStrings(voicePortStrings(&s))
 	if plan.newEdge {
 		ports = append(ports, "80/tcp", "443/tcp")
 	}
@@ -485,6 +546,11 @@ func showJoinSummary(app *App, plan *joinPlan, f *voiceFlags) {
 		livekit = "the one in Fluxer " + plan.rel.Version
 		memoryRow = []string{"Memory goal", fmt.Sprintf("LiveKit aims to stay under %s of %s", memory, voice.HumanBytes(plan.hostMem))}
 	}
+	events := []string{"Webhook", s.Webhook}
+	if s.FluxerVoice() {
+		memoryRow = []string{"Memory", "sized by the server from this machine's " + voice.HumanBytes(plan.hostMem)}
+		events = []string{"Events", s.Events}
+	}
 	rows := [][]string{
 		{"Server ID", s.ID},
 		{"Region", region},
@@ -494,11 +560,11 @@ func showJoinSummary(app *App, plan *joinPlan, f *voiceFlags) {
 		{"Public IPv6", orNone(s.NodeIPv6)},
 		{"Ports", strings.Join(ports, ", ")},
 		{"Firewall", fw},
-		{"LiveKit", livekit},
+		{voice.EngineName(s.Engine), livekit},
 		{"Runs", voiceRuntimeLabel(plan.inst)},
 		memoryRow,
 		{"Soft limit", plural(s.SoftLimit, "connection", "connections")},
-		{"Webhook", s.Webhook},
+		events,
 	}
 	if s.Edge == voice.EdgeNone && s.HTTPPort > 0 {
 		rows = append(rows, []string{"Local port", voice.HTTPAddress(s.HTTPBind, s.HTTPPort) + " for your proxy"})

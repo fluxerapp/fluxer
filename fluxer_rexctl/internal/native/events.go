@@ -5,9 +5,11 @@ package native
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -18,6 +20,29 @@ const (
 )
 
 var errRestartNeeded = errors.New("native: the change needs a full restart of Fluxer")
+
+type ReloadError struct {
+	Settings bool
+	Missing  bool
+	Reason   string
+}
+
+func (e *ReloadError) Error() string { return "native: fluxerd didn't reload the service: " + e.Reason }
+
+func (s *Stack) ReloadService(ctx context.Context, timeout time.Duration, name string) error {
+	err := s.callWithin(ctx, max(timeout, callTimeout), http.MethodPost, pathReload+"/"+url.PathEscape(name), nil)
+	var se *statusError
+	if !errors.As(err, &se) {
+		return err
+	}
+	var body struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal([]byte(se.body), &body) != nil || body.Error == "" {
+		return &ReloadError{Missing: true, Reason: se.body}
+	}
+	return &ReloadError{Settings: se.code == http.StatusUnprocessableEntity, Reason: body.Error}
+}
 
 func (s *Stack) Reload(ctx context.Context) ([]string, error) {
 	var res struct {

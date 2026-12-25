@@ -71,7 +71,7 @@ var childHealth = map[string]healthExprs{
 
 var keepOnUnhealthy = []string{spec.Postgres, spec.Valkey, spec.SeaweedFS, spec.SeaweedFSFiler}
 
-func (c Config) supervision(children []spec.Child) error {
+func (c Config) Supervise(children []spec.Child) error {
 	vars := c.vars()
 	restart, err := restartPolicy(vars["FLUXER_RESTART_POLICY"])
 	if err != nil {

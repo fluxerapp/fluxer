@@ -67,7 +67,7 @@ func saveTurnServers(c *cobra.Command, app *App, list []settings.TurnServer) err
 		return err
 	}
 	return app.Locked(ctx, inst, func() error {
-		refreshStaleVoiceServers(ctx, app, inst)
+		refreshStaleVoiceServers(ctx, app, inst, nil)
 		return nil
 	})
 }

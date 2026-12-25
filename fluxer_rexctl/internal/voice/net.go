@@ -598,8 +598,10 @@ func LogLines(r io.Reader, match func(string) bool) []string {
 var ErrKeyRejected = errors.New("voice: the room service rejected the key")
 
 type RoomLoad struct {
-	Rooms        int
-	Participants int
+	Rooms           int
+	Participants    int
+	Unlisted        int
+	UnlistedUnknown bool
 }
 
 func ListRooms(ctx context.Context, base, dialAddr, key, secret string, insecure bool) (RoomLoad, error) {

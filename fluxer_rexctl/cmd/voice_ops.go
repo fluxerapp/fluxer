@@ -77,7 +77,8 @@ func withFix(err error, fix string) error {
 }
 
 func removeVoiceServerProject(ctx context.Context, e *engine.Engine, srv *instance.VoiceServer) error {
-	return rt.EngineError("", e.Named(srv.Project, "").DownWithin(context.WithoutCancel(ctx), true, deploy.VoiceStopTimeout))
+	drainErr := deploy.DrainVoiceNow(ctx, e, srv)
+	return rt.EngineError("", errors.Join(deploy.DownVoiceServer(ctx, e, srv, true), drainErr))
 }
 
 func instanceLiveKitImage(inst *instance.Instance) string {
@@ -91,7 +92,11 @@ func instanceLiveKitImage(inst *instance.Instance) string {
 }
 
 func voicePortStrings(srv *instance.VoiceServer) []host.Port {
-	return []host.Port{{Number: srv.TCPPort, Proto: "tcp"}, {Number: srv.UDPPort, Proto: "udp"}}
+	var out []host.Port
+	for _, p := range srv.MediaPorts() {
+		out = append(out, host.Port{Number: p.Number, Proto: p.Proto})
+	}
+	return out
 }
 
 func portStrings(ports []host.Port) []string {
@@ -265,6 +270,19 @@ func moveVoiceEndpoints(ctx context.Context, app *App, inst *instance.Instance) 
 	}
 	if err != nil {
 		app.UI.Warn(fmt.Sprintf("Couldn't move every voice server to %s (%v).", origin, adminapi.Explain(err)), "Run rexctl doctor --fix to try again.")
+	}
+	refreshMovedVoiceServers(ctx, app, inst, moved)
+}
+
+func refreshMovedVoiceServers(ctx context.Context, app *App, inst *instance.Instance, moved []string) {
+	var restart []string
+	for _, id := range moved {
+		if srv := inst.State.VoiceServer(id); srv != nil && srv.FluxerVoice() {
+			restart = append(restart, id)
+		}
+	}
+	if len(restart) > 0 {
+		refreshStaleVoiceServers(ctx, app, inst, restart)
 	}
 }
 
@@ -463,6 +481,9 @@ func registerBundledVoiceServer(ctx context.Context, app *App, inst *instance.In
 			}
 			if !resync {
 				return nil
+			}
+			if s.Backend == adminapi.VoiceServerAdminResponseBackendFluxerVoice {
+				return ui.Failed(fmt.Sprintf("%s in the region %s is a Fluxer voice server, not the bundled LiveKit server, so rexctl left it unchanged.", id, r.Id), fmt.Sprintf("To resync it, run rexctl voice resync %s on the machine that runs it.", id))
 			}
 			if _, err := api.UpdateVoiceServer(ctx, r.Id, id, adminapi.UpdateVoiceServerRequestBody{ApiKey: &srv.Key, ApiSecret: &srv.Secret, Endpoint: &srv.Endpoint}); err != nil {
 				return adminapi.Explain(err)

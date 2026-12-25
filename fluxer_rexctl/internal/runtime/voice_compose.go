@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/deploy"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
@@ -41,7 +42,19 @@ func (v composeVoice) Prepare(srv *instance.VoiceServer, pending []instance.Voic
 	srv.Network = inst.Network()
 	srv.Webhook = "http://api:8080/webhooks/livekit"
 	srv.Edge = voice.EdgeInstance
+	if srv.FluxerVoice() {
+		srv.Webhook, srv.Pinned = "", false
+		srv.Image = FluxerVoiceImage(inst, srv)
+		srv.Events, srv.NodeURL = voice.FluxerVoiceURLs("http://api:8080")
+	}
 	return nil
+}
+
+func FluxerVoiceImage(inst *instance.Instance, srv *instance.VoiceServer) string {
+	if inst.State.Runtime != instance.RuntimeCompose || inst.State.Release == "" {
+		return srv.Image
+	}
+	return ImageRef(inst, inst.State.Release)
 }
 
 func (v composeVoice) InUse(ctx context.Context) ([]string, []host.Port) {
@@ -88,7 +101,29 @@ func (v composeVoice) IPv6Blocked(ctx context.Context, bindIP string) (string, s
 	return "", "", nil
 }
 
-func (composeVoice) Internal(srv *instance.VoiceServer) string { return voice.InternalURL(srv.ID) }
+func (composeVoice) Internal(srv *instance.VoiceServer) string {
+	if srv.FluxerVoice() {
+		return voice.FluxerVoiceInternalURL(srv.ID)
+	}
+	return voice.InternalURL(srv.ID)
+}
+
+func composeVoiceFiles(inst *instance.Instance, srv *instance.VoiceServer) map[string][]byte {
+	if !srv.FluxerVoice() {
+		out := shippedComposeVoice(inst)
+		if out == nil {
+			out = map[string][]byte{}
+		}
+		out[voice.EnvFile] = deploy.VoiceEnv(inst, srv).File()
+		return out
+	}
+	env := deploy.VoiceEnv(inst, srv)
+	out := env.FluxerVoiceSecrets()
+	out[voice.FluxerVoiceComposeFile] = voice.FluxerVoiceCompose()
+	have, _ := os.ReadFile(filepath.Join(voice.ServerDir(inst.Dir, srv.ID), voice.FluxerVoiceEnvFile))
+	out[voice.FluxerVoiceEnvFile] = voice.MergeFluxerVoiceFile(have, env.FluxerVoiceFile())
+	return out
+}
 
 func shippedComposeVoice(inst *instance.Instance) map[string][]byte {
 	if inst.State.IsVoice() {
@@ -117,12 +152,20 @@ func writeComposeVoice(inst *instance.Instance, srv *instance.VoiceServer) error
 	if err := envfile.RestrictToOwner(dir); err != nil {
 		return err
 	}
-	for name, data := range shippedComposeVoice(inst) {
-		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+	if !srv.FluxerVoice() {
+		for name, data := range shippedComposeVoice(inst) {
+			if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+				return err
+			}
+		}
+		return envfile.WriteFileAtomic(filepath.Join(dir, voice.EnvFile), deploy.VoiceEnv(inst, srv).File(), true)
+	}
+	for name, data := range composeVoiceFiles(inst, srv) {
+		if err := envfile.WriteFileAtomic(filepath.Join(dir, name), data, true); err != nil {
 			return err
 		}
 	}
-	return envfile.WriteFileAtomic(filepath.Join(dir, voice.EnvFile), deploy.VoiceEnv(inst, srv).File(), true)
+	return nil
 }
 
 func (v composeVoice) Stale(srv *instance.VoiceServer, image string) bool {
@@ -131,14 +174,13 @@ func (v composeVoice) Stale(srv *instance.VoiceServer, image string) bool {
 		return true
 	}
 	dir := voice.ServerDir(inst.Dir, srv.ID)
-	for name, want := range shippedComposeVoice(inst) {
+	for name, want := range composeVoiceFiles(inst, srv) {
 		have, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil || !bytes.Equal(have, want) {
 			return true
 		}
 	}
-	have, err := os.ReadFile(filepath.Join(dir, voice.EnvFile))
-	return err != nil || !bytes.Equal(have, deploy.VoiceEnv(inst, srv).File())
+	return false
 }
 
 func (v composeVoice) Start(ctx context.Context, s *ui.Step, srv *instance.VoiceServer) error {
@@ -160,7 +202,10 @@ func (v composeVoice) Start(ctx context.Context, s *ui.Step, srv *instance.Voice
 		return v.c.engineError(err, "Couldn't read the voice server's Compose files.")
 	}
 	if err := p.Pull(ctx, pullLog(s)); err != nil {
-		return v.c.engineError(err, "Couldn't download LiveKit.")
+		if missing := MissingImage(inst, inst.State.Release, err); srv.FluxerVoice() && missing != nil {
+			return missing
+		}
+		return v.c.engineError(err, "Couldn't download "+voice.EngineName(srv.Engine)+".")
 	}
 	if err := p.Up(context.WithoutCancel(ctx), engine.UpOptions{RemoveOrphans: true, Wait: true, WaitTimeout: deploy.VoiceStartTimeout}); err != nil {
 		return voiceStartFailed(srv, err)
@@ -190,7 +235,11 @@ func (v composeVoice) Add(ctx context.Context, s *ui.Step, srv instance.VoiceSer
 		return nil
 	}
 	dropIn := filepath.Join(v.c.inst.Path(instance.CaddyDropInDir), voice.DropInName(saved.ID))
-	if err := os.WriteFile(dropIn, voice.DropIn(saved.ID), 0o644); err != nil {
+	route := voice.DropIn(saved.ID)
+	if saved.FluxerVoice() {
+		route = voice.FluxerVoiceDropIn(saved.ID)
+	}
+	if err := os.WriteFile(dropIn, route, 0o644); err != nil {
 		return ui.Wrap(err, "Couldn't write the edge route.", "Check that you can write to "+v.c.inst.Dir+".")
 	}
 	return v.reloadEdge(ctx)
@@ -215,7 +264,10 @@ func (v composeVoice) Remove(ctx context.Context, s *ui.Step, id string) error {
 	if err != nil {
 		return err
 	}
-	if err := e.Named(srv.Project, "").DownWithin(context.WithoutCancel(ctx), true, deploy.VoiceStopTimeout); err != nil {
+	if err := deploy.DrainVoiceNow(ctx, e, srv); err != nil {
+		s.Log(fmt.Sprintf("Couldn't ask %s to end its calls at once (%v). It drains as it stops.", id, err))
+	}
+	if err := deploy.DownVoiceServer(ctx, e, srv, true); err != nil {
 		return v.c.engineError(err, fmt.Sprintf("Couldn't remove the voice server %s.", id))
 	}
 	_ = os.RemoveAll(voice.ServerDir(inst.Dir, id))
@@ -276,22 +328,34 @@ func (v composeVoice) StopAll(ctx context.Context, s *ui.Step) error {
 	if err != nil {
 		return err
 	}
+	servers := v.c.inst.State.Voice
+	errs := make([]error, len(servers))
+	if v.c.inst.State.HasFluxerVoice() {
+		var wg sync.WaitGroup
+		for i := range servers {
+			wg.Go(func() { errs[i] = deploy.StopVoiceServer(ctx, e, v.c.inst, &servers[i]) })
+		}
+		wg.Wait()
+	} else {
+		for i := range servers {
+			errs[i] = deploy.StopVoiceServer(ctx, e, v.c.inst, &servers[i])
+		}
+	}
 	var failed []string
-	for i := range v.c.inst.State.Voice {
-		srv := &v.c.inst.State.Voice[i]
-		if err := deploy.VoiceProject(e, v.c.inst, srv).StopWithin(context.WithoutCancel(ctx), deploy.VoiceStopTimeout); err != nil {
-			failed = append(failed, srv.ID)
+	for i, err := range errs {
+		if err != nil {
+			failed = append(failed, servers[i].ID)
 		}
 	}
 	return voiceAllFailed(failed, "stop")
 }
 
-func (v composeVoice) Restart(ctx context.Context, srv *instance.VoiceServer) error {
+func (v composeVoice) Restart(ctx context.Context, s *ui.Step, srv *instance.VoiceServer) error {
 	e, err := v.c.engine(ctx)
 	if err != nil {
 		return err
 	}
-	if err := deploy.VoiceProject(e, v.c.inst, srv).Restart(context.WithoutCancel(ctx), "livekit"); err != nil {
+	if err := deploy.VoiceProject(e, v.c.inst, srv).Restart(context.WithoutCancel(ctx), srv.Service()); err != nil {
 		return voiceStartFailed(srv, err)
 	}
 	return nil
@@ -319,7 +383,7 @@ func (v composeVoice) Logs(ctx context.Context, w io.Writer, srv *instance.Voice
 		return err
 	}
 	opts := engine.LogsOptions{Follow: o.Follow, Since: o.Since, Tail: o.Tail, Stdout: w}
-	if err := deploy.VoiceProject(e, v.c.inst, srv).Logs(ctx, opts, "livekit"); err != nil && ctx.Err() == nil {
+	if err := deploy.VoiceProject(e, v.c.inst, srv).Logs(ctx, opts, srv.Service()); err != nil && ctx.Err() == nil {
 		return v.c.engineError(err, "Couldn't read the logs of "+srv.ID+".")
 	}
 	return nil

@@ -48,7 +48,8 @@ func newVoiceJoinCmd(app *App) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "join <domain> [token]",
 		Short: "Install a voice server on this machine and connect it to an instance",
-		Long: "Install a standalone LiveKit voice server on this machine and register it with the Fluxer instance at <domain>. " +
+		Long: "Install a standalone voice server on this machine and register it with the Fluxer instance at <domain>. " +
+			"The token sets which voice software the server runs. " +
 			"Get the token with rexctl voice token on the Fluxer machine, or with Add a voice server in the admin panel. " +
 			"The token works once. rexctl also reads it from " + voiceTokenEnv + " or, with --token-stdin, from standard input. " +
 			"The server offers IPv4 and IPv6 when the machine has both. On a machine with only IPv6, pass --hostname with an AAAA record that points here.",
@@ -206,6 +207,7 @@ func openVoiceMachine(dir string) (*instance.Instance, bool, error) {
 
 type joinPlan struct {
 	inst     *instance.Instance
+	fresh    bool
 	rel      *release.Release
 	domain   string
 	disc     *voice.Discovery
@@ -280,7 +282,7 @@ func runVoiceJoin(ctx context.Context, app *App, domain, token string, f *voiceF
 	if e != nil && inst.State.Runtime == instance.RuntimeContainer {
 		inst.State.Engine = instance.EngineRef{Kind: string(e.Kind), Host: e.Host, ID: e.ID}
 	}
-	plan := &joinPlan{inst: inst, domain: domain, disc: disc, coords: f.HasCoords, lat: f.Lat, long: f.Long}
+	plan := &joinPlan{inst: inst, fresh: fresh, domain: domain, disc: disc, coords: f.HasCoords, lat: f.Lat, long: f.Long}
 	if err := planJoin(ctx, app, client, e, inst, token, plan, f); err != nil {
 		return err
 	}
@@ -391,7 +393,8 @@ func startPodmanHere(ctx context.Context, app *App) (*engine.Engine, error) {
 	return e, err
 }
 
-func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.Engine, inst *instance.Instance, token string, plan *joinPlan, f *voiceFlags) error {
+func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.Engine, inst *instance.Instance, token string, plan *joinPlan, f *voiceFlags) (err error) {
+	started := time.Now()
 	srv := plan.srv
 	if existing := inst.State.VoiceServer(srv.ID); existing != nil {
 		srv.Opened = slices.Clone(existing.Opened)
@@ -404,16 +407,32 @@ func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.E
 	inst.State.Voice = append(inst.State.Voice, srv)
 	if inst.State.VoiceEdge == nil && srv.Edge == voice.EdgeOwn {
 		inst.State.VoiceEdge = &instance.VoiceEdge{Email: f.Email, IPv6: plan.netIPv6}
+	} else if edge := inst.State.VoiceEdge; edge != nil && srv.FluxerVoice() {
+		email := edgeEmail(edge.Email, f.Email)
+		if email == "" && edge.Email != "" {
+			app.UI.Info("Dropped the saved email %s, because Let's Encrypt doesn't take it. Pass --email to give it another.", edge.Email)
+		}
+		edge.Email = email
 	}
 	saved := inst.State.VoiceServer(srv.ID)
 	if err := saveVoiceState(inst); err != nil {
 		return err
 	}
+	certs := joinCerts(ctx, app, plan)
+	asked, joined := false, false
+	defer func() {
+		if err != nil && !joined && saved.FluxerVoice() {
+			rollbackJoin(ctx, app, client, e, inst, plan, saved.ID, asked)
+		}
+	}()
 	writeVoiceSysctl(ctx, app)
 	dirFlag := voiceDirFlag(inst.Dir)
-	undo := fmt.Sprintf("Run rexctl voice join %s <token>%s again to retry, or rexctl voice remove %s%s to undo.", plan.domain, dirFlag, srv.ID, dirFlag)
-	err := app.UI.Step(ctx, "Starting voice server "+srv.ID, func(ctx context.Context, s *ui.Step) error {
-		if err := ensureVoiceHost(ctx, app, inst, plan.rel, s); err != nil {
+	undo := fmt.Sprintf("Run rexctl voice join %s <token>%s again to retry.", plan.domain, dirFlag)
+	if !saved.FluxerVoice() {
+		undo = fmt.Sprintf("Run rexctl voice join %s <token>%s again to retry, or rexctl voice remove %s%s to undo.", plan.domain, dirFlag, srv.ID, dirFlag)
+	}
+	err = app.UI.Step(ctx, "Starting voice server "+srv.ID, func(ctx context.Context, s *ui.Step) error {
+		if err := ensureVoiceHostWith(ctx, app, inst, plan.rel, certs, s); err != nil {
 			return err
 		}
 		if err := startVoiceServer(ctx, app, e, inst, saved, s); err != nil {
@@ -468,6 +487,13 @@ func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.E
 		return nil
 	})
 	if err != nil {
+		if problem := acmeProblem(ctx, inst, saved, started); problem != "" {
+			host := srv.Endpoint
+			if u, perr := url.Parse(srv.Endpoint); perr == nil && u.Hostname() != "" {
+				host = u.Hostname()
+			}
+			return ui.Failed(fmt.Sprintf("Let's Encrypt refused a certificate for %s: %s", host, problem), undo)
+		}
 		check := "Check that ports 80 and 443 are open to the internet"
 		if saved.Edge == voice.EdgeNone {
 			path := "/"
@@ -481,27 +507,44 @@ func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.E
 	if err := checkEndpointOwner(ctx, app, saved, undo); err != nil {
 		return err
 	}
-	joined, err := joinWithRetries(ctx, app, client, e, inst, token, plan, saved)
+	asked = true
+	reply, err := joinWithRetries(ctx, app, client, e, inst, token, plan, saved)
 	if err != nil {
 		return err
 	}
-	saved.NodeURL = joined.NodeURL
-	saved.Region = joined.RegionID
+	joined = true
+	if len(certs) > 0 {
+		if err := dropKeptVoiceCerts(ctx, plan.address); err != nil {
+			app.UI.Detail("deleting the kept certificates: %v", err)
+		}
+	}
+	moved := saved.FluxerVoice() && (saved.NodeURL != reply.NodeURL || reply.EventsURL != "" && saved.Events != reply.EventsURL || saved.Region != reply.RegionID)
+	saved.NodeURL = reply.NodeURL
+	saved.Region = reply.RegionID
+	if saved.FluxerVoice() && reply.EventsURL != "" {
+		saved.Events = reply.EventsURL
+	}
 	if err := saveVoiceState(inst); err != nil {
 		return err
 	}
-	app.UI.OK("Voice server %s joined %s in region %s.", saved.ID, plan.domain, joined.RegionID)
+	if moved {
+		if err := app.UI.Step(ctx, "Restarting voice server "+saved.ID+" with the instance's addresses", func(ctx context.Context, s *ui.Step) error {
+			return startVoiceServer(ctx, app, e, inst, saved, s)
+		}); err != nil {
+			return ui.Wrap(err, "The voice server joined and didn't restart with its new settings.", "Run rexctl voice status "+saved.ID+dirFlag+".")
+		}
+	}
+	app.UI.OK("Voice server %s joined %s in region %s.", saved.ID, plan.domain, reply.RegionID)
 	waitForVoiceOrigin(ctx, app, client, plan.domain, saved.Endpoint)
-	results := runTransportTests(ctx, saved.Endpoint, serverPaths(saved), func() (string, error) {
-		return voice.TestToken(saved.Key, saved.Secret, voice.TestRoom(), time.Now()), nil
-	}, false)
-	reportTransports(app, results, true)
+	testLocalVoiceServer(ctx, app, voice.HTTPBase(saved.Endpoint), "", saved, false)
 	waitInstanceSees(ctx, app, inst, time.Minute)
 	app.UI.Info("Run rexctl voice test %s on the Fluxer machine to test from outside this network.", saved.ID)
 	if saved.NodeIP == "" {
 		app.UI.Info("%s", ipv6OnlyText(saved.ID, len(plan.preview.TurnServers) > 0))
 	}
-	if status, _, err := client.TestWebhook(ctx, saved.Webhook, saved.Key, saved.Secret, time.Now()); err != nil || status < 200 || status > 299 {
+	if saved.FluxerVoice() {
+		app.UI.Info("%s sends call events to %s.", saved.ID, saved.Events)
+	} else if status, _, err := client.TestWebhook(ctx, saved.Webhook, saved.Key, saved.Secret, time.Now()); err != nil || status < 200 || status > 299 {
 		app.UI.Warn(fmt.Sprintf("%s doesn't accept a test webhook from %s.", plan.domain, saved.ID), "Run rexctl doctor to see why.")
 	} else {
 		app.UI.OK("%s accepts webhooks from %s.", plan.domain, saved.ID)
@@ -509,6 +552,89 @@ func finishJoin(ctx context.Context, app *App, client *voice.Client, e *engine.E
 	app.UI.Info("Run rexctl voice status%s to check it later, and rexctl voice remove %s%s to take it away.", dirFlag, saved.ID, dirFlag)
 	app.UI.Info("This machine doesn't upgrade with the Fluxer machine. Run rexctl upgrade%s here after you upgrade Fluxer, or rexctl auto-upgrade on%s to upgrade it every day.", dirFlag, dirFlag)
 	return nil
+}
+
+func joinCerts(ctx context.Context, app *App, plan *joinPlan) []certFile {
+	if !plan.fresh || plan.srv.Edge != voice.EdgeOwn || !plan.srv.FluxerVoice() {
+		return nil
+	}
+	files, err := keptVoiceCerts(ctx, plan.address)
+	if err != nil {
+		app.UI.Detail("reading the kept certificates: %v", err)
+	}
+	return files
+}
+
+func joinUnsettled(err error) bool {
+	return err != nil && voice.CodeOf(err) != voice.CodeNodeUnknown
+}
+
+func rollbackJoin(ctx context.Context, app *App, client *voice.Client, e *engine.Engine, inst *instance.Instance, plan *joinPlan, id string, asked bool) {
+	ctx = context.WithoutCancel(ctx)
+	srv := inst.State.VoiceServer(id)
+	if srv == nil {
+		return
+	}
+	fix := fmt.Sprintf("Run rexctl voice remove %s%s.", id, voiceDirFlag(inst.Dir))
+	if asked {
+		_, nodeURL := voice.FluxerVoiceURLs(plan.disc.APIPublic)
+		if err := client.DeleteNode(ctx, nodeURL, srv.Key, srv.Secret); joinUnsettled(err) {
+			app.UI.Detail("taking %s off %s: %v", id, plan.domain, err)
+			srv.NodeURL = nodeURL
+			if err := saveVoiceState(inst); err != nil {
+				app.UI.Detail("saving %s: %v", id, err)
+			}
+			remove := fmt.Sprintf("rexctl voice remove %s%s", id, voiceDirFlag(inst.Dir))
+			if clock := voice.ClockProblem(err, plan.domain, time.Now()); clock != "" {
+				app.UI.Warn(fmt.Sprintf("%s, so rexctl couldn't take %s off it and %s stays on this machine.", clock, id, id), fmt.Sprintf("%s Then run %s and the join again.", voice.ClockFix, remove))
+				return
+			}
+			if voice.CodeOf(err) == voice.CodeSignatureInvalid {
+				app.UI.Warn(fmt.Sprintf("%s has another secret for %s, so rexctl couldn't take %s off it and %s stays on this machine.", plan.domain, id, id, id), fmt.Sprintf("Run rexctl voice resync %s%s, then run %s and the join again.", id, voiceDirFlag(inst.Dir), remove))
+				return
+			}
+			app.UI.Warn(fmt.Sprintf("rexctl couldn't check with %s whether it registered %s, so %s stays on this machine.", plan.domain, id, id), fmt.Sprintf("Run %s once %s is back up, then run the join again.", remove, plan.domain))
+			return
+		}
+	}
+	srv.NodeURL = ""
+	var err error
+	if len(inst.State.Voice) == 1 {
+		closeVoiceFirewall(ctx, app, srv.Opened)
+		inst.State.RemoveVoiceServer(id)
+		err = removeVoiceMachine(ctx, app, e, inst, true)
+	} else {
+		var vs rt.VoiceServers
+		if vs, err = engineVoice(ctx, app, inst, e); err == nil {
+			err = removeOneVoiceServer(ctx, app, vs, e, nil, inst, srv, 0)
+		}
+	}
+	if err != nil {
+		app.UI.Detail("taking %s out: %v", id, err)
+		app.UI.Warn(fmt.Sprintf("rexctl couldn't take %s out after the failed join.", id), fix)
+	}
+}
+
+func edgeEmail(saved, given string) string {
+	if given != "" {
+		return given
+	}
+	if !voice.PublicEmail(saved) {
+		return ""
+	}
+	return saved
+}
+
+func acmeProblem(ctx context.Context, inst *instance.Instance, srv *instance.VoiceServer, since time.Time) string {
+	if !srv.FluxerVoice() || srv.Edge != voice.EdgeOwn || !fluxerdVoice(inst) {
+		return ""
+	}
+	var logs strings.Builder
+	window := (time.Since(since) + time.Minute).Round(time.Second).String()
+	if err := voiceHostLogs(ctx, inst, &logs, rt.LogOptions{Since: window, Tail: 2000}); err != nil {
+		return ""
+	}
+	return voice.ACMEProblem(logs.String())
 }
 
 func joinWithRetries(ctx context.Context, app *App, client *voice.Client, e *engine.Engine, inst *instance.Instance, token string, plan *joinPlan, saved *instance.VoiceServer) (*voice.Joined, error) {
@@ -522,6 +648,9 @@ func joinWithRetries(ctx context.Context, app *App, client *voice.Client, e *eng
 			SoftLimit:  saved.SoftLimit,
 			PublicIPv4: saved.NodeIP,
 			PublicIPv6: saved.NodeIPv6,
+		}
+		if saved.FluxerVoice() {
+			req.Backend = voice.BackendFluxerVoice
 		}
 		switch {
 		case plan.coords:
@@ -567,7 +696,7 @@ func renameJoinedServer(ctx context.Context, app *App, e *engine.Engine, inst *i
 	_ = os.RemoveAll(voice.ServerDir(inst.Dir, old.ID))
 	saved.ID = next
 	saved.Key = voice.Key(next)
-	saved.Project = voice.NativeChild(next)
+	saved.Project = saved.Child()
 	if saved.Edge != voice.EdgeNone {
 		saved.Endpoint = voice.Endpoint(plan.address, next)
 	}

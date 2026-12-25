@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
+	"time"
 )
 
 var ErrLocked = errors.New("instance: another rexctl command is changing this instance")
@@ -22,7 +24,10 @@ func (i *Instance) Lock(ctx context.Context) (*Lock, error) {
 	if err := os.MkdirAll(i.StateDir(), 0o700); err != nil {
 		return nil, err
 	}
-	path := i.Path(StateDirName, lockFileName)
+	return lockPath(i.Path(StateDirName, lockFileName))
+}
+
+func lockPath(path string) (*Lock, error) {
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
 		return nil, err
@@ -32,6 +37,23 @@ func (i *Instance) Lock(ctx context.Context) (*Lock, error) {
 		return nil, err
 	}
 	return &Lock{path: path, file: f}, nil
+}
+
+func WaitLock(ctx context.Context, path string) (*Lock, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil, err
+	}
+	for {
+		l, err := lockPath(path)
+		if !errors.Is(err, ErrLocked) {
+			return l, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
 }
 
 func (i *Instance) Busy() bool {

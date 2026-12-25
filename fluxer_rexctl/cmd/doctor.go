@@ -89,6 +89,12 @@ func runDoctor(ctx context.Context, app *App, fix, dryRun bool) error {
 		if err != nil {
 			return err
 		}
+		if !env.Instance.State.IsVoice() {
+			inst := env.Instance
+			env.RefreshVoice = func(ctx context.Context, moved []string) {
+				refreshMovedVoiceServers(ctx, app, inst, moved)
+			}
+		}
 		if r.Kind() != rt.Compose {
 			nativeDoctor(ctx, app, env, r)
 		} else {

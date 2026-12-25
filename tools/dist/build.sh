@@ -6,9 +6,18 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
 
 RUST_PARTS=(server media-proxy)
+if [ "${FLUXER_DIST_VOICE:-0}" = 1 ]; then
+    RUST_PARTS+=(voice)
+fi
 declare -A RUST_CRATE=(
     [server]=fluxer-server
     [media-proxy]=fluxer-media-proxy
+    [voice]=fluxer-voice-server
+)
+declare -A RUST_BIN=(
+    [server]=fluxer-server
+    [media-proxy]=fluxer-media-proxy
+    [voice]=fluxer-voice
 )
 ALL_PARTS=(fluxerd "${RUST_PARTS[@]}" gateway api app valkey thirdparty share)
 STATIC_ENTRIES=(avatars badges desktop email emoji web LICENSE THIRD_PARTY_LICENSES.md)
@@ -31,7 +40,8 @@ Without --into the dist directory is <out-dir>/fluxer-linux-<arch>, rebuilt from
 The tarball fluxer-<version>-linux-<arch>.tar.zst and SHA256SUMS are written to <out-dir>.
 
 environment: BUILD_VERSION, PROFILE (release or release-fast), FLUXER_TOOLCHAIN,
-FLUXER_NATIVE_PREFIX, PNPM_STORE_DIR, JOBS or CARGO_BUILD_JOBS, ZSTD_LEVEL
+FLUXER_NATIVE_PREFIX, PNPM_STORE_DIR, JOBS or CARGO_BUILD_JOBS, ZSTD_LEVEL,
+FLUXER_DIST_VOICE=1 to add the voice part (fluxer-voice and its notices)
 EOF
     exit 64
 }
@@ -196,6 +206,7 @@ check_admin_assets() {
 build_rust() {
     local part pkgs=()
     for part in "${RUST_PARTS[@]}"; do
+        [ "$part" != voice ] || continue
         selected "$part" && pkgs+=(-p "${RUST_CRATE[$part]}")
     done
     need cargo
@@ -204,12 +215,15 @@ build_rust() {
         (cd "$repo" && PKG_CONFIG_PATH="$native/lib/pkgconfig:$native/lib64/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" \
             LD_LIBRARY_PATH="$native/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
             cargo build --profile "$profile" --locked "${pkgs[@]}")
-    else
+    elif [ "${#pkgs[@]}" -gt 0 ]; then
         (cd "$repo" && cargo build --profile "$profile" --locked "${pkgs[@]}")
+    fi
+    if selected voice; then
+        build_voice
     fi
     for part in "${RUST_PARTS[@]}"; do
         selected "$part" || continue
-        install -D -m 0755 "$target_dir/${RUST_CRATE[$part]}" "$dist/bin/fluxer-$part"
+        install -D -m 0755 "$target_dir/${RUST_BIN[$part]}" "$dist/bin/fluxer-$part"
     done
     if selected server; then
         check_admin_assets
@@ -217,6 +231,31 @@ build_rust() {
     if selected media-proxy; then
         rm -rf "${dist:?}/lib"
     fi
+}
+
+build_voice() {
+    need cargo rustc readelf dpkg-query python3
+    local openssl="${FLUXER_TOOLCHAIN:-}/openssl" cc="${CC:-cc}" host linker stdcxx pkg needed notices="$dist/share/LICENSES/fluxer-voice"
+    [ -n "${FLUXER_TOOLCHAIN:-}" ] && [ -f "$openssl/lib/libcrypto.a" ] && [ -f "$openssl/LICENSE.txt" ] \
+        || die "the voice part links the toolchain's static OpenSSL, set FLUXER_TOOLCHAIN and run make toolchain first"
+    host="$(rustc -vV | sed -n 's/^host: //p')"
+    linker="CARGO_TARGET_$(printf '%s' "$host" | tr 'a-z-' 'A-Z_')_LINKER"
+    (cd "$repo" && env "$linker=$cc" OPENSSL_ROOT_DIR="$openssl" FLUXER_VOICE_DAVE_STATIC=1 \
+        cargo build --profile "$profile" --locked -p "${RUST_CRATE[voice]}")
+    needed="$(readelf -W -d "$target_dir/${RUST_BIN[voice]}" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')"
+    if grep -E '^(libssl|libcrypto|libstdc\+\+)' <<<"$needed"; then
+        die "${RUST_BIN[voice]} must link libdave, OpenSSL and libstdc++ statically"
+    fi
+    stdcxx="$(realpath "$("$cc" -print-file-name=libstdc++.a)")"
+    [ -f "$stdcxx" ] || die "$cc has no libstdc++.a"
+    pkg="$(dpkg-query -S "$stdcxx" | cut -d: -f1)"
+    [ -f "/usr/share/doc/$pkg/copyright" ] || die "$stdcxx comes from $pkg, which has no /usr/share/doc/$pkg/copyright"
+    rm -rf "$notices"
+    mkdir -p "$notices"
+    python3 -I "$repo/fluxer_voice/server/scripts/third_party_notices.py" --target "$host" \
+        --out "$notices/THIRD-PARTY-NOTICES" \
+        --openssl-license "$openssl/LICENSE.txt" \
+        --libstdcxx-license "/usr/share/doc/$pkg/copyright"
 }
 
 build_gateway() {
@@ -366,6 +405,9 @@ verify_layout() {
     for part in "${RUST_PARTS[@]}"; do
         required+=("bin/fluxer-$part")
     done
+    if [[ " ${RUST_PARTS[*]} " == *" voice "* ]]; then
+        required+=(share/LICENSES/fluxer-voice/THIRD-PARTY-NOTICES)
+    fi
     for path in "${required[@]}"; do
         [ -e "$dist/$path" ] || missing+=("$path")
     done
