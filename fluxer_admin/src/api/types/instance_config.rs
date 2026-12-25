@@ -45,6 +45,8 @@ pub struct InstanceConfigResponse {
     pub domain_migration: DomainMigrationConfigResponse,
     #[serde(default)]
     pub voice_p2p: VoiceP2pConfigResponse,
+    #[serde(default)]
+    pub fluxer_voice: FluxerVoiceConfigResponse,
     pub captcha: CaptchaConfigResponse,
     #[serde(default)]
     pub experiment_delivery: ExperimentDeliveryConfigResponse,
@@ -680,6 +682,14 @@ pub const EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES: usize = 250;
 pub const DOMAIN_MIGRATION_DEFAULT_SALT: &str = "domain-migration-v1";
 pub const VOICE_P2P_DEFAULT_SALT: &str = "voice-p2p-v1";
 pub const VOICE_P2P_MAX_PARTICIPANTS_RANGE: std::ops::RangeInclusive<u32> = 2..=4;
+pub const FLUXER_VOICE_DEFAULT_USER_SALT: &str = "fluxer-voice-user-v1";
+pub const FLUXER_VOICE_DEFAULT_NATIVE_SALT: &str = "fluxer-voice-native-v1";
+pub const FLUXER_VOICE_ROOM_LIMIT_RANGE: std::ops::RangeInclusive<u32> = 2..=16_384;
+pub const FLUXER_VOICE_NATIVE_PLATFORMS: &[(&str, &str)] = &[
+    ("windows", "Windows"),
+    ("macos", "macOS"),
+    ("linux", "Linux"),
+];
 pub const CAPTCHA_COST_RANGE: std::ops::RangeInclusive<u32> = 1_000..=20_000;
 pub const CAPTCHA_MAX_COUNTER_RANGE: std::ops::RangeInclusive<u32> = 100..=20_000;
 
@@ -807,6 +817,118 @@ pub struct VoiceP2pConfigUpdateRequest {
     pub excluded_user_ids: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_participants: Option<u32>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(default)]
+pub struct FluxerVoiceDesktopNativeConfigResponse {
+    pub enabled: bool,
+    pub platforms: Vec<String>,
+    pub forced_user_ids: Vec<String>,
+    pub user_basis_points: u32,
+    pub user_salt: String,
+}
+
+impl Default for FluxerVoiceDesktopNativeConfigResponse {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            platforms: Vec::new(),
+            forced_user_ids: Vec::new(),
+            user_basis_points: 0,
+            user_salt: FLUXER_VOICE_DEFAULT_NATIVE_SALT.to_owned(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(default)]
+pub struct FluxerVoiceConfigResponse {
+    pub enabled: bool,
+    pub config_version: u64,
+    pub scope_guild_voice: bool,
+    pub scope_guild_voice_by_user: bool,
+    pub scope_dm: bool,
+    pub scope_group_dm: bool,
+    pub forced_guild_ids: Vec<String>,
+    pub excluded_guild_ids: Vec<String>,
+    pub forced_user_ids: Vec<String>,
+    pub forced_user_basis_points: u32,
+    pub user_salt: String,
+    pub excluded_user_ids: Vec<String>,
+    pub room_users_max: Option<u32>,
+    pub room_connections_max: Option<u32>,
+    pub soundboard_enabled: bool,
+    pub desktop_native: FluxerVoiceDesktopNativeConfigResponse,
+}
+
+impl Default for FluxerVoiceConfigResponse {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            config_version: 0,
+            scope_guild_voice: false,
+            scope_guild_voice_by_user: false,
+            scope_dm: false,
+            scope_group_dm: false,
+            forced_guild_ids: Vec::new(),
+            excluded_guild_ids: Vec::new(),
+            forced_user_ids: Vec::new(),
+            forced_user_basis_points: 0,
+            user_salt: FLUXER_VOICE_DEFAULT_USER_SALT.to_owned(),
+            excluded_user_ids: Vec::new(),
+            room_users_max: None,
+            room_connections_max: None,
+            soundboard_enabled: false,
+            desktop_native: FluxerVoiceDesktopNativeConfigResponse::default(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct FluxerVoiceDesktopNativeUpdateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forced_user_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_basis_points: Option<u32>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct FluxerVoiceConfigUpdateRequest {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope_guild_voice: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope_guild_voice_by_user: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope_dm: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope_group_dm: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forced_guild_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excluded_guild_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forced_user_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub forced_user_basis_points: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_salt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub excluded_user_ids: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub room_users_max: Option<Option<u32>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub room_connections_max: Option<Option<u32>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub soundboard_enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub desktop_native: Option<FluxerVoiceDesktopNativeUpdateRequest>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -1088,6 +1210,8 @@ pub struct InstanceConfigUpdateRequest {
     pub domain_migration: Option<DomainMigrationConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub voice_p2p: Option<VoiceP2pConfigUpdateRequest>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fluxer_voice: Option<FluxerVoiceConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub captcha: Option<CaptchaConfigUpdateRequest>,
     #[serde(skip_serializing_if = "Option::is_none")]

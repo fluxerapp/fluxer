@@ -10,8 +10,10 @@ use super::client::{AdminApiClient, ApiError, ApiResult};
 use super::types::{
     CreateVoiceJoinTokenResponse, CreateVoiceRegionResponse, CreateVoiceServerResponse,
     DeleteVoiceResponse, GetVoiceRegionResponse, ListVoiceJoinTokensResponse,
-    ListVoiceRegionsResponse, ListVoiceServersResponse, UpdateVoiceRegionResponse,
-    UpdateVoiceServerResponse,
+    ListVoiceRegionsResponse, ListVoiceServersResponse, QosActionResults, QosEvents,
+    QosNodeEnvelope, QosNodes, QosPremiumStreams, QosPreview, QosProfileEnvelope, QosReconcile,
+    QosResolution, QosRooms, QosRuleEnvelope, QosRuleList, QosSavedRule, QosSessions, QosSummary,
+    UpdateVoiceRegionResponse, UpdateVoiceServerResponse,
 };
 
 impl AdminApiClient {
@@ -171,7 +173,221 @@ impl AdminApiClient {
     }
 }
 
-fn validate_against<T: serde::de::DeserializeOwned>(params: &serde_json::Value) -> ApiResult<()> {
+const VOICE_QOS_BASE: &str = "/admin/voice/qos";
+
+fn non_empty_pairs<'a>(params: &'a [(&'a str, String)]) -> Vec<(&'a str, &'a str)> {
+    params
+        .iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(key, value)| (*key, value.as_str()))
+        .collect()
+}
+
+impl AdminApiClient {
+    pub async fn list_voice_qos_rules(&self, filters: &[(&str, String)]) -> ApiResult<QosRuleList> {
+        let query = non_empty_pairs(filters);
+        self.get(&format!("{VOICE_QOS_BASE}/rules"), Some(query.as_slice()))
+            .await
+    }
+
+    pub async fn get_voice_qos_rule(&self, rule_id: &str) -> ApiResult<QosRuleEnvelope> {
+        self.get(
+            &format!("{VOICE_QOS_BASE}/rules/{}", urlencoding::encode(rule_id)),
+            None,
+        )
+        .await
+    }
+
+    pub async fn create_voice_qos_rule(
+        &self,
+        body: &serde_json::Value,
+        audit_log_reason: &str,
+    ) -> ApiResult<QosSavedRule> {
+        validate_against::<generated_types::CreateVoiceQosRuleRequest>(body)?;
+        self.send(
+            Method::POST,
+            &format!("{VOICE_QOS_BASE}/rules"),
+            Some(body),
+            Some(audit_log_reason),
+        )
+        .await
+    }
+
+    pub async fn update_voice_qos_rule(
+        &self,
+        rule_id: &str,
+        body: &serde_json::Value,
+        audit_log_reason: &str,
+    ) -> ApiResult<QosSavedRule> {
+        validate_against::<generated_types::UpdateVoiceQosRuleRequest>(body)?;
+        self.send(
+            Method::PATCH,
+            &format!("{VOICE_QOS_BASE}/rules/{}", urlencoding::encode(rule_id)),
+            Some(body),
+            Some(audit_log_reason),
+        )
+        .await
+    }
+
+    pub async fn delete_voice_qos_rule(
+        &self,
+        rule_id: &str,
+        version: i64,
+        audit_log_reason: &str,
+    ) -> ApiResult<QosRuleEnvelope> {
+        self.send(
+            Method::DELETE,
+            &format!(
+                "{VOICE_QOS_BASE}/rules/{}?version={version}",
+                urlencoding::encode(rule_id)
+            ),
+            None::<&serde_json::Value>,
+            Some(audit_log_reason),
+        )
+        .await
+    }
+
+    pub async fn preview_voice_qos_rule(&self, body: &serde_json::Value) -> ApiResult<QosPreview> {
+        validate_against::<generated_types::PreviewVoiceQosRuleRequest>(body)?;
+        self.send(
+            Method::POST,
+            &format!("{VOICE_QOS_BASE}/rules/preview"),
+            Some(body),
+            None,
+        )
+        .await
+    }
+
+    pub async fn resolve_voice_qos(&self, params: &[(&str, String)]) -> ApiResult<QosResolution> {
+        let query = non_empty_pairs(params);
+        self.get(&format!("{VOICE_QOS_BASE}/resolve"), Some(query.as_slice()))
+            .await
+    }
+
+    pub async fn get_voice_qos_profile(&self) -> ApiResult<QosProfileEnvelope> {
+        self.get(&format!("{VOICE_QOS_BASE}/profile"), None).await
+    }
+
+    pub async fn put_voice_qos_profile(
+        &self,
+        body: &serde_json::Value,
+        audit_log_reason: &str,
+    ) -> ApiResult<QosProfileEnvelope> {
+        validate_against::<generated_types::PutVoiceQosProfileRequestInput>(body)?;
+        self.send(
+            Method::PUT,
+            &format!("{VOICE_QOS_BASE}/profile"),
+            Some(body),
+            Some(audit_log_reason),
+        )
+        .await
+    }
+
+    pub async fn list_voice_qos_live_rooms(
+        &self,
+        filters: &[(&str, String)],
+    ) -> ApiResult<QosRooms> {
+        let query = non_empty_pairs(filters);
+        self.get(
+            &format!("{VOICE_QOS_BASE}/live/rooms"),
+            Some(query.as_slice()),
+        )
+        .await
+    }
+
+    pub async fn get_voice_qos_live_room(&self, room: &str) -> ApiResult<QosSessions> {
+        self.get(
+            &format!("{VOICE_QOS_BASE}/live/rooms/{}", urlencoding::encode(room)),
+            None,
+        )
+        .await
+    }
+
+    pub async fn get_voice_qos_live_user(&self, user_id: &str) -> ApiResult<QosSessions> {
+        self.get(
+            &format!(
+                "{VOICE_QOS_BASE}/live/users/{}",
+                urlencoding::encode(user_id)
+            ),
+            None,
+        )
+        .await
+    }
+
+    pub async fn list_voice_qos_premium_streams(&self) -> ApiResult<QosPremiumStreams> {
+        self.get(&format!("{VOICE_QOS_BASE}/live/premium-streams"), None)
+            .await
+    }
+
+    pub async fn act_on_voice_qos_live_user(
+        &self,
+        user_id: &str,
+        body: &serde_json::Value,
+        audit_log_reason: &str,
+    ) -> ApiResult<QosActionResults> {
+        validate_against::<generated_types::VoiceQosLiveActionRequest>(body)?;
+        self.send(
+            Method::POST,
+            &format!(
+                "{VOICE_QOS_BASE}/live/users/{}/actions",
+                urlencoding::encode(user_id)
+            ),
+            Some(body),
+            Some(audit_log_reason),
+        )
+        .await
+    }
+
+    pub async fn list_voice_qos_events(&self, params: &[(&str, String)]) -> ApiResult<QosEvents> {
+        let query = non_empty_pairs(params);
+        self.get(&format!("{VOICE_QOS_BASE}/events"), Some(query.as_slice()))
+            .await
+    }
+
+    pub async fn list_voice_qos_nodes(&self) -> ApiResult<QosNodes> {
+        self.get(&format!("{VOICE_QOS_BASE}/nodes"), None).await
+    }
+
+    pub async fn get_voice_qos_summary(&self) -> ApiResult<QosSummary> {
+        self.get(&format!("{VOICE_QOS_BASE}/summary"), None).await
+    }
+
+    pub async fn update_voice_qos_node(
+        &self,
+        server_id: &str,
+        body: &serde_json::Value,
+        audit_log_reason: &str,
+    ) -> ApiResult<QosNodeEnvelope> {
+        validate_against::<generated_types::UpdateVoiceQosNodeRequest>(body)?;
+        self.send(
+            Method::PATCH,
+            &format!("{VOICE_QOS_BASE}/nodes/{}", urlencoding::encode(server_id)),
+            Some(body),
+            Some(audit_log_reason),
+        )
+        .await
+    }
+
+    pub async fn reconcile_voice_qos(
+        &self,
+        scope: &str,
+        audit_log_reason: &str,
+    ) -> ApiResult<QosReconcile> {
+        let body = serde_json::json!({"scope": scope});
+        validate_against::<generated_types::ReconcileVoiceQosRequest>(&body)?;
+        self.send(
+            Method::POST,
+            &format!("{VOICE_QOS_BASE}/reconcile"),
+            Some(&body),
+            Some(audit_log_reason),
+        )
+        .await
+    }
+}
+
+pub(super) fn validate_against<T: serde::de::DeserializeOwned>(
+    params: &serde_json::Value,
+) -> ApiResult<()> {
     serde_json::from_value::<T>(params.clone())
         .map(drop)
         .map_err(|e| ApiError::Parse(e.to_string()))

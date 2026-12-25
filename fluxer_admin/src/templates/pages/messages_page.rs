@@ -18,6 +18,10 @@ use crate::{
         },
         layout::LayoutOptions,
         layout::admin_layout_ext,
+        pages::{
+            voice_ops::{OpsLinkTarget, voice_operations_link},
+            voice_qos::{QosLinkTarget, voice_quality_links},
+        },
     },
 };
 use maud::{Markup, html};
@@ -252,6 +256,10 @@ pub fn messages_page(
                     config, result, channel_id, actions,
                     params.csrf_token, params.context_limit,
                 ))
+            }
+            @if let Some(channel_id) = params.browse_channel_id {
+                (voice_quality_links(config, auth.acls(), QosLinkTarget::Channel(channel_id)))
+                (voice_operations_link(config, auth.acls(), OpsLinkTarget::Channel(channel_id)))
             }
             @if let Some(result) = params.lookup_result {
                 (lookup_result_card(

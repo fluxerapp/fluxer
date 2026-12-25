@@ -27,9 +27,29 @@ pub fn limit_key_hint(key: &str) -> Option<Hint<'static>> {
             body: "The highest screen share frame rate: 30, 60 or 120. Other values round down to one of these. Accounts with Higher Video Quality can always use up to 120.",
             link: None,
         }),
+        "max_screen_share_audio_bitrate" => Some(Hint {
+            name: Some("Max Screen Share Audio Bitrate"),
+            body: "In bits per second, so 128000 is 128 kbps. Any value from 8000 to 512000. Higher Video Quality doesn't change it.",
+            link: None,
+        }),
         "max_camera_resolution" => Some(Hint {
             name: Some("Max Camera Resolution"),
-            body: "The tallest camera video in pixels: 720 or 1080. Accounts with Higher Video Quality can always use 1080.",
+            body: "The tallest camera video in pixels: 720 or 1080. Accounts with Higher Video Quality can always use 1080 at 60 FPS and 8 Mbps.",
+            link: None,
+        }),
+        "max_camera_bitrate" => Some(Hint {
+            name: Some("Max Camera Bitrate"),
+            body: "In bits per second, so 4000000 is 4 Mbps. Any value from 150000 to 8000000. Accounts with Higher Video Quality always get 8000000, which is 8 Mbps.",
+            link: None,
+        }),
+        "max_camera_frame_rate" => Some(Hint {
+            name: Some("Max Camera Frame Rate"),
+            body: "The highest camera frame rate, from 15 to 60. Accounts with Higher Video Quality can always use 60.",
+            link: None,
+        }),
+        "voice_qos_class" => Some(Hint {
+            name: Some("Voice Quality Class"),
+            body: "Priority on shared voice resources. When a voice server runs short of bandwidth or session slots, higher classes keep their quality and their place first. 0 is background, 1 is standard and the default, and 4 is critical. A voice quality profile can also give a trait a class, and the higher of the two applies.",
             link: None,
         }),
         "max_bot_attachment_file_size" => Some(Hint {

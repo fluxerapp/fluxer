@@ -45,6 +45,8 @@ pub mod user_detail_tabs;
 pub mod user_peek;
 pub mod user_support;
 pub mod users_list;
+pub mod voice_ops;
+pub mod voice_qos;
 pub mod voice_regions;
 pub mod voice_servers;
 pub mod voice_servers_forms;

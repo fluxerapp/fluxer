@@ -21,6 +21,8 @@ mod system;
 mod system_dm;
 mod user_detail;
 mod voice;
+mod voice_ops;
+mod voice_qos;
 
 pub use admin_api_keys::*;
 pub use applications::*;
@@ -43,3 +45,5 @@ pub use system::*;
 pub use system_dm::*;
 pub use user_detail::*;
 pub use voice::*;
+pub use voice_ops::*;
+pub use voice_qos::*;

@@ -202,6 +202,13 @@ pub struct GuildInfo {
     pub vanity_url_code: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+pub struct GuildFluxerVoiceReadiness {
+    pub member_count: u64,
+    pub bot_member_count: u64,
+    pub bot_count_complete: bool,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct GuildDetailInfo {
     pub id: String,

@@ -2,14 +2,21 @@
 
 use super::parse_form_number;
 use crate::{
-    api::types::{
-        DomainMigrationConfigUpdateRequest, EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES,
-        EXPERIMENT_MAX_TARGETED_USERS, ExperimentDeliveryConfigUpdateRequest,
-        GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest, PUBLIC_STATS_GRANULARITIES,
-        PublicStatsConfigUpdateRequest, STAGE_CHANNELS_LIMITS,
-        SelfAssignableRolesConfigUpdateRequest, StageChannelsConfigUpdateRequest,
-        VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigUpdateRequest,
+    admin_flags::{FLUXER_VOICE_CONFIRM_BOTS_FIELD, fluxer_voice_bot_notice},
+    api::{
+        client::{AdminApiClient, ApiResultExt},
+        types::{
+            DomainMigrationConfigUpdateRequest, EXPERIMENT_MAX_ROLLOUT_COUNTRY_CODES,
+            EXPERIMENT_MAX_TARGETED_USERS, ExperimentDeliveryConfigUpdateRequest,
+            FLUXER_VOICE_NATIVE_PLATFORMS, FluxerVoiceConfigResponse,
+            FluxerVoiceConfigUpdateRequest, FluxerVoiceDesktopNativeUpdateRequest,
+            GuildFluxerVoiceReadiness, GuildVisitsConfigUpdateRequest, InstanceConfigUpdateRequest,
+            PUBLIC_STATS_GRANULARITIES, PublicStatsConfigUpdateRequest, STAGE_CHANNELS_LIMITS,
+            SelfAssignableRolesConfigUpdateRequest, StageChannelsConfigUpdateRequest,
+            VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigUpdateRequest,
+        },
     },
+    middleware::flash::FlashData,
     utils::{forms::MultiValueForm, snowflake::is_snowflake},
 };
 
@@ -184,6 +191,198 @@ pub(super) fn build_voice_p2p_update(
         }),
         ..Default::default()
     })
+}
+
+fn parse_room_limit(
+    form: &MultiValueForm,
+    key: &str,
+    label: &str,
+) -> Result<Option<Option<u32>>, String> {
+    let Some(raw) = form.first(key) else {
+        return Ok(None);
+    };
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return Ok(Some(None));
+    }
+    raw.parse::<u32>()
+        .map(|limit| Some(Some(limit)))
+        .map_err(|_| format!("{label} must be a whole number, or empty for no limit"))
+}
+
+fn ids_field(form: &MultiValueForm, key: &str, label: &str) -> Result<Option<Vec<String>>, String> {
+    parse_experiment_user_ids(form.first(key).unwrap_or_default(), label).map(Some)
+}
+
+pub(super) fn build_fluxer_voice_update(
+    form: &MultiValueForm,
+) -> Result<InstanceConfigUpdateRequest, String> {
+    let platforms = FLUXER_VOICE_NATIVE_PLATFORMS
+        .iter()
+        .map(|(platform, _)| *platform)
+        .filter(|platform| {
+            form.list_values("fluxer_voice_native_platforms[]")
+                .iter()
+                .any(|value| value == platform)
+        })
+        .map(str::to_owned)
+        .collect();
+    Ok(InstanceConfigUpdateRequest {
+        fluxer_voice: Some(FluxerVoiceConfigUpdateRequest {
+            enabled: Some(form.bool_value("fluxer_voice_enabled")),
+            scope_guild_voice: Some(form.bool_value("fluxer_voice_scope_guild_voice")),
+            scope_guild_voice_by_user: Some(
+                form.bool_value("fluxer_voice_scope_guild_voice_by_user"),
+            ),
+            scope_dm: Some(form.bool_value("fluxer_voice_scope_dm")),
+            scope_group_dm: Some(form.bool_value("fluxer_voice_scope_group_dm")),
+            forced_guild_ids: ids_field(form, "fluxer_voice_forced_guild_ids", "Forced guild IDs")?,
+            excluded_guild_ids: ids_field(
+                form,
+                "fluxer_voice_excluded_guild_ids",
+                "Excluded guild IDs",
+            )?,
+            forced_user_ids: ids_field(form, "fluxer_voice_forced_user_ids", "Forced user IDs")?,
+            forced_user_basis_points: parse_form_number(
+                form,
+                "fluxer_voice_forced_user_basis_points",
+                "Forced user basis points",
+                0,
+                EXPERIMENT_ROLLOUT_BASIS_POINTS_MAX,
+            )?,
+            user_salt: parse_experiment_rollout_salt(form, "fluxer_voice_user_salt")?,
+            excluded_user_ids: ids_field(
+                form,
+                "fluxer_voice_excluded_user_ids",
+                "Excluded user IDs",
+            )?,
+            room_users_max: parse_room_limit(
+                form,
+                "fluxer_voice_room_users_max",
+                "Users per room",
+            )?,
+            room_connections_max: parse_room_limit(
+                form,
+                "fluxer_voice_room_connections_max",
+                "Connections per room",
+            )?,
+            soundboard_enabled: Some(form.bool_value("fluxer_voice_soundboard_enabled")),
+            desktop_native: Some(FluxerVoiceDesktopNativeUpdateRequest {
+                enabled: Some(form.bool_value("fluxer_voice_native_enabled")),
+                platforms: Some(platforms),
+                forced_user_ids: ids_field(
+                    form,
+                    "fluxer_voice_native_forced_user_ids",
+                    "Native forced user IDs",
+                )?,
+                user_basis_points: parse_form_number(
+                    form,
+                    "fluxer_voice_native_user_basis_points",
+                    "Native user basis points",
+                    0,
+                    EXPERIMENT_ROLLOUT_BASIS_POINTS_MAX,
+                )?,
+            }),
+        }),
+        ..Default::default()
+    })
+}
+
+const FORCED_GUILD_BOT_CHECKS_MAX: usize = 25;
+
+fn added_forced_guilds<'a>(
+    update: &'a InstanceConfigUpdateRequest,
+    current: &'a FluxerVoiceConfigResponse,
+) -> Vec<&'a str> {
+    let Some(section) = update.fluxer_voice.as_ref() else {
+        return Vec::new();
+    };
+    let forced = section
+        .forced_guild_ids
+        .as_deref()
+        .unwrap_or(&current.forced_guild_ids);
+    let excluded = section
+        .excluded_guild_ids
+        .as_deref()
+        .unwrap_or(&current.excluded_guild_ids);
+    let mut added: Vec<&str> = Vec::new();
+    for id in forced.iter().map(String::as_str) {
+        if !excluded.iter().any(|excluded_id| excluded_id == id)
+            && !effectively_forced(current, id)
+            && !added.contains(&id)
+        {
+            added.push(id);
+        }
+    }
+    added
+}
+
+fn effectively_forced(config: &FluxerVoiceConfigResponse, guild_id: &str) -> bool {
+    config.forced_guild_ids.iter().any(|id| id == guild_id)
+        && !config.excluded_guild_ids.iter().any(|id| id == guild_id)
+}
+
+fn bot_refusal_flash(message: String) -> FlashData {
+    FlashData::error(message.clone()).with_field_error(FLUXER_VOICE_CONFIRM_BOTS_FIELD, message)
+}
+
+fn too_many_forced_guild_checks(added: &[&str]) -> Option<String> {
+    (added.len() > FORCED_GUILD_BOT_CHECKS_MAX).then(|| {
+        format!(
+            "{} new forced communities need a bot count, and one save counts at most {FORCED_GUILD_BOT_CHECKS_MAX}. Add fewer at a time, or tick the bot confirmation.",
+            added.len()
+        )
+    })
+}
+
+fn forced_guild_bot_refusal(
+    notices: &[(&str, Option<GuildFluxerVoiceReadiness>)],
+) -> Option<String> {
+    let lines: Vec<String> = notices
+        .iter()
+        .filter_map(|(guild_id, readiness)| {
+            fluxer_voice_bot_notice(readiness.as_ref())
+                .map(|notice| format!("{guild_id}: {notice}"))
+        })
+        .collect();
+    if lines.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "{} Tick the bot confirmation to add these communities.",
+        lines.join(" ")
+    ))
+}
+
+pub(super) async fn check_forced_guild_bots(
+    client: &AdminApiClient,
+    form: &MultiValueForm,
+    update: &InstanceConfigUpdateRequest,
+) -> Result<(), FlashData> {
+    if form.bool_value(FLUXER_VOICE_CONFIRM_BOTS_FIELD) {
+        return Ok(());
+    }
+    let current = client
+        .get_instance_config()
+        .await
+        .map(|config| config.fluxer_voice)
+        .map_err(|error| {
+            tracing::warn!(%error, "admin API request failed: load fluxer_voice config");
+            FlashData::error("Failed to load the current forced communities")
+        })?;
+    let added = added_forced_guilds(update, &current);
+    if let Some(message) = too_many_forced_guild_checks(&added) {
+        return Err(bot_refusal_flash(message));
+    }
+    let mut readiness = Vec::new();
+    for guild_id in added {
+        let result = client
+            .get_guild_fluxer_voice_readiness(guild_id)
+            .await
+            .log_error("load fluxer_voice readiness");
+        readiness.push((guild_id, result));
+    }
+    forced_guild_bot_refusal(&readiness).map_or(Ok(()), |message| Err(bot_refusal_flash(message)))
 }
 
 pub(super) fn build_guild_visits_update(

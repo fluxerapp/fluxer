@@ -11,8 +11,9 @@ use serde::Deserialize;
 use super::client::{AdminApiClient, ApiError, ApiResult};
 use super::reports::SearchReportsParams;
 use super::types::{
-    GuildAuditLogResponse, GuildDetailInfo, GuildInfo, ListGuildMembersResponse,
-    LookupGuildResponse, SearchGuildsResponse, SearchReportsResponse, SuccessResponse,
+    GuildAuditLogResponse, GuildDetailInfo, GuildFluxerVoiceReadiness, GuildInfo,
+    ListGuildMembersResponse, LookupGuildResponse, SearchGuildsResponse, SearchReportsResponse,
+    SuccessResponse,
 };
 
 impl AdminApiClient {
@@ -47,6 +48,18 @@ impl AdminApiClient {
             .map_err(|e| self.generated_error(e))?;
         let resp: LookupGuildResponse = self.generated_value(response.into_inner())?;
         Ok(resp.guild)
+    }
+
+    pub async fn get_guild_fluxer_voice_readiness(
+        &self,
+        guild_id: &str,
+    ) -> ApiResult<GuildFluxerVoiceReadiness> {
+        let response = self
+            .generated()
+            .get_admin_guild_fluxer_voice_readiness(&snowflake(guild_id))
+            .await
+            .map_err(|e| self.generated_error(e))?;
+        self.generated_value(response.into_inner())
     }
 
     pub async fn update_guild_features(

@@ -3,14 +3,20 @@
 use super::{entry_count_hint, experiment_rollout_country_codes_field};
 use crate::templates::pages::instance_config::ConfigForm;
 use crate::{
+    admin_flags::FLUXER_VOICE_CONFIRM_BOTS_FIELD,
     api::types::{
         DOMAIN_MIGRATION_DEFAULT_SALT, DomainMigrationConfigResponse,
-        EXPERIMENT_MAX_TARGETED_USERS, STAGE_CHANNELS_LIMITS, StageChannelsConfigResponse,
-        VOICE_P2P_DEFAULT_SALT, VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigResponse,
+        EXPERIMENT_MAX_TARGETED_USERS, FLUXER_VOICE_DEFAULT_USER_SALT,
+        FLUXER_VOICE_NATIVE_PLATFORMS, FLUXER_VOICE_ROOM_LIMIT_RANGE, FluxerVoiceConfigResponse,
+        STAGE_CHANNELS_LIMITS, StageChannelsConfigResponse, VOICE_P2P_DEFAULT_SALT,
+        VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigResponse,
     },
     templates::components::{
         badge::{BadgeVariant, badge},
-        form::{Checkbox, NumberField, form_actions, submit_button, text_input, textarea_input},
+        form::{
+            Checkbox, NumberField, form_actions, refusal_confirmation, submit_button, text_input,
+            textarea_input,
+        },
         section_card::section_card_with_description,
     },
 };
@@ -372,6 +378,270 @@ pub(super) fn stage_channels_section(
                     }
                     (form_actions(html! {
                         (submit_button("Save"))
+                    }))
+                }
+            }
+        },
+    )
+}
+
+const FLUXER_VOICE_HELP: &str = "Forced communities refuse phones, the Oxygen desktop app, old apps \
+     and bots, and updating the phone app does not help. User bucket reach for calls: a 1:1 DM \
+     call is forced only when both members are forced, so a bucket of p gives about p squared of \
+     1:1 calls (10 % of users gives about 1 % of calls) and p to the n for a group DM of n. Use \
+     forced_user_ids lists for a call canary.";
+
+const FLUXER_VOICE_ROOM_LIMIT_HINT: &str = "Leave empty for no limit. When set, 2 to 16,384. The \
+     server's own limit per room still applies.";
+
+fn room_limit_field(name: &str, label: &str, value: Option<u32>) -> Markup {
+    let value = value.map(|limit| limit.to_string()).unwrap_or_default();
+    NumberField {
+        name,
+        label,
+        value: &value,
+        min: Some(*FLUXER_VOICE_ROOM_LIMIT_RANGE.start()),
+        max: Some(*FLUXER_VOICE_ROOM_LIMIT_RANGE.end()),
+        step: "1",
+        helper: Some(FLUXER_VOICE_ROOM_LIMIT_HINT),
+        placeholder: Some("No limit"),
+    }
+    .render()
+}
+
+fn fluxer_voice_native_subsection(fluxer_voice: &FluxerVoiceConfigResponse) -> Markup {
+    let native = &fluxer_voice.desktop_native;
+    html! {
+        div class="space-y-4 rounded-lg border border-neutral-200 p-4" {
+            h3 class="text-sm font-semibold text-neutral-900" { "Native desktop engine" }
+            p class="text-xs text-neutral-500" {
+                "Selects which desktop app users on the new voice system run the native engine \
+                 instead of the web engine."
+            }
+            (Checkbox {
+                name: "fluxer_voice_native_enabled",
+                value: "true",
+                label: "Enabled",
+                checked: native.enabled,
+                enabled: true,
+            }.render())
+            div class="space-y-2" {
+                @for (platform, label) in FLUXER_VOICE_NATIVE_PLATFORMS {
+                    (Checkbox {
+                        name: "fluxer_voice_native_platforms[]",
+                        value: platform,
+                        label,
+                        checked: native.platforms.iter().any(|p| p.as_str() == *platform),
+                        enabled: true,
+                    }.render())
+                }
+                p class="text-xs text-neutral-500" { "Turn on one platform at a time. Windows last." }
+            }
+            (targeted_ids_field(
+                textarea_input(
+                    "fluxer_voice_native_forced_user_ids",
+                    "Forced user IDs",
+                    "1500000000000000001\n1500000000000000002",
+                    &native.forced_user_ids.join("\n"),
+                    4,
+                    false,
+                ),
+                native.forced_user_ids.len(),
+                "One snowflake per line, or comma separated. These users run the native engine on \
+                     the platforms above regardless of the basis points below.",
+            ))
+            (NumberField {
+                name: "fluxer_voice_native_user_basis_points",
+                label: "User basis points",
+                value: &native.user_basis_points.to_string(),
+                min: Some(0),
+                max: Some(10000),
+                step: "1",
+                helper: Some("Share of desktop app users on the platforms above who run the native engine: 0 is nobody, 100 is 1%, 10000 is everybody."),
+                placeholder: None,
+            }.render())
+        }
+    }
+}
+
+pub(super) fn fluxer_voice_section(
+    base: &str,
+    config_form: ConfigForm<'_>,
+    fluxer_voice: &FluxerVoiceConfigResponse,
+) -> Markup {
+    let status = if fluxer_voice.enabled {
+        ("Live", BadgeVariant::Success)
+    } else {
+        ("Inert", BadgeVariant::Default)
+    };
+    section_card_with_description(
+        "New voice system",
+        "Runs voice rooms of enrolled communities and users on the new voice system instead of \
+         LiveKit. A community is enrolled by its FLUXER_VOICE feature or by the forced list below.",
+        html! {
+            form method="post" action={(base) "/instance-config?action=update_fluxer_voice"} {
+                (config_form.fields())
+                div class="space-y-6" {
+                    div class="flex flex-wrap items-center gap-2" {
+                        h3 class="text-sm font-semibold text-neutral-900" { "Master switch" }
+                        (badge(status.0, status.1))
+                        span class="text-xs text-neutral-500" {
+                            "Config version " (fluxer_voice.config_version)
+                        }
+                    }
+                    (Checkbox {
+                        name: "fluxer_voice_enabled",
+                        value: "true",
+                        label: "Start new voice rooms of enrolled communities and users on the new voice system",
+                        checked: fluxer_voice.enabled,
+                        enabled: true,
+                    }.render())
+                    p class="text-xs text-neutral-500" { (FLUXER_VOICE_HELP) }
+
+                    h3 class="text-sm font-semibold text-neutral-900" { "Soundboard" }
+                    (Checkbox {
+                        name: "fluxer_voice_soundboard_enabled",
+                        value: "true",
+                        label: "Turn on the guild soundboard and join sounds for every community, on both voice systems",
+                        checked: fluxer_voice.soundboard_enabled,
+                        enabled: true,
+                    }.render())
+                    p class="text-xs text-neutral-500" {
+                        "Off keeps the old entrance sounds. After it is turned on, gateways get the \
+                         stored sounds within about 30 seconds."
+                    }
+
+                    h3 class="text-sm font-semibold text-neutral-900" { "Scopes" }
+                    div class="space-y-2" {
+                        (Checkbox {
+                            name: "fluxer_voice_scope_guild_voice",
+                            value: "true",
+                            label: "Forced communities apply to their voice channels",
+                            checked: fluxer_voice.scope_guild_voice,
+                            enabled: true,
+                        }.render())
+                        (Checkbox {
+                            name: "fluxer_voice_scope_guild_voice_by_user",
+                            value: "true",
+                            label: "User targeting also applies to community voice channels the user starts",
+                            checked: fluxer_voice.scope_guild_voice_by_user,
+                            enabled: true,
+                        }.render())
+                        (Checkbox {
+                            name: "fluxer_voice_scope_dm",
+                            value: "true",
+                            label: "User targeting applies to 1:1 DM calls",
+                            checked: fluxer_voice.scope_dm,
+                            enabled: true,
+                        }.render())
+                        (Checkbox {
+                            name: "fluxer_voice_scope_group_dm",
+                            value: "true",
+                            label: "User targeting applies to group DM calls",
+                            checked: fluxer_voice.scope_group_dm,
+                            enabled: true,
+                        }.render())
+                    }
+
+                    h3 class="text-sm font-semibold text-neutral-900" { "Communities" }
+                    (targeted_ids_field(
+                        textarea_input(
+                            "fluxer_voice_forced_guild_ids",
+                            "Forced guild IDs",
+                            "1500000000000000005\n1500000000000000006",
+                            &fluxer_voice.forced_guild_ids.join("\n"),
+                            4,
+                            false,
+                        ),
+                        fluxer_voice.forced_guild_ids.len(),
+                        "One snowflake per line, or comma separated. These communities are \
+                             enrolled, the community itself and not its members. Saving checks the \
+                             bot count of every community you add.",
+                    ))
+                    div class="flex flex-col gap-2" {
+                        p class="text-xs text-neutral-500" {
+                            "Bots can't join voice channels on the new voice system. When an added \
+                             community has bots, the save is refused and names the bot count, with \
+                             a confirmation to add them anyway."
+                        }
+                        (refusal_confirmation(
+                            FLUXER_VOICE_CONFIRM_BOTS_FIELD,
+                            "Add them anyway. Bots in the added communities lose voice.",
+                        ))
+                    }
+                    (targeted_ids_field(
+                        textarea_input(
+                            "fluxer_voice_excluded_guild_ids",
+                            "Excluded guild IDs",
+                            "1500000000000000007\n1500000000000000008",
+                            &fluxer_voice.excluded_guild_ids.join("\n"),
+                            4,
+                            false,
+                        ),
+                        fluxer_voice.excluded_guild_ids.len(),
+                        "Same format. These communities are never forced. The FLUXER_VOICE feature \
+                             still enrolls them.",
+                    ))
+
+                    h3 class="text-sm font-semibold text-neutral-900" { "Users" }
+                    (targeted_ids_field(
+                        textarea_input(
+                            "fluxer_voice_forced_user_ids",
+                            "Forced user IDs",
+                            "1500000000000000001\n1500000000000000002",
+                            &fluxer_voice.forced_user_ids.join("\n"),
+                            4,
+                            false,
+                        ),
+                        fluxer_voice.forced_user_ids.len(),
+                        "One snowflake per line, or comma separated. These users are enrolled \
+                             regardless of the basis points below.",
+                    ))
+                    (NumberField {
+                        name: "fluxer_voice_forced_user_basis_points",
+                        label: "Forced user basis points",
+                        value: &fluxer_voice.forced_user_basis_points.to_string(),
+                        min: Some(0),
+                        max: Some(10000),
+                        step: "1",
+                        helper: Some("Share of users enrolled by bucket, in basis points: 0 is nobody, 100 is 1%, 10000 is everybody."),
+                        placeholder: None,
+                    }.render())
+                    div class="flex flex-col gap-2" {
+                        (text_input(
+                            "fluxer_voice_user_salt",
+                            "User Salt",
+                            &fluxer_voice.user_salt,
+                            FLUXER_VOICE_DEFAULT_USER_SALT,
+                        ))
+                        p class="text-xs text-neutral-500" {
+                            "Seeds the user bucket. Changing it reshuffles which users fall inside \
+                             the basis points above."
+                        }
+                    }
+                    (targeted_ids_field(
+                        textarea_input(
+                            "fluxer_voice_excluded_user_ids",
+                            "Excluded user IDs",
+                            "1500000000000000003\n1500000000000000004",
+                            &fluxer_voice.excluded_user_ids.join("\n"),
+                            4,
+                            false,
+                        ),
+                        fluxer_voice.excluded_user_ids.len(),
+                        "Same format. These users are never forced.",
+                    ))
+
+                    h3 class="text-sm font-semibold text-neutral-900" { "Room limits" }
+                    div class="grid grid-cols-1 gap-4 md:grid-cols-2" {
+                        (room_limit_field("fluxer_voice_room_users_max", "Users per room", fluxer_voice.room_users_max))
+                        (room_limit_field("fluxer_voice_room_connections_max", "Connections per room", fluxer_voice.room_connections_max))
+                    }
+
+                    (fluxer_voice_native_subsection(fluxer_voice))
+
+                    (form_actions(html! {
+                        (submit_button("Save New Voice System Configuration"))
                     }))
                 }
             }

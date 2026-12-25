@@ -588,6 +588,12 @@ pub const HTMX_FLASH_SCRIPT: &str = r#"
 			slot.hidden = true;
 			var field = document.getElementById(slot.getAttribute('data-field-error'));
 			if (field) field.removeAttribute('aria-invalid');
+			if (field && field.getAttribute('data-reveal-on-field-error') === 'true') {
+				field.hidden = true;
+				Array.prototype.forEach.call(field.querySelectorAll('input[type="checkbox"]'), function (input) {
+					input.checked = false;
+				});
+			}
 		});
 	}
 
@@ -600,6 +606,7 @@ pub const HTMX_FLASH_SCRIPT: &str = r#"
 		if (!field || !slot) return false;
 		slot.textContent = toast.fieldMessage;
 		slot.hidden = false;
+		if (field.getAttribute('data-reveal-on-field-error') === 'true') field.hidden = false;
 		field.setAttribute('aria-invalid', 'true');
 		window.setTimeout(function () { field.focus(); }, 0);
 		return true;

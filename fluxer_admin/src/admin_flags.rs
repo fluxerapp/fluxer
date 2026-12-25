@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::api::generated::types::EnforcementKindType;
+use crate::api::{generated::types::EnforcementKindType, types::GuildFluxerVoiceReadiness};
 
 pub struct U64Flag {
     pub name: &'static str,
@@ -395,6 +395,7 @@ pub const GUILD_FEATURES: &[&str] = &[
     "HIDE_OWNER_CROWN",
     "MORE_EMOJI",
     "MORE_STICKERS",
+    "MORE_SOUNDBOARD",
     "UNLIMITED_EMOJI",
     "UNLIMITED_STICKERS",
     "EXPRESSION_PURGE_ALLOWED",
@@ -404,6 +405,7 @@ pub const GUILD_FEATURES: &[&str] = &[
     "VERIFIED",
     "VIP_VOICE",
     "VOICE_E2EE",
+    "FLUXER_VOICE",
     "UNAVAILABLE_FOR_EVERYONE",
     "UNAVAILABLE_FOR_EVERYONE_BUT_STAFF",
     "UNAVAILABLE_HIDDEN",
@@ -421,6 +423,43 @@ pub const GUILD_FEATURES: &[&str] = &[
 ];
 
 pub const PLANNED_JOIN_WAVES: &str = "PLANNED_JOIN_WAVES";
+
+pub const FLUXER_VOICE: &str = "FLUXER_VOICE";
+
+pub const FLUXER_VOICE_CONFIRM_BOTS_FIELD: &str = "fluxer_voice_confirm_bots";
+
+const FLUXER_VOICE_BOTS_REFUSED: &str =
+    "Bots can't join its voice channels on the new voice system.";
+
+pub const FLUXER_VOICE_BULK_ADD_REFUSED: &str = "FLUXER_VOICE can't be added in bulk. Grant it on each community's Features tab, where its bots are counted first.";
+
+pub fn bulk_add_includes_fluxer_voice(add_features: &[String]) -> bool {
+    add_features
+        .iter()
+        .any(|feature| feature.trim().eq_ignore_ascii_case(FLUXER_VOICE))
+}
+
+pub fn fluxer_voice_bot_notice(readiness: Option<&GuildFluxerVoiceReadiness>) -> Option<String> {
+    let Some(readiness) = readiness else {
+        return Some(format!(
+            "The bot count of this community is unknown. {FLUXER_VOICE_BOTS_REFUSED}"
+        ));
+    };
+    let bots = readiness.bot_member_count;
+    let noun = if bots == 1 { "bot" } else { "bots" };
+    match (readiness.bot_count_complete, bots) {
+        (true, 0) => None,
+        (true, _) => Some(format!(
+            "This community has {bots} {noun}. {FLUXER_VOICE_BOTS_REFUSED}"
+        )),
+        (false, 0) => Some(format!(
+            "The bot count stopped before the end of the member list and found no bots so far. {FLUXER_VOICE_BOTS_REFUSED}"
+        )),
+        (false, _) => Some(format!(
+            "This community has at least {bots} {noun}. {FLUXER_VOICE_BOTS_REFUSED}"
+        )),
+    }
+}
 
 pub const DEPRECATED_GUILD_FEATURES: &[&str] = &[
     "CLONE_EMOJI_DISABLED",

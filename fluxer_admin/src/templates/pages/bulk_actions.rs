@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::admin_flags::{DEPRECATED_GUILD_FEATURES, GUILD_FEATURES};
+use crate::admin_flags::{DEPRECATED_GUILD_FEATURES, FLUXER_VOICE, GUILD_FEATURES};
 use crate::{
     acl,
     api::generated::types::EnforcementKindType,
@@ -59,11 +59,11 @@ pub fn bulk_actions_page(config: &AdminConfig, auth: &AuthContext, csrf_token: &
     admin_layout(config, auth, "Bulk Actions", "bulk-actions", None, content)
 }
 
-fn guild_feature_checkbox_grid(prefix: &str, include_deprecated: bool) -> Markup {
+fn guild_feature_checkbox_grid(prefix: &str, removing: bool) -> Markup {
     html! {
         div class="grid grid-cols-1 gap-3 sm:grid-cols-2" {
             @for feature in GUILD_FEATURES {
-                @if include_deprecated || !DEPRECATED_GUILD_FEATURES.contains(feature) {
+                @if removing || (!DEPRECATED_GUILD_FEATURES.contains(feature) && *feature != FLUXER_VOICE) {
                     (Checkbox {
                         name: prefix,
                         value: feature,

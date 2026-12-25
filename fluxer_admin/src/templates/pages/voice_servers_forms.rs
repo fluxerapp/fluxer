@@ -3,7 +3,7 @@
 use crate::templates::components::form::form_field_with_id;
 
 use crate::{
-    api::types::VoiceServer,
+    api::types::{VOICE_SERVER_BACKENDS, VoiceServer},
     config::AdminConfig,
     templates::components::{
         form::{Checkbox, csrf_input},
@@ -46,6 +46,7 @@ pub fn edit_server_form(
                 input type="hidden" name="region_id" value=(region_id);
                 input type="hidden" name="server_id" value=(server.server_id);
                 (form_field_with_id("Endpoint", "server-endpoint", "endpoint", "url", endpoint, "wss://livekit.example.com", false))
+                (backend_fields(&id_prefix, &server.backend, server.media_origin.as_deref().unwrap_or("")))
                 div class="grid grid-cols-1 gap-4 md:grid-cols-2" {
                     (form_field_with_helper(
                         "Latitude",
@@ -163,6 +164,9 @@ pub fn create_server_form(config: &AdminConfig, region_id: &str, csrf_token: &st
             div class="grid grid-cols-1 gap-4 md:grid-cols-2" {
                 (form_field_with_id("Server ID", "new-server-id", "server_id", "text", "", "livekit-us-east-1", true))
                 (form_field_with_id("Endpoint", "new-server-endpoint", "endpoint", "url", "", "wss://livekit.example.com", true))
+            }
+            (backend_fields("new-server", VOICE_SERVER_BACKENDS[0].0, ""))
+            div class="grid grid-cols-1 gap-4 md:grid-cols-2" {
                 div class="space-y-1" {
                     (form_field_with_id("API Key", "new-server-api-key", "api_key", "text", "", "LiveKit API key", true))
                     p class="text-xs text-neutral-500" { "Each server needs its own key." }
@@ -227,6 +231,40 @@ pub fn create_server_form(config: &AdminConfig, region_id: &str, csrf_token: &st
             }
         }
     })
+}
+
+const MEDIA_ORIGIN_HELPER: &str = "Required for a Fluxer voice server: the https origin of its media \
+     port, such as https://voice.example.com:7900. Leave it empty for a LiveKit server.";
+
+fn backend_fields(id_prefix: &str, backend: &str, media_origin: &str) -> Markup {
+    let select_id = format!("{id_prefix}-backend");
+    html! {
+        div class="grid grid-cols-1 gap-4 md:grid-cols-2" {
+            div class="space-y-1" {
+                label for=(select_id) class="block text-sm font-medium text-neutral-700" {
+                    "Server software"
+                }
+                select id=(select_id) name="backend"
+                    class="block w-full rounded-md border border-neutral-300 \
+                           px-3 py-2 text-sm shadow-sm \
+                           focus:border-brand-primary focus:outline-none \
+                           focus:ring-1 focus:ring-brand-primary" {
+                    @for (value, label) in VOICE_SERVER_BACKENDS {
+                        option value=(value) selected[*value == backend] { (label) }
+                    }
+                }
+            }
+            (form_field_with_helper(
+                "Media origin (required for a Fluxer voice server)",
+                &format!("{id_prefix}-media-origin"),
+                "media_origin",
+                "url",
+                media_origin,
+                "https://voice.example.com:7900",
+                MEDIA_ORIGIN_HELPER,
+            ))
+        }
+    }
 }
 
 const PUBLIC_IP_HELPER: &str = "The address the LiveKit server gives to clients. Fluxer shows it here, and rexctl voice test uses it to choose which address families to test. Leave it empty if you don't know it.";
