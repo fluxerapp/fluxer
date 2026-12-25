@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::admin_flags::{DEPRECATED_GUILD_FEATURES, GUILD_FEATURES, PLANNED_JOIN_WAVES};
+use crate::admin_flags::{
+    DEPRECATED_GUILD_FEATURES, FLUXER_VOICE, FLUXER_VOICE_CONFIRM_BOTS_FIELD, GUILD_FEATURES,
+    PLANNED_JOIN_WAVES,
+};
 use crate::{
     acl,
-    api::types::GuildDetailInfo,
+    api::types::{FluxerVoiceConfigResponse, GuildDetailInfo},
     config::AdminConfig,
     templates::components::{
         form::{
-            Checkbox, FORM_INPUT_CLASS, csrf_input, form_actions, form_field_group, submit_button,
+            Checkbox, FORM_INPUT_CLASS, csrf_input, form_actions, form_field_group,
+            refusal_confirmation, submit_button,
         },
         page_container::card_with_header,
     },
@@ -15,6 +19,51 @@ use crate::{
 use maud::{Markup, html};
 
 const HOSTED_ONLY: &[&str] = &["VIP_VOICE"];
+
+const FLUXER_VOICE_DESCRIPTION: &str = "Needs a registered Fluxer voice server. New calls in every \
+     voice channel of this community use it while its master switch is on in the instance config, \
+     except peer-to-peer calls. The mobile apps, Fluxer Oxygen, old desktop app versions, Safari \
+     before 26.4, Firefox for Android and bots can't join them.";
+
+const FLUXER_VOICE_BOT_CHECK: &str = "Bots can't join its voice channels on the new voice system. \
+     Saving with FLUXER_VOICE selected counts this community's bots first and stops if it finds any.";
+
+#[derive(Default)]
+pub struct FluxerVoiceFeatureContext {
+    pub config: Option<FluxerVoiceConfigResponse>,
+}
+
+fn fluxer_voice_room_limit(config: &FluxerVoiceConfigResponse) -> String {
+    match (config.room_users_max, config.room_connections_max) {
+        (None, None) => "No limit (the server's measured maximum per room applies)".to_owned(),
+        (Some(users), None) => format!("{users} users per room"),
+        (None, Some(connections)) => format!("{connections} connections per room"),
+        (Some(users), Some(connections)) => {
+            format!("{users} users and {connections} connections per room")
+        }
+    }
+}
+
+fn fluxer_voice_details(guild: &GuildDetailInfo, context: &FluxerVoiceFeatureContext) -> Markup {
+    let granted = guild.features.iter().any(|f| f == FLUXER_VOICE);
+    html! {
+        div class="ml-6 space-y-2" {
+            p class="text-xs text-neutral-500" { (FLUXER_VOICE_DESCRIPTION) }
+            @if let Some(config) = &context.config {
+                p class="text-xs text-neutral-700" {
+                    "Room limit: " (fluxer_voice_room_limit(config))
+                }
+            }
+            @if !granted {
+                p class="text-sm text-amber-700" { (FLUXER_VOICE_BOT_CHECK) }
+                (refusal_confirmation(
+                    FLUXER_VOICE_CONFIRM_BOTS_FIELD,
+                    "Grant it anyway. Bots in this community lose voice.",
+                ))
+            }
+        }
+    }
+}
 
 fn planned_join_waves_end(guild: &GuildDetailInfo) -> Option<String> {
     if !guild.features.iter().any(|f| f == PLANNED_JOIN_WAVES) {
@@ -42,6 +91,7 @@ pub fn features_tab(
     guild: &GuildDetailInfo,
     csrf_token: &str,
     admin_acls: &[String],
+    fluxer_voice: &FluxerVoiceFeatureContext,
 ) -> Markup {
     let can_edit = acl::has_permission(admin_acls, acl::GUILD_UPDATE_FEATURES);
 
@@ -87,6 +137,9 @@ pub fn features_tab(
                                 checked: guild.features.iter().any(|f| f == feature),
                                 enabled: true,
                             }.render())
+                            @if feature == FLUXER_VOICE {
+                                (fluxer_voice_details(guild, fluxer_voice))
+                            }
                         }
                     }
                     div class="mt-6 border-t border-neutral-200 pt-6 space-y-2" {

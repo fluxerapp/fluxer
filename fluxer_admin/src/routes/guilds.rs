@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{
-    admin_flags::PLANNED_JOIN_WAVES,
+    admin_flags::{
+        FLUXER_VOICE, FLUXER_VOICE_CONFIRM_BOTS_FIELD, PLANNED_JOIN_WAVES, fluxer_voice_bot_notice,
+    },
     api::{
         client::{AdminApiClient, ApiResultExt},
         generated::types::CommunityRemovalBasis,
+        types::GuildFluxerVoiceReadiness,
     },
     middleware::{
         auth::AuthContext,
@@ -265,6 +268,15 @@ async fn dispatch_guild_action(
                     None,
                 )
             };
+            if needs_fluxer_voice_bot_check(&add_features, form) {
+                let readiness = client
+                    .get_guild_fluxer_voice_readiness(guild_id)
+                    .await
+                    .log_error("load fluxer_voice readiness");
+                if let Some(flash) = fluxer_voice_bot_refusal(readiness.as_ref()) {
+                    return flash;
+                }
+            }
             action_result(
                 client
                     .update_guild_features(
@@ -621,6 +633,18 @@ async fn guild_tab(
         },
     };
     Html(markup.into_string()).into_response()
+}
+
+fn fluxer_voice_bot_refusal(readiness: Option<&GuildFluxerVoiceReadiness>) -> Option<FlashData> {
+    fluxer_voice_bot_notice(readiness).map(|notice| {
+        let message = format!("{notice} Tick the bot confirmation to grant {FLUXER_VOICE}.");
+        FlashData::error(message.clone()).with_field_error(FLUXER_VOICE_CONFIRM_BOTS_FIELD, message)
+    })
+}
+
+fn needs_fluxer_voice_bot_check(add_features: &[String], form: &MultiValueForm) -> bool {
+    add_features.iter().any(|feature| feature == FLUXER_VOICE)
+        && !form.bool_value(FLUXER_VOICE_CONFIRM_BOTS_FIELD)
 }
 
 fn to_tab_query(q: &GuildDetailQuery) -> guild_tabs::GuildTabQuery {

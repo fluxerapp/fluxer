@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::{
-    api::client::AdminApiClient,
+    api::{client::AdminApiClient, types::FLUXER_VOICE_BACKEND},
     middleware::{
         auth::AuthContext,
         flash::{self, FlashData},
@@ -105,7 +105,15 @@ pub(crate) fn build_server_body(form: &MultiValueForm) -> serde_json::Value {
             },
         );
     }
-    for field in ["internal_endpoint", "public_ipv4", "public_ipv6"] {
+    if let Some(backend) = form.clean("backend") {
+        body.insert("backend".into(), backend.into());
+    }
+    for field in [
+        "internal_endpoint",
+        "public_ipv4",
+        "public_ipv6",
+        "media_origin",
+    ] {
         if let Some(raw) = form.first(field) {
             let trimmed = raw.trim();
             body.insert(
@@ -125,6 +133,23 @@ pub(crate) fn build_server_body(form: &MultiValueForm) -> serde_json::Value {
     insert_submitted_list(&mut body, form, "required_guild_features");
     insert_submitted_list(&mut body, form, "allowed_guild_ids");
     serde_json::Value::Object(body)
+}
+
+fn server_body_error(body: &serde_json::Value) -> Option<&'static str> {
+    if body.get("region_id").and_then(|v| v.as_str()).is_none()
+        || body.get("server_id").and_then(|v| v.as_str()).is_none()
+    {
+        return Some("Region ID and Server ID are required");
+    }
+    let backend = body.get("backend").and_then(|v| v.as_str());
+    let has_media_origin = body.get("media_origin").and_then(|v| v.as_str()).is_some();
+    match (backend, has_media_origin) {
+        (Some(FLUXER_VOICE_BACKEND), false) => Some("A Fluxer voice server needs a media origin"),
+        (Some(backend), true) if backend != FLUXER_VOICE_BACKEND => {
+            Some("A LiveKit server can't have a media origin")
+        }
+        _ => None,
+    }
 }
 
 pub(crate) fn build_join_token_body(form: &MultiValueForm) -> serde_json::Value {
@@ -275,28 +300,22 @@ pub(crate) async fn voice_servers_post(
         },
         "create" => {
             let body = build_server_body(&form);
-            let has_ids = body.get("region_id").and_then(|v| v.as_str()).is_some()
-                && body.get("server_id").and_then(|v| v.as_str()).is_some();
-            if has_ids {
-                match client.create_voice_server(&body).await {
+            match server_body_error(&body) {
+                Some(error) => (error.to_string(), "error"),
+                None => match client.create_voice_server(&body).await {
                     Ok(_) => ("Voice server created".to_string(), "success"),
                     Err(e) => (format!("Failed to create server: {e:?}"), "error"),
-                }
-            } else {
-                ("Region ID and Server ID are required".to_string(), "error")
+                },
             }
         }
         "update" => {
             let body = build_server_body(&form);
-            let has_ids = body.get("region_id").and_then(|v| v.as_str()).is_some()
-                && body.get("server_id").and_then(|v| v.as_str()).is_some();
-            if has_ids {
-                match client.update_voice_server(&body).await {
+            match server_body_error(&body) {
+                Some(error) => (error.to_string(), "error"),
+                None => match client.update_voice_server(&body).await {
                     Ok(_) => ("Voice server updated".to_string(), "success"),
                     Err(e) => (format!("Failed to update server: {e:?}"), "error"),
-                }
-            } else {
-                ("Region ID and Server ID are required".to_string(), "error")
+                },
             }
         }
         "delete" => {

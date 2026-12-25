@@ -68,6 +68,32 @@ pub async fn render(
                 admin_acls,
             ))
         }
+        "features" => {
+            let detail = client
+                .lookup_guild(guild_id)
+                .await
+                .log_error("load guild features")
+                .flatten()?;
+            let fluxer_voice_config = if acl::has_permission(admin_acls, acl::INSTANCE_CONFIG_VIEW)
+            {
+                client
+                    .get_instance_config()
+                    .await
+                    .log_error("load fluxer_voice config")
+                    .map(|instance| instance.fluxer_voice)
+            } else {
+                None
+            };
+            Some(tabs::features::features_tab(
+                config,
+                &detail,
+                csrf_token,
+                admin_acls,
+                &tabs::features::FluxerVoiceFeatureContext {
+                    config: fluxer_voice_config,
+                },
+            ))
+        }
         "members" => {
             let page = query.members_page.unwrap_or(0);
             let limit: u32 = 50;

@@ -12,7 +12,11 @@ use crate::{
             media::{guild_icon_url, initials},
         },
         layout::admin_layout,
-        pages::guild_detail_tabs,
+        pages::{
+            guild_detail_tabs,
+            voice_ops::{OpsLinkTarget, voice_operations_link},
+            voice_qos::{QosLinkTarget, voice_quality_links},
+        },
     },
 };
 use maud::{Markup, PreEscaped, html};
@@ -77,9 +81,13 @@ pub fn simple_tab_content(
         "overview" => {
             guild_detail_tabs::overview::overview_tab(config, guild, csrf_token, admin_acls)
         }
-        "features" => {
-            guild_detail_tabs::features::features_tab(config, guild, csrf_token, admin_acls)
-        }
+        "features" => guild_detail_tabs::features::features_tab(
+            config,
+            guild,
+            csrf_token,
+            admin_acls,
+            &guild_detail_tabs::features::FluxerVoiceFeatureContext::default(),
+        ),
         "settings" => guild_detail_tabs::settings::settings_tab(
             config,
             guild,
@@ -154,6 +162,8 @@ fn render_guild_detail(
                 "Back to Guilds"
             }
             (render_guild_header(config, guild))
+            (voice_quality_links(config, admin_acls, QosLinkTarget::Guild(&guild.id)))
+                (voice_operations_link(config, admin_acls, OpsLinkTarget::Guild(&guild.id)))
             div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6" {
                 (detail_tabs(&tabs, "Guild sections", "guild-tab-content"))
                 div id="guild-tab-content" class="flex flex-1 flex-col gap-6 items-stretch min-w-0" {

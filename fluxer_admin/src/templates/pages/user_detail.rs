@@ -15,7 +15,11 @@ use crate::{
             user_profile_badges::{BadgeSize, user_profile_badges},
         },
         layout::admin_layout,
-        pages::user_detail_tabs,
+        pages::{
+            user_detail_tabs,
+            voice_ops::{OpsLinkTarget, voice_operations_link},
+            voice_qos::{QosLinkTarget, voice_quality_links},
+        },
     },
     utils::{bigint::format_discriminator, user_tag::user_tag},
 };
@@ -146,6 +150,8 @@ fn render_user_detail(
                         ))
                     }
                 }
+                (voice_quality_links(config, admin_acls, QosLinkTarget::User(&user.id)))
+                (voice_operations_link(config, admin_acls, OpsLinkTarget::User(&user.id)))
             }
         }
         div class="flex flex-col gap-6 lg:flex-row" {

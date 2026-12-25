@@ -2,6 +2,7 @@
 
 use crate::{
     acl,
+    admin_flags::{FLUXER_VOICE_BULK_ADD_REFUSED, bulk_add_includes_fluxer_voice},
     api::{
         client::AdminApiClient,
         generated::types::{BulkModerationBasis, MessageDeletionBasis},
@@ -211,6 +212,9 @@ pub(crate) async fn bulk_actions_post(
             add.extend(form.list_values_any(&["custom_add_features"]));
             let mut remove = form.list_values_any(&["remove_features[]", "remove_features"]);
             remove.extend(form.list_values_any(&["custom_remove_features"]));
+            if bulk_add_includes_fluxer_voice(&add) {
+                return flash::redirect_error(config, &back, FLUXER_VOICE_BULK_ADD_REFUSED);
+            }
             client
                 .bulk_update_guild_features(&guild_ids, &add, &remove, audit_log_reason.as_deref())
                 .await

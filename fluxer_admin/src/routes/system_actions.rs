@@ -245,6 +245,9 @@ pub async fn instance_config_post(
             "update_voice_p2p" => {
                 experiments::build_voice_p2p_update(&form).map_err(FlashData::error)
             }
+            "update_fluxer_voice" => {
+                experiments::build_fluxer_voice_update(&form).map_err(FlashData::error)
+            }
             "update_captcha" => build_captcha_update(&form).map_err(FlashData::error),
             "update_accounts" => accounts::build_accounts_update(&form).map_err(FlashData::error),
             "update_guild_visits" => {
@@ -279,6 +282,11 @@ pub async fn instance_config_post(
             Ok(update) => update,
             Err(flash) => break 'action flash,
         };
+        if action == "update_fluxer_voice"
+            && let Err(flash) = experiments::check_forced_guild_bots(&client, &form, &update).await
+        {
+            break 'action flash;
+        }
         if let Some(loaded) = form
             .first(LOADED_CONFIG_FIELD)
             .filter(|loaded| !loaded.is_empty())

@@ -298,6 +298,23 @@ impl Checkbox<'_> {
     }
 }
 
+pub fn refusal_confirmation(name: &str, label: &str) -> Markup {
+    html! {
+        div id=(name) data-reveal-on-field-error="true" hidden {
+            div class="flex flex-col gap-2" {
+                p class="text-sm leading-5 text-red-600" data-field-error=(name) hidden {}
+                (Checkbox {
+                    name,
+                    value: "true",
+                    label,
+                    checked: false,
+                    enabled: true,
+                }.render())
+            }
+        }
+    }
+}
+
 pub fn opt_out_checkbox(name: &str, label: &str) -> Markup {
     html! {
         input type="hidden" name={(name) "_present"} value="1";
