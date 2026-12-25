@@ -48,6 +48,7 @@ members = [
 	"fluxer_voice/opus-sys",
 	"fluxer_voice/wasm",
 	"fluxer_voice/wasm-playout",
+	"fluxer_voice/desktop",
 ]
 default-members = [
 	"fluxer_admin",

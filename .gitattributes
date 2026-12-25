@@ -18,3 +18,5 @@ deploy/**/Caddyfile text eol=lf
 fluxer_docs/src/installer/install.sh text eol=lf
 fluxer_docs/src/installer/install.ps1 text eol=lf
 fluxer_docs/src/content/docs/operator/rexctl.mdx text eol=lf linguist-generated
+fluxer_voice/desktop/third-party/** text eol=lf
+fluxer_voice/desktop/THIRD_PARTY_NOTICES.md text eol=lf

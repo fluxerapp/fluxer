@@ -1,0 +1,24 @@
+{
+	"name": "@fluxer/fluxer-voice",
+	"version": "0.0.0",
+	"description": "",
+	"private": true,
+	"license": "AGPL-3.0-or-later",
+	"cpu": [
+		"x64",
+		"arm64"
+	],
+	"main": "index.js",
+	"types": "index.d.ts",
+	"files": [
+		"index.js",
+		"index.d.ts",
+		"loader-diagnostics.cjs",
+		"fluxer-voice.darwin-x64.node",
+		"fluxer-voice.darwin-arm64.node",
+		"fluxer-voice.win32-x64-msvc.node",
+		"fluxer-voice.win32-arm64-msvc.node",
+		"fluxer-voice.linux-x64-gnu.node",
+		"fluxer-voice.linux-arm64-gnu.node"
+	]
+}
