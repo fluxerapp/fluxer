@@ -319,6 +319,7 @@ export default [
 			'**/coverage/**',
 			'**/*.generated.*',
 			'fluxer_app/src/features/i18n/locales/*/messages.mjs',
+			'fluxer_voice/client/wasm/libdave/**',
 		],
 	},
 	{

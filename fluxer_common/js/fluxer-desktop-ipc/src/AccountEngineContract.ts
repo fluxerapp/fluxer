@@ -113,6 +113,7 @@ export interface AccountEngineResumeSession {
 	readonly sessionId: string;
 	readonly sequence: number;
 	readonly gatewayUrl: string;
+	readonly stageVoiceStates?: boolean;
 }
 
 export interface AccountEngineSnapshotCursor {

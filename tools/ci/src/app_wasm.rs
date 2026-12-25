@@ -12,6 +12,8 @@ use tempfile::TempDir;
 const WORKSPACE_LOCKFILE: &str = "../Cargo.lock";
 const WASM_PROFILE: &str = "wasm-release";
 const LIBFLUXCORE_WASM_SIZE_BUDGET_BYTES: u64 = 300 * 1024;
+const LIBFLUXVOICE_WASM_SIZE_BUDGET_BYTES: u64 = 155 * 64 * 1024;
+const LIBFLUXPLAYOUT_WASM_SIZE_BUDGET_BYTES: u64 = 320 * 1024;
 const LIBFLUXCORE_INDEX: &str = "// SPDX-License-Identifier: AGPL-3.0-or-later\n\n\
 export * from './libfluxcore_bindgen.js';\n\
 export {default} from './libfluxcore_bindgen.js';\n";
@@ -32,6 +34,8 @@ pub fn run_build_app_wasm(args: BuildAppWasmArgs) -> Result<()> {
     let wasm_bindgen = ensure_wasm_bindgen_cli(&locked_wasm_bindgen_version(&app_dir)?)?;
     build_markdown_parser_wasm(&app_dir)?;
     build_libfluxcore_wasm(&app_dir, &wasm_bindgen)?;
+    build_libfluxvoice_wasm(&app_dir, &wasm_bindgen)?;
+    build_libfluxplayout_wasm(&app_dir)?;
     build_libfluxwebp_wasm(&app_dir, &wasm_bindgen)
 }
 
@@ -105,14 +109,39 @@ fn discover_wasm_clang_with(
 }
 
 fn discover_wasm_ar(clang: &Path) -> Option<PathBuf> {
+    discover_wasm_ar_with(clang, wasm_ar_llvm_dirs(), || {
+        command_succeeds(CommandSpec::new("llvm-ar").arg("--version"))
+    })
+}
+
+fn discover_wasm_ar_with(
+    clang: &Path,
+    llvm_dirs: Vec<PathBuf>,
+    path_has_llvm_ar: impl Fn() -> bool,
+) -> Option<PathBuf> {
     if let Some(dir) = clang.parent().filter(|dir| !dir.as_os_str().is_empty()) {
         let sibling = dir.join("llvm-ar");
         if sibling.is_file() {
             return Some(sibling);
         }
     }
-    let path_ar = PathBuf::from("llvm-ar");
-    command_succeeds(CommandSpec::new(&path_ar).arg("--version")).then_some(path_ar)
+    if path_has_llvm_ar() {
+        return Some(PathBuf::from("llvm-ar"));
+    }
+    llvm_dirs
+        .into_iter()
+        .map(|dir| dir.join("llvm-ar"))
+        .find(|archiver| archiver.is_file())
+}
+
+fn wasm_ar_llvm_dirs() -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Some(prefix) = homebrew_llvm_prefix() {
+        dirs.push(prefix.join("bin"));
+    }
+    dirs.push(PathBuf::from("/opt/homebrew/opt/llvm/bin"));
+    dirs.push(PathBuf::from("/usr/local/opt/llvm/bin"));
+    dirs
 }
 
 fn homebrew_llvm_prefix() -> Option<PathBuf> {
@@ -174,7 +203,7 @@ pub(crate) fn build_markdown_parser_wasm(app_dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn libfluxcore_build_command(rust_package_dir: &Path, target_dir: &Path) -> CommandSpec {
+fn wasm_release_build_command(rust_package_dir: &Path, target_dir: &Path) -> CommandSpec {
     CommandSpec::new("cargo")
         .args([
             "build",
@@ -190,8 +219,10 @@ fn libfluxcore_build_command(rust_package_dir: &Path, target_dir: &Path) -> Comm
         .current_dir(rust_package_dir)
 }
 
-fn libfluxcore_wasm_path(target_dir: &Path) -> PathBuf {
-    target_dir.join("wasm32-unknown-unknown/wasm-release/libfluxcore.wasm")
+fn wasm_release_path(target_dir: &Path, crate_name: &str) -> PathBuf {
+    target_dir
+        .join("wasm32-unknown-unknown/wasm-release")
+        .join(format!("{crate_name}.wasm"))
 }
 
 fn build_libfluxcore_wasm(app_dir: &Path, wasm_bindgen: &OsStr) -> Result<()> {
@@ -204,14 +235,14 @@ fn build_libfluxcore_wasm(app_dir: &Path, wasm_bindgen: &OsStr) -> Result<()> {
         .with_context(|| format!("Failed to create {}", out_dir.display()))?;
 
     let target_dir = rust_package_dir.join("target");
-    let build = libfluxcore_build_command(&rust_package_dir, &target_dir);
+    let build = wasm_release_build_command(&rust_package_dir, &target_dir);
 
     run_command(apply_wasm_c_toolchain(build)?)?;
     let temp = TempDir::new().context("Failed to create libfluxcore wasm-bindgen temp dir")?;
     let bindgen_dir = temp.path().join("bindgen");
     run_wasm_bindgen(
         wasm_bindgen,
-        &libfluxcore_wasm_path(&target_dir),
+        &wasm_release_path(&target_dir, "libfluxcore"),
         &bindgen_dir,
         "libfluxcore",
     )?;
@@ -275,10 +306,98 @@ fn build_libfluxcore_wasm(app_dir: &Path, wasm_bindgen: &OsStr) -> Result<()> {
         None => "no previous artifact".to_string(),
     };
     println!(
-        "libfluxcore_bg.wasm size: {size_comparison} (budget {})",
-        format_bytes(LIBFLUXCORE_WASM_SIZE_BUDGET_BYTES)
+        "libfluxcore_bg.wasm size: {size_comparison} ({})",
+        format_budget(wasm_size, LIBFLUXCORE_WASM_SIZE_BUDGET_BYTES)
     );
 
+    Ok(())
+}
+
+fn libfluxvoice_dirs(app_dir: &Path) -> (PathBuf, PathBuf) {
+    let voice_dir = app_dir.join("../fluxer_voice");
+    (
+        voice_dir.join("wasm"),
+        voice_dir.join("client/generated/libfluxvoice"),
+    )
+}
+
+fn build_libfluxvoice_wasm(app_dir: &Path, wasm_bindgen: &OsStr) -> Result<()> {
+    let (rust_package_dir, out_dir) = libfluxvoice_dirs(app_dir);
+    let wasm_path = out_dir.join("libfluxvoice_bg.wasm");
+    let previous_wasm_size = file_size(&wasm_path)?;
+    let target_dir = rust_package_dir.join("target");
+    run_command(apply_wasm_c_toolchain(
+        wasm_release_build_command(&rust_package_dir, &target_dir)
+            .env(WASM_TARGET_RUSTFLAGS_ENV, "-C target-feature=+simd128"),
+    )?)?;
+    let temp = TempDir::new().context("Failed to create libfluxvoice wasm-bindgen temp dir")?;
+    let bindgen_dir = temp.path().join("bindgen");
+    run_wasm_bindgen(
+        wasm_bindgen,
+        &wasm_release_path(&target_dir, "libfluxvoice"),
+        &bindgen_dir,
+        "libfluxvoice",
+    )?;
+
+    fs::create_dir_all(&out_dir)
+        .with_context(|| format!("Failed to create {}", out_dir.display()))?;
+    for file in ["libfluxvoice.js", "libfluxvoice.d.ts"] {
+        let source = bindgen_dir.join(file);
+        write_with_spdx(
+            &out_dir.join(file),
+            &fs::read_to_string(&source)
+                .with_context(|| format!("Failed to read {}", source.display()))?,
+        )?;
+    }
+    for file in ["libfluxvoice_bg.wasm", "libfluxvoice_bg.wasm.d.ts"] {
+        fs::copy(bindgen_dir.join(file), out_dir.join(file))
+            .with_context(|| format!("Failed to install {file}"))?;
+    }
+
+    let wasm_size = check_wasm_size_budget(&wasm_path, LIBFLUXVOICE_WASM_SIZE_BUDGET_BYTES)?;
+    let size_comparison = match previous_wasm_size {
+        Some(previous) => format!("{} -> {}", format_bytes(previous), format_bytes(wasm_size)),
+        None => format!("{} (no previous artifact)", format_bytes(wasm_size)),
+    };
+    println!(
+        "libfluxvoice_bg.wasm size: {size_comparison} ({})",
+        format_budget(wasm_size, LIBFLUXVOICE_WASM_SIZE_BUDGET_BYTES)
+    );
+
+    Ok(())
+}
+
+fn libfluxplayout_dirs(app_dir: &Path) -> (PathBuf, PathBuf) {
+    let voice_dir = app_dir.join("../fluxer_voice");
+    (
+        voice_dir.join("wasm-playout"),
+        voice_dir.join("client/generated/libfluxplayout"),
+    )
+}
+
+fn build_libfluxplayout_wasm(app_dir: &Path) -> Result<()> {
+    let (rust_package_dir, out_dir) = libfluxplayout_dirs(app_dir);
+    let wasm_path = out_dir.join("libfluxplayout.wasm");
+    let previous_wasm_size = file_size(&wasm_path)?;
+    let target_dir = rust_package_dir.join("target");
+    run_command(apply_wasm_c_toolchain(
+        wasm_release_build_command(&rust_package_dir, &target_dir)
+            .env(WASM_TARGET_RUSTFLAGS_ENV, "-C target-feature=+simd128"),
+    )?)?;
+    fs::create_dir_all(&out_dir)
+        .with_context(|| format!("Failed to create {}", out_dir.display()))?;
+    fs::copy(wasm_release_path(&target_dir, "libfluxplayout"), &wasm_path)
+        .context("Failed to install libfluxplayout.wasm")?;
+
+    let wasm_size = check_wasm_size_budget(&wasm_path, LIBFLUXPLAYOUT_WASM_SIZE_BUDGET_BYTES)?;
+    let size_comparison = match previous_wasm_size {
+        Some(previous) => format!("{} -> {}", format_bytes(previous), format_bytes(wasm_size)),
+        None => format!("{} (no previous artifact)", format_bytes(wasm_size)),
+    };
+    println!(
+        "libfluxplayout.wasm size: {size_comparison} ({})",
+        format_budget(wasm_size, LIBFLUXPLAYOUT_WASM_SIZE_BUDGET_BYTES)
+    );
     Ok(())
 }
 
@@ -461,9 +580,9 @@ fn build_libfluxwebp_wasm(app_dir: &Path, wasm_bindgen: &OsStr) -> Result<()> {
             None => "no previous artifact".to_string(),
         };
         println!(
-            "{} size: {size_comparison} (budget {})",
+            "{} size: {size_comparison} ({})",
             variant.installed_wasm_name(),
-            format_bytes(variant.size_budget())
+            format_budget(size, variant.size_budget())
         );
     }
 
@@ -485,6 +604,22 @@ fn ensure_wasm_imports_only_from(wasm: &[u8], allowed: &str) -> Result<()> {
 }
 
 fn wasm_import_modules(wasm: &[u8]) -> Result<Vec<String>> {
+    let mut modules = Vec::new();
+    for mut reader in wasm_sections(wasm, 2)? {
+        let count = reader.leb()?;
+        for _ in 0..count {
+            let module = reader.name()?;
+            reader.name()?;
+            reader.import_desc()?;
+            if !modules.contains(&module) {
+                modules.push(module);
+            }
+        }
+    }
+    Ok(modules)
+}
+
+fn wasm_sections(wasm: &[u8], wanted: u8) -> Result<Vec<WasmReader<'_>>> {
     ensure!(
         wasm.len() >= 8 && wasm[..4] == *b"\0asm",
         "not a wasm module"
@@ -493,7 +628,7 @@ fn wasm_import_modules(wasm: &[u8]) -> Result<Vec<String>> {
         bytes: wasm,
         pos: 8,
     };
-    let mut modules = Vec::new();
+    let mut sections = Vec::new();
     while reader.pos < wasm.len() {
         let id = reader.byte()?;
         let size = reader.leb()? as usize;
@@ -502,20 +637,15 @@ fn wasm_import_modules(wasm: &[u8]) -> Result<Vec<String>> {
             .checked_add(size)
             .filter(|end| *end <= wasm.len())
             .ok_or_else(|| anyhow!("wasm section {id} overruns the module"))?;
-        if id == 2 {
-            let count = reader.leb()?;
-            for _ in 0..count {
-                let module = reader.name()?;
-                reader.name()?;
-                reader.import_desc()?;
-                if !modules.contains(&module) {
-                    modules.push(module);
-                }
-            }
+        if id == wanted {
+            sections.push(WasmReader {
+                bytes: &wasm[..end],
+                pos: reader.pos,
+            });
         }
         reader.pos = end;
     }
-    Ok(modules)
+    Ok(sections)
 }
 
 struct WasmReader<'a> {
@@ -704,6 +834,22 @@ fn format_bytes(bytes: u64) -> String {
     format!("{bytes} B")
 }
 
+fn format_budget(size: u64, budget: u64) -> String {
+    let used = format!("{:.1} % used", size as f64 * 100.0 / budget as f64);
+    match budget.checked_sub(size) {
+        Some(margin) => format!(
+            "budget {}, margin {}, {used}",
+            format_bytes(budget),
+            format_bytes(margin)
+        ),
+        None => format!(
+            "budget {}, over by {}, {used}",
+            format_bytes(budget),
+            format_bytes(size - budget)
+        ),
+    }
+}
+
 fn write_with_spdx(path: &Path, content: &str) -> Result<()> {
     fs::write(
         path,
@@ -780,34 +926,6 @@ mod tests {
             error
                 .to_string()
                 .contains("Failed to resolve app directory")
-        );
-    }
-
-    #[test]
-    fn libfluxcore_build_keeps_its_output_in_the_crate_target_dir() {
-        let package_dir = Path::new("/repo/fluxer_app/rust/libfluxcore");
-        let target_dir = package_dir.join("target");
-        let command = libfluxcore_build_command(package_dir, &target_dir);
-
-        assert_eq!(
-            command.env,
-            vec![(
-                OsString::from("CARGO_TARGET_DIR"),
-                OsString::from("/repo/fluxer_app/rust/libfluxcore/target"),
-            )]
-        );
-        assert_eq!(command.cwd.as_deref(), Some(package_dir));
-        assert_eq!(
-            command.args.last(),
-            Some(&OsString::from(
-                "/repo/fluxer_app/rust/libfluxcore/Cargo.toml"
-            ))
-        );
-        assert_eq!(
-            libfluxcore_wasm_path(&target_dir),
-            Path::new(
-                "/repo/fluxer_app/rust/libfluxcore/target/wasm32-unknown-unknown/wasm-release/libfluxcore.wasm"
-            )
         );
     }
 

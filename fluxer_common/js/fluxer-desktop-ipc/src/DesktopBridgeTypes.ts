@@ -238,7 +238,10 @@ export interface NativeAudioApplication {
 	audible?: boolean;
 }
 
+export type NativeAudioSinkKind = 'renderer' | 'voice-host';
+
 export interface NativeAudioStartOptions {
+	sink?: NativeAudioSinkKind;
 	targetPid?: number;
 	includeProcessTree?: boolean;
 	macCaptureScope?: 'process' | 'system';
@@ -344,6 +347,7 @@ export interface GlobalShortcutsPortalShortcut {
 
 export interface GlobalShortcutCombo {
 	code?: string;
+	chord?: Array<string>;
 	key: string;
 	ctrl: boolean;
 	alt: boolean;
@@ -352,6 +356,7 @@ export interface GlobalShortcutCombo {
 	mouseButton?: number;
 	modifierOnly?: boolean;
 	bothSides?: boolean;
+	exactSide?: boolean;
 }
 
 export interface GlobalShortcutBinding {

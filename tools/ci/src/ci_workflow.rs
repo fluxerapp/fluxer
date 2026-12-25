@@ -108,6 +108,7 @@ fn run_app_test_artifact_generators(root: &Path, wasm: AppWasm) -> Result<()> {
 
 fn app_wasm_artifacts(root: &Path) -> Vec<PathBuf> {
     let app_dir = root.join("fluxer_app");
+    let libfluxvoice_dir = root.join("fluxer_voice/client/generated/libfluxvoice");
     vec![
         app_dir.join("pkgs/libfluxcore/libfluxcore.js"),
         app_dir.join("pkgs/libfluxcore/libfluxcore.d.ts"),
@@ -123,6 +124,9 @@ fn app_wasm_artifacts(root: &Path) -> Vec<PathBuf> {
         app_dir.join("pkgs/libfluxwebp/libfluxwebp_simd_bg.wasm"),
         app_dir.join("pkgs/libfluxwebp/libfluxwebp_simd_bg.wasm.d.ts"),
         app_dir.join("pkgs/markdown_parser/markdown_parser.wasm"),
+        libfluxvoice_dir.join("libfluxvoice.js"),
+        libfluxvoice_dir.join("libfluxvoice.d.ts"),
+        libfluxvoice_dir.join("libfluxvoice_bg.wasm"),
     ]
 }
 

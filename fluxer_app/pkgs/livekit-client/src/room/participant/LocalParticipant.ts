@@ -711,6 +711,7 @@ export default class LocalParticipant extends Participant {
 
 		const constraints = screenCaptureToDisplayMediaStreamOptions(options);
 		const stream: MediaStream = await navigator.mediaDevices.getDisplayMedia(constraints);
+		options.onDisplayMediaStream?.(stream);
 
 		const tracks = stream.getVideoTracks();
 		if (tracks.length === 0) {
