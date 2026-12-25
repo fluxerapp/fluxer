@@ -1,0 +1,25 @@
+mlspp
+  upstream: https://github.com/cisco/mlspp
+  branch:   main
+  commit:   fc724c3100ce3b5d8565dbd6d93648a440991a8c
+  license:  BSD-2-Clause
+  vendored: source tree (test vectors, vcpkg submodule, cmd, scripts, alternatives, CI and GitGuardian
+            config removed)
+  patched:  Fluxer source changes, so these files are not upstream copies:
+            include/mls/treekem.h
+            src/state.cpp
+            src/treekem.cpp
+            (a commit receiver decrypts the path secret with the first copath
+            resolution node it holds a private key for, per RFC 9420 12.4.2,
+            so an unmerged leaf under a keyed parent uses its own leaf key;
+            senders and the wire format are unchanged)
+            every other file is byte-identical to the upstream commit
+  build:    TESTING=OFF DISABLE_GREASE=ON DISABLE_PQ=OFF MLS_CXX_NAMESPACE=mlspp, static archives; WITH_PQ
+            is required, so OpenSSL must be 3.5.0 or later (native ML-KEM, no liboqs), and every build
+            fails when the exported MLSPP::hpke target lacks WITH_PQ; the wasm build adds
+            -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=1 so its throws reach libdave's catch blocks
+
+mpark.variant (bundled inside mlspp/third_party/variant.hpp)
+  upstream: https://github.com/mpark/variant
+  license:  BSL-1.0 (Boost Software License 1.0)
+
