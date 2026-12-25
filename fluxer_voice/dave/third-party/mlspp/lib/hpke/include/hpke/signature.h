@@ -22,6 +22,9 @@ struct Signature
     RSA_SHA256,
     RSA_SHA384,
     RSA_SHA512,
+#if defined(WITH_PQ) && defined(WITH_OPENSSL3)
+    MLDSA65_P256_SHA512,
+#endif
   };
 
   template<Signature::ID id>

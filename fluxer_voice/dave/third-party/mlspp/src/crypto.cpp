@@ -32,6 +32,10 @@ tls_signature_scheme(Signature::ID id)
 #endif
     case Signature::ID::RSA_SHA256:
       return SignatureScheme::rsa_pkcs1_sha256;
+#if defined(WITH_PQ) && defined(WITH_OPENSSL3)
+    case Signature::ID::MLDSA65_P256_SHA512:
+      return SignatureScheme::fluxer_mldsa65_ecdsa_secp256r1_sha512;
+#endif
     default:
       throw InvalidParameterError("Unsupported algorithm");
   }
@@ -67,6 +71,10 @@ CipherSuite::signature_scheme() const
       return SignatureScheme::ecdsa_secp521r1_sha512;
     case ID::P384_AES256GCM_SHA384_P384:
       return SignatureScheme::ecdsa_secp384r1_sha384;
+#if defined(WITH_PQ) && defined(WITH_OPENSSL3)
+    case ID::FLUXER_MLKEM768P256_AES256GCM_SHA384_MLDSA65P256:
+      return SignatureScheme::fluxer_mldsa65_ecdsa_secp256r1_sha512;
+#endif
     default:
       throw InvalidParameterError("Unsupported algorithm");
   }
@@ -157,6 +165,15 @@ CipherSuite::get() const
     };
 #endif // defined(WITH_PQ)
 
+#if defined(WITH_PQ) && defined(WITH_OPENSSL3)
+  static const auto ciphers_FLUXER_MLKEM768P256_AES256GCM_SHA384_MLDSA65P256 =
+    CipherSuite::Ciphers{
+      HPKE(KEM::ID::MLKEM768_P256, KDF::ID::HKDF_SHA384, AEAD::ID::AES_256_GCM),
+      Digest::get<Digest::ID::SHA384>(),
+      Signature::get<Signature::ID::MLDSA65_P256_SHA512>(),
+    };
+#endif
+
   switch (id) {
     case ID::unknown:
       throw InvalidParameterError("Uninitialized ciphersuite");
@@ -193,6 +210,11 @@ CipherSuite::get() const
 
     case ID::MLKEM1024P384_AES256GCM_SHA384_P384:
       return ciphers_MLKEM1024P384_AES256GCM_SHA384_P384;
+#endif
+
+#if defined(WITH_PQ) && defined(WITH_OPENSSL3)
+    case ID::FLUXER_MLKEM768P256_AES256GCM_SHA384_MLDSA65P256:
+      return ciphers_FLUXER_MLKEM768P256_AES256GCM_SHA384_MLDSA65P256;
 #endif
 
     default:
@@ -251,6 +273,9 @@ const std::array<CipherSuite::ID, n_supported_suites>
     CipherSuite::ID::MLKEM768X25519_AES256GCM_SHA384_Ed25519,
     CipherSuite::ID::MLKEM768P256_AES256GCM_SHA384_P256,
     CipherSuite::ID::MLKEM1024P384_AES256GCM_SHA384_P384,
+#endif
+#if defined(WITH_PQ) && defined(WITH_OPENSSL3)
+    CipherSuite::ID::FLUXER_MLKEM768P256_AES256GCM_SHA384_MLDSA65P256,
 #endif
   };
 

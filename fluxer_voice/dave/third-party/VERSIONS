@@ -5,6 +5,10 @@ mlspp
   license:  BSD-2-Clause
   vendored: source tree (test vectors, vcpkg submodule, cmd, scripts, alternatives, CI and GitGuardian
             config removed)
+  ciphersuite: the private suite FLUXER_MLKEM768P256_AES256GCM_SHA384_MLDSA65P256 (0xF100), added
+            by Fluxer, is the only suite DAVE selects (protocol version 2); the stock suites,
+            including the hybrid ML-KEM suites 0x0008, 0x0009 and 0x000a, are compiled in and
+            never selected
   patched:  Fluxer source changes, so these files are not upstream copies:
             include/mls/treekem.h
             src/state.cpp
@@ -13,6 +17,20 @@ mlspp
             resolution node it holds a private key for, per RFC 9420 12.4.2,
             so an unmerged leaf under a keyed parent uses its own leaf key;
             senders and the wire format are unchanged)
+            include/mls/crypto.h
+            src/crypto.cpp
+            lib/hpke/include/hpke/signature.h
+            lib/hpke/src/signature.cpp
+            lib/hpke/src/composite_signature.h (new)
+            lib/hpke/src/composite_signature.cpp (new)
+            lib/hpke/src/mldsa.h (new)
+            lib/hpke/src/mldsa.cpp (new)
+            (the private suite 0xF100: the HPKE MLKEM768-P256 KEM, HKDF-SHA384 and AES-256-GCM of
+            0x0009 with the RFC 10073 composite signature id-MLDSA65-ECDSA-P256-SHA512 as
+            Signature::ID::MLDSA65_P256_SHA512, ML-DSA-65 through the OpenSSL 3.5 EVP API with the
+            composite label as its context, the ECDSA half through the stock P-256 group, keys and
+            signatures in the RFC 10073 section 4 encodings, private TLS SignatureScheme 0xFE01;
+            compiled only with WITH_PQ on OpenSSL 3)
             every other file is byte-identical to the upstream commit
   build:    TESTING=OFF DISABLE_GREASE=ON DISABLE_PQ=OFF MLS_CXX_NAMESPACE=mlspp, static archives; WITH_PQ
             is required, so OpenSSL must be 3.5.0 or later (native ML-KEM, no liboqs), and every build

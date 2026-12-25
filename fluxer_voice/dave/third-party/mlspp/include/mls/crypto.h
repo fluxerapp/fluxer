@@ -21,6 +21,7 @@ enum struct SignatureScheme : uint16_t
   ed25519 = 0x0807,
   ed448 = 0x0808,
   rsa_pkcs1_sha256 = 0x0401,
+  fluxer_mldsa65_ecdsa_secp256r1_sha512 = 0xFE01,
 };
 
 SignatureScheme
@@ -56,6 +57,7 @@ struct CipherSuite
     MLKEM768X25519_AES256GCM_SHA384_Ed25519 = 0x0008,
     MLKEM768P256_AES256GCM_SHA384_P256 = 0x0009,
     MLKEM1024P384_AES256GCM_SHA384_P384 = 0x000a,
+    FLUXER_MLKEM768P256_AES256GCM_SHA384_MLDSA65P256 = 0xF100,
 
     // GREASE values, included here mainly so that debugger output looks nice
     GREASE_0 = 0x0A0A,
@@ -143,7 +145,9 @@ static constexpr size_t n_supported_x448_suites = 0;
 static constexpr size_t n_supported_x448_suites = 2;
 #endif
 
-#if defined(WITH_PQ)
+#if defined(WITH_PQ) && defined(WITH_OPENSSL3)
+static constexpr size_t n_supported_pq_suites = 4;
+#elif defined(WITH_PQ)
 static constexpr size_t n_supported_pq_suites = 3;
 #else
 static constexpr size_t n_supported_pq_suites = 0;
