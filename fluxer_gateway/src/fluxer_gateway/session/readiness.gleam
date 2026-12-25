@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/config/rollout
 import fluxer_gateway/core/guild_create.{
   type GuildCreate, Available, Unavailable,
 } as created
@@ -17,6 +18,7 @@ import fluxer_gateway/session/presence_view
 import fluxer_gateway/session/ready.{Build}
 import fluxer_gateway/session/relations
 import fluxer_gateway/session/state.{type State, Attached, Detached, State} as st
+import fluxer_gateway/session/voice_identity
 import fluxer_gateway/telemetry/metrics
 import fluxer_gateway/telemetry/timings
 import gleam/dict
@@ -149,18 +151,24 @@ fn deliver_ready(state: State, data: ready.ReadyData) -> State {
     False -> None
   }
   let built =
-    ready.assemble(Build(
-      data: ready.ReadyData(..data, sessions: presence_link.sessions(state)),
-      session_id: st.session_id_text(state),
-      version: state.version,
-      shard: state.shard,
-      bot: state.bot,
-      staff: state.staff,
-      guilds: links.guild_ids(state.links),
-      collected: state.collected,
-      presences:,
-      timings: timing,
-    ))
+    ready.assemble(
+      Build(
+        data: ready.ReadyData(..data, sessions: presence_link.sessions(state)),
+        session_id: st.session_id_text(state),
+        version: state.version,
+        shard: state.shard,
+        bot: state.bot,
+        staff: state.staff,
+        guilds: links.guild_ids(state.links),
+        collected: state.collected,
+        presences:,
+        timings: timing,
+        static_client_session_id: case rollout.fluxer_voice_enabled() {
+          True -> voice_identity.for_ready(state.bot, state.auth_hash)
+          False -> None
+        },
+      ),
+    )
   let state =
     State(
       ..st.deliver_unbuffered(state, "READY", built.payload),

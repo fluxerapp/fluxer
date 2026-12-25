@@ -31,10 +31,11 @@ fn channel_active(states: List(Entry), channel: ChannelId) -> Bool {
 pub fn check_join(
   states: List(Entry),
   channel: ChannelId,
+  required required: Bool,
   capable capable: Bool,
   bot bot: Bool,
 ) -> Result(Nil, GatewayError) {
-  case !bot && !capable && channel_active(states, channel) {
+  case required && !bot && !capable && channel_active(states, channel) {
     True -> Error(error.VoiceE2eeRequired)
     False -> Ok(Nil)
   }

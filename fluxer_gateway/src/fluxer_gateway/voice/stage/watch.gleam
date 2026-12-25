@@ -187,7 +187,11 @@ pub fn listener_joined(
   session: String,
   user: UserId,
 ) -> Run {
-  case stage_env.large(env) && !explicit(run, env, session, channel) {
+  case
+    stage_env.large(env)
+    && !env.stage_states(session)
+    && !explicit(run, env, session, channel)
+  {
     False -> run
     True -> sync(run, env, session, channel, snapshot(run, env, user, channel))
   }
@@ -202,6 +206,7 @@ pub fn listener_left(
 ) -> Run {
   case
     stage_env.large(env)
+    && !env.stage_states(session)
     && !present(run, env, session, user, channel)
     && !set.contains(stage_env.audience(run, env, channel).watchers, session)
   {

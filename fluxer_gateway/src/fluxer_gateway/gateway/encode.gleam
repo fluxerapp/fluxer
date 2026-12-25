@@ -81,10 +81,18 @@ fn gateway_error(error: GatewayError, payload: RawJson) -> BytesTree {
       json.object([
         #("code", json.string(info.code)),
         #("message", json.string(info.message)),
+        ..fluxer_voice_refusal(error)
       ])
     Error(Nil) -> raw_json.to_json(payload)
   }
   json.object([#("d", data), #("op", json.int(12))])
   |> json.to_string_tree
   |> bytes_tree.from_string_tree
+}
+
+fn fluxer_voice_refusal(error: GatewayError) -> List(#(String, json.Json)) {
+  case error.refuses_fluxer_voice(error) {
+    True -> [#("fluxer_voice", json.bool(True))]
+    False -> []
+  }
 }

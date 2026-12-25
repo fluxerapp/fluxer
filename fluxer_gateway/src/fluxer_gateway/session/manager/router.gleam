@@ -64,7 +64,14 @@ fn start() -> actor.StartResult(Nil) {
 fn handle(state: Nil, message: Message) -> actor.Next(Nil, Message) {
   case message {
     RemoteStart(session_id, identify, peer, socket, reply, settled) ->
-      requests.start(session_id, identify, peer, socket, reply, Some(settled))
+      requests.start(
+        session_id,
+        session.identify_from_wire(identify),
+        peer,
+        socket,
+        reply,
+        Some(settled),
+      )
     RemoteResume(session_id, token, seq, socket, reply) ->
       requests.resume(session_id, token, seq, socket, reply)
   }

@@ -63,7 +63,8 @@ fn video_gate(run: Run, env: Env, channel: ChannelId) -> Run {
   let aud = stage_env.audience(run, env, channel)
   let participants =
     dict.size(aud.listeners) + list.length(env.speaker_users(channel))
-  let open = participants <= env.max_video
+  let open =
+    stage_env.uncapped(run, env, channel) || participants <= env.max_video
   case open == aud.video_open {
     True -> run
     False ->
@@ -141,6 +142,7 @@ pub fn moderators(run: Run, env: Env) -> Run {
 
 pub fn idle(run: Run, env: Env) -> Run {
   let run = stage_env.disarm(run, model.IdleTick)
+  let run = stage_env.map(run, model.prune_regrants(_, env.now_ms))
   let run = watch.forget_dead(run, env)
   let run = stage_env.moderator_presences(run, env)
   let run =
@@ -304,7 +306,9 @@ fn check_instances(env: Env, instances: Dict(ChannelId, Instance)) -> Nil {
 
 pub fn rearm(run: Run, env: Env) -> Run {
   case
-    dict.is_empty(run.state.instances) && dict.is_empty(run.state.audiences)
+    dict.is_empty(run.state.instances)
+    && dict.is_empty(run.state.audiences)
+    && dict.is_empty(run.state.regrants)
   {
     True -> run
     False -> stage_env.arm(run, env, model.IdleTick, settings.idle_tick_ms())

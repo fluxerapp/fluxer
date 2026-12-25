@@ -9,6 +9,8 @@ import fluxer_gateway/core/permissions.{type Permissions}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
 import fluxer_gateway/perms
+import fluxer_gateway/voice/age_gate
+import fluxer_gateway/voice/engine.{type FluxerVoiceGrant, type RoomEngine}
 import fluxer_gateway/voice/entry.{type Entry}
 import fluxer_gateway/voice/guild_state.{type Ctx, type Step}
 import fluxer_gateway/voice/stage/model.{
@@ -35,13 +37,19 @@ pub type Env {
     sessions_of: fn(UserId) -> List(String),
     session_alive: fn(String) -> Bool,
     capable: fn(String) -> Bool,
+    stage_states: fn(String) -> Bool,
     speakers: fn(ChannelId) -> List(Entry),
     speaker_users: fn(ChannelId) -> List(UserId),
     occupied: fn(ChannelId) -> Bool,
     speaker_of: fn(ConnectionId) -> Option(Entry),
     awaiting: fn(ConnectionId) -> Bool,
     entries_of: fn(UserId) -> List(Entry),
+    entry_nonce: fn(Entry) -> Option(String),
     virtual_access: fn(UserId, ChannelId) -> Bool,
+    adult: fn(UserId) -> Option(Bool),
+    voice_admission: fn(UserId, ChannelId, List(Bool)) ->
+      Result(Nil, GatewayError),
+    server_down: fn(String) -> Bool,
     max_video: Int,
     now_ms: Int,
     notify: fn(Msg) -> Nil,
@@ -59,6 +67,7 @@ pub type TokenResult {
     region_id: Option(String),
     server_id: Option(String),
   )
+  FluxerVoiceTokenGranted(grant: FluxerVoiceGrant)
   TokenRefused(connection: ConnectionId, reason: String)
 }
 
@@ -69,13 +78,31 @@ pub type Msg {
     sent: List(ConnectionId),
     result: Result(List(TokenResult), Nil),
   )
+  Reissued(
+    channel: ChannelId,
+    moves: List(Reissue),
+    result: Result(List(TokenResult), Nil),
+  )
   Loaded(result: Result(List(RawJson), Nil))
   Stale(instances: List(#(ChannelId, Int)))
+  Orphaned(session: String)
+  MoveGrace(connection: ConnectionId, at: Int)
+}
+
+pub type Reissue {
+  Reissue(user: UserId, from: ConnectionId, to: ConnectionId, nonce: String)
 }
 
 pub type Effect {
   Send(sessions: List(String), event: String, payload: RawJson)
   ToModerators(channel: ChannelId, event: String, payloads: List(RawJson))
+  AudienceState(
+    channel: ChannelId,
+    user: UserId,
+    connection: ConnectionId,
+    present: Bool,
+    payload: RawJson,
+  )
   ToViewers(
     channel: ChannelId,
     event: String,
@@ -211,6 +238,25 @@ pub fn can_join(env: Env, user: UserId, channel: ChannelId) -> Bool {
   && permissions.has(bits, permissions.Connect)
 }
 
+pub fn minor_refused(
+  env: Env,
+  user: UserId,
+  channel: ChannelId,
+  marked: Bool,
+  fluxer_voice: Bool,
+) -> Bool {
+  fluxer_voice
+  && is_minor(env, user, marked)
+  && age_gate.restricted(env.facts, env.channel, channel)
+}
+
+pub fn is_minor(env: Env, user: UserId, marked: Bool) -> Bool {
+  case env.adult(user) {
+    Some(adult) -> !adult
+    None -> marked
+  }
+}
+
 pub fn is_timed_out(env: Env, user: UserId) -> Bool {
   case env.member(user) {
     Some(value) -> member.is_timed_out(value, now_ms: env.now_ms)
@@ -231,6 +277,17 @@ pub fn available(env: Env) -> Bool {
 
 pub fn large(env: Env) -> Bool {
   guild.member_count(env.facts) >= settings.large_guild_members()
+}
+
+pub fn stage_engine(run: Run, env: Env, channel: ChannelId) -> RoomEngine {
+  engine.stage_engine(
+    env.speakers(channel),
+    model.listening_engine(audience(run, env, channel)),
+  )
+}
+
+pub fn uncapped(run: Run, env: Env, channel: ChannelId) -> Bool {
+  engine.stage_uncapped(stage_engine(run, env, channel))
 }
 
 pub fn speaker_slots_used(run: Run, env: Env, channel: ChannelId) -> Int {

@@ -20,6 +20,13 @@ pub fn is_stage(event: String) -> Bool {
   string.starts_with(event, "STAGE_") || event == join_queued
 }
 
+pub fn is_fluxer_only(event: String) -> Bool {
+  event == counts_update
+  || event == audience_list_update
+  || event == voice_states_sync
+  || event == join_queued
+}
+
 pub fn is_stage_message(kind: Int) -> Bool {
   kind >= 27 && kind <= 31
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/guild_create.{type GuildCreate}
-import fluxer_gateway/core/id.{type GuildId, type UserId}
+import fluxer_gateway/core/id.{type ChannelId, type GuildId, type UserId}
 import fluxer_gateway/core/presence.{type Presence}
 import fluxer_gateway/core/session.{
   type ClientOp, type IdentifyFlags, type SessionId, type SessionRef,
@@ -83,9 +83,11 @@ pub opaque type GuildFacts {
     id: GuildId,
     owner: Option(UserId),
     nsfw_level: NsfwLevel,
+    nsfw: Bool,
     features: List(String),
     member_count: Int,
     unavailable: Bool,
+    afk_channel: Option(ChannelId),
   )
 }
 
@@ -100,9 +102,11 @@ pub fn facts(
     id:,
     owner:,
     nsfw_level:,
+    nsfw: nsfw_level == NsfwAgeRestricted,
     features:,
     member_count:,
     unavailable: False,
+    afk_channel: option.None,
   )
 }
 
@@ -127,6 +131,14 @@ pub fn nsfw_level(facts: GuildFacts) -> NsfwLevel {
   facts.nsfw_level
 }
 
+pub fn is_age_restricted(facts: GuildFacts) -> Bool {
+  facts.nsfw
+}
+
+pub fn set_nsfw(facts: GuildFacts, nsfw: Bool) -> GuildFacts {
+  GuildFacts(..facts, nsfw:)
+}
+
 pub fn features(facts: GuildFacts) -> List(String) {
   facts.features
 }
@@ -149,6 +161,17 @@ pub fn set_member_count(facts: GuildFacts, count: Int) -> GuildFacts {
 
 pub fn set_unavailable(facts: GuildFacts, unavailable: Bool) -> GuildFacts {
   GuildFacts(..facts, unavailable:)
+}
+
+pub fn afk_channel(facts: GuildFacts) -> Option(ChannelId) {
+  facts.afk_channel
+}
+
+pub fn set_afk_channel(
+  facts: GuildFacts,
+  afk_channel: Option(ChannelId),
+) -> GuildFacts {
+  GuildFacts(..facts, afk_channel:)
 }
 
 pub fn send(guild: GuildRef, request: GuildRequest) -> Nil {

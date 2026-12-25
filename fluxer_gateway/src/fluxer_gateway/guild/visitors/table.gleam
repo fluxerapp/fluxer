@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/core/id
-import fluxer_gateway/core/session.{type SessionRef}
+import fluxer_gateway/core/session.{type IdentifyFlags, type SessionRef}
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Monitor, type Pid}
 import gleam/list
@@ -28,6 +28,7 @@ pub type Visitor {
     since_ms: Int,
     focus: List(Int),
     view: Set(Int),
+    flags: IdentifyFlags,
   )
 }
 
@@ -137,9 +138,25 @@ pub fn remove(table: Table, key: String) -> #(Table, Option(Visitor)) {
   }
 }
 
+const peer_visitor_size = 12
+
+@external(erlang, "erlang", "tuple_size")
+fn tuple_size(value: a) -> Int
+
+@external(erlang, "erlang", "append_element")
+fn append_element(value: a, field: b) -> a
+
+fn visitor_from_peer(visitor: Visitor) -> Visitor {
+  case tuple_size(visitor) == peer_visitor_size {
+    True -> append_element(visitor, session.no_flags())
+    False -> visitor
+  }
+}
+
 pub fn rehome(table: Table, watch: fn(Pid) -> Monitor) -> Table {
   let visitors =
     dict.map_values(table.visitors, fn(_, visitor) {
+      let visitor = visitor_from_peer(visitor)
       Visitor(..visitor, monitor: watch(visitor.pid))
     })
   Table(

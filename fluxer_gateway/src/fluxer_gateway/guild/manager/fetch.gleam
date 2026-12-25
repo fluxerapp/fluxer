@@ -2,6 +2,7 @@
 
 import fluxer_gateway/api/client.{type ApiError}
 import fluxer_gateway/config/durations
+import fluxer_gateway/config/rollout
 import fluxer_gateway/core/clock.{type Deadline}
 import fluxer_gateway/core/id.{type GuildId}
 import fluxer_gateway/core/json_scan
@@ -31,6 +32,13 @@ fn worker_stop_timeout_ms() -> Int {
 
 const collections = ["guild", "roles", "channels", "emojis", "stickers"]
 
+pub fn guild_collections() -> List(String) {
+  case rollout.soundboard_enabled() {
+    True -> list.append(collections, ["soundboard_sounds"])
+    False -> collections
+  }
+}
+
 pub type FetchError {
   FetchApi(error: ApiError)
   FetchTimeout
@@ -48,8 +56,30 @@ type Worker {
 }
 
 pub fn load(guild: GuildId, deadline: Deadline) -> Result(Loaded, FetchError) {
+  load_named(guild, guild_collections(), deadline)
+}
+
+pub fn load_cold(
+  guild: GuildId,
+  deadline: Deadline,
+) -> Result(Loaded, FetchError) {
+  load_named(guild, cold_collections(), deadline)
+}
+
+pub fn cold_collections() -> List(String) {
+  case rollout.fluxer_voice_enabled() {
+    True -> ["voice_states", ..guild_collections()]
+    False -> guild_collections()
+  }
+}
+
+fn load_named(
+  guild: GuildId,
+  names: List(String),
+  deadline: Deadline,
+) -> Result(Loaded, FetchError) {
   use collected <- result.try(gather(
-    ["members", ..collections],
+    ["members", ..names],
     fn(name) { fetch_collection(guild, name, deadline) },
     deadline,
   ))
@@ -144,27 +174,35 @@ fn fetch_collection(
 ) -> Result(Collection, FetchError) {
   case name {
     "members" -> fetch_members(guild, None, [], deadline)
-    _ -> {
-      use reply <- result.try(
-        client.call_raw_with_retry(
-          "guild_collection",
-          [
-            #("guild_id", id.guild_json(guild)),
-            #("collection", json.string(name)),
-          ],
-          deadline,
-        )
-        |> result.map_error(FetchApi),
-      )
-      let fields = json_scan.object(reply) |> result.unwrap([])
-      case name {
-        "channels" -> channels_collection(fields)
-        _ ->
-          list.key_find(fields, name)
-          |> result.map(Whole)
-          |> result.replace_error(BadCollection(name))
-      }
-    }
+    "voice_states" | "soundboard_sounds" ->
+      Ok(fetch_whole(guild, name, deadline) |> result.unwrap(Items([])))
+    _ -> fetch_whole(guild, name, deadline)
+  }
+}
+
+fn fetch_whole(
+  guild: GuildId,
+  name: String,
+  deadline: Deadline,
+) -> Result(Collection, FetchError) {
+  use reply <- result.try(
+    client.call_raw_with_retry(
+      "guild_collection",
+      [
+        #("guild_id", id.guild_json(guild)),
+        #("collection", json.string(name)),
+      ],
+      deadline,
+    )
+    |> result.map_error(FetchApi),
+  )
+  let fields = json_scan.object(reply) |> result.unwrap([])
+  case name {
+    "channels" -> channels_collection(fields)
+    _ ->
+      list.key_find(fields, name)
+      |> result.map(Whole)
+      |> result.replace_error(BadCollection(name))
   }
 }
 

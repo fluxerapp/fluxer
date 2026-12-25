@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/cluster/router
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/core/error.{type RpcError, RpcFailed, UnknownMethod}
 import fluxer_gateway/core/id.{type GuildId}
 import fluxer_gateway/core/node
@@ -76,7 +77,8 @@ pub fn handle_local(method: String, params: Params) -> Result(Json, RpcError) {
     | "guild.stage_instance_remove"
     | "guild.voice_stage_update"
     | "guild.voice_confirm_joins"
-    | "guild.voice_left_batch" -> voice(method, params)
+    | "guild.voice_left_batch"
+    | "guild.voice_stage_reissue" -> voice(method, params)
     _ -> Error(UnknownMethod(method))
   }
 }
@@ -119,18 +121,43 @@ fn voice(method: String, params: Params) -> Result(Json, RpcError) {
 pub fn voice_call(guild: GuildId, call: RpcCall) -> Result(Json, RpcError) {
   case router.owner(router.GuildKey(guild), node.Guilds) {
     router.Remote(owner) ->
-      infra.forward_call(owner, "voice_owned_encoded", [
-        remote.arg(guild),
-        remote.arg(call),
-      ])
-      |> result.map(fn(body) { raw_json.wrap_string(body) |> raw_json.to_json })
+      case wire.speaks(owner, voice_call_epoch(call)) {
+        False -> Error(RpcFailed("peer_wire_epoch"))
+        True ->
+          infra.forward_call(owner, "voice_owned_encoded", [
+            remote.arg(guild),
+            remote.arg(for_owner(owner, call)),
+          ])
+          |> result.map(fn(body) {
+            raw_json.wrap_string(body) |> raw_json.to_json
+          })
+      }
     router.OwnerUnavailable(_) -> Error(error.RpcTimeout)
     router.Local -> voice_owned(guild, call)
   }
 }
 
+fn for_owner(owner: node.Node, call: RpcCall) -> RpcCall {
+  case wire.speaks(owner, wire.leave_nonce_epoch) {
+    True -> call
+    False -> guild_state.unbound(call)
+  }
+}
+
+pub fn voice_call_epoch(call: RpcCall) -> Int {
+  case call {
+    guild_state.ClearStreams(..) -> wire.voice_forms_epoch
+    guild_state.StreamOp(..) -> wire.stream_epoch
+    guild_state.ServerMoved(..) -> wire.server_moved_epoch
+    guild_state.ReplaceServer(..) -> wire.replace_epoch
+    guild_state.Stage(guild_state.ReissueListeners(..)) ->
+      wire.stage_reissue_epoch
+    _ -> 0
+  }
+}
+
 pub fn voice_owned_encoded(guild: GuildId, call: RpcCall) -> #(Bool, BitArray) {
-  encoded(voice_owned(guild, call))
+  encoded(voice_owned(guild, guild_state.from_peer(call)))
 }
 
 fn voice_owned(guild: GuildId, call: RpcCall) -> Result(Json, RpcError) {

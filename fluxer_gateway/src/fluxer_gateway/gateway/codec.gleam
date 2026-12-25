@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/config/rollout
 import fluxer_gateway/core/error.{type CloseCode}
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type ClientOp, type Identify}
@@ -120,6 +121,18 @@ pub fn route(op: Opcode, data: Dynamic) -> Route {
         True -> Forward(session.RequestForumUnreads(data))
         False -> unknown_opcode()
       }
+    opcode.RequestSoundboardSounds ->
+      case rollout.soundboard_enabled(), is_object(data) {
+        False, _ -> unknown_opcode()
+        True, True -> Forward(session.RequestSoundboardSounds(data))
+        True, False ->
+          Reject(error.DecodeError, "Invalid soundboard sounds payload")
+      }
+    opcode.StreamCreate -> stream(session.StreamCreate, data)
+    opcode.StreamDelete -> stream(session.StreamDelete, data)
+    opcode.StreamWatch -> stream(session.StreamWatch, data)
+    opcode.StreamPing -> stream(session.StreamPing, data)
+    opcode.StreamSetPaused -> stream(session.StreamSetPaused, data)
     _ -> unknown_opcode()
   }
 }
@@ -133,6 +146,28 @@ pub fn signal_route(frame: BitArray) -> Route {
   case data {
     Ok(data) -> Forward(session.VoiceSignal(data))
     Error(Nil) -> Ignore
+  }
+}
+
+fn stream(op: session.StreamOp, data: Dynamic) -> Route {
+  case is_object(data) {
+    True -> Forward(session.StreamRequest(op, data))
+    False -> Reject(error.DecodeError, "Invalid stream payload")
+  }
+}
+
+pub fn without_streams(frame: Frame) -> Frame {
+  case frame {
+    Frame(op:, body: RouteBody(found)) ->
+      case opcode.is_stream(op) {
+        True ->
+          Frame(
+            op: opcode.Unknown,
+            body: RouteBody(option.map(found, fn(_) { unknown_opcode() })),
+          )
+        False -> frame
+      }
+    _ -> frame
   }
 }
 

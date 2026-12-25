@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/config/rollout
 import fluxer_gateway/core/channel.{type Channel}
 import fluxer_gateway/core/guild.{type GuildFacts} as core_guild
 import fluxer_gateway/core/id.{type ChannelId, type GuildId, type RoleId}
@@ -26,11 +27,19 @@ pub type GuildData {
     channel_patches: Dict(Int, Dict(String, RawJson)),
     emojis: RawJson,
     stickers: RawJson,
+    soundboard_sounds: RawJson,
   )
 }
 
 pub type Loaded {
-  Loaded(data: GuildData, members: List(Member))
+  Loaded(data: GuildData, members: List(Member), voice_states: List(BitArray))
+}
+
+@external(erlang, "erlang", "tuple_size")
+fn loaded_size(loaded: Loaded) -> Int
+
+pub fn is_current(loaded: Loaded) -> Bool {
+  loaded_size(loaded) == 4
 }
 
 pub fn guild_id(data: GuildData) -> GuildId {
@@ -99,6 +108,21 @@ pub fn roles_json(data: GuildData) -> Json {
 
 pub fn channels_json(data: GuildData, channels: List(Channel)) -> Json {
   json.array(channels, fn(row) { raw_json.to_json(channel_wire(data, row)) })
+}
+
+pub fn visible_soundboard_sounds(data: GuildData) -> RawJson {
+  case rollout.soundboard_enabled() {
+    True -> data.soundboard_sounds
+    False -> raw_json.wrap(<<"[]">>)
+  }
+}
+
+pub fn soundboard_sounds_fields(data: GuildData) -> List(#(String, Json)) {
+  let visible = visible_soundboard_sounds(data)
+  case raw_json.items(visible) {
+    Ok([_, ..]) -> [#("soundboard_sounds", raw_json.to_json(visible))]
+    _ -> []
+  }
 }
 
 pub fn properties_json(data: GuildData, extra: List(#(String, Json))) -> Json {

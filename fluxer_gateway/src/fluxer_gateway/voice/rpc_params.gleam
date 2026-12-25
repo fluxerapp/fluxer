@@ -7,6 +7,7 @@ import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
 import fluxer_gateway/guild/rpc/params.{type Params}
 import fluxer_gateway/voice/guild_state.{type RpcCall}
+import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
@@ -191,11 +192,40 @@ pub fn guild_call(
       use seen <- result.try(seen_list(params, "leaves"))
       Ok(GuildCall(guild, guild_state.Stage(guild_state.LeftBatch(seen))))
     }
+    "guild.voice_stage_reissue" -> {
+      use guild <- result.try(guild_id(params, "guild_id"))
+      use channel <- result.try(channel_id(params, "channel_id"))
+      use server_id <- result.try(server_id(params, "server_id"))
+      use limit <- result.try(reissue_limit(params, "limit"))
+      Ok(GuildCall(
+        guild,
+        guild_state.Stage(guild_state.ReissueListeners(
+          channel:,
+          server_id:,
+          limit:,
+        )),
+      ))
+    }
     _ -> Error(error.UnknownMethod(method))
   }
 }
 
 const max_seen = 5000
+
+fn server_id(params: Params, key: String) -> Result(String, RpcError) {
+  case optional_text(params, key) {
+    Some(found) if found != "" -> Ok(found)
+    _ -> Error(error.InvalidParams)
+  }
+}
+
+fn reissue_limit(params: Params, key: String) -> Result(Int, RpcError) {
+  use value <- result.try(params.field(params, key))
+  case params.flexible_int(value) {
+    Ok(limit) if limit >= 0 -> Ok(int.min(limit, max_seen))
+    _ -> Error(error.InvalidParams)
+  }
+}
 
 fn optional_user(params: Params, key: String) -> Option(UserId) {
   user_id(params, key) |> option.from_result
@@ -227,5 +257,9 @@ fn seen(item: RawJson) -> Result(guild_state.Seen, Nil) {
     json_tree.field(tree, "room")
     |> result.try(json_tree.string)
     |> option.from_result
-  Ok(guild_state.Seen(user:, connection:, room:))
+  let nonce =
+    json_tree.field(tree, "token_nonce")
+    |> result.try(json_tree.string)
+    |> option.from_result
+  Ok(guild_state.Seen(user:, connection:, room:, nonce:))
 }

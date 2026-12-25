@@ -358,7 +358,7 @@ pub fn dm_rehydration_before_the_old_session_hands_off_keeps_the_call_test() {
   client.session_rehydrated(rebound, [g.channel_id(5016)])
   assert api.eventually(fn() { monitors_call(moved) })
   client.session_handed_off(one.ref)
-  client.session_closed(one.ref)
+  client.session_closed(one.ref, keep_calls: True)
   fake.exit_normally(one)
   assert wait.until(5000, fn() { !process.is_alive(old) })
   let current = dm_server_pid(rebound)

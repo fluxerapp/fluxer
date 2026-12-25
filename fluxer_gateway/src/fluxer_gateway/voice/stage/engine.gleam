@@ -11,8 +11,11 @@ import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/stage_event
 import fluxer_gateway/core/voice_key
 import fluxer_gateway/core/voice_state as core_voice_state
+import fluxer_gateway/voice/connection
+import fluxer_gateway/voice/engine as voice_engine
 import fluxer_gateway/voice/entry
 import fluxer_gateway/voice/geo
+import fluxer_gateway/voice/guild_rpc
 import fluxer_gateway/voice/guild_state.{type StageCall, type Update}
 import fluxer_gateway/voice/permission_sync
 import fluxer_gateway/voice/stage/audience_list
@@ -34,6 +37,7 @@ import fluxer_gateway/voice/stage/transition
 import fluxer_gateway/voice/stage/watch
 import fluxer_gateway/voice/stage/wire
 import fluxer_gateway/voice/token
+import gleam/bool
 import gleam/dict
 import gleam/dynamic/decode
 import gleam/erlang/process
@@ -41,6 +45,7 @@ import gleam/int
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/order
 import gleam/result
 import gleam/set
 
@@ -130,6 +135,11 @@ pub fn handle_call(
     }
     guild_state.ConfirmJoins(seen) -> sync.confirm(run, env, seen)
     guild_state.LeftBatch(seen) -> sync.left(run, env, seen)
+    guild_state.ReissueListeners(channel:, server_id:, limit:) -> {
+      let #(run, reissued) =
+        join.reissue_from(run, env, channel, server_id, limit)
+      #(run, Ok(json.object([#("reissued", json.int(reissued))])))
+    }
     guild_state.SpeakerStates(channel) -> #(
       run,
       Ok(
@@ -168,6 +178,8 @@ pub fn handle_msg(state: StageState, env: Env, msg: Msg) -> Outcome {
     }
     Tokens(channel, sent, result) ->
       join.tokens(run, env, channel, sent, result)
+    stage_env.Reissued(channel, moves, result) ->
+      join.reissued(run, env, channel, moves, result)
     Loaded(result) -> loaded(run, env, result)
     stage_env.Stale(instances) ->
       list.fold(instances, run, fn(acc, pair) {
@@ -180,8 +192,50 @@ pub fn handle_msg(state: StageState, env: Env, msg: Msg) -> Outcome {
           False,
         ).0
       })
+    stage_env.Orphaned(session) -> drop_orphans(run, env, session)
+    stage_env.MoveGrace(connection, at) ->
+      join.move_grace(run, env, connection, at)
   }
   finish(run, env)
+}
+
+pub fn session_closed(state: StageState, env: Env, session: String) -> Outcome {
+  case bound_to(state, session) {
+    [] -> Nil
+    _ -> env.notify_after(stage_env.Orphaned(session), orphan_grace_ms())
+  }
+  Outcome(state, [])
+}
+
+fn drop_orphans(run: Run, env: Env, session: String) -> Run {
+  case env.session_alive(session) {
+    True -> run
+    False ->
+      list.fold(bound_to(run.state, session), run, fn(acc, pair) {
+        join.leave(acc, env, pair.0, pair.1, True, model.Dropped)
+      })
+  }
+}
+
+fn bound_to(
+  state: StageState,
+  session: String,
+) -> List(#(ChannelId, Listener)) {
+  listeners(state) |> list.filter(fn(pair) { { pair.1 }.session == session })
+}
+
+fn orphan_grace_ms() -> Int {
+  connection.orphan_grace_ms()
+}
+
+fn watch_orphans(state: StageState, env: Env) -> Nil {
+  listeners(state)
+  |> list.map(fn(pair) { { pair.1 }.session })
+  |> list.unique
+  |> list.filter(fn(session) { !env.session_alive(session) })
+  |> list.each(fn(session) {
+    env.notify_after(stage_env.Orphaned(session), orphan_grace_ms())
+  })
 }
 
 pub fn lazy_request(
@@ -192,9 +246,13 @@ pub fn lazy_request(
   data: JsonTree,
 ) -> Option(Outcome) {
   let guild = id.guild_id_to_int(env.guild)
-  case audience_list.parse(data, guild), watch.parse(data, guild) {
-    Error(Nil), Error(Nil) -> None
-    wanted, watched -> {
+  case
+    env.stage_states(session),
+    audience_list.parse(data, guild),
+    watch.parse(data, guild)
+  {
+    True, _, _ | False, Error(Nil), Error(Nil) -> None
+    False, wanted, watched -> {
       let run = stage_env.start(state)
       let run = case watched {
         Ok(channels) -> watch.set_watch(run, env, session, user, channels)
@@ -237,20 +295,25 @@ pub fn move_member(
       })
       |> moved
       |> Some
-    [_, ..], Some(channel) ->
-      case stage_env.can_join(env, moderator, channel), into_stage {
-        False, _ -> Some(#(run, failure("moderator_missing_connect")))
-        True, True -> {
+    [_, ..], Some(channel) if into_stage ->
+      case stage_env.can_join(env, moderator, channel) {
+        False -> Some(#(run, failure("moderator_missing_connect")))
+        True -> {
           let sessions = list.map(selected, fn(pair) { { pair.1 }.session })
-          case move_refusal(run, env, user, channel, sessions) {
+          let minor = list.any(selected, fn(pair) { { pair.1 }.minor })
+          let fluxer_voice =
+            list.any(selected, fn(pair) { { pair.1 }.fluxer_voice })
+          case
+            move_refusal(run, env, user, channel, sessions, minor, fluxer_voice)
+          {
             Some(reason) -> Some(#(run, failure(reason)))
             None ->
               place_listeners(run, env, channel, selected) |> moved |> Some
           }
         }
-        True, False ->
-          listeners_into_voice(run, env, channel, selected) |> moved |> Some
       }
+    [_, ..], Some(channel) ->
+      Some(listeners_into_voice(run, env, user, moderator, channel, selected))
     [], Some(channel) if into_stage ->
       case
         stage_env.can_join(env, moderator, channel),
@@ -263,7 +326,17 @@ pub fn move_member(
             list.map(entries, fn(found) {
               option.unwrap(entry.session_id(found), "")
             })
-          case move_refusal(run, env, user, channel, sessions) {
+          case
+            move_refusal(
+              run,
+              env,
+              user,
+              channel,
+              sessions,
+              list.any(entries, entry.is_minor),
+              list.any(entries, entry.is_fluxer_voice),
+            )
+          {
             Some(reason) -> Some(#(run, failure(reason)))
             None ->
               place_entries(run, env, user, channel, entries) |> moved |> Some
@@ -285,9 +358,17 @@ fn place_listeners(
     let #(from, found) = pair
     case from == channel {
       True -> acc
-      False ->
+      False -> {
+        let #(acc, taken) = join.take_moved(acc, found.connection)
         acc
-        |> join.leave(env, from, found, True, model.Departed)
+        |> join.leave(env, from, found, !found.fluxer_voice, model.Departed)
+        |> join.record_move(
+          env,
+          found.user,
+          found.connection,
+          channel,
+          left_rooms(from, found, taken),
+        )
         |> join.place(
           env,
           channel,
@@ -296,9 +377,45 @@ fn place_listeners(
           found.geo,
           found.self_deaf,
           found.is_mobile,
+          found.client,
+          found.minor,
           0,
           Some(found.connection),
         )
+        |> join.arm_move(env, found.connection)
+      }
+    }
+  })
+}
+
+fn left_rooms(
+  from: ChannelId,
+  found: Listener,
+  taken: List(model.MovedRoom),
+) -> List(model.MovedRoom) {
+  case found.fluxer_voice {
+    True -> [model.ListenerRoom(from, found), ..taken]
+    False -> taken
+  }
+}
+
+fn voice_sources(
+  connection: voice_key.ConnectionId,
+  target: ChannelId,
+  rooms: List(model.MovedRoom),
+) -> List(guild_state.Source) {
+  rooms
+  |> list.filter(fn(room) { model.moved_room_channel(room) != target })
+  |> list.map(fn(room) {
+    case room {
+      model.ListenerRoom(channel:, listener:) ->
+        guild_state.Source(
+          channel:,
+          connection_id: connection,
+          nonce: Some(listener.nonce),
+        )
+      model.VoiceRoom(channel:, nonce:) ->
+        guild_state.Source(channel:, connection_id: connection, nonce:)
     }
   })
 }
@@ -306,19 +423,57 @@ fn place_listeners(
 fn listeners_into_voice(
   run: Run,
   env: Env,
+  user: UserId,
+  moderator: UserId,
   channel: ChannelId,
   selected: List(#(ChannelId, Listener)),
-) -> Run {
-  list.fold(selected, run, fn(acc, pair) {
-    let #(from, found) = pair
-    acc
-    |> join.leave(env, from, found, False, model.Departed)
-    |> stage_env.emit(
-      stage_env.OnVoice(fn(step, ctx) {
-        speaker.move_into_voice(step, ctx, found, channel)
-      }),
+) -> #(Run, Json) {
+  let checked = {
+    use Nil <- result.try(guild_rpc.target_refusal(env.channel(channel)))
+    use <- bool.guard(
+      !stage_env.can_join(env, moderator, channel),
+      Error(error.VoiceModeratorMissingConnect),
     )
-  })
+    use <- bool.guard(
+      list.any(selected, fn(pair) {
+        stage_env.minor_refused(
+          env,
+          user,
+          channel,
+          { pair.1 }.minor,
+          { pair.1 }.fluxer_voice,
+        )
+      }),
+      Error(error.VoiceAgeRestricted),
+    )
+    env.voice_admission(
+      user,
+      channel,
+      list.map(selected, fn(pair) { speaker.voice_capable(pair.1) }),
+    )
+  }
+  case checked {
+    Error(reason) -> #(run, failure(guild_rpc.reason_text(reason)))
+    Ok(Nil) ->
+      list.fold(selected, run, fn(acc, pair) {
+        let #(from, found) = pair
+        let #(acc, taken) = join.take_moved(acc, found.connection)
+        let sources =
+          voice_sources(
+            found.connection,
+            channel,
+            left_rooms(from, found, taken),
+          )
+        acc
+        |> join.leave(env, from, found, False, model.MovedToVoice)
+        |> stage_env.emit(
+          stage_env.OnVoice(fn(step, ctx) {
+            speaker.move_into_voice(step, ctx, found, from, channel, sources)
+          }),
+        )
+      })
+      |> moved
+  }
 }
 
 fn place_entries(
@@ -330,12 +485,20 @@ fn place_entries(
 ) -> Run {
   list.fold(entries, run, fn(acc, found) {
     let session = option.unwrap(entry.session_id(found), "")
+    let connection = entry.connection_id(found)
+    let #(acc, taken) = join.take_moved(acc, connection)
+    let rooms = case entry.is_fluxer_voice(found), entry.channel(found) {
+      True, Some(from) -> [
+        model.VoiceRoom(from, env.entry_nonce(found)),
+        ..taken
+      ]
+      _, _ -> taken
+    }
     acc
     |> stage_env.emit(
-      stage_env.OnVoice(fn(step, ctx) {
-        speaker.release(step, ctx, entry.connection_id(found))
-      }),
+      stage_env.OnVoice(fn(step, ctx) { speaker.release(step, ctx, connection) }),
     )
+    |> join.record_move(env, user, connection, channel, rooms)
     |> join.place(
       env,
       channel,
@@ -344,9 +507,12 @@ fn place_entries(
       geo.unknown(),
       entry.has(found, core_voice_state.SelfDeaf),
       entry.has(found, core_voice_state.IsMobile),
+      voice_engine.entry_client(found),
+      entry.is_minor(found),
       0,
-      Some(entry.connection_id(found)),
+      Some(connection),
     )
+    |> join.arm_move(env, connection)
   })
 }
 
@@ -358,16 +524,24 @@ fn access_refusal(env: Env, sessions: List(String)) -> Option(String) {
   }
 }
 
+const age_restricted = "voice_age_restricted"
+
 fn move_refusal(
   run: Run,
   env: Env,
   user: UserId,
   channel: ChannelId,
   sessions: List(String),
+  marked: Bool,
+  fluxer_voice: Bool,
 ) -> Option(String) {
-  case access_refusal(env, sessions) {
-    Some(reason) -> Some(reason)
-    None ->
+  case
+    access_refusal(env, sessions),
+    stage_env.minor_refused(env, user, channel, marked, fluxer_voice)
+  {
+    Some(reason), _ -> Some(reason)
+    None, True -> Some(age_restricted)
+    None, False ->
       case join.move_capacity(run, env, user, channel) {
         Ok(Nil) -> None
         Error(_) -> Some("stage_full")
@@ -434,12 +608,12 @@ pub fn member_voice(
         let acc =
           acc
           |> stage_env.put_audience(channel, model.put_listener(aud, next))
-          |> dirty.send_own(env, Some(channel), next)
+          |> dirty.publish(env, channel, next, True)
           |> dirty.queue_upsert(env, channel, next.connection)
           |> dirty.changed(env, channel, Some(found), Some(next))
-        case found.deaf == deaf, found.phase {
-          False, model.Issued(_) -> join.reissue(acc, env, channel, next)
-          _, _ -> acc
+        case found.deaf == deaf, found.phase, found.fluxer_voice {
+          False, model.Issued(_), False -> join.reissue(acc, env, channel, next)
+          _, _, _ -> acc
         }
       }
     }
@@ -473,16 +647,32 @@ pub fn channel_deleted(
 
 pub type Scope {
   AllListeners
+  FluxerVoiceOnly
   Users(List(UserId))
   Channels(List(ChannelId))
 }
 
 pub fn revalidate(state: StageState, env: Env, scope: Scope) -> Outcome {
-  let run = stage_env.start(state)
+  stage_env.start(state)
+  |> recheck_scope(env, scope)
+  |> finish(env)
+}
+
+fn recheck_scope(run: Run, env: Env, scope: Scope) -> Run {
+  let state = run.state
   let run = case scope {
     AllListeners ->
       dict.fold(state.audiences, run, fn(acc, channel, aud) {
         recheck_all(acc, env, channel, aud)
+      })
+    FluxerVoiceOnly ->
+      dict.fold(state.audiences, run, fn(acc, channel, aud) {
+        dict.fold(aud.listeners, acc, fn(acc, _, found) {
+          case found.fluxer_voice {
+            True -> recheck(acc, env, channel, found)
+            False -> acc
+          }
+        })
       })
     Channels(changed) -> {
       let changed = set.from_list(changed)
@@ -503,26 +693,27 @@ pub fn revalidate(state: StageState, env: Env, scope: Scope) -> Outcome {
   let speaker_wanted = case scope {
     Users(users) -> {
       let wanted = set.from_list(users)
-      fn(_channel, user) { set.contains(wanted, user) }
+      fn(_channel, found) { set.contains(wanted, entry.user(found)) }
     }
     Channels(changed) -> {
       let changed = set.from_list(changed)
-      fn(channel, _user) { affected(env, changed, channel) }
+      fn(channel, _found) { affected(env, changed, channel) }
     }
-    AllListeners -> fn(_channel, _user) { True }
+    FluxerVoiceOnly -> fn(_channel, found) { entry.is_fluxer_voice(found) }
+    AllListeners -> fn(_channel, _found) { True }
   }
   let run =
     list.fold(stage_channels(env, state), run, fn(acc, channel) {
       env.speakers(channel)
       |> list.filter(fn(found) {
-        speaker_wanted(channel, entry.user(found))
+        speaker_wanted(channel, found)
         && stage_env.is_timed_out(env, entry.user(found))
       })
       |> list.fold(acc, fn(acc, found) {
         transition.demote(acc, env, channel, found)
       })
     })
-  finish(run, env)
+  run
 }
 
 fn affected(env: Env, changed: set.Set(ChannelId), channel: ChannelId) -> Bool {
@@ -583,20 +774,32 @@ fn recheck(run: Run, env: Env, channel: ChannelId, found: Listener) -> Run {
     env.member(found.user),
     stage_env.is_stage_channel(env, channel)
     && stage_env.can_join(env, found.user, channel)
+    && !stage_env.minor_refused(
+      env,
+      found.user,
+      channel,
+      found.minor,
+      found.fluxer_voice,
+    )
   {
     None, _ | _, False ->
       join.leave(run, env, channel, found, True, model.Departed)
     Some(_), True -> {
-      let moderator = stage_env.is_moderator(env, found.user, channel)
-      case moderator == found.moderator {
-        True -> run
-        False -> {
-          let next = Listener(..found, moderator:)
-          let aud = stage_env.audience(run, env, channel)
+      let next =
+        Listener(
+          ..found,
+          moderator: stage_env.is_moderator(env, found.user, channel),
+          minor: stage_env.is_minor(env, found.user, found.minor),
+        )
+      let aud = stage_env.audience(run, env, channel)
+      case next.moderator == found.moderator, next.minor == found.minor {
+        True, True -> run
+        True, False ->
+          stage_env.put_audience(run, channel, model.put_listener(aud, next))
+        False, _ ->
           run
           |> stage_env.put_audience(channel, model.put_listener(aud, next))
           |> dirty.touch_list(env, channel)
-        }
       }
     }
   }
@@ -620,9 +823,12 @@ pub fn reissue_channel(
 }
 
 pub fn resume(state: StageState, env: Env) -> Outcome {
-  let run = stage_env.start(StageState(..state, armed: set.new(), loaded: True))
+  watch_orphans(state, env)
   let run =
-    dict.fold(state.audiences, run, fn(acc, channel, aud) {
+    stage_env.start(StageState(..state, armed: set.new(), loaded: True))
+    |> recheck_scope(env, AllListeners)
+  let run =
+    dict.fold(run.state.audiences, run, fn(acc, channel, aud) {
       let queued =
         dict.values(aud.listeners)
         |> list.filter(fn(found) { found.phase == Queued })
@@ -652,6 +858,7 @@ pub fn resume(state: StageState, env: Env) -> Outcome {
     _ -> stage_env.arm(run, env, model.DisconnectWave, 0)
   }
   let run = flush.rearm_grace(run, env)
+  join.rearm_moves(run.state, env)
   let run = case dict.is_empty(state.upserts) && dict.is_empty(state.removes) {
     True -> run
     False -> sync.flush_persist(run, env)
@@ -774,6 +981,11 @@ pub fn channel_states(
         #("room", json.nullable(found.room, json.string)),
         #("shard", json.nullable(found.shard, json.string)),
         #("stage_role", json.string("audience")),
+        #("mute", json.bool(found.mute)),
+        #("deaf", json.bool(found.deaf)),
+        #("self_mute", json.bool(found.self_mute)),
+        #("self_deaf", json.bool(found.self_deaf)),
+        #("suppress", json.bool(True)),
       ])
     })
   list.append(speaker_states(env, channel), listeners)
@@ -789,6 +1001,7 @@ fn speaker_states(env: Env, channel: ChannelId) -> List(Json) {
       #("region_id", json.nullable(entry.region_id(found), json.string)),
       #("server_id", json.nullable(entry.server_id(found), json.string)),
       #("stage_role", json.string("speaker")),
+      ..entry.mute_fields(found)
     ])
   })
 }
@@ -859,6 +1072,38 @@ pub fn snapshot_states(
         })
         |> list.append(acc)
       }
+    }
+  })
+}
+
+pub fn snapshot_audience(
+  state: StageState,
+  env: Env,
+  user: UserId,
+  visible: fn(ChannelId) -> Bool,
+) -> List(Json) {
+  dict.fold(state.audiences, [], fn(acc, channel, aud) {
+    case visible(channel) {
+      False -> acc
+      True ->
+        dict.values(aud.listeners)
+        |> list.filter(fn(found) { found.phase != Queued || found.user == user })
+        |> list.sort(fn(a, b) {
+          int.compare(a.joined_at, b.joined_at)
+          |> order.break_tie(int.compare(
+            id.user_id_to_int(a.user),
+            id.user_id_to_int(b.user),
+          ))
+        })
+        |> list.map(fn(found) {
+          wire.listener_json(
+            env.guild,
+            Some(channel),
+            found,
+            env.member(found.user),
+          )
+        })
+        |> list.append(acc)
     }
   })
 }

@@ -119,27 +119,6 @@ pub fn participant_cap(max: Option(Int)) -> Int {
   }
 }
 
-pub fn reports_rejection(reason: GatewayError) -> Bool {
-  case reason {
-    error.VoicePermissionDenied
-    | error.VoiceModeratorMissingConnect
-    | error.VoiceMemberTimedOut
-    | error.VoiceChannelFull
-    | error.VoiceConnectionLimitReached
-    | error.VoiceUnclaimedAccount
-    | error.VoiceAccountVerificationRequired
-    | error.VoiceCameraUserLimit
-    | error.VoiceE2eeRequired
-    | error.VoiceTokenFailed
-    | error.VoiceP2pConsentRequired
-    | error.VoiceP2pUnavailable
-    | error.VoiceStageFull
-    | error.VoiceStageClientUnsupported
-    | error.VoiceStageUnavailable -> True
-    _ -> False
-  }
-}
-
 pub fn token_fields(
   decision: Decision,
   country_code: Option(String),

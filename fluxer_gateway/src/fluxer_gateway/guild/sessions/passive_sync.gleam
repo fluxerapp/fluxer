@@ -96,17 +96,26 @@ fn sync_passive(state: GuildState, passive: List(Entry)) -> GuildState {
   let #(state, views) =
     list.fold(passive, #(state, dict.new()), fn(acc, found) {
       let #(state, views) = acc
-      let capable = split && stage_view.is_capable(found)
       let key = view_key(reader, entry.user(found))
-      let view_id = case split, capable {
-        False, _ -> key
-        True, True -> <<1, key:bits>>
-        True, False -> <<0, key:bits>>
+      let kind = case
+        split,
+        stage_view.is_legacy(found),
+        stage_view.wants_voice_states(found)
+      {
+        False, _, _ -> 0
+        True, True, _ -> 1
+        True, False, True -> 2
+        True, False, False -> 0
       }
-      let view = case dict.get(views, view_id), capable {
+      let view_id = case split {
+        False -> key
+        True -> <<kind, key:bits>>
+      }
+      let view = case dict.get(views, view_id), kind {
         Ok(view), _ -> view
-        Error(Nil), True -> new_view(key, messages, voice, counts)
-        Error(Nil), False -> new_view(key, messages, plain, [])
+        Error(Nil), 1 -> new_view(key, messages, voice, counts)
+        Error(Nil), 2 -> new_view(key, messages, voice, [])
+        Error(Nil), _ -> new_view(key, messages, plain, [])
       }
       let #(state, view) = sync_session(state, found, view)
       #(state, dict.insert(views, view_id, view))

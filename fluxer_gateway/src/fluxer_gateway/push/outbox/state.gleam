@@ -103,6 +103,10 @@ pub type Carried {
   Carried(job: Job, age_ms: Int, attempts: Int, retry_in_ms: Int)
 }
 
+pub fn for_main_peer(jobs: List(Carried)) -> List(Carried) {
+  list.filter(jobs, fn(found) { found.job.kind != job.RingCancelJob })
+}
+
 pub type ReadMark {
   ReadMark(user: Int, channel: Int, message: Int, age_ms: Int)
 }
@@ -325,7 +329,7 @@ fn insert_record(outbox: Outbox, record: Record) -> Outbox {
       dict.upsert(outbox.by_channel, record.job.channel, fn(existing) {
         set.insert(option.unwrap(existing, set.new()), record.seq)
       })
-    job.ClearJob | job.RingJob -> outbox.by_channel
+    job.ClearJob | job.RingJob | job.RingCancelJob -> outbox.by_channel
   }
   Outbox(..outbox, records:, by_channel:)
 }
@@ -344,7 +348,7 @@ fn remove_record(outbox: Outbox, record: Record) -> Outbox {
         }
         Error(Nil) -> outbox.by_channel
       }
-    job.ClearJob | job.RingJob -> outbox.by_channel
+    job.ClearJob | job.RingJob | job.RingCancelJob -> outbox.by_channel
   }
   Outbox(..outbox, records:, by_channel:)
 }
@@ -458,7 +462,7 @@ type Prepared {
 
 fn prepare(outbox: Outbox, record: Record) -> #(Prepared, List(Effect)) {
   case record.job.kind {
-    job.ClearJob | job.RingJob -> #(Send(record), [])
+    job.ClearJob | job.RingJob | job.RingCancelJob -> #(Send(record), [])
     job.MessageJob -> {
       let #(read, unread) =
         list.partition(record.job.users, fn(user) {
@@ -934,7 +938,7 @@ fn export_idle(
 
 fn unsent(outbox: Outbox, record: Record) -> Result(Record, Nil) {
   case record.job.kind {
-    job.ClearJob | job.RingJob -> Ok(record)
+    job.ClearJob | job.RingJob | job.RingCancelJob -> Ok(record)
     job.MessageJob ->
       case
         list.filter(record.job.users, fn(user) {

@@ -64,6 +64,7 @@ pub fn bot_ready_lists_placeholders_only_test() {
       collected: [created.from_wire(guild(3), raw("{\"id\":\"3\"}"))],
       presences: [],
       timings: None,
+      static_client_session_id: None,
     ))
   let body = text(payload)
   string.contains(body, "{\"id\":\"3\",\"unavailable\":true}") |> should.be_true
@@ -83,6 +84,7 @@ pub fn missing_guilds_ship_as_unavailable_test() {
       collected: [created.from_wire(guild(3), raw("{\"id\":\"3\"}"))],
       presences: [],
       timings: None,
+      static_client_session_id: None,
     ))
   let body = text(payload)
   string.contains(body, "{\"id\":\"4\",\"unavailable\":true}") |> should.be_true

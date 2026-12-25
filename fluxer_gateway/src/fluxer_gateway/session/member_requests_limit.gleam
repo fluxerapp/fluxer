@@ -20,15 +20,18 @@ fn cleanup_interval_ms() -> Int {
 
 const cleanup_key = "cleanup"
 
-fn rows() -> table.Table {
-  table.named("fluxer_gateway_request_members_rate_limit")
+pub fn admit(user: UserId) -> Bool {
+  admit_in(table.named("fluxer_gateway_request_members_rate_limit"), user)
 }
 
-pub fn admit(user: UserId) -> Bool {
+pub fn admit_soundboard(user: UserId) -> Bool {
+  admit_in(table.named("fluxer_gateway_request_soundboard_rate_limit"), user)
+}
+
+fn admit_in(found: table.Table, user: UserId) -> Bool {
   case limits.rate_limits_disabled() {
     True -> True
     False -> {
-      let found = rows()
       let _ = table.ensure_public(found)
       let now = clock.system_ms()
       maybe_cleanup(found, now)

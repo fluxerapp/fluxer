@@ -7,6 +7,8 @@ import fluxer_gateway/core/error.{type GatewayError}
 import fluxer_gateway/core/id.{type ChannelId, type GuildId, type UserId}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
+import fluxer_gateway/voice/api_work
+import fluxer_gateway/voice/engine
 import fluxer_gateway/voice/geo.{type Geo}
 import fluxer_gateway/voice/p2p.{type Decision, type Grant}
 import gleam/bit_array
@@ -35,6 +37,8 @@ pub type Request {
     region: Option(String),
     decision: Decision,
     country_code: Option(String),
+    facts: Option(engine.Facts),
+    client_os: Option(engine.ClientOs),
   )
 }
 
@@ -51,6 +55,8 @@ pub type Token {
 pub type Outcome {
   Granted(Token)
   GrantedP2p(Grant)
+  GrantedFluxerVoice(engine.FluxerVoiceGrant)
+  Declined(GatewayError)
 }
 
 pub fn nonce() -> String {
@@ -76,10 +82,12 @@ pub fn request(
     region: None,
     decision: p2p.Sfu,
     country_code: None,
+    facts: None,
+    client_os: None,
   )
 }
 
-fn fields(request: Request, stage: Bool) -> List(#(String, Json)) {
+pub fn fields(request: Request, stage: Bool) -> List(#(String, Json)) {
   let base = [
     #("channel_id", id.channel_json(request.channel)),
     #("user_id", id.user_json(request.user)),
@@ -97,6 +105,14 @@ fn fields(request: Request, stage: Bool) -> List(#(String, Json)) {
     optional("rtc_region", request.region),
     p2p.token_fields(request.decision, request.country_code),
     stage_role(stage),
+    case request.facts {
+      Some(facts) -> engine.fact_fields(facts)
+      None -> []
+    },
+    optional(
+      "voice_client_os",
+      option.map(request.client_os, engine.client_os_text),
+    ),
   ])
 }
 
@@ -145,7 +161,23 @@ pub fn api_send(
   kind: String,
   fields: List(#(String, Json)),
 ) -> Result(Nil, ApiError) {
+  api_send_refused(kind, fields)
+  |> result.map_error(fn(refused) { refused.reason })
+}
+
+pub fn api_send_once(
+  kind: String,
+  fields: List(#(String, Json)),
+) -> Result(Nil, ApiError) {
   api.call(kind, fields, deadline()) |> result.replace(Nil)
+}
+
+pub fn api_send_refused(
+  kind: String,
+  fields: List(#(String, Json)),
+) -> Result(Nil, api.Refused) {
+  use <- api_work.call
+  api.call_refused(kind, fields, deadline()) |> result.replace(Nil)
 }
 
 pub fn api_read(
@@ -153,6 +185,7 @@ pub fn api_read(
   fields: List(#(String, Json)),
   decoder: Decoder(a),
 ) -> Result(Result(a, Nil), ApiError) {
+  use <- api_work.call
   use data <- result.map(api.call(kind, fields, deadline()))
   decode.run(data, decoder) |> result.replace_error(Nil)
 }
@@ -165,15 +198,122 @@ pub fn fetch(request: Request, stage: Bool) -> Result(Outcome, GatewayError) {
   }
 }
 
-pub fn fetch_sfu(request: Request, stage: Bool) -> Result(Token, GatewayError) {
-  use outcome <- result.try(fetch(request, stage))
-  case outcome {
-    Granted(token) -> Ok(token)
-    GrantedP2p(_) -> Error(error.VoiceTokenFailed)
+pub fn fetch_reissue(
+  request: Request,
+  stage: Bool,
+) -> Result(Outcome, GatewayError) {
+  case api_read("voice_get_token", fields(request, stage), outcome()) {
+    Ok(Ok(Ok(GrantedP2p(_)))) -> Ok(Declined(error.VoiceTokenFailed))
+    Ok(Ok(Ok(outcome))) -> Ok(outcome)
+    Ok(Ok(Error(reason))) -> Ok(Declined(reason))
+    Ok(Error(Nil)) -> Ok(Declined(error.VoiceTokenFailed))
+    Error(api.ApiRejected(..) as reason) | Error(api.ApiBadReply as reason) ->
+      Ok(Declined(error_for(reason)))
+    Error(api.ApiUnavailable) | Error(api.ApiTimeout) | Error(api.ApiHttp(_)) ->
+      Error(error.VoiceTokenFailed)
   }
 }
 
-fn outcome() -> Decoder(Result(Outcome, GatewayError)) {
+pub type RejoinRefusal {
+  KeepRejoin(GatewayError)
+  DropRejoin(GatewayError)
+}
+
+pub fn rejoin_refusal(result: Result(Outcome, GatewayError)) -> RejoinRefusal {
+  case result {
+    Error(reason) | Ok(Declined(error.VoiceEngineUnavailable as reason)) ->
+      KeepRejoin(reason)
+    Ok(Declined(reason)) -> DropRejoin(dropped_rejoin_reason(reason))
+    Ok(_) -> DropRejoin(error.VoiceConnectionNotFound)
+  }
+}
+
+pub fn keeps_rejoin(reason: GatewayError) -> Bool {
+  reason == error.VoiceTokenFailed || reason == error.VoiceEngineUnavailable
+}
+
+fn dropped_rejoin_reason(reason: GatewayError) -> GatewayError {
+  case !keeps_rejoin(reason) && engine.reports_rejection(reason) {
+    True -> reason
+    False -> error.VoiceConnectionNotFound
+  }
+}
+
+pub type StreamRole {
+  Publisher
+  Viewer
+}
+
+pub type StreamRequest {
+  StreamRequest(
+    key: String,
+    rtc_server_id: String,
+    guild: Option(GuildId),
+    channel: ChannelId,
+    user: UserId,
+    connection_id: ConnectionId,
+    role: StreamRole,
+    region_id: String,
+    server_id: Option(String),
+    authorized_us: Option(Int),
+  )
+}
+
+pub type StreamToken {
+  StreamToken(token: String, endpoint: String)
+}
+
+pub fn stream_fields(request: StreamRequest) -> List(#(String, Json)) {
+  list.flatten([
+    [
+      #("stream_key", json.string(request.key)),
+      #("rtc_server_id", json.string(request.rtc_server_id)),
+      #("channel_id", id.channel_json(request.channel)),
+      #("user_id", id.user_json(request.user)),
+      #("connection_id", voice_key.connection_json(request.connection_id)),
+      #(
+        "role",
+        json.string(case request.role {
+          Publisher -> "publisher"
+          Viewer -> "viewer"
+        }),
+      ),
+      #("region_id", json.string(request.region_id)),
+    ],
+    optional("guild_id", option.map(request.guild, id.guild_id_to_string)),
+    optional("server_id", request.server_id),
+    case request.authorized_us {
+      Some(authorized_us) -> [#("authorized_us", json.int(authorized_us))]
+      None -> []
+    },
+  ])
+}
+
+pub fn fetch_stream(
+  request: StreamRequest,
+) -> Result(StreamToken, GatewayError) {
+  let decoder = {
+    use token <- decode.field("token", decode.string)
+    use endpoint <- decode.field("endpoint", decode.string)
+    decode.success(StreamToken(token:, endpoint:))
+  }
+  case api_read("voice_get_stream_token", stream_fields(request), decoder) {
+    Ok(Ok(found)) -> Ok(found)
+    Ok(Error(Nil)) -> Error(error.VoiceTokenFailed)
+    Error(reason) -> Error(error_for(reason))
+  }
+}
+
+pub fn outcome() -> Decoder(Result(Outcome, GatewayError)) {
+  use engine_grant <- decode.then(engine.grant_decoder())
+  case engine_grant {
+    engine.Granted(granted) -> decode.success(Ok(GrantedFluxerVoice(granted)))
+    engine.Declined(reason) -> decode.success(Ok(Declined(reason)))
+    engine.NotFluxerVoice -> sfu_or_p2p()
+  }
+}
+
+fn sfu_or_p2p() -> Decoder(Result(Outcome, GatewayError)) {
   use grant <- decode.then(grant())
   case grant {
     p2p.SfuGrant ->
@@ -199,6 +339,33 @@ fn token_decoder() -> Decoder(Token) {
     connection_id:,
     region_id:,
     server_id:,
+  ))
+}
+
+pub fn listener_grant() -> Decoder(engine.FluxerVoiceGrant) {
+  use connection_id <- decode.field("connection_id", voice_key.decoder())
+  use token <- decode.field("token", decode.string)
+  use endpoint <- decode.field("endpoint", decode.string)
+  use region_id <- decode.field("region_id", decode.string)
+  use server_id <- decode.optional_field("server_id", None, optional_text())
+  use native_desktop <- decode.optional_field(
+    "native_desktop",
+    False,
+    decode.one_of(decode.bool, [decode.success(False)]),
+  )
+  use media_transport <- decode.optional_field(
+    "media_transport",
+    None,
+    decode.one_of(engine.media_transport(), [decode.success(None)]),
+  )
+  decode.success(engine.FluxerVoiceGrant(
+    connection_id:,
+    token:,
+    endpoint:,
+    region_id:,
+    server_id:,
+    native_desktop:,
+    media_transport:,
   ))
 }
 
@@ -292,6 +459,7 @@ pub fn account_error(body: String) -> GatewayError {
   case raw_json.read(raw_json.wrap_string(body), code_decoder) {
     Ok("ACCOUNT_VERIFICATION_REQUIRED") ->
       error.VoiceAccountVerificationRequired
+    Ok("NSFW_CONTENT_AGE_RESTRICTED") -> error.VoiceAgeRestricted
     Ok("UNCLAIMED_ACCOUNT_CANNOT_JOIN_ONE_ON_ONE_VOICE_CALLS")
     | Ok("UNCLAIMED_ACCOUNT_CANNOT_JOIN_VOICE_CHANNELS") ->
       error.VoiceUnclaimedAccount

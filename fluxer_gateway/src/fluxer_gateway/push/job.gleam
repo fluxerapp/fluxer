@@ -21,6 +21,8 @@ const subject_clear = "push.job.clear"
 
 const subject_ring = "push.job.ring"
 
+const subject_ring_cancel = "push.job.ring_cancel"
+
 const job_version = 1
 
 const legacy_config_version = 0
@@ -35,6 +37,7 @@ pub type Kind {
   MessageJob
   ClearJob
   RingJob
+  RingCancelJob
 }
 
 pub type Job {
@@ -82,6 +85,7 @@ pub fn subject(kind: Kind) -> String {
     MessageJob -> subject_message
     ClearJob -> subject_clear
     RingJob -> subject_ring
+    RingCancelJob -> subject_ring_cancel
   }
 }
 
@@ -90,6 +94,7 @@ pub fn subject_label(subject: String) -> String {
     _ if subject == subject_message -> "message"
     _ if subject == subject_clear -> "clear"
     _ if subject == subject_ring -> "ring"
+    _ if subject == subject_ring_cancel -> "ring_cancel"
     _ -> "other"
   }
 }
@@ -99,6 +104,7 @@ pub fn kind_label(kind: Kind) -> String {
     MessageJob -> "message"
     ClearJob -> "clear"
     RingJob -> "ring"
+    RingCancelJob -> "ring_cancel"
   }
 }
 
@@ -320,6 +326,23 @@ pub fn ring_job(
     ..caller_fields(caller)
   ]
   whole(RingJob, fields, user, channel, message)
+}
+
+pub fn ring_cancel_job(
+  user user: Int,
+  channel channel: Int,
+  message message: Int,
+  started_at_ms started_at_ms: Int,
+) -> Job {
+  let fields = [
+    #("v", json.int(job_version)),
+    #("config_version", json.int(legacy_config_version)),
+    #("user_id", id.json(user)),
+    #("channel_id", id.json(channel)),
+    #("message_id", id.json(message)),
+    #("started_at_ms", json.int(started_at_ms)),
+  ]
+  whole(RingCancelJob, fields, user, channel, message)
 }
 
 fn caller_fields(caller: Option(Caller)) -> List(#(String, Json)) {

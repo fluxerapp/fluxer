@@ -25,7 +25,7 @@ pub type VoiceLimits {
   VoiceLimits(user_limit: Int, connection_limit: Int, rtc_p2p: Bool)
 }
 
-const default_connection_limit = 5
+pub const default_connection_limit = 5
 
 const max_connection_limit = 100
 

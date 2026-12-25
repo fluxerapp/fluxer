@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import fluxer_gateway/api/client
+import fluxer_gateway/api/http
 import gleam/dict
 import gleam/dynamic/decode
 import gleam/json
@@ -47,8 +48,8 @@ pub fn next_sleep_test() {
 }
 
 pub fn trim_trailing_slash_test() {
-  assert client.trim_trailing_slash("http://api:8080//") == "http://api:8080"
-  assert client.trim_trailing_slash("http://api") == "http://api"
+  assert http.trim_trailing_slash("http://api:8080//") == "http://api:8080"
+  assert http.trim_trailing_slash("http://api") == "http://api"
 }
 
 pub fn client_ip_test() {

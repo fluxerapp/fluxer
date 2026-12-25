@@ -367,6 +367,21 @@ fn facts(
       |> result.unwrap([]),
     member_count:,
   )
+  |> core_guild.set_afk_channel(
+    property(properties, "afk_channel_id", id_decode.channel_id())
+    |> option.from_result,
+  )
+  |> guild_nsfw(property(properties, "nsfw", decode.bool))
+}
+
+fn guild_nsfw(
+  facts: core_guild.GuildFacts,
+  nsfw: Result(Bool, Nil),
+) -> core_guild.GuildFacts {
+  case nsfw {
+    Ok(value) -> core_guild.set_nsfw(facts, value)
+    Error(Nil) -> facts
+  }
 }
 
 fn property(
@@ -434,8 +449,10 @@ pub fn collections(
       channel_patches: dict.new(),
       emojis: list_wire(dict.get(collected, "emojis")),
       stickers: list_wire(dict.get(collected, "stickers")),
+      soundboard_sounds: list_wire(dict.get(collected, "soundboard_sounds")),
     ),
     members:,
+    voice_states: items(dict.get(collected, "voice_states")),
   ))
 }
 

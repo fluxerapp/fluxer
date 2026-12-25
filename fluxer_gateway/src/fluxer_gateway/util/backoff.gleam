@@ -13,8 +13,7 @@ pub fn delay_ms(
   max_ms max_ms: Int,
   jitter_ms jitter_ms: Int,
 ) -> Int {
-  let capped =
-    int.min(int.bitwise_shift_left(base_ms, exponent(attempt)), max_ms)
+  let capped = capped_ms(attempt, base_ms, max_ms)
   case jitter_ms > 0 {
     False -> capped
     True -> {
@@ -22,6 +21,18 @@ pub fn delay_ms(
       int.max(1, int.min(max_ms, capped - jitter_ms / 2 + jitter))
     }
   }
+}
+
+pub fn above_ms(floor_ms floor_ms: Int, spread_ms spread_ms: Int) -> Int {
+  int.max(0, floor_ms) + uniform(int.max(0, spread_ms) + 1) - 1
+}
+
+pub fn capped_ms(
+  attempt attempt: Int,
+  base_ms base_ms: Int,
+  max_ms max_ms: Int,
+) -> Int {
+  int.min(int.bitwise_shift_left(base_ms, exponent(attempt)), max_ms)
 }
 
 fn exponent(attempt: Int) -> Int {

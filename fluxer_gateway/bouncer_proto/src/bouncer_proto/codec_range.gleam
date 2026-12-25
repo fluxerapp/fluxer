@@ -23,7 +23,7 @@ pub fn write_version(
   case
     source.ns == target.ns
     && version >= 1
-    && version >= source.max_write - 1
+    && { version >= source.max_write - 1 || version >= source.oldest_read }
     && version >= target.oldest_read
   {
     True -> Ok(version)

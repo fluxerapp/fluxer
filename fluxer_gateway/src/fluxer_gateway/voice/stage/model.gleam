@@ -3,6 +3,7 @@
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
+import fluxer_gateway/voice/engine.{type RoomEngine, type VoiceClient}
 import fluxer_gateway/voice/geo.{type Geo}
 import fluxer_gateway/voice/stage/fifo.{type Fifo}
 import fluxer_gateway/voice/stage/ranking.{type Ranking}
@@ -49,6 +50,9 @@ pub type Listener {
     phase: Phase,
     moderator: Bool,
     version: Int,
+    client: VoiceClient,
+    fluxer_voice: Bool,
+    minor: Bool,
   )
 }
 
@@ -125,12 +129,14 @@ pub type Audience {
     ranking: Ranking,
     requesting: Set(ConnectionId),
     moderators: Set(ConnectionId),
+    engine: RoomEngine,
   )
 }
 
 pub type Departure {
   Departed
   Dropped
+  MovedToVoice
 }
 
 pub type Recent {
@@ -158,6 +164,15 @@ pub type Leaving {
   Leaving(channel: ChannelId, user: UserId, connection: ConnectionId)
 }
 
+pub type MovedRoom {
+  ListenerRoom(channel: ChannelId, listener: Listener)
+  VoiceRoom(channel: ChannelId, nonce: Option(String))
+}
+
+pub type MovedFrom {
+  MovedFrom(user: UserId, at: Int, rooms: List(MovedRoom))
+}
+
 pub type StageState {
   StageState(
     instances: Dict(ChannelId, Instance),
@@ -166,9 +181,11 @@ pub type StageState {
     removes: Dict(ConnectionId, UserId),
     armed: Set(Wake),
     flushed: Dict(Wake, Int),
+    regrants: Dict(ConnectionId, Int),
     loaded: Bool,
     wave: List(Leaving),
     closing: Set(ChannelId),
+    moved: Dict(ConnectionId, MovedFrom),
   )
 }
 
@@ -180,10 +197,80 @@ pub fn new() -> StageState {
     removes: dict.new(),
     armed: set.new(),
     flushed: dict.new(),
+    regrants: dict.new(),
     loaded: False,
     wave: [],
     closing: set.new(),
+    moved: dict.new(),
   )
+}
+
+pub fn moved_room_channel(room: MovedRoom) -> ChannelId {
+  case room {
+    ListenerRoom(channel:, ..) | VoiceRoom(channel:, ..) -> channel
+  }
+}
+
+pub fn take_moved(
+  state: StageState,
+  connection: ConnectionId,
+) -> #(StageState, Option(MovedFrom)) {
+  case dict.get(state.moved, connection) {
+    Ok(found) -> #(
+      StageState(..state, moved: dict.delete(state.moved, connection)),
+      Some(found),
+    )
+    Error(Nil) -> #(state, None)
+  }
+}
+
+pub fn put_moved(
+  state: StageState,
+  connection: ConnectionId,
+  found: MovedFrom,
+) -> StageState {
+  StageState(..state, moved: dict.insert(state.moved, connection, found))
+}
+
+pub fn regranting(
+  state: StageState,
+  connection: ConnectionId,
+  now: Int,
+) -> Bool {
+  case dict.get(state.regrants, connection) {
+    Ok(until) -> now < until
+    Error(Nil) -> False
+  }
+}
+
+pub fn mark_regrant(
+  state: StageState,
+  connection: ConnectionId,
+  until: Int,
+) -> StageState {
+  StageState(..state, regrants: dict.insert(state.regrants, connection, until))
+}
+
+pub fn settle_regrant(
+  state: StageState,
+  connection: ConnectionId,
+) -> StageState {
+  case dict.has_key(state.regrants, connection) {
+    True ->
+      StageState(..state, regrants: dict.delete(state.regrants, connection))
+    False -> state
+  }
+}
+
+pub fn prune_regrants(state: StageState, now: Int) -> StageState {
+  case dict.is_empty(state.regrants) {
+    True -> state
+    False ->
+      StageState(
+        ..state,
+        regrants: dict.filter(state.regrants, fn(_, until) { now < until }),
+      )
+  }
 }
 
 pub fn is_quiet(state: StageState) -> Bool {
@@ -192,6 +279,7 @@ pub fn is_quiet(state: StageState) -> Bool {
     dict.is_empty(audience.listeners)
   })
   && list.is_empty(state.wave)
+  && dict.is_empty(state.moved)
 }
 
 pub fn empty_audience(now: Int) -> Audience {
@@ -224,6 +312,7 @@ pub fn empty_audience(now: Int) -> Audience {
     ranking: ranking.new(),
     requesting: set.new(),
     moderators: set.new(),
+    engine: engine.Empty,
   )
 }
 
@@ -248,6 +337,8 @@ pub fn set_audience(
     && dict.is_empty(value.recent)
     && dict.is_empty(value.line.tickets)
     && !dict.has_key(state.instances, channel)
+    && settled(value.sent)
+    && settled(value.passive_sent)
   case idle {
     True ->
       StageState(..state, audiences: dict.delete(state.audiences, channel))
@@ -257,6 +348,10 @@ pub fn set_audience(
         audiences: dict.insert(state.audiences, channel, value),
       )
   }
+}
+
+fn settled(sent: Counts) -> Bool {
+  sent.listeners <= 0 && sent.requests <= 0 && sent.video
 }
 
 pub fn instance(state: StageState, channel: ChannelId) -> Option(Instance) {
@@ -357,6 +452,7 @@ pub fn drop_listener(
           ..uncount(audience, old),
           listeners: dict.delete(audience.listeners, connection),
           by_user:,
+          requested: set.delete(audience.requested, old.user),
         )
           |> drop_queued(connection),
         Some(old),
@@ -622,4 +718,134 @@ fn strip(aud: Audience) -> Audience {
     requesting: set.new(),
     moderators: set.new(),
   )
+}
+
+pub fn listening_engine(audience: Audience) -> RoomEngine {
+  case dict.is_empty(audience.listeners) {
+    True -> engine.Empty
+    False -> audience.engine
+  }
+}
+
+pub fn granted_on(audience: Audience, fluxer_voice: Bool) -> Audience {
+  Audience(..audience, engine: case fluxer_voice {
+    True -> engine.FluxerVoiceRoom
+    False -> engine.Other
+  })
+}
+
+const peer_listener_size = 20
+
+const unmarked_listener_size = 22
+
+const peer_audience_size = 29
+
+@external(erlang, "erlang", "tuple_size")
+fn tuple_size(value: a) -> Int
+
+@external(erlang, "erlang", "append_element")
+fn append_element(value: a, field: b) -> a
+
+@external(erlang, "erlang", "delete_element")
+fn delete_element(index: Int, value: a) -> a
+
+pub type Peer {
+  BeforeEngine
+  BeforeMinor
+}
+
+pub fn state_for_peer(state: StageState, peer: Peer) -> StageState {
+  StageState(
+    ..state,
+    audiences: dict.map_values(state.audiences, fn(_, aud) {
+      audience_for_peer(aud, peer)
+    }),
+  )
+}
+
+pub fn state_from_peer(state: StageState) -> StageState {
+  StageState(
+    ..state,
+    audiences: dict.map_values(state.audiences, fn(_, aud) {
+      audience_from_peer(aud)
+    }),
+  )
+}
+
+pub fn changes_for_peer(found: Changes, peer: Peer) -> Changes {
+  Changes(
+    ..found,
+    rest: state_for_peer(found.rest, peer),
+    upserted: dict.map_values(found.upserted, fn(_, values) {
+      list.map(values, listener_for_peer(_, peer))
+    }),
+  )
+}
+
+pub fn changes_from_peer(found: Changes) -> Changes {
+  Changes(
+    ..found,
+    rest: state_from_peer(found.rest),
+    upserted: dict.map_values(found.upserted, fn(_, values) {
+      list.map(values, listener_from_peer)
+    }),
+  )
+}
+
+fn audience_for_peer(aud: Audience, peer: Peer) -> Audience {
+  let aud =
+    Audience(
+      ..aud,
+      listeners: dict.map_values(aud.listeners, fn(_, value) {
+        listener_for_peer(value, peer)
+      }),
+      moderator_dirty: dict.map_values(aud.moderator_dirty, fn(_, value) {
+        listener_for_peer(value, peer)
+      }),
+    )
+  case peer {
+    BeforeEngine -> delete_element(peer_audience_size + 1, aud)
+    BeforeMinor -> aud
+  }
+}
+
+fn audience_from_peer(aud: Audience) -> Audience {
+  let aud = case tuple_size(aud) == peer_audience_size {
+    True -> append_element(aud, engine.Empty)
+    False -> aud
+  }
+  Audience(
+    ..aud,
+    listeners: dict.map_values(aud.listeners, fn(_, value) {
+      listener_from_peer(value)
+    }),
+    moderator_dirty: dict.map_values(aud.moderator_dirty, fn(_, value) {
+      listener_from_peer(value)
+    }),
+  )
+}
+
+fn listener_for_peer(value: Listener, peer: Peer) -> Listener {
+  let value = delete_element(unmarked_listener_size + 1, value)
+  case peer {
+    BeforeEngine ->
+      value
+      |> delete_element(peer_listener_size + 2, _)
+      |> delete_element(peer_listener_size + 1, _)
+    BeforeMinor -> value
+  }
+}
+
+fn listener_from_peer(value: Listener) -> Listener {
+  let value = case tuple_size(value) == peer_listener_size {
+    True ->
+      value
+      |> append_element(engine.unknown_client())
+      |> append_element(False)
+    False -> value
+  }
+  case tuple_size(value) == unmarked_listener_size {
+    True -> append_element(value, False)
+    False -> value
+  }
 }

@@ -3,6 +3,7 @@
 import fluxer_gateway/core/error.{type GatewayError}
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
+import fluxer_gateway/voice/engine
 import fluxer_gateway/voice/entry.{type Flags}
 import fluxer_gateway/voice/guild_state.{type Fetch, type Pending}
 import fluxer_gateway/voice/token.{type Outcome, type Permissions, type Token}
@@ -21,12 +22,17 @@ pub type Offer {
   Offer(
     session: String,
     pending: Pending,
-    granted: Token,
+    granted: Granted,
     e2ee: Bool,
     perms: Permissions,
     flags: Flags,
     at: Int,
   )
+}
+
+pub type Granted {
+  LiveKitOffer(Token)
+  FluxerVoiceOffer(engine.FluxerVoiceGrant)
 }
 
 pub type Parked {
@@ -104,7 +110,7 @@ fn prune(guard: Guard, now: Int) -> Guard {
   let fresh = fn(at) { now - at < keep_ms }
   Guard(
     offers: dict.filter(guard.offers, fn(_, offer) { fresh(offer.at) }),
-    parked: dict.filter(guard.parked, fn(_, parked) { fresh(parked.at) }),
+    parked: guard.parked,
     users: case dict.size(guard.users) > prune_above {
       True -> dict.filter(guard.users, fn(_, bucket) { fresh(bucket.at) })
       False -> guard.users
@@ -160,10 +166,10 @@ pub fn park(
 pub fn settle_parked(
   nonce: String,
   result: Result(Outcome, GatewayError),
-) -> Nil {
+) -> Bool {
   let guard = load()
   case dict.get(guard.parked, nonce) {
-    Ok(parked) ->
+    Ok(parked) -> {
       save(
         Guard(
           ..guard,
@@ -174,7 +180,9 @@ pub fn settle_parked(
           ),
         ),
       )
-    Error(Nil) -> Nil
+      True
+    }
+    Error(Nil) -> False
   }
 }
 
@@ -197,6 +205,31 @@ pub fn take_parked(
       Ok(parked)
     }
     Error(Nil) -> Error(Nil)
+  }
+}
+
+pub fn take_expired(now: Int) -> List(Parked) {
+  let guard = load()
+  let #(fresh, expired) =
+    dict.to_list(guard.parked)
+    |> list.partition(fn(pair) { now - { pair.1 }.at < keep_ms })
+  case expired {
+    [] -> []
+    _ -> {
+      save(Guard(..guard, parked: dict.from_list(fresh)))
+      list.map(expired, fn(pair) { pair.1 })
+    }
+  }
+}
+
+pub fn take_all_parked() -> List(Parked) {
+  let guard = load()
+  case dict.is_empty(guard.parked) {
+    True -> []
+    False -> {
+      save(Guard(..guard, parked: dict.new()))
+      dict.values(guard.parked)
+    }
   }
 }
 

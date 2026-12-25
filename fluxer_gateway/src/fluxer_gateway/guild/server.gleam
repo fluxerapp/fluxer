@@ -4,6 +4,7 @@ import bouncer_proto/epoch.{type Epoch}
 import bouncer_proto/message.{type MoveId} as _
 import fluxer_gateway/cluster/relay
 import fluxer_gateway/config/durations
+import fluxer_gateway/config/rollout
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/error.{type GatewayError}
 import fluxer_gateway/core/guild.{
@@ -30,6 +31,7 @@ import fluxer_gateway/guild/handoff/catch_up.{type CatchUp}
 import fluxer_gateway/guild/handoff/codec as guild_codec
 import fluxer_gateway/guild/handoff/copy
 import fluxer_gateway/guild/handoff/hold.{type Hold}
+import fluxer_gateway/guild/handoff/reload
 import fluxer_gateway/guild/handoff/roster
 import fluxer_gateway/guild/handoff/signal.{type Signal}
 import fluxer_gateway/guild/handoff/transfer
@@ -80,13 +82,15 @@ import fluxer_gateway/telemetry/rollout_metrics
 import fluxer_gateway/threads/message.{type ThreadMsg}
 import fluxer_gateway/threads/store.{type Handoff}
 import fluxer_gateway/util/decode as id_decode
+import fluxer_gateway/voice/age_gate
+import fluxer_gateway/voice/engine
 import fluxer_gateway/voice/guild_handler.{
   type GuildVoice, type VoiceContext, type VoiceEffect, type VoiceRequest,
 }
-import fluxer_gateway/voice/p2p
 import fluxer_gateway/voice/stage/engine as stage_engine
 import fluxer_gateway/voice/stage/env as stage_env
 import fluxer_gateway/voice/stage/model.{type StageState} as stage_model
+import fluxer_gateway/voice/stream/request as stream_request
 import gleam/bool
 import gleam/dict.{type Dict}
 import gleam/dynamic.{type Dynamic}
@@ -324,9 +328,12 @@ fn initialise(
     Error(error) -> Error(init_failure(error))
     Ok(state) -> {
       let state = rows.restore_engagement(state)
-      let state = case voice {
-        Some(_) -> resume_voice(state)
-        None -> state
+      let state = case
+        option.is_some(voice)
+        || guild_handler.issued_count(guild_state.voice(state)) > 0
+      {
+        True -> resume_voice(state)
+        False -> state
       }
       let state = case stage {
         Some(found) -> guild_state.set_stage(state, found)
@@ -676,8 +683,10 @@ fn on_signal(server: Server, found: Signal) -> actor.Next(Server, Message) {
       process.send(reply, Error("guild is not serving"))
       actor.continue(server)
     }
-    signal.Commit(target:, reply:), Frozen(move:, version:, epoch:, ..) -> {
+    signal.Commit(target:, reply:), Frozen(move:, version:, epoch:, held:, ..)
+    -> {
       process.send(reply, True)
+      refuse_unsent(list.reverse(held), version, target)
       actor.continue(commit(server, move, version, epoch, target))
     }
     signal.Commit(reply:, ..), _ -> {
@@ -828,7 +837,11 @@ fn snapshot(
   let table = members.track(guild_state.members_table(server.state))
   let state = guild_state.set_members_table(server.state, table)
   let loaded =
-    Loaded(data: guild_state.guild_data(state), members: members.to_list(table))
+    Loaded(
+      data: guild_state.guild_data(state),
+      members: members.to_list(table),
+      voice_states: [],
+    )
   let stage = guild_state.stage(state)
   case
     handoff_codec.encode(
@@ -877,6 +890,7 @@ fn changes(
           changed: Loaded(
             data: guild_state.guild_data(server.state),
             members: found.upserted,
+            voice_states: [],
           ),
           removed: found.removed,
           stage:,
@@ -1055,7 +1069,11 @@ fn freeze(
   let server = stop_copy(server)
   let tail =
     guild_codec.Tail(
-      loaded: Loaded(data: guild_state.guild_data(state), members: rows),
+      loaded: Loaded(
+        data: guild_state.guild_data(state),
+        members: rows,
+        voice_states: [],
+      ),
       sessions: guild_sessions.session_refs(guild_state.sessions(state)),
       threads: store.export_handoff(guild_state.threads(state)),
       voice:,
@@ -1137,22 +1155,71 @@ fn crossing(message: Message) -> Result(guild_codec.Inbound, Nil) {
   case message {
     Public(request) -> Ok(guild_codec.Public(request))
     Private(control) -> Ok(guild_codec.Private(control))
-    Voice(request) -> Ok(guild_codec.VoiceOp(request))
+    Voice(request) ->
+      case guild_handler.crosses_nodes(request) {
+        True -> Ok(guild_codec.VoiceOp(request))
+        False -> Error(Nil)
+      }
     _ -> Error(Nil)
   }
 }
 
-fn forward(move: MoveId, version: Int, epoch: Int, message: Message) -> Nil {
+fn forward(
+  move: MoveId,
+  version: Int,
+  epoch: Int,
+  message: Message,
+) -> Result(Nil, Nil) {
   case crossing(message) {
-    Error(Nil) -> Nil
+    Error(Nil) -> Ok(Nil)
     Ok(portable) ->
       case handoff_codec.encode(guild_codec.inbox(), portable, version, epoch) {
-        Ok(bytes) -> handoff_move.forward(move, bytes)
+        Ok(bytes) -> Ok(handoff_move.forward(move, bytes))
         Error(_) -> {
           metrics.counter("fluxer_gateway_handoff_forward_dropped_total", [], 1)
           stub_dropped()
+          Error(Nil)
         }
       }
+  }
+}
+
+fn refuse(message: Message, target: Handle) -> Nil {
+  case message {
+    Voice(request) | Private(inbox.VoiceRpc(request)) ->
+      guild_handler.refuse_for_peer(request)
+    Private(inbox.Reload(reply:, ..)) ->
+      reload.on_node_of(target.pid, target.ref.guild, reply)
+    _ -> Nil
+  }
+}
+
+fn refuse_unsent(held: List(Message), version: Int, target: Handle) -> Nil {
+  list.each(held, fn(message) {
+    case crossing(message) {
+      Ok(portable) ->
+        case guild_codec.for_peer(portable, version) {
+          Ok(_) -> Nil
+          Error(_) -> refuse(message, target)
+        }
+      Error(Nil) -> Nil
+    }
+  })
+}
+
+fn sealed_form(message: Message, version: Int) -> Result(Message, Nil) {
+  let portable = case message {
+    Public(request) -> Ok(guild_codec.Public(request))
+    Private(found) -> Ok(guild_codec.Private(found))
+    Voice(request) -> Ok(guild_codec.VoiceOp(request))
+    _ -> Error(Nil)
+  }
+  use portable <- result.try(portable)
+  case guild_codec.for_peer(portable, version) {
+    Ok(guild_codec.Public(request)) -> Ok(Public(request))
+    Ok(guild_codec.Private(found)) -> Ok(Private(found))
+    Ok(guild_codec.VoiceOp(request)) -> Ok(Voice(request))
+    Error(_) -> Error(Nil)
   }
 }
 
@@ -1175,7 +1242,7 @@ fn stub_dropped() -> Nil {
 fn hold_message(server: Server, message: Message) -> Server {
   case server.mode {
     Frozen(move:, version:, epoch:, held:, lists:) -> {
-      forward(move, version, epoch, message)
+      let _ = forward(move, version, epoch, message)
       Server(
         ..server,
         mode: Frozen(move:, version:, epoch:, held: [message, ..held], lists:),
@@ -1250,29 +1317,39 @@ fn seal(server: Server) -> Server {
 
 fn pass_on(server: Server, message: Message) -> Server {
   case server.mode, message {
-    Handing(sealed: False, move:, version:, epoch:, ..), _ -> {
-      forward(move, version, epoch, message)
+    Handing(sealed: False, move:, version:, epoch:, target:, ..), _ -> {
+      case forward(move, version, epoch, message) {
+        Ok(Nil) -> Nil
+        Error(Nil) -> refuse(message, target)
+      }
       server
     }
     Handing(sealed: True, ..), Public(core_guild.MemberPresence(..))
     | Handing(sealed: True, ..), Public(core_guild.MemberUserUpdate(..))
     -> server
-    Handing(sealed: True, target:, ..), Public(request) -> {
-      stub_hit()
-      process.send(target.ref.inbox, request)
-      server
-    }
-    Handing(sealed: True, target:, ..), Private(found) -> {
-      stub_hit()
-      process.send(target.control, found)
-      server
-    }
-    Handing(sealed: True, target:, ..), Voice(request) -> {
-      stub_hit()
-      process.send(target.control, inbox.VoiceRpc(request))
-      server
-    }
+    Handing(sealed: True, target:, version:, ..), _ ->
+      case sealed_form(message, version) {
+        Ok(found) -> {
+          stub_hit()
+          pass_sealed(target, found)
+          server
+        }
+        Error(Nil) -> {
+          stub_dropped()
+          refuse(message, target)
+          server
+        }
+      }
     _, _ -> server
+  }
+}
+
+fn pass_sealed(target: Handle, message: Message) -> Nil {
+  case message {
+    Public(request) -> process.send(target.ref.inbox, request)
+    Private(found) -> process.send(target.control, found)
+    Voice(request) -> process.send(target.control, inbox.VoiceRpc(request))
+    _ -> Nil
   }
 }
 
@@ -1593,20 +1670,45 @@ fn drain_joins(server: Server) -> Server {
 
 fn session_op(server: Server, ref: SessionRef, op: session.ClientOp) -> Server {
   case op {
-    session.VoiceStateUpdate(_) | session.VoiceSignal(_) ->
-      case guild_handler.decode_op(ref, op) {
-        Ok(Some(request)) -> voice_request(server, request)
-        Ok(None) -> server
+    session.VoiceStateUpdate(raw) -> {
+      let ask = age_gate.ask(ref.user, raw)
+      let server =
+        with_state(
+          server,
+          guild_state.note_voice_adult(server.state, ask.user, ask.adult),
+        )
+      case
+        age_gate.admit(
+          guild_state.facts(server.state),
+          data.find_channel(guild_state.guild_data(server.state), _),
+          guild_handler.fluxer_voice_room(guild_state.voice(server.state), _),
+          ask,
+        )
+      {
+        Ok(Nil) -> voice_op(server, ref, op)
         Error(reason) -> {
           send_error(server.state, ref.id, reason)
           server
         }
       }
+    }
+    session.VoiceSignal(_) -> voice_op(server, ref, op)
     session.LazyRequest(data) ->
       lazy_request(stage_lazy_request(server, ref, data), ref, op, data)
     _ -> {
       let server = settle_session(server, ref.id)
       with_state(server, requests.handle(server.state, ref, op))
+    }
+  }
+}
+
+fn voice_op(server: Server, ref: SessionRef, op: session.ClientOp) -> Server {
+  case guild_handler.decode_op(ref, op) {
+    Ok(Some(request)) -> voice_request(server, request)
+    Ok(None) -> server
+    Error(reason) -> {
+      send_error(server.state, ref.id, reason)
+      server
     }
   }
 }
@@ -1937,6 +2039,18 @@ fn run_voice_request(server: Server, request: VoiceRequest) -> Server {
           )
       }
     }
+    guild_handler.PeekSessionClosed(session) -> {
+      let server = plain_voice_request(server, request)
+      let stage = guild_state.stage(server.state)
+      case dict.is_empty(stage.audiences) {
+        True -> server
+        False ->
+          apply_stage(
+            server,
+            stage_engine.session_closed(stage, stage_env_of(server), session),
+          )
+      }
+    }
     guild_handler.PeekOther -> plain_voice_request(server, request)
   }
 }
@@ -1960,8 +2074,9 @@ fn stage_env_of(server: Server) -> stage_env.Env {
 
 fn apply_stage(server: Server, outcome: stage_engine.Outcome) -> Server {
   let state = guild_state.set_stage(server.state, outcome.state)
-  let #(state, bodies) = stage_runtime.deliver(state, outcome.effects)
-  let server = with_state(server, state)
+  let #(state, fanout, bodies) =
+    stage_runtime.deliver(state, server.voice_fanout, outcome.effects)
+  let server = held_voice(#(fanout, state), server)
   list.fold(bodies, server, fn(acc, body) {
     use voice, context <- step_voice(acc)
     guild_handler.apply(voice, context, body)
@@ -2021,8 +2136,9 @@ fn stage_speakers_changed(
           stage_env_of(server),
         )
       let state = guild_state.set_stage(server.state, outcome.state)
-      let #(state, _) = stage_runtime.deliver(state, outcome.effects)
-      with_state(server, state)
+      let #(state, fanout, _) =
+        stage_runtime.deliver(state, server.voice_fanout, outcome.effects)
+      held_voice(#(fanout, state), server)
     }
   }
 }
@@ -2103,8 +2219,25 @@ fn run_voice(server: Server, effects: List(VoiceEffect)) -> Server {
           source,
         )
         |> held_voice(acc)
+      guild_handler.JoinBroadcast(payload, channel, source, joiner) ->
+        voice_fanout.joined(
+          acc.voice_fanout,
+          acc.state,
+          payload,
+          channel,
+          source,
+          joiner,
+        )
+        |> held_voice(acc)
       guild_handler.SendToSession(session_id, event, payload) -> {
         send_to_session(acc.state, session_id, event, payload)
+        acc
+      }
+      guild_handler.PingStreamFor(session_id, key) -> {
+        case guild_sessions.get(guild_state.sessions(acc.state), session_id) {
+          Some(found) -> stream_request.ping(entry.ref(found).inbox, key)
+          None -> Nil
+        }
         acc
       }
       guild_handler.SendError(session_id, reason) -> {
@@ -2220,7 +2353,7 @@ fn send_error(
   reason: GatewayError,
 ) -> Nil {
   case
-    p2p.reports_rejection(reason),
+    engine.reports_rejection(reason),
     guild_sessions.get(guild_state.sessions(state), session_id)
   {
     True, Some(found) ->
@@ -2257,11 +2390,18 @@ fn private(server: Server, control: Control) -> Step {
           Continue(server)
         }
       }
-    inbox.Reload(loaded, reply) -> {
-      let step = reload(flush_reactions(server), loaded)
-      process.send(reply, Nil)
-      step
-    }
+    inbox.Reload(loaded, reply) ->
+      case data.is_current(loaded) {
+        True -> {
+          let step = reload(flush_reactions(server), loaded)
+          process.send(reply, Nil)
+          step
+        }
+        False -> {
+          reload.on_node_of(process.self(), server.handle.ref.guild, reply)
+          Continue(server)
+        }
+      }
     inbox.Shutdown(reply) -> {
       let server = flush_reactions(server)
       process.send(reply, Nil)
@@ -2329,7 +2469,8 @@ fn private(server: Server, control: Control) -> Step {
       guild_metrics.stopped("unowned")
       Stop(server)
     }
-    inbox.VoiceRpc(request) -> Continue(voice_request(server, request))
+    inbox.VoiceRpc(request) ->
+      Continue(voice_request(server, guild_handler.from_any_peer(request)))
     inbox.HealthProbe(token, pong) -> {
       pong(token, clock.monotonic_ms())
       Continue(server)
@@ -2397,6 +2538,7 @@ fn export_state(
       loaded: Loaded(
         data: guild_state.guild_data(state),
         members: members.to_list(guild_state.members_table(state)),
+        voice_states: [],
       ),
       sessions: guild_sessions.session_refs(guild_state.sessions(state)),
       threads: store.export_handoff(guild_state.threads(state)),
@@ -2548,6 +2690,7 @@ fn apply_event(
     None -> server
   }
   let old_facts = guild_state.facts(server.state)
+  let #(server, voice_deleted) = voice_before_event(server, event, payload)
   let role_users_before = changed_role_users(server.state, event, payload)
   let #(state, held) = handle(server.state, event, payload)
   let state = maintenance.prune_member_subscriptions(state, event, payload)
@@ -2559,8 +2702,10 @@ fn apply_event(
   }
   let server =
     with_state(server, state)
-    |> voice_after_event(event, payload, role_users_before)
+    |> voice_after_event(event, payload, role_users_before, voice_deleted)
     |> voice_after_availability(old_facts)
+    |> voice_after_afk_channel(old_facts)
+    |> voice_after_age_restriction(old_facts)
     |> hold_reaction(held)
   case event {
     "GUILD_UPDATE" -> {
@@ -2581,11 +2726,83 @@ fn voice_after_availability(server: Server, old_facts: GuildFacts) -> Server {
   }
 }
 
+fn voice_before_event(
+  server: Server,
+  event: String,
+  payload: Dynamic,
+) -> #(Server, Bool) {
+  case event, channel_ids(snowflake_at(payload, ["id"])) {
+    "CHANNEL_DELETE", [channel] ->
+      case
+        rollout.fluxer_voice_enabled()
+        || guild_handler.fluxer_voice_room(
+          guild_state.voice(server.state),
+          channel,
+        )
+      {
+        True -> #(
+          {
+            use voice, context <- step_voice(server)
+            guild_handler.on_channel_delete(voice, context, channel)
+          },
+          True,
+        )
+        False -> #(server, False)
+      }
+    _, _ -> #(server, False)
+  }
+}
+
+fn voice_after_afk_channel(server: Server, old_facts: GuildFacts) -> Server {
+  let before = core_guild.afk_channel(old_facts)
+  let after = core_guild.afk_channel(guild_state.facts(server.state))
+  let channels = option.values([before, after])
+  case
+    before != after
+    && {
+      rollout.fluxer_voice_enabled()
+      || guild_handler.fluxer_voice_in(
+        guild_state.voice(server.state),
+        channels,
+      )
+    }
+  {
+    False -> server
+    True -> {
+      use voice, context <- step_voice(server)
+      guild_handler.on_afk_channel_change(voice, context, channels)
+    }
+  }
+}
+
+fn voice_after_age_restriction(
+  server: Server,
+  old_facts: GuildFacts,
+) -> Server {
+  case
+    core_guild.is_age_restricted(old_facts),
+    core_guild.is_age_restricted(guild_state.facts(server.state))
+  {
+    False, True ->
+      case stage_view.age_restriction_scope(server.state) {
+        None -> server
+        Some(scope) ->
+          {
+            use voice, context <- step_voice(server)
+            guild_handler.on_age_restricted(voice, context)
+          }
+          |> stage_revalidate(scope)
+      }
+    _, _ -> server
+  }
+}
+
 fn voice_after_event(
   server: Server,
   event: String,
   payload: Dynamic,
   role_users_before: Option(RoleUsers),
+  voice_deleted: Bool,
 ) -> Server {
   case event {
     "GUILD_MEMBER_UPDATE" | "GUILD_MEMBER_REMOVE" ->
@@ -2607,16 +2824,23 @@ fn voice_after_event(
               stage_channel_deleted(server, channel)
             _ -> server
           }
-          let server = {
-            use voice, context <- step_voice(server)
-            case scope {
-              VoiceAll -> guild_handler.on_permissions_change(voice, context)
-              VoiceChannels(channels) ->
-                guild_handler.on_channels_change(voice, context, channels)
-              VoiceUsers(users) ->
-                guild_handler.on_users_change(voice, context, users)
-              VoiceChannelDeleted(channel) ->
-                guild_handler.on_channel_delete(voice, context, channel)
+          let server = case scope {
+            VoiceChannelDeleted(_) if voice_deleted -> server
+            VoiceChannelDeleted(channel) -> {
+              use voice, context <- step_voice(server)
+              guild_handler.on_channel_delete(voice, context, channel)
+            }
+            VoiceAll -> {
+              use voice, context <- step_voice(server)
+              guild_handler.on_permissions_change(voice, context)
+            }
+            VoiceChannels(channels) -> {
+              use voice, context <- step_voice(server)
+              guild_handler.on_channels_change(voice, context, channels)
+            }
+            VoiceUsers(users) -> {
+              use voice, context <- step_voice(server)
+              guild_handler.on_users_change(voice, context, users)
             }
           }
           case scope {
@@ -2830,6 +3054,8 @@ fn reload(server: Server, loaded: Loaded) -> Step {
               guild_handler.on_member_change(voice, context, user)
             })
             |> voice_after_availability(old_facts)
+            |> voice_after_afk_channel(old_facts)
+            |> voice_after_age_restriction(old_facts)
           case maintenance.refresh_counts(server.state) {
             Ok(state) -> Continue(with_state(server, state))
             Error(_) -> Crash(server, "guild_members_table_lost")

@@ -6,6 +6,7 @@ import fluxer_gateway/core/raw_json.{type RawJson}
 import fluxer_gateway/core/stage_event
 import fluxer_gateway/core/voice_key
 import fluxer_gateway/core/voice_state
+import fluxer_gateway/voice/engine
 import fluxer_gateway/voice/entry.{type Entry}
 import fluxer_gateway/voice/geo
 import fluxer_gateway/voice/guild_state.{type RemoveReason, type RequestChange}
@@ -194,15 +195,17 @@ fn invite(
   found: Listener,
   request: model.Request,
 ) -> Result(#(Run, Transition), Refusal) {
+  let uncapped = stage_env.uncapped(run, env, ask.channel)
   case
-    stage_env.speaker_slots_used(run, env, ask.channel)
+    !uncapped
+    && stage_env.speaker_slots_used(run, env, ask.channel)
     >= settings.max_speakers()
   {
     True -> Error(SpeakersFull)
     False -> {
-      let at = case request {
-        Raised(at) -> at
-        _ -> env.now_ms
+      let at = case request, uncapped {
+        Raised(at), False -> at
+        _, _ -> env.now_ms
       }
       Ok(#(set_request(run, env, ask.channel, found, Invited(at)), Invite))
     }
@@ -225,7 +228,7 @@ fn raise(
     _, _, False -> Ok(#(run, NoChange))
     Raised(_), _, True -> Ok(#(run, NoChange))
     NoRequest, False, True ->
-      case aud.hands >= settings.request_queue_max() {
+      case aud.hands >= request_budget(run, env, ask.channel) {
         True -> Error(QueueFull)
         False ->
           Ok(#(
@@ -239,6 +242,16 @@ fn raise(
             Raise,
           ))
       }
+  }
+}
+
+fn request_budget(run: Run, env: Env, channel: ChannelId) -> Int {
+  case stage_env.uncapped(run, env, channel) {
+    True ->
+      settings.request_budget(dict.size(
+        stage_env.audience(run, env, channel).listeners,
+      ))
+    False -> settings.request_queue_max()
   }
 }
 
@@ -256,7 +269,8 @@ fn promote_checked(
   }
   case
     timed_out,
-    stage_env.speaker_slots_used(run, env, channel) - own_invite
+    !stage_env.uncapped(run, env, channel)
+    && stage_env.speaker_slots_used(run, env, channel) - own_invite
     >= settings.max_speakers()
   {
     True, _ -> Error(TimedOut)
@@ -276,7 +290,7 @@ pub fn set_request(
   let aud = stage_env.audience(run, env, channel)
   run
   |> stage_env.put_audience(channel, model.put_listener(aud, next))
-  |> dirty.send_own(env, Some(channel), next)
+  |> dirty.publish(env, channel, next, True)
   |> dirty.queue_upsert(env, channel, next.connection)
   |> dirty.touch_moderators(env, channel, next)
   |> dirty.touch_list(env, channel)
@@ -284,6 +298,9 @@ pub fn set_request(
 }
 
 fn promote(run: Run, env: Env, channel: ChannelId, found: Listener) -> Run {
+  let on_fluxer_voice =
+    found.fluxer_voice
+    || stage_env.stage_engine(run, env, channel) == engine.FluxerVoiceRoom
   let aud = stage_env.audience(run, env, channel)
   let #(aud, _) = model.drop_listener(aud, found.connection)
   run
@@ -292,7 +309,9 @@ fn promote(run: Run, env: Env, channel: ChannelId, found: Listener) -> Run {
   |> dirty.touch_counts(env)
   |> dirty.touch_list(env, channel)
   |> stage_env.emit(
-    OnVoice(fn(step, ctx) { speaker.admit(step, ctx, channel, found) }),
+    OnVoice(fn(step, ctx) {
+      speaker.admit(step, ctx, channel, found, on_fluxer_voice)
+    }),
   )
 }
 
@@ -327,15 +346,24 @@ pub fn demote(run: Run, env: Env, channel: ChannelId, found: Entry) -> Run {
       },
       moderator: stage_env.is_moderator(env, user, channel),
       version: entry.version(found) + 2,
+      client: engine.entry_client(found),
+      fluxer_voice: !awaiting && entry.is_fluxer_voice(found),
+      minor: stage_env.is_minor(env, user, entry.is_minor(found)),
     )
   let aud = stage_env.audience(run, env, channel)
+  let aud = case awaiting {
+    True -> model.put_listener(aud, created)
+    False ->
+      model.put_listener(aud, created)
+      |> model.granted_on(created.fluxer_voice)
+  }
   let run =
     run
     |> stage_env.emit(
       OnVoice(fn(step, ctx) { speaker.demote(step, ctx, conn) }),
     )
-    |> stage_env.put_audience(channel, model.put_listener(aud, created))
-    |> dirty.send_own(env, Some(channel), created)
+    |> stage_env.put_audience(channel, aud)
+    |> dirty.publish(env, channel, created, True)
     |> dirty.touch_counts(env)
     |> dirty.touch_list(env, channel)
   case awaiting {

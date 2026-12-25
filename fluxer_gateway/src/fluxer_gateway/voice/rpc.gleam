@@ -12,12 +12,15 @@ import fluxer_gateway/voice/call/server as call_server
 import fluxer_gateway/voice/call/state as call_state
 import fluxer_gateway/voice/entry
 import fluxer_gateway/voice/guild_state
+import fluxer_gateway/voice/replace
+import gleam/bool
 import gleam/dict.{type Dict}
 import gleam/dynamic/decode.{type Decoder}
 import gleam/json.{type Json}
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
+import gleam/string
 
 fn call_timeout_ms() -> Int {
   durations.voice().rpc_call_timeout_ms
@@ -35,6 +38,10 @@ pub fn handle(method: String, params: RawJson) -> Result(Json, RpcError) {
     "voice.confirm_connection" -> voice_confirm(params)
     "voice.disconnect_user_if_in_channel" -> voice_disconnect(params)
     "voice.get_voice_states_for_channel" -> voice_states(params)
+    "voice.clear_streams" -> voice_clear_streams(params)
+    "voice.replace_server" -> voice_replace_server(params)
+    "voice.server_moved" -> voice_server_moved(params)
+    "voice.features" -> Ok(replace.features())
     "call.get" -> call_get(params)
     "call.create" -> call_create(params)
     "call.update_region" -> call_update_region(params)
@@ -86,6 +93,10 @@ fn user_of(value: RawJson) -> Result(UserId, RpcError) {
 
 fn channel_param(params: Params) -> Result(ChannelId, RpcError) {
   field(params, "channel_id") |> result.try(channel_of)
+}
+
+fn user_param(params: Params, key: String) -> Result(UserId, RpcError) {
+  field(params, key) |> result.try(user_of)
 }
 
 fn empty_states() -> Json {
@@ -140,12 +151,13 @@ fn voice_disconnect(params: Params) -> Result(Json, RpcError) {
   use channel <- result.try(channel_of(channel_raw))
   use user <- result.try(user_of(user_raw))
   let conn = optional_connection(params)
+  let nonce = optional_text(params, "token_nonce")
   case guild {
-    None -> disconnect_call(channel, user, conn)
+    None -> disconnect_call(channel, user, conn, nonce)
     Some(guild) ->
       guild_rpc.voice_call(
         guild,
-        guild_state.DisconnectIfInChannel(user, channel, conn),
+        guild_state.disconnect_if_in_channel(user, channel, conn, nonce),
       )
   }
 }
@@ -154,6 +166,205 @@ fn speakers_only(params: Params) -> Bool {
   case optional_field(params, "speakers_only") {
     Some(value) -> raw_json.string(value) == Ok("true")
     None -> False
+  }
+}
+
+fn flag_param(params: Params, key: String) -> Result(Bool, RpcError) {
+  field(params, key) |> result.try(read(_, decode.bool))
+}
+
+fn voice_clear_streams(params: Params) -> Result(Json, RpcError) {
+  use channel <- result.try(channel_param(params))
+  use user <- result.try(user_param(params, "user_id"))
+  use guild <- result.try(optional_guild(params))
+  use stream <- result.try(flag_param(params, "stream"))
+  use video <- result.try(flag_param(params, "video"))
+  use conn <- result.try(
+    optional_connection(params) |> option.to_result(error.InvalidParams),
+  )
+  case guild {
+    Some(guild) ->
+      guild_rpc.voice_call(
+        guild,
+        guild_state.ClearStreams(user, channel, conn, stream, video),
+      )
+    None -> clear_call_streams(channel, user, conn, stream, video)
+  }
+}
+
+fn voice_replace_server(params: Params) -> Result(Json, RpcError) {
+  use channel <- result.try(channel_param(params))
+  use user <- result.try(user_param(params, "user_id"))
+  use guild <- result.try(optional_guild(params))
+  use conn <- result.try(
+    optional_connection(params) |> option.to_result(error.InvalidParams),
+  )
+  use epoch <- result.try(
+    field(params, "replace_epoch") |> result.try(read(_, decode.int)),
+  )
+  use move_id <- result.try(move_id_param(params))
+  use <- bool.guard(epoch < 1, Error(error.InvalidParams))
+  case guild {
+    Some(guild) ->
+      guild_rpc.voice_call(
+        guild,
+        guild_state.ReplaceServer(user, channel, conn, move_id, epoch),
+      )
+    None -> replace_call_server(channel, user, conn, move_id, epoch)
+  }
+}
+
+fn voice_server_moved(params: Params) -> Result(Json, RpcError) {
+  use channel <- result.try(channel_param(params))
+  use user <- result.try(user_param(params, "user_id"))
+  use guild <- result.try(optional_guild(params))
+  use conn <- result.try(
+    optional_connection(params) |> option.to_result(error.InvalidParams),
+  )
+  use region_id <- result.try(routing_param(params, "region_id"))
+  use server_id <- result.try(routing_param(params, "server_id"))
+  use epoch <- result.try(
+    field(params, "move_epoch") |> result.try(read(_, decode.int)),
+  )
+  use <- bool.guard(epoch < 1, Error(error.InvalidParams))
+  case guild {
+    Some(guild) ->
+      guild_rpc.voice_call(
+        guild,
+        guild_state.ServerMoved(
+          user,
+          channel,
+          conn,
+          region_id,
+          server_id,
+          epoch,
+        ),
+      )
+    None ->
+      move_call_server(channel, user, conn, #(region_id, server_id), epoch)
+  }
+}
+
+fn routing_param(params: Params, key: String) -> Result(String, RpcError) {
+  case optional_text(params, key) {
+    Some(text) if text != "" -> Ok(text)
+    _ -> Error(error.InvalidParams)
+  }
+}
+
+fn move_call_server(
+  channel: ChannelId,
+  user: UserId,
+  conn: ConnectionId,
+  routing: #(String, String),
+  epoch: Int,
+) -> Result(Json, RpcError) {
+  case manager.lookup(channel) {
+    Error(manager.NotFound) -> Ok(replace.refused(replace.NotConnected))
+    Error(manager.Unavailable) -> Error(error.RpcFailed("call_lookup_error"))
+    Ok(call) ->
+      case
+        call_server.server_moved(
+          call,
+          user,
+          conn,
+          routing,
+          epoch,
+          call_timeout_ms(),
+        )
+      {
+        Ok(reply) -> Ok(reply)
+        Error(call_server.CallGone) -> Ok(replace.refused(replace.NotConnected))
+        Error(call_server.CallFailed) ->
+          Error(error.RpcFailed("server_moved_error"))
+      }
+  }
+}
+
+fn move_id_param(params: Params) -> Result(Option(String), RpcError) {
+  case optional_field(params, "move_id") {
+    None -> Ok(None)
+    Some(value) ->
+      case raw_json.string(value) {
+        Ok(text) ->
+          case valid_move_id(text) {
+            True -> Ok(Some(text))
+            False -> Error(error.InvalidParams)
+          }
+        Error(_) -> Error(error.InvalidParams)
+      }
+  }
+}
+
+fn valid_move_id(text: String) -> Bool {
+  let size = string.code_unit_size(text)
+  size >= 1
+  && size <= 64
+  && string.to_utf_codepoints(text)
+  |> list.all(fn(point) {
+    let code = string.utf_codepoint_to_int(point)
+    { code >= 48 && code <= 57 }
+    || { code >= 65 && code <= 90 }
+    || { code >= 97 && code <= 122 }
+    || code == 45
+    || code == 95
+  })
+}
+
+fn replace_call_server(
+  channel: ChannelId,
+  user: UserId,
+  conn: ConnectionId,
+  move_id: Option(String),
+  epoch: Int,
+) -> Result(Json, RpcError) {
+  case manager.lookup(channel) {
+    Error(manager.NotFound) -> Ok(replace.refused(replace.NotConnected))
+    Error(manager.Unavailable) -> Error(error.RpcFailed("call_lookup_error"))
+    Ok(call) ->
+      case
+        call_server.replace(call, user, conn, move_id, epoch, call_timeout_ms())
+      {
+        Ok(reply) -> Ok(reply)
+        Error(call_server.CallGone) -> Ok(replace.refused(replace.NotConnected))
+        Error(call_server.CallFailed) ->
+          Error(error.RpcFailed("replace_server_error"))
+      }
+  }
+}
+
+fn clear_call_streams(
+  channel: ChannelId,
+  user: UserId,
+  conn: ConnectionId,
+  stream: Bool,
+  video: Bool,
+) -> Result(Json, RpcError) {
+  case manager.lookup(channel) {
+    Error(manager.NotFound) -> Ok(call_not_found())
+    Error(manager.Unavailable) -> Error(error.RpcFailed("call_lookup_error"))
+    Ok(call) ->
+      case
+        call_server.clear_streams(
+          call,
+          user,
+          conn,
+          stream,
+          video,
+          call_timeout_ms(),
+        )
+      {
+        Ok(cleared) ->
+          Ok(
+            json.object([
+              #("success", json.bool(True)),
+              #("cleared", json.int(cleared)),
+            ]),
+          )
+        Error(call_server.CallGone) -> Ok(call_not_found())
+        Error(call_server.CallFailed) ->
+          Error(error.RpcFailed("clear_streams_error"))
+      }
   }
 }
 
@@ -207,6 +418,7 @@ fn call_voice_state(value: entry.Entry, channel: ChannelId) -> Json {
       ],
       optional_pair("region_id", entry.region_id(value)),
       optional_pair("server_id", entry.server_id(value)),
+      entry.mute_fields(value),
     ]),
   )
 }
@@ -333,14 +545,31 @@ fn with_call(
 
 fn call_update_region(params: Params) -> Result(Json, RpcError) {
   use region_raw <- result.try(field(params, "region"))
+  let by_move =
+    optional_field(params, "keep_fluxer_voice")
+    |> option.then(fn(value) {
+      raw_json.read(value, decode.bool) |> option.from_result
+    })
+    == Some(True)
   use call <- with_call(params)
   case raw_json.string(region_raw) {
     Error(_) -> Ok(json.bool(True))
-    Ok(region) ->
-      case call_server.update_region(call, Some(region), call_timeout_ms()) {
+    Ok(region) -> {
+      let updated = case by_move {
+        True ->
+          call_server.update_region_by_move(
+            call,
+            Some(region),
+            call_timeout_ms(),
+          )
+        False ->
+          call_server.update_region(call, Some(region), call_timeout_ms())
+      }
+      case updated {
         Ok(Nil) -> Ok(json.bool(True))
         Error(Nil) -> Error(error.RpcFailed("update_region_error"))
       }
+    }
   }
 }
 
@@ -373,12 +602,30 @@ fn call_not_found() -> Json {
   ])
 }
 
+fn confirm_without_call(
+  channel: ChannelId,
+  conn: Option(ConnectionId),
+) -> Json {
+  let swept = case conn {
+    Some(conn) -> manager.recently_swept(channel, conn)
+    None -> False
+  }
+  case swept {
+    True ->
+      json.object([
+        #("success", json.bool(False)),
+        #("error", json.string("voice_pending_expired")),
+      ])
+    False -> call_not_found()
+  }
+}
+
 fn confirm_call(
   channel: ChannelId,
   conn: Option(ConnectionId),
 ) -> Result(Json, RpcError) {
   case manager.lookup(channel) {
-    Error(manager.NotFound) -> Ok(call_not_found())
+    Error(manager.NotFound) -> Ok(confirm_without_call(channel, conn))
     Error(manager.Unavailable) -> Error(error.RpcFailed("call_lookup_error"))
     Ok(call) ->
       case conn {
@@ -386,7 +633,8 @@ fn confirm_call(
         Some(conn) ->
           case call_server.confirm(call, conn, call_timeout_ms()) {
             Ok(reply) -> Ok(reply)
-            Error(call_server.CallGone) -> Ok(call_not_found())
+            Error(call_server.CallGone) ->
+              Ok(confirm_without_call(channel, Some(conn)))
             Error(call_server.CallFailed) ->
               Error(error.RpcFailed("confirm_connection_error"))
           }
@@ -398,6 +646,7 @@ fn disconnect_call(
   channel: ChannelId,
   user: UserId,
   conn: Option(ConnectionId),
+  nonce: Option(String),
 ) -> Result(Json, RpcError) {
   case manager.lookup(channel) {
     Error(manager.NotFound) -> Ok(call_not_found())
@@ -409,6 +658,7 @@ fn disconnect_call(
           user,
           channel,
           conn,
+          nonce,
           call_timeout_ms(),
         )
       {

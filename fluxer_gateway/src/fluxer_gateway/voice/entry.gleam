@@ -160,8 +160,74 @@ pub fn set_flag(entry: Entry, flag: VoiceFlag, on: Bool) -> Entry {
   Entry(..entry, state: voice_state.set(entry.state, flag, on))
 }
 
+pub fn without_streams(entry: Entry, stream: Bool, video: Bool) -> Entry {
+  entry
+  |> set_flag(
+    voice_state.SelfStream,
+    has(entry, voice_state.SelfStream) && !stream,
+  )
+  |> set_flag(
+    voice_state.SelfVideo,
+    has(entry, voice_state.SelfVideo) && !video,
+  )
+}
+
 pub fn set_flags(entry: Entry, flags: Flags) -> Entry {
   Entry(..entry, state: apply_flags(entry.state, flags))
+}
+
+pub fn is_fluxer_voice(entry: Entry) -> Bool {
+  has(entry, voice_state.FluxerVoice)
+}
+
+pub fn set_fluxer_voice(entry: Entry, on: Bool) -> Entry {
+  set_flag(entry, voice_state.FluxerVoice, on)
+}
+
+pub fn fluxer_voice_capable(entry: Entry) -> Bool {
+  has(entry, voice_state.FluxerVoiceCapable)
+}
+
+pub fn set_fluxer_voice_capable(entry: Entry, on: Bool) -> Entry {
+  set_flag(entry, voice_state.FluxerVoiceCapable, on)
+}
+
+pub fn streaming(entry: Entry) -> Bool {
+  is_fluxer_voice(entry) && has(entry, voice_state.SelfStream)
+}
+
+pub fn stream_paused(entry: Entry) -> Bool {
+  has(entry, voice_state.StreamPaused)
+}
+
+pub fn keep_stream_state(value: Entry, old: Entry) -> Entry {
+  case is_fluxer_voice(old) && channel(value) == channel(old) {
+    False -> value
+    True ->
+      value
+      |> set_flag(voice_state.SelfStream, has(old, voice_state.SelfStream))
+      |> set_flag(voice_state.StreamPaused, stream_paused(old))
+      |> set_viewer_stream_keys(viewer_stream_keys(old))
+  }
+}
+
+pub fn without_stream_state(entry: Entry) -> Entry {
+  entry
+  |> set_flag(voice_state.SelfStream, False)
+  |> set_flag(voice_state.StreamPaused, False)
+  |> set_viewer_stream_keys([])
+}
+
+pub fn is_minor(entry: Entry) -> Bool {
+  has(entry, voice_state.Minor)
+}
+
+pub fn set_minor(entry: Entry, minor: Bool) -> Entry {
+  set_flag(entry, voice_state.Minor, minor)
+}
+
+pub fn drop_retired_flags(entry: Entry) -> Entry {
+  set_flag(entry, voice_state.RetiredConnecting, False)
 }
 
 pub fn is_p2p(entry: Entry) -> Bool {
@@ -196,6 +262,10 @@ pub fn set_viewer_stream_keys(entry: Entry, keys: List(String)) -> Entry {
   Entry(..entry, state: voice_state.set_viewer_stream_keys(entry.state, keys))
 }
 
+pub fn guild(entry: Entry) -> Option(GuildId) {
+  voice_state.guild(entry.state)
+}
+
 pub fn region_id(entry: Entry) -> Option(String) {
   voice_state.region_id(entry.state)
 }
@@ -227,6 +297,10 @@ pub fn version(entry: Entry) -> Int {
 
 pub fn bump(entry: Entry) -> Entry {
   Entry(..entry, state: voice_state.bump_version(entry.state))
+}
+
+pub fn succeed(entry: Entry, previous: Int) -> Entry {
+  Entry(..entry, state: bump_to(entry.state, previous + 1))
 }
 
 pub fn set_channel(entry: Entry, channel: Option(ChannelId)) -> Entry {
@@ -283,6 +357,11 @@ fn copy_flags(state: VoiceState, from: VoiceState) -> VoiceState {
     voice_state.Suppress,
     voice_state.Mute,
     voice_state.Deaf,
+    voice_state.FluxerVoice,
+    voice_state.FluxerVoiceCapable,
+    voice_state.ClientWindows,
+    voice_state.ClientMacOs,
+    voice_state.ClientLinux,
   ]
   |> list.fold(state, fn(acc, flag) {
     voice_state.set(acc, flag, voice_state.has(from, flag))
@@ -307,6 +386,11 @@ pub fn to_raw(entry: Entry, shape: Shape) -> RawJson {
   raw_json.from_json(to_json(entry, shape))
 }
 
+pub fn expired_raw(entry: Entry) -> RawJson {
+  json.object(list.append(fields(entry), [#("expired", json.bool(True))]))
+  |> raw_json.from_json
+}
+
 pub fn external_from(entry: Entry, broadcast: RawJson) -> Json {
   routing(entry)
   |> list.try_fold(broadcast, fn(raw, pair) {
@@ -314,6 +398,23 @@ pub fn external_from(entry: Entry, broadcast: RawJson) -> Json {
   })
   |> result.map(raw_json.to_json)
   |> result.lazy_unwrap(fn() { to_json(entry, External) })
+}
+
+pub fn persisted_from(entry: Entry, broadcast: RawJson) -> Json {
+  let extra = list.append(routing(entry), age_field(entry))
+  extra
+  |> list.try_fold(broadcast, fn(raw, pair) {
+    raw_json.with_field(raw, pair.0, raw_json.from_json(pair.1))
+  })
+  |> result.map(raw_json.to_json)
+  |> result.lazy_unwrap(fn() { json.object(list.append(fields(entry), extra)) })
+}
+
+fn age_field(entry: Entry) -> List(#(String, Json)) {
+  case is_minor(entry) {
+    True -> [#("minor", json.bool(True))]
+    False -> []
+  }
 }
 
 pub fn disconnected(entry: Entry) -> Entry {
@@ -349,6 +450,35 @@ fn fields(entry: Entry) -> List(#(String, Json)) {
     #("version", json.int(voice_state.version(state))),
     #("request_to_speak_timestamp", json.null()),
   ]
+  |> list.append(engine_field(state))
+}
+
+pub fn mute_fields(entry: Entry) -> List(#(String, Json)) {
+  let state = entry.state
+  [
+    #("mute", json.bool(voice_state.has(state, voice_state.Mute))),
+    #("deaf", json.bool(voice_state.has(state, voice_state.Deaf))),
+    #("self_mute", json.bool(voice_state.has(state, voice_state.SelfMute))),
+    #("self_deaf", json.bool(voice_state.has(state, voice_state.SelfDeaf))),
+    #("suppress", json.bool(voice_state.has(state, voice_state.Suppress))),
+  ]
+}
+
+fn engine_field(state: VoiceState) -> List(#(String, Json)) {
+  case voice_state.has(state, voice_state.FluxerVoice) {
+    True -> [#("fluxer_voice", json.bool(True))]
+    False -> []
+  }
+}
+
+fn engine_view(state: VoiceState) -> List(Bool) {
+  case
+    voice_state.has(state, voice_state.FluxerVoice),
+    voice_state.has(state, voice_state.FluxerVoiceCapable)
+  {
+    False, False -> []
+    fluxer_voice, capable -> [fluxer_voice, capable]
+  }
 }
 
 pub fn broadcast_view(entry: Entry) -> BroadcastView {
@@ -372,7 +502,8 @@ pub fn broadcast_view(entry: Entry) -> BroadcastView {
         voice_state.Suppress,
       ],
       voice_state.has(state, _),
-    ),
+    )
+      |> list.append(engine_view(state)),
     viewer_stream_keys: voice_state.viewer_stream_keys(state),
     e2ee_capable: entry.e2ee_capable,
     p2p: entry.p2p,

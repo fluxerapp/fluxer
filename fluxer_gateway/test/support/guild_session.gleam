@@ -70,6 +70,7 @@ pub fn request(
       guild_visits: True,
       stage_channels: False,
       favorites: False,
+      stage_voice_states: False,
     ),
     class:,
     mode:,

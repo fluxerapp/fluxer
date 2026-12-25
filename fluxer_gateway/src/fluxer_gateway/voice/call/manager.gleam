@@ -9,12 +9,15 @@ import fluxer_gateway/config/settings.{type Settings}
 import fluxer_gateway/core/clock
 import fluxer_gateway/core/id.{type ChannelId}
 import fluxer_gateway/core/node.{type Node}
+import fluxer_gateway/core/voice_key.{type ConnectionId}
 import fluxer_gateway/telemetry/process_registry
 import fluxer_gateway/voice/call/handoff/codec as call_codec
 import fluxer_gateway/voice/call/server.{type Message as CallMessage}
 import fluxer_gateway/voice/call/state.{type Call, type Init}
 import fluxer_gateway/voice/e2ee
 import fluxer_gateway/voice/metrics as voice_metrics
+import fluxer_gateway/voice/swept_join
+import gleam/bool
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Monitor, type Name, type Pid, type Subject}
 import gleam/list
@@ -74,6 +77,7 @@ pub opaque type Message {
   )
   Lookup(channel: ChannelId, reply: Subject(Result(CallRef, Nil)))
   ReserveRoomKey(channel: ChannelId, reply: Subject(Option(String)))
+  RecentlySwept(conn: ConnectionId, reply: Subject(Bool))
   LookupAdopted(channel: ChannelId, reply: Subject(Result(CallRef, Nil)))
   Expect(channel: ChannelId, call: CallRef)
   Adopt(channel: ChannelId, call: Call, reply: Subject(Result(CallRef, Nil)))
@@ -170,6 +174,13 @@ fn handle(manager: Manager, message: Message) -> actor.Next(Manager, Message) {
           actor.continue(manager)
         }
       }
+    RecentlySwept(conn, reply) -> {
+      process.send(
+        reply,
+        swept_join.recently_swept(conn, None, clock.system_ms()),
+      )
+      actor.continue(manager)
+    }
     LookupAdopted(channel, reply) -> {
       process.send(reply, find(manager, channel))
       actor.continue(manager)
@@ -526,6 +537,21 @@ pub fn reserve_room_key(channel: ChannelId) -> Result(Option(String), Nil) {
   case wire.speaks(target, wire.room_key_epoch) {
     True -> request(target, lookup_timeout_ms(), ReserveRoomKey(channel, _))
     False -> Ok(None)
+  }
+}
+
+pub fn recently_swept(channel: ChannelId, conn: ConnectionId) -> Bool {
+  use <- bool.guard(
+    swept_join.recently_swept(conn, None, clock.system_ms()),
+    True,
+  )
+  case owner_node(channel) {
+    Ok(target) ->
+      target != node.self()
+      && wire.speaks(target, wire.swept_join_epoch)
+      && request(target, lookup_timeout_ms(), RecentlySwept(conn, _))
+      == Ok(True)
+    Error(Nil) -> False
   }
 }
 

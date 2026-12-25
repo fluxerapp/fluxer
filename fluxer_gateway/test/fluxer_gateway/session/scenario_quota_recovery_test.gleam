@@ -9,8 +9,11 @@ import fluxer_gateway/session/manager/names
 import fluxer_gateway/session/manager/registry
 import fluxer_gateway/session/manager/shards
 import gleam/erlang/process.{type Pid}
+import gleam/int
 import gleam/json
+import gleam/list
 import gleam/option.{Some}
+import gleam/result
 import gleeunit/should
 import support/isolation
 import support/session_fake_guild as fake_guild
@@ -37,6 +40,17 @@ fn shard_pid(ref: session.SessionRef) -> Pid {
   let key = session.session_id_to_string(ref.id)
   let assert Ok(pid) = process.named(names.shard(shards.index(key)))
   pid
+}
+
+fn shard_pids() -> List(Result(Pid, Nil)) {
+  int.range(from: 0, to: shards.count(), with: [], run: fn(acc, index) {
+    [process.named(names.shard(index)), ..acc]
+  })
+}
+
+fn every_shard_replaced(before: List(Result(Pid, Nil))) -> Bool {
+  shard_pids()
+  |> list.all(fn(now) { result.is_ok(now) && !list.contains(before, now) })
 }
 
 fn is_linked(ref: session.SessionRef, guild: Int) -> Bool {
@@ -171,6 +185,7 @@ pub fn killed_router_restarts_the_tree_and_frees_every_slot_test() {
   let assert Ok(_) = fake_guild.joins(fake, 2000)
   let pid = h.session_pid(ref)
   let assert Ok(router) = process.named(names.router())
+  let shards_before = shard_pids()
 
   process.kill(router)
   h.await_exit(pid, 3000) |> should.be_true
@@ -182,6 +197,7 @@ pub fn killed_router_restarts_the_tree_and_frees_every_slot_test() {
         Ok(restarted) -> restarted != router
         Error(Nil) -> False
       }
+      && every_shard_replaced(shards_before)
     },
     3000,
   )

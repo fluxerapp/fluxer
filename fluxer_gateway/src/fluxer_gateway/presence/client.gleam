@@ -292,10 +292,20 @@ pub fn dispatch_to_user(
   event: String,
   payload: RawJson,
 ) -> Result(Nil, Nil) {
-  use inboxes <- result.map(
-    manager.lookup_all(id.user_id_to_int(user), start_timeout_ms())
-    |> result.replace_error(Nil),
-  )
+  use inboxes <- result.map(user_inboxes(user))
+  dispatch_to_inboxes(inboxes, event, payload)
+}
+
+pub fn user_inboxes(user: UserId) -> Result(List(Inbox), Nil) {
+  manager.lookup_all(id.user_id_to_int(user), start_timeout_ms())
+  |> result.replace_error(Nil)
+}
+
+pub fn dispatch_to_inboxes(
+  inboxes: List(Inbox),
+  event: String,
+  payload: RawJson,
+) -> Nil {
   let id = dispatch_id.mint()
   list.each(inboxes, process.send(
     _,

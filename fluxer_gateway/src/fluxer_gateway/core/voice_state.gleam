@@ -31,6 +31,14 @@ pub type VoiceFlag {
   Suppress
   Mute
   Deaf
+  FluxerVoice
+  FluxerVoiceCapable
+  ClientWindows
+  ClientMacOs
+  ClientLinux
+  RetiredConnecting
+  StreamPaused
+  Minor
 }
 
 fn flag_bit(flag: VoiceFlag) -> Int {
@@ -43,6 +51,14 @@ fn flag_bit(flag: VoiceFlag) -> Int {
     Suppress -> 32
     Mute -> 64
     Deaf -> 128
+    FluxerVoice -> 256
+    FluxerVoiceCapable -> 512
+    ClientWindows -> 1024
+    ClientMacOs -> 2048
+    ClientLinux -> 4096
+    RetiredConnecting -> 8192
+    StreamPaused -> 16_384
+    Minor -> 32_768
   }
 }
 

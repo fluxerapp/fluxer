@@ -4,6 +4,7 @@ import bouncer_proto/worker
 import fluxer_gateway/cluster/links
 import fluxer_gateway/cluster/remote
 import fluxer_gateway/cluster/router as cluster_router
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
 import fluxer_gateway/config/settings.{type Settings}
 import fluxer_gateway/core/node
@@ -159,7 +160,17 @@ fn watch_remote(
     remote.send_named(
       target,
       names.router(),
-      RemoteStart(session_id, identify, peer, socket, reply, settled),
+      RemoteStart(
+        session_id,
+        session.identify_for_peer(
+          identify,
+          wire.speaks(target, wire.voice_forms_epoch),
+        ),
+        peer,
+        socket,
+        reply,
+        settled,
+      ),
     )
   let outcome = case sent {
     Error(_) -> Ok(OwnerLost)

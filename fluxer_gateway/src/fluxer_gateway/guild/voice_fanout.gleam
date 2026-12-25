@@ -3,6 +3,7 @@
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type ChannelId, type UserId}
 import fluxer_gateway/core/raw_json.{type RawJson}
+import fluxer_gateway/core/session.{type SessionId}
 import fluxer_gateway/core/voice_key.{type ConnectionId}
 import fluxer_gateway/guild/dispatch
 import fluxer_gateway/guild/dispatch/send
@@ -20,6 +21,7 @@ import gleam/erlang/atom.{type Atom}
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/set.{type Set}
 
 const event_name = "VOICE_STATE_UPDATE"
@@ -32,6 +34,18 @@ pub opaque type Fanout {
     scheduled: Bool,
     staged: Dict(ConnectionId, Held),
     stage_scheduled: Bool,
+    stage_states: Dict(ConnectionId, Held),
+    audience: Dict(ConnectionId, HeldAudience),
+  )
+}
+
+type HeldAudience {
+  HeldAudience(
+    user: UserId,
+    channel: ChannelId,
+    present: Bool,
+    payload: RawJson,
+    touched: Set(ChannelId),
   )
 }
 
@@ -53,6 +67,8 @@ pub fn new() -> Fanout {
     scheduled: False,
     staged: dict.new(),
     stage_scheduled: False,
+    stage_states: dict.new(),
+    audience: dict.new(),
   )
 }
 
@@ -70,7 +86,12 @@ pub fn is_on(state: GuildState) -> Bool {
 }
 
 pub fn wants_tick(fanout: Fanout) -> #(Fanout, Bool) {
-  case fanout.scheduled || dict.is_empty(fanout.held) {
+  case
+    fanout.scheduled
+    || dict.is_empty(fanout.held)
+    && dict.is_empty(fanout.stage_states)
+    && dict.is_empty(fanout.audience)
+  {
     True -> #(fanout, False)
     False -> #(Fanout(..fanout, scheduled: True), True)
   }
@@ -161,6 +182,38 @@ pub fn participants(
   }
 }
 
+pub fn joined(
+  fanout: Fanout,
+  state: GuildState,
+  payload: RawJson,
+  channel: ChannelId,
+  source: Entry,
+  joiner: Option(SessionId),
+) -> #(Fanout, GuildState) {
+  let others = fn(found: List(session_entry.Entry)) {
+    list.filter(found, fn(item) { Some(session_entry.id(item)) != joiner })
+  }
+  case is_on(state) {
+    True -> {
+      let candidates = live_candidates(state, [channel], entry.user(source))
+      let #(state, viewing) = viewers(state, channel, candidates)
+      deliver(state, others(viewing), payload)
+      #(hold(fanout, source, payload, [channel], keys(viewing)), state)
+    }
+    False -> {
+      let #(fanout, state) = flush(fanout, state)
+      let #(state, viewing) =
+        viewers(
+          state,
+          channel,
+          others(table.entries(guild_state.sessions(state))),
+        )
+      deliver(state, viewing, payload)
+      #(fanout, state)
+    }
+  }
+}
+
 pub fn broadcast_move(
   fanout: Fanout,
   state: GuildState,
@@ -219,6 +272,8 @@ fn flushed_move(
 }
 
 pub fn flush(fanout: Fanout, state: GuildState) -> #(Fanout, GuildState) {
+  let #(fanout, state) = flush_audience(fanout, state)
+  let #(fanout, state) = flush_voice_states(fanout, state)
   case dict.is_empty(fanout.held) {
     True -> #(Fanout(..fanout, scheduled: False), state)
     False -> {
@@ -264,8 +319,160 @@ fn scoped_viewers(
 ) -> #(GuildState, List(session_entry.Entry)) {
   case stage_view.is_scoped(state, channel) {
     True -> viewers(state, channel, stage_view.watchers(state, channel))
-    False -> viewers(state, channel, table.entries(guild_state.sessions(state)))
+    False ->
+      viewers(
+        state,
+        channel,
+        table.entries(guild_state.sessions(state))
+          |> list.filter(fn(found) { !stage_view.wants_voice_states(found) }),
+      )
   }
+}
+
+fn voice_state_viewers(
+  state: GuildState,
+  channel: ChannelId,
+) -> #(GuildState, List(session_entry.Entry)) {
+  viewers(state, channel, stage_view.voice_state_entries(state))
+}
+
+fn stage_for_voice_states(
+  fanout: Fanout,
+  state: GuildState,
+  payload: RawJson,
+  channels: List(ChannelId),
+  source: Entry,
+  live: Set(String),
+) -> #(Fanout, GuildState) {
+  case is_on(state) {
+    True -> {
+      let connection = entry.connection_id(source)
+      let touched = case dict.get(fanout.stage_states, connection) {
+        Ok(previous) -> set.union(previous.touched, set.from_list(channels))
+        Error(Nil) -> set.from_list(channels)
+      }
+      let held = Held(source:, payload:, touched:, live:)
+      #(
+        Fanout(
+          ..fanout,
+          stage_states: dict.insert(fanout.stage_states, connection, held),
+        ),
+        state,
+      )
+    }
+    False -> {
+      let held =
+        Held(source:, payload:, touched: set.from_list(channels), live:)
+      let #(state, _) = release(state, dict.new(), voice_state_viewers, held)
+      #(fanout, state)
+    }
+  }
+}
+
+fn flush_voice_states(
+  fanout: Fanout,
+  state: GuildState,
+) -> #(Fanout, GuildState) {
+  case dict.is_empty(fanout.stage_states) {
+    True -> #(fanout, state)
+    False -> {
+      let #(state, _) =
+        dict.fold(fanout.stage_states, #(state, dict.new()), fn(acc, _, held) {
+          let #(state, seen) = acc
+          release(state, seen, voice_state_viewers, held)
+        })
+      #(Fanout(..fanout, stage_states: dict.new()), state)
+    }
+  }
+}
+
+pub fn audience(
+  fanout: Fanout,
+  state: GuildState,
+  channel: ChannelId,
+  user: UserId,
+  connection: ConnectionId,
+  present: Bool,
+  payload: RawJson,
+) -> #(Fanout, GuildState) {
+  case is_on(state) {
+    False -> {
+      let #(state, found) = voice_state_viewers(state, channel)
+      deliver(state, not_of(found, user), payload)
+      #(fanout, state)
+    }
+    True -> {
+      let touched = case dict.get(fanout.audience, connection) {
+        Ok(previous) -> set.insert(previous.touched, channel)
+        Error(Nil) -> set.from_list([channel])
+      }
+      let held = HeldAudience(user:, channel:, present:, payload:, touched:)
+      #(
+        Fanout(
+          ..fanout,
+          audience: dict.insert(fanout.audience, connection, held),
+        ),
+        state,
+      )
+    }
+  }
+}
+
+fn flush_audience(fanout: Fanout, state: GuildState) -> #(Fanout, GuildState) {
+  case dict.is_empty(fanout.audience) {
+    True -> #(fanout, state)
+    False -> {
+      let #(state, _) =
+        dict.fold(fanout.audience, #(state, dict.new()), fn(acc, _, held) {
+          let #(state, seen) = acc
+          release_audience(state, seen, held)
+        })
+      metrics.counter(
+        "gateway_guild_stage_audience_coalesced_total",
+        [],
+        dict.size(fanout.audience),
+      )
+      #(Fanout(..fanout, audience: dict.new()), state)
+    }
+  }
+}
+
+fn release_audience(
+  state: GuildState,
+  seen: Dict(ChannelId, List(session_entry.Entry)),
+  held: HeldAudience,
+) -> #(GuildState, Dict(ChannelId, List(session_entry.Entry))) {
+  let #(state, seen, current) = case held.present {
+    True -> viewers_of(state, seen, voice_state_viewers, held.channel)
+    False -> #(state, seen, [])
+  }
+  deliver(state, not_of(current, held.user), held.payload)
+  let left = case held.present {
+    True ->
+      raw_json.replace_field(held.payload, "channel_id", raw_json.null())
+      |> result.unwrap(held.payload)
+    False -> held.payload
+  }
+  let skip = keys(current)
+  set.fold(held.touched, #(state, seen), fn(acc, channel) {
+    let #(state, seen) = acc
+    case held.present && channel == held.channel {
+      True -> acc
+      False -> {
+        let #(state, seen, found) =
+          viewers_of(state, seen, voice_state_viewers, channel)
+        deliver(state, not_of(without(found, skip), held.user), left)
+        #(state, seen)
+      }
+    }
+  })
+}
+
+fn not_of(
+  found: List(session_entry.Entry),
+  user: UserId,
+) -> List(session_entry.Entry) {
+  list.filter(found, fn(item) { session_entry.user(item) != user })
 }
 
 fn stage_hold(
@@ -277,7 +484,8 @@ fn stage_hold(
 ) -> #(Fanout, GuildState) {
   let own = own_sessions(state, entry.user(source))
   deliver(state, own, payload)
-  #(stage_keep(fanout, source, payload, channels, keys(own)), state)
+  stage_keep(fanout, source, payload, channels, keys(own))
+  |> stage_for_voice_states(state, payload, channels, source, keys(own))
 }
 
 fn stage_move(
@@ -307,7 +515,8 @@ fn stage_move(
   let live = set.union(keys(own), set.union(keys(moved), keys(stayed)))
   let channels =
     list.filter([from, to], fn(channel) { stage_view.is_scoped(state, channel) })
-  #(stage_keep(fanout, source, payload, channels, live), state)
+  stage_keep(fanout, source, payload, channels, live)
+  |> stage_for_voice_states(state, payload, channels, source, live)
 }
 
 fn stage_keep(

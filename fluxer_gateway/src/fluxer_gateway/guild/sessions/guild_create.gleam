@@ -53,8 +53,12 @@ pub fn build(
   }
   let #(state, channels) = channels(state, user, viewer, viewable)
   let capable = session.stage_capable(flags, bot)
+  let stage_states = session.stage_voice_states(flags)
   let stages = stage_channels(state)
-  let watched = watched_stages(state, user, bot, stages)
+  let watched = case stage_states {
+    True -> stages
+    False -> watched_stages(state, user, bot, stages)
+  }
   let voice_states =
     guild_handler.voice_states(guild_state.voice(state))
     |> list.filter(fn(entry) {
@@ -83,12 +87,23 @@ pub fn build(
             guild_state.voice(state),
             _,
           )),
-          listener_states(state, user, capable, visible, stages, watched),
+          list.append(
+            listener_states(
+              state,
+              user,
+              capable,
+              stage_states,
+              visible,
+              stages,
+              watched,
+            ),
+            joining_states(state, visible, stages),
+          ),
         )),
       ),
       #("joined_at", joined_at(found)),
       ..list.append(
-        stage_fields(state, capable, visible, stages),
+        stage_fields(state, capable, stage_states, visible, stages),
         thread_fields(state, user, viewer, bot),
       )
     ]
@@ -159,6 +174,7 @@ fn head(state: GuildState, masked: Bool) -> #(GuildState, BitArray) {
       roles: guild_data.roles,
       emojis: guild_data.emojis,
       stickers: guild_data.stickers,
+      soundboard_sounds: data.visible_soundboard_sounds(guild_data),
       masked:,
     )
   let sessions = guild_state.sessions(state)
@@ -172,6 +188,7 @@ fn head(state: GuildState, masked: Bool) -> #(GuildState, BitArray) {
           #("roles", roles_json(guild_data, masked)),
           #("emojis", raw_json.to_json(guild_data.emojis)),
           #("stickers", raw_json.to_json(guild_data.stickers)),
+          ..data.soundboard_sounds_fields(guild_data)
         ])
         |> json.to_string
         |> bit_array.from_string
@@ -299,6 +316,7 @@ fn stage_channels(state: GuildState) -> set.Set(Int) {
 fn stage_fields(
   state: GuildState,
   capable: Bool,
+  stage_states: Bool,
   visible: set.Set(Int),
   stages: set.Set(Int),
 ) -> List(#(String, Json)) {
@@ -306,27 +324,33 @@ fn stage_fields(
     False -> []
     True -> {
       let stage = guild_state.stage(state)
-      let env = stage_view.env(state, fn(_) { Nil }, fn(_, _) { Nil })
       let shown = fn(found) {
         set.contains(visible, id.channel_id_to_int(found))
       }
-      [
-        #(
-          "stage_instances",
-          json.preprocessed_array(
-            stage_engine.snapshot_instances(stage, shown)
-            |> list.map(raw_json.to_json),
-          ),
+      let instances = #(
+        "stage_instances",
+        json.preprocessed_array(
+          stage_engine.snapshot_instances(stage, shown)
+          |> list.map(raw_json.to_json),
         ),
-        #(
-          "stage_counts",
-          json.preprocessed_array(stage_engine.snapshot_counts(
-            stage,
-            env,
-            shown,
-          )),
-        ),
-      ]
+      )
+      case stage_states {
+        True -> [instances]
+        False -> {
+          let env = stage_view.env(state, fn(_) { Nil }, fn(_, _) { Nil })
+          [
+            instances,
+            #(
+              "stage_counts",
+              json.preprocessed_array(stage_engine.snapshot_counts(
+                stage,
+                env,
+                shown,
+              )),
+            ),
+          ]
+        }
+      }
     }
   }
 }
@@ -335,18 +359,27 @@ fn listener_states(
   state: GuildState,
   user: UserId,
   capable: Bool,
+  stage_states: Bool,
   visible: set.Set(Int),
   stages: set.Set(Int),
   watched: set.Set(Int),
 ) -> List(Json) {
-  case capable && !set.is_empty(stages) {
-    False -> []
-    True ->
+  let shown = fn(found) { set.contains(visible, id.channel_id_to_int(found)) }
+  case capable && !set.is_empty(stages), stage_states {
+    False, _ -> []
+    True, True ->
+      stage_engine.snapshot_audience(
+        guild_state.stage(state),
+        stage_view.env(state, fn(_) { Nil }, fn(_, _) { Nil }),
+        user,
+        shown,
+      )
+    True, False ->
       stage_engine.snapshot_states(
         guild_state.stage(state),
         stage_view.env(state, fn(_) { Nil }, fn(_, _) { Nil }),
         user,
-        fn(found) { set.contains(visible, id.channel_id_to_int(found)) },
+        shown,
         fn(found) { set.contains(watched, id.channel_id_to_int(found)) },
       )
   }
@@ -375,6 +408,19 @@ fn watched_stages(
       |> set.from_list
     }
   }
+}
+
+fn joining_states(
+  state: GuildState,
+  visible: set.Set(Int),
+  stages: set.Set(Int),
+) -> List(Json) {
+  guild_handler.joining_entries(guild_state.voice(state))
+  |> list.filter(fn(found) {
+    let raw = voice_entry.state(found)
+    in_channels(raw, visible) && !in_channels(raw, stages)
+  })
+  |> list.map(voice_entry.to_json(_, voice_entry.Broadcast))
 }
 
 fn in_channels(entry: VoiceState, visible: set.Set(Int)) -> Bool {

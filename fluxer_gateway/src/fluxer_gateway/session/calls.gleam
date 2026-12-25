@@ -103,16 +103,40 @@ fn announce_channel(me: SessionRef, channel: Int) -> Nil {
     use channel_id <- result.try(
       id.channel_id(channel) |> result.replace_error(Nil),
     )
-    use call <- result.try(
+    use call <- result.map(
       manager.lookup(channel_id) |> result.replace_error(Nil),
     )
-    use pid <- result.try(process.subject_owner(call))
-    use view <- result.map(call_server.get_state(call, get_state_timeout_ms()))
-    #(channel_id, pid, view)
+    #(channel_id, call)
   }
   case found {
-    Ok(#(channel_id, pid, view)) -> {
-      control.send(me, control.CallMonitor(channel_id, pid))
+    Ok(#(channel_id, call)) ->
+      case call_server.introduce(call, me, get_state_timeout_ms()) {
+        call_server.Introduced | call_server.Unanswered -> Nil
+        call_server.Viewed(view) ->
+          create(me, channel_id, call, fn() { Ok(view) })
+        call_server.Unsupported ->
+          create(me, channel_id, call, fn() {
+            call_server.get_state(call, get_state_timeout_ms())
+          })
+      }
+    Error(Nil) -> Nil
+  }
+}
+
+fn create(
+  me: SessionRef,
+  channel: ChannelId,
+  call: manager.CallRef,
+  view: fn() -> Result(call_state.View, Nil),
+) -> Nil {
+  let found = {
+    use pid <- result.try(process.subject_owner(call))
+    use view <- result.map(view())
+    #(pid, view)
+  }
+  case found {
+    Ok(#(pid, view)) -> {
+      control.send(me, control.CallMonitor(channel, pid))
       process.send(
         me.inbox,
         Dispatch("CALL_CREATE", call_state.view_event(view)),

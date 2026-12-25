@@ -2,12 +2,21 @@
 
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode
-import gleam/erlang/atom.{type Atom}
+import gleam/erlang/atom
 import gleam/erlang/process.{type Pid}
 import gleam/list
+import gleam/result
+import gleam/string
+
+type Encoding {
+  Latin1
+}
+
+@external(erlang, "unicode", "characters_to_binary")
+fn latin1_text(bytes: BitArray, from: Encoding) -> String
 
 type InfoItem {
-  CurrentStacktrace
+  Backtrace
   MessageQueueLen
 }
 
@@ -43,13 +52,17 @@ pub fn suspend(pid: Pid) -> Nil {
 }
 
 pub fn running(module: String, function: String) -> List(Pid) {
-  let module = atom.create(module)
-  let function = atom.create(function)
+  let frames = [
+    "(" <> module <> ":" <> function <> "/",
+    "('" <> module <> "':" <> function <> "/",
+  ]
   let me = process.self()
   processes()
   |> list.filter(fn(pid) {
     pid != me
-    && list.any(frames(pid), fn(frame) { frame == #(module, function) })
+    && list.any(code_frames(pid), fn(line) {
+      list.any(frames, string.contains(line, _))
+    })
   })
 }
 
@@ -71,20 +84,25 @@ pub fn kill_running(module: String, function: String) -> Int {
   list.length(found)
 }
 
-fn frames(pid: Pid) -> List(#(Atom, Atom)) {
-  let frame = {
-    use module <- decode.field(0, atom.decoder())
-    use function <- decode.field(1, atom.decoder())
-    decode.success(#(module, function))
-  }
-  case
-    decode.run(
-      process_info(pid, CurrentStacktrace),
-      decode.at([1], decode.list(frame)),
-    )
-  {
-    Ok(found) -> found
-    Error(_) -> []
+fn code_frames(pid: Pid) -> List(String) {
+  let info = process_info(pid, Backtrace)
+  case decode.run(info, decode.at([1], decode.bit_array)) {
+    Error(_) -> {
+      let assert Ok("undefined") =
+        decode.run(info, atom.decoder()) |> result.map(atom.to_string)
+        as "process backtrace did not parse"
+      []
+    }
+    Ok(bytes) -> {
+      let lines =
+        string.split(latin1_text(bytes, Latin1), "\n")
+        |> list.filter(fn(line) {
+          string.starts_with(line, "Program counter: ")
+          || string.contains(line, " Return addr ")
+        })
+      let assert [_, ..] = lines as "process backtrace has no code frames"
+      lines
+    }
   }
 }
 

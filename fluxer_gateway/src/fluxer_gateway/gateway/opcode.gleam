@@ -17,7 +17,13 @@ pub type Opcode {
   LazyRequest
   RequestGuildCounts
   RequestChannelMemberCounts
+  StreamCreate
+  StreamDelete
+  StreamWatch
+  StreamPing
+  StreamSetPaused
   RequestForumUnreads
+  RequestSoundboardSounds
   Unknown
 }
 
@@ -39,7 +45,21 @@ pub fn from_int(value: Int) -> Opcode {
     14 -> LazyRequest
     15 -> RequestGuildCounts
     16 -> RequestChannelMemberCounts
+    18 -> StreamCreate
+    19 -> StreamDelete
+    20 -> StreamWatch
+    21 -> StreamPing
+    22 -> StreamSetPaused
     28 -> RequestForumUnreads
+    31 -> RequestSoundboardSounds
     _ -> Unknown
+  }
+}
+
+pub fn is_stream(op: Opcode) -> Bool {
+  case op {
+    StreamCreate | StreamDelete | StreamWatch | StreamPing | StreamSetPaused ->
+      True
+    _ -> False
   }
 }

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/api/http as api_http
+import fluxer_gateway/cluster/wire
 import fluxer_gateway/config/durations
+import fluxer_gateway/config/rollout
 import fluxer_gateway/core/error
 import fluxer_gateway/core/guild as core_guild
 import fluxer_gateway/core/id.{type GuildId}
@@ -49,6 +52,7 @@ import fluxer_gateway/telemetry/metrics
 import fluxer_gateway/telemetry/process_registry
 import fluxer_gateway/telemetry/rollout_metrics
 import fluxer_gateway/telemetry/timings.{type Timing}
+import fluxer_gateway/voice/stream/lanes
 import gleam/dict
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode.{type Decoder}
@@ -144,6 +148,7 @@ fn init(start: Start) -> actor.Initialised(State, Message, SessionRef) {
       flags: seed.flags,
       shard: seed.shard,
       e2ee_capable: seed.e2ee_capable,
+      voice_client: seed.voice_client,
       country_code: seed.country_code,
       ignored: set.from_list(seed.ignored_events),
       initial_guild: seed.initial_guild,
@@ -177,6 +182,7 @@ fn init(start: Start) -> actor.Initialised(State, Message, SessionRef) {
       dm_mutual: dict.new(),
       calls: dict.new(),
       call_timers: dict.new(),
+      stream_lanes: lanes.new(),
       health: seed.health,
       fenced: False,
       arrival: Settled,
@@ -539,6 +545,14 @@ fn next(outcome: Outcome) -> Step {
 }
 
 fn stop(state: State) -> Step {
+  close(state, keep_calls: True)
+}
+
+fn revoke(state: State) -> Step {
+  close(state, keep_calls: False)
+}
+
+fn close(state: State, keep_calls keep_calls: Bool) -> Step {
   leases.release(process.self())
   case state.fenced {
     True -> {
@@ -546,7 +560,7 @@ fn stop(state: State) -> Step {
       process.send_abnormal_exit(process.self(), protocol.handoff_exit())
     }
     False -> {
-      voice.session_closed(state)
+      voice.session_closed(state, keep_calls:)
       presence_link.disconnect(state)
       guilds.leave_all(state)
     }
@@ -581,6 +595,7 @@ fn on_inbox(state: State, inbox: SessionInbox) -> Step {
     session.GuildLost(guild, retry_after_ms) ->
       Go(guilds.guild_lost(state, guild, retry_after_ms))
     session.GuildRebound(..) | session.PresenceRebound(..) -> Go(state)
+    Terminate(session.TerminatedByRpc) -> revoke(state)
     Terminate(_) -> stop(state)
   }
 }
@@ -627,6 +642,18 @@ fn on_op(state: State, op: ClientOp) -> Step {
       voice.request_members(state, op, data)
       Go(state)
     }
+    session.RequestSoundboardSounds(data) -> {
+      voice.request_soundboard_sounds(state, op, data)
+      Go(state)
+    }
+    session.StreamRequest(op, data) ->
+      case rollout.fluxer_voice_enabled() {
+        True -> Go(voice.stream(state, op, data))
+        False -> {
+          st.close_socket(state, error.UnknownOpcode, "Unknown opcode")
+          Go(state)
+        }
+      }
     session.RequestForumUnreads(data) -> {
       case state.bot || state.flags.channel_threads {
         True -> {
@@ -882,6 +909,17 @@ fn hold_for_resume(state: State) -> State {
   )
 }
 
+fn await_api_answer(me: SessionRef) -> Nil {
+  let hint =
+    session.Dispatch("VOICE_API_AVAILABLE", raw_json.from_json(json.object([])))
+  api_http.await_answer(fn() {
+    case rollout.fluxer_voice_enabled() {
+      True -> session.send(me, hint)
+      False -> Nil
+    }
+  })
+}
+
 fn on_control(state: State, message: Control) -> Step {
   case message {
     control.GuildJoin(guild) -> Go(guilds.guild_join(state, guild))
@@ -906,12 +944,16 @@ fn on_control(state: State, message: Control) -> Step {
         })
       process.send(reply, matched)
       case matched {
-        True -> stop(state)
+        True -> revoke(state)
         False -> Go(state)
       }
     }
     control.VoiceRejected(error) -> {
       st.send_error(state, error)
+      case error, rollout.fluxer_voice_enabled() {
+        error.VoiceTokenFailed, True -> await_api_answer(state.me)
+        _, _ -> Nil
+      }
       Go(state)
     }
     control.CallMonitor(channel, call) -> Go(calls.watch(state, channel, call))
@@ -934,8 +976,9 @@ fn on_control(state: State, message: Control) -> Step {
     control.MoveDone(..) -> Go(state)
     control.HandOff(target, reply) -> {
       let state = dispatch.flush_reactions(state)
+      let epoch = wire.epoch_of(target)
       let committed =
-        transfer.push(target, export(state))
+        transfer.push(target, export(state), epoch)
         |> result.map(transfer.commit)
       case committed {
         Ok(transfer.Adopted(target)) -> {
@@ -1083,6 +1126,7 @@ fn export(state: State) -> Seed {
         ))
       Some(_) -> None
     },
+    voice_client: state.voice_client,
   )
 }
 
@@ -1144,20 +1188,31 @@ fn on_down(state: State, down: Down) -> Step {
             True -> stop(State(..state, socket: Detached(state.generation + 1)))
             False -> Go(hold_for_resume(state))
           }
-        _ ->
-          case presence_link.on_down(state, monitor) {
-            Some(state) -> Go(state)
-            None ->
-              case guilds.on_down(state, monitor, reason) {
-                Some(outcome) -> next(outcome)
-                None ->
-                  calls.on_down(state, monitor, reason)
-                  |> option.unwrap(state)
-                  |> Go
-              }
-          }
+        _ -> monitor_down(state, monitor, reason)
       }
     _ -> Go(state)
+  }
+}
+
+fn monitor_down(
+  state: State,
+  monitor: process.Monitor,
+  reason: process.ExitReason,
+) -> Step {
+  case presence_link.on_down(state, monitor) {
+    Some(state) -> Go(state)
+    None ->
+      case guilds.on_down(state, monitor, reason) {
+        Some(outcome) -> next(outcome)
+        None ->
+          case voice.stream_finished(state, monitor) {
+            Some(state) -> Go(state)
+            None ->
+              calls.on_down(state, monitor, reason)
+              |> option.unwrap(state)
+              |> Go
+          }
+      }
   }
 }
 

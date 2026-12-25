@@ -25,6 +25,12 @@ pub fn confirm(
       let #(run, unknown) = acc
       case model.listener(run.state, item.connection) {
         Some(#(channel, found)) if found.user == item.user -> {
+          let run = case item.nonce {
+            Some(nonce) if nonce != found.nonce -> run
+            _ ->
+              stage_env.map(run, model.settle_regrant(_, found.connection))
+              |> join.arrived(env, channel, found.connection)
+          }
           let next =
             Listener(
               ..found,
@@ -70,9 +76,11 @@ pub fn left(
     list.fold(seen, run, fn(acc, item) {
       case model.listener(acc.state, item.connection) {
         Some(#(channel, found)) if found.user == item.user ->
-          case item.room, found.room {
-            Some(room), Some(current) if room != current -> acc
-            _, _ -> join.leave(acc, env, channel, found, False, model.Dropped)
+          case item.room, found.room, item.nonce {
+            Some(room), Some(current), _ if room != current -> acc
+            _, _, Some(nonce) if found.nonce != "" && nonce != found.nonce -> acc
+            _, _, _ ->
+              join.leave(acc, env, channel, found, False, model.Dropped)
           }
         _ -> acc
       }

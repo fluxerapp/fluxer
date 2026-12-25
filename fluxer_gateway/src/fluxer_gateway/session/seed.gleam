@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import fluxer_gateway/cluster/wire
+import fluxer_gateway/config/rollout
 import fluxer_gateway/core/guild.{type GuildRef}
 import fluxer_gateway/core/id.{type GuildId}
 import fluxer_gateway/core/json_scan
@@ -19,6 +21,7 @@ import fluxer_gateway/session/relations.{type Relations, DmChannel}
 import fluxer_gateway/session/replay_buffer.{type Entry}
 import fluxer_gateway/session/subscriptions.{type GuildSub}
 import fluxer_gateway/session/visits.{type Visits, Visits}
+import fluxer_gateway/voice/engine.{type VoiceClient}
 import gleam/bit_array
 import gleam/bool
 import gleam/crypto
@@ -66,6 +69,7 @@ pub type Seed {
     presence_view: PresenceView,
     transferred: Bool,
     moved: Option(Moved),
+    voice_client: VoiceClient,
   )
 }
 
@@ -81,6 +85,31 @@ pub type Moved {
   )
 }
 
+const epoch_five_size = 33
+
+@external(erlang, "erlang", "tuple_size")
+fn size(seed: Seed) -> Int
+
+@external(erlang, "erlang", "append_element")
+fn append_field(seed: Seed, value: a) -> Seed
+
+@external(erlang, "erlang", "delete_element")
+fn delete_field(index: Int, seed: Seed) -> Seed
+
+pub fn from_wire(seed: Seed) -> Seed {
+  case size(seed) == epoch_five_size {
+    True -> append_field(seed, engine.unknown_client())
+    False -> seed
+  }
+}
+
+pub fn for_peer(seed: Seed, epoch: Int) -> Seed {
+  case epoch >= wire.voice_forms_epoch {
+    True -> seed
+    False -> delete_field(epoch_five_size + 1, seed)
+  }
+}
+
 pub type SeedError {
   MissingUser
   ShardingRequired
@@ -94,6 +123,20 @@ const internal_fields = [
   "visit_guild_ids", "operator_visit_guild_ids", "adult_content_allowed",
   "account_tier", "ip_key", "guilds",
 ]
+
+fn served_flags(flags: IdentifyFlags) -> IdentifyFlags {
+  case session.stage_voice_states(flags) && !rollout.fluxer_voice_enabled() {
+    True -> session.IdentifyFlags(..flags, stage_voice_states: False)
+    False -> flags
+  }
+}
+
+fn stage_voice_states_fields(flags: IdentifyFlags) -> List(#(String, RawJson)) {
+  case session.stage_voice_states(flags) {
+    True -> [#("stage_voice_states", raw_json.from_json(json.bool(True)))]
+    False -> []
+  }
+}
 
 fn hash_token(token: String) -> BitArray {
   crypto.hash(crypto.Sha256, bit_array.from_string(token))
@@ -131,7 +174,7 @@ pub fn from_api(
     option.lazy_or(settings.1, fn() {
       option.then(requested, fn(p) { p.custom_status })
     })
-  let flags = identify.flags
+  let flags = served_flags(identify.flags)
   let capable = flags.guild_visits && !bot
   let visits = parse_visits(top, capable, in_shard, identify.shard)
   let relationship_rows = relationship_rows(top)
@@ -160,6 +203,7 @@ pub fn from_api(
         _ -> entry
       }
     })
+    |> list.append(stage_voice_states_fields(flags))
   let relations =
     relations.new(
       relationships: relationship_rows
@@ -228,6 +272,10 @@ pub fn from_api(
     presence_view: presence_view.new(),
     transferred: False,
     moved: None,
+    voice_client: engine.voice_client(
+      identify.fluxer_voice_capable,
+      identify.properties.os,
+    ),
   ))
 }
 

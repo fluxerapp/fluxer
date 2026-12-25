@@ -25,12 +25,14 @@ pub type Tail {
   )
 }
 
+pub const ring_cancel_from = 2
+
 pub fn range() -> CodecRange {
   CodecRange(
     ns: key.push,
     oldest_read: wire_v1.version,
-    max_read: wire_v1.version,
-    max_write: wire_v1.version,
+    max_read: ring_cancel_from,
+    max_write: ring_cancel_from,
   )
 }
 
@@ -58,15 +60,26 @@ pub fn decode_target(bytes: BitArray) -> Result(state.Target, Nil) {
   |> result.replace_error(Nil)
 }
 
+fn known(version: Int) -> Bool {
+  version >= wire_v1.version && version <= ring_cancel_from
+}
+
 fn encode_tail(value: Tail, version: Int) -> Result(BitArray, CodecError) {
-  case version == wire_v1.version {
+  case known(version) {
     False -> Error(codec.UnwritableVersion(version))
-    True -> Ok(terms.encode(tail_v1(value)))
+    True -> Ok(terms.encode(tail_v1(tail_for(value, version))))
+  }
+}
+
+fn tail_for(value: Tail, version: Int) -> Tail {
+  case version < ring_cancel_from {
+    True -> Tail(..value, carried: state.for_main_peer(value.carried))
+    False -> value
   }
 }
 
 fn decode_tail(version: Int, body: BitArray) -> Result(Tail, CodecError) {
-  case version == wire_v1.version {
+  case known(version) {
     False -> Error(codec.UnreadableVersion(version))
     True -> {
       use wire <- result.try(

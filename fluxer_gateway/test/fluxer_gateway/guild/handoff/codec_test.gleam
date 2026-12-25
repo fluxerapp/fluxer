@@ -93,5 +93,5 @@ pub fn forwarded_inbox_messages_round_trip_test() {
 pub fn corrupt_bodies_are_errors_not_crashes_test() {
   assert guild_codec.read_tail(4, codec.term_body(#("other", 1)))
     == Error(codec.Malformed("expected guild_tail_v4"))
-  assert guild_codec.read_tail(5, <<>>) == Error(codec.UnreadableVersion(5))
+  assert guild_codec.read_tail(13, <<>>) == Error(codec.UnreadableVersion(13))
 }

@@ -41,6 +41,7 @@ import fluxer_gateway/voice/call/handoff/codec as call_codec
 import fluxer_gateway/voice/call/manager as call_manager
 import fluxer_gateway/voice/counts as voice_counts
 import fluxer_gateway/voice/permission_sync
+import fluxer_gateway/voice/server_health
 import gleam/list
 import gleam/option
 import gleam/otp/actor
@@ -56,6 +57,7 @@ pub type Child {
   RolloutChanges
   Rollout
   StageChannelsConfig
+  VoiceServerHealth
   VoicePermissionSync
   ClusterDiscovery
   ClusterMembership
@@ -109,6 +111,7 @@ pub fn plan(settings: Settings) -> List(Child) {
       RolloutChanges,
       Rollout,
       StageChannelsConfig,
+      VoiceServerHealth,
       StartGate,
       VoicePermissionSync,
     ],
@@ -154,6 +157,7 @@ fn spec(child: Child, settings: Settings) -> ChildSpecification(Nil) {
     RolloutChanges -> rollout.supervised_changes(settings)
     Rollout -> rollout.supervised(settings)
     StageChannelsConfig -> stage_channels_config.supervised(settings)
+    VoiceServerHealth -> server_health.supervised(settings)
     VoicePermissionSync -> permission_sync.supervised(settings)
     ClusterDiscovery -> discovery.supervised(settings)
     ClusterMembership -> membership.supervised(settings)

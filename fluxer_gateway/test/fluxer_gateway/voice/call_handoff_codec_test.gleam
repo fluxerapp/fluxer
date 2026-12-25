@@ -51,8 +51,8 @@ pub fn call_tail_round_trips_every_field_test() {
 }
 
 pub fn call_codec_refuses_versions_it_cannot_write_or_read_test() {
-  assert codec.encode(call_codec.tail(), fixtures.expected_tail(), 2, 1)
-    == Error(codec.UnwritableVersion(2))
+  assert codec.encode(call_codec.tail(), fixtures.expected_tail(), 3, 1)
+    == Error(codec.UnwritableVersion(3))
   let assert Ok(bytes) =
     blob.wrap(
       ns: call_codec.range().ns,

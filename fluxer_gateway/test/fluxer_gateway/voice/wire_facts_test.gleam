@@ -152,6 +152,7 @@ fn guild_with(row: channel.Channel) -> data.GuildData {
     channel_patches: dict.new(),
     emojis: data_decode.raw_list(Error(Nil)),
     stickers: data_decode.raw_list(Error(Nil)),
+    soundboard_sounds: data_decode.raw_list(Error(Nil)),
   )
 }
 

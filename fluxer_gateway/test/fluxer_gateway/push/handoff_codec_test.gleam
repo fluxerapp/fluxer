@@ -56,6 +56,6 @@ pub fn corrupt_push_bodies_are_errors_not_crashes_test() {
   let size = bit_array.byte_size(bytes)
   let assert Ok(head) = bit_array.slice(bytes, 0, size - 4)
   assert codec.decode(push_codec.tail(), head) |> result.is_error
-  assert codec.encode(push_codec.tail(), fixtures.expected_tail(), 2, 1)
-    == Error(codec.UnwritableVersion(2))
+  assert codec.encode(push_codec.tail(), fixtures.expected_tail(), 3, 1)
+    == Error(codec.UnwritableVersion(3))
 }
