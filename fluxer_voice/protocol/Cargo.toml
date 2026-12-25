@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "fluxer-voice-protocol"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "fluxer_voice_protocol"
+path = "src/lib.rs"
+
+[features]
+default = []
+transport = [
+	"dep:quinn",
+	"dep:quinn-proto",
+	"dep:rcgen",
+	"dep:rustls",
+	"dep:rustls-platform-verifier",
+	"dep:x509-parser",
+]
+
+[dependencies]
+base64 = "0.23.1"
+bytes = "1.12.1"
+crossbeam-queue = "0.3.13"
+hkdf = "0.13.0"
+hmac = "0.13.0"
+thiserror = "2.0.21"
+quinn = { version = "0.11.12", default-features = false, features = ["qlog", "runtime-tokio", "rustls-aws-lc-rs"], optional = true }
+quinn-proto = { version = "0.11.19", default-features = false, optional = true }
+rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs"], optional = true }
+rmp-serde = "1.3.1"
+rustls = { version = "0.23.47", default-features = false, features = ["aws_lc_rs", "std"], optional = true }
+rustls-platform-verifier = { version = "0.7.1", optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = { version = "0.11.1", features = ["zeroize"] }
+subtle = "2.6.1"
+x509-parser = { version = "0.18.1", optional = true }
+zeroize = "1.9.1"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+await_holding_lock = "warn"
+dbg_macro = "deny"
+large_stack_arrays = "warn"

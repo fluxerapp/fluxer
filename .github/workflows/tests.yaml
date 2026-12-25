@@ -206,6 +206,114 @@ jobs:
           FLUXER_REQUIRE_MEDIA_FIXTURES: "1"
         run: cargo test --all-features --locked
 
+  voice-changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      voice: ${{ steps.paths.outputs.voice }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+
+      - name: Check for voice crate changes
+        id: paths
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          voice=true
+          changed=
+          if [ "$EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only HEAD^1 HEAD)
+          elif [ "$EVENT_NAME" = push ] && [[ ! "$BEFORE" =~ ^0*$ ]] && git fetch --no-tags --depth=1 origin "$BEFORE"; then
+            changed=$(git diff --name-only "$BEFORE" "$AFTER")
+          else
+            echo "voice=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! grep -Eq '^(fluxer_voice/|fluxer_common/rs/fluxer-common/|tools/ci/|\.cargo/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|\.github/workflows/tests\.yaml$)' <<<"$changed"; then
+            voice=false
+          fi
+          echo "voice=$voice" >> "$GITHUB_OUTPUT"
+
+  voice:
+    needs: voice-changes
+    if: needs.voice-changes.outputs.voice == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: "1.100.1"
+          components: clippy
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: voice-crates-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            voice-crates-${{ runner.os }}-
+
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            clang \
+            cmake \
+            curl \
+            libclang-dev \
+            libssl-dev \
+            perl \
+            pkg-config \
+            xz-utils
+
+      - name: Build the voice protocol crate for wasm32
+        run: cargo build -p fluxer-voice-protocol --target wasm32-unknown-unknown --no-default-features --locked
+
+      - name: Clippy (voice crates, warnings as errors)
+        run: tools/ci/check-voice-crates.sh clippy
+
+      - name: Run tests (voice crates)
+        id: voice-tests
+        timeout-minutes: 195
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/voice-crates-test.log"
+          status=0
+          tools/ci/check-voice-crates.sh test 2>&1 | tee "$log" | {
+            grep --line-buffered -E '^ +(Running|Doc-tests) |^test result: |^test .* (FAILED|has been running for over [0-9]+ seconds)$|^error' || true
+          } || status=$?
+          if [ "$status" -ne 0 ]; then
+            awk '/^failures:$/ { show = 1 } show { print } /^test result: FAILED/ { show = 0 }' "$log" | head -n 20000 || true
+            tail -n 200 "$log"
+          fi
+          printf 'Full test output: %s bytes, uploaded as an artifact when this step fails\n' "$(wc -c <"$log")"
+          exit "$status"
+
+      - name: Upload the voice crate test log
+        if: failure() && steps.voice-tests.outcome == 'failure'
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: voice-crates-test-log
+          path: ${{ runner.temp }}/voice-crates-test.log
+          retention-days: 7
+          if-no-files-found: ignore
+
   gateway:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
