@@ -2,7 +2,6 @@
 
 #![deny(clippy::too_many_lines)]
 
-#[path = "rtp/allocation-probe.rs"]
 mod allocation_probe;
 pub mod av1_dd;
 pub mod congestion;
@@ -15,19 +14,13 @@ pub mod packet;
 pub mod probe_controller;
 mod rate_control;
 pub mod reception;
-#[path = "rtp/reception-sequence.rs"]
 mod reception_sequence;
 pub mod red;
 pub mod rtcp;
-#[path = "rtp/rtcp-feedback.rs"]
 pub mod rtcp_feedback;
-#[path = "rtp/rtcp-transport-cc.rs"]
 pub mod rtcp_transport_cc;
-#[path = "rtp/rtp-header-encode.rs"]
 pub mod rtp_header_encode;
-#[path = "rtp/rtp-header-extension.rs"]
 pub mod rtp_header_extension;
-#[path = "rtp/rtp-header-parse.rs"]
 pub mod rtp_header_parse;
 pub mod rtx;
 pub use congestion::{
