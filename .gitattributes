@@ -7,6 +7,7 @@ fluxer_static/*.sha256 text eol=lf diff
 fluxer_common/js/fluxer-fonts/files/** -text -diff
 fluxer_app/src/features/voice/utils/noise_suppression/deepfilternet3/*.wasm -text -diff
 fluxer_app/src/features/voice/utils/noise_suppression/deepfilternet3/*.tar.gz -text -diff
+fluxer_voice/client/wasm/deepfilternet3/*.tar.gz -text -diff
 fluxer_voice/third-party/deep_filter/models/*.tar.gz -text -diff
 fluxer_app/src/features/i18n/locales/** linguist-generated
 **/weblate/locales/** linguist-generated

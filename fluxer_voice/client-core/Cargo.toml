@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "fluxer-voice-client-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "fluxer_voice_client_core"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[features]
+default = []
+dave-native = ["fluxer-voice-dave/native"]
+deepfilternet = ["dep:df", "dep:ndarray", "dep:tract-core"]
+deepfilternet-bundled = ["deepfilternet", "df/default-model-ll"]
+quic = ["fluxer-voice-protocol/transport", "dep:crossbeam-queue", "dep:quinn", "dep:rustls", "dep:socket2", "dep:tokio", "dep:windows-sys"]
+native = ["dave-native", "quic", "fluxer-voice-dave/static-link"]
+
+[dependencies]
+biquad = "=0.6.0"
+bytes = "1.12.1"
+crossbeam-queue = { version = "0.3.13", optional = true }
+df = { package = "deep_filter", path = "../third-party/deep_filter/libDF", default-features = false, features = ["tract"], optional = true }
+fluxer-voice-dave = { path = "../dave", default-features = false }
+fluxer-voice-opus-sys = { path = "../opus-sys" }
+fluxer-voice-protocol = { path = "../protocol", default-features = false }
+ndarray = { version = "0.17.2", optional = true }
+nnnoiseless = { version = "=0.5.2", default-features = false }
+quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"], optional = true }
+rustls = { version = "0.23.47", default-features = false, features = ["aws_lc_rs", "std"], optional = true }
+sonora = "=0.2.0"
+sonora-aec3 = "=0.2.0"
+sonora-agc2 = "=0.2.0"
+sonora-common-audio = "=0.2.0"
+sonora-fft = "=0.2.0"
+sonora-ns = "=0.2.0"
+sonora-simd = "=0.2.0"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", default-features = false, features = ["macros", "net", "rt", "sync", "time"], optional = true }
+tract-core = { version = "=0.23.4", optional = true }
+zeroize = "1.9.1"
+
+[target.'cfg(windows)'.dependencies]
+socket2 = { version = "0.6.5", optional = true }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_NetworkManagement_QoS", "Win32_Networking_WinSock", "Win32_System_IO", "Win32_System_LibraryLoader"], optional = true }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+await_holding_lock = "warn"
+dbg_macro = "deny"
+large_stack_arrays = "warn"

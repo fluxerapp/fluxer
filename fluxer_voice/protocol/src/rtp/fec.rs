@@ -6,7 +6,7 @@ use crate::media_contract::RTP_TRANSPORT_CC_EXTENSION_ID;
 use crate::rtp::packet::RtpOneByteHeaderExtension;
 use crate::time::Micros;
 
-#[path = "fec-masks.rs"]
+#[path = "fec_masks.rs"]
 mod masks;
 
 use masks::{RANDOM_FEC_MAX, RANDOM_MASKS, RANDOM_MEDIA_MAX};
