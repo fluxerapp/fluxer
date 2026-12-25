@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-#![doc = "The integer rate rules of the congestion estimator: the reported-loss bands after libwebrtc"]
-#![doc = "`SendSideBandwidthEstimation`, the near-capacity additive increase after libwebrtc"]
-#![doc = "`AimdRateControl`, the application-limited growth cap, the standing queue the queue floor"]
-#![doc = "reads, the link capacity the estimator learns from its overuse decreases, and when a raised"]
-#![doc = "queue floor counts as overuse."]
-
 const FRACTION_LOST_LOW: u8 = 5;
 
 const FRACTION_LOST_HIGH: u8 = 26;

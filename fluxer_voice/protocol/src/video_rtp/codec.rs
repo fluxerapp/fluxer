@@ -270,8 +270,6 @@ impl VideoPacketizationScratch {
         self.packetize_protected(codec, access_unit, access_unit, payload_len_max)
     }
 
-    #[doc = "Packetizes `access_unit` after frame encryption, with the codec fields of the payload"]
-    #[doc = "descriptor read from `plaintext`, the same access unit before encryption."]
     pub fn packetize_protected(
         &mut self,
         codec: VideoRtpCodec,

@@ -281,6 +281,14 @@ jobs:
             pkg-config \
             xz-utils
 
+      - name: Build the static OpenSSL 3.5 for the voice DAVE crate
+        run: |
+          set -euo pipefail
+          fluxer_voice/desktop/third-party/build-ffmpeg.sh openssl x86_64-unknown-linux-gnu
+          prefix=$(fluxer_voice/desktop/third-party/build-ffmpeg.sh openssl-prefix x86_64-unknown-linux-gnu)
+          echo "FLUXER_VOICE_OPENSSL_CANDIDATES=$prefix" >> "$GITHUB_ENV"
+          echo "FLUXER_VOICE_DAVE_STATIC=1" >> "$GITHUB_ENV"
+
       - name: Build the voice protocol crate for wasm32
         run: cargo build -p fluxer-voice-protocol --target wasm32-unknown-unknown --no-default-features --locked
 

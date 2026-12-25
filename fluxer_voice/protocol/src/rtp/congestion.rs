@@ -39,8 +39,6 @@ const MULTIPLICATIVE_FACTOR_PER_SECOND: f64 = 1.08;
 
 const MULTIPLICATIVE_INCREASE_BPS_MIN: u32 = 1_000;
 
-#[doc = "The round-trip time the estimator assumes until the transport reports one, libwebrtc's"]
-#[doc = "`kDefaultRtt`."]
 pub const DEFAULT_RTT: Duration = Duration::from_millis(200);
 
 const ALR_START_PERCENT: u64 = 65;
@@ -264,9 +262,6 @@ pub struct TransportCcDelayObservation {
     pub not_received: u32,
     pub delay_trend_us: i64,
     pub overuse: bool,
-    #[doc = "The trendline reads overuse while feedback arrives out of order and the queue floor shows"]
-    #[doc = "no queue: the estimate holds, neither growing into a delay that may be rising nor falling,"]
-    #[doc = "since reordering alone biases the trendline."]
     pub held: bool,
     pub acknowledged_bps: Option<u32>,
     pub rates: Option<FeedbackRates>,
@@ -1173,13 +1168,6 @@ impl AcknowledgedBitrate {
     }
 }
 
-#[doc = "The least-squares slope of the one-way delay of a probe cluster's packets over their send"]
-#[doc = "times: how fast the bottleneck queue grew while the cluster ran. Reordering spreads the arrivals"]
-#[doc = "of a cluster wider than the link did, but leaves the mean delay of each send time where the"]
-#[doc = "queue put it, so the slope finds the rate the link sent where the arrival span does not."]
-#[doc = "The noise reordering adds to every delay makes the slope of a short cluster uncertain, so the"]
-#[doc = "cluster counts the growth [`PROBE_GRADIENT_ERRORS`] standard errors above the slope: a rate it"]
-#[doc = "reports is one the link sent with about 98 % confidence."]
 #[derive(Debug, Clone, Copy, Default)]
 struct DelayGradient {
     origin: Option<(i64, i64)>,
@@ -1205,8 +1193,6 @@ impl DelayGradient {
         self.sum_dd += d * d;
     }
 
-    #[doc = "The queue growth the cluster's delays allow at most: the slope plus"]
-    #[doc = "[`PROBE_GRADIENT_ERRORS`] standard errors, at least zero."]
     fn growth_upper(&self) -> Option<f64> {
         if self.samples < PROBE_GRADIENT_SAMPLES_MIN {
             return None;
@@ -1225,14 +1211,10 @@ impl DelayGradient {
     }
 }
 
-#[doc = "What one probe cluster measured once its feedback passed its window."]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ProbeClusterResult {
     pub id: u32,
-    #[doc = "The rate its arrival span shows, if its arrivals allow one."]
     pub measured_bps: Option<u32>,
-    #[doc = "For a cluster whose arrivals came out of send order, the rate its delay gradient shows"]
-    #[doc = "the link sent."]
     pub reordered_passed_bps: Option<u32>,
 }
 
@@ -1297,8 +1279,6 @@ impl ProbeMeasurement {
         self.receive(sent_us, arrival_us, size_bytes);
     }
 
-    #[doc = "A packet of the window reported lost earlier whose arrival a later feedback reported before"]
-    #[doc = "the measurement passed."]
     fn recover(&mut self, sent_us: i64, arrival_us: i64, size_bytes: u32) {
         let in_window = self
             .window_first_send_us
@@ -1412,11 +1392,6 @@ impl ProbeMeasurement {
         rounded_probe_bps(measured_bps)
     }
 
-    #[doc = "The rate a cluster whose arrivals came out of send order shows the link sent: the bytes"]
-    #[doc = "that arrived over the send span, slowed by the queue the cluster built,"]
-    #[doc = "`send / (1 + growth)`, since a link at rate C with a cluster sent at R grows its queue"]
-    #[doc = "by `R / C - 1` seconds a second. None for a cluster that arrived in order, whose arrival"]
-    #[doc = "span measures the link."]
     fn reordered_passed_bps(&self) -> Option<u32> {
         if !self.reorder_robust || !self.reordered || self.received < self.received_min {
             return None;
@@ -1640,10 +1615,6 @@ impl<const N: usize> TransportCcSendHistory<N> {
         self.probe.take()?.bitrate_bps()
     }
 
-    #[doc = "Measures the packets sent from `start` for `window` as probe cluster `id` of `packets`"]
-    #[doc = "probe packets, next to at most one earlier cluster still waiting for its feedback. The"]
-    #[doc = "cluster measures once [`PROBE_MEASUREMENT_RECEIVED_PERCENT_MIN`] of its packets arrived,"]
-    #[doc = "as libwebrtc's `ProbeBitrateEstimator` needs 80 % of the cluster's packets."]
     pub fn begin_probe_cluster(&mut self, id: u32, start: Micros, window: Duration, packets: u32) {
         let start_us = i64::try_from(start.0).expect("probe start time fits i64 microseconds");
         let window_us = i64::try_from(window.as_micros()).expect("probe window fits i64");
@@ -1671,7 +1642,6 @@ impl<const N: usize> TransportCcSendHistory<N> {
         ));
     }
 
-    #[doc = "The result of a probe cluster whose window feedback has passed."]
     pub fn take_probe_cluster_result(&mut self) -> Option<ProbeClusterResult> {
         let slot = self
             .clusters
@@ -1906,21 +1876,6 @@ impl<const N: usize> TransportCcSendHistory<N> {
         observation
     }
 
-    #[doc = "Whether the delay shows overuse, and whether it only holds the estimate. In order the"]
-    #[doc = "trendline decides, and a queue floor that stood risen for [`QUEUE_FLOOR_STANDING_US`] shows"]
-    #[doc = "overuse too on a rise after packets were lost in its run: a full drop-tail queue holds"]
-    #[doc = "the delay flat, so the trendline reads no growth while it drops. After a cut it cuts again"]
-    #[doc = "only while the link still delivers what it delivered before that cut: a full queue keeps the"]
-    #[doc = "link busy until it drains, so a floor that stands with loss while delivery fell short is"]
-    #[doc = "path delay with random loss, and it becomes the floor. While feedback arrives out of order"]
-    #[doc = "the trendline keeps only the packets that arrive behind no later-sent one, and a group of"]
-    #[doc = "more packets keeps a later one, so a send rate that rises reads as delay growth: only the"]
-    #[doc = "queue floor, which compares block medians of the delay, shows overuse then, and a trendline"]
-    #[doc = "overuse it does not confirm holds the estimate. A reordered floor that stays at the level a"]
-    #[doc = "cut was made for once that cut had the time to drain it is a path delay step, not a queue,"]
-    #[doc = "and no longer counts unless a tenth of the recent packets are lost ([`FloorReactor`]). In"]
-    #[doc = "order the trendline reads a path delay step as one spike, and a standing floor still counts"]
-    #[doc = "on every rise, so a drop-tail queue that loses less than a tenth is drained too."]
     fn delay_verdict(
         &mut self,
         observed_delay_sample: bool,
@@ -2225,8 +2180,6 @@ impl CongestionEstimator {
         })
     }
 
-    #[doc = "Turns on start, allocation and ALR probe clusters for a sender whose padding packets are"]
-    #[doc = "`packet_bytes` long on the wire."]
     pub fn enable_probing(&mut self, packet_bytes: usize) {
         assert!(packet_bytes > 0);
         self.probing = Some(Probing {
@@ -2270,8 +2223,6 @@ impl CongestionEstimator {
         ProbeLimit::DelayBased
     }
 
-    #[doc = "Whether receiver-report loss fractions move the estimate: only until the loss-based"]
-    #[doc = "estimator has enough transport feedback, as libwebrtc's send-side estimation."]
     #[must_use]
     pub fn reported_loss_drives(&self) -> bool {
         !self.loss_based.ready()
@@ -2286,7 +2237,6 @@ impl CongestionEstimator {
         }
     }
 
-    #[doc = "What a probe cluster measured."]
     pub fn observe_probe_result(&mut self, result: ProbeClusterResult, now: Micros) {
         let before_bps = self.target_bps;
         if let Some(measured_bps) = result.measured_bps {
@@ -2465,10 +2415,6 @@ impl CongestionEstimator {
         assert!(self.target_bps == delivered_bps);
     }
 
-    #[doc = "The rate a reordered cluster's delay gradient shows the link sent. It is too noisy to"]
-    #[doc = "jump the target to, so while feedback arrives out of order it only lets the delay-based"]
-    #[doc = "growth reach past what the sender sends, as the capacity samples of an in-order link do,"]
-    #[doc = "until the estimate is lowered again."]
     fn admit_reordered_probe(&mut self, passed_bps: u32) {
         if !self.reordering || self.last_delay_overuse || self.last_loss_decrease {
             return;
@@ -2675,8 +2621,6 @@ impl CongestionEstimator {
         assert!(self.target_bps <= self.ceiling_bps);
     }
 
-    #[doc = "The loss a receiver report has. It moves the estimate only until transport-cc"]
-    #[doc = "feedback has filled the loss-based estimator, which then owns the loss signal."]
     pub fn observe_loss_fraction(&mut self, fraction_lost: u8) {
         assert!(self.target_bps >= self.floor_bps);
         if !self.loss_based.ready() {

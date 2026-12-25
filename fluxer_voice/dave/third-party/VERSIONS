@@ -1,3 +1,51 @@
+libdave
+  upstream: https://github.com/discord/libdave
+  tag:      v1.1.1/cpp
+  commit:   52cd56dc550f447fb354b3a06c9e2d2e2a4309c6
+  license:  MIT
+  vendored: cpp/ subtree only (js bindings, samples, tests, vcpkg submodule, afl-driver removed)
+  patched:  Fluxer source changes, so these files are not upstream copies:
+            cpp/CMakeLists.txt (no PERSISTENT_KEYS option and no BoringSSL path, wasm exports HEAPU8
+            and HEAPU32, wasm compiles and links with -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=1)
+            cpp/includes/dave/dave.h
+            cpp/includes/dave/dave_interfaces.h
+            cpp/src/bindings_capi.cpp
+            cpp/src/bindings_wasm.cpp
+            cpp/src/codec_utils.cpp
+            cpp/src/common.h
+            cpp/src/cryptor.cpp
+            cpp/src/cryptor_manager.h
+            cpp/src/decryptor.cpp
+            cpp/src/decryptor.h
+            cpp/src/encryptor.cpp
+            cpp/src/encryptor.h
+            cpp/src/frame_processors.cpp
+            cpp/src/frame_processors.h
+            cpp/src/mls/parameters.cpp
+            cpp/src/mls/session.cpp
+            cpp/src/mls/session.h
+            cpp/src/mls/util.cpp
+            cpp/src/mls/util.h
+            cpp/src/mls_key_ratchet.cpp
+            cpp/src/openssl_cryptor.cpp
+            cpp/src/openssl_cryptor.h
+            cpp/src/utils/scope_exit.h
+            cpp/src/version.cpp
+            (DAVE protocol version 2 is the only version and maps to the private suite
+            FLUXER_MLKEM768P256_AES256GCM_SHA384_MLDSA65P256 (0xF100), every other version maps to
+            no suite; frames use AES-256-GCM with the full 16-byte tag; the media base secret is
+            the 48-byte export "Fluxer DAVE v2 Secure Frames" with the sender's user id as 8
+            little-endian bytes; the static client self-signature label is FluxerSelfSignature over
+            the composite public key, key version 2; Session::GetStreamPreviewSecret returns the
+            current epoch as 8 little-endian bytes followed by the 48-byte export "Fluxer DAVE v2
+            Stream Preview" with that epoch as context, through daveSessionGetStreamPreviewSecret
+            and the wasm Session.GetStreamPreviewSecret)
+  removed:  cpp/src/boringssl_cryptor.cpp, cpp/src/boringssl_cryptor.h, cpp/src/mls/persisted_key_pair.h,
+            cpp/src/mls/persisted_key_pair.cpp, cpp/src/mls/persisted_key_pair_null.cpp and
+            cpp/src/mls/detail/ (P-256 and JWK only, and unused without persisted keys)
+            every other file is byte-identical to the upstream commit
+  build:    TESTING=OFF BUILD_SHARED_LIBS=OFF, static archive target libdave
+
 mlspp
   upstream: https://github.com/cisco/mlspp
   branch:   main
@@ -37,7 +85,35 @@ mlspp
             fails when the exported MLSPP::hpke target lacks WITH_PQ; the wasm build adds
             -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=1 so its throws reach libdave's catch blocks
 
+nlohmann_json
+  upstream: https://github.com/nlohmann/json
+  tag:      v3.11.3
+  license:  MIT
+  reason:   build-time dependency of mlspp and libdave (find_package(nlohmann_json))
+  vendored: include/ + minimal CMake package files + CMakeLists.txt + nlohmann_json.natvis (installed by
+            CMakeLists.txt on MSVC) + MIT license (CI, tests, tools, docs, REUSE metadata, single_include removed)
+  source:   every vendored file is byte-identical to the upstream tag
+  build:    JSON_BuildTests=OFF, headers only
+
 mpark.variant (bundled inside mlspp/third_party/variant.hpp)
   upstream: https://github.com/mpark/variant
   license:  BSL-1.0 (Boost Software License 1.0)
 
+build
+  Release builds with the options above, from fluxer_voice/dave/build.rs or
+  fluxer_voice/dave/scripts/build-dave-prebuilt.sh. Fluxer's own C++ next to
+  this tree (fluxer_voice/dave/cpp) is not vendored and is AGPL-3.0-or-later.
+
+openssl
+  floor:    3.5.0 (OPENSSL_MIN_VERSION in fluxer_voice/dave/scripts/dave-build.env), the first
+            release with ML-KEM in the default provider, which mlspp needs for WITH_PQ
+  desktop:  static, built from fluxer_voice/dave/wasm/vendor/openssl-3.5.7.tar.gz by
+            fluxer_voice/desktop/third-party/build-ffmpeg.sh for macOS, Linux and Windows, so the
+            app never loads a system libcrypto (Homebrew openssl@3, a distro libssl or none)
+  server:   static, from Debian trixie libssl-dev (3.5) in fluxer_voice/server/Dockerfile
+  wasm:     static, from the same vendored openssl-3.5.7.tar.gz in fluxer_voice/dave/wasm/build.sh
+  CI:       the rust job builds the vendored 3.5.7 with build-ffmpeg.sh openssl, because the Ubuntu
+            24.04 runner ships 3.0; the Linux cross checks use headers generated from the same
+            tarball by cross-setup.sh instead of the Ubuntu 22.04 sysroot's 3.0
+  local:    macOS development builds link Homebrew openssl@3 (3.5 or later) unless
+            FLUXER_VOICE_DAVE_STATIC or OPENSSL_STATIC is set

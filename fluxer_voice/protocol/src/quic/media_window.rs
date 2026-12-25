@@ -147,7 +147,6 @@ impl MediaWindowLink {
         Some(limit.saturating_sub(self.in_flight.load(Ordering::Relaxed)))
     }
 
-    #[doc = "The smoothed round-trip time of the connection at its latest acknowledgement."]
     #[must_use]
     pub fn smoothed_rtt(&self) -> Option<Duration> {
         let rtt_us = self.smoothed_rtt_us.load(Ordering::Relaxed);
