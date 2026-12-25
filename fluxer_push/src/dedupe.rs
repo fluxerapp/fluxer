@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::job::{ClearJob, MessageJob, RingJob};
+use crate::job::{ClearJob, MessageJob, RingCancelJob, RingJob};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
@@ -34,6 +34,16 @@ impl JobKey {
     pub fn of_ring(job: &RingJob) -> Self {
         Self::digest(&[
             "ring",
+            &job.message_id,
+            &job.channel_id,
+            &job.user_id,
+            &job.started_at_ms.to_string(),
+        ])
+    }
+
+    pub fn of_ring_cancel(job: &RingCancelJob) -> Self {
+        Self::digest(&[
+            "ring_cancel",
             &job.message_id,
             &job.channel_id,
             &job.user_id,
