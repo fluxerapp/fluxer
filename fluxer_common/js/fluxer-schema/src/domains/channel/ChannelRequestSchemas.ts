@@ -555,15 +555,25 @@ export type StreamUpdateBodySchema = z.infer<typeof StreamUpdateBodySchema>;
 
 export const StreamPreviewUploadBodySchema = z.object({
 	channel_id: SnowflakeType.describe('The ID of the channel where the stream is active'),
-	thumbnail: withBase64Binary(createStringType(1, 2000000)).describe('Base64-encoded thumbnail image data'),
-	content_type: createStringType(1, 64).optional().describe('MIME type of the thumbnail image'),
+	thumbnail: withBase64Binary(createStringType(1, 2000000)).describe(
+		'Base64-encoded thumbnail image or sealed thumbnail',
+	),
+	content_type: createStringType(1, 64)
+		.optional()
+		.describe(
+			'MIME type of the thumbnail: image/jpeg, or application/vnd.fluxer.stream-preview for a thumbnail sealed with the call group keys of an end-to-end encrypted stream',
+		),
 });
 
 export type StreamPreviewUploadBodySchema = z.infer<typeof StreamPreviewUploadBodySchema>;
 
 export const StreamPreviewUploadUrlBodySchema = z.object({
 	channel_id: SnowflakeType.describe('The ID of the channel where the stream is active'),
-	content_type: createStringType(1, 64).optional().describe('MIME type of the thumbnail image'),
+	content_type: createStringType(1, 64)
+		.optional()
+		.describe(
+			'MIME type of the thumbnail: image/jpeg, or application/vnd.fluxer.stream-preview for a thumbnail sealed with the call group keys of an end-to-end encrypted stream',
+		),
 });
 
 export type StreamPreviewUploadUrlBodySchema = z.infer<typeof StreamPreviewUploadUrlBodySchema>;
@@ -576,7 +586,7 @@ export const StreamPreviewUploadUrlResponseSchema = z.object({
 	content_type: createStringType(1, 64).describe('MIME type that must be sent with the upload request'),
 	expires_at: z.iso.datetime().describe('ISO timestamp when the upload URL expires'),
 	expires_in: Int32Type.describe('Number of seconds the upload URL remains valid'),
-	max_bytes: Int32Type.describe('Maximum supported preview image size in bytes'),
+	max_bytes: Int32Type.describe('Maximum supported preview size in bytes'),
 });
 
 export type StreamPreviewUploadUrlResponseSchema = z.infer<typeof StreamPreviewUploadUrlResponseSchema>;

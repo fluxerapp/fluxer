@@ -16,6 +16,9 @@ import {
 	presentMessageDelete,
 	presentMessagePin,
 	presentMessageUnpin,
+	presentSoundboardSoundCreate,
+	presentSoundboardSoundDelete,
+	presentSoundboardSoundUpdate,
 	presentStickerCreate,
 	presentStickerDelete,
 	presentStickerUpdate,
@@ -109,6 +112,9 @@ const PRESENTERS = {
 	[AuditLogActionType.THREAD_CREATE]: presentThreadCreate,
 	[AuditLogActionType.THREAD_UPDATE]: presentThreadUpdate,
 	[AuditLogActionType.THREAD_DELETE]: presentThreadDelete,
+	[AuditLogActionType.SOUNDBOARD_SOUND_CREATE]: presentSoundboardSoundCreate,
+	[AuditLogActionType.SOUNDBOARD_SOUND_UPDATE]: presentSoundboardSoundUpdate,
+	[AuditLogActionType.SOUNDBOARD_SOUND_DELETE]: presentSoundboardSoundDelete,
 } satisfies Record<AuditLogActionType, AuditLogPresenter>;
 
 function presentUnknownAction(entry: GuildAuditLogEntryResponse): AuditLogDomainResult {

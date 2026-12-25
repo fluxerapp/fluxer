@@ -71,6 +71,8 @@ function createVoiceServer({
 		pinnedSoftLimit: false,
 		publicIpv4: null,
 		publicIpv6: null,
+		backend: 'livekit',
+		mediaOrigin: null,
 		draining: false,
 		restrictions: {
 			vipOnly: false,

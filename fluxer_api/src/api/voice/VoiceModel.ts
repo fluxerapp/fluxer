@@ -22,6 +22,8 @@ export interface VoiceRegionRecord {
 	updatedAt: Date | null;
 }
 
+export type VoiceServerBackend = 'livekit' | 'fluxer_voice';
+
 export interface VoiceServerRecord {
 	regionId: string;
 	serverId: string;
@@ -40,6 +42,8 @@ export interface VoiceServerRecord {
 	pinnedSoftLimit: boolean;
 	publicIpv4: string | null;
 	publicIpv6: string | null;
+	backend: VoiceServerBackend;
+	mediaOrigin: string | null;
 	createdAt: Date | null;
 	updatedAt: Date | null;
 }

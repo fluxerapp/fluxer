@@ -1,10 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID, SoundboardSoundID, UserID} from '@app/api/BrandedTypes';
 import type {ChannelOverride, UserGuildSettingsRow} from '@app/api/database/types/UserTypes';
 import {GuildChannelOverride} from '@app/api/models/GuildChannelOverride';
 import {MuteConfiguration} from '@app/api/models/MuteConfiguration';
 import type {ChannelMessageNotifications} from '@fluxer/constants/src/NotificationConstants';
+import {UserNotificationSettings} from '@fluxer/constants/src/UserConstants';
+
+export function defaultUserGuildSettingsRow(userId: UserID, guildId: GuildID): UserGuildSettingsRow {
+	return {
+		user_id: userId,
+		guild_id: guildId,
+		message_notifications: UserNotificationSettings.INHERIT,
+		muted: false,
+		mute_config: null,
+		mobile_push: true,
+		suppress_everyone: false,
+		suppress_roles: false,
+		hide_muted_channels: false,
+		channel_overrides: null,
+		unread_badges: null,
+		join_sound_id: null,
+		join_sound_guild_id: null,
+		version: 1,
+	};
+}
 
 export class UserGuildSettings {
 	readonly userId: UserID;
@@ -18,6 +38,8 @@ export class UserGuildSettings {
 	readonly hideMutedChannels: boolean;
 	readonly channelOverrides: Map<ChannelID, GuildChannelOverride>;
 	readonly unreadBadges: ChannelMessageNotifications | null;
+	readonly joinSoundId: SoundboardSoundID | null;
+	readonly joinSoundGuildId: GuildID | null;
 	readonly version: number;
 
 	constructor(row: UserGuildSettingsRow) {
@@ -37,6 +59,11 @@ export class UserGuildSettings {
 			}
 		}
 		this.unreadBadges = (row.unread_badges ?? null) as ChannelMessageNotifications | null;
+		const joinSoundId = row.join_sound_id ?? null;
+		const joinSoundGuildId = row.join_sound_guild_id ?? null;
+		const hasJoinSound = joinSoundId !== null && joinSoundGuildId !== null;
+		this.joinSoundId = hasJoinSound ? joinSoundId : null;
+		this.joinSoundGuildId = hasJoinSound ? joinSoundGuildId : null;
 		this.version = row.version;
 	}
 
@@ -59,6 +86,8 @@ export class UserGuildSettings {
 			hide_muted_channels: this.hideMutedChannels,
 			channel_overrides: channelOverridesMap,
 			unread_badges: this.unreadBadges,
+			join_sound_id: this.joinSoundId,
+			join_sound_guild_id: this.joinSoundGuildId,
 			version: this.version,
 		};
 	}

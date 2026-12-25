@@ -39,6 +39,8 @@ interface AdminAuditCoverageCaseBase {
 	name?: string;
 	search?: 'disabled' | 'enabled';
 	auditLogReason?: unknown;
+	access?: 'read' | 'write';
+	callerAcls?: ReadonlyArray<string>;
 }
 
 interface AdminAuditAuditedCase extends AdminAuditCoverageCaseBase {
@@ -112,6 +114,13 @@ export function describeAdminAuditCoverage(area: string, cases: ReadonlyArray<Ad
 				const admin = await setUserACLs(harness, await createTestAccount(harness), [AdminACLs.WILDCARD]);
 				const prepared = await coverageCase.prepare({harness, admin});
 				const {request} = prepared;
+				const caller =
+					coverageCase.callerAcls === undefined
+						? admin
+						: await setUserACLs(harness, await createTestAccount(harness), [
+								AdminACLs.AUTHENTICATE,
+								...coverageCase.callerAcls,
+							]);
 				const before = new Set((await listAuditLogs()).map((log) => log.logId.toString()));
 				const response = request.operator
 					? await operatorRequest(harness, coverageCase.method, request)
@@ -120,7 +129,7 @@ export function describeAdminAuditCoverage(area: string, cases: ReadonlyArray<Ad
 							method: coverageCase.method,
 							body: request.body,
 							headers: {
-								Authorization: admin.token,
+								Authorization: caller.token,
 								'X-Audit-Log-Reason': ADMIN_AUDIT_COVERAGE_REASON,
 								...request.headers,
 							},
@@ -138,14 +147,14 @@ export function describeAdminAuditCoverage(area: string, cases: ReadonlyArray<Ad
 				}
 
 				const {expected} = prepared as Awaited<ReturnType<AdminAuditAuditedCase['prepare']>>;
-				const expectedAccess = coverageCase.method === 'GET' ? 'read' : 'write';
+				const expectedAccess = coverageCase.access ?? (coverageCase.method === 'GET' ? 'read' : 'write');
 				expect(getAdminAuditAccess(expected.action)).toBe(expectedAccess);
 				for (const log of recorded) {
-					expect(log.adminUserId.toString()).toBe(request.operator ? '0' : admin.userId);
+					expect(log.adminUserId.toString()).toBe(request.operator ? '0' : caller.userId);
 					expect(log.auditLogReason).toEqual(coverageCase.auditLogReason ?? ADMIN_AUDIT_COVERAGE_REASON);
 					expect(getAdminAuditAccess(log.action)).toBe(expectedAccess);
 				}
-				if (coverageCase.method === 'GET') {
+				if (expectedAccess === 'read') {
 					expect(recorded.map(describeEntry)).toEqual([expected]);
 				} else {
 					expect(recorded.map(describeEntry)).toContainEqual(expected);

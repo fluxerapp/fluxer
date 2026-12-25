@@ -18,6 +18,7 @@ type StageMessageType =
 	| typeof MessageTypes.STAGE_START
 	| typeof MessageTypes.STAGE_END
 	| typeof MessageTypes.STAGE_SPEAKER
+	| typeof MessageTypes.STAGE_RAISE_HAND
 	| typeof MessageTypes.STAGE_TOPIC;
 
 export class StageMessageService {
@@ -50,6 +51,13 @@ export class StageMessageService {
 		const first = await this.kv.setnx(key, '1', Math.ceil(STAGE_LIMITS.SPEAKER_MESSAGE_INTERVAL_MS / 1000));
 		if (!first) return;
 		await this.post(channel, userId, MessageTypes.STAGE_SPEAKER, null, false);
+	}
+
+	async postRaiseHand(channel: Channel, userId: UserID): Promise<void> {
+		const key = `stage:raise_hand_message:${channel.id}:${userId}`;
+		const first = await this.kv.setnx(key, '1', Math.ceil(STAGE_LIMITS.RAISE_HAND_MESSAGE_INTERVAL_MS / 1000));
+		if (!first) return;
+		await this.post(channel, userId, MessageTypes.STAGE_RAISE_HAND, null, false);
 	}
 
 	private async post(

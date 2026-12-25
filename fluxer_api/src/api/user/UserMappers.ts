@@ -467,6 +467,9 @@ export function mapUserGuildSettingsToResponse(
 				)
 			: null,
 		unread_badges: settings.unreadBadges ?? null,
+		...(settings.joinSoundId === null || settings.joinSoundGuildId === null
+			? {}
+			: {join_sound: {sound_id: settings.joinSoundId.toString(), guild_id: settings.joinSoundGuildId.toString()}}),
 		version: settings.version,
 	};
 }

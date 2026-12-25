@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createChannelID, createEntranceSoundID} from '@app/api/BrandedTypes';
+import {createChannelID, createLegacySoundID} from '@app/api/BrandedTypes';
 import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
@@ -32,7 +32,7 @@ export function EntranceSoundPlayController(app: HonoApp) {
 		async (ctx) => {
 			const userId = ctx.get('user').id;
 			const channelId = createChannelID(BigInt(ctx.req.valid('param').channel_id));
-			const soundId = createEntranceSoundID(BigInt(ctx.req.valid('json').sound_id));
+			const soundId = createLegacySoundID(BigInt(ctx.req.valid('json').sound_id));
 			const service: EntranceSoundPlayService = ctx.get('entranceSoundPlayService');
 			await service.play({userId, channelId, soundId});
 			return ctx.body(null, 204);

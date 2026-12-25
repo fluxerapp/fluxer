@@ -42,6 +42,9 @@ const AUDIT_LOG_ACTION_TYPE_PAIRS = [
 	[AuditLogActionType.STAGE_INSTANCE_CREATE, 'STAGE_INSTANCE_CREATE', 'Stage was started'],
 	[AuditLogActionType.STAGE_INSTANCE_UPDATE, 'STAGE_INSTANCE_UPDATE', 'Stage was updated'],
 	[AuditLogActionType.STAGE_INSTANCE_DELETE, 'STAGE_INSTANCE_DELETE', 'Stage was ended'],
+	[AuditLogActionType.SOUNDBOARD_SOUND_CREATE, 'SOUNDBOARD_SOUND_CREATE', 'Soundboard sound was created'],
+	[AuditLogActionType.SOUNDBOARD_SOUND_UPDATE, 'SOUNDBOARD_SOUND_UPDATE', 'Soundboard sound was updated'],
+	[AuditLogActionType.SOUNDBOARD_SOUND_DELETE, 'SOUNDBOARD_SOUND_DELETE', 'Soundboard sound was deleted'],
 ] as const;
 
 const THREAD_AUDIT_LOG_ACTION_TYPE_PAIRS = [

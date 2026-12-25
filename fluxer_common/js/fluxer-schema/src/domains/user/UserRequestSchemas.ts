@@ -23,6 +23,7 @@ import {
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {SudoVerificationSchema} from '@fluxer/schema/src/domains/auth/AuthSchemas';
 import {WithSavedQueryType} from '@fluxer/schema/src/domains/message/MessageRequestSchemas';
+import {JoinSound} from '@fluxer/schema/src/domains/user/JoinSoundSchemas';
 import {HiddenProfileBadgesType} from '@fluxer/schema/src/domains/user/ProfileBadgeSchemas';
 import {
 	isValidSyncedPreferencesEncoding,
@@ -499,6 +500,9 @@ export const UserGuildSettingsUpdateRequest = z
 		unread_badges: withFieldDescription(UserNotificationSettingsSchema, 'Default unread badges level for the guild')
 			.nullish()
 			.describe('Default unread badges level for the guild (null = follows message_notifications)'),
+		join_sound: JoinSound.nullable().describe(
+			'Soundboard sound played when joining a voice channel in this guild, or in every guild for the null guild row',
+		),
 	})
 	.partial();
 

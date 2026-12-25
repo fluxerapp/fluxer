@@ -18,6 +18,7 @@ import {createInvalidResponseError, KVClientError, KVClientErrorCode} from '@pkg
 import {resolveKVClusterConnection} from '@pkgs/kv_client/src/KVClusterConnection';
 import {
 	createZSetMembersFromScorePairs,
+	hashFieldPairs,
 	normalizeScoreBound,
 	parseRangeByScoreArguments,
 	parseSetArguments,
@@ -62,6 +63,19 @@ const EXTEND_LOCK_SCRIPT = `
 if redis.call('GET', KEYS[1]) == ARGV[1] then
 	redis.call('EXPIRE', KEYS[1], ARGV[2])
 	return 1
+end
+return 0
+`;
+const COMPARE_AND_SWAP_SCRIPT = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+	redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+	return 1
+end
+return 0
+`;
+const HDEL_IF_EQUALS_SCRIPT = `
+if redis.call('HGET', KEYS[1], ARGV[1]) == ARGV[2] then
+	return redis.call('HDEL', KEYS[1], ARGV[1])
 end
 return 0
 `;
@@ -471,8 +485,12 @@ export class KVClient implements IKVProvider {
 		await this.execute('ltrim', async (client) => client.ltrim(key, start, stop));
 	}
 
-	async hset(key: string, field: string, value: string): Promise<number> {
-		return await this.execute('hset', async (client) => client.hset(key, field, value));
+	async hset(key: string, field: string, value: string): Promise<number>;
+	async hset(key: string, fields: Readonly<Record<string, string>>): Promise<number>;
+	async hset(key: string, fields: string | Readonly<Record<string, string>>, value?: string): Promise<number> {
+		const pairs = hashFieldPairs(fields, value);
+		if (pairs.length === 0) return 0;
+		return await this.execute('hset', async (client) => client.hset(key, ...pairs.flat()));
 	}
 
 	async hdel(key: string, ...fields: Array<string>): Promise<number> {
@@ -523,6 +541,24 @@ export class KVClient implements IKVProvider {
 	async extendLock(key: string, token: string, ttlSeconds: number): Promise<boolean> {
 		const result = await this.executeScript('extendLock', EXTEND_LOCK_SCRIPT, 1, key, token, ttlSeconds);
 		return parseIntegerDecision(result, 'extendLock');
+	}
+
+	async compareAndSwap(key: string, expected: string, value: string, ttlSeconds: number): Promise<boolean> {
+		const result = await this.executeScript(
+			'compareAndSwap',
+			COMPARE_AND_SWAP_SCRIPT,
+			1,
+			key,
+			expected,
+			value,
+			ttlSeconds,
+		);
+		return parseIntegerDecision(result, 'compareAndSwap');
+	}
+
+	async hdelIfEquals(key: string, field: string, expected: string): Promise<boolean> {
+		const result = await this.executeScript('hdelIfEquals', HDEL_IF_EQUALS_SCRIPT, 1, key, field, expected);
+		return parseIntegerDecision(result, 'hdelIfEquals');
 	}
 
 	async checkLeakyBucketLimit(key: string, limit: number, windowMs: number, cost: number): Promise<KVRateLimitResult> {

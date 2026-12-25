@@ -6,13 +6,16 @@ import type {ChannelDataRepository} from '@app/api/channel/repositories/ChannelD
 import type {GuildDiscoveryRow} from '@app/api/database/types/GuildDiscoveryTypes';
 import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {mapGuildToGuildResponse} from '@app/api/guild/GuildModel';
+import {type GuildUpdateLocks, withGuildUpdateLock} from '@app/api/guild/GuildUpdateLock';
 import type {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import {resendSoundboardSlotsAfterFeatureChange} from '@app/api/guild/SoundboardSlots';
 import {channelToVisitorInput} from '@app/api/guild/visits/GuildVisitorAccess';
 import {bumpGuildVisitorViewGeneration} from '@app/api/guild/visits/GuildVisitorViewGeneration';
 import {contentModerationService} from '@app/api/infrastructure/ContentModerationService';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
+import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {Guild} from '@app/api/models/Guild';
 import type {IGuildSearchService} from '@app/api/search/IGuildSearchService';
 import {runSearchWrite} from '@app/api/search/SearchBackgroundWrite';
@@ -117,6 +120,8 @@ export class GuildDiscoveryService {
 		private readonly gatewayService: IGatewayService,
 		private readonly guildSearchService: IGuildSearchService | null,
 		private readonly channelDataRepository: ChannelDataRepository,
+		private readonly limitConfigService: LimitConfigService,
+		private readonly locks: GuildUpdateLocks,
 	) {}
 
 	async apply(params: {
@@ -485,20 +490,26 @@ export class GuildDiscoveryService {
 
 	private async setDiscoverableFeature(guildId: GuildID, enabled: boolean): Promise<void> {
 		await bumpGuildVisitorViewGeneration(guildId);
-		const guild = await this.guildRepository.findUnique(guildId);
-		if (!guild) return;
-		const newFeatures = new Set(guild.features);
-		if (enabled) {
-			newFeatures.add(GuildFeatures.DISCOVERABLE);
-			newFeatures.add(GuildFeatures.VISITS_ENABLED);
-		} else {
-			newFeatures.delete(GuildFeatures.DISCOVERABLE);
-		}
-		const updatedGuild = await this.guildRepository.upsertPartial(guildId, {features: newFeatures}, guild.toRow());
-		await this.gatewayService.dispatchGuild({
-			guildId,
-			event: 'GUILD_UPDATE',
-			data: mapGuildToGuildResponse(updatedGuild),
+		await withGuildUpdateLock(this.locks, guildId, async () => {
+			const guild = await this.guildRepository.findUnique(guildId);
+			if (!guild) return;
+			const newFeatures = new Set(guild.features);
+			if (enabled) {
+				newFeatures.add(GuildFeatures.DISCOVERABLE);
+				newFeatures.add(GuildFeatures.VISITS_ENABLED);
+			} else {
+				newFeatures.delete(GuildFeatures.DISCOVERABLE);
+			}
+			const updatedGuild = await this.guildRepository.upsertPartial(guildId, {features: newFeatures}, guild.toRow());
+			await this.gatewayService.dispatchGuild({
+				guildId,
+				event: 'GUILD_UPDATE',
+				data: mapGuildToGuildResponse(updatedGuild),
+			});
+			await resendSoundboardSlotsAfterFeatureChange(
+				{limits: this.limitConfigService, guilds: this.guildRepository, gateway: this.gatewayService},
+				{guildId, before: guild.features, after: updatedGuild.features},
+			);
 		});
 	}
 }

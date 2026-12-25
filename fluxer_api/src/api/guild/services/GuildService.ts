@@ -6,6 +6,7 @@ import {
 	createWebhookID,
 	type EmojiID,
 	type GuildID,
+	type SoundboardSoundID,
 	type StickerID,
 	type UserID,
 } from '@app/api/BrandedTypes';
@@ -27,6 +28,7 @@ import {
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import {withGuildUpdateLock} from '@app/api/guild/GuildUpdateLock';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import {ExpressionAssetPurger} from '@app/api/guild/services/content/ExpressionAssetPurger';
 import {GuildChannelService} from '@app/api/guild/services/GuildChannelService';
 import {GuildContentService} from '@app/api/guild/services/GuildContentService';
 import {GuildDataService} from '@app/api/guild/services/GuildDataService';
@@ -44,6 +46,7 @@ import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
 import type {InviteRepository} from '@app/api/invite/InviteRepository';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import {getStorageService} from '@app/api/middleware/ServiceSingletons';
 import type {GuildAuditLog} from '@app/api/models/GuildAuditLog';
 import type {Webhook} from '@app/api/models/Webhook';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
@@ -57,6 +60,7 @@ import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidat
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import {UnknownGuildEmojiError} from '@fluxer/errors/src/domains/guild/UnknownGuildEmojiError';
 import {UnknownGuildError} from '@fluxer/errors/src/domains/guild/UnknownGuildError';
+import {UnknownGuildSoundboardSoundError} from '@fluxer/errors/src/domains/guild/UnknownGuildSoundboardSoundError';
 import {UnknownGuildStickerError} from '@fluxer/errors/src/domains/guild/UnknownGuildStickerError';
 import type {ThreadChannelResponse} from '@fluxer/schema/src/domains/channel/ThreadRequestSchemas';
 import type {
@@ -121,6 +125,7 @@ export class GuildService {
 			worker: workerService,
 			snowflake: snowflakeService,
 			rateLimit: rateLimitService,
+			media: mediaService,
 		} = apiContext.services;
 		this.gatewayService = gatewayService;
 		this.guildRepository = guildRepository;
@@ -129,6 +134,7 @@ export class GuildService {
 		this.webhookRepository = webhookRepository;
 		this.guildAuditLogService = guildAuditLogService;
 		this.userRepository = userRepository;
+		const expressionAssetPurger = new ExpressionAssetPurger(assetDeletionQueue);
 		this.data = new GuildDataService(
 			guildRepository,
 			channelRepository,
@@ -142,6 +148,7 @@ export class GuildService {
 			guildAuditLogService,
 			limitConfigService,
 			workerService,
+			expressionAssetPurger,
 		);
 		this.roles = new GuildRoleService(
 			guildRepository,
@@ -191,8 +198,11 @@ export class GuildService {
 			avatarService,
 			snowflakeService,
 			guildAuditLogService,
-			assetDeletionQueue,
+			expressionAssetPurger,
 			limitConfigService,
+			mediaService,
+			getStorageService(),
+			cacheService,
 		);
 		this.channels = new GuildChannelService(
 			channelRepository,
@@ -277,6 +287,19 @@ export class GuildService {
 		const sticker = await this.guildRepository.getStickerById(stickerId);
 		if (!sticker) throw new UnknownGuildStickerError();
 		return this.resolveExpressionSourceGuild(sticker.guildId, userId);
+	}
+
+	async getSoundboardSoundSource(
+		soundId: SoundboardSoundID,
+		guildId: GuildID,
+		userId: UserID,
+	): Promise<GuildExpressionSourceGuildResponse> {
+		const sound = await this.guildRepository.getSoundboardSound(guildId, soundId);
+		if (!sound) throw new UnknownGuildSoundboardSoundError();
+		return resolveExpressionSourceGuild({
+			loadGuild: () => this.gatewayService.getGuildData({guildId, userId, skipMembershipCheck: true}),
+			isMember: async () => false,
+		});
 	}
 
 	private resolveExpressionSourceGuild(guildId: GuildID, userId: UserID): Promise<GuildExpressionSourceGuildResponse> {

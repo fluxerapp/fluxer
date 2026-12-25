@@ -33,7 +33,7 @@ const envCatalog = "fluxer_rexctl/internal/settings/catalog.json"
 
 var envToolDirs = []string{"lint", "schemagen"}
 
-var envNotNames = []string{"FLUXER_MESSAGE", "FLUXER_CACHE_PURGE_HTTP", "FLUXER_CACHE_PURGE_CONTROLLER"}
+var envNotNames = []string{"FLUXER_MESSAGE", "FLUXER_CACHE_PURGE_HTTP", "FLUXER_CACHE_PURGE_CONTROLLER", "FLUXER_VOICE"}
 
 var envConventions = []string{
 	"CARGO_CFG_TARGET_OS", "CARGO_TARGET_DIR", "CLICOLOR_FORCE", "COLORFGBG", "DISPLAY", "DOCKER_DRIVER", "GITHUB_ACTIONS", "FORCE_COLOR", "HOME", "LANG", "LOCALAPPDATA", "OS", "PATH", "PROCESSOR_ARCHITECTURE",

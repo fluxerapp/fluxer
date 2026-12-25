@@ -8,6 +8,8 @@ import {createChannel, createGuild} from '@app/api/guild/tests/GuildTestUtils';
 import type {LiveKitService} from '@app/api/infrastructure/LiveKitService';
 import type {VoiceRoomStore} from '@app/api/infrastructure/VoiceRoomStore';
 import {
+	getFluxerVoiceResources,
+	getGatewayService,
 	getLiveKitServiceInstance,
 	getVoiceAvailabilityService,
 	getVoiceRoomStoreInstance,
@@ -17,6 +19,7 @@ import {
 	getChannelRepository,
 	getGuildRepository,
 	getInstanceConfigRepository,
+	getLimitConfigService,
 	getUserRepository,
 } from '@app/api/middleware/ServiceSingletons';
 import {type ApiTestHarness, createApiTestHarness} from '@app/api/test/ApiTestHarness';
@@ -148,7 +151,8 @@ describe('hidden voice regions', () => {
 		const liveKitService = getLiveKitServiceInstance();
 		const roomStore = getVoiceRoomStoreInstance();
 		const availability = getVoiceAvailabilityService();
-		if (!liveKitService || !roomStore || !availability) {
+		const fluxerVoice = getFluxerVoiceResources();
+		if (!liveKitService || !roomStore || !availability || !fluxerVoice) {
 			throw new Error('Voice resources are not initialised');
 		}
 		return new VoiceService(
@@ -159,6 +163,7 @@ describe('hidden voice regions', () => {
 			roomStore as VoiceRoomStore,
 			availability,
 			getInstanceConfigRepository(),
+			{...fluxerVoice, limits: getLimitConfigService(), permissions: getGatewayService()},
 		);
 	}
 

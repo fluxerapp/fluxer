@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ChannelID, GuildID} from '@app/api/BrandedTypes';
+import {FluxerVoiceRoomStore, type IFluxerVoiceRoomStore} from '@app/api/infrastructure/FluxerVoiceRoomStore';
 import {parseJsonRecord} from '@app/api/utils/JsonBoundaryUtils';
+import type {VoiceServerBackend} from '@app/api/voice/VoiceModel';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
 
 export interface PinnedRoomServer {
@@ -10,12 +12,20 @@ export interface PinnedRoomServer {
 	endpoint: string;
 }
 
+export interface VoiceRoomServer {
+	backend: VoiceServerBackend;
+	regionId: string;
+	serverId: string;
+}
+
 export class VoiceRoomStore {
 	private kvClient: IKVProvider;
 	private readonly keyPrefix = 'voice:room:server';
+	readonly fluxerVoice: IFluxerVoiceRoomStore;
 
 	constructor(kvClient: IKVProvider) {
 		this.kvClient = kvClient;
+		this.fluxerVoice = new FluxerVoiceRoomStore(kvClient);
 	}
 
 	private getRoomKey(guildId: GuildID | undefined, channelId: ChannelID): string {
@@ -65,5 +75,16 @@ export class VoiceRoomStore {
 	async deleteRoomServer(guildId: GuildID | undefined, channelId: ChannelID): Promise<void> {
 		const key = this.getRoomKey(guildId, channelId);
 		await this.kvClient.del(key);
+	}
+
+	async resolveRoomServers(guildId: GuildID | undefined, channelId: ChannelID): Promise<Array<VoiceRoomServer>> {
+		const [affinity, pin] = await Promise.all([
+			this.fluxerVoice.get(guildId, channelId),
+			this.getPinnedRoomServer(guildId, channelId),
+		]);
+		const servers: Array<VoiceRoomServer> = [];
+		if (affinity) servers.push({backend: 'fluxer_voice', regionId: affinity.regionId, serverId: affinity.serverId});
+		if (pin) servers.push({backend: 'livekit', regionId: pin.regionId, serverId: pin.serverId});
+		return servers;
 	}
 }

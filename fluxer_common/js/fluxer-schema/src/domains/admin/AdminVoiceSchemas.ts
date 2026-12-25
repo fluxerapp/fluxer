@@ -63,6 +63,17 @@ export const VoiceRegionAdminResponse = z.object({
 
 export type VoiceRegionAdminResponse = z.infer<typeof VoiceRegionAdminResponse>;
 
+export const VOICE_SERVER_BACKENDS = ['livekit', 'fluxer_voice'] as const;
+
+const VoiceServerBackendType = z
+	.enum(VOICE_SERVER_BACKENDS)
+	.describe('Voice server software: livekit for LiveKit, fluxer_voice for the Fluxer voice server');
+
+const VoiceMediaOriginType = z
+	.url({protocol: /^https$/})
+	.max(512)
+	.describe('https origin of the media port of a fluxer_voice server, such as https://voice.example.com:7900');
+
 export const VoicePublicIpv4Type = z.ipv4().describe('Public IPv4 address LiveKit gives to clients');
 
 export const VoicePublicIpv6Type = z.ipv6().describe('Public IPv6 address LiveKit gives to clients');
@@ -95,6 +106,11 @@ export const VoiceServerAdminResponse = z.object({
 		.string()
 		.nullable()
 		.describe('Public IPv6 address LiveKit gives to clients, or null when none is known'),
+	backend: VoiceServerBackendType,
+	media_origin: z
+		.string()
+		.nullable()
+		.describe('https origin of the media port of a fluxer_voice server, or null for a LiveKit server'),
 	health: VoiceServerHealthResponse.describe('Health of the server as this API node last saw it'),
 	duplicate_api_key: z.boolean().describe('Whether another server uses the same API key'),
 	created_at: z.string().nullable().describe('ISO 8601 timestamp when the server was created'),
@@ -217,10 +233,16 @@ export const CreateVoiceServerRequestBody = z
 			.describe('Whether placement sends new calls elsewhere while calls on this server finish'),
 		public_ipv4: VoicePublicIpv4Type.nullable().optional().default(null),
 		public_ipv6: VoicePublicIpv6Type.nullable().optional().default(null),
+		backend: VoiceServerBackendType.optional().default('livekit'),
+		media_origin: VoiceMediaOriginType.nullable().optional().default(null),
 	})
 	.refine((data) => areServerCoordinatesPaired(data.latitude, data.longitude), {
 		error: 'Latitude and longitude must both be provided or both be omitted',
 		path: ['latitude'],
+	})
+	.refine((data) => (data.backend === 'fluxer_voice') === (data.media_origin !== null), {
+		error: 'A fluxer_voice server needs a media_origin and a LiveKit server must not have one',
+		path: ['media_origin'],
 	});
 
 export const CreateVoiceServerRequest = CreateVoiceServerRequestBody.safeExtend({
@@ -264,6 +286,8 @@ export const UpdateVoiceServerRequestBody = z
 			.describe('Whether placement sends new calls elsewhere while calls on this server finish'),
 		public_ipv4: VoicePublicIpv4Type.nullable().optional(),
 		public_ipv6: VoicePublicIpv6Type.nullable().optional(),
+		backend: VoiceServerBackendType.optional(),
+		media_origin: VoiceMediaOriginType.nullable().optional(),
 	})
 	.refine((data) => areServerCoordinatesPaired(data.latitude, data.longitude), {
 		error: 'Latitude and longitude must both be provided or both be omitted',
@@ -453,6 +477,10 @@ export const CreateVoiceJoinTokenRequest = z.object({
 	required_guild_features: z.array(createStringType(1, 64)).max(100).optional().default([]),
 	allowed_guild_ids: z.array(SnowflakeType).max(1000).optional().default([]),
 	allowed_user_ids: z.array(SnowflakeType).max(1000).optional().default([]),
+	backend: VoiceServerBackendType.nullable()
+		.optional()
+		.default(null)
+		.describe('Voice server software the new server must run, or null to accept either'),
 	expires_in_seconds: z
 		.number()
 		.int()

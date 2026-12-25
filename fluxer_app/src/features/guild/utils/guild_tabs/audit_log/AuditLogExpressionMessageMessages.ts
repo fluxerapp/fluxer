@@ -102,6 +102,46 @@ export const STICKER_UPLOADER_ROW = msg({
 	comment:
 		'Activity log detail line under a deleted sticker, shown only when someone other than the person who deleted it had uploaded it. {user} is the user who uploaded the sticker, shown as a clickable user chip.',
 });
+export const SOUNDBOARD_SOUND_CREATE_SUMMARY = msg({
+	message: '{actor} added the sound {name}',
+	comment:
+		'Activity log summary for a soundboard sound that was uploaded to the community. {actor} is the member who added it, shown as a clickable user chip, or the word System. {name} is the sound name, shown in bold. The app adds the bold, so do not add ** or <b>.',
+});
+export const SOUNDBOARD_SOUND_CREATE_UNNAMED_SUMMARY = msg({
+	message: '{actor} added a sound',
+	comment:
+		'Activity log summary for a soundboard sound that was added to the community when its name was not recorded. {actor} is the member who added it, shown as a clickable user chip, or the word System.',
+});
+export const SOUNDBOARD_SOUND_RENAME_SUMMARY = msg({
+	message: '{actor} renamed the sound {oldName} to {newName}',
+	comment:
+		'Activity log summary for a soundboard sound that got a new name and no other change. {actor} is the member who renamed it, shown as a clickable user chip, or the word System. {oldName} is the previous sound name and {newName} is the new one, both shown in bold. The app adds the bold, so do not add ** or <b>.',
+});
+export const SOUNDBOARD_SOUND_UPDATE_SUMMARY = msg({
+	message: '{actor} updated the sound {name}',
+	comment:
+		'Activity log summary for a soundboard sound whose name, volume or emoji was edited. {actor} is the member who edited it, shown as a clickable user chip, or the word System. {name} is the sound name, shown in bold. The app adds the bold, so do not add ** or <b>.',
+});
+export const SOUNDBOARD_SOUND_UPDATE_UNNAMED_SUMMARY = msg({
+	message: '{actor} updated a sound',
+	comment:
+		'Activity log summary for a soundboard sound that was edited when the sound name is not known. {actor} is the member who edited it, shown as a clickable user chip, or the word System.',
+});
+export const SOUNDBOARD_SOUND_DELETE_SUMMARY = msg({
+	message: '{actor} deleted the sound {name}',
+	comment:
+		'Activity log summary for a soundboard sound that was deleted from the community. {actor} is the member who deleted it, shown as a clickable user chip, or the word System. {name} is the name of the deleted sound, shown in bold. The app adds the bold, so do not add ** or <b>.',
+});
+export const SOUNDBOARD_SOUND_DELETE_UNNAMED_SUMMARY = msg({
+	message: '{actor} deleted a sound',
+	comment:
+		'Activity log summary for a soundboard sound that was deleted when its name was not recorded. {actor} is the member who deleted it, shown as a clickable user chip, or the word System.',
+});
+export const SOUNDBOARD_SOUND_UPLOADER_ROW = msg({
+	message: 'The sound was uploaded by {user}',
+	comment:
+		'Activity log detail line under a deleted soundboard sound, shown only when someone other than the person who deleted it had uploaded it. {user} is the user who uploaded the sound, shown as a clickable user chip.',
+});
 export const MESSAGE_DELETE_IN_CHANNEL_SUMMARY = msg({
 	message: '{actor} deleted a message in {channel}',
 	comment:

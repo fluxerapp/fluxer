@@ -71,6 +71,15 @@ export const GatewayRolloutConfigSchema = z.object({
 
 export type GatewayRolloutConfig = z.infer<typeof GatewayRolloutConfigSchema>;
 
+export const GatewayRolloutWire = GatewayRolloutConfigSchema.extend({
+	soundboard_enabled: z
+		.boolean()
+		.describe('Whether the guild soundboard is on, as set by the fluxer_voice soundboard_enabled switch'),
+	fluxer_voice_enabled: z.boolean().describe('Whether the fluxer_voice experiment is turned on for this instance'),
+});
+
+export type GatewayRolloutWire = z.infer<typeof GatewayRolloutWire>;
+
 export const GatewayRolloutConfigUpdateRequest = z.object(gatewayRolloutFields).partial();
 
 export type GatewayRolloutConfigUpdateRequest = z.infer<typeof GatewayRolloutConfigUpdateRequest>;

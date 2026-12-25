@@ -2,6 +2,7 @@
 
 import {createGuildID, createUserID, type GuildID} from '@app/api/BrandedTypes';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
+import {createDefaultLimitConfig} from '@app/api/constants/LimitConfig';
 import type {GuildRow} from '@app/api/database/types/GuildTypes';
 import {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import {
@@ -14,8 +15,10 @@ import {
 	pauseGuildInvites,
 } from '@app/api/guild/services/GuildInvitePauseApplier';
 import {Guild} from '@app/api/models/Guild';
+import type {GuildSoundboardSound} from '@app/api/models/GuildSoundboardSound';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
+import type {LimitConfigSnapshot} from '@fluxer/limits/src/LimitTypes';
 import {MockKVProvider} from '@pkgs/kv_client/src/testing/MockKVProvider';
 import {beforeEach, describe, expect, it} from 'vitest';
 
@@ -76,6 +79,11 @@ function guildRow(
 class FakeGuilds {
 	row: GuildRow | null = null;
 	writes = 0;
+	sounds: Array<GuildSoundboardSound> = [];
+
+	async listSoundboardSounds(_guildId: GuildID): Promise<Array<GuildSoundboardSound>> {
+		return this.sounds;
+	}
 
 	current(): Guild {
 		return new Guild(this.row!);
@@ -98,16 +106,26 @@ interface Harness {
 	dispatched: Array<unknown>;
 	audits: Array<{userId: bigint; action: number; changes: unknown}>;
 	clock: {now: number};
+	limits: LimitConfigSnapshot;
 	deps: GuildInvitePauseDeps;
 }
 
 function harness(): Harness {
 	const guilds = new FakeGuilds();
 	const schedule = new MockKVProvider();
-	const h: Harness = {guilds, schedule, dispatched: [], audits: [], clock: {now: NOW}, deps: null as never};
+	const h: Harness = {
+		guilds,
+		schedule,
+		dispatched: [],
+		audits: [],
+		clock: {now: NOW},
+		limits: createDefaultLimitConfig(),
+		deps: null as never,
+	};
 	const auditService = new GuildAuditLogService(null as never, null as never, null as never, null as never);
 	h.deps = {
 		guilds,
+		limits: {getConfigSnapshot: () => h.limits},
 		locks: {acquireLock: async () => 'token', releaseLock: async () => true},
 		schedule,
 		gateway: {

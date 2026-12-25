@@ -10,6 +10,7 @@ import {UserContentController} from '@app/api/user/controllers/UserContentContro
 import {UserRelationshipController} from '@app/api/user/controllers/UserRelationshipController';
 import {EntranceSoundController} from '@app/api/user/entrance_sound/EntranceSoundController';
 import {EntranceSoundPlayController} from '@app/api/user/entrance_sound/EntranceSoundPlayController';
+import {LegacySoundController} from '@app/api/user/legacy_sound/LegacySoundController';
 
 export function UserController(app: HonoApp) {
 	UserAccountController(app);
@@ -21,4 +22,5 @@ export function UserController(app: HonoApp) {
 	UserContentController(app);
 	EntranceSoundController(app);
 	EntranceSoundPlayController(app);
+	LegacySoundController(app);
 }

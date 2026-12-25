@@ -245,6 +245,22 @@ export const GuildAdminAuditCases: ReadonlyArray<AdminAuditCoverageCase> = [
 		},
 	},
 	{
+		method: 'GET',
+		route: '/admin/guilds/:guild_id/fluxer-voice-readiness',
+		async prepare({harness, admin}) {
+			const guild = await createGuild(harness, admin.token, 'Audit Readiness Guild');
+			return {
+				request: {path: `/admin/guilds/${guild.id}/fluxer-voice-readiness`},
+				expected: {
+					action: 'get_guild_fluxer_voice_readiness',
+					targetType: 'guild',
+					targetId: guild.id,
+					metadata: {member_count: '1', bot_member_count: '0', bot_count_complete: 'true'},
+				},
+			};
+		},
+	},
+	{
 		method: 'PUT',
 		route: '/admin/guilds/:guild_id/members/:user_id',
 		async prepare({harness, admin}) {

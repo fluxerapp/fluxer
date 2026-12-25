@@ -57,6 +57,8 @@ function meetsVoiceRestrictions(restrictions: VoiceRegionRecord['restrictions'],
 	return true;
 }
 
+export const SERVER_CONFIRM_DEADLINE_MS = 1000;
+
 export class VoiceAvailabilityService {
 	private rotationIndex: Map<string, number> = new Map();
 
@@ -66,8 +68,16 @@ export class VoiceAvailabilityService {
 		private healthSource: VoiceServerHealthSource | null = null,
 	) {}
 
+	fluxerVoiceServer(regionId: string, serverId: string): VoiceServerRecord | null {
+		return this.topology.getFluxerVoiceServer(regionId, serverId);
+	}
+
 	isServerDown(server: VoiceServerRecord): boolean {
-		return this.healthSource?.get(server).status === 'down';
+		return this.healthSource?.unplaceable(server) === true;
+	}
+
+	async confirmServerUp(server: VoiceServerRecord): Promise<void> {
+		await this.healthSource?.confirm?.(server, SERVER_CONFIRM_DEADLINE_MS);
 	}
 
 	isServerPlaceable(server: VoiceServerRecord): boolean {
@@ -86,6 +96,12 @@ export class VoiceAvailabilityService {
 		return this.loadSource?.getConnectionCounts() ?? EMPTY_CONNECTION_COUNTS;
 	}
 
+	getServerConnectionCount(server: Pick<VoiceServerRecord, 'regionId' | 'serverId'>): number | null {
+		const regionId = this.topology.getServerIdRegion(server.serverId);
+		if (regionId !== undefined && regionId !== server.regionId) return null;
+		return this.getServerConnectionCounts().get(server.serverId) ?? 0;
+	}
+
 	isServerAccessible(server: VoiceServerRecord, context: VoiceAccessContext): boolean {
 		const {restrictions} = server;
 		if (!server.isActive) {
@@ -95,9 +111,31 @@ export class VoiceAvailabilityService {
 	}
 
 	getAvailableRegions(context: VoiceAccessContext): Array<VoiceRegionAvailability> {
+		return this.describeRegions(context, (regionId) => [
+			...this.topology.getServersForRegion(regionId),
+			...this.topology.getFluxerVoiceServersForRegion(regionId),
+		]);
+	}
+
+	getLiveKitRegions(context: VoiceAccessContext): Array<VoiceRegionAvailability> {
+		return this.describeRegions(context, (regionId) => this.topology.getServersForRegion(regionId));
+	}
+
+	hasLiveKitServers(): boolean {
+		return this.topology.getAllRegions().some((region) => this.topology.getServersForRegion(region.id).length > 0);
+	}
+
+	getFluxerVoiceRegions(context: VoiceAccessContext): Array<VoiceRegionAvailability> {
+		return this.describeRegions(context, (regionId) => this.topology.getFluxerVoiceServersForRegion(regionId));
+	}
+
+	private describeRegions(
+		context: VoiceAccessContext,
+		serversOf: (regionId: string) => Array<VoiceServerRecord>,
+	): Array<VoiceRegionAvailability> {
 		const regions = this.topology.getAllRegions();
 		return regions.map<VoiceRegionAvailability>((region) => {
-			const servers = this.topology.getServersForRegion(region.id);
+			const servers = serversOf(region.id);
 			const accessibleServers = servers.filter((server) => this.isServerAccessible(server, context));
 			const regionAccessible = meetsVoiceRestrictions(region.restrictions, context);
 			return {
@@ -116,6 +154,16 @@ export class VoiceAvailabilityService {
 				restrictions: region.restrictions,
 			};
 		});
+	}
+
+	getAccessibleFluxerVoiceServersForRegion(regionId: string, context: VoiceAccessContext): Array<VoiceServerRecord> {
+		return this.topology
+			.getFluxerVoiceServersForRegion(regionId)
+			.filter((server) => this.isServerAccessible(server, context));
+	}
+
+	listUpFluxerVoiceServers(): Array<VoiceServerRecord> {
+		return this.topology.listFluxerVoiceServers().filter((server) => server.isActive && !this.isServerDown(server));
 	}
 
 	getAccessibleServersForRegion(regionId: string, context: VoiceAccessContext): Array<VoiceServerRecord> {

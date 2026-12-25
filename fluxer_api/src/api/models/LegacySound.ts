@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {EntranceSoundID, UserID} from '@app/api/BrandedTypes';
-import type {UserEntranceSoundRow, UserEntranceSoundSelectionRow} from '@app/api/database/types/UserTypes';
+import type {LegacySoundID, UserID} from '@app/api/BrandedTypes';
+import type {LegacySoundRow, LegacySoundSelectionRow} from '@app/api/database/types/UserTypes';
 
-export class EntranceSound {
+export class LegacySound {
 	readonly userId: UserID;
-	readonly soundId: EntranceSoundID;
+	readonly soundId: LegacySoundID;
 	readonly name: string;
 	readonly hash: string;
 	readonly extension: string;
@@ -15,7 +15,7 @@ export class EntranceSound {
 	readonly createdAt: Date;
 	readonly version: number;
 
-	constructor(row: UserEntranceSoundRow) {
+	constructor(row: LegacySoundRow) {
 		this.userId = row.user_id;
 		this.soundId = row.sound_id;
 		this.name = row.name;
@@ -28,7 +28,7 @@ export class EntranceSound {
 		this.version = row.version;
 	}
 
-	toRow(): UserEntranceSoundRow {
+	toRow(): LegacySoundRow {
 		return {
 			user_id: this.userId,
 			sound_id: this.soundId,
@@ -44,18 +44,18 @@ export class EntranceSound {
 	}
 }
 
-export class EntranceSoundSelection {
+export class LegacySoundSelection {
 	readonly userId: UserID;
 	readonly scopeId: string;
-	readonly soundId: EntranceSoundID;
+	readonly soundId: LegacySoundID;
 
-	constructor(row: UserEntranceSoundSelectionRow) {
+	constructor(row: LegacySoundSelectionRow) {
 		this.userId = row.user_id;
 		this.scopeId = row.scope_id;
 		this.soundId = row.sound_id;
 	}
 
-	toRow(): UserEntranceSoundSelectionRow {
+	toRow(): LegacySoundSelectionRow {
 		return {
 			user_id: this.userId,
 			scope_id: this.scopeId,

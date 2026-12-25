@@ -9,6 +9,8 @@ import {
 	EMOJI_MAX_SIZE,
 	MAX_ATTACHMENTS_PER_MESSAGE,
 	MAX_BIO_LENGTH,
+	MAX_CAMERA_BITRATE,
+	MAX_CAMERA_FRAME_RATE,
 	MAX_CAMERA_RESOLUTION,
 	MAX_CHANNELS_PER_CATEGORY,
 	MAX_EMBEDS_PER_MESSAGE,
@@ -25,6 +27,8 @@ import {
 	MAX_GUILD_INVITES,
 	MAX_GUILD_MEMBERS,
 	MAX_GUILD_ROLES,
+	MAX_GUILD_SOUNDBOARD_SOUNDS,
+	MAX_GUILD_SOUNDBOARD_SOUNDS_MORE_SOUNDBOARD,
 	MAX_GUILD_STICKERS,
 	MAX_GUILD_STICKERS_MORE_STICKERS,
 	MAX_MESSAGE_LENGTH_NON_PREMIUM,
@@ -37,6 +41,7 @@ import {
 	MAX_PRIVATE_CHANNELS_PER_USER,
 	MAX_REACTIONS_PER_MESSAGE,
 	MAX_RELATIONSHIPS,
+	MAX_SCREEN_SHARE_AUDIO_BITRATE,
 	MAX_SCREEN_SHARE_BITRATE,
 	MAX_SCREEN_SHARE_FRAME_RATE,
 	MAX_SCREEN_SHARE_RESOLUTION,
@@ -45,6 +50,7 @@ import {
 	MAX_WEBHOOKS_PER_CHANNEL,
 	MAX_WEBHOOKS_PER_GUILD,
 	STICKER_MAX_SIZE,
+	VOICE_QOS_CLASS_LIMIT_DEFAULT,
 } from '@fluxer/constants/src/LimitConstants';
 
 export const DEFAULT_RESTRICTED_LIMITS: Record<LimitKey, number> = {
@@ -65,6 +71,8 @@ export const DEFAULT_RESTRICTED_LIMITS: Record<LimitKey, number> = {
 	max_attachments_per_message: MAX_ATTACHMENTS_PER_MESSAGE,
 	max_bio_length: MAX_BIO_LENGTH,
 	max_bot_attachment_file_size: ATTACHMENT_MAX_SIZE_BOT,
+	max_camera_bitrate: MAX_CAMERA_BITRATE,
+	max_camera_frame_rate: MAX_CAMERA_FRAME_RATE,
 	max_camera_resolution: MAX_CAMERA_RESOLUTION,
 	max_channels_per_category: MAX_CHANNELS_PER_CATEGORY,
 	max_custom_backgrounds: 1,
@@ -82,6 +90,8 @@ export const DEFAULT_RESTRICTED_LIMITS: Record<LimitKey, number> = {
 	max_guild_invites: MAX_GUILD_INVITES,
 	max_guild_members: MAX_GUILD_MEMBERS,
 	max_guild_roles: MAX_GUILD_ROLES,
+	max_guild_soundboard_sounds_more: MAX_GUILD_SOUNDBOARD_SOUNDS_MORE_SOUNDBOARD,
+	max_guild_soundboard_sounds: MAX_GUILD_SOUNDBOARD_SOUNDS,
 	max_guild_stickers_more: MAX_GUILD_STICKERS_MORE_STICKERS,
 	max_guild_stickers: MAX_GUILD_STICKERS,
 	max_guild_visits: 10,
@@ -95,6 +105,7 @@ export const DEFAULT_RESTRICTED_LIMITS: Record<LimitKey, number> = {
 	max_private_channels_per_user: MAX_PRIVATE_CHANNELS_PER_USER,
 	max_reactions_per_message: MAX_REACTIONS_PER_MESSAGE,
 	max_relationships: MAX_RELATIONSHIPS,
+	max_screen_share_audio_bitrate: MAX_SCREEN_SHARE_AUDIO_BITRATE,
 	max_screen_share_bitrate: MAX_SCREEN_SHARE_BITRATE,
 	max_screen_share_frame_rate: MAX_SCREEN_SHARE_FRAME_RATE,
 	max_screen_share_resolution: MAX_SCREEN_SHARE_RESOLUTION,
@@ -103,6 +114,7 @@ export const DEFAULT_RESTRICTED_LIMITS: Record<LimitKey, number> = {
 	max_webhooks_per_channel: MAX_WEBHOOKS_PER_CHANNEL,
 	max_webhooks_per_guild: MAX_WEBHOOKS_PER_GUILD,
 	sticker_max_size: STICKER_MAX_SIZE,
+	voice_qos_class: VOICE_QOS_CLASS_LIMIT_DEFAULT,
 };
 
 export const DEFAULT_STOCK_LIMITS: Record<LimitKey, number> = {

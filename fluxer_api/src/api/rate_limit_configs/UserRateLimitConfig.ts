@@ -268,6 +268,14 @@ export const UserRateLimitConfigs = {
 		bucket: 'user:entrance_sound:mutate',
 		config: {limit: 20, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
+	USER_LEGACY_SOUND_LIST: {
+		bucket: 'user:legacy_sound:list',
+		config: {limit: 30, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
+	USER_LEGACY_SOUND_DELETE: {
+		bucket: 'user:legacy_sound:delete',
+		config: {limit: 20, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
 	USER_AGE_RANGE_REMOVE: {
 		bucket: 'user:age_range:remove',
 		config: {limit: 5, windowMs: ms('1 minute')},

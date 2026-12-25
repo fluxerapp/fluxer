@@ -70,6 +70,15 @@ export function createZSetMembersFromScorePairs(scoreMembers: Array<number | str
 	return members;
 }
 
+export function hashFieldPairs(
+	fields: string | Readonly<Record<string, string>>,
+	value: string | undefined,
+): Array<[string, string]> {
+	if (typeof fields !== 'string') return Object.entries(fields);
+	if (value === undefined) throw createInvalidArgumentError('hset needs a value for the field');
+	return [[fields, value]];
+}
+
 export function normalizeScoreBound(score: string | number): string | number {
 	if (score === '-inf' || score === '+inf') {
 		return score;

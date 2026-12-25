@@ -37,6 +37,10 @@ import {
 	DomainMigrationConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
 import {
+	FluxerVoiceConfigResponse,
+	FluxerVoiceConfigUpdateRequest,
+} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
+import {
 	GatewayRolloutConfigResponse,
 	GatewayRolloutConfigUpdateRequest,
 } from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
@@ -1142,6 +1146,7 @@ export const InstanceConfigResponse = z.object({
 	push_relay: PushRelayConfigResponse,
 	domain_migration: DomainMigrationConfigResponse,
 	voice_p2p: VoiceP2pConfigResponse,
+	fluxer_voice: FluxerVoiceConfigResponse,
 	captcha: CaptchaConfigResponse,
 	auth: AuthConfigSchema.extend({
 		instant_account_availability: InstantAccountAvailabilitySchema.describe(
@@ -1249,6 +1254,7 @@ export const InstanceConfigUpdateRequest = z.object({
 	push_relay: PushRelayConfigUpdateRequest.nullish(),
 	domain_migration: DomainMigrationConfigUpdateRequest.nullish(),
 	voice_p2p: VoiceP2pConfigUpdateRequest.nullish(),
+	fluxer_voice: FluxerVoiceConfigUpdateRequest.nullish(),
 	captcha: CaptchaConfigUpdateRequest.nullish(),
 	auth: AuthConfigUpdateRequest.nullish(),
 	accounts: AccountsConfigUpdateRequest.nullish(),
@@ -2164,6 +2170,14 @@ export const ListGuildMembersResponse = z.object({
 	limit: Int32Type,
 	offset: Int32Type,
 });
+export const GuildFluxerVoiceReadinessResponse = z.object({
+	member_count: Int32Type.describe('Members of the guild'),
+	bot_member_count: Int32Type.describe('Bot members found by the scan'),
+	bot_count_complete: z
+		.boolean()
+		.describe('Whether the scan read every member, false when it stopped at 50,000 members'),
+});
+export type GuildFluxerVoiceReadinessResponse = z.infer<typeof GuildFluxerVoiceReadinessResponse>;
 const GuildAssetItemSchema = z.object({
 	id: SnowflakeStringType,
 	name: z.string().max(100),

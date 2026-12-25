@@ -162,6 +162,11 @@ pub(in crate::server) async fn load_media_input(
             Some(SelfOrigin::External { url: target }) => {
                 load_external_url(app, &target, filename, limit).await
             }
+            Some(SelfOrigin::Embedded { data }) => Ok(LoadedMediaInput {
+                data: Bytes::from_static(data),
+                filename: filename.unwrap_or_else(|| url_filename(&url)),
+                content_hash: None,
+            }),
             None => load_external_url(app, &url, filename, limit).await,
         },
     }

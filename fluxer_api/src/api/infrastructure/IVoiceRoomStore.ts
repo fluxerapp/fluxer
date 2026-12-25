@@ -2,4 +2,7 @@
 
 import type {VoiceRoomStore} from '@app/api/infrastructure/VoiceRoomStore';
 
-export type IVoiceRoomStore = Pick<VoiceRoomStore, 'pinRoomServer' | 'getPinnedRoomServer' | 'deleteRoomServer'>;
+export type IVoiceRoomStore = Pick<
+	VoiceRoomStore,
+	'pinRoomServer' | 'getPinnedRoomServer' | 'deleteRoomServer' | 'resolveRoomServers' | 'fluxerVoice'
+>;

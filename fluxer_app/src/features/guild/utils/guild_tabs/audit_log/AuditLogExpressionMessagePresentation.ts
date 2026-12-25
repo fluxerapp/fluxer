@@ -19,6 +19,14 @@ import {
 	MESSAGE_PIN_SUMMARY,
 	MESSAGE_UNPIN_IN_CHANNEL_SUMMARY,
 	MESSAGE_UNPIN_SUMMARY,
+	SOUNDBOARD_SOUND_CREATE_SUMMARY,
+	SOUNDBOARD_SOUND_CREATE_UNNAMED_SUMMARY,
+	SOUNDBOARD_SOUND_DELETE_SUMMARY,
+	SOUNDBOARD_SOUND_DELETE_UNNAMED_SUMMARY,
+	SOUNDBOARD_SOUND_RENAME_SUMMARY,
+	SOUNDBOARD_SOUND_UPDATE_SUMMARY,
+	SOUNDBOARD_SOUND_UPDATE_UNNAMED_SUMMARY,
+	SOUNDBOARD_SOUND_UPLOADER_ROW,
 	STICKER_CREATE_SUMMARY,
 	STICKER_CREATE_UNNAMED_SUMMARY,
 	STICKER_DELETE_SUMMARY,
@@ -79,8 +87,12 @@ function readCurrentName(entry: GuildAuditLogEntryResponse, lookup: (id: string)
 	return targetId === null ? null : readString(lookup(targetId));
 }
 
-function uploaderRows(entry: GuildAuditLogEntryResponse, descriptor: MessageDescriptor): Array<AuditLogDetailRow> {
-	const creatorId = readSnowflake(readChange(entry, 'creator_id')?.oldValue);
+function uploaderRows(
+	entry: GuildAuditLogEntryResponse,
+	descriptor: MessageDescriptor,
+	creatorKey = 'creator_id',
+): Array<AuditLogDetailRow> {
+	const creatorId = readSnowflake(readChange(entry, creatorKey)?.oldValue);
 	if (creatorId === null || creatorId === entry.user_id) return [];
 	return [{id: 'uploader', tone: 'neutral', sentence: {descriptor, values: {user: {kind: 'user', id: creatorId}}}}];
 }
@@ -251,6 +263,47 @@ export function presentStickerDelete(entry: GuildAuditLogEntryResponse): AuditLo
 				? {descriptor: STICKER_DELETE_UNNAMED_SUMMARY, values: {actor}}
 				: {descriptor: STICKER_DELETE_SUMMARY, values: {actor, name: namePlaceholder(name)}},
 		rows: uploaderRows(entry, STICKER_UPLOADER_ROW),
+		blocks: [],
+	};
+}
+
+export function presentSoundboardSoundCreate(entry: GuildAuditLogEntryResponse): AuditLogDomainResult {
+	const actor = actorPlaceholder(entry);
+	const name = readNewString(entry, 'name');
+	return summaryOnly(
+		name === null
+			? {descriptor: SOUNDBOARD_SOUND_CREATE_UNNAMED_SUMMARY, values: {actor}}
+			: {descriptor: SOUNDBOARD_SOUND_CREATE_SUMMARY, values: {actor, name: namePlaceholder(name)}},
+	);
+}
+
+export function presentSoundboardSoundUpdate(entry: GuildAuditLogEntryResponse): AuditLogDomainResult {
+	const actor = actorPlaceholder(entry);
+	const nameChange = readNameChange(entry);
+	const otherChange = ['volume', 'emoji_id', 'emoji_name'].some((key) => readChange(entry, key) !== null);
+	if (nameChange !== null && !otherChange) {
+		return summaryOnly({
+			descriptor: SOUNDBOARD_SOUND_RENAME_SUMMARY,
+			values: {actor, oldName: namePlaceholder(nameChange.oldName), newName: namePlaceholder(nameChange.newName)},
+		});
+	}
+	const name = readNewString(entry, 'name') ?? readOldString(entry, 'name');
+	return summaryOnly(
+		name === null
+			? {descriptor: SOUNDBOARD_SOUND_UPDATE_UNNAMED_SUMMARY, values: {actor}}
+			: {descriptor: SOUNDBOARD_SOUND_UPDATE_SUMMARY, values: {actor, name: namePlaceholder(name)}},
+	);
+}
+
+export function presentSoundboardSoundDelete(entry: GuildAuditLogEntryResponse): AuditLogDomainResult {
+	const actor = actorPlaceholder(entry);
+	const name = readOldString(entry, 'name');
+	return {
+		summary:
+			name === null
+				? {descriptor: SOUNDBOARD_SOUND_DELETE_UNNAMED_SUMMARY, values: {actor}}
+				: {descriptor: SOUNDBOARD_SOUND_DELETE_SUMMARY, values: {actor, name: namePlaceholder(name)}},
+		rows: uploaderRows(entry, SOUNDBOARD_SOUND_UPLOADER_ROW, 'user_id'),
 		blocks: [],
 	};
 }

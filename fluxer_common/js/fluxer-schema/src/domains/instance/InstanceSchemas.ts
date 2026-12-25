@@ -277,6 +277,16 @@ export const InstanceFeaturesSchema = z
 			.boolean()
 			.optional()
 			.describe('Whether attachment links point at the API and need the viewer to be signed in. Missing means false'),
+		soundboard: z
+			.boolean()
+			.optional()
+			.describe(
+				'Whether the guild soundboard and join sounds are on. Missing means false, where the old entrance sounds apply',
+			),
+		fluxer_voice: z
+			.boolean()
+			.optional()
+			.describe('Whether the fluxer_voice experiment is on, so clients show its voice settings. Missing means false'),
 		emails_enabled: z.boolean().describe('Whether the instance sends emails (verification, password reset, etc.)'),
 		phone_verification_enabled: z.boolean().describe('Deprecated. Always false.'),
 		discovery_enabled: z
@@ -598,7 +608,7 @@ export const WellKnownFluxerResponse = z.object({
 		.max(1000)
 		.optional()
 		.describe(
-			'Origins of every voice server endpoint, such as wss://voice.example.com, for content security policies. Voice servers that share a domain are listed once as a wildcard, such as wss://*.example.com',
+			'Origins of every voice server endpoint and media origin, such as wss://voice.example.com or https://voice.example.com:7900, for content security policies. Voice servers that share a domain are listed once as a wildcard, such as wss://*.example.com',
 		),
 });
 

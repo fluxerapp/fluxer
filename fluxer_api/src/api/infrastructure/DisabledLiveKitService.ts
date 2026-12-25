@@ -6,6 +6,7 @@ import type {
 	ILiveKitService,
 	ListParticipantsResult,
 	ListRoomsResult,
+	UpdateParticipantOutcome,
 } from '@app/api/infrastructure/ILiveKitService';
 import type {VoiceRegionMetadata, VoiceServerRecord} from '@app/api/voice/VoiceModel';
 
@@ -18,6 +19,14 @@ export class DisabledLiveKitService implements ILiveKitService {
 	}
 
 	async updateParticipant(): Promise<void> {}
+
+	async updateParticipantOutcome(): Promise<UpdateParticipantOutcome> {
+		return 'not_found';
+	}
+
+	isFluxerVoiceServer(): boolean {
+		return false;
+	}
 
 	async muteMicrophoneTrack(): Promise<void> {}
 
@@ -38,7 +47,7 @@ export class DisabledLiveKitService implements ILiveKitService {
 	async deleteRoom(): Promise<void> {}
 
 	async listRooms(): Promise<ListRoomsResult> {
-		return {status: 'ok', rooms: []};
+		return {status: 'ok', rooms: [], unlisted: 0};
 	}
 
 	async listParticipants(): Promise<ListParticipantsResult> {
@@ -46,6 +55,10 @@ export class DisabledLiveKitService implements ILiveKitService {
 	}
 
 	listServers(): Array<{regionId: string; serverId: string}> {
+		return [];
+	}
+
+	listLiveKitServers(): Array<{regionId: string; serverId: string}> {
 		return [];
 	}
 

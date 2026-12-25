@@ -90,6 +90,23 @@ export function selectClosestPseudoRegionServer({
 	return selectBalancedServer(closestServers, selectionKey);
 }
 
+export function findClosestPseudoRegionServers({
+	accessibleServers,
+	latitude,
+	longitude,
+}: {
+	accessibleServers: Array<VoiceServerRecord>;
+	latitude?: string;
+	longitude?: string;
+}): Array<VoiceServerRecord> {
+	const userLat = parseCoordinate(latitude);
+	const userLon = parseCoordinate(longitude);
+	if (userLat === null || userLon === null) {
+		return [];
+	}
+	return findClosestServers(accessibleServers, userLat, userLon);
+}
+
 export function preferServersUnderSoftLimit(
 	servers: Array<VoiceServerRecord>,
 	connectionCounts: ReadonlyMap<string, number>,
@@ -182,7 +199,7 @@ function stableSelectionIndex(length: number, selectionKey: string): number {
 	return hashSelectionKey(selectionKey) % length;
 }
 
-function hashSelectionKey(selectionKey: string): number {
+export function hashSelectionKey(selectionKey: string): number {
 	let hash = 0x811c9dc5;
 	for (let index = 0; index < selectionKey.length; index += 1) {
 		hash ^= selectionKey.charCodeAt(index);

@@ -29,6 +29,7 @@ import {GuildRole} from '@app/api/models/GuildRole';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {applyProtectedRolePermissions, permissionWriteMask, protectedThreadBits} from '@app/api/utils/featureUtils';
 import {computePermissionsDiff} from '@app/api/utils/PermissionUtils';
+import {soundboardPermissionMask} from '@app/api/voice/soundboard/SoundboardSwitch';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {DEFAULT_PERMISSIONS, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
@@ -140,7 +141,7 @@ export class GuildRoleService {
 	}): Promise<GuildRoleResponse> {
 		const {initiatorId, guildId, data} = params;
 		await this.assertRoleCapacity({guildId, initiatorId});
-		const permissionMask = THREAD_AWARE_ALL_PERMISSIONS;
+		const permissionMask = await soundboardPermissionMask(THREAD_AWARE_ALL_PERMISSIONS);
 		const permissions = data.permissions !== undefined ? data.permissions & permissionMask : DEFAULT_PERMISSIONS;
 		const roleId = createRoleID(await this.snowflakeService.generate());
 		const position = 1;

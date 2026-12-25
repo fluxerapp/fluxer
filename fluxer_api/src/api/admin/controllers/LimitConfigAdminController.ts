@@ -3,10 +3,12 @@
 import {AdminAuditReadActions} from '@app/api/admin/AdminAuditActions';
 import {recordAdminRead, recordAdminWrite} from '@app/api/admin/AdminAuditRecorder';
 import {Config} from '@app/api/Config';
+import {queueSoundboardSlotsSweep} from '@app/api/guild/SoundboardSlotsSweep';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {requireAdminACL} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
+import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
@@ -93,6 +95,7 @@ export function LimitConfigAdminController(app: HonoApp) {
 			};
 			const previous = limitConfigService.getConfigSnapshot();
 			await limitConfigService.updateConfig(normalized);
+			await queueSoundboardSlotsSweep(getWorkerService(), previous, limitConfigService.getConfigSnapshot());
 			const response = formatConfig(limitConfigService);
 			await recordAdminWrite(ctx, {
 				targetType: 'limit_config',

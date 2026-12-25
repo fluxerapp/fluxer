@@ -46,7 +46,7 @@ function createRpcService(participant: {
 		]),
 	);
 	const voiceRoomStore = {
-		getPinnedRoomServer: async () => ({regionId: 'region-1', serverId: 'region-1-server-1'}),
+		resolveRoomServers: async () => [{backend: 'livekit', regionId: 'region-1', serverId: 'region-1-server-1'}],
 	};
 	const voiceService = new VoiceService(
 		liveKitService,
@@ -54,6 +54,7 @@ function createRpcService(participant: {
 		null as never,
 		null as never,
 		voiceRoomStore as never,
+		null as never,
 		null as never,
 		null as never,
 	);

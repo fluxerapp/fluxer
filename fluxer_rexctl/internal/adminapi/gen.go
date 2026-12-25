@@ -214,6 +214,29 @@ const (
 	VoiceJoinTokenCreate          AdminAclType = "voice:join_token:create"
 	VoiceJoinTokenList            AdminAclType = "voice:join_token:list"
 	VoiceJoinTokenRevoke          AdminAclType = "voice:join_token:revoke"
+	VoiceOpsAutobalanceUpdate     AdminAclType = "voice:ops_autobalance:update"
+	VoiceOpsCanaryUpdate          AdminAclType = "voice:ops_canary:update"
+	VoiceOpsDrainRun              AdminAclType = "voice:ops_drain:run"
+	VoiceOpsJobControl            AdminAclType = "voice:ops_job:control"
+	VoiceOpsJobList               AdminAclType = "voice:ops_job:list"
+	VoiceOpsMoveRun               AdminAclType = "voice:ops_move:run"
+	VoiceOpsNodeList              AdminAclType = "voice:ops_node:list"
+	VoiceOpsNodeUpdate            AdminAclType = "voice:ops_node:update"
+	VoiceOpsPinList               AdminAclType = "voice:ops_pin:list"
+	VoiceOpsPinUpdate             AdminAclType = "voice:ops_pin:update"
+	VoiceQosCommunityBypass       AdminAclType = "voice:qos_community:bypass"
+	VoiceQosDmList                AdminAclType = "voice:qos_dm:list"
+	VoiceQosLiveAct               AdminAclType = "voice:qos_live:act"
+	VoiceQosLiveList              AdminAclType = "voice:qos_live:list"
+	VoiceQosNodeList              AdminAclType = "voice:qos_node:list"
+	VoiceQosNodeUpdate            AdminAclType = "voice:qos_node:update"
+	VoiceQosPriorityGrant         AdminAclType = "voice:qos_priority:grant"
+	VoiceQosProfileList           AdminAclType = "voice:qos_profile:list"
+	VoiceQosProfileUpdate         AdminAclType = "voice:qos_profile:update"
+	VoiceQosRuleCreate            AdminAclType = "voice:qos_rule:create"
+	VoiceQosRuleDelete            AdminAclType = "voice:qos_rule:delete"
+	VoiceQosRuleList              AdminAclType = "voice:qos_rule:list"
+	VoiceQosRuleUpdate            AdminAclType = "voice:qos_rule:update"
 	VoiceRegionCreate             AdminAclType = "voice:region:create"
 	VoiceRegionDelete             AdminAclType = "voice:region:delete"
 	VoiceRegionList               AdminAclType = "voice:region:list"
@@ -453,6 +476,52 @@ func (e AdminAclType) Valid() bool {
 		return true
 	case VoiceJoinTokenRevoke:
 		return true
+	case VoiceOpsAutobalanceUpdate:
+		return true
+	case VoiceOpsCanaryUpdate:
+		return true
+	case VoiceOpsDrainRun:
+		return true
+	case VoiceOpsJobControl:
+		return true
+	case VoiceOpsJobList:
+		return true
+	case VoiceOpsMoveRun:
+		return true
+	case VoiceOpsNodeList:
+		return true
+	case VoiceOpsNodeUpdate:
+		return true
+	case VoiceOpsPinList:
+		return true
+	case VoiceOpsPinUpdate:
+		return true
+	case VoiceQosCommunityBypass:
+		return true
+	case VoiceQosDmList:
+		return true
+	case VoiceQosLiveAct:
+		return true
+	case VoiceQosLiveList:
+		return true
+	case VoiceQosNodeList:
+		return true
+	case VoiceQosNodeUpdate:
+		return true
+	case VoiceQosPriorityGrant:
+		return true
+	case VoiceQosProfileList:
+		return true
+	case VoiceQosProfileUpdate:
+		return true
+	case VoiceQosRuleCreate:
+		return true
+	case VoiceQosRuleDelete:
+		return true
+	case VoiceQosRuleList:
+		return true
+	case VoiceQosRuleUpdate:
+		return true
 	case VoiceRegionCreate:
 		return true
 	case VoiceRegionDelete:
@@ -585,6 +654,42 @@ func (e ConnectionProviderUpdateKind) Valid() bool {
 	case ConnectionProviderUpdateKindOAUTH2:
 		return true
 	case ConnectionProviderUpdateKindOIDC:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateVoiceJoinTokenRequestBackend.
+const (
+	CreateVoiceJoinTokenRequestBackendFluxerVoice CreateVoiceJoinTokenRequestBackend = "fluxer_voice"
+	CreateVoiceJoinTokenRequestBackendLivekit     CreateVoiceJoinTokenRequestBackend = "livekit"
+)
+
+// Valid indicates whether the value is a known member of the CreateVoiceJoinTokenRequestBackend enum.
+func (e CreateVoiceJoinTokenRequestBackend) Valid() bool {
+	switch e {
+	case CreateVoiceJoinTokenRequestBackendFluxerVoice:
+		return true
+	case CreateVoiceJoinTokenRequestBackendLivekit:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateVoiceServerRequestBodyBackend.
+const (
+	CreateVoiceServerRequestBodyBackendFluxerVoice CreateVoiceServerRequestBodyBackend = "fluxer_voice"
+	CreateVoiceServerRequestBodyBackendLivekit     CreateVoiceServerRequestBodyBackend = "livekit"
+)
+
+// Valid indicates whether the value is a known member of the CreateVoiceServerRequestBodyBackend enum.
+func (e CreateVoiceServerRequestBodyBackend) Valid() bool {
+	switch e {
+	case CreateVoiceServerRequestBodyBackendFluxerVoice:
+		return true
+	case CreateVoiceServerRequestBodyBackendLivekit:
 		return true
 	default:
 		return false
@@ -960,6 +1065,27 @@ func (e EnforcementReasonCodeType) Valid() bool {
 	case EnforcementReasonCodeTypeUNSOLICITEDEXPLICITCONTENT:
 		return true
 	case EnforcementReasonCodeTypeVIOLENTEXTREMISM:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FluxerVoiceNativePlatformSchema.
+const (
+	Linux   FluxerVoiceNativePlatformSchema = "linux"
+	Macos   FluxerVoiceNativePlatformSchema = "macos"
+	Windows FluxerVoiceNativePlatformSchema = "windows"
+)
+
+// Valid indicates whether the value is a known member of the FluxerVoiceNativePlatformSchema enum.
+func (e FluxerVoiceNativePlatformSchema) Valid() bool {
+	switch e {
+	case Linux:
+		return true
+	case Macos:
+		return true
+	case Windows:
 		return true
 	default:
 		return false
@@ -1536,6 +1662,24 @@ func (e TagStyleSchema) Valid() bool {
 	}
 }
 
+// Defines values for UpdateVoiceServerRequestBodyBackend.
+const (
+	UpdateVoiceServerRequestBodyBackendFluxerVoice UpdateVoiceServerRequestBodyBackend = "fluxer_voice"
+	UpdateVoiceServerRequestBodyBackendLivekit     UpdateVoiceServerRequestBodyBackend = "livekit"
+)
+
+// Valid indicates whether the value is a known member of the UpdateVoiceServerRequestBodyBackend enum.
+func (e UpdateVoiceServerRequestBodyBackend) Valid() bool {
+	switch e {
+	case UpdateVoiceServerRequestBodyBackendFluxerVoice:
+		return true
+	case UpdateVoiceServerRequestBodyBackendLivekit:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserAdminResponseSchemaEmailBounceProvider.
 const (
 	Sendgrid UserAdminResponseSchemaEmailBounceProvider = "sendgrid"
@@ -1593,6 +1737,24 @@ func (e VoiceJoinTokenStatus) Valid() bool {
 	case Revoked:
 		return true
 	case Used:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VoiceServerAdminResponseBackend.
+const (
+	VoiceServerAdminResponseBackendFluxerVoice VoiceServerAdminResponseBackend = "fluxer_voice"
+	VoiceServerAdminResponseBackendLivekit     VoiceServerAdminResponseBackend = "livekit"
+)
+
+// Valid indicates whether the value is a known member of the VoiceServerAdminResponseBackend enum.
+func (e VoiceServerAdminResponseBackend) Valid() bool {
+	switch e {
+	case VoiceServerAdminResponseBackendFluxerVoice:
+		return true
+	case VoiceServerAdminResponseBackendLivekit:
 		return true
 	default:
 		return false
@@ -2060,6 +2222,9 @@ type CreateVoiceJoinTokenRequest struct {
 	AllowedGuildIds *[]SnowflakeType `json:"allowed_guild_ids,omitempty"`
 	AllowedUserIds  *[]SnowflakeType `json:"allowed_user_ids,omitempty"`
 
+	// Backend Voice server software the new server must run, or null to accept either
+	Backend *CreateVoiceJoinTokenRequestBackend `json:"backend,omitempty"`
+
 	// ExpiresInSeconds Seconds until the token stops working, from 60 to 86400
 	ExpiresInSeconds *int `json:"expires_in_seconds,omitempty"`
 
@@ -2089,6 +2254,9 @@ type CreateVoiceJoinTokenRequest struct {
 	SoftConnectionLimit *int    `json:"soft_connection_limit,omitempty"`
 	VipOnly             *bool   `json:"vip_only,omitempty"`
 }
+
+// CreateVoiceJoinTokenRequestBackend Voice server software the new server must run, or null to accept either
+type CreateVoiceJoinTokenRequestBackend string
 
 // CreateVoiceJoinTokenResponse defines model for CreateVoiceJoinTokenResponse.
 type CreateVoiceJoinTokenResponse struct {
@@ -2161,6 +2329,9 @@ type CreateVoiceServerRequestBody struct {
 	// ApiSecret API secret for authenticating with the voice server
 	ApiSecret string `json:"api_secret"`
 
+	// Backend Voice server software: livekit for LiveKit, fluxer_voice for the Fluxer voice server
+	Backend *CreateVoiceServerRequestBodyBackend `json:"backend,omitempty"`
+
 	// Draining Whether placement sends new calls elsewhere while calls on this server finish
 	Draining *bool `json:"draining,omitempty"`
 
@@ -2176,6 +2347,9 @@ type CreateVoiceServerRequestBody struct {
 
 	// Longitude Optional geographic longitude override for this server
 	Longitude *float32 `json:"longitude,omitempty"`
+
+	// MediaOrigin https origin of the media port of a fluxer_voice server, such as https://voice.example.com:7900
+	MediaOrigin *string `json:"media_origin,omitempty"`
 
 	// Notes Free-form admin notes about this server
 	Notes      *string              `json:"notes,omitempty"`
@@ -2194,6 +2368,9 @@ type CreateVoiceServerRequestBody struct {
 	// VipOnly Whether this server is restricted to VIP users
 	VipOnly *bool `json:"vip_only,omitempty"`
 }
+
+// CreateVoiceServerRequestBodyBackend Voice server software: livekit for LiveKit, fluxer_voice for the Fluxer voice server
+type CreateVoiceServerRequestBodyBackend string
 
 // CreateVoiceServerResponse defines model for CreateVoiceServerResponse.
 type CreateVoiceServerResponse struct {
@@ -2463,6 +2640,140 @@ type ExperimentDeliveryConfigUpdateRequest struct {
 
 // ExperimentRolloutCountryCodesSchema defines model for ExperimentRolloutCountryCodesSchema.
 type ExperimentRolloutCountryCodesSchema = []string
+
+// FluxerVoiceConfigResponse defines model for FluxerVoiceConfigResponse.
+type FluxerVoiceConfigResponse struct {
+	ConfigVersion int `json:"config_version"`
+	DesktopNative struct {
+		// Enabled Whether the desktop app can use its native voice engine on the Fluxer voice server
+		Enabled bool `json:"enabled"`
+
+		// ForcedUserIds Users whose desktop app always uses the native voice engine on a listed platform
+		ForcedUserIds []string `json:"forced_user_ids"`
+
+		// Platforms The desktop platforms that can use the native voice engine
+		Platforms []FluxerVoiceNativePlatformSchema `json:"platforms"`
+
+		// UserBasisPoints The share of other users, in basis points from 0 to 10000, whose desktop app uses the native voice engine
+		UserBasisPoints int `json:"user_basis_points"`
+
+		// UserSalt The salt that places each user in or out of the native voice engine share, where a new salt picks a new set of users
+		UserSalt string `json:"user_salt"`
+	} `json:"desktop_native"`
+
+	// Enabled Whether new calls can start on the Fluxer voice server, where a call already on it stays there until everyone has left
+	Enabled bool `json:"enabled"`
+
+	// ExcludedGuildIds Guilds that never start on the Fluxer voice server through forced_guild_ids, even when listed there
+	ExcludedGuildIds []string `json:"excluded_guild_ids"`
+
+	// ExcludedUserIds Users who never count as forced users, even when listed in forced_user_ids
+	ExcludedUserIds []string `json:"excluded_user_ids"`
+
+	// ForcedGuildIds Guilds whose voice channels start on the Fluxer voice server while scope_guild_voice is on
+	ForcedGuildIds []string `json:"forced_guild_ids"`
+
+	// ForcedUserBasisPoints The share of other users, in basis points from 0 to 10000, who count as forced users
+	ForcedUserBasisPoints int `json:"forced_user_basis_points"`
+
+	// ForcedUserIds Users who always count as forced users
+	ForcedUserIds []string `json:"forced_user_ids"`
+
+	// RoomConnectionsMax The most connections in one room on the Fluxer voice server, or null for no limit beyond what its voice servers report
+	RoomConnectionsMax *int `json:"room_connections_max,omitempty"`
+
+	// RoomUsersMax The most users in one room on the Fluxer voice server, or null for no limit beyond what its voice servers report
+	RoomUsersMax *int `json:"room_users_max,omitempty"`
+
+	// ScopeDm Whether a direct message call starts on the Fluxer voice server when both people are forced users and the caller has a capable app
+	ScopeDm bool `json:"scope_dm"`
+
+	// ScopeGroupDm Whether a group direct message call starts on the Fluxer voice server when every member is a forced user and the caller has a capable app
+	ScopeGroupDm bool `json:"scope_group_dm"`
+
+	// ScopeGuildVoice Whether voice channels in the guilds of forced_guild_ids start on the Fluxer voice server
+	ScopeGuildVoice bool `json:"scope_guild_voice"`
+
+	// ScopeGuildVoiceByUser Whether a guild voice channel starts on the Fluxer voice server when a forced user with a capable app is the first to join
+	ScopeGuildVoiceByUser bool `json:"scope_guild_voice_by_user"`
+
+	// SoundboardEnabled Whether the guild soundboard and join sounds are on for every guild on both voice engines, where off keeps the old entrance sounds
+	SoundboardEnabled bool `json:"soundboard_enabled"`
+
+	// StageLinkShare The share of a voice server egress budget, from 0.01 to 1, that its links to child servers of a stage may use, where a lower share spreads a large stage audience over more servers
+	StageLinkShare float32 `json:"stage_link_share"`
+
+	// UserSalt The salt that places each user in or out of the forced user share, where a new salt picks a new set of users
+	UserSalt string `json:"user_salt"`
+}
+
+// FluxerVoiceConfigUpdateRequest defines model for FluxerVoiceConfigUpdateRequest.
+type FluxerVoiceConfigUpdateRequest struct {
+	DesktopNative *struct {
+		// Enabled Whether the desktop app can use its native voice engine on the Fluxer voice server
+		Enabled *bool `json:"enabled,omitempty"`
+
+		// ForcedUserIds Users whose desktop app always uses the native voice engine on a listed platform
+		ForcedUserIds *[]string `json:"forced_user_ids,omitempty"`
+
+		// Platforms The desktop platforms that can use the native voice engine
+		Platforms *[]FluxerVoiceNativePlatformSchema `json:"platforms,omitempty"`
+
+		// UserBasisPoints The share of other users, in basis points from 0 to 10000, whose desktop app uses the native voice engine
+		UserBasisPoints *int `json:"user_basis_points,omitempty"`
+
+		// UserSalt The salt that places each user in or out of the native voice engine share, where a new salt picks a new set of users
+		UserSalt *string `json:"user_salt,omitempty"`
+	} `json:"desktop_native,omitempty"`
+
+	// Enabled Whether new calls can start on the Fluxer voice server, where a call already on it stays there until everyone has left
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// ExcludedGuildIds Guilds that never start on the Fluxer voice server through forced_guild_ids, even when listed there
+	ExcludedGuildIds *[]string `json:"excluded_guild_ids,omitempty"`
+
+	// ExcludedUserIds Users who never count as forced users, even when listed in forced_user_ids
+	ExcludedUserIds *[]string `json:"excluded_user_ids,omitempty"`
+
+	// ForcedGuildIds Guilds whose voice channels start on the Fluxer voice server while scope_guild_voice is on
+	ForcedGuildIds *[]string `json:"forced_guild_ids,omitempty"`
+
+	// ForcedUserBasisPoints The share of other users, in basis points from 0 to 10000, who count as forced users
+	ForcedUserBasisPoints *int `json:"forced_user_basis_points,omitempty"`
+
+	// ForcedUserIds Users who always count as forced users
+	ForcedUserIds *[]string `json:"forced_user_ids,omitempty"`
+
+	// RoomConnectionsMax The most connections in one room on the Fluxer voice server, or null for no limit beyond what its voice servers report
+	RoomConnectionsMax *int `json:"room_connections_max,omitempty"`
+
+	// RoomUsersMax The most users in one room on the Fluxer voice server, or null for no limit beyond what its voice servers report
+	RoomUsersMax *int `json:"room_users_max,omitempty"`
+
+	// ScopeDm Whether a direct message call starts on the Fluxer voice server when both people are forced users and the caller has a capable app
+	ScopeDm *bool `json:"scope_dm,omitempty"`
+
+	// ScopeGroupDm Whether a group direct message call starts on the Fluxer voice server when every member is a forced user and the caller has a capable app
+	ScopeGroupDm *bool `json:"scope_group_dm,omitempty"`
+
+	// ScopeGuildVoice Whether voice channels in the guilds of forced_guild_ids start on the Fluxer voice server
+	ScopeGuildVoice *bool `json:"scope_guild_voice,omitempty"`
+
+	// ScopeGuildVoiceByUser Whether a guild voice channel starts on the Fluxer voice server when a forced user with a capable app is the first to join
+	ScopeGuildVoiceByUser *bool `json:"scope_guild_voice_by_user,omitempty"`
+
+	// SoundboardEnabled Whether the guild soundboard and join sounds are on for every guild on both voice engines, where off keeps the old entrance sounds
+	SoundboardEnabled *bool `json:"soundboard_enabled,omitempty"`
+
+	// StageLinkShare The share of a voice server egress budget, from 0.01 to 1, that its links to child servers of a stage may use, where a lower share spreads a large stage audience over more servers
+	StageLinkShare *float32 `json:"stage_link_share,omitempty"`
+
+	// UserSalt The salt that places each user in or out of the forced user share, where a new salt picks a new set of users
+	UserSalt *string `json:"user_salt,omitempty"`
+}
+
+// FluxerVoiceNativePlatformSchema defines model for FluxerVoiceNativePlatformSchema.
+type FluxerVoiceNativePlatformSchema string
 
 // GatewayRolloutConfigResponse defines model for GatewayRolloutConfigResponse.
 type GatewayRolloutConfigResponse struct {
@@ -2752,6 +3063,7 @@ type InstanceConfigResponse struct {
 	DistributionPricing DistributionPricingConfigResponse `json:"distribution_pricing"`
 	DomainMigration     DomainMigrationConfigResponse     `json:"domain_migration"`
 	ExperimentDelivery  ExperimentDeliveryConfigResponse  `json:"experiment_delivery"`
+	FluxerVoice         FluxerVoiceConfigResponse         `json:"fluxer_voice"`
 	GatewayRollout      GatewayRolloutConfigResponse      `json:"gateway_rollout"`
 	GuildVisits         GuildVisitsConfigResponse         `json:"guild_visits"`
 	Integrations        struct {
@@ -3040,6 +3352,7 @@ type InstanceConfigUpdateRequest struct {
 	DistributionPricing *DistributionPricingUpdateRequest      `json:"distribution_pricing,omitempty"`
 	DomainMigration     *DomainMigrationConfigUpdateRequest    `json:"domain_migration,omitempty"`
 	ExperimentDelivery  *ExperimentDeliveryConfigUpdateRequest `json:"experiment_delivery,omitempty"`
+	FluxerVoice         *FluxerVoiceConfigUpdateRequest        `json:"fluxer_voice,omitempty"`
 	GatewayRollout      *GatewayRolloutConfigUpdateRequest     `json:"gateway_rollout,omitempty"`
 	GuildVisits         *GuildVisitsConfigUpdateRequest        `json:"guild_visits,omitempty"`
 	Integrations        *struct {
@@ -3850,6 +4163,9 @@ type UpdateVoiceServerRequestBody struct {
 	// ApiSecret API secret for authenticating with the voice server
 	ApiSecret *string `json:"api_secret,omitempty"`
 
+	// Backend Voice server software: livekit for LiveKit, fluxer_voice for the Fluxer voice server
+	Backend *UpdateVoiceServerRequestBodyBackend `json:"backend,omitempty"`
+
 	// Draining Whether placement sends new calls elsewhere while calls on this server finish
 	Draining *bool `json:"draining,omitempty"`
 
@@ -3866,6 +4182,9 @@ type UpdateVoiceServerRequestBody struct {
 	// Longitude Optional geographic longitude override for this server
 	Longitude *float32 `json:"longitude,omitempty"`
 
+	// MediaOrigin https origin of the media port of a fluxer_voice server, such as https://voice.example.com:7900
+	MediaOrigin *string `json:"media_origin,omitempty"`
+
 	// Notes Free-form admin notes about this server, or null to clear them
 	Notes      *string              `json:"notes,omitempty"`
 	PublicIpv4 *VoicePublicIpv4Type `json:"public_ipv4,omitempty"`
@@ -3880,6 +4199,9 @@ type UpdateVoiceServerRequestBody struct {
 	// VipOnly Whether this server is restricted to VIP users
 	VipOnly *bool `json:"vip_only,omitempty"`
 }
+
+// UpdateVoiceServerRequestBodyBackend Voice server software: livekit for LiveKit, fluxer_voice for the Fluxer voice server
+type UpdateVoiceServerRequestBodyBackend string
 
 // UpdateVoiceServerResponse defines model for UpdateVoiceServerResponse.
 type UpdateVoiceServerResponse struct {
@@ -4163,6 +4485,9 @@ type VoiceServerAdminResponse struct {
 	// AllowedUserIds User IDs explicitly allowed to use this server
 	AllowedUserIds []SnowflakeStringType `json:"allowed_user_ids"`
 
+	// Backend Voice server software: livekit for LiveKit, fluxer_voice for the Fluxer voice server
+	Backend VoiceServerAdminResponseBackend `json:"backend"`
+
 	// CreatedAt ISO 8601 timestamp when the server was created
 	CreatedAt *string `json:"created_at"`
 
@@ -4189,6 +4514,9 @@ type VoiceServerAdminResponse struct {
 
 	// Longitude Optional geographic longitude override for this server
 	Longitude *float32 `json:"longitude"`
+
+	// MediaOrigin https origin of the media port of a fluxer_voice server, or null for a LiveKit server
+	MediaOrigin *string `json:"media_origin"`
 
 	// Notes Free-form admin notes about this server, or null when there are none
 	Notes *string `json:"notes"`
@@ -4217,6 +4545,9 @@ type VoiceServerAdminResponse struct {
 	// VipOnly Whether this server is restricted to VIP users
 	VipOnly bool `json:"vip_only"`
 }
+
+// VoiceServerAdminResponseBackend Voice server software: livekit for LiveKit, fluxer_voice for the Fluxer voice server
+type VoiceServerAdminResponseBackend string
 
 // VoiceServerHealthResponse defines model for VoiceServerHealthResponse.
 type VoiceServerHealthResponse struct {

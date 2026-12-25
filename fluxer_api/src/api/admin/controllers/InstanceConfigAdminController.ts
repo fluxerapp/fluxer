@@ -14,6 +14,7 @@ import {createGuildID, createInviteCode, createUserID} from '@app/api/BrandedTyp
 import {loadSigningKey} from '@app/api/bluesky/BlueskyOAuthService';
 import {Config} from '@app/api/Config';
 import {connectionCallbackUrl, type StoredConnectionProvider} from '@app/api/connection/ConnectionProviders';
+import {queueSoundboardResend, queueSoundboardSlotsSweep} from '@app/api/guild/SoundboardSlotsSweep';
 import {enqueueEndUnassignedGuildVisits} from '@app/api/guild/visits/GuildVisitLifecycle';
 import {
 	mergeConnectionProviderSecrets,
@@ -40,6 +41,7 @@ import {
 	normalizeTrustedDomains,
 } from '@app/api/instance/SsoConfigValidation';
 import {startTagStyleChange} from '@app/api/instance/TagStyleChange';
+import {Logger} from '@app/api/Logger';
 import {requireAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
@@ -99,6 +101,7 @@ import {
 	isCaptchaActive,
 } from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import {DomainMigrationConfigSchema} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
+import {FluxerVoiceConfigSchema} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 import {GatewayRolloutConfigSchema} from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
 import type {PushRelayConfig, PushRelayConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
 import {VoiceP2pConfigSchema} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
@@ -238,6 +241,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		pushRelay,
 		domainMigration,
 		voiceP2p,
+		fluxerVoice,
 		captcha,
 		experimentDelivery,
 		registrationConfig,
@@ -254,6 +258,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		instanceConfigRepository.getPushRelayConfig(),
 		instanceConfigRepository.getDomainMigrationConfig(),
 		instanceConfigRepository.getVoiceP2pConfig(),
+		instanceConfigRepository.getFluxerVoiceConfig(),
 		instanceConfigRepository.getCaptchaConfig(),
 		instanceConfigRepository.getExperimentDeliveryConfig(),
 		instanceConfigRepository.getRegistrationConfig(),
@@ -321,6 +326,7 @@ async function buildInstanceConfigResponse(warnings: Array<string> = []): Promis
 		push_relay: pushRelay,
 		domain_migration: domainMigration,
 		voice_p2p: voiceP2p,
+		fluxer_voice: fluxerVoice,
 		captcha: {...captcha, enabled: isCaptchaActive(captcha)},
 		auth: {...authConfig, instant_account_availability: instantAccountAvailability},
 		accounts: accountsConfig,
@@ -696,14 +702,22 @@ function createInstanceConfigSectionApplier<T extends object>(
 	};
 }
 
+async function publishGatewayRolloutConfig(instanceConfigRepository: InstanceConfigRepository): Promise<void> {
+	await getNatsConfigPublisher().publish(
+		'config.gateway.rollout',
+		'gateway_rollout_config',
+		await instanceConfigRepository.getGatewayRolloutWire(),
+	);
+}
+
 const INSTANCE_CONFIG_SECTION_APPLIERS = {
 	gateway_rollout: createInstanceConfigSectionApplier(
 		({data}) => data.gateway_rollout,
 		async (patch, {instanceConfigRepository}) => {
-			const landed = await instanceConfigRepository.updateGatewayRolloutConfig((current) =>
+			await instanceConfigRepository.updateGatewayRolloutConfig((current) =>
 				GatewayRolloutConfigSchema.parse({...current, ...patch}),
 			);
-			await getNatsConfigPublisher().publish('config.gateway.rollout', 'gateway_rollout_config', landed);
+			await publishGatewayRolloutConfig(instanceConfigRepository);
 		},
 	),
 	push_relay: createInstanceConfigSectionApplier(
@@ -745,6 +759,32 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 				const next = VoiceP2pConfigSchema.parse({...current, ...patch});
 				return isDeepStrictEqual(next, current) ? current : {...next, config_version: current.config_version + 1};
 			});
+		},
+	),
+	fluxer_voice: createInstanceConfigSectionApplier(
+		({data}) => nonEmptyPatch(data.fluxer_voice),
+		async ({desktop_native, ...patch}, {instanceConfigRepository}) => {
+			let wasEnabled = false;
+			let soundboardWasEnabled = false;
+			const landed = await instanceConfigRepository.updateFluxerVoiceConfig((current) => {
+				wasEnabled = current.enabled;
+				soundboardWasEnabled = current.soundboard_enabled;
+				const merged = {
+					...current,
+					...patch,
+					desktop_native: {...current.desktop_native, ...omitUndefinedFields(desktop_native ?? {})},
+				};
+				const next = FluxerVoiceConfigSchema.parse(
+					Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null)),
+				);
+				return isDeepStrictEqual(next, current) ? current : {...next, config_version: current.config_version + 1};
+			});
+			const soundboardTurned = landed.soundboard_enabled !== soundboardWasEnabled;
+			if (landed.enabled === wasEnabled && !soundboardTurned) return;
+			await publishGatewayRolloutConfig(instanceConfigRepository).catch((error: unknown) => {
+				Logger.warn({error}, 'Failed to publish the gateway rollout config after a fluxer_voice switch change');
+			});
+			if (soundboardTurned && landed.soundboard_enabled) await queueSoundboardResend(getWorkerService());
 		},
 	),
 	captcha: createInstanceConfigSectionApplier(
@@ -1448,7 +1488,10 @@ async function applyInstancePolicyUpdate(
 		await startSingleCommunityJoin(getKVClient(), getWorkerService(), guildId.toString());
 	}
 	if (policy.premium_mode !== undefined) {
-		await ctx.get('limitConfigService').updatePolicyConfig({premium_mode: policy.premium_mode});
+		const limitConfigService = ctx.get('limitConfigService');
+		const previous = limitConfigService.getConfigSnapshot();
+		await limitConfigService.updatePolicyConfig({premium_mode: policy.premium_mode});
+		await queueSoundboardSlotsSweep(getWorkerService(), previous, limitConfigService.getConfigSnapshot());
 	}
 }
 

@@ -48,3 +48,18 @@ export interface LimitEvaluationOptions {
 export interface LimitEvaluationResult {
 	limits: Record<LimitKey, number>;
 }
+
+export type LimitRuleMatchKind = 'default' | 'unfiltered' | 'trait' | 'guild_feature' | 'trait_and_guild_feature';
+
+export interface LimitKeyTrace {
+	value: number;
+	baseline: number;
+	ruleId: string | null;
+	matchedOn: LimitRuleMatchKind;
+	traits: ReadonlyArray<string>;
+	guildFeatures: ReadonlyArray<string>;
+}
+
+export interface LimitTracedEvaluationResult extends LimitEvaluationResult {
+	trace: Record<LimitKey, LimitKeyTrace>;
+}

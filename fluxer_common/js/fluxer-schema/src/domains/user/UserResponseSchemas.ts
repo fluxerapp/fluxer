@@ -22,6 +22,7 @@ import {AccountTierSchema, AccountVerificationNeedSchema} from '@fluxer/schema/s
 import {ConnectionResponse} from '@fluxer/schema/src/domains/connection/ConnectionSchemas';
 import {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import {MessageResponseSchema} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
+import {JoinSound} from '@fluxer/schema/src/domains/user/JoinSoundSchemas';
 import {ProfileBadgeListResponse} from '@fluxer/schema/src/domains/user/ProfileBadgeSchemas';
 import {LocaleSchema, RegionalFormatSchema} from '@fluxer/schema/src/primitives/LocaleSchema';
 import {
@@ -515,6 +516,9 @@ export const UserGuildSettingsResponse = z.object({
 	unread_badges: withFieldDescription(UserNotificationSettingsSchema, 'Default unread badges level for the guild')
 		.nullish()
 		.describe('Default unread badges level for the guild (null = follows message_notifications)'),
+	join_sound: JoinSound.nullish().describe(
+		'Soundboard sound played when joining a voice channel in this guild, or in every guild for the null guild row, left out when none is set',
+	),
 	version: Int32Type.describe('The version number of these settings for sync'),
 });
 

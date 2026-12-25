@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {VOICE_NODE_STOP_GRACE_MS_MAX, VOICE_NODE_STOP_GRACE_MS_MIN} from '@fluxer/constants/src/VoiceOpsConstants';
 import {
+	VOICE_SERVER_BACKENDS,
 	VoicePublicIpv4Type,
 	VoicePublicIpv6Type,
 	VoiceServerHealthResponse,
@@ -29,6 +31,11 @@ export const VoiceTurnServer = z.object({
 });
 
 export type VoiceTurnServer = z.infer<typeof VoiceTurnServer>;
+
+const EventsUrlType = z
+	.string()
+	.optional()
+	.describe('URL a fluxer_voice server sends its events to, present only for a fluxer_voice server');
 
 const TurnServersType = z
 	.array(VoiceTurnServer)
@@ -63,6 +70,7 @@ export const VoiceJoinPreviewResponse = z.object({
 	suggested_hostname: z.string().describe('A hostname under the instance domain the operator may use'),
 	soft_connection_limit: z.number().nullable().describe('Soft limit preset of the token, or null'),
 	webhook_url: z.string().describe('URL the server sends LiveKit webhooks to'),
+	events_url: EventsUrlType,
 	api_code_version: z.number().int().describe('Version of the API server code'),
 	release: z.string().describe('Fluxer release of the API, or an empty string for a development build'),
 	expires_at: z.string().describe('ISO 8601 timestamp when the token stops working'),
@@ -83,6 +91,12 @@ export const VoiceJoinRequest = z
 		soft_connection_limit: SoftLimitType.optional(),
 		public_ipv4: z.ipv4().optional().describe('Public IPv4 address of the voice machine'),
 		public_ipv6: z.ipv6().optional().describe('Public IPv6 address of the voice machine'),
+		backend: z
+			.enum(VOICE_SERVER_BACKENDS)
+			.optional()
+			.describe(
+				'Voice server software of the server, livekit when omitted. A join token made for one backend refuses the other',
+			),
 	})
 	.refine((data) => (data.latitude === undefined) === (data.longitude === undefined), {
 		error: 'Latitude and longitude must both be provided or both be omitted',
@@ -96,6 +110,7 @@ export const VoiceJoinResponse = z.object({
 	region_id: z.string().describe('Region of the new server'),
 	endpoint: z.string().describe('Endpoint of the new server'),
 	webhook_url: z.string().describe('URL the server sends LiveKit webhooks to'),
+	events_url: EventsUrlType,
 	node_url: z.string().describe('URL of the node routes for this server'),
 	turn_servers: TurnServersType,
 });
@@ -117,7 +132,7 @@ export const VoiceNodeResponse = z.object({
 	features: z
 		.array(z.string())
 		.describe(
-			'What this API supports for voice servers. server_addresses means it accepts public_ipv4 and public_ipv6 in updates',
+			'What this API supports for voice servers. server_addresses means it accepts public_ipv4 and public_ipv6 in updates, stopping means it accepts stopping in updates, evacuate means it moves calls off a stopping server that asks for it, migrate means participant events may have topology and owner epochs, operator_state means the operator state of the server lives on the API',
 		),
 	health: VoiceServerHealthResponse.describe('Health of the server as this API node last saw it'),
 });
@@ -139,11 +154,42 @@ export const UpdateVoiceNodeRequest = z
 			.union([VoicePublicIpv6Type, z.literal('')])
 			.optional()
 			.describe('Public IPv6 address, or an empty string for none'),
+		stopping: z
+			.literal(true)
+			.optional()
+			.describe(
+				'Sent once by a server that is about to exit. Placement treats it as draining and down until it sends draining false again',
+			),
+		evacuate: z
+			.literal(true)
+			.optional()
+			.describe(
+				'Sent with stopping by a server that asks the API to move its calls to other servers before it exits. Only sent when the features list evacuate',
+			),
+		stop_grace_ms: z
+			.number()
+			.int()
+			.min(VOICE_NODE_STOP_GRACE_MS_MIN)
+			.max(VOICE_NODE_STOP_GRACE_MS_MAX)
+			.optional()
+			.describe('Time left before the server is killed, sent with evacuate'),
 	})
 	.strict()
 	.refine((data) => (data.latitude === undefined) === (data.longitude === undefined), {
 		error: 'Latitude and longitude must both be provided or both be omitted',
 		path: ['latitude'],
+	})
+	.refine((data) => !(data.stopping === true && data.draining === false), {
+		error: 'A stopping server cannot clear its draining flag',
+		path: ['stopping'],
+	})
+	.refine((data) => data.evacuate !== true || data.stopping === true, {
+		error: 'Only a stopping server asks for an evacuation',
+		path: ['evacuate'],
+	})
+	.refine((data) => (data.evacuate === true) === (data.stop_grace_ms !== undefined), {
+		error: 'An evacuation needs the stop grace and the stop grace needs an evacuation',
+		path: ['stop_grace_ms'],
 	});
 
 export type UpdateVoiceNodeRequest = z.infer<typeof UpdateVoiceNodeRequest>;

@@ -5,6 +5,7 @@ import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
 import {GuildDiscoveryRepository} from '@app/api/guild/repositories/GuildDiscoveryRepository';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
+import type {ExpressionAssetPurger} from '@app/api/guild/services/content/ExpressionAssetPurger';
 import {GuildDataHelpers} from '@app/api/guild/services/data/GuildDataHelpers';
 import {GuildOperationsService} from '@app/api/guild/services/data/GuildOperationsService';
 import {GuildOwnershipService} from '@app/api/guild/services/data/GuildOwnershipService';
@@ -38,6 +39,7 @@ export class GuildDataService {
 		private readonly guildAuditLogService: GuildAuditLogService,
 		private readonly limitConfigService: LimitConfigService,
 		private readonly workerService: IWorkerService<WorkerTaskName>,
+		private readonly expressionAssetPurger: ExpressionAssetPurger,
 	) {
 		this.helpers = new GuildDataHelpers(this.gatewayService, this.guildAuditLogService, this.userRepository);
 		this.operations = new GuildOperationsService(
@@ -54,6 +56,7 @@ export class GuildDataService {
 			this.limitConfigService,
 			new GuildDiscoveryRepository(),
 			this.workerService,
+			this.expressionAssetPurger,
 		);
 		this.vanity = new GuildVanityService(this.guildRepository, this.inviteRepository, this.helpers);
 		this.ownership = new GuildOwnershipService(this.guildRepository, this.userRepository, this.helpers);

@@ -17,6 +17,10 @@ export class ExpressionAssetPurger {
 		await this.queueAsset('stickers', id, this.buildStickerCdnUrls(id));
 	}
 
+	async purgeSoundboardSound(id: string): Promise<void> {
+		await this.queueAsset('soundboard-sounds', id, [`${Config.endpoints.media}/soundboard-sounds/${id}`]);
+	}
+
 	private async queueAsset(prefix: string, id: string, cdnUrls: Array<string>): Promise<void> {
 		const uniqueUrls = Array.from(new Set(cdnUrls));
 		const [primaryUrl, ...additionalUrls] = uniqueUrls;

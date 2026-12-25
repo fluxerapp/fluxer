@@ -9,7 +9,8 @@ import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {requireRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {Validator} from '@app/api/Validator';
-import {STREAM_PREVIEW_CONTENT_TYPE_JPEG} from '@fluxer/constants/src/StreamConstants';
+import {fluxerVoiceEnabledNow} from '@app/api/voice/FluxerVoiceActivation';
+import {STREAM_PREVIEW_CONTENT_TYPE_E2EE} from '@fluxer/constants/src/StreamConstants';
 import {
 	StreamPreviewResponse,
 	StreamPreviewUploadBodySchema,
@@ -55,7 +56,8 @@ export function StreamController(app: HonoApp) {
 		OpenAPI({
 			operationId: 'get_stream_preview',
 			summary: 'Get stream preview image',
-			description: 'Returns the current preview image of a stream.',
+			description:
+				"Returns the current preview image of a stream. The preview of an end-to-end encrypted stream is sealed with the call's group keys and is only returned when the Accept header lists application/vnd.fluxer.stream-preview.",
 			responseSchema: StreamPreviewResponse,
 			responseContentType: 'image/*',
 			statusCode: 200,
@@ -65,15 +67,19 @@ export function StreamController(app: HonoApp) {
 		async (ctx) => {
 			const user = ctx.get('user');
 			const streamKey = ctx.req.valid('param').stream_key;
+			const acceptsSealed = (ctx.req.header('accept') ?? '')
+				.split(',')
+				.some((entry) => entry.split(';', 1)[0]?.trim().toLowerCase() === STREAM_PREVIEW_CONTENT_TYPE_E2EE);
 			const preview = await ctx
 				.get('streamService')
-				.getPreview({viewer: viewerFromCtx(ctx), streamKey, userId: user.id});
+				.getPreview({viewer: viewerFromCtx(ctx), streamKey, userId: user.id, acceptsSealed});
 			if (!preview) {
 				return ctx.body(null, 404);
 			}
-			const payload: ArrayBuffer = preview.slice().buffer;
+			const payload: ArrayBuffer = preview.body.slice().buffer;
 			const headers = {
-				'Content-Type': STREAM_PREVIEW_CONTENT_TYPE_JPEG,
+				'Content-Type': preview.contentType,
+				...(fluxerVoiceEnabledNow() && {Vary: 'Accept'}),
 				'Cache-Control': 'no-store, private',
 				Pragma: 'no-cache',
 			};

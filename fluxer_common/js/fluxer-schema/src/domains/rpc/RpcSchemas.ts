@@ -7,7 +7,8 @@ import {
 } from '@fluxer/constants/src/LimitConstants';
 import {FORUM_UNREAD_COUNT_CAP, FORUM_UNREADS_MAX_THREADS} from '@fluxer/constants/src/ThreadConstants';
 import {AccountTierSchema} from '@fluxer/schema/src/domains/account/AccountTierSchemas';
-import {GatewayRolloutConfigResponse} from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
+import {FluxerVoiceClientOsSchema} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
+import {GatewayRolloutWire} from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
 import {LegacyPushServiceDeliveryWire} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
 import {StageChannelsConfigResponse} from '@fluxer/schema/src/domains/admin/StageChannelsSchemas';
 import {WebAuthnCredentialResponse} from '@fluxer/schema/src/domains/auth/AuthSchemas';
@@ -22,6 +23,7 @@ import {GuildEmojiResponse, GuildStickerResponse} from '@fluxer/schema/src/domai
 import {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import {GuildRoleResponse} from '@fluxer/schema/src/domains/guild/GuildRoleSchemas';
+import {SoundboardSoundResponse} from '@fluxer/schema/src/domains/guild/GuildSoundboardSchemas';
 import {FavoriteMemeResponse} from '@fluxer/schema/src/domains/meme/MemeSchemas';
 import {StageInstanceResponse} from '@fluxer/schema/src/domains/stage/StageInstanceSchemas';
 import {CustomStatusPayload} from '@fluxer/schema/src/domains/user/UserRequestSchemas';
@@ -41,6 +43,7 @@ import {
 import {z} from 'zod';
 
 const RPC_USER_BATCH_MAX = 1000;
+const VOICE_ROOM_COUNT_MAX = 65535;
 
 export const RpcGuildCollectionType = z.enum([
 	'guild',
@@ -48,6 +51,7 @@ export const RpcGuildCollectionType = z.enum([
 	'channels',
 	'emojis',
 	'stickers',
+	'soundboard_sounds',
 	'members',
 	'voice_states',
 	'stage_instances',
@@ -92,6 +96,19 @@ const StageTokenRequestItem = z.object({
 		.describe('ISO 3166-1 alpha-2 country code of the session, omitted when unknown'),
 	nonce: createStringType(1, 64).describe('Token nonce for webhook confirmation'),
 	deaf: z.boolean().describe('Whether the listener is server deafened'),
+	fluxer_voice_capable: z
+		.boolean()
+		.optional()
+		.describe("Whether the listener's session can join rooms on Fluxer's new voice system"),
+	voice_client_os: FluxerVoiceClientOsSchema.optional().describe(
+		'Operating system the session reported in IDENTIFY, normalised by the gateway',
+	),
+	held_region_id: createStringType(1, 64)
+		.nullish()
+		.describe('Voice region of the stage tree node the listener connection holds, sent when it is re-tokened'),
+	held_server_id: createStringType(1, 128)
+		.nullish()
+		.describe('Stage tree node the listener connection holds, sent when it is re-tokened'),
 });
 
 const StageTokenResult = z.union([
@@ -106,11 +123,81 @@ const StageTokenResult = z.union([
 	}),
 	z.object({
 		connection_id: z.string().describe('Connection ID of the listener'),
+		fluxer_voice: z.literal(true).describe("Marks a listener grant on Fluxer's new voice system"),
+		token: z.string().describe('Voice server token with subscribe-only grants and the audience stage role'),
+		endpoint: z.string().describe('Voice server endpoint URL'),
+		token_nonce: z.string().describe('Token nonce for event confirmation'),
+		region_id: createStringType(1, 64).describe('Voice region of the stage tree node the listener joins'),
+		server_id: createStringType(1, 128).describe('Stage tree node the listener joins'),
+		native_desktop: z
+			.literal(true)
+			.optional()
+			.describe('Marks a listener in the native desktop cohort for its operating system'),
+		media_transport: z
+			.object({
+				v: z.literal(1),
+				hostname: z.string(),
+				quic_port: z.number().int(),
+				quic_tls_authentication: z.union([
+					z.object({mode: z.literal('web_pki')}),
+					z.object({mode: z.literal('certificate_hash'), leaf_certificate_sha256s: z.array(z.string())}),
+				]),
+			})
+			.optional()
+			.describe('QUIC media transport of the node, when it advertises one'),
+	}),
+	z.object({
+		connection_id: z.string().describe('Connection ID of the listener'),
 		error: z
-			.enum(['stage_full', 'no_server', 'token_failed', 'not_stage', 'unclaimed', 'verification_required'])
+			.enum([
+				'stage_full',
+				'no_server',
+				'token_failed',
+				'not_stage',
+				'unclaimed',
+				'verification_required',
+				'age_restricted',
+				'engine_unavailable',
+				'engine_unsupported',
+			])
 			.describe('Why no token was issued'),
 	}),
 ]);
+
+const PersistedVoiceState = VoiceStateResponse.extend({
+	minor: z
+		.boolean()
+		.optional()
+		.describe('Whether the gateway knew the user to be under 18 when it wrote this voice state'),
+	region_id: z
+		.string()
+		.max(64)
+		.nullable()
+		.optional()
+		.describe('Voice region the connection was placed in, read back when a restarted gateway restores it'),
+	server_id: z
+		.string()
+		.max(128)
+		.nullable()
+		.optional()
+		.describe('Voice server that holds the connection, read back when a restarted gateway restores it'),
+});
+
+export type PersistedVoiceState = z.infer<typeof PersistedVoiceState>;
+
+const PersistSeq = z
+	.number()
+	.int()
+	.nonnegative()
+	.optional()
+	.describe('Write order of this connection snapshot within its epoch, so an older write never replaces a newer one');
+
+const PersistEpoch = z
+	.number()
+	.int()
+	.nonnegative()
+	.optional()
+	.describe('Guild ownership epoch the write was made under, compared before seq; 0 when the gateway has none');
 
 const ThreadGateRpcResponse = z.object({
 	active: z.boolean().describe('Whether the channel threads experiment is active for the guild'),
@@ -144,12 +231,33 @@ export const RpcRequest = z.discriminatedUnion('type', [
 	z.object({
 		type: z.literal('voice_state_upsert').describe('Request type for persisting a guild voice state snapshot'),
 		guild_id: SnowflakeType.describe('ID of the guild for this voice state'),
-		voice_state: VoiceStateResponse.describe('Voice state payload to persist'),
+		voice_state: PersistedVoiceState.describe('Voice state payload to persist'),
+		epoch: PersistEpoch,
+		seq: PersistSeq,
 	}),
 	z.object({
 		type: z.literal('voice_state_remove').describe('Request type for deleting a guild voice state snapshot'),
 		guild_id: SnowflakeType.describe('ID of the guild for this voice state'),
 		connection_id: createStringType(1, 255).describe('Connection ID to remove from the snapshot'),
+		epoch: PersistEpoch,
+		seq: PersistSeq,
+	}),
+	z.object({
+		type: z
+			.literal('voice_participants_present')
+			.describe('Request type for asking whether voice servers still hold guild voice connections'),
+		guild_id: SnowflakeType.describe('ID of the guild'),
+		connections: z
+			.array(
+				z.object({
+					channel_id: SnowflakeType.describe('ID of the voice channel'),
+					user_id: SnowflakeType.describe('ID of the user'),
+					connection_id: createStringType(1, 255).describe('Connection ID to look up'),
+				}),
+			)
+			.min(1)
+			.max(64)
+			.describe('Connections to look up'),
 	}),
 	z.object({
 		type: z.literal('get_user_guild_settings').describe('Request type for fetching user guild settings'),
@@ -220,16 +328,88 @@ export const RpcRequest = z.discriminatedUnion('type', [
 			.regex(/^[A-Z]{2}$/u)
 			.optional()
 			.describe('ISO 3166-1 alpha-2 country code of the session, omitted when unknown'),
+		fluxer_voice_capable: z
+			.boolean()
+			.optional()
+			.describe("Whether the session can join rooms on Fluxer's new voice system"),
+		voice_room_engine: z
+			.enum(['empty', 'fluxer_voice', 'other'])
+			.optional()
+			.describe('Voice engine of the room the connection joins, from its active and pending voice states'),
+		voice_room_users: z
+			.number()
+			.int()
+			.min(0)
+			.max(VOICE_ROOM_COUNT_MAX)
+			.optional()
+			.describe('Distinct users in the room before this connection joins'),
+		voice_room_connections: z
+			.number()
+			.int()
+			.min(0)
+			.max(VOICE_ROOM_COUNT_MAX)
+			.optional()
+			.describe('Connections in the room before this connection joins'),
+		voice_joiner_user_present: z
+			.boolean()
+			.optional()
+			.describe('Whether the joining user already has a connection in the room'),
+		voice_client_os: FluxerVoiceClientOsSchema.optional().describe(
+			'Operating system the session reported in IDENTIFY, normalised by the gateway',
+		),
 		stage_role: z
 			.literal('speaker')
 			.optional()
 			.describe('Set for a speaker joining a stage channel. Listeners use voice_get_tokens'),
 	}),
 	z.object({
+		type: z.literal('voice_get_stream_token').describe('Request type for a Go Live stream connection token'),
+		stream_key: createStringType(1, 256).describe('Stream key of the Go Live stream'),
+		rtc_server_id: SnowflakeType.describe('rtc_server_id of the stream, one more than its media session id'),
+		guild_id: SnowflakeType.optional().describe('ID of the guild for a guild stream'),
+		channel_id: SnowflakeType.describe('ID of the voice channel or call the stream is in'),
+		user_id: SnowflakeType.describe('ID of the user connecting to the stream'),
+		connection_id: createStringType(1, 128).describe('Voice connection of the user in the channel'),
+		role: z.enum(['publisher', 'viewer']).describe('Whether the user sends the stream or watches it'),
+		region_id: createStringType(0, 64).describe('Voice region of the stream'),
+		server_id: createStringType(1, 128).optional().describe('Voice server that hosts the stream'),
+		authorized_us: z
+			.number()
+			.int()
+			.nonnegative()
+			.optional()
+			.describe('Unix time in microseconds at which the gateway authorized this stream connection'),
+	}),
+	z.object({
+		type: z
+			.literal('voice_close_stream')
+			.describe('Request type for closing one stream connection of a Go Live stream'),
+		stream_key: createStringType(1, 256).describe('Stream key of the Go Live stream'),
+		rtc_server_id: SnowflakeType.describe('rtc_server_id of the stream, one more than its media session id'),
+		guild_id: SnowflakeType.optional().describe('ID of the guild for a guild stream'),
+		channel_id: SnowflakeType.describe('ID of the voice channel or call the stream is in'),
+		user_id: SnowflakeType.describe('ID of the user whose stream connection closes'),
+		connection_id: createStringType(1, 128).describe('Voice connection of the user in the channel'),
+		region_id: createStringType(0, 64).describe('Voice region of the stream'),
+		server_id: createStringType(1, 128)
+			.optional()
+			.describe('Voice server of the stream owner, absent while the owner has none'),
+		decided_us: z
+			.number()
+			.int()
+			.nonnegative()
+			.optional()
+			.describe('Unix time in microseconds at which the gateway decided to close the stream connection'),
+	}),
+	z.object({
 		type: z.literal('voice_get_tokens').describe('Request type for a batch of stage listener tokens'),
 		guild_id: SnowflakeType.describe('ID of the guild'),
 		channel_id: SnowflakeType.describe('ID of the stage channel'),
 		requests: z.array(StageTokenRequestItem).min(1).max(RPC_STAGE_TOKEN_BATCH_MAX).describe('Listener joins'),
+		voice_room_engine: z
+			.enum(['empty', 'fluxer_voice', 'other'])
+			.optional()
+			.describe('Voice engine of the stage from its speakers, sent by gateways that report fluxer_voice facts'),
 	}),
 	z.object({
 		type: z.literal('voice_state_bulk').describe('Request type for persisting stage listener voice states in bulk'),
@@ -289,11 +469,20 @@ export const RpcRequest = z.discriminatedUnion('type', [
 					room: createStringType(1, 256).nullish().describe('Room the listener was given, null before a grant'),
 					region_id: createStringType(1, 64).nullish().describe('Voice region of the room'),
 					server_id: createStringType(1, 128).nullish().describe('Voice server of the room'),
+					token_nonce: createStringType(1, 64)
+						.optional()
+						.describe('Token nonce of the session to remove, so a later session of the same connection stays'),
 				}),
 			)
 			.min(1)
 			.max(RPC_STAGE_TOKEN_BATCH_MAX)
 			.describe('Listeners to disconnect'),
+		reason: z
+			.enum(['moved'])
+			.optional()
+			.describe(
+				"Why the gateway removes the listeners: moved when a moderator move took them to another channel, sent only for Fluxer's new voice system",
+			),
 	}),
 	z.object({
 		type: z.literal('get_stage_channels_config').describe('Request type for fetching stage channel settings'),
@@ -318,6 +507,29 @@ export const RpcRequest = z.discriminatedUnion('type', [
 		channel_id: SnowflakeType.describe('ID of the voice channel'),
 		user_id: SnowflakeType.describe('ID of the user to disconnect'),
 		connection_id: createStringType().describe('Connection ID of the user'),
+		token_nonce: createStringType(1, 64)
+			.optional()
+			.describe("Token nonce of the connection's voice session, sent only for Fluxer's new voice system"),
+		reason: z
+			.enum(['session_expired', 'moved'])
+			.optional()
+			.describe(
+				"Why the gateway removes the participant: session_expired when the gateway session that owned the connection closed and no new session rebound it within the grace window, moved when a moderator move reached its target channel, sent only for Fluxer's new voice system",
+			),
+	}),
+	z.object({
+		type: z
+			.literal('voice_replace_result')
+			.describe("Request type for the outcome of a gateway voice server replace on Fluxer's new voice system"),
+		guild_id: SnowflakeType.optional().describe('ID of the guild, absent for a DM call'),
+		channel_id: SnowflakeType.describe('ID of the voice channel'),
+		user_id: SnowflakeType.describe('ID of the user whose connection was replaced'),
+		connection_id: createStringType().describe('Connection ID that kept its voice state'),
+		replace_epoch: z.number().int().min(1).describe('Replace epoch the API sent with the replace'),
+		move_id: createStringType(1, 64).optional().describe('Move the replace belongs to'),
+		outcome: z.enum(['replaced', 'replace_failed']).describe('Whether the gateway sent the new voice server'),
+		region_id: createStringType().optional().describe('Region of the new voice server'),
+		server_id: createStringType().optional().describe('ID of the new voice server'),
 	}),
 	z.object({
 		type: z.literal('voice_update_participant').describe('Request type for updating voice participant state'),
@@ -535,8 +747,12 @@ export const RpcResponseGuildCollectionData = z.object({
 	channels: z.array(ChannelResponse).nullish().describe('List of channels in the guild'),
 	emojis: z.array(GuildEmojiResponse).nullish().describe('List of custom emojis in the guild'),
 	stickers: z.array(GuildStickerResponse).nullish().describe('List of custom stickers in the guild'),
+	soundboard_sounds: z
+		.array(SoundboardSoundResponse)
+		.nullish()
+		.describe('List of soundboard sounds in the guild, with user_id as in soundboard gateway events'),
 	members: z.array(GuildMemberResponse).nullish().describe('List of guild members in this chunk'),
-	voice_states: z.array(VoiceStateResponse).nullish().describe('List of guild voice states in this chunk'),
+	voice_states: z.array(PersistedVoiceState).nullish().describe('List of guild voice states in this chunk'),
 	thread_gate: ThreadGateRpcResponse.optional().describe('Channel threads gate decision for the guild'),
 	thread_tainted: z.boolean().optional().describe('Whether the guild has ever held thread data'),
 	stage_instances: z
@@ -579,6 +795,22 @@ export const RpcResponse = z.discriminatedUnion('type', [
 	z.object({
 		type: z.literal('voice_state_remove').describe('Response type for voice state persistence removal'),
 		data: z.object({success: z.boolean().describe('Whether the voice state was removed')}),
+	}),
+	z.object({
+		type: z.literal('voice_participants_present').describe('Response type for a voice connection presence lookup'),
+		data: z.object({
+			present: z
+				.array(
+					z.object({
+						connection_id: z.string().describe('Connection ID that was looked up'),
+						present: z
+							.boolean()
+							.nullable()
+							.describe('Whether a voice server holds the connection, or null when a server could not be asked'),
+					}),
+				)
+				.describe('One answer per connection asked'),
+		}),
 	}),
 	z.object({
 		type: z.literal('get_user_guild_settings').describe('Response type for user guild settings'),
@@ -632,6 +864,29 @@ export const RpcResponse = z.discriminatedUnion('type', [
 		data: z
 			.union([
 				z.object({
+					fluxerVoice: z.literal(true).describe("Marks a grant on Fluxer's new voice system"),
+					p2p: z.undefined().optional().describe("Absent on a grant on Fluxer's new voice system"),
+					token: z.string().describe('Voice server authentication token'),
+					endpoint: z.string().describe('Voice server endpoint URL'),
+					connectionId: z.string().describe('Unique connection identifier'),
+					tokenNonce: z.string().describe('Token nonce for webhook confirmation'),
+					regionId: createStringType(1, 64).describe('Voice region selected for the connection'),
+					serverId: createStringType(1, 128).optional().describe('Voice server selected for the connection'),
+					nativeDesktop: z
+						.literal(true)
+						.optional()
+						.describe('Marks a joiner in the native desktop cohort for its operating system'),
+				}),
+				z.object({
+					fluxerVoice: z.literal(false).describe("Marks a declined grant on Fluxer's new voice system"),
+					p2p: z.undefined().optional().describe("Absent on a declined grant on Fluxer's new voice system"),
+					declineReason: z
+						.enum(['engine_unsupported', 'engine_unavailable', 'channel_full', 'not_configured'])
+						.describe('Why the connection cannot join the room'),
+				}),
+				z.object({
+					fluxerVoice: z.undefined().optional().describe('Absent on a LiveKit grant'),
+					p2p: z.undefined().optional().describe('Absent on a LiveKit grant'),
 					token: z.string().describe('Voice server authentication token'),
 					endpoint: z.string().describe('Voice server endpoint URL'),
 					connectionId: z.string().describe('Unique connection identifier'),
@@ -642,6 +897,7 @@ export const RpcResponse = z.discriminatedUnion('type', [
 				}),
 				z.object({
 					p2p: z.literal(true).describe('Marks a peer-to-peer grant'),
+					fluxerVoice: z.undefined().optional().describe('Absent on a peer-to-peer grant'),
 					connectionId: z.string().describe('Unique connection identifier'),
 					iceServers: z
 						.array(z.object({urls: z.array(z.string()).describe('STUN URLs of the server')}))
@@ -655,12 +911,30 @@ export const RpcResponse = z.discriminatedUnion('type', [
 				}),
 				z.object({
 					p2p: z.literal(false).describe('Marks a declined peer-to-peer request'),
+					fluxerVoice: z.undefined().optional().describe('Absent on a declined peer-to-peer request'),
 					declineReason: z
 						.literal('channel_full')
 						.describe('The join would take the call past the configured peer-to-peer participant cap'),
 				}),
 			])
 			.describe('Voice connection credentials'),
+	}),
+	z.object({
+		type: z.literal('voice_get_stream_token').describe('Response type for a Go Live stream connection token'),
+		data: z
+			.object({
+				token: z.string().describe('Stream connection token'),
+				endpoint: z.string().describe('Voice server endpoint URL'),
+			})
+			.describe('Stream connection credentials'),
+	}),
+	z.object({
+		type: z.literal('voice_close_stream').describe('Response type for closing a stream connection'),
+		data: z
+			.object({
+				success: z.boolean().describe('Whether the close was sent'),
+			})
+			.describe('Close result'),
 	}),
 	z.object({
 		type: z.literal('voice_get_tokens').describe('Response type for a batch of stage listener tokens'),
@@ -729,6 +1003,14 @@ export const RpcResponse = z.discriminatedUnion('type', [
 			.describe('Disconnect result'),
 	}),
 	z.object({
+		type: z.literal('voice_replace_result').describe('Response type for a voice server replace outcome'),
+		data: z
+			.object({
+				success: z.boolean().describe('Whether the outcome was recorded'),
+			})
+			.describe('Replace outcome result'),
+	}),
+	z.object({
 		type: z.literal('voice_update_participant').describe('Response type for voice participant update'),
 		data: z
 			.object({
@@ -776,7 +1058,7 @@ export const RpcResponse = z.discriminatedUnion('type', [
 		type: z.literal('get_gateway_rollout_config').describe('Response type for gateway rollout configuration'),
 		data: z
 			.object({
-				config: GatewayRolloutConfigResponse.describe('Gateway rollout configuration'),
+				config: GatewayRolloutWire.describe('Gateway rollout configuration'),
 			})
 			.describe('Gateway rollout config result'),
 	}),

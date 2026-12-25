@@ -7,8 +7,10 @@ use crate::{
     server::{
         asset_path::{
             ParsedAssetPath, decode_storage_key, parse_entrance_sound_path,
-            parse_guild_member_asset_path, parse_simple_asset_path, parse_standard_asset_path,
+            parse_guild_member_asset_path, parse_simple_asset_path, parse_soundboard_sound_path,
+            parse_standard_asset_path,
         },
+        default_sounds::default_sound_bytes,
         params::requests_transform,
         routes::dispatch::without_signature_parameters,
         state::AppState,
@@ -24,6 +26,9 @@ pub(in crate::server) enum SelfOrigin {
     },
     External {
         url: String,
+    },
+    Embedded {
+        data: &'static [u8],
     },
 }
 
@@ -70,6 +75,12 @@ pub(in crate::server) fn resolve(app: &AppState, url: &str) -> Option<SelfOrigin
     if let Some(key) = parse_entrance_sound_path(path) {
         return stored(cdn, key);
     }
+    if let Some(key) = parse_soundboard_sound_path(path) {
+        if let Some(data) = default_sound_bytes(&key) {
+            return Some(SelfOrigin::Embedded { data });
+        }
+        return stored(cdn, key);
+    }
     let asset = parse_asset_path(path)?;
     Some(SelfOrigin::Stored {
         bucket: cdn.clone(),
@@ -103,7 +114,10 @@ pub(in crate::server) fn served_variant(app: &AppState, url: &str) -> Option<Ser
             params,
         });
     }
-    if path.starts_with("/themes/") || parse_entrance_sound_path(path).is_some() {
+    if path.starts_with("/themes/")
+        || parse_entrance_sound_path(path).is_some()
+        || parse_soundboard_sound_path(path).is_some()
+    {
         return None;
     }
     Some(ServedVariant {

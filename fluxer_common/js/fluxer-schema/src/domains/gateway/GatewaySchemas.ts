@@ -47,6 +47,12 @@ export const VoiceStateResponse = z.object({
 		.describe(
 			'Whether the client that produced this voice state advertised E2EE support in IDENTIFY. A channel is end-to-end encrypted iff every connected voice state in it has e2ee_capable=true.',
 		),
+	fluxer_voice: z
+		.boolean()
+		.optional()
+		.describe(
+			"Whether this connection runs on Fluxer's new voice system. The key appears only on voice states in rooms that run on it.",
+		),
 });
 
 export type VoiceStateResponse = z.infer<typeof VoiceStateResponse>;

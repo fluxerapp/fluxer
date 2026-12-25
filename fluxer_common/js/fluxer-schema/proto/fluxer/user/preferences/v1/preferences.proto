@@ -265,6 +265,7 @@ message KeybindCombo {
   bool both_sides = 11;
   optional uint32 mouse_button = 12;
   optional uint32 gamepad_button = 13;
+  repeated string chord = 14;
 }
 
 enum MfaMethod {

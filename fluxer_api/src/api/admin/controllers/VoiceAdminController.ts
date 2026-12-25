@@ -222,7 +222,8 @@ export function VoiceAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description: 'Creates a new voice server in a region. Requires the VOICE_SERVER_CREATE permission.',
+			description:
+				'Creates a new voice server in a region. On an instance that is not self-hosted a fluxer_voice server starts cordoned, whatever draining says, until an operator makes it active in voice operations. Requires the VOICE_SERVER_CREATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');
@@ -328,7 +329,7 @@ export function VoiceAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Creates a short-lived token for testing a connection to a voice server. Requires the VOICE_SERVER_UPDATE permission.',
+				'Creates a short-lived token for testing a connection to a voice server. Fails with VOICE_SERVER_UNSUPPORTED_BACKEND for a fluxer_voice server. Requires the VOICE_SERVER_UPDATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');

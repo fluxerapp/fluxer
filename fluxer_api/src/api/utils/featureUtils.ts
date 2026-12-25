@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ALL_PERMISSIONS, Permissions} from '@fluxer/constants/src/ChannelConstants';
+import {ALL_PERMISSIONS, Permissions, SOUNDBOARD_DEFAULT_PERMISSIONS} from '@fluxer/constants/src/ChannelConstants';
 import {Headers} from '@fluxer/constants/src/Headers';
 import {POLLS_CLIENT_FEATURE} from '@fluxer/constants/src/PollConstants';
 import {STAGE_CHANNELS_CLIENT_FEATURE} from '@fluxer/constants/src/StageConstants';
@@ -16,6 +16,7 @@ export interface ProtectedBitActor {
 	threadBits?: {mode: ThreadPermissionMode; writer: boolean};
 	stageBitsWriter?: boolean;
 	pollBitsWriter?: boolean;
+	soundboardBitsWriter?: boolean;
 }
 
 function threadBitsWritable(actor: ProtectedBitActor): boolean {
@@ -28,7 +29,8 @@ export function protectedThreadBits(actor: ProtectedBitActor): bigint {
 }
 
 export function permissionWriteMask(actor: ProtectedBitActor): bigint {
-	return !actor.threadBits ? ALL_PERMISSIONS : THREAD_AWARE_ALL_PERMISSIONS;
+	const mask = !actor.threadBits ? ALL_PERMISSIONS : THREAD_AWARE_ALL_PERMISSIONS;
+	return actor.soundboardBitsWriter === true ? mask : mask & ~SOUNDBOARD_DEFAULT_PERMISSIONS;
 }
 
 const PERMISSION_BIT_CLIENT_FEATURES: ReadonlyArray<{
@@ -48,6 +50,7 @@ const PERMISSION_BIT_CLIENT_FEATURES: ReadonlyArray<{
 		bit: Permissions.SEND_POLLS | Permissions.SEE_VOTES_ON_ANONYMOUS_POLLS,
 		writable: (actor) => actor.pollBitsWriter ?? actor.clientFeatures.has(POLLS_CLIENT_FEATURE),
 	},
+	{bit: SOUNDBOARD_DEFAULT_PERMISSIONS, writable: (actor) => actor.soundboardBitsWriter === true},
 ];
 
 export function applyProtectedRolePermissions(requested: bigint, existing: bigint, actor: ProtectedBitActor): bigint {

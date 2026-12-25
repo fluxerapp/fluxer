@@ -24,6 +24,14 @@ export const MiscRateLimitConfigs = {
 		bucket: 'voice:node',
 		config: {limit: 60, windowMs: ms('1 minute')},
 	} as RouteRateLimitConfig,
+	VOICE_DAVE_PUBLIC_KEY_UPLOAD: {
+		bucket: 'voice:dave:public_key:upload',
+		config: {limit: 10, windowMs: ms('1 hour')},
+	} as RouteRateLimitConfig,
+	VOICE_DAVE_PUBLIC_KEY_MATCH: {
+		bucket: 'voice:dave:public_key:match',
+		config: {limit: 120, windowMs: ms('1 minute')},
+	} as RouteRateLimitConfig,
 	ACTIVITY_PUB_DOCUMENT: {
 		bucket: 'activity_pub:document',
 		config: {limit: 60, windowMs: ms('1 minute')},

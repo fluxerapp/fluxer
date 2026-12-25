@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import backfillSoundboardPermissions, {
+	rearmSoundboardPermissionBackfill,
+} from '@app/api/guild/SoundboardPermissionBackfill';
+import sweepSoundboardSlots from '@app/api/guild/SoundboardSlotsSweep';
 import backfillSendPolls from '@app/api/guild/services/PollPermissionBackfill';
 import applicationProcessDeletion from '@app/api/worker/tasks/ApplicationProcessDeletion';
 import bulkAddGuildMembers from '@app/api/worker/tasks/admin_bulk/BulkAddGuildMembers';
@@ -25,6 +29,7 @@ import endExpiredPlannedJoinWaves from '@app/api/worker/tasks/EndExpiredPlannedJ
 import expireAttachments from '@app/api/worker/tasks/ExpireAttachments';
 import expireReportSnapshots from '@app/api/worker/tasks/ExpireReportSnapshots';
 import expireStaleJobs from '@app/api/worker/tasks/ExpireStaleJobs';
+import expireVoiceQosRules from '@app/api/worker/tasks/ExpireVoiceQosRules';
 import extractEmbeds from '@app/api/worker/tasks/ExtractEmbeds';
 import {
 	favoritesApplyGifSync,
@@ -69,10 +74,13 @@ import prunePostgresKvTtl from '@app/api/worker/tasks/PrunePostgresKvTtl';
 import purgeChannelMessages from '@app/api/worker/tasks/PurgeChannelMessages';
 import reconcileAttachmentDecay from '@app/api/worker/tasks/ReconcileAttachmentDecay';
 import reconcileUserPayments from '@app/api/worker/tasks/ReconcileUserPayments';
+import reconcileVoiceQos from '@app/api/worker/tasks/ReconcileVoiceQos';
 import recordPublicStats from '@app/api/worker/tasks/RecordPublicStats';
 import refreshSearchIndex from '@app/api/worker/tasks/RefreshSearchIndex';
 import relayBillingEvent from '@app/api/worker/tasks/RelayBillingEvent';
 import removeChannelFollowers from '@app/api/worker/tasks/RemoveChannelFollowers';
+import retryFluxerVoiceRemovals from '@app/api/worker/tasks/RetryFluxerVoiceRemovals';
+import retryVoiceQosPushes from '@app/api/worker/tasks/RetryVoiceQosPushes';
 import {savedMessageIndex, savedMessagesBackfillSweep} from '@app/api/worker/tasks/SavedMessageTasks';
 import scanBillingNotices from '@app/api/worker/tasks/ScanBillingNotices';
 import seedThreadPermissions from '@app/api/worker/tasks/SeedThreadPermissions';
@@ -114,6 +122,9 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	backfillThreadSearch,
 	reconcileThreadSearch,
 	backfillSendPolls,
+	backfillSoundboardPermissions,
+	rearmSoundboardPermissionBackfill,
+	sweepSoundboardSlots,
 	batchGuildAuditLogMessageDeletes,
 	bulkAddGuildMembers: bulkAddGuildMembers,
 	bulkBanFileShas: bulkBanFileShas,
@@ -173,6 +184,10 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	sweepFilesystemStorage,
 	sweepVoiceParticipants,
 	syncStageRelays,
+	retryFluxerVoiceRemovals,
+	retryVoiceQosPushes,
+	reconcileVoiceQos,
+	expireVoiceQosRules,
 	pruneGuildVisits: pruneGuildVisitsTask,
 	refreshSearchIndex,
 	seedThreadPermissions,

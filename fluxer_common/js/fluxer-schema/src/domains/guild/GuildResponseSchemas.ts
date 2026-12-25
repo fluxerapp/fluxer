@@ -93,6 +93,8 @@ export const GuildFeatureSchema = withOpenApiType(
 			[GuildFeatures.HIDE_OWNER_CROWN, 'HIDE_OWNER_CROWN', 'Guild hides the community owner crown icon'],
 			[GuildFeatures.MORE_EMOJI, 'MORE_EMOJI', 'Legacy increased emoji slots feature'],
 			[GuildFeatures.MORE_STICKERS, 'MORE_STICKERS', 'Legacy increased sticker slots feature'],
+			[GuildFeatures.MORE_SOUNDBOARD, 'MORE_SOUNDBOARD', 'Guild has increased soundboard sound slots (96)'],
+			[GuildFeatures.SOUNDBOARD, 'SOUNDBOARD', 'Guild has a custom soundboard sound'],
 			[GuildFeatures.UNLIMITED_EMOJI, 'UNLIMITED_EMOJI', 'Guild has unlimited emoji slots'],
 			[GuildFeatures.UNLIMITED_STICKERS, 'UNLIMITED_STICKERS', 'Guild has unlimited sticker slots'],
 			[GuildFeatures.EXPRESSION_PURGE_ALLOWED, 'EXPRESSION_PURGE_ALLOWED', 'Guild allows purging expressions'],
@@ -102,6 +104,11 @@ export const GuildFeatureSchema = withOpenApiType(
 			[GuildFeatures.VERIFIED, 'VERIFIED', 'Guild is verified'],
 			[GuildFeatures.VIP_VOICE, 'VIP_VOICE', 'Guild has VIP voice features'],
 			[GuildFeatures.VOICE_E2EE, 'VOICE_E2EE', 'Guild has end-to-end encryption for voice channel calls'],
+			[
+				GuildFeatures.FLUXER_VOICE,
+				'FLUXER_VOICE',
+				"Every voice channel in this community runs on Fluxer's new voice system (staff only).",
+			],
 			[GuildFeatures.UNAVAILABLE_FOR_EVERYONE, 'UNAVAILABLE_FOR_EVERYONE', 'Guild is unavailable for everyone'],
 			[
 				GuildFeatures.UNAVAILABLE_FOR_EVERYONE_BUT_STAFF,

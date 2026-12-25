@@ -20,6 +20,7 @@ import type {StageRelayClient} from '@app/api/stage/StageRelayClient';
 import {scheduleStageRelaySync} from '@app/api/stage/StageRelaySync';
 import type {StageRoomAssigner} from '@app/api/stage/StageRoomAssigner';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import type {FluxerVoiceStageClose} from '@app/api/voice/FluxerVoiceStageEngine';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {
@@ -93,6 +94,13 @@ export interface StageServiceDependencies {
 	rateLimitService: IRateLimitService;
 	roomAssigner: StageRoomAssigner | null;
 	relayClient: StageRelayClient;
+	fluxerVoice?: StageFluxerVoiceRooms | null;
+}
+
+export interface StageFluxerVoiceRooms {
+	runs(guildId: GuildID, channelId: ChannelID): Promise<boolean>;
+	enrolled(guildId: GuildID): Promise<boolean>;
+	close(guildId: GuildID, channelId: ChannelID, since: number | null): Promise<FluxerVoiceStageClose>;
 }
 
 export class StageService {
@@ -361,6 +369,14 @@ export class StageService {
 		channelId: ChannelID;
 		since: number | null;
 	}): Promise<void> {
+		const fluxerVoice = this.deps.fluxerVoice;
+		if (fluxerVoice != null) {
+			if ((await fluxerVoice.close(guildId, channelId, since)) !== 'none') return;
+			if ((await fluxerVoice.runs(guildId, channelId)) || (await fluxerVoice.enrolled(guildId))) {
+				const liveKitRooms = (await this.deps.roomAssigner?.listRooms(channelId)) ?? [];
+				if (liveKitRooms.length === 0) return;
+			}
+		}
 		if (!this.deps.roomAssigner) return;
 		await this.deps.roomAssigner.closeAll(guildId, channelId, since);
 	}
@@ -437,7 +453,7 @@ export class StageService {
 			actorIsModerator: isStageModerator(permissions),
 			targetIsBot: user.isBot,
 		});
-		await this.afterTransition(channel, guildId, userId, result.transition);
+		await this.afterTransition(channel, guildId, userId, result.transition, data.silent === true);
 	}
 
 	async updateUserVoiceState({
@@ -479,20 +495,42 @@ export class StageService {
 		});
 	}
 
+	private runsOnFluxerVoice(guildId: GuildID, channelId: ChannelID): Promise<boolean> {
+		return Promise.resolve(this.deps.fluxerVoice?.runs(guildId, channelId) ?? false).catch((error) => {
+			Logger.warn({error, channelId: channelId.toString()}, 'Could not tell the engine of a stage, taking LiveKit');
+			return false;
+		});
+	}
+
+	private async syncLiveKitRelay(guildId: GuildID, channelId: ChannelID): Promise<void> {
+		if (await this.runsOnFluxerVoice(guildId, channelId)) return;
+		this.scheduleRelaySync(guildId, channelId);
+	}
+
 	private async afterTransition(
 		channel: Channel,
 		guildId: GuildID,
 		targetId: UserID,
 		transition: StageVoiceTransition,
+		silent = false,
 	): Promise<void> {
 		switch (transition) {
 			case StageVoiceTransitions.ACCEPT:
-			case StageVoiceTransitions.PROMOTE:
-				this.scheduleRelaySync(guildId, channel.id);
+				await this.syncLiveKitRelay(guildId, channel.id);
+				if (silent && (await this.runsOnFluxerVoice(guildId, channel.id))) return;
 				await this.deps.messages.postSpeaker(channel, targetId);
 				return;
+			case StageVoiceTransitions.PROMOTE:
+				await this.syncLiveKitRelay(guildId, channel.id);
+				await this.deps.messages.postSpeaker(channel, targetId);
+				return;
+			case StageVoiceTransitions.RAISE:
+				if (await this.runsOnFluxerVoice(guildId, channel.id)) {
+					await this.deps.messages.postRaiseHand(channel, targetId);
+				}
+				return;
 			case StageVoiceTransitions.DEMOTE:
-				this.scheduleRelaySync(guildId, channel.id);
+				await this.syncLiveKitRelay(guildId, channel.id);
 				return;
 			default:
 				return;

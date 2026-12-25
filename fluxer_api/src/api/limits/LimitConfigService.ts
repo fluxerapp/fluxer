@@ -20,6 +20,7 @@ import {Logger} from '@app/api/Logger';
 import {setCachedInstancePremiumMode} from '@app/api/limits/InstancePremiumModeCache';
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {RefreshSubscription} from '@app/api/utils/RefreshSubscription';
+import {recordVoiceQosWrite} from '@app/api/voice/qos/VoiceQosHooks';
 import {ServiceUnavailableError} from '@fluxer/errors/src/domains/core/ServiceUnavailableError';
 import {computeWireFormat} from '@fluxer/limits/src/LimitDiffer';
 import type {LimitConfigSnapshot, LimitConfigWireFormat} from '@fluxer/limits/src/LimitTypes';
@@ -158,8 +159,8 @@ export class LimitConfigService {
 		setCachedInstancePremiumMode(premiumMode);
 	}
 
-	updateConfig(config: LimitConfigSnapshot): Promise<void> {
-		return this.runOperation(async (generation) => {
+	async updateConfig(config: LimitConfigSnapshot): Promise<void> {
+		await this.runOperation(async (generation) => {
 			const {config: previous, premiumMode} = await this.repository.readLimitConfigInputs();
 			this.assertRefreshActive(generation);
 			const stored = buildStoredLimitConfig(config, previous, {
@@ -170,16 +171,18 @@ export class LimitConfigService {
 			await this.reloadConfig(generation);
 			Logger.info({ruleCount: stored.rules.length}, 'Limit config updated');
 		});
+		await recordVoiceQosWrite({kind: 'everyone', direction: 'unknown'});
 	}
 
-	updatePolicyConfig(patch: Partial<InstancePolicyConfig>): Promise<void> {
-		return this.runOperation(async (generation) => {
+	async updatePolicyConfig(patch: Partial<InstancePolicyConfig>): Promise<void> {
+		await this.runOperation(async (generation) => {
 			if (patch.premium_mode !== undefined) {
 				await this.detachStoredLimitsFromPremiumMode(generation, patch.premium_mode);
 			}
 			await this.repository.setInstancePolicyConfig(patch);
 			await this.reloadConfig(generation);
 		});
+		if (patch.premium_mode !== undefined) await recordVoiceQosWrite({kind: 'everyone', direction: 'unknown'});
 	}
 
 	private async detachStoredLimitsFromPremiumMode(

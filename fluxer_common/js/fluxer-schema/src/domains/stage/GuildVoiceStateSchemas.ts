@@ -15,6 +15,7 @@ export const VoiceStateUpdateSelfRequest = z.object({
 		.describe(
 			'When the user asked to speak, now or up to 7 days ahead. Needs REQUEST_TO_SPEAK. Null clears the request or accepts an invite to speak',
 		),
+	silent: z.boolean().optional().describe('Accept an invite to speak without posting a speaker message'),
 });
 
 export type VoiceStateUpdateSelfRequest = z.infer<typeof VoiceStateUpdateSelfRequest>;

@@ -9,6 +9,7 @@ import {
 import {ensurePostgresKvSchema, PostgresKvQueryExecutor} from '@app/api/database/PostgresKvQueryExecutor';
 import {startEmailOutboxSampler} from '@app/api/email/EmailOutboxSampler';
 import {finalizeFavorites} from '@app/api/favorites/FavoritesFinalize';
+import {queueSoundboardPermissionBackfill} from '@app/api/guild/SoundboardPermissionBackfill';
 import {queueSendPollsBackfill} from '@app/api/guild/services/PollPermissionBackfill';
 import {
 	productEventSpoolEnabled,
@@ -41,6 +42,9 @@ import {initializeSearch, shutdownSearch} from '@app/api/SearchFactory';
 import {getStripeClient} from '@app/api/stripe/StripeClient';
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
+import {fluxerVoiceActive, onFluxerVoiceActive} from '@app/api/voice/FluxerVoiceActivation';
+import {startFluxerVoiceRuntimesWhenActive} from '@app/api/voice/FluxerVoiceRuntimeStart';
+import {startVoiceOpsWorker, type VoiceOpsWorker} from '@app/api/voice/ops/VoiceOpsRuntime';
 import {queueBlocklistFeedStartupJobs} from '@app/api/worker/BlocklistFeedStartup';
 import {CronScheduler} from '@app/api/worker/CronScheduler';
 import {JetStreamWorkerQueue, JOBS_STREAM_MAX_AGE_MS} from '@app/api/worker/JetStreamWorkerQueue';
@@ -124,7 +128,26 @@ function registerCronJobs(cron: CronScheduler, jobsStreamMaxAgeMs: number, kvCli
 		enabled: () =>
 			Config.voice.enabled && Boolean(Config.voice.stageRelayUrl) && Boolean(Config.voice.stageRelaySecret),
 	});
+	cron.upsert('retryFluxerVoiceRemovals', 'retryFluxerVoiceRemovals', {}, '*/30 * * * * *', {
+		ledger: false,
+		enabled: () => Config.voice.enabled && fluxerVoiceActive(),
+	});
+	cron.upsert('retryVoiceQosPushes', 'retryVoiceQosPushes', {}, '*/10 * * * * *', {
+		ledger: false,
+		enabled: () => Config.voice.enabled && fluxerVoiceActive(),
+	});
+	cron.upsert('reconcileVoiceQos', 'reconcileVoiceQos', {}, '20 * * * * *', {
+		ledger: false,
+		enabled: () => Config.voice.enabled && fluxerVoiceActive(),
+	});
+	cron.upsert('expireVoiceQosRules', 'expireVoiceQosRules', {}, '5,35 * * * * *', {
+		ledger: false,
+		enabled: () => Config.voice.enabled && fluxerVoiceActive(),
+	});
 	cron.upsert('syncDiscoveryIndex', 'syncDiscoveryIndex', {}, '0 */15 * * * *', {ledger: false});
+	cron.upsert('rearmSoundboardPermissionBackfill', 'rearmSoundboardPermissionBackfill', {}, '40 */5 * * * *', {
+		ledger: false,
+	});
 	if (Config.blocklistFeeds.enabled) {
 		cron.upsert('syncFileShaBlocklists', 'syncFileShaBlocklists', {}, '0 0 */12 * * *', {ledger: true});
 	}
@@ -180,6 +203,8 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 	const runners: Array<WorkerRunner> = [];
 	let cron: CronScheduler | null = null;
 	let stopEmailOutboxSampler: (() => void) | null = null;
+	let voiceOps: VoiceOpsWorker | null = null;
+	let stopFluxerVoiceRuntimes: (() => void) | null = null;
 	let stopPromise: Promise<void> | null = null;
 
 	const cleanupStep = async (label: string, fn: () => Promise<void> | void): Promise<void> => {
@@ -195,6 +220,11 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		await cleanupStep('heartbeat', () => heartbeat.stop());
 		await cleanupStep('email outbox sampler', () => stopEmailOutboxSampler?.());
 		await cleanupStep('cron', () => cron?.stop());
+		await cleanupStep('voice operations', () => {
+			stopFluxerVoiceRuntimes?.();
+			stopFluxerVoiceRuntimes = null;
+			return voiceOps?.stop();
+		});
 		await cleanupStep('runners', async () => {
 			await awaitAll(
 				runners.map((runner) => runner.stop()),
@@ -238,6 +268,7 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		await queueSendPollsBackfill(dependencies.kvClient, workerService).catch((error: unknown) => {
 			Logger.warn({err: error}, 'Failed to queue the send polls backfill');
 		});
+		await queueSoundboardPermissionBackfill(dependencies, workerService);
 		try {
 			const normalized = await getInstanceConfigRepository().normalizeStoredBrandingAssets(dependencies.storageService);
 			if (normalized > 0) {
@@ -288,6 +319,16 @@ export async function startWorkerRuntime(options: WorkerRuntimeOptions): Promise
 		await Promise.all(runners.map((runner) => runner.start()));
 		await plugins.start({mode: 'worker', nats: queue.getConnectionManager()});
 		Logger.info({lanes: readyLanes.map((l) => `${l.name}(${l.concurrency})`).join(', ')}, 'Worker runners started');
+		if (Config.voice.enabled) {
+			const stopRuntimes = startFluxerVoiceRuntimesWhenActive();
+			const stopOpsStart = onFluxerVoiceActive(() => {
+				voiceOps ??= startVoiceOpsWorker();
+			});
+			stopFluxerVoiceRuntimes = () => {
+				stopOpsStart();
+				stopRuntimes();
+			};
+		}
 		heartbeat.start();
 		return runtime;
 	} catch (error) {

@@ -10,6 +10,7 @@ import {
 } from '@app/api/infrastructure/events/ProductEvents';
 import type {Guild} from '@app/api/models/Guild';
 import type {Invite} from '@app/api/models/Invite';
+import {enqueueVoiceQos} from '@app/api/voice/qos/VoiceQosHooks';
 
 function timeMs(value: Date | null | undefined): number | null {
 	return value ? value.getTime() : null;
@@ -81,6 +82,7 @@ export function emitGuildUpdated(params: {previous: Guild; updated: Guild; actor
 	const after = [...params.updated.features].sort();
 	if (before.join('\n') === after.join('\n')) return;
 	const guildId = params.updated.id.toString();
+	enqueueVoiceQos({kind: 'guild', guildId});
 	emitProductEvent(
 		'guild.updated',
 		{guild_id: guildId, actor_id: params.actorId?.toString() ?? null, features_before: before, features_after: after},

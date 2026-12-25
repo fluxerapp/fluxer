@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import crypto from 'node:crypto';
-import {createEntranceSoundID, type EntranceSoundID, type UserID} from '@app/api/BrandedTypes';
+import {createLegacySoundID, type LegacySoundID, type UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import type {IMediaService} from '@app/api/infrastructure/IMediaService';
 import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {Logger} from '@app/api/Logger';
-import {EntranceSound, EntranceSoundSelection} from '@app/api/models/EntranceSound';
+import {LegacySound, LegacySoundSelection} from '@app/api/models/LegacySound';
 import type {EntranceSoundRepository} from '@app/api/user/entrance_sound/EntranceSoundRepository';
 import {
 	ENTRANCE_SOUND_EXT_TO_MIME,
@@ -31,24 +31,24 @@ interface UploadEntranceSoundParams {
 
 interface RenameEntranceSoundParams {
 	userId: UserID;
-	soundId: EntranceSoundID;
+	soundId: LegacySoundID;
 	name: string;
 }
 
 interface SetSelectionParams {
 	userId: UserID;
 	scopeId: string;
-	soundId: EntranceSoundID | null;
+	soundId: LegacySoundID | null;
 }
 
 export interface EntranceSoundLibraryEntry {
-	sound: EntranceSound;
+	sound: LegacySound;
 	url: string;
 }
 
 const SOUND_PATH_PREFIX = 'entrance-sounds';
 
-export function entranceSoundStorageKey(userId: UserID, hash: string, extension: string): string {
+function entranceSoundStorageKey(userId: UserID, hash: string, extension: string): string {
 	return `${SOUND_PATH_PREFIX}/${userId}/${hash}.${extension}`;
 }
 
@@ -59,7 +59,7 @@ export class EntranceSoundService {
 		private readonly mediaService: IMediaService,
 	) {}
 
-	cdnUrlFor(sound: EntranceSound): string {
+	cdnUrlFor(sound: LegacySound): string {
 		return `${Config.endpoints.media}/${SOUND_PATH_PREFIX}/${sound.userId}/${sound.hash}.${sound.extension}`;
 	}
 
@@ -67,7 +67,7 @@ export class EntranceSoundService {
 		userId: UserID,
 		hash: string,
 		extension: string,
-		excludeSoundId?: EntranceSoundID,
+		excludeSoundId?: LegacySoundID,
 	): Promise<boolean> {
 		const sounds = await this.repository.listSounds(userId);
 		return sounds.some(
@@ -80,7 +80,7 @@ export class EntranceSoundService {
 		return sounds.map((sound) => ({sound, url: this.cdnUrlFor(sound)}));
 	}
 
-	async getSoundWithUrl(userId: UserID, soundId: EntranceSoundID): Promise<EntranceSoundLibraryEntry | null> {
+	async getSoundWithUrl(userId: UserID, soundId: LegacySoundID): Promise<EntranceSoundLibraryEntry | null> {
 		const sound = await this.repository.getSound(userId, soundId);
 		if (!sound) return null;
 		return {sound, url: this.cdnUrlFor(sound)};
@@ -159,9 +159,9 @@ export class EntranceSoundService {
 			Logger.error({error, userId: userId.toString(), s3Key}, 'Failed to upload entrance sound to S3');
 			throw InputValidationError.fromCode('audio', ValidationErrorCodes.FAILED_TO_UPLOAD_IMAGE);
 		}
-		const sound = new EntranceSound({
+		const sound = new LegacySound({
 			user_id: userId,
-			sound_id: createEntranceSoundID(generateSnowflake()),
+			sound_id: createLegacySoundID(generateSnowflake()),
 			name,
 			hash,
 			extension,
@@ -189,7 +189,7 @@ export class EntranceSoundService {
 		if (!existing) {
 			throw InputValidationError.fromCode('sound_id', ValidationErrorCodes.ENTRANCE_SOUND_NOT_FOUND);
 		}
-		const next = new EntranceSound({
+		const next = new LegacySound({
 			...existing.toRow(),
 			name,
 			version: existing.version + 1,
@@ -198,7 +198,7 @@ export class EntranceSoundService {
 		return {sound: next, url: this.cdnUrlFor(next)};
 	}
 
-	async delete(userId: UserID, soundId: EntranceSoundID): Promise<void> {
+	async delete(userId: UserID, soundId: LegacySoundID): Promise<void> {
 		const existing = await this.repository.getSound(userId, soundId);
 		if (!existing) return;
 		await this.repository.deleteSelectionsForSound(userId, soundId);
@@ -212,11 +212,11 @@ export class EntranceSoundService {
 		});
 	}
 
-	async listSelections(userId: UserID): Promise<Array<EntranceSoundSelection>> {
+	async listSelections(userId: UserID): Promise<Array<LegacySoundSelection>> {
 		return this.repository.listSelections(userId);
 	}
 
-	async setSelection(params: SetSelectionParams): Promise<EntranceSoundSelection | null> {
+	async setSelection(params: SetSelectionParams): Promise<LegacySoundSelection | null> {
 		const {userId, scopeId, soundId} = params;
 		if (!isValidEntranceSoundScopeId(scopeId)) {
 			throw InputValidationError.fromCode('scope_id', ValidationErrorCodes.ENTRANCE_SOUND_INVALID_SCOPE);
@@ -229,7 +229,7 @@ export class EntranceSoundService {
 		if (!sound) {
 			throw InputValidationError.fromCode('sound_id', ValidationErrorCodes.ENTRANCE_SOUND_NOT_FOUND);
 		}
-		const selection = new EntranceSoundSelection({
+		const selection = new LegacySoundSelection({
 			user_id: userId,
 			scope_id: scopeId,
 			sound_id: soundId,

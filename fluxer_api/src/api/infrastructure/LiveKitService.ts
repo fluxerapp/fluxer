@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, GuildID, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {
 	type CreatedRoom,
@@ -19,6 +19,11 @@ import {
 	type SetParticipantPermissionParams,
 	type UpdateParticipantParams,
 } from '@app/api/infrastructure/ILiveKitService';
+import {
+	voiceParticipantIdentity,
+	voiceParticipantMetadata,
+	voiceRoomName,
+} from '@app/api/infrastructure/VoiceRoomContext';
 import {Logger} from '@app/api/Logger';
 import type {VoiceRegionMetadata, VoiceServerRecord} from '@app/api/voice/VoiceModel';
 import {resolveRoomServiceEndpoint, toHttpUrl} from '@app/api/voice/VoiceServerEndpoints';
@@ -48,15 +53,11 @@ const VOICE_TOKEN_TTL_SECONDS = 60 * 10;
 export const SERVER_MUTE_ATTRIBUTE = 'server_mute';
 
 export function guildVoiceRoomName(guildId: GuildID, channelId: ChannelID): string {
-	return `guild_${guildId}_channel_${channelId}`;
+	return voiceRoomName(guildId, channelId);
 }
 
 export function stageShardRoomName(guildId: GuildID, channelId: ChannelID, shard: number): string {
 	return shard === 0 ? guildVoiceRoomName(guildId, channelId) : `${guildVoiceRoomName(guildId, channelId)}_s${shard}`;
-}
-
-export function voiceParticipantIdentity(userId: UserID | bigint, connectionId: string): string {
-	return `user_${userId}_${connectionId}`;
 }
 
 function participantAttributes(mute: boolean, stageRole: StageParticipantRole | undefined): Record<string, string> {
@@ -134,26 +135,19 @@ export class LiveKitService extends ILiveKitService {
 			stageRole,
 		} = params;
 		const server = this.resolveServerClient(regionId, serverId);
-		const roomName = params.roomName ?? this.getRoomName(guildId, channelId);
-		const participantIdentity = this.getParticipantIdentity(userId, connectionId);
-		const metadata: Record<string, string> = {
-			user_id: userId.toString(),
-			channel_id: channelId.toString(),
-			connection_id: connectionId,
-			region_id: regionId,
-			server_id: serverId,
-		};
-		metadata['token_nonce'] = params.tokenNonce;
-		metadata['issued_at'] = Math.floor(Date.now() / 1000).toString();
-		if (guildId !== undefined) {
-			metadata['guild_id'] = guildId.toString();
-		} else {
-			metadata['dm_call'] = 'true';
-		}
-		if (stageRole) {
-			metadata['stage_role'] = stageRole;
-			metadata['room'] = roomName;
-		}
+		const roomName = params.roomName ?? voiceRoomName(guildId, channelId);
+		const participantIdentity = voiceParticipantIdentity(userId, connectionId);
+		const metadata = voiceParticipantMetadata({
+			userId,
+			guildId,
+			channelId,
+			connectionId,
+			regionId,
+			serverId,
+			tokenNonce: params.tokenNonce,
+			issuedAtSeconds: Math.floor(Date.now() / 1000),
+			...(stageRole ? {stageRole, room: roomName} : {}),
+		});
 		const audience = stageRole === StageParticipantRoles.AUDIENCE;
 		const canPublishSources = audience
 			? []
@@ -161,7 +155,7 @@ export class LiveKitService extends ILiveKitService {
 		const attributes = participantAttributes(mute, stageRole);
 		const accessToken = new AccessToken(server.apiKey, server.apiSecret, {
 			identity: participantIdentity,
-			metadata: JSON.stringify(metadata),
+			metadata,
 			ttl: VOICE_TOKEN_TTL_SECONDS,
 			...(Object.keys(attributes).length > 0 ? {attributes} : {}),
 		});
@@ -187,8 +181,8 @@ export class LiveKitService extends ILiveKitService {
 		if (mute === undefined && deaf === undefined && params.hidden === undefined) {
 			return;
 		}
-		const roomName = params.roomName ?? this.getRoomName(guildId, channelId);
-		const participantIdentity = this.getParticipantIdentity(userId, connectionId);
+		const roomName = params.roomName ?? voiceRoomName(guildId, channelId);
+		const participantIdentity = voiceParticipantIdentity(userId, connectionId);
 		const server = this.resolveServerClient(regionId, serverId);
 		const participant = await this.findParticipant(server, roomName, participantIdentity);
 		if (!participant) {
@@ -290,8 +284,8 @@ export class LiveKitService extends ILiveKitService {
 
 	async muteMicrophoneTrack(params: MuteMicrophoneTrackParams): Promise<void> {
 		const {userId, guildId, channelId, connectionId, regionId, serverId, trackSid} = params;
-		const roomName = this.getRoomName(guildId, channelId);
-		const participantIdentity = this.getParticipantIdentity(userId, connectionId);
+		const roomName = voiceRoomName(guildId, channelId);
+		const participantIdentity = voiceParticipantIdentity(userId, connectionId);
 		const server = this.tryResolveServerClient(regionId, serverId);
 		if (server === null) {
 			Logger.debug({regionId, serverId, participantIdentity, roomName}, 'LiveKit track mute skipped: unknown server');
@@ -309,8 +303,8 @@ export class LiveKitService extends ILiveKitService {
 		await this.removeParticipant({
 			regionId,
 			serverId,
-			roomName: this.getRoomName(guildId, channelId),
-			identity: this.getParticipantIdentity(userId, connectionId),
+			roomName: voiceRoomName(guildId, channelId),
+			identity: voiceParticipantIdentity(userId, connectionId),
 		});
 	}
 
@@ -386,6 +380,7 @@ export class LiveKitService extends ILiveKitService {
 			return {
 				status: 'ok',
 				rooms: rooms.map((room) => ({name: room.name, numParticipants: room.numParticipants})),
+				unlisted: 0,
 			};
 		} catch (error) {
 			Logger.warn({error, regionId, serverId}, 'LiveKit listRooms failed');
@@ -433,7 +428,7 @@ export class LiveKitService extends ILiveKitService {
 
 	async listParticipants(params: ListParticipantsParams): Promise<ListParticipantsResult> {
 		const {guildId, channelId, regionId, serverId} = params;
-		const roomName = params.roomName ?? this.getRoomName(guildId, channelId);
+		const roomName = params.roomName ?? voiceRoomName(guildId, channelId);
 		const server = this.tryResolveServerClient(regionId, serverId);
 		if (server === null) {
 			return {
@@ -498,6 +493,10 @@ export class LiveKitService extends ILiveKitService {
 		return servers;
 	}
 
+	listLiveKitServers(): Array<{regionId: string; serverId: string}> {
+		return this.listServers();
+	}
+
 	getDefaultRegionId(): string | null {
 		return this.topology.getDefaultRegionId();
 	}
@@ -508,17 +507,6 @@ export class LiveKitService extends ILiveKitService {
 
 	getServer(regionId: string, serverId: string): VoiceServerRecord | null {
 		return this.topology.getServer(regionId, serverId);
-	}
-
-	private getRoomName(guildId: GuildID | undefined, channelId: ChannelID): string {
-		if (guildId === undefined) {
-			return `dm_channel_${channelId}`;
-		}
-		return guildVoiceRoomName(guildId, channelId);
-	}
-
-	private getParticipantIdentity(userId: UserID, connectionId: string): string {
-		return voiceParticipantIdentity(userId, connectionId);
 	}
 
 	private resolveServerClient(regionId: string, serverId: string): ServerClientConfig {

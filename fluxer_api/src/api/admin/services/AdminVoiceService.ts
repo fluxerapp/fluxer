@@ -8,10 +8,21 @@ import {Config} from '@app/api/Config';
 import type {VoiceJoinTokenRow} from '@app/api/database/types/VoiceTypes';
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import {REXCTL_TEST_ROOM_PREFIX} from '@app/api/infrastructure/LiveKitWebhookService';
-import {getVoiceServerHealth} from '@app/api/middleware/ServiceRegistry';
+import {getKVClient, getVoiceServerHealth} from '@app/api/middleware/ServiceRegistry';
+import {createOfflineVoiceOpsNodeStates} from '@app/api/voice/ops/VoiceOpsAdminBackend';
+import {
+	setVoiceOpsNodeCordon,
+	voiceOpsCordonsNodes,
+	voiceOpsOperatorDrainingIds,
+} from '@app/api/voice/ops/VoiceOpsNodeCordon';
 import {VOICE_CONFIGURATION_CHANNEL} from '@app/api/voice/VoiceConstants';
 import type {VoiceJoinTokenRepository} from '@app/api/voice/VoiceJoinTokenRepository';
-import type {VoiceRegionRecord, VoiceRegionWithServers, VoiceServerRecord} from '@app/api/voice/VoiceModel';
+import type {
+	VoiceRegionRecord,
+	VoiceRegionWithServers,
+	VoiceServerBackend,
+	VoiceServerRecord,
+} from '@app/api/voice/VoiceModel';
 import {
 	hashJoinSecret,
 	joinTokenStatus,
@@ -19,7 +30,12 @@ import {
 	voiceJoinCommand,
 } from '@app/api/voice/VoiceNodeService';
 import type {VoiceRepository} from '@app/api/voice/VoiceRepository';
-import {bundledVoiceServerId} from '@app/api/voice/VoiceServerEndpoints';
+import {
+	bundledVoiceServerId,
+	checkFluxerVoicePing,
+	mediaOriginOf,
+	mediaOriginOnEndpointHost,
+} from '@app/api/voice/VoiceServerEndpoints';
 import {healthOf, toHealthResponse} from '@app/api/voice/VoiceServerHealth';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {UnknownVoiceRegionError} from '@fluxer/errors/src/domains/voice/UnknownVoiceRegionError';
@@ -27,6 +43,7 @@ import {UnknownVoiceServerError} from '@fluxer/errors/src/domains/voice/UnknownV
 import {VoiceJoinTokenInvalidError} from '@fluxer/errors/src/domains/voice/VoiceJoinTokenInvalidError';
 import {VoiceServerApiKeyInUseError} from '@fluxer/errors/src/domains/voice/VoiceServerApiKeyInUseError';
 import {VoiceServerIdInUseError} from '@fluxer/errors/src/domains/voice/VoiceServerIdInUseError';
+import {VoiceServerUnsupportedBackendError} from '@fluxer/errors/src/domains/voice/VoiceServerUnsupportedBackendError';
 import type {
 	CreateVoiceJoinTokenRequest,
 	CreateVoiceJoinTokenResponse,
@@ -55,6 +72,11 @@ interface AdminVoiceServiceDeps {
 }
 
 const TEST_TOKEN_TTL_SECONDS = 60;
+
+interface VoiceServerFacts {
+	duplicates: Set<string>;
+	operatorDraining: Set<string>;
+}
 
 interface VoiceRestrictionData {
 	vip_only?: boolean;
@@ -112,7 +134,7 @@ export class AdminVoiceService {
 			? await voiceRepository.listRegionsWithServers()
 			: await voiceRepository.listRegions();
 		regions.sort((a, b) => a.name.localeCompare(b.name));
-		const duplicates = await this.duplicateApiKeys();
+		const facts = await this.serverFacts();
 		if (data.include_servers) {
 			const regionsWithServers = regions as Array<VoiceRegionWithServers>;
 			return {
@@ -120,7 +142,7 @@ export class AdminVoiceService {
 					...this.mapVoiceRegionToAdminResponse(region),
 					servers: region.servers
 						.sort((a, b) => a.serverId.localeCompare(b.serverId))
-						.map((server) => this.mapVoiceServerToAdminResponse(server, duplicates)),
+						.map((server) => this.mapVoiceServerToAdminResponse(server, facts)),
 				})),
 			};
 		}
@@ -140,11 +162,11 @@ export class AdminVoiceService {
 		}
 		if (data.include_servers && 'servers' in region) {
 			const regionWithServers = region as VoiceRegionWithServers;
-			const duplicates = await this.duplicateApiKeys();
+			const facts = await this.serverFacts();
 			return {
 				region: {
 					...this.mapVoiceRegionToAdminResponse(regionWithServers),
-					servers: regionWithServers.servers.map((server) => this.mapVoiceServerToAdminResponse(server, duplicates)),
+					servers: regionWithServers.servers.map((server) => this.mapVoiceServerToAdminResponse(server, facts)),
 				},
 			};
 		}
@@ -240,9 +262,9 @@ export class AdminVoiceService {
 	async listVoiceServers(data: ListVoiceServersRequest) {
 		const {voiceRepository} = this.deps;
 		const servers = await voiceRepository.listServers(data.region_id);
-		const duplicates = await this.duplicateApiKeys();
+		const facts = await this.serverFacts();
 		return {
-			servers: servers.map((server) => this.mapVoiceServerToAdminResponse(server, duplicates)),
+			servers: servers.map((server) => this.mapVoiceServerToAdminResponse(server, facts)),
 		};
 	}
 
@@ -250,7 +272,7 @@ export class AdminVoiceService {
 		const {voiceRepository} = this.deps;
 		const server = await voiceRepository.getServer(data.region_id, data.server_id);
 		return {
-			server: server ? this.mapVoiceServerToAdminResponse(server, await this.duplicateApiKeys()) : null,
+			server: server ? this.mapVoiceServerToAdminResponse(server, await this.serverFacts()) : null,
 		};
 	}
 
@@ -261,7 +283,13 @@ export class AdminVoiceService {
 			throw new UnknownVoiceRegionError();
 		}
 		const existing = await voiceRepository.listAllServers();
-		if (existing.some((server) => server.regionId === data.region_id && server.serverId === data.server_id)) {
+		if (
+			existing.some(
+				(server) =>
+					server.serverId === data.server_id &&
+					(server.regionId === data.region_id || server.backend === 'fluxer_voice' || data.backend === 'fluxer_voice'),
+			)
+		) {
 			throw new VoiceServerIdInUseError();
 		}
 		if (data.server_id === bundledVoiceServerId() && data.api_key !== Config.voice.apiKey) {
@@ -270,6 +298,16 @@ export class AdminVoiceService {
 		if (existing.some((server) => server.apiKey === data.api_key)) {
 			throw new VoiceServerApiKeyInUseError();
 		}
+		const mediaOrigin = mediaOriginOf(data.media_origin);
+		await requireMediaOriginOfNode(data.backend, mediaOrigin, {
+			endpoint: data.endpoint,
+			internalEndpoint: data.internal_endpoint ?? null,
+			apiKey: data.api_key ?? '',
+			apiSecret: data.api_secret ?? '',
+		});
+		const cordoned = this.operatorCordons(data.backend);
+		const managed = data.backend === 'fluxer_voice' && !Config.instance.selfHosted;
+		if (managed) await this.cordonBeforeCreate(data, adminUserId, auditLogReason);
 		const server = await voiceRepository.createServer({
 			regionId: data.region_id,
 			serverId: data.server_id,
@@ -282,13 +320,18 @@ export class AdminVoiceService {
 			latitude: data.latitude ?? null,
 			longitude: data.longitude ?? null,
 			internalEndpoint: data.internal_endpoint ?? null,
-			draining: data.draining ?? false,
+			draining: cordoned ? false : (data.draining ?? false),
 			pinnedHostname: null,
 			pinnedSoftLimit: false,
 			publicIpv4: data.public_ipv4 ?? null,
 			publicIpv6: data.public_ipv6 ?? null,
+			backend: data.backend,
+			mediaOrigin,
 			restrictions: buildVoiceRestrictions(data),
 		});
+		if (cordoned && !managed && data.draining !== undefined) {
+			await this.cordonFromForm(server, data.draining, adminUserId, auditLogReason);
+		}
 		await this.publishVoiceConfiguration({type: 'server_created', regionId: data.region_id, serverId: data.server_id});
 		await this.deps.auditService.createAuditLog({
 			targetId: 0n,
@@ -303,7 +346,7 @@ export class AdminVoiceService {
 			]),
 		});
 		return {
-			server: this.mapVoiceServerToAdminResponse(server, await this.duplicateApiKeys()),
+			server: this.mapVoiceServerToAdminResponse(server, await this.serverFacts()),
 		};
 	}
 
@@ -329,9 +372,36 @@ export class AdminVoiceService {
 		if (data.soft_connection_limit !== undefined) updates.softConnectionLimit = data.soft_connection_limit;
 		if (data.notes !== undefined) updates.notes = data.notes;
 		if (data.internal_endpoint !== undefined) updates.internalEndpoint = data.internal_endpoint;
-		if (data.draining !== undefined) updates.draining = data.draining;
 		if (data.public_ipv4 !== undefined) updates.publicIpv4 = data.public_ipv4;
 		if (data.public_ipv6 !== undefined) updates.publicIpv6 = data.public_ipv6;
+		if (data.backend !== undefined) updates.backend = data.backend;
+		if (updates.backend === 'fluxer_voice' && existing.backend !== 'fluxer_voice') {
+			const servers = await voiceRepository.listAllServers();
+			if (servers.some((server) => server.serverId === existing.serverId && server.regionId !== existing.regionId)) {
+				throw new VoiceServerIdInUseError();
+			}
+		}
+		if (data.media_origin !== undefined) updates.mediaOrigin = mediaOriginOf(data.media_origin);
+		else if (updates.backend === 'livekit') updates.mediaOrigin = null;
+		if (updates.backend === 'fluxer_voice' && updates.mediaOrigin === null) {
+			throw InputValidationError.create('media_origin', 'A fluxer_voice server needs a media_origin.');
+		}
+		if (updates.backend === 'livekit' && updates.mediaOrigin !== null) {
+			throw InputValidationError.create('media_origin', 'A LiveKit server must not have a media_origin.');
+		}
+		if (
+			updates.endpoint !== existing.endpoint ||
+			updates.mediaOrigin !== existing.mediaOrigin ||
+			updates.backend !== existing.backend
+		) {
+			await requireMediaOriginOfNode(updates.backend, updates.mediaOrigin, updates);
+		}
+		if (
+			data.draining !== undefined &&
+			!(await this.cordonFromForm(existing, data.draining, adminUserId, auditLogReason))
+		) {
+			updates.draining = data.draining;
+		}
 		updates.restrictions = patchVoiceRestrictions(existing.restrictions, data);
 		updates.updatedAt = new Date();
 		await voiceRepository.upsertServer(updates);
@@ -348,8 +418,36 @@ export class AdminVoiceService {
 			]),
 		});
 		return {
-			server: this.mapVoiceServerToAdminResponse(updates, await this.duplicateApiKeys()),
+			server: this.mapVoiceServerToAdminResponse(updates, await this.serverFacts()),
 		};
+	}
+
+	private async cordonBeforeCreate(
+		data: Pick<CreateVoiceServerRequest, 'region_id' | 'server_id'>,
+		adminUserId: UserID,
+		auditLogReason: string | null,
+	): Promise<void> {
+		const node = {regionId: data.region_id, serverId: data.server_id};
+		if (await setVoiceOpsNodeCordon(node, true, adminUserId.toString(), auditLogReason)) return;
+		await createOfflineVoiceOpsNodeStates(getKVClient()).change(node, {
+			adminState: 'cordoned',
+			reason: auditLogReason,
+			by: adminUserId.toString(),
+		});
+	}
+
+	private operatorCordons(backend: VoiceServerRecord['backend']): boolean {
+		return voiceOpsCordonsNodes() && backend === 'fluxer_voice';
+	}
+
+	private async cordonFromForm(
+		server: VoiceServerRecord,
+		draining: boolean,
+		adminUserId: UserID,
+		auditLogReason: string | null,
+	): Promise<boolean> {
+		if (server.backend !== 'fluxer_voice') return false;
+		return setVoiceOpsNodeCordon(server, draining, adminUserId.toString(), auditLogReason);
 	}
 
 	async deleteVoiceServer(data: DeleteVoiceServerRequest, adminUserId: UserID, auditLogReason: string | null) {
@@ -394,17 +492,21 @@ export class AdminVoiceService {
 		};
 	}
 
-	private async duplicateApiKeys(): Promise<Set<string>> {
+	private async serverFacts(): Promise<VoiceServerFacts> {
+		const servers = await this.deps.voiceRepository.listAllServers();
 		const seen = new Set<string>();
 		const duplicates = new Set<string>();
-		for (const server of await this.deps.voiceRepository.listAllServers()) {
+		for (const server of servers) {
 			if (seen.has(server.apiKey)) duplicates.add(server.apiKey);
 			seen.add(server.apiKey);
 		}
-		return duplicates;
+		const operatorDraining = await voiceOpsOperatorDrainingIds(
+			servers.filter((server) => server.backend === 'fluxer_voice'),
+		);
+		return {duplicates, operatorDraining};
 	}
 
-	private mapVoiceServerToAdminResponse(server: VoiceServerRecord, duplicates: Set<string>): VoiceServerAdminResponse {
+	private mapVoiceServerToAdminResponse(server: VoiceServerRecord, facts: VoiceServerFacts): VoiceServerAdminResponse {
 		const allowedGuildIds = Array.from(server.restrictions.allowedGuildIds).map((id) => id.toString());
 		return {
 			region_id: server.regionId,
@@ -420,11 +522,13 @@ export class AdminVoiceService {
 			allowed_guild_ids: allowedGuildIds,
 			allowed_user_ids: Array.from(server.restrictions.allowedUserIds).map((id) => id.toString()),
 			internal_endpoint: server.internalEndpoint,
-			draining: server.draining,
+			draining: server.draining || facts.operatorDraining.has(server.serverId),
 			public_ipv4: server.publicIpv4,
 			public_ipv6: server.publicIpv6,
+			backend: server.backend,
+			media_origin: server.mediaOrigin,
 			health: toHealthResponse(healthOf(getVoiceServerHealth(), server)),
-			duplicate_api_key: duplicates.has(server.apiKey),
+			duplicate_api_key: facts.duplicates.has(server.apiKey),
 			created_at: server.createdAt?.toISOString() ?? null,
 			updated_at: server.updatedAt?.toISOString() ?? null,
 		};
@@ -482,6 +586,7 @@ export class AdminVoiceService {
 			required_guild_features: new Set(data.required_guild_features),
 			allowed_guild_ids: new Set(data.allowed_guild_ids.map(BigInt)),
 			allowed_user_ids: new Set(data.allowed_user_ids.map(BigInt)),
+			backend: data.backend,
 		};
 		await this.deps.joinTokenRepository.create(row);
 		await this.deps.auditService.createAuditLog({
@@ -550,6 +655,9 @@ export class AdminVoiceService {
 		if (!server) {
 			throw new UnknownVoiceServerError();
 		}
+		if (server.backend !== 'livekit') {
+			throw new VoiceServerUnsupportedBackendError();
+		}
 		const room = `${REXCTL_TEST_ROOM_PREFIX}${randomBytes(6).toString('hex')}`;
 		const token = new AccessToken(server.apiKey, server.apiSecret, {
 			identity: `rexctl-test-${randomBytes(4).toString('hex')}`,
@@ -581,4 +689,36 @@ export class AdminVoiceService {
 	private async publishVoiceConfiguration(message: VoiceConfigurationMessage): Promise<void> {
 		await this.deps.apiContext.services.cache.publish(VOICE_CONFIGURATION_CHANNEL, JSON.stringify(message));
 	}
+}
+
+const MEDIA_ORIGIN_PING_TIMEOUT_MS = 5_000;
+
+async function reportedMediaOrigin(
+	node: Pick<VoiceServerRecord, 'endpoint' | 'internalEndpoint' | 'apiKey' | 'apiSecret'>,
+): Promise<string | null> {
+	if (!node.apiKey || !node.apiSecret) return null;
+	const ping = await checkFluxerVoicePing(
+		node.internalEndpoint ?? node.endpoint,
+		{apiKey: node.apiKey, apiSecret: node.apiSecret},
+		{
+			checkAddress: node.internalEndpoint === null,
+			allowPrivate: Config.voice.joinAllowPrivateEndpoints,
+			timeoutMs: MEDIA_ORIGIN_PING_TIMEOUT_MS,
+		},
+	).catch(() => null);
+	return ping === null ? null : mediaOriginOf(ping.mediaOrigin);
+}
+
+async function requireMediaOriginOfNode(
+	backend: VoiceServerBackend,
+	mediaOrigin: string | null,
+	node: Pick<VoiceServerRecord, 'endpoint' | 'internalEndpoint' | 'apiKey' | 'apiSecret'>,
+): Promise<void> {
+	if (backend !== 'fluxer_voice' || mediaOrigin === null) return;
+	if (mediaOriginOnEndpointHost(node.endpoint, mediaOrigin)) return;
+	if ((await reportedMediaOrigin(node)) === mediaOrigin) return;
+	throw InputValidationError.create(
+		'media_origin',
+		`The media origin of a fluxer_voice server must be on the host of its endpoint ${node.endpoint}, or be the media origin the server reports in its signed ping.`,
+	);
 }

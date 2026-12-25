@@ -117,6 +117,25 @@ export interface GatewayVoiceStateEntry {
 	regionId?: string;
 	serverId?: string;
 	stageRole?: 'speaker' | 'audience';
+	mute: boolean;
+	deaf: boolean;
+	selfMute: boolean;
+	selfDeaf: boolean;
+	suppress: boolean;
+}
+
+interface GatewayFluxerVoiceConnection {
+	connectionId: string;
+	userId: string;
+	channelId: string;
+	guildId: string | null;
+	regionId: string | null;
+	serverId: string | null;
+}
+
+export interface GatewayFluxerVoiceConnections {
+	complete: boolean;
+	connections: Array<GatewayFluxerVoiceConnection>;
 }
 
 export interface GuildChannelAuthContext {

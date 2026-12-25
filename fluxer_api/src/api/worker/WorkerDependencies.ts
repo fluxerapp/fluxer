@@ -271,6 +271,7 @@ export async function initializeWorkerDependencies(snowflakeService: ISnowflakeS
 export function guildInvitePauseDeps(deps: WorkerDependencies): GuildInvitePauseDeps {
 	return {
 		guilds: deps.guildRepository,
+		limits: deps.limitConfigService,
 		locks: deps.cacheService,
 		schedule: deps.kvClient,
 		gateway: deps.gatewayService,
