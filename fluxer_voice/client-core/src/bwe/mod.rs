@@ -1276,7 +1276,7 @@ impl UplinkBwe {
         for want in wants {
             let track = self
                 .track_of(want.ssrc)
-                .expect("the session names only local primary video ssrcs");
+                .expect("the session lists only local primary video ssrcs");
             let slot = &mut named[track_index(track)];
             *slot = Some(slot.map_or(want.quality, |quality| quality.max(want.quality)));
         }
@@ -1328,7 +1328,7 @@ impl UplinkBwe {
             let limit = limits
                 .iter()
                 .find(|limit| (limit.grant.track, limit.grant.layer) == (layer.track, layer.layer))
-                .expect("a valid limit set names every local video layer");
+                .expect("a valid limit set covers every local video layer");
             layer.ceiling_bps = limit.grant.max_bitrate_bps.min(STREAM_BITRATE_MAX_BPS);
             if is_camera_backup_layer(layer.track, layer.layer) {
                 self.camera_backup_grant_bps = layer.ceiling_bps;

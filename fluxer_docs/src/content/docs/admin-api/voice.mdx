@@ -72,14 +72,18 @@ You pick the `id` when you create the region, and you can't change it later. A c
 
 ## Admin voice server object
 
-A voice server is one LiveKit deployment in one region, identified by its `region_id` and `server_id`. To move a server to another region, delete it and create it again. You send `api_key` and `api_secret` when you create or update a server, and no read returns them.
+A voice server is one LiveKit or Fluxer voice deployment in one region, identified by its `server_id`, which no other server in any region can use. To move a server to another region, delete it and create it again. You send `api_key` and `api_secret` when you create or update a server, and no read returns them.
+
+:::note[Fluxer voice server]
+A server with the `fluxer_voice` backend needs the Fluxer voice server, which self-hosting doesn't support yet. It gets no calls until `fluxer_voice.enabled` in the [instance configuration](/admin-api/instance/) is true.
+:::
 
 ### Structure
 
 | Field | Type | Description |
 | --- | --- | --- |
 | region_id | string | The ID of the region the server belongs to (1-64 characters) |
-| server_id | string | The ID of the server, unique inside its region (1-64 characters) |
+| server_id | string | The ID of the server, unique across all regions (1-64 characters) |
 | endpoint | string | The LiveKit `ws://` or `wss://` URL that clients connect to |
 | latitude | ?number | The latitude used for this server, or null to use the region's |
 | longitude | ?number | The longitude used for this server, or null to use the region's |
@@ -94,6 +98,8 @@ A voice server is one LiveKit deployment in one region, identified by its `regio
 | draining | boolean | Whether new calls go to other servers while calls already on this one keep going |
 | public_ipv4 | ?string | The public IPv4 address LiveKit gives to clients, or null when none is known |
 | public_ipv6 | ?string | The public IPv6 address LiveKit gives to clients, or null when none is known |
+| backend | string | `livekit` or `fluxer_voice` |
+| media_origin | ?string | The `https://` origin of the media port of a `fluxer_voice` server, or null for a `livekit` server |
 | health | [health](#voice-server-health-object) object | The server's health as the API node that handled the request last saw it |
 | duplicate_api_key | boolean | Whether another server uses the same `api_key` |
 | created_at | ?ISO8601 timestamp | When the server was created |
@@ -113,7 +119,8 @@ Every API node checks every active server on its own.
 
 | Check | Value |
 | --- | --- |
-| Interval | `FLUXER_VOICE_HEALTH_INTERVAL_MS`, 15 seconds by default |
+| Interval | `FLUXER_VOICE_HEALTH_INTERVAL_MS`, 15 seconds by default. A Fluxer voice server is checked at least every 5 seconds |
+| Retry | A failed check of a Fluxer voice server is repeated after 1 second. A LiveKit server has no repeat |
 | Request | `GET` on `internal_endpoint`, or on `endpoint` when it is null |
 | Down | After 2 failed checks in a row |
 | Up | After 1 passing check |
@@ -335,7 +342,7 @@ Adds a server to a region. You need `voice:server:create`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| server_id | string | The ID of the server, unique inside the region (1-64 characters) |
+| server_id | string | The ID of the server, unused by any server in any region (1-64 characters) |
 | endpoint | string | The LiveKit `ws://` or `wss://` URL that clients connect to |
 | api_key | string | The LiveKit API key (1-256 characters) |
 | api_secret | string | The LiveKit API secret (1-256 characters) |
@@ -352,8 +359,12 @@ Adds a server to a region. You need `voice:server:create`.
 | draining? | boolean | Whether new calls go to other servers (default false) |
 | public_ipv4? | ?string | The public IPv4 address LiveKit gives to clients, for the admin panel |
 | public_ipv6? | ?string | The public IPv6 address LiveKit gives to clients, for the admin panel |
+| backend? | string | `livekit` or `fluxer_voice` (default `livekit`) |
+| media_origin?<sup>2</sup> | ?string | The `https://` origin of the media port of a `fluxer_voice` server, such as `https://voice.example.com:7900` (max 512 characters) |
 
 <sup>1</sup> Send both coordinates or neither
+
+<sup>2</sup> Required for a `fluxer_voice` server, on the hostname of `endpoint`, and must be null or left out for a `livekit` server
 
 ### Response body
 
@@ -366,6 +377,7 @@ Adds a server to a region. You need `voice:server:create`.
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | response body | The server was created |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when `media_origin` doesn't match `backend`, or isn't on the hostname of `endpoint` |
 | 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_REGION` when no region has the ID |
 | 409 | [error response](/admin-api/#error-response) | `VOICE_SERVER_ID_IN_USE` for a taken ID, or `VOICE_SERVER_API_KEY_IN_USE` for a taken key |
 
@@ -397,8 +409,12 @@ Updates a server, and an array you send replaces the stored one. You need `voice
 | draining? | boolean | Whether new calls go to other servers |
 | public_ipv4? | ?string | The public IPv4 address LiveKit gives to clients, or null to clear it |
 | public_ipv6? | ?string | The public IPv6 address LiveKit gives to clients, or null to clear it |
+| backend? | string | `livekit` or `fluxer_voice`, and setting `livekit` without `media_origin` clears the stored `media_origin` |
+| media_origin?<sup>2</sup> | ?string | The `https://` origin of the media port of a `fluxer_voice` server (max 512 characters) |
 
 <sup>1</sup> Send both coordinates or neither, and send both as null to use the region's coordinates
+
+<sup>2</sup> After the update, a `fluxer_voice` server must have a `media_origin` on the hostname of its `endpoint`, and a `livekit` server must not have one
 
 ### Response body
 
@@ -411,6 +427,7 @@ Updates a server, and an array you send replaces the stored one. You need `voice
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | response body | The server was updated |
+| 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY` when `media_origin` doesn't match `backend`, or isn't on the hostname of `endpoint`, after the update |
 | 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_SERVER` when no server matches |
 | 409 | [error response](/admin-api/#error-response) | `VOICE_SERVER_API_KEY_IN_USE` when another server uses the new key |
 
@@ -456,6 +473,7 @@ Signs a LiveKit token for a hidden, audio-only participant in a throwaway room w
 | Status | Body | Condition |
 | --- | --- | --- |
 | 200 | response body | The token was signed |
+| 400 | [error response](/admin-api/#error-response) | `VOICE_SERVER_UNSUPPORTED_BACKEND` when the server isn't a `livekit` server |
 | 404 | [error response](/admin-api/#error-response) | `UNKNOWN_VOICE_SERVER` when no server matches |
 
 The rate limit is 100 requests per minute, on the `admin:guild:modify` bucket.
@@ -723,8 +741,9 @@ A server that joined manages its own row with the node routes. Each request take
 | aud | `fluxer-voice-node` |
 | method | The method of the request |
 | path | `/voice/node` |
-| exp | A time in the future, at most 5 minutes ahead |
-| iat? | When present, a time that isn't in the future |
+| iat | When the token was signed, a time that isn't in the future |
+| exp | A time in the future, at most 2 minutes after `iat` |
+| jti | A new random ID for each request, 16 to 128 letters, digits, `-` or `_`. Fluxer refuses a `jti` it has already seen from the server |
 | sha256 | The base64 SHA-256 of the body, or an empty string for `GET` and `DELETE` |
 
 Fluxer allows 60 seconds of clock difference either way. It refuses tokens with a `video` grant, and LiveKit participant tokens and webhooks signed with the same secret don't work here.

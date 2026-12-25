@@ -338,7 +338,7 @@ impl Room {
             room = self.id.0.as_str(),
             owner = owner.as_str(),
             owner_epoch,
-            "voice channel handed a moving participant to its new owner"
+            "voice channel transferred a moving participant to its new owner"
         );
         self.drop_moved_out(&key);
         self.moves.moved_out.insert(

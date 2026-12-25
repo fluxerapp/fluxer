@@ -267,8 +267,8 @@ Fluxer sets these Web Push headers on each record.
 
 | Header | Value |
 | --- | --- |
-| TTL | `86400` on a notification and a clear, and `0` on a call ring |
-| Urgency | `high` on a notification and a call ring, and `low` on a clear |
+| TTL | `86400` on a notification and a clear, and `0` on a call ring and a ring cancel |
+| Urgency | `high` on a notification, a call ring and a ring cancel, and `low` on a clear |
 
 Each payload is one of these kinds.
 
@@ -277,6 +277,7 @@ Each payload is one of these kinds.
 | Notification | Any other payload | Show it, using `title`, `body`, `icon` and `image_url`, and open `data.url` when tapped |
 | Clear | Top-level `type` is `notification_clear` and `action` is `clear_channel` | Dismiss what you showed for `data.channel_id` |
 | Call ring | Top-level `type` is `call_ring` | Ring, using the [call ring fields](#call-ring) under `data` |
+| Ring cancel | Top-level `type` is `call_ring_cancel` | Stop the ring for `data.message_id` in `data.channel_id` |
 
 When an endpoint returns 404 or 410, Fluxer removes the registration. It retries a 429 or 5xx response and keeps the registration.
 
@@ -296,7 +297,19 @@ Only `ios_apns_voip` registrations and Web Push `android_fcm` registrations get 
 | caller_name? | string | The name to show for the caller |
 | caller_avatar_url? | string | An image URL for the caller |
 
-`caller_id` and `caller_name` are sent together or not at all, and `caller_avatar_url` can be missing even when they are present. Ring until `expires_at_ms` even when they are missing. Fluxer sends no push when a call ends, and your client learns that from the Gateway connection.
+`caller_id` and `caller_name` are sent together or not at all, and `caller_avatar_url` can be missing even when they are present. Ring until `expires_at_ms` even when they are missing.
+
+### Ring cancel
+
+When the account answers on another device, declines, stops being rung or the call ends, Fluxer sends a ring cancel to the Web Push `android_fcm` registrations of that account. An `ios_apns_voip` registration gets no ring cancel and keeps ringing until `expires_at_ms` or until the Gateway connection reports that the call is over. The account can be rung again in the same call, and each ring has its own `started_at_ms`. A ring cancel ends every ring for that `message_id` whose `started_at_ms` is at or before the cancel's `started_at_ms`. Ignore a ring cancel that is older than the ring you are showing, since the account was rung again after it. A ring cancel can arrive before the ring it cancels, so keep it and do not ring when a late ring it covers arrives. A ring cancel payload has these fields under `data`.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| type | string | Always `call_ring_cancel` |
+| channel_id | string | The private channel the call is in |
+| message_id | string | The call message, which identifies the call |
+| target_user_id | string | The account the ring was for |
+| started_at_ms | integer | The `started_at_ms` of the ring this cancel ends, or later |
 
 ### Call rings on iOS
 

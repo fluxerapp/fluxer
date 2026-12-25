@@ -185,7 +185,7 @@ export function countFluxerVoiceRefusal(
 
 function renderFluxerVoiceServerUp(readings: ReadonlyArray<FluxerVoiceServerUpReading>): string {
 	const lines = [
-		`# HELP ${SERVER_UP} Whether the health source sees a fluxer_voice server as up`,
+		`# HELP ${SERVER_UP} Whether the health source reports a fluxer_voice server as up`,
 		`# TYPE ${SERVER_UP} gauge`,
 	];
 	for (const {regionId, serverId, up} of readings) {

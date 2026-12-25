@@ -214,7 +214,7 @@ export class VoiceOpsTopologyRepair {
 		if (voiceOpsRepairCounts(outcome)) {
 			Logger.info(
 				{room, home: stored.record.home, lost: [...confirmed], outcome},
-				'fluxer_voice room names restarted voice servers, its span is repaired beside the join',
+				'fluxer_voice room lists restarted voice servers, its span is repaired beside the join',
 			);
 		}
 	}
@@ -385,7 +385,7 @@ export class VoiceOpsTopologyRepair {
 		}
 		const candidate = await this.candidate(room, survivors);
 		if (candidate === 'unknown') return 'waiting';
-		if (candidate === null) return this.endSpan(room, stored, 'no satellite holds the room any more');
+		if (candidate === null) return this.endSpan(room, stored, 'no satellite hosts the room any more');
 		if ((await this.deps.migrateMode(candidate)) === 'off') {
 			return this.endSpan(room, stored, `migrate_mode is off on ${candidate.serverId}`);
 		}

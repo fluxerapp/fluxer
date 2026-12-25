@@ -29,7 +29,7 @@ pub enum ImportRefusal {
     SsrcClash(u32),
     #[error("the snapshot topology is invalid: {0}")]
     Topology(#[from] TopologyRefusal),
-    #[error("the snapshot names this node as its home")]
+    #[error("the snapshot lists this node as its home")]
     SelfHome,
 }
 

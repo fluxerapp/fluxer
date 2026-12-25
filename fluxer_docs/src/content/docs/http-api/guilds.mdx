@@ -379,16 +379,19 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | DETACHED_BANNER<sup>3</sup> | Guild banner is independent from its splash |
 | DISCOVERABLE | Guild is listed in discovery |
 | EXPRESSION_PURGE_ALLOWED | [Emoji](/http-api/guild-emojis/#delete-guild-emoji) and [sticker](/http-api/guild-stickers/#delete-guild-sticker) deletes can use `purge` |
+| FLUXER_VOICE | Staff-granted. While the instance setting `fluxer_voice.enabled` is true, new calls in every voice channel of the guild start on the [Fluxer voice server](/voice/#fluxer-voice), except peer-to-peer calls and channels with `rtc_p2p` |
 | HIDE_OWNER_CROWN<sup>3</sup> | Guild owner crown is hidden |
 | INVITE_SPLASH | Guild can use invite splash assets |
 | INVITES_DISABLED<sup>3</sup> | Guild invites can't be used |
 | LARGE_GUILD_OVERRIDE<sup>4</sup> | Guild is marked as a large guild |
 | MEMBER_DMS_DISABLED<sup>3</sup> | Members who aren't friends can't [message each other](/http-api/users/private-channels/#direct-messages) through this guild |
 | MORE_EMOJI<sup>4</sup> | Raises the emoji limit |
+| MORE_SOUNDBOARD | Staff-granted. The soundboard sound limit is `max_guild_soundboard_sounds_more` (96) instead of `max_guild_soundboard_sounds` (8) |
 | MORE_STICKERS<sup>4</sup> | Raises the sticker limit |
 | PARTNERED | Guild has partnered status |
 | PLANNED_JOIN_WAVES | Guild expects large planned waves of new members. Invites aren't paused after a raid |
 | POLLS | Deprecated and has no effect. [Polls](/http-api/polls/) are available in every guild |
+| SOUNDBOARD | Guild has at least one soundboard sound |
 | STAGE_CHANNELS | Deprecated and has no effect. Every guild without `STAGE_CHANNELS_DISABLED` has [stage channels](/voice/#stage-channels) |
 | STAGE_CHANNELS_DISABLED<sup>6</sup> | Guild can't create or use [stage channels](/voice/#stage-channels) |
 | RAID_DETECTED | Set together with `INVITES_DISABLED` while invites are paused after a raid |

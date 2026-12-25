@@ -83,6 +83,11 @@ A single Dispatch over about 2 MiB is sent but [never kept for replay](/gateway/
 | [Guild Role Delete](#guild-role-delete) | A role is deleted from a guild |
 | [Guild Emojis Update](#guild-emojis-update) | A guild's emojis change |
 | [Guild Stickers Update](#guild-stickers-update) | A guild's stickers change |
+| [Guild Soundboard Sound Create](#guild-soundboard-sound-create) | A soundboard sound is created in a guild |
+| [Guild Soundboard Sound Update](#guild-soundboard-sound-update) | A guild soundboard sound changes |
+| [Guild Soundboard Sound Delete](#guild-soundboard-sound-delete) | A soundboard sound is deleted from a guild |
+| [Guild Soundboard Sounds Update](#guild-soundboard-sounds-update) | Several guild soundboard sounds change at once |
+| [Soundboard Sounds](#soundboard-sounds) | The answer to Request Soundboard Sounds for one guild |
 | [Channel Create](#channel-create) | A channel becomes visible to the session |
 | [Channel Update](#channel-update) | A visible channel changes |
 | [Channel Update Bulk](#channel-update-bulk) | One operation changes several channels together |
@@ -131,6 +136,7 @@ A single Dispatch over about 2 MiB is sent but [never kept for replay](/gateway/
 | [Voice Server Update](#voice-server-update) | The session receives or replaces its own voice grant |
 | [Voice Signal](#voice-signal) | A signalling message from another peer-to-peer connection |
 | [Entrance Sound Play](#entrance-sound-play) | A participant's entrance sound plays in a voice channel |
+| [Voice Channel Effect Send](#voice-channel-effect-send) | Someone plays a soundboard sound or their entrance sound in your voice channel, while the soundboard is on |
 | [Voice Join Queued](#voice-join-queued) | A stage join must be sent again later |
 | [Stage Instance Create](#stage-instance-create) | A stage goes live |
 | [Stage Instance Update](#stage-instance-update) | A live stage changes |
@@ -174,9 +180,11 @@ The session's initial state, sent once after a successful [Identify](/gateway/co
 | latitude? | string | Latitude of the connecting address as a decimal string |
 | longitude? | string | Longitude of the connecting address as a decimal string |
 | auth_session_id_hash? | string | Base64url hash identifying the authentication session |
+| static_client_session_id? | string | A lowercase UUID derived from the authentication session, sent when the session isn't a bot and the instance has `enabled` on in its Fluxer voice configuration |
 | shard? | array[integer] | The accepted `[shard_id, shard_count]` pair, when Identify sent one |
 | stage_channels | boolean | Always `true`, the Gateway supports [stage channels](/voice/#stage-channels) |
 | stage_channels_everyone | boolean | Always `true`, every guild without `STAGE_CHANNELS_DISABLED` has stage channels |
+| stage_voice_states? | boolean | `true` when the Gateway honours the `STAGE_VOICE_STATES` [session flag](/gateway/commands/#session-flags) for this session. See [stage voice states](/gateway/event-filtering/#stage-voice-states) |
 | _timings? | object | HTTP-side timing breakdown, only for a staff account |
 | _timings_gw? | object | Gateway-side timing breakdown, only for a staff account |
 
@@ -200,6 +208,7 @@ The guild state in Ready, [Guild Create](#guild-create) and [Guild Sync](#guild-
 | channels | array[[channel](/http-api/channels/#channel-object) object] | Channels the session can view |
 | emojis | array[[guild emoji](/http-api/guild-emojis/#guild-emoji-object) object] | Every emoji in the guild |
 | stickers | array[[guild sticker](/http-api/guild-stickers/#guild-sticker-object) object] | Every sticker in the guild |
+| soundboard_sounds | array[[soundboard sound](/http-api/soundboard/#soundboard-sound-object) object] | Every soundboard sound in the guild |
 | members<sup>1</sup> | array[[guild member](/http-api/guild-members/#guild-member-object) object] | The members the session needs immediately |
 | member_count | integer | Total member count |
 | online_count | integer | Members with a live session and a status other than `offline` or `invisible` |
@@ -440,7 +449,7 @@ The current user's Operator Passes or Pass it on offers changed. Only fluxer.com
 
 A guild became available to the session, for example after joining it or when an unavailable guild recovers. The payload is a [guild ready object](#guild-ready-object).
 
-Replace your stored `roles`, `channels`, `emojis`, `stickers`, `voice_states` and `threads` for the guild with the new arrays. `members` is partial, and you add or update those members and keep the others.
+Replace your stored `roles`, `channels`, `emojis`, `stickers`, `soundboard_sounds`, `voice_states` and `threads` for the guild with the new arrays. `members` is partial, and you add or update those members and keep the others.
 
 A later Guild Create without `visiting` means the account joined.
 
@@ -529,6 +538,41 @@ A guild's stickers changed. Replace your stored stickers with the array.
 | --- | --- | --- |
 | guild_id | snowflake | Guild the stickers belong to |
 | stickers | array[[guild sticker](/http-api/guild-stickers/#guild-sticker-object) object] | Every sticker in the guild |
+
+### <span id="guild-soundboard-sound-create"></span>GUILD_SOUNDBOARD_SOUND_CREATE
+
+A soundboard sound was created in a guild. The data is the new [soundboard sound](/http-api/soundboard/#soundboard-sound-object) object with `guild_id` and `user_id`, and without `user`.
+
+### <span id="guild-soundboard-sound-update"></span>GUILD_SOUNDBOARD_SOUND_UPDATE
+
+A guild soundboard sound changed. The data is the updated [soundboard sound](/http-api/soundboard/#soundboard-sound-object) object with `guild_id` and `user_id`, and without `user`.
+
+### <span id="guild-soundboard-sound-delete"></span>GUILD_SOUNDBOARD_SOUND_DELETE
+
+A soundboard sound was deleted from a guild.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | Guild the sound belonged to |
+| sound_id | snowflake | The deleted sound |
+
+### <span id="guild-soundboard-sounds-update"></span>GUILD_SOUNDBOARD_SOUNDS_UPDATE
+
+Several guild soundboard sounds changed at once. Fluxer sends it when a guild's [sound limit](/http-api/soundboard/#sound-limits) changes and `available` flips for some sounds, and about 30 seconds after the instance turns `soundboard_enabled` on, with every sound the guild has. Update the listed sounds in your stored list, and keep the others.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | Guild the sounds belong to |
+| soundboard_sounds | array[[soundboard sound](/http-api/soundboard/#soundboard-sound-object) object] | The sounds that changed |
+
+### <span id="soundboard-sounds"></span>SOUNDBOARD_SOUNDS
+
+The answer to [Request Soundboard Sounds](/gateway/commands/#request-soundboard-sounds), sent once for each requested guild you are a member of.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| guild_id | snowflake | Guild the sounds belong to |
+| soundboard_sounds | array[[soundboard sound](/http-api/soundboard/#soundboard-sound-object) object] | Every soundboard sound in the guild |
 
 ### <span id="channel-create"></span>CHANNEL_CREATE
 
@@ -975,28 +1019,32 @@ A participant's voice state changed. The payload is a [voice state object](#voic
 | viewer_stream_keys | array[string] | Streams this connection is watching |
 | e2ee_capable | boolean | Whether the participant's app supports encrypted call media |
 | p2p | boolean | Whether this connection sends media [peer-to-peer](#peer-to-peer-voice) |
+| fluxer_voice? | boolean | Present and `true` only when the connection is in a room on the [Fluxer voice server](#fluxer-voice), absent otherwise |
 | version | integer | Version of this participant's voice state, which only goes up |
 
 <sup>1</sup> Always false in a guild voice channel when the participant lacks `STREAM`
 
 ### <span id="voice-server-update"></span>VOICE_SERVER_UPDATE
 
-The session got a voice grant, sent only to the session that asked. A LiveKit grant has `token` and `endpoint`. A peer-to-peer grant has `p2p: true` and `ice_servers`, and you [connect to each peer over WebRTC](#peer-to-peer-voice). [Connect to LiveKit](/voice/) with a LiveKit grant.
+The session got a voice grant, sent only to the session that asked. A LiveKit grant and a Fluxer voice server grant have `token` and `endpoint`. A peer-to-peer grant has `p2p: true` and `ice_servers`, and you [connect to each peer over WebRTC](#peer-to-peer-voice). [Connect to LiveKit](/voice/) with a LiveKit grant.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| token?<sup>1</sup> | string | LiveKit access token |
-| endpoint?<sup>1</sup> | string | LiveKit `ws://` or `wss://` URL |
+| token?<sup>1</sup> | string | LiveKit access token, or the Fluxer voice server connect token |
+| endpoint?<sup>1</sup> | ?string | LiveKit `ws://` or `wss://` URL, or the Fluxer voice server `ws://` or `wss://` signalling URL. Null on a Fluxer voice server grant when that server is gone |
 | p2p?<sup>2</sup> | boolean | Always `true` when present |
 | ice_servers?<sup>2</sup> | array[[ICE server object](#ice-server-object)] | STUN servers for the peer connections, empty when the instance has none |
 | connection_id | string | The voice connection the grant is for |
 | channel_id | snowflake | The channel the grant is for |
-| guild_id? | snowflake | The guild the channel belongs to, absent for a call |
+| guild_id? | ?snowflake | The guild the channel belongs to. Absent for a call on a LiveKit or peer-to-peer grant, null for a call on a Fluxer voice server grant |
 | e2ee_key?<sup>3</sup> | string | Room key for the channel's call media, issued by the server |
 | room?<sup>4</sup> | string | The LiveKit room the grant is for |
 | shard?<sup>4</sup> | ?integer | The audience room number in a stage, null for the main room |
+| fluxer_voice?<sup>5</sup> | boolean | Always `true` when present |
+| region_id?<sup>5</sup> | string | The voice region of the Fluxer voice server the grant is for |
+| native_desktop?<sup>6</sup> | boolean | Always `true` when present |
 
-<sup>1</sup> On a LiveKit grant
+<sup>1</sup> On a LiveKit grant or a Fluxer voice server grant
 
 <sup>2</sup> On a peer-to-peer grant
 
@@ -1004,7 +1052,15 @@ The session got a voice grant, sent only to the session that asked. A LiveKit gr
 
 <sup>4</sup> On a LiveKit grant for a guild voice or stage channel
 
+<sup>5</sup> On a Fluxer voice server grant, which also has `token` and `endpoint` for the Fluxer voice server and never has `p2p`, `ice_servers` or `e2ee_key`
+
+<sup>6</sup> On a Fluxer voice server grant, only when Fluxer lets this connection's desktop app use its built-in voice engine
+
 A new grant comes when the connection opens, moves to another channel or changes region, and in a stage channel when the member becomes a speaker or moves to the audience. A LiveKit grant for a connection that had a peer-to-peer grant means the call switched to LiveKit. Close your peer connections and connect with the new grant.
+
+A Fluxer voice server grant goes only to a connection whose Voice State Update sent `fluxer_voice: true`, and you follow [Fluxer voice](#fluxer-voice).
+
+In a channel or call on the Fluxer voice server, your own voice state arrives as VOICE_STATE_UPDATE before the grant. Every other session that can see the channel gets the same voice state at that moment, except in a stage channel, where the others see it once you are connected. If the join is given up before it completes, the voice state arrives again with a null `channel_id`. A grant with a null `endpoint` means the Fluxer voice server of your connection is gone. Disconnect from it and wait for the next grant before you connect again. In a stage channel, start receive-only unless your own voice state is a speaker (`suppress` false and no `request_to_speak_timestamp`).
 
 #### ICE server object
 
@@ -1029,9 +1085,33 @@ Fluxer decides each join from the channel's state and the `p2p` value in the [Vo
 
 <sup>1</sup> Refused with `VOICE_P2P_UNAVAILABLE` when Fluxer declines peer-to-peer for this join
 
+A LiveKit join in this table follows [Fluxer voice](#fluxer-voice) instead in a room already on the Fluxer voice server, and in an empty channel or call that Fluxer would start on the Fluxer voice server. There it's a Fluxer voice join or a refusal.
+
 A refusal arrives as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) and changes nothing. On `VOICE_P2P_CONSENT_REQUIRED`, ask the user and send the join again with `p2p: true` if they agree. The participant cap is `max_participants` from the [peer-to-peer voice configuration](/admin-api/instance/#peer-to-peer-voice-configuration-object), a number from 2 to 4.
 
 A peer-to-peer voice channel or call switches to LiveKit only when a participant sends `p2p: false` for its own connection or the region changes through [Modify call region](/http-api/calls/#modify-call-region) or [Modify channel](/http-api/channels/#modify-channel). It stays on LiveKit until it empties. A guild voice channel with `rtc_p2p` set never switches.
+
+The `FLUXER_VOICE` feature and Fluxer's enrolment never move a peer-to-peer call or an `rtc_p2p` channel to the Fluxer voice server. A peer-to-peer call that converts to a standard call goes to LiveKit.
+
+#### Fluxer voice
+
+A voice channel or call is on the [Fluxer voice server](/voice/#fluxer-voice) when every voice state in it has `fluxer_voice: true`. The connection to the Fluxer voice server is a separate WebSocket, and no media goes through LiveKit.
+
+Fluxer handles each join based on the channel's state and the `fluxer_voice` value in the [Voice State Update](/gateway/commands/#voice-state-update) command. A bot always counts as not sending `fluxer_voice: true`.
+
+| Channel or call | The command sent `fluxer_voice: true` | Any other `fluxer_voice` value |
+| --- | --- | --- |
+| On the Fluxer voice server | Fluxer voice join<sup>1</sup> | Refused with `VOICE_E2EE_REQUIRED` |
+| Empty, in a guild with `FLUXER_VOICE` or a guild Fluxer's enrolment picked<sup>2</sup> | Fluxer voice join<sup>1</sup> | Refused with `VOICE_E2EE_REQUIRED` |
+| Empty, in a call or channel Fluxer's enrolment picked for its members<sup>2</sup> | Fluxer voice join<sup>1</sup> | LiveKit or peer-to-peer join |
+| Empty, every other case | LiveKit or peer-to-peer join | LiveKit or peer-to-peer join |
+| On LiveKit or peer-to-peer | LiveKit or peer-to-peer join | LiveKit or peer-to-peer join |
+
+<sup>1</sup> Refused with `VOICE_ENGINE_UNAVAILABLE` when no Fluxer voice server can take the join, or with `VOICE_CHANNEL_FULL` when the room is full
+
+<sup>2</sup> Only while the instance setting `fluxer_voice.enabled` is true. Otherwise the join follows the row for every other case
+
+A refusal arrives as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) and changes nothing. A room on the Fluxer voice server never switches to LiveKit, and a room on LiveKit never switches to the Fluxer voice server. A channel with `rtc_p2p` never starts on the Fluxer voice server, and neither does an empty channel or call that Fluxer can start peer-to-peer for a command with `p2p: true`.
 
 ### <span id="voice-signal"></span>VOICE_SIGNAL
 
@@ -1073,6 +1153,21 @@ A participant played their entrance sound in the voice channel they are in. Ever
 | duration_ms | integer | Sound duration in milliseconds |
 | content_type | string | MIME type of the sound file |
 
+### <span id="voice-channel-effect-send"></span>VOICE_CHANNEL_EFFECT_SEND
+
+Sent only while the instance has `soundboard_enabled` on in its Fluxer voice configuration. Someone played a sound with [Send soundboard sound](/http-api/soundboard/#send-soundboard-sound) or [Send custom call sound](/http-api/soundboard/#send-custom-call-sound) in the voice channel you are connected to. Everyone with a voice state in the channel receives it, the sender included. Fetch the clip from the Media Proxy at `/soundboard-sounds/{sound_id}` and play it locally, unless you are deafened.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| channel_id | snowflake | Voice channel the effect was sent in |
+| guild_id | ?snowflake | Guild the channel belongs to, null for a call |
+| user_id | snowflake | User who sent the effect |
+| animation_type | ?integer | Type of animation, 0 for `PREMIUM` or 1 for `BASIC`, null for a soundboard sound |
+| animation_id | integer | ID of the animation (0-20) |
+| emoji | ?partial [emoji](/http-api/guild-emojis/#guild-emoji-object) object | The sound's emoji with `id`, `name` and `animated`, or null |
+| sound_id | snowflake | The soundboard sound |
+| sound_volume | float | Volume of the sound, from 0 to 1 |
+
 ### <span id="voice-join-queued"></span>VOICE_JOIN_QUEUED
 
 The Gateway didn't admit a [Voice State Update](/gateway/commands/#voice-state-update) to a stage channel yet because many people are joining, and holding it would have taken more than 3 seconds. Only the session that sent it receives this. The user now has a place in line for that stage, and `retry_after_ms` grows with the place. Send the same join again after `retry_after_ms`, with a random delay of up to 250 milliseconds. A join sent on time is admitted once its turn comes, or gets this event again with a shorter wait. The place is kept for 30 seconds past `retry_after_ms`, so a user who gives up loses it.
@@ -1082,6 +1177,56 @@ The Gateway didn't admit a [Voice State Update](/gateway/commands/#voice-state-u
 | guild_id | snowflake | The guild the stage belongs to |
 | channel_id | snowflake | The stage channel |
 | retry_after_ms | integer | The milliseconds to wait before sending the join again |
+
+### <span id="stream-create"></span>STREAM_CREATE
+
+Sent to the session that started or began watching a [Go Live stream](/gateway/commands/#go-live-streams). The payload is a stream object.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| stream_key | string | The stream key |
+| rtc_server_id<sup>1</sup> | snowflake | An ID for the stream's media connection, the same for every viewer |
+| rtc_channel_id<sup>1</sup> | snowflake | The voice channel or call of the stream |
+| region | string | The voice region of the stream |
+| viewer_ids | array[snowflake] | The users watching the stream |
+| paused | boolean | Whether the owner paused the stream |
+
+<sup>1</sup> Only in Stream Create
+
+### <span id="stream-server-update"></span>STREAM_SERVER_UPDATE
+
+The voice server for a stream, sent after Stream Create and after a [Stream Ping](/gateway/commands/#stream-ping). An `endpoint` of `null` means the server went away. Disconnect from the stream and send Stream Ping once your voice connection has a new server.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| token | string | The stream connection token, empty with a `null` endpoint |
+| stream_key | string | The stream key |
+| guild_id | ?snowflake | The guild, `null` for a call |
+| endpoint | ?string | The voice server |
+
+### <span id="stream-update"></span>STREAM_UPDATE
+
+A stream's viewers or pause changed. Sent to the owner and the viewers who were already watching. The payload is the stream object without `rtc_server_id` and `rtc_channel_id`.
+
+### <span id="stream-delete"></span>STREAM_DELETE
+
+A stream ended for you, or a stream command was refused.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| stream_key | string | The stream key |
+| reason | string | Why the stream ended |
+| unavailable? | boolean | `true` when a voice server or Gateway outage ended it |
+
+| Reason | Meaning |
+| --- | --- |
+| `user_requested` | You ended your stream or stopped watching |
+| `stream_ended` | The owner ended the stream or left the channel, or you left the channel |
+| `stream_full` | The stream has no room for another viewer |
+| `unauthorized` | You can't start or watch this stream |
+| `safety_guild_rate_limited` | The guild limits streams right now |
+| `parse_failed` | The stream key or command could not be read |
+| `invalid_channel` | The channel doesn't fit the stream type |
 
 ### <span id="stage-instance-create"></span>STAGE_INSTANCE_CREATE
 

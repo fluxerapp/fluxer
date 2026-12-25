@@ -1760,7 +1760,7 @@ impl VoiceAudioIo {
                 code: block.code,
             }),
             (None, Some(prepared)) => prepared.and_then(start_voice_processing),
-            (None, None) => unreachable!("an unblocked eligible call wants voice processing"),
+            (None, None) => unreachable!("an unblocked eligible call needs voice processing"),
         };
         let error = match started {
             Ok(transport) => return Ok(transport),

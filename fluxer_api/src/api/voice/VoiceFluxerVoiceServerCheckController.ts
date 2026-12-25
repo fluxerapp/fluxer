@@ -27,7 +27,7 @@ export function VoiceFluxerVoiceServerCheckController(app: HonoApp) {
 			operationId: 'create_voice_fluxer_voice_server_check',
 			summary: 'Check whether a voice server is up',
 			description:
-				'Checks the health of the Fluxer voice server a voice connection is resuming to, within one second, so a client whose resume does not open can tell a slow server from one that is gone. A server found down is no longer used for new placements, so a rejoin lands on another server. The connection must come from a Fluxer voice server grant given to the caller in the last 24 hours, and the endpoint must be the server that grant placed it on, the server that last reported it joined, or a server it was given a Go Live stream connection on in the last 24 hours. The check changes nothing about the connection or its voice state.',
+				'Checks the health of the Fluxer voice server a voice connection is resuming to, within one second, so a client whose resume does not open can distinguish a slow server from one that is gone. A server found down is no longer used for new placements, so a rejoin goes to another server. The connection must come from a Fluxer voice server grant given to the caller in the last 24 hours, and the endpoint must be the server that grant placed it on, the server that last reported it joined, or a server it was given a Go Live stream connection on in the last 24 hours. The check changes nothing about the connection or its voice state.',
 			requestSchema: VoiceFluxerVoiceServerCheckRequest,
 			responseSchema: VoiceFluxerVoiceServerCheckResponse,
 			statusCode: 200,

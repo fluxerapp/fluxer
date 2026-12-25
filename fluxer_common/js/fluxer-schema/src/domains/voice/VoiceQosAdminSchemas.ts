@@ -255,17 +255,17 @@ export const VoiceQosLiveSession = VoiceQosSessionTelemetrySchema.extend({
 	owner: z
 		.string()
 		.optional()
-		.describe('Voice server that owns this connection when the room spans servers, from the home of the room'),
+		.describe('Voice server that serves this connection when the room spans servers, from the home of the room'),
 });
 
 export type VoiceQosLiveSession = z.infer<typeof VoiceQosLiveSession>;
 
 export const VoiceQosLiveTopology = z.object({
-	home: z.string().describe('Voice server that holds the room and its encryption group'),
+	home: z.string().describe('Voice server that hosts the room and its encryption group'),
 	home_epoch: z.number().int(),
 	topology_epoch: z.number().int(),
-	satellites: z.array(z.string()).describe('Other voice servers that hold some of its connections'),
-	moving: z.boolean().describe('Whether a voice operations job holds the room'),
+	satellites: z.array(z.string()).describe('Other voice servers that host some of its connections'),
+	moving: z.boolean().describe('Whether a voice operations job has locked the room'),
 });
 
 export type VoiceQosLiveTopology = z.infer<typeof VoiceQosLiveTopology>;
@@ -404,7 +404,7 @@ export const VoiceQosLiveActionResponse = z.object({
 			error: z.string().nullable(),
 		}),
 	),
-	nodes: z.array(VoiceQosNodeStatusResponse).describe('Voice servers asked for the sessions of the person'),
+	nodes: z.array(VoiceQosNodeStatusResponse).describe('Voice servers queried for the sessions of the person'),
 	hidden_dm_rooms: z
 		.number()
 		.int()

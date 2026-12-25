@@ -315,7 +315,7 @@ impl SourceMove {
     pub fn redirect_target(&self) -> MoveTarget {
         self.prepare_message(MovePhase::Redirect, self.phase_at)
             .target
-            .expect("a prepare message always names its target")
+            .expect("a prepare message always has its target")
     }
 
     pub fn elapsed(&self, now: Instant) -> Duration {

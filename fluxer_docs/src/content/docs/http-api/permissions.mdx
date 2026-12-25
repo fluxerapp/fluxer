@@ -20,7 +20,7 @@ A permission lets a member do one thing in a guild, such as send a message or ba
 | 1 &lt;&lt; 5 | MANAGE_GUILD | Modify guild settings, invites, the vanity URL and discovery |
 | 1 &lt;&lt; 6 | ADD_REACTIONS | Add a reaction to a message |
 | 1 &lt;&lt; 7 | VIEW_AUDIT_LOG | Read the guild audit log |
-| 1 &lt;&lt; 8 | PRIORITY_SPEAKER | Use priority speaker in a voice channel, enforced by the client |
+| 1 &lt;&lt; 8 | PRIORITY_SPEAKER | Use priority speaker in a voice channel. The client enforces it, and the [Fluxer voice server](/voice/#fluxer-voice) checks it too |
 | 1 &lt;&lt; 9 | STREAM | Share your screen or camera in a voice channel |
 | 1 &lt;&lt; 10 | VIEW_CHANNEL | View a channel |
 | 1 &lt;&lt; 11 | SEND_MESSAGES | Send messages, create forum posts and publish your own announcements |
@@ -41,7 +41,7 @@ A permission lets a member do one thing in a guild, such as send a message or ba
 | 1 &lt;&lt; 27 | MANAGE_NICKNAMES | Change other members' nicknames |
 | 1 &lt;&lt; 28 | MANAGE_ROLES | Manage roles below your highest role, assign them and set channel overwrites |
 | 1 &lt;&lt; 29 | MANAGE_WEBHOOKS | Create, modify and delete webhooks and follow announcement channels |
-| 1 &lt;&lt; 30 | MANAGE_EXPRESSIONS | Modify and delete emojis and stickers that other members created |
+| 1 &lt;&lt; 30 | MANAGE_EXPRESSIONS | Modify and delete emojis, stickers and soundboard sounds that other members created |
 | 1 &lt;&lt; 32 | REQUEST_TO_SPEAK<sup>1</sup> | Raise a hand to speak in a [stage channel](/voice/#stage-permissions) |
 | 1 &lt;&lt; 34 | MANAGE_THREADS<sup>1</sup> | Archive, lock, rename and delete threads and see every private thread |
 | 1 &lt;&lt; 35 | CREATE_PUBLIC_THREADS<sup>1</sup> | Start public and announcement threads |
@@ -49,7 +49,9 @@ A permission lets a member do one thing in a guild, such as send a message or ba
 | 1 &lt;&lt; 37 | USE_EXTERNAL_STICKERS | Use stickers from other guilds |
 | 1 &lt;&lt; 38 | SEND_MESSAGES_IN_THREADS<sup>1</sup> | Send messages in [threads](/http-api/threads/#thread-permissions), in place of `SEND_MESSAGES`, and add members to them |
 | 1 &lt;&lt; 40 | MODERATE_MEMBERS | Time out members |
-| 1 &lt;&lt; 43 | CREATE_EXPRESSIONS | Create emojis and stickers and edit or delete your own |
+| 1 &lt;&lt; 42 | USE_SOUNDBOARD | Use the soundboard in a voice channel |
+| 1 &lt;&lt; 43 | CREATE_EXPRESSIONS | Create emojis, stickers and soundboard sounds and edit or delete your own |
+| 1 &lt;&lt; 45 | USE_EXTERNAL_SOUNDS | Use soundboard sounds from other guilds |
 | 1 &lt;&lt; 49 | SEND_POLLS<sup>1</sup> | Send [polls](/http-api/polls/) |
 | 1 &lt;&lt; 51 | PIN_MESSAGES | Pin and unpin messages |
 | 1 &lt;&lt; 52 | BYPASS_SLOWMODE | Ignore the channel slowmode |

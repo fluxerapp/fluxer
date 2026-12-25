@@ -54,7 +54,7 @@ export const voiceOpsPlacementDecisionsTotal = new DeferredCounter(
 );
 export const voiceOpsLockContentionTotal = new DeferredCounter(
 	LOCK_CONTENTION,
-	'Room move lock attempts that found another job holding the room',
+	'Room move lock attempts that found the room locked by another job',
 );
 export const voiceOpsTopologyCasConflictsTotal = new DeferredCounter(
 	TOPOLOGY_CAS_CONFLICTS,
@@ -82,7 +82,7 @@ export const voiceOpsSweepClosedTotal = new DeferredCounter(
 );
 export const voiceOpsTopologyRepairsTotal = new DeferredCounter(
 	TOPOLOGY_REPAIRS,
-	'Room topologies forgotten, collapsed, handed to a surviving node or held for an operator after a node lost the room, by outcome',
+	'Room topologies forgotten, collapsed, transferred to a surviving node or kept for an operator after a node lost the room, by outcome',
 );
 export const voiceOpsLegacyReplacesTotal = new DeferredCounter(
 	LEGACY_REPLACES,

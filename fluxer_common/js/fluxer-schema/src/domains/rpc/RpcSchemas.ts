@@ -105,10 +105,10 @@ const StageTokenRequestItem = z.object({
 	),
 	held_region_id: createStringType(1, 64)
 		.nullish()
-		.describe('Voice region of the stage tree node the listener connection holds, sent when it is re-tokened'),
+		.describe('Voice region of the stage tree node the listener connection is attached to, sent when it is re-tokened'),
 	held_server_id: createStringType(1, 128)
 		.nullish()
-		.describe('Stage tree node the listener connection holds, sent when it is re-tokened'),
+		.describe('Stage tree node the listener connection is attached to, sent when it is re-tokened'),
 });
 
 const StageTokenResult = z.union([
@@ -180,7 +180,7 @@ const PersistedVoiceState = VoiceStateResponse.extend({
 		.max(128)
 		.nullable()
 		.optional()
-		.describe('Voice server that holds the connection, read back when a restarted gateway restores it'),
+		.describe('Voice server that hosts the connection, read back when a restarted gateway restores it'),
 });
 
 export type PersistedVoiceState = z.infer<typeof PersistedVoiceState>;
@@ -245,7 +245,7 @@ export const RpcRequest = z.discriminatedUnion('type', [
 	z.object({
 		type: z
 			.literal('voice_participants_present')
-			.describe('Request type for asking whether voice servers still hold guild voice connections'),
+			.describe('Request type for checking whether voice servers still host guild voice connections'),
 		guild_id: SnowflakeType.describe('ID of the guild'),
 		connections: z
 			.array(
@@ -806,7 +806,7 @@ export const RpcResponse = z.discriminatedUnion('type', [
 						present: z
 							.boolean()
 							.nullable()
-							.describe('Whether a voice server holds the connection, or null when a server could not be asked'),
+							.describe('Whether a voice server hosts the connection, or null when a server could not be queried'),
 					}),
 				)
 				.describe('One answer per connection asked'),

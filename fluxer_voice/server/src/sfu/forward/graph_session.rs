@@ -331,7 +331,7 @@ impl ChannelGraph {
             .channels
             .get_mut(channel)
             .and_then(|entry| entry.sessions.get_mut(key))
-            .expect("an admitted session holds its screen audio claim");
+            .expect("an admitted session has its screen audio claim");
         assert_eq!(
             session.ssrcs.screen_audio,
             crate::sfu::session::screen_audio_ssrc(session.base_ssrc)

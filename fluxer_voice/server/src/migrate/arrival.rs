@@ -34,7 +34,7 @@ pub enum ArrivalRefusal {
     MoveWithoutIdentify,
     #[error("a move was presented with a token that has no move claim")]
     IdentifyWithoutClaim,
-    #[error("this node holds no imported peer for the connection")]
+    #[error("this node has no imported peer for the connection")]
     UnknownPeer,
     #[error("the imported connection is already attached")]
     AlreadyAttached,
@@ -42,11 +42,11 @@ pub enum ArrivalRefusal {
     Replay,
     #[error("the move expired before the arrival")]
     Expired,
-    #[error("the move names a source that does not own the connection")]
+    #[error("the move refers to a source that does not own the connection")]
     WrongSource,
-    #[error("this node holds no span for the room")]
+    #[error("this node has no span for the room")]
     NoSpan,
-    #[error("the imported peer holds no leaf in the call group")]
+    #[error("the imported peer has no leaf in the call group")]
     NotInGroup,
     #[error("the move was refused: {0}")]
     Admission(MoveAdmissionRefusal),

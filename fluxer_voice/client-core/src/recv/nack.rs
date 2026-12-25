@@ -115,7 +115,7 @@ impl ReorderHistogram {
                 return Duration::from_micros((bucket as u64 + 1) * REORDER_BUCKET_US);
             }
         }
-        unreachable!("the buckets hold every sample")
+        unreachable!("the buckets cover every sample")
     }
 }
 

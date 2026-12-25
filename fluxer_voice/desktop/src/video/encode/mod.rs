@@ -160,7 +160,7 @@ pub enum EncodeError {
     AccessUnitTooLarge(usize),
     #[error("encoder {name} could not import the GPU frame: {reason}")]
     Import { name: &'static str, reason: String },
-    #[error("encoder {name} skipped a GPU frame its producer still held")]
+    #[error("encoder {name} skipped a GPU frame its producer still used")]
     Busy { name: &'static str },
     #[error("encoder {name} skipped a GPU frame it could not open or lock")]
     InteropBusy { name: &'static str },

@@ -864,7 +864,7 @@ impl MigDesk {
                 event = "voice_mig_move_target_unreachable",
                 room,
                 node = slot.target.as_ref(),
-                "voice migration kept a mover whose target the room link no longer reaches"
+                "voice migration kept a mover whose target the room link no longer connects to"
             );
             let Some(slot) = state.movers.sources.get_mut(&slot_key) else {
                 return;

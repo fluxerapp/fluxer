@@ -271,6 +271,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `MAX_GUILD_CHANNELS` | You can't have more than {count} community channels |
 | `MAX_GUILD_MEMBERS` | You can't have more than {count} community members |
 | `MAX_GUILD_ROLES` | You can't have more than {count} community roles |
+| `MAX_GUILD_SOUNDBOARD_SOUNDS` | You can't have more than {count} soundboard sounds |
 | `MAX_INVITES` | You can't have more than {count} invites |
 | `MAX_PINNED_THREADS_IN_FORUM` | This channel is at its pinned post limit of {count} |
 | `MAX_POLL_VOTES` | This answer can't have more than {count} votes |
@@ -420,12 +421,16 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `UNKNOWN_REPORT` | Unknown report |
 | `UNKNOWN_ROLE` | Role wasn't found |
 | `UNKNOWN_SIGN_IN_TICKET` | This sign-in attempt has expired |
+| `UNKNOWN_SOUNDBOARD_SOUND` | Unknown soundboard sound |
 | `UNKNOWN_STAGE_INSTANCE` | Unknown stage instance |
 | `UNKNOWN_FAVORITE_ITEM` | That favorite wasn't found |
 | `UNKNOWN_STICKER` | Unknown sticker |
 | `UNKNOWN_THREAD_MEMBER` | Thread member wasn't found |
 | `UNKNOWN_USER` | User wasn't found |
 | `UNKNOWN_USER_FLAG` | The specified user flag isn't recognized |
+| `UNKNOWN_VOICE_OPS_JOB` | Unknown voice operations job |
+| `UNKNOWN_VOICE_OPS_PIN` | Unknown voice placement pin |
+| `UNKNOWN_VOICE_QOS_RULE` | Unknown voice quality rule |
 | `UNKNOWN_VOICE_REGION` | Unknown voice region |
 | `UNKNOWN_VOICE_SERVER` | Unknown voice server |
 | `UNKNOWN_VOICE_STATE` | Unknown voice state |
@@ -447,11 +452,24 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `VOICE_JOIN_KEY_MISMATCH` | The voice server rejected its API key and secret |
 | `VOICE_JOIN_TOKEN_BUSY` | Another voice server is joining with this token right now |
 | `VOICE_JOIN_TOKEN_INVALID` | The voice join token is not valid |
+| `VOICE_MIGRATION_API_NOT_READY` | Calls can't move until every API server runs a build that can move them |
+| `VOICE_MIGRATION_CONFLICT` | Every selected call is already being moved |
+| `VOICE_MOVES_DISABLED` | Moving calls between voice servers is turned off |
+| `VOICE_MOVE_P2P_CHANNEL` | Members can't be moved into a peer-to-peer channel. They have to join it themselves |
+| `VOICE_MOVE_TARGET_AGE_RESTRICTED` | This member isn't eligible for mature content, so they can't be moved into this channel |
+| `VOICE_MOVE_TARGET_UNSUPPORTED` | This member can't be moved there because their app can't join the voice system that channel uses |
 | `VOICE_NODE_SIGNATURE_INVALID` | The voice server's signature doesn't match its secret |
 | `VOICE_NODE_TOKEN_EXPIRED` | The voice server's request is expired or not valid yet. Check the clock on that machine |
 | `VOICE_NODE_UNKNOWN` | No voice server has this API key |
+| `VOICE_OPS_CANARY_NOT_RUNNING` | No canary is running |
+| `VOICE_OPS_JOB_STATE_CONFLICT` | The job can't do that in its current state |
+| `VOICE_OPS_PIN_VERSION_CONFLICT` | This placement pin changed since you read it. Read it again and retry |
+| `VOICE_OPS_STATE_TRANSITION_INVALID` | The voice server can't go to that state from the one it's in |
+| `VOICE_OPS_TABLES_MISSING` | The voice operations tables don't exist yet |
+| `VOICE_QOS_RULE_VERSION_CONFLICT` | This voice quality rule changed since you read it. Read it again and retry |
 | `VOICE_SERVER_API_KEY_IN_USE` | Another voice server already uses this API key |
 | `VOICE_SERVER_ID_IN_USE` | Another voice server already uses this ID |
+| `VOICE_SERVER_UNSUPPORTED_BACKEND` | This action isn't available for this type of voice server |
 | `WEBAUTHN_CREDENTIAL_LIMIT_REACHED` | You can't have more than {count} WebAuthn credentials |
 | `WEBHOOK_FORUM_TARGET_CONFLICT` | You can't specify both `thread_id` and `thread_name` |
 | `WEBHOOK_FORUM_TARGET_REQUIRED` | Webhooks posting to this channel need a `thread_id` or a `thread_name` |
@@ -688,6 +706,10 @@ These are the values of `code` inside `errors`.
 | `SETUP_TOKEN_REQUIRED` | This instance is not set up yet |
 | `SMTP_HOST_REQUIRED` | Enter an SMTP server before turning on email delivery |
 | `SNOWFLAKE_OUT_OF_RANGE` | Invalid snowflake |
+| `SOUNDBOARD_SOUND_DURATION_EXCEEDS_LIMIT` | Soundboard sounds can be at most {max_seconds} seconds long |
+| `SOUNDBOARD_SOUND_INVALID_FORMAT` | Soundboard sounds must be MP3 or OGG audio |
+| `SOUNDBOARD_SOUND_SIZE_EXCEEDS_LIMIT` | Soundboard sounds can be at most {max_kib} KiB |
+| `SOUNDBOARD_SOUND_UPLOAD_FAILED` | We couldn't upload the sound |
 | `SSO_ACCOUNT_LINKED_TO_ANOTHER_IDENTITY` | This account is already linked to a different SSO identity |
 | `SSO_ACCOUNT_LINK_REQUIRES_SIGN_IN` | An account with this email already exists. Sign in to it another way, then connect single sign-on |
 | `SSO_DISCOVERY_FAILED` | Couldn't connect to the sign-in provider at its issuer URL |

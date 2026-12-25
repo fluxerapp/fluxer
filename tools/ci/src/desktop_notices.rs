@@ -1732,7 +1732,7 @@ async fn render(inputs: &Inputs, shipped: &[&LockRow], mirror_base: &str) -> Res
     writeln!(out, "## License of the addon\n")?;
     writeln!(
         out,
-        "Fluxer is licensed under AGPL-3.0-or-later, and its source code is at https://github.com/fluxerapp/fluxer. The addon links FFmpeg and x264 statically. Both are licensed under GPL-2.0-or-later, which allows their use under version 3 of the GPL, and version 3 of the GPL allows combining them with AGPL-3.0 code. The addon as a whole is distributed under AGPL-3.0-or-later. As section 13 of both licenses says, the terms of GPL-3.0-or-later continue to apply to the FFmpeg and x264 parts of the addon, and every other library keeps the license reproduced for it below.\n"
+        "Fluxer is licensed under AGPL-3.0-or-later, and its source code is at https://github.com/fluxerapp/fluxer. The addon links FFmpeg and x264 statically. Both are licensed under GPL-2.0-or-later, which allows their use under version 3 of the GPL, and version 3 of the GPL allows combining them with AGPL-3.0 code. The addon as a whole is distributed under AGPL-3.0-or-later. As section 13 of both licenses states, the terms of GPL-3.0-or-later continue to apply to the FFmpeg and x264 parts of the addon, and every other library keeps the license reproduced for it below.\n"
     )?;
     if texts.contain_ijg_code() {
         writeln!(
@@ -1836,7 +1836,7 @@ async fn render(inputs: &Inputs, shipped: &[&LockRow], mirror_base: &str) -> Res
     writeln!(out, "\n## License texts\n")?;
     writeln!(
         out,
-        "Each text below is reproduced from the source it names. A crate that is not listed under any text publishes no license file, and its license is the SPDX expression in the table above.\n"
+        "Each text below is reproduced from the source listed with it. A crate that is not listed under any text publishes no license file, and its license is the SPDX expression in the table above.\n"
     )?;
     for (title, users, body) in &texts.groups {
         let fence = fence_for(body);

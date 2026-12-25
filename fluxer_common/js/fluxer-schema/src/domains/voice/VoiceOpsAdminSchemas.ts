@@ -299,7 +299,7 @@ export const AdminVoiceOpsJob = z.object({
 	granularity: z.enum(VOICE_OPS_GRANULARITIES),
 	selector_fields: z
 		.record(z.string(), Count)
-		.describe('Selector field names with how many values each holds. The values are on the rooms route'),
+		.describe('Selector field names with how many values each has. The values are on the rooms route'),
 	target: VoiceOpsTargetSchema.nullable(),
 	scope: VoiceOpsScopeSchema.nullable(),
 	band: VoiceOpsBandSchema.nullable(),
@@ -488,7 +488,7 @@ export const AdminVoiceOpsCanaryResponse = z.object({
 				outcome: z
 					.enum(VOICE_OPS_CANARY_NODE_OUTCOMES)
 					.describe(
-						'evacuating: a drain moves its calls away. cordoned: it takes no new calls. unchanged: it was already out of new calls and kept its state. failed: it could not be held out of new calls or is gone',
+						'evacuating: a drain moves its calls away. cordoned: it takes no new calls. unchanged: it was already out of new calls and kept its state. failed: it could not be kept out of new calls or is gone',
 					),
 				job_id: SnowflakeStringType.nullable(),
 			}),

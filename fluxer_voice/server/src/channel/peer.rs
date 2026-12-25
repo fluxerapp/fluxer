@@ -680,7 +680,7 @@ impl Room {
         };
         assert!(
             peer.entry.generation >= generation,
-            "a removal retry never names a generation the room has not issued"
+            "a removal retry never refers to a generation the room has not issued"
         );
         if peer.entry.generation > generation {
             return;

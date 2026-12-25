@@ -219,7 +219,10 @@ impl DrmOwnerSlab {
     fn release(&self, index: usize) {
         let slot = &self.slots[index];
         let frame = unsafe { (*slot.frame.get()).take() };
-        assert!(frame.is_some(), "a released DRM owner slot held a frame");
+        assert!(
+            frame.is_some(),
+            "a released DRM owner slot still had a frame"
+        );
         drop(frame);
         let mask = 1_u32 << index;
         let previous = self.free.fetch_or(mask, Ordering::AcqRel);

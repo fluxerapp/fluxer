@@ -416,9 +416,9 @@ pub enum ChannelError {
     Removed,
     #[error("the media plane refused the session")]
     MediaAdmissionFailed,
-    #[error("the claim names a room kind the room was not pinned to")]
+    #[error("the claim sets a room kind the room was not pinned to")]
     RoomKindMismatch,
-    #[error("the claim names stage facts that do not fit it")]
+    #[error("the claim contains stage facts that do not fit it")]
     StageFacts,
 }
 
@@ -517,7 +517,7 @@ impl ChannelHandle {
                 room = self.room.0.as_str(),
                 pinned = mismatch.pinned.wire_value(),
                 claim = mismatch.claim.wire_value(),
-                "voice claim names a room kind the room was not pinned to"
+                "voice claim sets a room kind the room was not pinned to"
             );
             ChannelError::RoomKindMismatch
         })

@@ -83,7 +83,7 @@ pub enum StageFactsError {
     UnknownRole(String),
     #[error("stage metadata field {0} does not fit the rest of the claim")]
     Inconsistent(&'static str),
-    #[error("the stage metadata names room {claimed:?}, not the connect room")]
+    #[error("the stage metadata is for room {claimed:?}, not the connect room")]
     RoomMismatch { claimed: String },
 }
 

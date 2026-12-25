@@ -223,7 +223,7 @@ export function VoiceAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Creates a new voice server in a region. On an instance that is not self-hosted a fluxer_voice server starts cordoned, whatever draining says, until an operator makes it active in voice operations. Requires the VOICE_SERVER_CREATE permission.',
+				'Creates a new voice server in a region. On an instance that is not self-hosted a fluxer_voice server starts cordoned, whatever draining is set to, until an operator makes it active in voice operations. Requires the VOICE_SERVER_CREATE permission.',
 		}),
 		async (ctx) => {
 			const adminService = ctx.get('adminService');

@@ -114,7 +114,7 @@ export const VoiceFluxerVoiceOutcomeReportQoe = z
 export const VoiceFluxerVoiceOutcomeReportRequest = z
 	.object({
 		connection_id: createStringType(1, 128).describe(
-			'The voice connection the report is about, as its join grant named it. It is checked once against the grants of the caller and is not kept with the counts',
+			'The voice connection the report is about, as given in its join grant. It is checked once against the grants of the caller and is not kept with the counts',
 		),
 		engine: FluxerVoiceReportEngine,
 		native_unavailable: FluxerVoiceReportNativeUnavailable.nullable().describe(

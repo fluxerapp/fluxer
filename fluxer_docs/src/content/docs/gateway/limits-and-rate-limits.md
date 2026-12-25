@@ -44,6 +44,7 @@ Every client payload counts towards the first three budgets.
 | Request Forum Unreads | 5 per WebSocket per rolling 5 seconds | The command is dropped |
 | Voice Signal | 240 per WebSocket per rolling 10 seconds | The command is dropped |
 | Request Guild Members | 12 per account and 40 per guild per rolling 10 seconds | The command is dropped |
+| Request Soundboard Sounds | 12 per account per rolling 10 seconds | The command is dropped |
 
 Fluxer applies the first two Voice State Updates per WebSocket in a rolling second. Later ones wait in a queue of up to 64 and are applied one every 500 ms. A newer update for the same `guild_id` and `connection_id` replaces one that is still waiting, and a full queue drops its oldest update.
 
@@ -76,6 +77,6 @@ Going over an Identify limit closes the connection with `4002`. Other out-of-ran
 
 A refused voice join does not close the connection. It sends a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) with the refusal code.
 
-A [guild voice channel](/voice/#capacity) admits at most `user_limit` users, where `0` means no limit. Once anyone has a camera on, it admits at most 25 users, and a 26th camera is refused with `VOICE_CAMERA_USER_LIMIT`. A peer-to-peer call has at most [`max_participants`](/admin-api/instance/#peer-to-peer-voice-configuration-object) participants, 2 by default and never more than 4, and refuses more with `VOICE_CHANNEL_FULL`. One user has at most `voice_connection_limit` connections in one guild voice channel (default 5, range 1-100).
+A [guild voice channel](/voice/#capacity) admits at most `user_limit` users, where `0` means no limit. A member a moderator moves in can join past `user_limit`. In a room on the [Fluxer voice server](/voice/#fluxer-voice), a member with `MOVE_MEMBERS` in the channel can join past it too. In a LiveKit room, once anyone has a camera on, it admits at most 25 users, and a 26th camera is refused with `VOICE_CAMERA_USER_LIMIT`. A room on the [Fluxer voice server](/voice/#fluxer-voice) has neither limit: any member may turn on a camera, and each viewer gets lower video quality or fewer live videos when its connection or device can't keep up. A peer-to-peer call has at most [`max_participants`](/admin-api/instance/#peer-to-peer-voice-configuration-object) participants, 2 by default and never more than 4, and refuses more with `VOICE_CHANNEL_FULL`. A room on the Fluxer voice server accepts as many connections as its servers report they can take, and at most about 3,000 members in its encryption group, and refuses more with `VOICE_CHANNEL_FULL`. One user has at most `voice_connection_limit` connections in one guild voice channel (default 5, range 1-100).
 
 A [stage channel](/voice/#stage-capacity) admits at most `user_limit` participants, or the instance limit (10,000 by default) when it is `0`. A member with `MOVE_MEMBERS` and a stage moderator can join past `user_limit` but not past the instance limit. A stage admits at most 400 audience joins a second, and a join over that rate gets [Voice Join Queued](/gateway/events/#voice-join-queued) and no Gateway Error.

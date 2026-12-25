@@ -28563,7 +28563,7 @@
 					}
 				},
 				"summary": "Report how a voice session ended",
-				"description": "Records which voice engine a session ran on, why the desktop native engine was not used or stopped, how the session ended and how smooth it was. The report names the voice connection it is about, which must come from a Fluxer voice server grant given to the caller in the last 24 hours, and each connection is counted by how its session ended: a later report for the same connection replaces one that named a failure, and a connection whose session ended cleanly takes no further report. It has no user content and no per-user audio levels, and Fluxer counts it by engine, reason, outcome and operating system with no connection or user in the counts.",
+				"description": "Records which voice engine a session ran on, why the desktop native engine was not used or stopped, how the session ended and how smooth it was. The report identifies the voice connection it is about, which must come from a Fluxer voice server grant given to the caller in the last 24 hours, and each connection is counted by how its session ended: a later report for the same connection replaces one that reported a failure, and a connection whose session ended cleanly takes no further report. It has no user content and no per-user audio levels, and Fluxer counts it by engine, reason, outcome and operating system with no connection or user in the counts.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -28624,7 +28624,7 @@
 					}
 				},
 				"summary": "Check whether a voice server is up",
-				"description": "Checks the health of the Fluxer voice server a voice connection is resuming to, within one second, so a client whose resume does not open can tell a slow server from one that is gone. A server found down is no longer used for new placements, so a rejoin lands on another server. The connection must come from a Fluxer voice server grant given to the caller in the last 24 hours, and the endpoint must be the server that grant placed it on, the server that last reported it joined, or a server it was given a Go Live stream connection on in the last 24 hours. The check changes nothing about the connection or its voice state.",
+				"description": "Checks the health of the Fluxer voice server a voice connection is resuming to, within one second, so a client whose resume does not open can distinguish a slow server from one that is gone. A server found down is no longer used for new placements, so a rejoin goes to another server. The connection must come from a Fluxer voice server grant given to the caller in the last 24 hours, and the endpoint must be the server that grant placed it on, the server that last reported it joined, or a server it was given a Go Live stream connection on in the last 24 hours. The check changes nothing about the connection or its voice state.",
 				"security": [{"sessionToken": []}],
 				"requestBody": {
 					"required": true,
@@ -31543,7 +31543,7 @@
 					"features": {
 						"type": "array",
 						"items": {"type": "string"},
-						"description": "What this API supports for voice servers. server_addresses means it accepts public_ipv4 and public_ipv6 in updates, stopping means it accepts stopping in updates, evacuate means it moves calls off a stopping server that asks for it, migrate means participant events may have topology and owner epochs, operator_state means the operator state of the server lives on the API"
+						"description": "What this API supports for voice servers. server_addresses means it accepts public_ipv4 and public_ipv6 in updates, stopping means it accepts stopping in updates, evacuate means it moves calls off a stopping server that requests it, migrate means participant events may have topology and owner epochs, operator_state means the operator state of the server is stored on the API"
 					},
 					"health": {
 						"description": "Health of the server as this API node last saw it",
@@ -31767,7 +31767,7 @@
 				"type": "object",
 				"properties": {
 					"connection_id": {
-						"description": "The voice connection whose server is checked, as its join grant named it. It must come from a Fluxer voice server grant given to the caller",
+						"description": "The voice connection whose server is checked, as given in its join grant. It must come from a Fluxer voice server grant given to the caller",
 						"type": "string"
 					},
 					"endpoint": {
@@ -31787,7 +31787,7 @@
 				"type": "object",
 				"properties": {
 					"connection_id": {
-						"description": "The voice connection the report is about, as its join grant named it. It is checked once against the grants of the caller and is not kept with the counts",
+						"description": "The voice connection the report is about, as given in its join grant. It is checked once against the grants of the caller and is not kept with the counts",
 						"type": "string"
 					},
 					"engine": {

@@ -464,7 +464,7 @@ export function VoiceQosAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Resets strikes or clears the enforcement ladder of a person on the voice servers they are on. This is transient, so use a rule for anything that must outlast a rejoin. Direct message calls need VOICE_QOS_DM_LIST: without it they are left alone and counted in hidden_dm_rooms, and a room that names one fails with MISSING_ACL. Needs an X-Audit-Log-Reason header. Creates audit log entry. Requires VOICE_QOS_LIVE_ACT permission.',
+				'Resets strikes or clears the enforcement ladder of a person on the voice servers they are on. This is transient, so use a rule for anything that must outlast a rejoin. Direct message calls need VOICE_QOS_DM_LIST: without it they are left alone and counted in hidden_dm_rooms, and a room that refers to one fails with MISSING_ACL. Needs an X-Audit-Log-Reason header. Creates audit log entry. Requires VOICE_QOS_LIVE_ACT permission.',
 		}),
 		async (ctx) => {
 			return ctx.json(

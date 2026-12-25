@@ -219,7 +219,7 @@ async function backfillPage(job: BackfillJob, pageSize: number, lock: string): P
 async function backfillSoundboardPermissionsPage(payload: unknown, pageSize: number): Promise<void> {
 	const job = JobSchema.parse(payload);
 	if (!(await isSoundboardEnabled())) {
-		Logger.info(job, 'Held a soundboard permission backfill job while the soundboard is off');
+		Logger.info(job, 'Deferred a soundboard permission backfill job while the soundboard is off');
 		return;
 	}
 	const {kvClient, workerService} = getWorkerDependencies();

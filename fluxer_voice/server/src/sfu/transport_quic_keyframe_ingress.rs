@@ -121,7 +121,7 @@ async fn filter_spanned_keyframe_stream(
     assert_eq!(packets.len(), parsed_packets.len());
     let ssrc = parsed_packets
         .first()
-        .expect("a routed keyframe stream holds a packet")
+        .expect("a routed keyframe stream contains a packet")
         .meta
         .ssrc;
     let mut verdicts: Vec<Option<UnionVerdict>> = Vec::with_capacity(parsed_packets.len());

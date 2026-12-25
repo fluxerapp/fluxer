@@ -256,7 +256,7 @@ impl PacedDatagrams {
             PacedKind::Retransmission => self.retransmits.pop_front(),
             PacedKind::Media => self.queue.pop_front(),
         }
-        .expect("the chosen queue holds a datagram");
+        .expect("the chosen queue contains a datagram");
         self.forget(paced.repair.is_some(), &paced.datagram);
         self.pacer.register_send(paced.datagram.len());
         if paced.repair.is_some() {

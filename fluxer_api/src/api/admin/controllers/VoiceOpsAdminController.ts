@@ -216,7 +216,7 @@ export function VoiceOpsAdminController(app: HonoApp) {
 			statusCode: 200,
 			security: 'adminApiKey',
 			tags: 'Admin',
-			description: `Starts a job that moves the calls or people a selector picks onto a target, evens out load, or gathers a call onto one server. options.dry_run returns the plan with targets and warnings and saves nothing. options.action_id makes a retry return the first job. Without VOICE_QOS_DM_LIST a selector reaches guild calls only and dm_calls is refused. Fails with VOICE_MIGRATION_CONFLICT when every selected call is already moving, VOICE_MIGRATION_API_NOT_READY, VOICE_MOVES_DISABLED or VOICE_OPS_TABLES_MISSING. ${REASON_NOTE} Requires VOICE_OPS_MOVE_RUN permission.`,
+			description: `Starts a job that moves the calls or people a selector picks onto a target, evens out load, or gathers a call onto one server. options.dry_run returns the plan with targets and warnings and saves nothing. options.action_id makes a retry return the first job. Without VOICE_QOS_DM_LIST a selector matches guild calls only and dm_calls is refused. Fails with VOICE_MIGRATION_CONFLICT when every selected call is already moving, VOICE_MIGRATION_API_NOT_READY, VOICE_MOVES_DISABLED or VOICE_OPS_TABLES_MISSING. ${REASON_NOTE} Requires VOICE_OPS_MOVE_RUN permission.`,
 		}),
 		async (ctx) => {
 			const body = ctx.req.valid('json');
@@ -287,7 +287,7 @@ export function VoiceOpsAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Lists every call a job holds with its step and outcome, and the full selector. Direct message calls and dm_calls values are shown only with VOICE_QOS_DM_LIST. Requires VOICE_OPS_JOB_LIST permission.',
+				'Lists every call in a job with its step and outcome, and the full selector. Direct message calls and dm_calls values are shown only with VOICE_QOS_DM_LIST. Requires VOICE_OPS_JOB_LIST permission.',
 		}),
 		async (ctx) => {
 			const {job_id} = ctx.req.valid('param');
@@ -393,7 +393,7 @@ export function VoiceOpsAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Gets the home and satellites of a call, the job that holds it, and what each server reports about its role, owners and links. A direct message call also needs VOICE_QOS_DM_LIST. Requires VOICE_OPS_JOB_LIST permission.',
+				'Gets the home and satellites of a call, the job that has locked it, and what each server reports about its role, owners and links. A direct message call also needs VOICE_QOS_DM_LIST. Requires VOICE_OPS_JOB_LIST permission.',
 		}),
 		async (ctx) => {
 			const {room} = ctx.req.valid('param');
@@ -420,7 +420,7 @@ export function VoiceOpsAdminController(app: HonoApp) {
 			security: 'adminApiKey',
 			tags: 'Admin',
 			description:
-				'Scores every voice server for a new call, or for moving a live call, and shows the filters each one failed and the score terms. A direct message call, also one named by a channel_id without a guild, needs VOICE_QOS_DM_LIST too. Requires VOICE_OPS_PIN_LIST permission.',
+				'Scores every voice server for a new call, or for moving a live call, and shows the filters each one failed and the score terms. A direct message call, also one given by a channel_id without a guild, needs VOICE_QOS_DM_LIST too. Requires VOICE_OPS_PIN_LIST permission.',
 		}),
 		async (ctx) => {
 			const query = ctx.req.valid('query');

@@ -206,6 +206,25 @@ The request is a plain GET with the user agent `Fluxer`. It has no instance ID, 
 - `fluxerd version --check` asks each time you run it, even with the check off.
 - A list Fluxer saved before you turned the check off stays in the admin panel and `rexctl status` until you upgrade past it.
 
+## Entrance sounds after the soundboard upgrade
+
+The soundboard stays off until you set `soundboard_enabled` in the Fluxer voice configuration. While it is off, [entrance sounds](/http-api/entrance-sounds/) work as before and nothing here needs to run. Run the command below before you turn the soundboard on.
+
+Turning the soundboard on turns the entrance sounds people uploaded before it into [legacy sounds](/http-api/soundboard/#legacy-sounds). Each one keeps working as its owner's entrance sound once you run the command below. It copies each clip to where the soundboard reads it and moves each person's entrance sound choices into their guild settings. It never changes an entrance sound someone has already picked, so you can run it again safely.
+
+Run it with `--dry-run` first, which prints the same report and changes nothing.
+
+| How Fluxer runs | Command |
+| --- | --- |
+| Compose file | `docker compose exec fluxer /opt/fluxer/current/bin/node /opt/fluxer/current/api/dist/MigrateEntrypoint.js soundboard-legacy --dry-run` |
+| `docker run` | `docker exec fluxer /opt/fluxer/current/bin/node /opt/fluxer/current/api/dist/MigrateEntrypoint.js soundboard-legacy --dry-run` |
+| Podman | `podman exec fluxer /opt/fluxer/current/bin/node /opt/fluxer/current/api/dist/MigrateEntrypoint.js soundboard-legacy --dry-run` |
+| Kubernetes | `kubectl -n fluxer exec fluxer-0 -- /opt/fluxer/current/bin/node /opt/fluxer/current/api/dist/MigrateEntrypoint.js soundboard-legacy --dry-run` |
+
+Then run the same command without `--dry-run`. The command prints a JSON report. It exits with 0 when every clip was copied and checked, and with 3 when a clip is missing or its copy has the wrong size. The `mismatches` list in the report shows those clips. Choices for direct messages are dropped, because entrance sounds play only in community voice channels.
+
+Once that run exits with 0, add `--cleanup` to delete the old copies of the clips. It checks every copy again first. When any copy is missing or has the wrong size it exits with 3, lists those clips under `mismatches` and deletes nothing, so run the command without `--cleanup` again before you retry. `--cleanup --dry-run` reports how many old clips it would delete.
+
 ## PostgreSQL upgrades
 
 The container image has PostgreSQL 17, and an image upgrade never changes it.

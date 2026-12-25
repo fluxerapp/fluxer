@@ -1574,7 +1574,7 @@ impl Room {
                 event = "voice_channel_legacy_arrival",
                 room = self.id.0.as_str(),
                 owner = snapshot.owner.as_str(),
-                "voice channel handed a legacy participant to the node it reconnected to"
+                "voice channel transferred a legacy participant to the node it reconnected to"
             );
             return true;
         }

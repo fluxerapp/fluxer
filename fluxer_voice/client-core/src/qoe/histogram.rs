@@ -56,7 +56,7 @@ impl LogHistogram {
                 return Some(self.sums[bucket].saturating_add(count / 2) / count);
             }
         }
-        unreachable!("the buckets hold every recorded sample")
+        unreachable!("the buckets cover every recorded sample")
     }
 
     fn bucket(micros: u64) -> usize {

@@ -231,7 +231,7 @@ impl MigDesk {
                         event = "voice_mig_rescue_unsent",
                         room,
                         node = home.as_ref(),
-                        "voice migration holds a rescue request until the home link answers"
+                        "voice migration keeps a rescue request until the home link answers"
                     );
                 }
             }

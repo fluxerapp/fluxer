@@ -28,7 +28,7 @@ Every route can also return these statuses.
 
 ### Sizes and ranges
 
-- Attachments without a transformation, entrance sounds and static objects stream the stored bytes and have no size limit.
+- Attachments without a transformation, soundboard sounds and static objects stream the stored bytes and have no size limit.
 - Every route accepts `Range` when it returns the stored bytes unchanged. A satisfiable [range](/media-proxy/overview/#byte-ranges) returns 206, and an unsatisfiable one returns 416.
 - A transformed response ignores `Range` and is always complete.
 
@@ -111,11 +111,11 @@ Most origin 4xx statuses, such as 403, 404 and 429, come back with the same stat
 
 Returns a theme stylesheet written by the [themes resource](/http-api/themes/) as `text/css; charset=utf-8`. The path must end in `.css`.
 
-## Get entrance sound
+## Get soundboard sound
 
-<RouteHeader method="GET" path="/entrance-sounds/{user_id}/{filename}" unauthenticated />
+<RouteHeader method="GET" path="/soundboard-sounds/{sound_id}" unauthenticated />
 
-Returns the audio of an [entrance sound](/http-api/entrance-sounds/). `filename` is `{hash}.{ext}`, with the hash from the API and one of the extensions `mp3`, `ogg`, `m4a` or `wav`.
+Returns the audio of a [soundboard sound](/http-api/soundboard/) with its stored content type. `sound_id` is the sound's ID with no extension. Guild sounds are MP3 or OGG. The [default sounds](/http-api/soundboard/#default-sounds) are built into the Media Proxy and served as MP3 (`audio/mpeg`) without a storage read, so every instance has them. [Legacy sounds](/http-api/soundboard/#legacy-sounds) keep the format they were uploaded in, which can also be M4A or WAV.
 
 ## Image asset contract
 

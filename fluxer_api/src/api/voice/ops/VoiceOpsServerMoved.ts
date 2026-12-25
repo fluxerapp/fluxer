@@ -111,7 +111,10 @@ export class VoiceOpsServerMoved {
 				this.queued.set(key, {move: entry.move, attempts, dueAt: this.now() + delayMs});
 			} else {
 				if (outcome === 'failed') {
-					Logger.warn({conn: entry.move.conn, attempts}, 'Gave up telling the gateway where a voice move landed');
+					Logger.warn(
+						{conn: entry.move.conn, attempts},
+						'Gave up reporting the destination of a voice move to the gateway',
+					);
 				}
 				this.queued.delete(key);
 			}

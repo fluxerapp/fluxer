@@ -27,7 +27,13 @@ Every [Gateway payload](/gateway/overview/#gateway-payload) has an opcode, and t
 | 14 | Lazy Request | Client to server. A [Lazy Request object](/gateway/commands/#lazy-request) |
 | 15 | Request Guild Counts | Client to server. A [Request Guild Counts object](/gateway/commands/#request-guild-counts) |
 | 16 | Request Channel Member Counts | Client to server. A [Request Channel Member Counts object](/gateway/commands/#request-channel-member-counts) |
+| 18 | Stream Create | Client to server. A [Stream Create object](/gateway/commands/#stream-create) |
+| 19 | Stream Delete | Client to server. A [Stream Delete object](/gateway/commands/#stream-delete) |
+| 20 | Stream Watch | Client to server. A [Stream Watch object](/gateway/commands/#stream-watch) |
+| 21 | Stream Ping | Client to server. A [Stream Ping object](/gateway/commands/#stream-ping) |
+| 22 | Stream Set Paused | Client to server. A [Stream Set Paused object](/gateway/commands/#stream-set-paused) |
 | 28 | Request Forum Unreads | Client to server. A [Request Forum Unreads object](/gateway/threads/#request-forum-unreads) |
+| 31 | Request Soundboard Sounds | Client to server. A [Request Soundboard Sounds object](/gateway/commands/#request-soundboard-sounds) |
 
 Ignore a server opcode that isn't in this table.
 
@@ -39,6 +45,7 @@ Opcode `12` tells the session that sent a [Voice State Update](/gateway/commands
 | --- | --- | --- |
 | code | string | The refusal code |
 | message | string | A readable description for logs |
+| fluxer_voice? | boolean | Only sent, as `true`, when the refusal is for the [Fluxer voice server](/voice/#fluxer-voice). Both `VOICE_E2EE_REQUIRED` causes share the code, so use this field to distinguish them |
 
 ```json
 {
@@ -56,12 +63,16 @@ A refused voice join or update gets one of these codes. Show the user why it fai
 | --- | --- | --- |
 | `VOICE_PERMISSION_DENIED` | Missing voice permissions | The member lacks VIEW_CHANNEL or CONNECT |
 | `VOICE_MEMBER_TIMED_OUT` | Voice member is timed out | The member has an active timeout |
-| `VOICE_CHANNEL_FULL` | Voice channel is full | The channel is at its `user_limit`, at 25 users while anyone has a camera on, or the peer-to-peer call is full |
+| `VOICE_CHANNEL_FULL` | Voice channel is full | The channel is at its `user_limit` (in a room on the [Fluxer voice server](/voice/#fluxer-voice), only for a member without `MOVE_MEMBERS` in it who is no stage moderator), at 25 users while anyone has a camera on in a LiveKit room, the peer-to-peer call is full, or the room on the [Fluxer voice server](/voice/#fluxer-voice) is at the connection or encryption group limit its servers report |
 | `VOICE_CONNECTION_LIMIT_REACHED` | Voice connection limit reached | The user has `voice_connection_limit` connections in the channel |
-| `VOICE_CAMERA_USER_LIMIT` | Too many users in channel to enable camera | 25 members already have a camera on |
+| `VOICE_CAMERA_USER_LIMIT` | Too many users in channel to enable camera | 25 members already have a camera on in a LiveKit room. Rooms on the [Fluxer voice server](/voice/#fluxer-voice) don't refuse a camera and lower video quality instead |
 | `VOICE_UNCLAIMED_ACCOUNT` | Claim your account to join voice | An unclaimed account joins a one-on-one call or a voice channel in a guild it doesn't own |
 | `VOICE_ACCOUNT_VERIFICATION_REQUIRED` | Confirm an email address to join voice | The instance's `interaction_tier` is `enforced` and the account isn't [verified](/http-api/users/#account-tiers) |
+| `VOICE_AGE_RESTRICTED` | You must be 18 or older to join this channel | An account under 18 joins or is moved into a voice or stage channel that is 18+, or any voice or stage channel of an 18+ guild |
 | `VOICE_E2EE_REQUIRED` | This voice channel is end-to-end encrypted and requires a client with E2EE support | Voice encryption is on, everyone in the channel is `e2ee_capable`, and the session (not a bot) didn't identify with it |
+| `VOICE_E2EE_REQUIRED` | This call uses Fluxer's new voice system, which this app can't join yet | The channel or call is on or starting on the [Fluxer voice server](/voice/#fluxer-voice) and the join didn't send `fluxer_voice: true`. A bot gets its own message whatever it sends |
+| `VOICE_ENGINE_UNAVAILABLE` | The new voice system is unavailable right now. Try again shortly. | The join sent `fluxer_voice: true` to a channel or call on or starting on the Fluxer voice server, and no Fluxer voice server can take it right now. [Fluxer voice](/gateway/events/#fluxer-voice) has the join rules |
+| `VOICE_NOT_CONFIGURED` | Voice isn't set up on this instance yet. | The call would start on LiveKit, the instance has no LiveKit server, and `enabled` is on in its Fluxer voice configuration. With `enabled` off, such a join fails with `VOICE_TOKEN_FAILED` |
 | `VOICE_P2P_CONSENT_REQUIRED` | This call is peer-to-peer and requires agreement to join | The call is peer-to-peer and the join didn't send `p2p: true`. Ask the user, then join again with `p2p: true`, as in [peer-to-peer voice](/gateway/events/#peer-to-peer-voice) |
 | `VOICE_P2P_UNAVAILABLE` | Peer-to-peer voice is unavailable for this join | The Gateway declined peer-to-peer for this join |
 | `VOICE_TOKEN_FAILED` | Failed to obtain voice token | Fluxer couldn't issue a voice token. Try the join again later |
@@ -71,12 +82,14 @@ A refused voice join or update gets one of these codes. Show the user why it fai
 
 Fluxer drops other invalid updates with no Gateway Error, such as an unknown or foreign `connection_id`, a `viewer_stream_keys` entry that doesn't match the update, or a channel or member that doesn't exist.
 
+The connection to a Fluxer voice server is a separate WebSocket with its own opcodes and close codes, which this page doesn't cover.
+
 ## Close codes
 
 | Code | Name | Meaning |
 | --- | --- | --- |
 | 4000 | Unknown error | Opcode 7 came just before it, session creation failed, or the session in Resume did not respond |
-| 4001 | Unknown opcode | An undefined or server-only opcode, a payload other than Identify or Resume with no `d`, or opcode 28 without [thread access](/gateway/threads/#session-flag) or an object `d` |
+| 4001 | Unknown opcode | An undefined or server-only opcode, a payload other than Identify or Resume with no `d`, opcode 28 without [thread access](/gateway/threads/#session-flag) or an object `d`, opcodes 18 to 22 while the instance has Fluxer voice off, or opcode 31 while it has the soundboard off |
 | 4002 | Decode error | The payload size, compression, encoding or command fields are invalid |
 | 4003 | Not authenticated | A command arrived before Identify or Resume, or no Identify or Resume arrived within one heartbeat interval of Hello |
 | 4004 | Authentication failed | The token is invalid, or it doesn't own the session in Resume |
@@ -120,6 +133,7 @@ Every close with a 4000-range code has a reason. Branch on the code and log the 
 | `Invalid resume payload` | 4002 | Resume is missing `token`, `session_id` or an integer `seq`, or a field has the wrong type |
 | `Invalid presence payload` | 4002 | Presence Update is not an object, has no `status`, or has a non-empty string `status` outside the set |
 | `Invalid voice payload` | 4002 | Voice State Update `d` is not an object |
+| `Invalid soundboard sounds payload` | 4002 | Request Soundboard Sounds `d` is not an object |
 | `Invalid token` | 4004 | The Identify token is not a string of 1 to 256 bytes with at least one visible character, the backend rejects it, or the Resume token doesn't own the session |
 | `Too many connections` | 4008 | The source IP has 256 concurrent connections |
 | `Rate limited` | 4008 | The WebSocket, session or source IP payload budget was exceeded, or more than 64 commands queued before Ready or Resumed |

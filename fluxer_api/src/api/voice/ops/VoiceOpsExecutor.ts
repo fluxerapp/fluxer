@@ -1216,7 +1216,7 @@ export class VoiceOpsExecutor {
 		try {
 			await this.deps.gather(room.room, `abort_failed:${job.jobId}`, this.holder(job, room));
 		} catch (error) {
-			Logger.warn({error, jobId: job.jobId, room: room.room}, 'voice operations span not handed to a gather job');
+			Logger.warn({error, jobId: job.jobId, room: room.room}, 'voice operations span not transferred to a gather job');
 		}
 	}
 
@@ -2962,7 +2962,7 @@ export class VoiceOpsExecutor {
 			if (outcome === 'waiting' || outcome === 'locked') return;
 			Logger.warn(
 				{jobId: job.jobId, room: room.room, lost: [...lost], outcome},
-				'voice operations abort found nodes that no longer hold the room, the span is repaired without them',
+				'voice operations abort found nodes that no longer host the room, the span is repaired without them',
 			);
 			await this.event(job, held, room, 'abort_done');
 			return;

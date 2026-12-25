@@ -67,6 +67,7 @@ Raises or lowers your hand, accepts or declines an invite to speak, or changes w
 | channel_id | snowflake | The ID of the stage channel you are in |
 | suppress? | boolean | `true` to move to the audience, `false` to become a speaker |
 | request_to_speak_timestamp? | ?ISO8601 timestamp | A time to raise your hand, or null to lower it or accept an invite |
+| silent? | boolean | `true` to accept an invite without the `STAGE_SPEAKER` message |
 
 Raising a hand needs a live stage. Invites also work before the stage starts and never run out, and ending the stage clears every hand and invite, also for members who left and come back. With `MUTE_MEMBERS` or `MODERATE_STAGE` in the channel, `suppress: false` makes you a speaker. Without either, `suppress: false` accepts an open invite and changes nothing otherwise. A timestamp needs `REQUEST_TO_SPEAK` and must be no more than 7 days in the future. Fluxer stores the later of it and the current time, so a timestamp in the past counts as now and a client with a slow clock can still raise a hand. You can always send `suppress: true` or a null timestamp.
 
@@ -96,7 +97,7 @@ Raising a hand needs a live stage. Invites also work before the stage starts and
 | 429 | [error response](/http-api/#error-response) | `RATE_LIMITED` when you raised your hand less than 2 seconds ago |
 | 503 | [error response](/http-api/#error-response) | `STAGE_UNAVAILABLE` when the Gateway didn't respond |
 
-When you become a speaker, Fluxer posts a `STAGE_SPEAKER` [system message](/http-api/messages/#message-types), at most once a minute for each member. A raised hand posts no message.
+When you become a speaker, Fluxer posts a `STAGE_SPEAKER` [system message](/http-api/messages/#message-types), at most once a minute for each member. A moderator who makes themselves a speaker always gets one. In a stage on the Fluxer voice server, an accepted invite with `silent: true` posts none, and raising your hand posts a `STAGE_RAISE_HAND` system message, at most once a minute for each member. In other stages a raised hand posts no message.
 
 The rate limit is 5 requests per 10 seconds, on the `guild:voice_state:update_self::guild_id` bucket. You can raise your hand at most once every 2 seconds, and a faster raise returns 429. Lowering your hand and accepting an invite are never held back by this, so you can accept an invite right after raising your hand.
 
@@ -113,7 +114,7 @@ Invites a member to speak, makes a bot a speaker, or moves a member to the audie
 | channel_id | snowflake | The ID of the stage channel the member is in |
 | suppress? | boolean | `false` to invite a member or make a bot a speaker, `true` to move the member to the audience |
 
-`suppress: false` invites a member who isn't a bot, with or without a raised hand, and the member decides with [Modify current user voice state](#modify-current-user-voice-state). The invite keeps the time of a raised hand as `request_to_speak_timestamp`, and otherwise uses the current time. A bot becomes a speaker at once. `suppress: true` moves a speaker to the audience and clears a raised hand or an open invite.
+`suppress: false` invites a member who isn't a bot, with or without a raised hand, and the member decides with [Modify current user voice state](#modify-current-user-voice-state). The invite keeps the time of a raised hand as `request_to_speak_timestamp`, and otherwise uses the current time. In a stage on the [Fluxer voice server](/voice/#fluxer-voice), the invite always uses the current time. A bot becomes a speaker at once. `suppress: true` moves a speaker to the audience and clears a raised hand or an open invite.
 
 ### Response
 

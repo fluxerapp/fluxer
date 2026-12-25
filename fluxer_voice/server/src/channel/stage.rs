@@ -157,7 +157,7 @@ pub fn claim_facts(metadata: &str, room: &RoomId) -> Result<StageFacts, ChannelE
                 event = "voice_stage_facts_refused",
                 room = room.0.as_str(),
                 reason = error.code(),
-                "voice token names stage facts that do not fit the claim"
+                "voice token contains stage facts that do not fit the claim"
             );
             Err(ChannelError::StageFacts)
         }
@@ -479,7 +479,7 @@ impl Room {
                         event = "voice_stage_speaker_refused",
                         room = self.id.0.as_str(),
                         conn = conn.as_str(),
-                        "the stage root refused a speaker on a held SSRC and the speaker rejoins"
+                        "the stage root refused a speaker on an SSRC in use and the speaker rejoins"
                     );
                     self.evict_for(&key, reason::SSRC_CLASH).await;
                 }
@@ -507,7 +507,7 @@ impl Room {
                 room = self.id.0.as_str(),
                 stage = room,
                 conn = key.connection_id.as_str(),
-                "a session holding a stage speaker's SSRC rejoins with fresh SSRCs"
+                "a session using a stage speaker's SSRC rejoins with fresh SSRCs"
             );
             self.evict_for(&key, reason::SSRC_CLASH).await;
         }

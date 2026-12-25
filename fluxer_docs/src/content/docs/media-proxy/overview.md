@@ -4,7 +4,7 @@ title: Media Proxy overview
 description: How the Media Proxy serves files, and the deployment modes, access policies and headers that apply to every route.
 ---
 
-The Media Proxy serves attachments, image assets, themes, entrance sounds and signed external media. It also accepts uploads to a signed upload URL.
+The Media Proxy serves attachments, image assets, themes, soundboard sounds and signed external media. It also accepts uploads to a signed upload URL.
 
 ## Route families
 
@@ -13,7 +13,7 @@ The Media Proxy serves attachments, image assets, themes, entrance sounds and si
 | Attachment | `/attachments/{path}` | [Get attachment](/media-proxy/routes/#get-attachment) |
 | Signed external | `/external/{signature}/{target}` | [Get signed external media](/media-proxy/routes/#get-signed-external-media) |
 | Theme CSS | `/themes/{path}.css` | [Get theme CSS](/media-proxy/routes/#get-theme-css) |
-| Entrance sound | `/entrance-sounds/{user_id}/{filename}` | [Get entrance sound](/media-proxy/routes/#get-entrance-sound) |
+| Soundboard sound | `/soundboard-sounds/{sound_id}` | [Get soundboard sound](/media-proxy/routes/#get-soundboard-sound) |
 | Image asset<sup>1</sup> | `/avatars`, `/icons`, `/branding`, `/banners`, `/splashes`, `/embed-splashes`, `/role-icons`, `/emojis`, `/stickers` | [Image asset contract](/media-proxy/routes/#image-asset-contract) |
 | Static object<sup>2</sup> | `/{key}` | [Get static object](/media-proxy/routes/#get-static-object) |
 | Upload relay | `/v1/relay/{key}` | [Upload relay](/media-proxy/upload-relay/) |
@@ -49,7 +49,7 @@ Each Media Proxy process serves one mode, set with `FLUXER_MEDIA_PROXY_MODE` at 
 
 | Mode | Serves |
 | --- | --- |
-| `mp` | Attachments, signed external media, themes, entrance sounds and every image asset route |
+| `mp` | Attachments, signed external media, themes, soundboard sounds and every image asset route |
 | `static` | Every read route as a raw object from the static bucket, with no transformation or SVG rasterisation |
 | `upload` | The [upload relay](/media-proxy/upload-relay/) and every `mp` read route, without SVG rasterisation on a non-transforming read |
 | `relay` | The [upload relay](/media-proxy/upload-relay/) alone, and every read path returns 404 |

@@ -333,7 +333,7 @@ pub(crate) fn create_frames_ctx(
         .ok_or_else(|| "av_hwframe_ctx_alloc failed".to_owned())?;
     unsafe {
         let context = (*frames.as_ptr()).data.cast::<ff::AVHWFramesContext>();
-        assert!(!context.is_null(), "a frames reference holds its context");
+        assert!(!context.is_null(), "a frames reference has its context");
         (*context).format = spec.format;
         (*context).sw_format = spec.sw_format;
         (*context).width = dimension(spec.width);
@@ -1296,7 +1296,7 @@ impl FfmpegEncoder {
         self.ensure_hold_room()?;
         let Some(GpuImport::D3d11(import)) = self.gpu.as_mut() else {
             return Err(EncodeError::HostMemoryRequired {
-                reason: "the encoder holds no D3D11 import".to_owned(),
+                reason: "the encoder has no D3D11 import".to_owned(),
             });
         };
         let prepared = match import.prepare(frame) {
@@ -1327,7 +1327,7 @@ impl FfmpegEncoder {
             Some(GpuImport::Vaapi(import)) => import.prepare(frame),
             Some(GpuImport::Cuda(import)) => import.prepare(frame),
             None => Err(EncodeError::HostMemoryRequired {
-                reason: "the encoder holds no DMA-BUF import".to_owned(),
+                reason: "the encoder has no DMA-BUF import".to_owned(),
             }),
         };
         match prepared {
@@ -1687,7 +1687,7 @@ unsafe fn copy_plane(
         );
         assert!(
             usize::try_from(destination_stride).is_ok_and(|stride| stride >= row_bytes),
-            "a software frame row holds the source row"
+            "a software frame row fits the source row"
         );
         assert!(source.len() >= (rows - 1) * source_stride + row_bytes);
         ff::av_image_copy_plane(

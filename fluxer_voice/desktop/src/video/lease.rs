@@ -170,7 +170,7 @@ impl<T> SlotState<T> {
         assert_eq!(self.publication.load(Ordering::Acquire), 0);
         self.release_resource();
         let was_reserved = self.reserved.swap(false, Ordering::AcqRel);
-        assert!(was_reserved, "a cancelled reservation was held");
+        assert!(was_reserved, "a cancelled reservation was active");
     }
 
     fn try_retain_consumer(&self) -> bool {
@@ -281,7 +281,7 @@ impl<T> SlotReservation<T> {
         &self
             .state
             .as_ref()
-            .expect("a live reservation holds its slot")
+            .expect("a live reservation has its slot")
             .resource
     }
 
@@ -295,10 +295,7 @@ impl<T> SlotReservation<T> {
         if !metadata.is_valid() {
             return Err(InvalidFrameMetadata::Geometry);
         }
-        let state = self
-            .state
-            .take()
-            .expect("a live reservation holds its slot");
+        let state = self.state.take().expect("a live reservation has its slot");
         state.publish();
         Ok(FrameLease { state, metadata })
     }
@@ -589,7 +586,7 @@ mod mac_pixel_buffer {
 
         pub fn fill(&self, pixel_buffer: RetainedCvPixelBuffer) {
             let mut buffer = self.buffer.lock();
-            assert!(buffer.is_none(), "a reserved slot holds no pixel buffer");
+            assert!(buffer.is_none(), "a reserved slot has no pixel buffer");
             *buffer = Some(pixel_buffer);
         }
 

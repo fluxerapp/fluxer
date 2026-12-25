@@ -112,11 +112,14 @@ Notification settings for one guild, or for all DMs when `guild_id` is null.
 | hide_muted_channels | boolean | Whether muted channels are hidden |
 | channel_overrides<sup>1</sup> | ?map[snowflake, [channel notification override](#channel-notification-override-object) object] | The per-channel overrides, or null when none are set |
 | unread_badges | ?integer | The default [notification level](#notification-levels) for unread badges, or null to follow `message_notifications` |
+| join_sound<sup>3</sup> | ?[join sound](#join-sound-object) object | Your entrance sound in this guild, or in every guild without its own on the DM row, or null |
 | version<sup>2</sup> | integer | The revision of this settings object |
 
 <sup>1</sup> Without `channel_threads`, a session gets no override for a forum or media channel
 
 <sup>2</sup> Increases on every write. Ignore a [User Guild Settings Update](/gateway/events/#user-guild-settings-update) whose `version` is lower than the one you have
+
+<sup>3</sup> [Send custom call sound](/http-api/soundboard/#send-custom-call-sound) plays it when you join a guild voice channel. It is always null while the instance has the [soundboard](/http-api/soundboard/) off
 
 `suppress_everyone` and `suppress_roles` apply only in guilds, and a suppressed mention doesn't add to `mention_count` or [recent mentions](/http-api/users/content/#list-recent-mentions).
 
@@ -134,6 +137,7 @@ Notification settings for one guild, or for all DMs when `guild_id` is null.
   "hide_muted_channels": false,
   "channel_overrides": null,
   "unread_badges": null,
+  "join_sound": null,
   "version": 4
 }
 ```
@@ -155,8 +159,22 @@ Both notification settings routes accept these fields, and keep the stored value
 | hide_muted_channels? | boolean | Whether muted channels are hidden, default false |
 | channel_overrides?<sup>1</sup> | ?map[snowflake, [channel notification override input](#channel-notification-override-input-object) object] | The complete per-channel override map, or null to clear it |
 | unread_badges? | ?integer | The default [notification level](#notification-levels) for unread badges, or null to follow `message_notifications` |
+| join_sound?<sup>2</sup> | ?[join sound](#join-sound-object) object | Your entrance sound, or null to clear it |
 
 <sup>1</sup> The map replaces every override, and an empty map clears them. Without `channel_threads`, the stored overrides of forum and media channels stay
+
+<sup>2</sup> Only accepted while the instance has the [soundboard](/http-api/soundboard/) on. Setting an entrance sound needs premium. A default sound or one of your earlier entrance sounds uses `guild_id` `"0"`. A guild sound needs you to be a member of its guild, and on another guild's row or on the DM row it also counts as a sound from another guild. A sound that doesn't exist returns 404 `UNKNOWN_SOUNDBOARD_SOUND`, and a missing perk returns 403 `MISSING_PERMISSIONS`.
+
+## Join sound object
+
+The soundboard sound you play when you join a voice channel.
+
+### Structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| sound_id | snowflake | The ID of the [soundboard sound](/http-api/soundboard/#soundboard-sound-object) |
+| guild_id | snowflake | The ID of the sound's guild, `"0"` for default sounds and your earlier entrance sounds |
 
 ## User settings update object
 

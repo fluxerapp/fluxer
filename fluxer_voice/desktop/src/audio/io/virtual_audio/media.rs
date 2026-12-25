@@ -60,7 +60,7 @@ pub(crate) fn load_input(input: &VirtualInputConfig) -> Result<InputMedia, Virtu
         return Err(media_error(
             path,
             format!(
-                "file has {} channels, config says {channels}",
+                "file has {} channels, config sets {channels}",
                 media.channels
             ),
         ));

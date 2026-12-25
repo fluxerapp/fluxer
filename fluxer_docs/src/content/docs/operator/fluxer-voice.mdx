@@ -1,0 +1,185 @@
+---
+# SPDX-License-Identifier: AGPL-3.0-or-later
+title: Fluxer voice server
+description: Run the Fluxer voice server as a voice server of your instance with rexctl, and what it needs from your network.
+draft: true
+---
+
+The Fluxer voice server is a second voice backend next to LiveKit. rexctl adds it as a voice server of your instance, on the Fluxer machine or on another machine, in the same way as a LiveKit server. LiveKit stays the default. A Fluxer voice server only gets calls once you pick them in the [Fluxer voice configuration](/admin-api/fluxer-voice/) and set `enabled` to true, and every other call keeps using LiveKit or peer-to-peer voice.
+
+:::caution[Media needs UDP]
+Users whose network blocks UDP can't join calls on this server. There is no TCP or TURN fallback.
+:::
+
+On an instance with no LiveKit server, such as one installed with `--no-bundled-voice`, every call, stages included, starts on the Fluxer voice server while `enabled` is true. `rexctl voice add --engine fluxer-voice` and `rexctl voice token --engine fluxer-voice` set `enabled` to true on such an instance, and when stage channels are on for every guild they also turn on `stage_channels.enabled`. For servers you added another way, `rexctl doctor --fix` sets the same. Without it, every join on such an instance fails with `VOICE_TOKEN_FAILED`, as it did before Fluxer voice. With it, a join that would still start on LiveKit is refused with `VOICE_NOT_CONFIGURED`. Once you add a LiveKit server, calls go back to LiveKit unless a basis in the [Fluxer voice configuration](/admin-api/fluxer-voice/) picks them.
+
+A call that starts on the Fluxer voice server stays there until everyone has left. It never moves to LiveKit, also when the people who can't connect are on a network that blocks UDP.
+
+The server ships inside the Fluxer release as `bin/fluxer-voice`. It runs from the same release as the rest of Fluxer, so there is no image or version to pick, and an image from a custom `image.repository` has it too.
+
+## Add a server on the Fluxer machine
+
+```sh
+rexctl voice add --engine fluxer-voice
+```
+
+rexctl picks the values as for a [LiveKit server](/operator/voice-servers/#on-the-fluxer-machine), with these differences:
+
+- **Port.** One UDP port, the first free one from 7900 upwards. Pass `--udp-port` for another. A Fluxer voice server has no other media port, and rexctl refuses `--tcp-port` and `--image`.
+- **Endpoint.** A path on your domain, such as `wss://chat.example.com/livekit-default-server-2`. Signalling goes through the edge in front of Fluxer. It needs no new certificate.
+- **Local ports.** Two ports on `127.0.0.1` from 17900 upwards, one for signalling and one for the server's own health and drain controls. Neither is reachable from outside the machine.
+- **Secrets.** A new API secret and a new metrics token for the [metrics](#metrics) endpoint, each in a file of its own.
+
+rexctl registers the server with the `fluxer_voice` backend and the `https://` origin of its UDP port, such as `https://chat.example.com:7900`, as `media_origin`.
+
+:::caution[Media needs a DNS-only hostname]
+Clients send media over QUIC to the media hostname on the server's UDP port. That hostname has to resolve directly to the machine that runs the server. On Cloudflare, set its record to **DNS only**. A proxy or a tunnel such as Cloudflare Tunnel passes signalling only. When media goes to one, no call on this server connects, and calls don't move to LiveKit then.
+:::
+
+By default the media hostname is the endpoint's hostname. When your domain is proxied, give media a hostname of its own that points at this machine with DNS only.
+
+```sh
+rexctl voice add --engine fluxer-voice --hostname media.example.com
+```
+
+rexctl looks up the `A` and `AAAA` records of the hostname first. It refuses one that goes through the Cloudflare proxy or points at another machine. Signalling stays on the endpoint, the server takes media at the hostname, such as `https://media.example.com:7900`, and rexctl registers that as `media_origin`. Your instance accepts a `media_origin` on another host than the endpoint only when the server reports the same origin in a ping signed with its secret.
+
+The server checks its media hostname when it starts. When the hostname resolves to a Cloudflare address, or to another address than the public one the server listens on, its log has a `voice_media_host_proxied` warning.
+
+## One call, one server
+
+Each call runs on one server. Everyone's audio, video and screen shares in that call go through it, so size the machine and its bandwidth for your largest call. Your instance spreads calls, not the people in one call, over the servers of a region.
+
+Fluxer voice servers run only as part of Fluxer. Hosted media services and other SFUs can't take their place.
+
+## Add a server on another machine
+
+On the Fluxer machine, create a join token for a Fluxer voice server.
+
+```sh
+rexctl voice token --engine fluxer-voice
+```
+
+Run the command it prints on the voice machine. The token makes rexctl set up a Fluxer voice server, so the command needs no extra flag.
+
+```sh
+curl -fsSL https://fluxer.dev/install.sh | sh -s -- voice chat.example.com fvj_...
+```
+
+The join works as in [With rexctl on another machine](/operator/voice-servers/#with-rexctl-on-another-machine). The machine needs ports 80 and 443 open for the edge and its certificate, and the server's UDP port. A token made without `--engine` lets the machine pick, and `rexctl voice join` then sets up LiveKit unless you pass `--engine fluxer-voice`.
+
+## How it runs
+
+| Where | How the server runs |
+| --- | --- |
+| The Fluxer machine, or a voice machine under systemd or in one container | As the `fluxer-voice-<id>` process of Fluxer, next to Fluxer's other processes |
+| A Fluxer machine set up with Docker Compose by an older rexctl | In a Compose project of its own, `<project>-voice-<id>`, that runs the Fluxer release in voice-only mode on your instance's network. The container has no memory limit, so the server sizes itself from the machine's memory, as it does on the other setups |
+
+`rexctl voice status <id>` shows its state, and `rexctl voice logs <id>` shows its log.
+
+## Ports and firewalls
+
+| Port | Use |
+| --- | --- |
+| UDP port of the server, 7900 for the first | Media |
+| 80 and 443, on a voice machine | The edge, for signalling and certificates |
+
+rexctl opens the UDP port in ufw or firewalld when one of them is on. Open it in your provider's firewall too. Behind a router or another NAT, forward it to the same port number on the machine, because the server sends clients the port it listens on.
+
+UDP media can't go through a tunnel. With Fluxer behind a tunnel, `rexctl voice add` refuses unless you pass `--force`, and the media hostname and port still have to be reachable from the internet.
+
+Bot protection in front of your instance, such as Cloudflare's, has to let the server's events through to `/api/webhooks/fluxer-voice`.
+
+## Certificates
+
+Signalling uses the certificate of the edge, as a LiveKit server does. See [Hostnames](/operator/voice-servers/#hostnames).
+
+Media uses a certificate of its own, and `FLUXER_VOICE_SERVER_TLS_MODE` picks how the server gets it.
+
+| Mode | How it works |
+| --- | --- |
+| `certificate_hash` | The default, and the mode rexctl uses. The server makes its own certificate and replaces it every 6 days. Your instance gives clients the hashes to check, and the old and new hashes overlap, so there's nothing to renew and no DNS record to add |
+| `web_pki` | The server reads `FLUXER_VOICE_SERVER_TLS_CERT_FILE` and `FLUXER_VOICE_SERVER_TLS_KEY_FILE` every 30 seconds and serves a renewed chain as soon as it's valid, without a restart. A file it can't read keeps the old chain. Use it with a certificate for the endpoint's hostname |
+
+From 24 hours before the media certificate expires, or 23 hours for a certificate the server made itself, the server reports that it isn't ready and gets no new calls. Fluxer keeps it running, because a restart wouldn't renew the certificate. Fluxer restarts a server only when `/_live` stops responding.
+
+## Settings
+
+Each server has a folder, `voice/<id>` in the rexctl folder or in the voice folder on a voice machine, with three files.
+
+| File | Contents |
+| --- | --- |
+| `fluxer-voice.env` | The server's settings. Every key starts with `FLUXER_VOICE_SERVER_` |
+| `api-secret` | The secret the server shares with your instance |
+| `metrics-token` | The bearer token for `/metrics` |
+
+The secrets are never stored in `fluxer-voice.env` itself. It points at them with `FLUXER_VOICE_SERVER_API_SECRET_FILE` and `FLUXER_VOICE_SERVER_METRICS_TOKEN_FILE`, and Fluxer refuses to start a server whose file contains a secret inline or a key without the `FLUXER_VOICE_SERVER_` prefix.
+
+On each upgrade, rexctl writes the keys for the server's identity, secrets, addresses, ports, drain time and move mode again. `FLUXER_VOICE_SERVER_MIGRATE_MODE` is `manual`, so calls move only during a drain or a stop. Any other `FLUXER_VOICE_SERVER_` key you add to `fluxer-voice.env`, such as `FLUXER_VOICE_SERVER_QOS_MODE`, stays in the file through upgrades, and the next `rexctl upgrade` or `rexctl voice restart <id>` starts the server with it.
+
+rexctl writes no room, session or bitrate limit, so the server's own defaults apply. Your instance spreads calls over the servers of a region and sends new calls elsewhere as one fills up. Add servers to a region to take more calls.
+
+Screen shares follow the `max_screen_share_bitrate`, `max_screen_share_frame_rate` and `max_screen_share_resolution` [limits](/http-api/instance/#limit-keys) of your instance, or `feature_higher_video_quality`, up to 50 Mbps, 120 frames per second and 2160p.
+
+## Metrics
+
+The server serves Prometheus metrics at `/metrics` on its endpoint, such as `https://chat.example.com/livekit-default-server-2/metrics`. A request without the bearer token from `metrics-token` gets 401.
+
+```sh
+curl -H "Authorization: Bearer $(cat voice/default-server-2/metrics-token)" https://chat.example.com/livekit-default-server-2/metrics
+```
+
+## Drain and stop
+
+| Action | What happens |
+| --- | --- |
+| Set Draining on the voice server in the admin panel | No new calls start on the server. Calls on it keep going, and people who join them still join on this server |
+| Drain in Voice operations in the admin panel | The server gets no new calls, and its calls move off it or end by themselves, as in [Drain from the admin panel](#drain-from-the-admin-panel) |
+| `rexctl upgrade` on a voice machine or with Docker Compose | rexctl marks the server as draining and restarts it with the new release. The server stops as in [When the server stops](#when-the-server-stops) |
+| `rexctl upgrade` on the Fluxer machine | Fluxer restarts with the new release. It stops its other processes first, each with its full stop time, and gives its own Fluxer voice servers the rest of the 2 minutes it has to stop, at least 1 minute. They get the second stop signal from [When the server stops](#when-the-server-stops) 30 seconds before that time is up. Drain them first to move their calls |
+| `rexctl voice remove <id>` | rexctl marks the server as draining and waits up to 15 minutes for its calls to end. It asks the server for its calls every 5 seconds. With `--now`, or after 15 minutes, rexctl has the server end the calls left at once, as the second stop signal in [When the server stops](#when-the-server-stops) does, and then removes it |
+| Stopping a voice machine, such as `systemctl stop fluxer-voice` | Every server on the machine stops as in [When the server stops](#when-the-server-stops). The machine waits up to 17 minutes for them |
+| `rexctl stop` on the Fluxer machine | Fluxer stops its other processes first, each with its full stop time, and gives its own Fluxer voice servers the rest of the 2 minutes it has to stop, at least 1 minute. Drain them first to move their calls |
+| `rexctl stop` or `rexctl down` on a Fluxer machine set up with Docker Compose, or stopping that machine after `rexctl boot on` | Every voice server stops at the same time as in [When the server stops](#when-the-server-stops), before Fluxer stops, so your instance can still move their calls to Fluxer voice servers on other machines. When no other Fluxer voice server can take them, the calls end after the drain. rexctl waits up to 17 minutes for them |
+| `rexctl config set network.ipv6` that turns IPv6 on or off on a Fluxer machine set up with Docker Compose | rexctl recreates Fluxer's network. Every voice server on it ends its calls at once, as the second stop signal does, and they all stop at the same time. They start again after the change, and the people in those calls rejoin |
+
+### When the server stops
+
+Fluxer sends the server a stop signal and gives it 16 minutes. The server takes no new calls and asks your instance to move its calls to other Fluxer voice servers. It gives the instance the time left of its 15 minute drain time, and the instance sets the moves a deadline 1 minute before that, or half the time left when that is shorter. The drain then goes like this:
+
+- Each call moves to another server in the same region. When no server in the region can take it, it moves to the nearest other region with a server that can, which adds the delay between the two regions for the people in it.
+- People are asked to reconnect to the new server as their call moves, and anyone still on the old server at the deadline is asked again.
+- When every call has left, the server stops at once.
+- A call that can't move to any server ends at the deadline, and the people in it rejoin on another Fluxer voice server.
+
+When the server is still running 30 seconds before its time is up, Fluxer sends the stop signal again. The server then ends every call at once with a code that makes apps rejoin, so nobody waits for a dead connection to time out. People in a call that ends this way rejoin on another Fluxer voice server. When no Fluxer voice server can take the call, the rejoin is refused with `VOICE_ENGINE_UNAVAILABLE`, and the call doesn't move to LiveKit.
+
+The server waits the full 15 minutes for its calls to end only when your instance doesn't take the request. That happens when moving calls is turned off in [Voice operations](/admin-api/fluxer-voice/#voice-operations), when an API server runs a build that can't move calls, or when the API doesn't respond within 5 seconds.
+
+### Drain from the admin panel
+
+Voice operations in the admin panel has a drain form for each server, which uses [Drain a voice server](/admin-api/fluxer-voice/#drain-a-voice-server). It has two choices for the calls on the server:
+
+- "Move them off" moves every call to other servers while it runs, direct message calls included. Calls go to the best servers in the same region first, and with "Use the nearest other region when its own is full" turned on, which it is by default, a call no server in the region can take goes to the nearest other region. You can also pick servers, a pool or a region to move them to.
+- "Wait for them to end" stops new calls and leaves the calls on the server until they end.
+
+A deadline in minutes applies only to moving. "At the deadline" picks what happens to people who are still on the old server then. "Reconnect who is left" asks them to reconnect, and "Disconnect who is left" disconnects them.
+
+Undrain sets the server back to active. "Take new calls only" leaves calls where they are, "Move back the calls the last drain moved" brings them home, including calls that went to another region, and "Fill it from its region" moves calls from other servers in its region onto it.
+
+## Check a server
+
+`rexctl voice test <id>` on the machine that runs the server sends it a ping signed with its secret through the edge, checks that the reply has its own ID and the media address rexctl configured, and checks that it listens on its UDP port. On the Fluxer machine, `rexctl voice test <id>` for a server on another machine shows whether your instance connects to it and signs its calls, and the media address clients use.
+
+`rexctl voice status <id>` shows how many calls and people are on the server. Neither test can see a firewall at your provider or your router. Join a call from another network to check that media gets through.
+
+`rexctl doctor` checks two more things for each Fluxer voice server.
+
+| Check | What it does |
+| --- | --- |
+| `voice-reach` | Runs `fluxer-voice probe --reach` against the public endpoint. It looks up the endpoint's hostname and the media hostname, checks that the media hostname isn't proxied, connects for signalling and opens a QUIC handshake on the media port. When a step fails, it shows the step and the host and port, such as `media.example.com:7900/udp`. It runs from the machine itself, so a firewall at your provider can still block people outside |
+| `voice-webhook` | Reads the event counters from the server's `/metrics`. Events the instance rejected and events the server dropped after it stopped retrying make it fail. Failed sends make it fail only while the instance has received no event since the server started, so a short outage during an update doesn't. The counters start at zero when the server starts, so restart it once the cause is fixed |
+
+## Kubernetes
+
+The Helm chart runs LiveKit only. Run Fluxer voice servers on voice machines with `rexctl voice join`, and register them with the instance the chart runs.

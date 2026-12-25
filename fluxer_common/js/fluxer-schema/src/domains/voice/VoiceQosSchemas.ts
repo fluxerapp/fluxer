@@ -110,7 +110,7 @@ const IsoDateTimeSchema = z.iso.datetime({offset: true});
 const ruleWriteFields = {
 	subject: VoiceQosRuleSubjectSchema,
 	scope: VoiceQosRuleScopeSchema,
-	effect: VoiceQosRuleEffectSchema.describe('Whether the rule raises or caps the fields it names'),
+	effect: VoiceQosRuleEffectSchema.describe('Whether the rule raises or caps the fields it sets'),
 	fields: VoiceQosRuleFieldsSchema,
 	cap_class: VoiceQosCapClassSchema.nullish().describe('Kind of cap, required on cap rules'),
 	exempt_caps: z
@@ -493,7 +493,7 @@ export const VoiceQosProfileSchema = z
 		reserves: VoiceQosReservesSchema.prefault({}),
 		ladder: VoiceQosLadderSchema.prefault({}),
 		stream_attestation: VoiceQosAttestationSchema.prefault({}),
-		protected_share_max: PercentSchema.default(40).describe('Share of the egress budget priority streams may hold'),
+		protected_share_max: PercentSchema.default(40).describe('Share of the egress budget priority streams may use'),
 		defaults: VoiceQosProfileDefaultsSchema.prefault({}),
 	})
 	.superRefine((profile, ctx) => {
@@ -572,7 +572,7 @@ export type VoiceQosNodeEvent = z.infer<typeof VoiceQosNodeEventSchema>;
 
 export const VoiceQosEventsResponseSchema = z.object({
 	events: z.array(VoiceQosNodeEventSchema).max(VOICE_QOS_EVENTS_PAGE_MAX),
-	next_seq: z.number().int().min(0).describe('Sequence to ask for next'),
+	next_seq: z.number().int().min(0).describe('Sequence to request next'),
 	oldest_seq: z.number().int().min(0).describe('Oldest sequence still in the ring'),
 	truncated: z.boolean().describe('True when events after the asked sequence were evicted'),
 });
