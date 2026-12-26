@@ -222,7 +222,7 @@ jobs:
             if [ "$TARGET" = aarch64-pc-windows-msvc ]; then
               echo "export CC_aarch64_pc_windows_msvc='C:/Program Files/LLVM/bin/clang.exe'"
               echo "export CRATE_CC_NO_DEFAULTS=1"
-              echo "export CFLAGS_aarch64_pc_windows_msvc='--target=aarch64-pc-windows-msvc -DHAVE_BUILTIN_CTZL=1'"
+              echo "export CFLAGS_aarch64_pc_windows_msvc='--target=aarch64-pc-windows-msvc -DHAVE_BUILTIN_CTZL=1 -DOPUS_ARM_MAY_HAVE_NEON_INTR'"
             fi
             echo 'exec cargo "$@"'
           } >"$wrapper"

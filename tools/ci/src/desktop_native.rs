@@ -555,12 +555,6 @@ fn build_rust_node_addon_for_arch(
         if platform == "linux" {
             command = command.env("CARGO_PROFILE_DESKTOP_NATIVE_CODEGEN_UNITS", "1");
         }
-        if platform == "win32" && arch == "arm64" {
-            command = command.env(
-                "CFLAGS_aarch64_pc_windows_msvc",
-                "-DOPUS_ARM_MAY_HAVE_NEON_INTR",
-            );
-        }
     }
 
     println!("[buildRustNodeAddon] cwd={}", addon_root.display());
@@ -760,7 +754,7 @@ fn configure_windows_arm64_msvc_cc(command: CommandSpec) -> CommandSpec {
         .env("CRATE_CC_NO_DEFAULTS", "1")
         .env(
             "CFLAGS_aarch64_pc_windows_msvc",
-            "--target=aarch64-pc-windows-msvc -DHAVE_BUILTIN_CTZL=1",
+            "--target=aarch64-pc-windows-msvc -DHAVE_BUILTIN_CTZL=1 -DOPUS_ARM_MAY_HAVE_NEON_INTR",
         )
 }
 
