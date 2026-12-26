@@ -68,6 +68,7 @@ import {
 	type IconWeight,
 	KeyboardIcon,
 	MicrophoneIcon,
+	PackageIcon,
 	PaintBrushIcon,
 	PaletteIcon,
 	PersonSimpleCircleIcon,
@@ -272,6 +273,12 @@ const ALL_TABS_DESCRIPTORS: Array<SettingsTabDescriptor> = [
 		category: 'app_settings',
 		label: plainLabel('Mods'),
 		icon: PuzzlePieceIcon,
+	},
+	{
+		type: 'builds',
+		category: 'app_settings',
+		label: plainLabel('Builds'),
+		icon: PackageIcon,
 	},
 	{
 		type: 'notifications',

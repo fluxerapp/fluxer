@@ -188,6 +188,35 @@ export const ModFeelSection: React.FC = observer(() => {
 					data-flx="mods.mod-customize-sections.mod-feel-section.sound-picker--2"
 				/>
 				<Switch
+					label="Vary the sounds randomly"
+					description="Every key press gets a slightly different pitch and tone. Turn this off to hear the same sound each time."
+					value={settings.varySounds}
+					onChange={(varySounds) => Mods.update({varySounds})}
+					data-flx="mods.mod-customize-sections.mod-feel-section.switch.vary-sounds"
+				/>
+				{settings.varySounds ? (
+					<>
+						<p className={rowStyles.fieldLabel} data-flx="mods.mod-customize-sections.mod-feel-section.vary-label">
+							How much typing sounds vary
+						</p>
+						<Slider
+							value={settings.varyAmount}
+							defaultValue={settings.varyAmount}
+							factoryDefaultValue={50}
+							minValue={10}
+							maxValue={100}
+							step={1}
+							markers={[10, 50, 100]}
+							disabled={!typingSet}
+							ariaLabel="How much typing sounds vary"
+							onMarkerRender={formatVolume}
+							onValueRender={formatVolume}
+							onValueChange={(varyAmount) => Mods.update({varyAmount})}
+							data-flx="mods.mod-customize-sections.mod-feel-section.slider.vary-amount"
+						/>
+					</>
+				) : null}
+				<Switch
 					label="Play a quiet sound when hovering"
 					description="Uses your selection sound as the pointer moves over buttons and channels."
 					value={settings.hoverSounds}

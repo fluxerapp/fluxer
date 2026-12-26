@@ -31,6 +31,8 @@ import {showMyselfTypingHelper} from '@app/features/devtools/utils/ShowMyselfTyp
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
 import MemberSidebar from '@app/features/member/state/MemberSidebar';
+import ModActivity from '@app/features/mods/activity/ModActivity';
+import ModBuilds from '@app/features/mods/builds/ModBuilds';
 import InterfaceSounds from '@app/features/mods/engine/InterfaceSounds';
 import ModMusicPlayer from '@app/features/mods/engine/ModMusicPlayer';
 import {ModScreenEffect} from '@app/features/mods/ModVisuals';
@@ -137,6 +139,8 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	useEffect(() => {
 		ModMusicPlayer.start();
 		InterfaceSounds.start();
+		ModActivity.start();
+		ModBuilds.start();
 	}, []);
 	useEffect(() => {
 		DownloadsStore.subscribe();

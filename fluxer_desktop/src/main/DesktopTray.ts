@@ -28,6 +28,7 @@ import {
 import {readKdePanelDark, readKdePanelDarkSync, watchKdePanelTheme} from '@electron/main/KdePanelTheme';
 import {getLinuxDesktop} from '@electron/main/LinuxSession';
 import {onLocaleChange, t} from '@electron/main/MainI18n';
+import {isUsingDownloadedModBuild, selectModBuild} from '@electron/main/ModBuilds';
 import {relaunchApp} from '@electron/main/ShellSelfUpdate';
 import {getTabsViewLookup} from '@electron/main/TabsViewLookup';
 import {renderTrayIcon, resolveTrayIconAppearance, trayIconFollowsSystemTheme} from '@electron/main/TrayIconImage';
@@ -635,6 +636,16 @@ function buildTrayMenu(): Menu {
 		});
 	}
 	menuTemplate.push({type: 'separator'});
+	if (isUsingDownloadedModBuild()) {
+		menuTemplate.push({
+			label: 'Go back to the built-in version',
+			click: () =>
+				runTrayMenuAction(() => {
+					selectModBuild(null);
+					restartFromTray();
+				}),
+		});
+	}
 	menuTemplate.push({
 		label: t('desktop.tray.restart', {appName: APP_NAME}),
 		click: () => runTrayMenuAction(restartFromTray),

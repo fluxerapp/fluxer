@@ -56,6 +56,8 @@ import {setLinuxLauncherBadge} from '@electron/main/LinuxLauncherBadge';
 import {refreshTccStatus, registerMacTccIpcHandlers} from '@electron/main/MacTcc';
 import {setNativeStrings} from '@electron/main/MainI18n';
 import {copyRemoteFileToClipboard, parseClipboardWriteFileOptions} from '@electron/main/MediaClipboard';
+import {registerModActivityHandlers} from '@electron/main/ModActivity';
+import {registerModBuildsHandlers} from '@electron/main/ModBuildsIpc';
 import {signalRendererLaunchConfirmed} from '@electron/main/ModuleBootHandoff';
 import {ensureDesktopModule} from '@electron/main/ModuleOnDemand';
 import {
@@ -450,6 +452,8 @@ export function registerIpcHandlers(): void {
 	});
 	ipcMain.handle('desktop-app-relaunch', (): Promise<void> => restartApp());
 	registerThemeLocalFileHandlers(getMainWindow);
+	registerModBuildsHandlers();
+	registerModActivityHandlers();
 	ipcMain.handle('desktop-window-behavior-set', (_event, settings: unknown): DesktopWindowBehaviorSettings => {
 		const nextSettings = setDesktopWindowBehaviorSettings(normalizeDesktopWindowBehaviorUpdate(settings));
 		applyDesktopWindowBehaviorSettings();

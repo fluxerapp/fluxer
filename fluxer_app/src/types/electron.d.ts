@@ -67,6 +67,8 @@ import type {DesktopKnownInstanceStorageAPI} from '@fluxer/desktop_ipc/src/Known
 import type {DesktopLegacyHarvest, DesktopLegacyHarvestStore} from '@fluxer/desktop_ipc/src/LegacyHarvestContract';
 import type {DesktopLocalAppUploadProgress} from '@fluxer/desktop_ipc/src/LocalAppRouteContract';
 import type {DesktopRuntimeConfigAPI} from '@fluxer/desktop_ipc/src/LocalAppRuntimeContract';
+import type {ModActivityAPI} from '@fluxer/desktop_ipc/src/ModActivityContract';
+import type {ModBuildsAPI} from '@fluxer/desktop_ipc/src/ModBuildsContract';
 import type {DesktopModuleAPI, DesktopUpdateAPI} from '@fluxer/desktop_ipc/src/ModuleContract';
 import type {OtherPlatformTemplateAPI} from '@fluxer/desktop_ipc/src/OtherPlatformTemplateContract';
 import type {DesktopStorageAPI} from '@fluxer/desktop_ipc/src/StorageContract';
@@ -307,6 +309,8 @@ export interface ElectronAPI {
 	removeThemeFolder?(path: string): Promise<void>;
 	onThemeFolderChange?(callback: (change: ThemeFolderChange) => void): () => void;
 	themeFolderWatch?: true;
+	modBuilds?: ModBuildsAPI;
+	modActivity?: ModActivityAPI;
 	cacheVoiceBackgroundMedia?(options: VoiceBackgroundMediaCacheRequest): Promise<VoiceBackgroundMediaCacheResult>;
 	readVoiceBackgroundMedia?(id: string): Promise<VoiceBackgroundMediaReadResult | null>;
 	deleteVoiceBackgroundMedia?(id: string): Promise<void>;

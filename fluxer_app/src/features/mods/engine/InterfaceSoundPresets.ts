@@ -18,9 +18,25 @@ interface Recipe {
 	voice: Voice;
 }
 
+/** Small differences in how a key is built, so no two presses in a row are the same recording. */
+interface Tone {
+	body: number;
+	shine: number;
+	length: number;
+}
+
 const TAU = Math.PI * 2;
+const PLAIN_TONE: Tone = {body: 1, shine: 1, length: 1};
 const ATTACK_SECONDS = 0.0008;
 const RELEASE_SECONDS = 0.004;
+
+function around(spread: number): number {
+	return 1 + (Math.random() * 2 - 1) * spread;
+}
+
+function randomTone(): Tone {
+	return {body: around(0.45), shine: around(0.6), length: around(0.25)};
+}
 
 function noise(lowpass: number, highpass: number): () => number {
 	let low = 0;
@@ -48,88 +64,113 @@ const sweep = (from: number, to: number, seconds: number, decay: number): Voice 
 	};
 };
 
-const pulse = (frequency: number, start: number, seconds: number): Voice => {
+const pulse = (frequency: number, start: number, seconds: number, tone: Tone): Voice => {
+	const edge = 3 * tone.shine;
 	return (time) => {
 		const local = time - start;
 		if (local < 0 || local > seconds) return 0;
-		return Math.tanh(Math.sin(TAU * frequency * local) * 3) * (1 - local / seconds);
+		return Math.tanh(Math.sin(TAU * frequency * local) * edge) * (1 - local / seconds);
 	};
 };
 
-const mechanicalKey = (pitch: number, body: number): Voice => {
+const mechanicalKey = (pitch: number, body: number, tone: Tone): Voice => {
 	const snap = noise(0.8, 0.25);
-	const thock = ring(190 * pitch, 55);
-	const shell = ring(620 * pitch, 95);
+	const thock = ring(190 * pitch, 55 / tone.length);
+	const shell = ring(620 * pitch * around((tone.shine - 1) * 0.3), 95 / tone.length);
 	return (time) => {
 		const down = snap() * (Math.exp(-time * 420) + (time > 0.062 ? 0.35 * Math.exp(-(time - 0.062) * 520) : 0));
-		return down * 0.9 + thock(time) * body + shell(time) * 0.35;
+		return down * 0.9 + thock(time) * body * tone.body + shell(time) * 0.35 * tone.shine;
 	};
 };
 
-const softKey = (pitch: number): Voice => {
-	const cloth = noise(0.16, 0.02);
-	const thump = ring(130 * pitch, 60);
-	return (time) => cloth() * Math.exp(-time * 90) * 1.5 + thump(time) * 0.55;
+const softKey = (pitch: number, tone: Tone): Voice => {
+	const cloth = noise(0.16 * tone.shine, 0.02);
+	const thump = ring(130 * pitch, 60 / tone.length);
+	return (time) => cloth() * Math.exp(-time * 90) * 1.5 + thump(time) * 0.55 * tone.body;
 };
 
-const typewriterKey = (pitch: number): Voice => {
+const typewriterKey = (pitch: number, tone: Tone): Voice => {
 	const strike = noise(0.95, 0.4);
-	const metal = ring(2300 * pitch, 130);
-	const frame = ring(410 * pitch, 60);
-	return (time) => strike() * Math.exp(-time * 260) + metal(time) * 0.3 + frame(time) * 0.6;
+	const metal = ring(2300 * pitch * around((tone.shine - 1) * 0.25), 130 / tone.length);
+	const frame = ring(410 * pitch, 60 / tone.length);
+	return (time) => strike() * Math.exp(-time * 260) + metal(time) * 0.3 * tone.shine + frame(time) * 0.6 * tone.body;
 };
 
-const glassTap = (note: number, decay: number): Voice => {
-	const first = ring(note, decay);
+const glassTap = (note: number, decay: number, tone: Tone): Voice => {
+	const first = ring(note, decay / tone.length);
 	const second = ring(note * 2.76, decay * 1.8);
 	const third = ring(note * 5.4, decay * 3);
-	return (time) => first(time) + second(time) * 0.4 + third(time) * 0.18;
+	return (time) => first(time) + second(time) * 0.4 * tone.body + third(time) * 0.18 * tone.shine;
 };
 
 const both = (first: Voice, second: Voice, delay: number): Voice => {
 	return (time) => first(time) + second(time - delay);
 };
 
-const KEY_RECIPES: Record<InterfaceSoundPreset, Record<KeyKind, () => Recipe>> = {
+const KEY_RECIPES: Record<InterfaceSoundPreset, Record<KeyKind, (tone: Tone) => Recipe>> = {
 	mechanical: {
-		key: () => ({seconds: 0.11, peak: 0.42, voice: mechanicalKey(1, 0.7)}),
-		space: () => ({seconds: 0.14, peak: 0.5, voice: mechanicalKey(0.68, 1.1)}),
-		enter: () => ({seconds: 0.14, peak: 0.52, voice: mechanicalKey(0.8, 1)}),
-		backspace: () => ({seconds: 0.11, peak: 0.42, voice: mechanicalKey(1.15, 0.6)}),
+		key: (tone) => ({seconds: 0.11, peak: 0.42, voice: mechanicalKey(1, 0.7, tone)}),
+		space: (tone) => ({seconds: 0.14, peak: 0.5, voice: mechanicalKey(0.68, 1.1, tone)}),
+		enter: (tone) => ({seconds: 0.14, peak: 0.52, voice: mechanicalKey(0.8, 1, tone)}),
+		backspace: (tone) => ({seconds: 0.11, peak: 0.42, voice: mechanicalKey(1.15, 0.6, tone)}),
 	},
 	soft: {
-		key: () => ({seconds: 0.08, peak: 0.34, voice: softKey(1)}),
-		space: () => ({seconds: 0.1, peak: 0.4, voice: softKey(0.75)}),
-		enter: () => ({seconds: 0.1, peak: 0.42, voice: softKey(0.85)}),
-		backspace: () => ({seconds: 0.08, peak: 0.34, voice: softKey(1.15)}),
+		key: (tone) => ({seconds: 0.08, peak: 0.34, voice: softKey(1, tone)}),
+		space: (tone) => ({seconds: 0.1, peak: 0.4, voice: softKey(0.75, tone)}),
+		enter: (tone) => ({seconds: 0.1, peak: 0.42, voice: softKey(0.85, tone)}),
+		backspace: (tone) => ({seconds: 0.08, peak: 0.34, voice: softKey(1.15, tone)}),
 	},
 	typewriter: {
-		key: () => ({seconds: 0.09, peak: 0.4, voice: typewriterKey(1)}),
-		space: () => ({seconds: 0.1, peak: 0.36, voice: typewriterKey(0.6)}),
-		enter: () => ({seconds: 0.9, peak: 0.4, voice: both(typewriterKey(0.8), glassTap(2093, 6), 0.03)}),
-		backspace: () => ({seconds: 0.09, peak: 0.36, voice: typewriterKey(1.25)}),
+		key: (tone) => ({seconds: 0.09, peak: 0.4, voice: typewriterKey(1, tone)}),
+		space: (tone) => ({seconds: 0.1, peak: 0.36, voice: typewriterKey(0.6, tone)}),
+		enter: (tone) => ({seconds: 0.9, peak: 0.4, voice: both(typewriterKey(0.8, tone), glassTap(2093, 6, tone), 0.03)}),
+		backspace: (tone) => ({seconds: 0.09, peak: 0.36, voice: typewriterKey(1.25, tone)}),
 	},
 	terminal: {
-		key: () => ({seconds: 0.04, peak: 0.2, voice: pulse(1480, 0, 0.022)}),
-		space: () => ({seconds: 0.05, peak: 0.2, voice: pulse(740, 0, 0.03)}),
-		enter: () => ({seconds: 0.12, peak: 0.24, voice: both(pulse(988, 0, 0.04), pulse(1976, 0, 0.06), 0.045)}),
-		backspace: () => ({seconds: 0.05, peak: 0.2, voice: pulse(554, 0, 0.03)}),
+		key: (tone) => ({seconds: 0.04, peak: 0.2, voice: pulse(1480, 0, 0.022, tone)}),
+		space: (tone) => ({seconds: 0.05, peak: 0.2, voice: pulse(740, 0, 0.03, tone)}),
+		enter: (tone) => ({
+			seconds: 0.12,
+			peak: 0.24,
+			voice: both(pulse(988, 0, 0.04, tone), pulse(1976, 0, 0.06, tone), 0.045),
+		}),
+		backspace: (tone) => ({seconds: 0.05, peak: 0.2, voice: pulse(554, 0, 0.03, tone)}),
 	},
 	glass: {
-		key: () => ({seconds: 0.2, peak: 0.22, voice: glassTap(1568, 32)}),
-		space: () => ({seconds: 0.26, peak: 0.24, voice: glassTap(784, 24)}),
-		enter: () => ({seconds: 0.5, peak: 0.26, voice: both(glassTap(1175, 14), glassTap(1760, 12), 0.06)}),
-		backspace: () => ({seconds: 0.2, peak: 0.22, voice: glassTap(1047, 32)}),
+		key: (tone) => ({seconds: 0.2, peak: 0.22, voice: glassTap(1568, 32, tone)}),
+		space: (tone) => ({seconds: 0.26, peak: 0.24, voice: glassTap(784, 24, tone)}),
+		enter: (tone) => ({
+			seconds: 0.5,
+			peak: 0.26,
+			voice: both(glassTap(1175, 14, tone), glassTap(1760, 12, tone), 0.06),
+		}),
+		backspace: (tone) => ({seconds: 0.2, peak: 0.22, voice: glassTap(1047, 32, tone)}),
 	},
 	bubbles: {
-		key: () => ({seconds: 0.07, peak: 0.3, voice: sweep(420, 980, 0.05, 45)}),
-		space: () => ({seconds: 0.1, peak: 0.34, voice: sweep(260, 620, 0.07, 34)}),
-		enter: () => ({
+		key: (tone) => ({
+			seconds: 0.07,
+			peak: 0.3,
+			voice: sweep(420 * tone.body ** 0.3, 980 * tone.shine ** 0.5, 0.05 * tone.length, 45),
+		}),
+		space: (tone) => ({
+			seconds: 0.1,
+			peak: 0.34,
+			voice: sweep(260 * tone.body ** 0.3, 620 * tone.shine ** 0.5, 0.07 * tone.length, 34),
+		}),
+		enter: (tone) => ({
 			seconds: 0.18,
 			peak: 0.34,
-			voice: both(sweep(380, 900, 0.05, 40), sweep(560, 1400, 0.06, 34), 0.07),
+			voice: both(
+				sweep(380 * tone.body ** 0.3, 900 * tone.shine ** 0.5, 0.05 * tone.length, 40),
+				sweep(560 * tone.body ** 0.3, 1400 * tone.shine ** 0.5, 0.06 * tone.length, 34),
+				0.07,
+			),
 		}),
-		backspace: () => ({seconds: 0.08, peak: 0.3, voice: sweep(900, 380, 0.06, 42)}),
+		backspace: (tone) => ({
+			seconds: 0.08,
+			peak: 0.3,
+			voice: sweep(900 * tone.body ** 0.3, 380 * tone.shine ** 0.5, 0.06 * tone.length, 42),
+		}),
 	},
 };
 
@@ -142,35 +183,35 @@ const PITCHES: Record<InterfaceSoundPreset, {select: number; on: number; off: nu
 	bubbles: {select: 700, on: 900, off: 500},
 };
 
-function clickVoice(preset: InterfaceSoundPreset, pitch: number, kind: ClickKind): Recipe {
+function clickVoice(preset: InterfaceSoundPreset, pitch: number, kind: ClickKind, tone: Tone): Recipe {
 	if (preset === 'terminal') {
-		if (kind === 'select') return {seconds: 0.06, peak: 0.22, voice: pulse(pitch, 0, 0.035)};
+		if (kind === 'select') return {seconds: 0.06, peak: 0.22, voice: pulse(pitch, 0, 0.035, tone)};
 		const from = kind === 'on' ? pitch * 0.75 : pitch * 1.33;
-		return {seconds: 0.12, peak: 0.22, voice: both(pulse(from, 0, 0.035), pulse(pitch, 0, 0.05), 0.045)};
+		return {seconds: 0.12, peak: 0.22, voice: both(pulse(from, 0, 0.035, tone), pulse(pitch, 0, 0.05, tone), 0.045)};
 	}
-	if (preset === 'glass') return {seconds: 0.3, peak: 0.24, voice: glassTap(pitch, 20)};
+	if (preset === 'glass') return {seconds: 0.3, peak: 0.24, voice: glassTap(pitch, 20, tone)};
 	if (preset === 'bubbles') {
 		return {seconds: 0.09, peak: 0.3, voice: sweep(pitch * 0.6, pitch * (kind === 'off' ? 0.4 : 1.6), 0.06, 38)};
 	}
 	const seconds = 0.1;
-	if (preset === 'soft') return {seconds, peak: 0.34, voice: softKey(pitch)};
-	if (preset === 'typewriter') return {seconds, peak: 0.34, voice: typewriterKey(pitch)};
-	return {seconds, peak: 0.38, voice: mechanicalKey(pitch, 0.5)};
+	if (preset === 'soft') return {seconds, peak: 0.34, voice: softKey(pitch, tone)};
+	if (preset === 'typewriter') return {seconds, peak: 0.34, voice: typewriterKey(pitch, tone)};
+	return {seconds, peak: 0.38, voice: mechanicalKey(pitch, 0.5, tone)};
 }
 
-function recipeFor(preset: InterfaceSoundPreset, kind: InterfaceSoundKind): Recipe {
+function recipeFor(preset: InterfaceSoundPreset, kind: InterfaceSoundKind, tone: Tone): Recipe {
 	switch (kind) {
 		case 'key':
 		case 'space':
 		case 'enter':
 		case 'backspace':
-			return KEY_RECIPES[preset][kind]();
+			return KEY_RECIPES[preset][kind](tone);
 		case 'hover': {
-			const select = clickVoice(preset, PITCHES[preset].select, 'select');
+			const select = clickVoice(preset, PITCHES[preset].select, 'select', tone);
 			return {...select, seconds: Math.min(select.seconds, 0.05), peak: select.peak * 0.3};
 		}
 		default:
-			return clickVoice(preset, PITCHES[preset][kind], kind);
+			return clickVoice(preset, PITCHES[preset][kind], kind, tone);
 	}
 }
 
@@ -178,8 +219,9 @@ export function renderInterfaceSound(
 	context: BaseAudioContext,
 	preset: InterfaceSoundPreset,
 	kind: InterfaceSoundKind,
+	varied: boolean,
 ): AudioBuffer {
-	const {seconds, peak, voice} = recipeFor(preset, kind);
+	const {seconds, peak, voice} = recipeFor(preset, kind, varied ? randomTone() : PLAIN_TONE);
 	const length = Math.ceil(seconds * context.sampleRate);
 	const buffer = context.createBuffer(1, length, context.sampleRate);
 	const samples = buffer.getChannelData(0);

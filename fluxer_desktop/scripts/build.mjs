@@ -88,6 +88,7 @@ function buildInfoDefines() {
 		'process.env.BUILD_VERSION': JSON.stringify(embeddedBuildVersion),
 		'process.env.FLUXER_MODULES': JSON.stringify(modulesEnabled ? '1' : ''),
 		'process.env.FLUXER_OFFLINE': JSON.stringify(offlineBuild ? '1' : ''),
+		'process.env.FLUXER_MOD_BUILDS_REPO': JSON.stringify(process.env.GITHUB_REPOSITORY || ''),
 		'process.env.FLUXER_LAUNCH_COMMAND': JSON.stringify(packageLaunchCommand),
 	};
 }

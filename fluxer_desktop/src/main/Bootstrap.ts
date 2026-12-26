@@ -28,6 +28,7 @@ import {getDesktopLocalAppProtocol} from '@electron/main/LocalAppProtocol';
 import {LocalNetworkSplashHint} from '@electron/main/LocalNetworkSplashHint';
 import {t} from '@electron/main/MainI18n';
 import {MAIN_WINDOW_LIVE_FRAME_WAIT_MS} from '@electron/main/MainWindowReveal';
+import {startSelectedModBuild} from '@electron/main/ModBuilds';
 import {
 	armOpenUrlForwarding,
 	armSecondInstanceForwarding,
@@ -210,6 +211,11 @@ async function runBootstrap(): Promise<void> {
 	if (!modulesEnabled && !HAS_OFFLINE_RENDERER) {
 		await refuseUnsupportedBuild('the module system is turned off and this build has no offline renderer');
 		return;
+	}
+	if (storeOpening === null) {
+		startSelectedModBuild(userDataConfig.base, () => {
+			void import('@electron/main/Troubleshooting').then(({relaunchAndExit}) => relaunchAndExit());
+		});
 	}
 	let launchBlocked = false;
 	const moduleReady =

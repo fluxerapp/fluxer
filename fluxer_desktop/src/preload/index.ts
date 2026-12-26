@@ -1,3 +1,5 @@
+import {MOD_ACTIVITY_CHANNELS, type ModActivityAPI} from '@fluxer/desktop_ipc/src/ModActivityContract';
+import {MOD_BUILDS_CHANNELS, type ModBuildProgress, type ModBuildsAPI} from '@fluxer/desktop_ipc/src/ModBuildsContract';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -514,6 +516,29 @@ applyStartupAccessibilitySettings();
 
 const desktopCapabilities = readDesktopCapabilityManifest();
 
+const modActivity: ModActivityAPI = {
+	findGame: (programs) => ipcRenderer.invoke(MOD_ACTIVITY_CHANNELS.findGame, programs),
+	listPrograms: () => ipcRenderer.invoke(MOD_ACTIVITY_CHANNELS.listPrograms),
+};
+
+const modBuilds: ModBuildsAPI = {
+	getState: () => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.getState),
+	addSource: (repo) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.addSource, repo),
+	removeSource: (repo) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.removeSource, repo),
+	listBuilds: (repo) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.listBuilds, repo),
+	install: (repo, tag) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.install, repo, tag),
+	activate: (id) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.activate, id),
+	remove: (id) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.remove, id),
+	confirmStarted: () => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.confirmStarted),
+	listShared: (repo) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.listShared, repo),
+	readShared: (file) => ipcRenderer.invoke(MOD_BUILDS_CHANNELS.readShared, file),
+	onProgress: (callback) => {
+		const handler = (_event: Electron.IpcRendererEvent, progress: ModBuildProgress) => callback(progress);
+		ipcRenderer.on(MOD_BUILDS_CHANNELS.progress, handler);
+		return () => ipcRenderer.removeListener(MOD_BUILDS_CHANNELS.progress, handler);
+	},
+};
+
 const api: ElectronAPI = {
 	platform: process.platform,
 	buildChannel: BUILD_CHANNEL,
@@ -584,6 +609,7 @@ const api: ElectronAPI = {
 		return () => ipcRenderer.removeListener('theme-folder-changed', handler);
 	},
 	themeFolderWatch: true,
+	...(IS_OFFLINE_BUILD ? {modBuilds, modActivity} : {}),
 	cacheVoiceBackgroundMedia: (options) => ipcRenderer.invoke('voice-background-media-cache:write', options),
 	readVoiceBackgroundMedia: (id) => ipcRenderer.invoke('voice-background-media-cache:read', id),
 	deleteVoiceBackgroundMedia: (id) => ipcRenderer.invoke('voice-background-media-cache:delete', id),

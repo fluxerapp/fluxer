@@ -8,6 +8,7 @@ import {
 	createRangesForSection,
 	setHighlightRanges,
 } from '@app/features/messaging/utils/CSSHighlightSearch';
+import {BuildsInlineContent} from '@app/features/mods/builds/BuildsTab';
 import {ModsInlineContent} from '@app/features/mods/ModsTab';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {ThemesInlineContent} from '@app/features/theme_settings/ThemesTab';
@@ -75,6 +76,7 @@ const INLINE_TAB_COMPONENTS: Partial<Record<UserSettingsTabType, React.Component
 	appearance: AppearanceInlineContent,
 	themes: ThemesInlineContent,
 	mods: ModsInlineContent,
+	builds: BuildsInlineContent,
 	accessibility: AccessibilityInlineContent,
 	chat_settings: ChatSettingsInlineContent,
 	favorites: FavoritesSettingsInlineContent,

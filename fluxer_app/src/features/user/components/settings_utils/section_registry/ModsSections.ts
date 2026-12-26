@@ -22,7 +22,7 @@ export const modsSections = [
 		id: 'mods-feel',
 		tabType: 'mods',
 		label: plainLabel('Typing and selection sounds'),
-		keywords: ['typing sounds', 'keyboard sounds', 'click sounds', 'hover'],
+		keywords: ['typing sounds', 'keyboard sounds', 'click sounds', 'hover', 'random pitch'],
 		isAdvanced: false,
 	},
 	{
@@ -30,6 +30,13 @@ export const modsSections = [
 		tabType: 'mods',
 		label: plainLabel('Look'),
 		keywords: ['wallpaper', 'background', 'accent color', 'scan lines', 'screen effect'],
+		isAdvanced: false,
+	},
+	{
+		id: 'mods-activity',
+		tabType: 'mods',
+		label: plainLabel('Activity status'),
+		keywords: ['rich presence', 'game activity', 'now playing', 'status'],
 		isAdvanced: false,
 	},
 	{

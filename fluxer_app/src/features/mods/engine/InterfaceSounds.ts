@@ -15,7 +15,11 @@ import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {reaction} from 'mobx';
 
 const logger = new Logger('InterfaceSounds');
-const VARIANTS = 4;
+const VARIANTS = 8;
+const MAX_PITCH_SEMITONES = 8;
+const CLICK_PITCH_SEMITONES = 0.7;
+// Glass keys ring like notes, so they move along a scale instead of landing out of tune.
+const SCALE_STEPS = [-12, -9, -7, -5, -2, 0, 3, 5, 7, 10, 12];
 const IDLE_SUSPEND_MS = 60_000;
 const HOVER_INTERVAL_MS = 45;
 const MAX_UPLOADED_SECONDS = 4;
@@ -60,12 +64,27 @@ function clickKind(element: Element): ClickKind {
 	return wasOn ? 'off' : 'on';
 }
 
+function isTypingKind(kind: InterfaceSoundKind): boolean {
+	return kind === 'key' || kind === 'space' || kind === 'enter' || kind === 'backspace';
+}
+
+function randomSemitones(set: InterfaceSoundSet, kind: InterfaceSoundKind, amount: number): number {
+	if (!isTypingKind(kind)) return (Math.random() * 2 - 1) * CLICK_PITCH_SEMITONES;
+	const range = amount * MAX_PITCH_SEMITONES * (kind === 'key' ? 1 : 0.5);
+	if (set.kind === 'preset' && set.preset === 'glass') {
+		const steps = SCALE_STEPS.filter((step) => Math.abs(step) <= range * 1.5);
+		return steps[Math.floor(Math.random() * steps.length)] ?? 0;
+	}
+	return (Math.random() * 2 - 1) * range;
+}
+
 class InterfaceSounds {
 	private context: AudioContext | null = null;
 	private buffers = new Map<string, Promise<Array<AudioBuffer>>>();
 	private idleTimer: ReturnType<typeof setTimeout> | null = null;
 	private hovered: Element | null = null;
 	private hoveredAt = 0;
+	private lastVariant = new Map<string, number>();
 	private started = false;
 
 	start(): void {
@@ -76,7 +95,10 @@ class InterfaceSounds {
 		window.addEventListener('pointerover', this.handlePointerOver, {capture: true, passive: true});
 		reaction(
 			() => [Mods.typingSet, Mods.clickSet],
-			() => this.buffers.clear(),
+			() => {
+				this.buffers.clear();
+				this.lastVariant.clear();
+			},
 		);
 	}
 
@@ -135,18 +157,51 @@ class InterfaceSounds {
 		try {
 			const context = this.open();
 			const variants = await this.load(context, set, kind);
-			const buffer = variants[Math.floor(Math.random() * variants.length)];
+			const {varySounds, varyAmount} = Mods.settings;
+			const buffer = varySounds ? this.pickVariant(set, kind, variants) : variants[0];
 			if (!buffer) return;
+			const amount = varyAmount / 100;
 			const source = context.createBufferSource();
 			const gain = context.createGain();
 			source.buffer = buffer;
-			source.playbackRate.value = 0.96 + Math.random() * 0.08;
 			gain.gain.value = (volume / 100) ** 2;
-			source.connect(gain).connect(context.destination);
+			if (varySounds) {
+				source.playbackRate.value = 2 ** (randomSemitones(set, kind, amount) / 12);
+				gain.gain.value *= 1 - Math.random() * 0.35 * amount;
+			}
+			if (varySounds && isTypingKind(kind)) {
+				const tone = context.createBiquadFilter();
+				tone.type = 'highshelf';
+				tone.frequency.value = 1800;
+				tone.gain.value = (Math.random() * 2 - 1) * 14 * amount;
+				source.connect(tone).connect(gain);
+			} else {
+				source.connect(gain);
+			}
+			gain.connect(context.destination);
 			source.start();
 		} catch (error) {
 			logger.warn('Failed to play an interface sound', error);
 		}
+	}
+
+	/** Never plays the same recording twice in a row when there is more than one. */
+	private pickVariant(
+		set: InterfaceSoundSet,
+		kind: InterfaceSoundKind,
+		variants: ReadonlyArray<AudioBuffer>,
+	): AudioBuffer | undefined {
+		if (variants.length < 2) return variants[0];
+		const key = this.keyFor(set, kind);
+		const last = this.lastVariant.get(key);
+		let index = Math.floor(Math.random() * (last === undefined ? variants.length : variants.length - 1));
+		if (last !== undefined && index >= last) index += 1;
+		this.lastVariant.set(key, index);
+		return variants[index];
+	}
+
+	private keyFor(set: InterfaceSoundSet, kind: InterfaceSoundKind): string {
+		return set.kind === 'preset' ? `${set.preset}:${kind}` : `${set.id}:${kind}`;
 	}
 
 	private open(): AudioContext {
@@ -159,7 +214,7 @@ class InterfaceSounds {
 	}
 
 	private load(context: AudioContext, set: InterfaceSoundSet, kind: InterfaceSoundKind): Promise<Array<AudioBuffer>> {
-		const key = set.kind === 'preset' ? `${set.preset}:${kind}` : `${set.id}:${kind}`;
+		const key = this.keyFor(set, kind);
 		const cached = this.buffers.get(key);
 		if (cached) return cached;
 		const loading =
@@ -183,7 +238,7 @@ class InterfaceSounds {
 		preset: InterfaceSoundPreset,
 		kind: InterfaceSoundKind,
 	): Array<AudioBuffer> {
-		return Array.from({length: VARIANTS}, () => renderInterfaceSound(context, preset, kind));
+		return Array.from({length: VARIANTS}, (_, index) => renderInterfaceSound(context, preset, kind, index > 0));
 	}
 
 	private async decode(context: AudioContext, blobs: ReadonlyArray<Blob>): Promise<Array<AudioBuffer>> {

@@ -52,6 +52,8 @@ import type {
 	VoiceBackgroundMediaCacheResult,
 	VoiceBackgroundMediaReadResult,
 } from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';
+import type {ModActivityAPI} from '@fluxer/desktop_ipc/src/ModActivityContract';
+import type {ModBuildsAPI} from '@fluxer/desktop_ipc/src/ModBuildsContract';
 
 export type * from '@fluxer/desktop_ipc/src/DesktopBridgeTypes';
 
@@ -303,6 +305,8 @@ export interface ElectronAPI {
 	removeThemeFolder: (path: string) => Promise<void>;
 	onThemeFolderChange: (callback: (change: ThemeFolderChange) => void) => () => void;
 	themeFolderWatch: true;
+	modBuilds?: ModBuildsAPI;
+	modActivity?: ModActivityAPI;
 	cacheVoiceBackgroundMedia: (options: VoiceBackgroundMediaCacheRequest) => Promise<VoiceBackgroundMediaCacheResult>;
 	readVoiceBackgroundMedia: (id: string) => Promise<VoiceBackgroundMediaReadResult | null>;
 	deleteVoiceBackgroundMedia: (id: string) => Promise<void>;

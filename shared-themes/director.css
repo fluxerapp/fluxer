@@ -1,0 +1,470 @@
+/*
+ * @name Director
+ * @description Near-black teal sky, slow orbit lines, hairline tiles and one solid teal banner. Fan-made and unofficial.
+ * @author You
+ * @version 1.0
+ * @tags dark, sci-fi, destiny, minimal
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400..800;1,400..800&display=swap");
+
+/* ---------------------------------------------------------------
+   CHANGE COLORS HERE. Everything below reads from this block.
+   --------------------------------------------------------------- */
+html:root:root {
+	--or-signal: #0b7c72;        /* the banner, main buttons, switches */
+	--or-signal-hover: #0e9184;
+	--or-on-signal: #ffffff;
+	--dr-mint: #58d1b0;          /* links, small highlights */
+
+	--dr-sky-high: #102829;      /* background, upper left */
+	--dr-sky-low: #060f11;       /* background, darkest corner */
+	--dr-panel: #0b1b1c;         /* windows and menus */
+	--dr-panel-deep: #081415;
+	--dr-raised: #162b2b;
+	--dr-lifted: #20393a;
+
+	--dr-tile: rgba(150, 205, 194, 0.09);
+	--dr-line: rgba(176, 218, 209, 0.15);
+	--dr-line-bright: rgba(200, 232, 225, 0.34);
+
+	--dr-white: #f4f8f7;
+	--dr-quiet: #a3b8b4;
+
+	--dr-outline: #ffffff;       /* the hover outline */
+	--dr-outline-gap: 3px;
+
+	--dr-font: "Neue Haas Grotesk Display Pro", "Neue Haas Grotesk Text Pro", "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+
+	--dr-orbit: 260s;            /* time for one full turn; bigger is slower */
+	--dr-motion: running;        /* change to paused to stop the orbits */
+}
+
+/* ---- Fluxer's own variables ---- */
+body {
+	letter-spacing: 0.008em;
+}
+
+html:root:root {
+	--font-sans: var(--dr-font);
+
+	--background-primary: var(--dr-panel-deep);
+	--background-secondary: var(--dr-panel);
+	--background-secondary-lighter: var(--dr-panel);
+	--background-secondary-alt: var(--dr-raised);
+	--background-tertiary: var(--dr-raised);
+	--background-channel-header: var(--dr-panel);
+	--background-header-primary: var(--dr-raised);
+	--background-header-secondary: var(--dr-raised);
+	--background-header-primary-hover: var(--dr-lifted);
+	--background-textarea: var(--dr-raised);
+	--guild-list-foreground: var(--dr-tile);
+	--guilds-layout-item-bg: var(--dr-tile);
+	--form-surface-background: var(--dr-panel-deep);
+	--panel-control-bg: var(--dr-tile);
+	--panel-control-border: var(--dr-line);
+	--panel-control-divider: var(--dr-line);
+
+	--background-modifier-hover: rgba(176, 218, 209, 0.08);
+	--background-modifier-selected: rgba(176, 218, 209, 0.14);
+	--background-modifier-accent: var(--dr-line);
+	--background-modifier-accent-focus: var(--dr-line-bright);
+	--border-color: var(--dr-line);
+	--border-color-hover: var(--dr-line-bright);
+	--border-color-focus: var(--dr-white);
+	--user-area-divider-color: var(--dr-line);
+	--focus-primary: var(--dr-white);
+
+	--text-primary: var(--dr-white);
+	--text-chat: #e3ebe9;
+	--text-secondary: #d5e0dd;
+	--text-primary-muted: #bccbc8;
+	--text-chat-muted: #bccbc8;
+	--text-tertiary: var(--dr-quiet);
+	--text-tertiary-muted: #92a8a4;
+	--text-tertiary-secondary: #8ba19d;
+	--text-link: var(--dr-mint);
+	--text-selection: rgba(88, 209, 176, 0.3);
+
+	--brand-primary: var(--or-signal);
+	--brand-secondary: var(--or-signal-hover);
+	--brand-primary-light: var(--dr-mint);
+	--brand-primary-foreground: var(--dr-mint);
+	--brand-primary-fill: var(--or-on-signal);
+	--brand-primary-light-fill: var(--dr-panel-deep);
+	--brand-tint: rgba(88, 209, 176, 0.12);
+	--brand-tint-hover: rgba(88, 209, 176, 0.2);
+	--brand-tint-border: rgba(88, 209, 176, 0.45);
+	--text-on-brand-primary: var(--or-on-signal);
+	--text-on-brand-primary-light: var(--dr-panel-deep);
+	--text-on-brand-tint: var(--dr-white);
+
+	--button-primary-fill: var(--or-signal);
+	--button-primary-active-fill: var(--or-signal-hover);
+	--button-primary-text: var(--or-on-signal);
+	--button-danger-fill: #b03a30;
+	--button-danger-active-fill: #96302a;
+
+	--control-button-hover-bg: var(--dr-tile);
+	--control-button-active-bg: var(--dr-tile);
+	--control-button-danger-text: #ff8a75;
+	--control-button-danger-hover-bg: rgba(255, 138, 117, 0.16);
+
+	--status-online: var(--dr-mint);
+	--status-idle: #e2c06a;
+	--status-dnd: #df5a4a;
+	--status-danger: #df5a4a;
+
+	--markup-mention-text: var(--dr-white);
+	--markup-mention-fill: rgba(88, 209, 176, 0.18);
+	--markup-mention-border: rgba(88, 209, 176, 0.4);
+	--markup-interactive-hover-text: var(--dr-white);
+	--markup-interactive-hover-fill: rgba(88, 209, 176, 0.3);
+	--markup-everyone-text: var(--dr-white);
+	--markup-everyone-fill: rgba(88, 209, 176, 0.18);
+	--markup-everyone-border: rgba(88, 209, 176, 0.4);
+
+	--settings-control-radius: 0px;
+
+	--scrollbar-thumb-bg: rgba(176, 218, 209, 0.2);
+	--scrollbar-thumb-bg-hover: rgba(176, 218, 209, 0.4);
+
+	/* Square corners. Avatars stay round because they use --radius-full. */
+	--radius-sm: 0px;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+	--radius-xl: 0px;
+	--radius-2xl: 0px;
+	--footer-box-radius: 0px;
+	--media-border-radius: 0px;
+}
+
+/* ---------------------------------------------------------------
+   ONE SKY behind the whole window. The app's own panels turn
+   see-through, but menus and settings keep a solid background.
+   --------------------------------------------------------------- */
+[data-flx="app.guilds-layout.guilds-layout"] {
+	--background-secondary: transparent;
+	--background-secondary-lighter: transparent;
+	--background-channel-header: transparent;
+	position: relative;
+	isolation: isolate;
+	overflow: clip;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='0' y1='380' x2='0' y2='900' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%232f7f78' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%232f7f78' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='s'%3E%3Cstop offset='0' stop-color='%23a9d6cd' stop-opacity='.2'/%3E%3Cstop offset='.55' stop-color='%23cfeee7' stop-opacity='.36'/%3E%3Cstop offset='1' stop-color='%23a9d6cd' stop-opacity='.25'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-700 2700V487A1948 1948 0 0 1 1888 2328V2700Z' fill='url(%23f)'/%3E%3Cpath d='M0 381A1948 1948 0 0 1 1500 1160' fill='none' stroke='url(%23s)'/%3E%3Ccircle cx='250' cy='130' r='1' fill='%23d9efe9' fill-opacity='0.4'/%3E%3Ccircle cx='468' cy='96' r='1.2' fill='%23d9efe9' fill-opacity='0.5'/%3E%3Ccircle cx='705' cy='262' r='1' fill='%23d9efe9' fill-opacity='0.35'/%3E%3Ccircle cx='930' cy='70' r='1.4' fill='%23d9efe9' fill-opacity='0.5'/%3E%3Ccircle cx='1130' cy='300' r='1' fill='%23d9efe9' fill-opacity='0.4'/%3E%3Ccircle cx='1322' cy='118' r='1.2' fill='%23d9efe9' fill-opacity='0.45'/%3E%3Ccircle cx='610' cy='640' r='1' fill='%23d9efe9' fill-opacity='0.3'/%3E%3Ccircle cx='1020' cy='742' r='1.2' fill='%23d9efe9' fill-opacity='0.4'/%3E%3Ccircle cx='1390' cy='610' r='1' fill='%23d9efe9' fill-opacity='0.4'/%3E%3Ccircle cx='180' cy='790' r='1' fill='%23d9efe9' fill-opacity='0.3'/%3E%3Ccircle cx='860' cy='480' r='1' fill='%23d9efe9' fill-opacity='0.25'/%3E%3C/svg%3E") center / cover no-repeat,
+		radial-gradient(ellipse 55% 70% at 100% 0%, var(--dr-sky-low), transparent),
+		radial-gradient(ellipse 45% 55% at 0% 100%, var(--dr-sky-low), transparent),
+		linear-gradient(120deg, var(--dr-sky-high), #0c1c1e) !important;
+}
+
+[data-flx="app.guilds-layout.guilds-layout"]::before,
+[data-flx="app.guilds-layout.guilds-layout"]::after {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	pointer-events: none;
+	background-repeat: no-repeat;
+}
+
+[data-flx="app.guilds-layout.guilds-layout"]::before {
+	width: 1500px;
+	height: 1500px;
+	right: -560px;
+	top: calc(46% - 750px);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1500' height='1500' viewBox='0 0 1500 1500' fill='none' stroke='%23a9d6cd'%3E%3Ccircle cx='750' cy='750' r='742' stroke-opacity='.1'/%3E%3Ccircle cx='750' cy='750' r='330' stroke-opacity='.09'/%3E%3Cpath d='M62.0 1028.0A742 742 0 0 1 42.1 972.2' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M42.1 972.2A742 742 0 0 1 26.6 915.1' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Cpath d='M26.6 915.1A742 742 0 0 1 15.7 856.9' stroke-opacity='0.12' stroke-width='1.2'/%3E%3Cpath d='M15.7 856.9A742 742 0 0 1 9.6 798.1' stroke-opacity='0.14' stroke-width='1.2'/%3E%3Cpath d='M9.6 798.1A742 742 0 0 1 8.1 738.9' stroke-opacity='0.16' stroke-width='1.2'/%3E%3Cpath d='M8.1 738.9A742 742 0 0 1 11.3 679.8' stroke-opacity='0.18' stroke-width='1.2'/%3E%3Cpath d='M11.3 679.8A742 742 0 0 1 19.3 621.2' stroke-opacity='0.21' stroke-width='1.2'/%3E%3Cpath d='M19.3 621.2A742 742 0 0 1 31.9 563.3' stroke-opacity='0.25' stroke-width='1.2'/%3E%3Cpath d='M31.9 563.3A742 742 0 0 1 49.0 506.7' stroke-opacity='0.29' stroke-width='1.2'/%3E%3Cpath d='M49.0 506.7A742 742 0 0 1 70.7 451.6' stroke-opacity='0.33' stroke-width='1.2'/%3E%3Cpath d='M70.7 451.6A742 742 0 0 1 96.6 398.4' stroke-opacity='0.38' stroke-width='1.2'/%3E%3Cpath d='M96.6 398.4A742 742 0 0 1 126.7 347.4' stroke-opacity='0.43' stroke-width='1.2'/%3E%3Cpath d='M126.7 347.4A742 742 0 0 1 160.8 299.0' stroke-opacity='0.49' stroke-width='1.2'/%3E%3Cpath d='M160.8 299.0A742 742 0 0 1 198.6 253.5' stroke-opacity='0.55' stroke-width='1.2'/%3E%3Ccircle cx='198.6' cy='253.5' r='2.6' fill='%23e6f5f1' stroke='none'/%3E%3Cpath d='M1455.7 979.3A742 742 0 0 1 1446.6 1005.5' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M1446.6 1005.5A742 742 0 0 1 1436.6 1031.4' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Cpath d='M1436.6 1031.4A742 742 0 0 1 1425.6 1056.9' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Cpath d='M1425.6 1056.9A742 742 0 0 1 1413.6 1081.9' stroke-opacity='0.12' stroke-width='1.2'/%3E%3Cpath d='M1413.6 1081.9A742 742 0 0 1 1400.8 1106.5' stroke-opacity='0.14' stroke-width='1.2'/%3E%3Cpath d='M1400.8 1106.5A742 742 0 0 1 1387.0 1130.6' stroke-opacity='0.16' stroke-width='1.2'/%3E%3Cpath d='M1387.0 1130.6A742 742 0 0 1 1372.3 1154.1' stroke-opacity='0.18' stroke-width='1.2'/%3E%3Cpath d='M1372.3 1154.1A742 742 0 0 1 1356.7 1177.1' stroke-opacity='0.20' stroke-width='1.2'/%3E%3Cpath d='M1356.7 1177.1A742 742 0 0 1 1340.4 1199.5' stroke-opacity='0.22' stroke-width='1.2'/%3E%3Cpath d='M1340.4 1199.5A742 742 0 0 1 1323.1 1221.3' stroke-opacity='0.25' stroke-width='1.2'/%3E%3Cpath d='M1323.1 1221.3A742 742 0 0 1 1305.1 1242.4' stroke-opacity='0.29' stroke-width='1.2'/%3E%3Cpath d='M1305.1 1242.4A742 742 0 0 1 1286.3 1262.8' stroke-opacity='0.32' stroke-width='1.2'/%3E%3Cpath d='M1286.3 1262.8A742 742 0 0 1 1266.8 1282.5' stroke-opacity='0.36' stroke-width='1.2'/%3E%3Cpath d='M1266.8 1282.5A742 742 0 0 1 1246.5 1301.4' stroke-opacity='0.40' stroke-width='1.2'/%3E%3Ccircle cx='1246.5' cy='1301.4' r='2.6' fill='%23e6f5f1' stroke='none'/%3E%3Cpath d='M497.2 537.9A330 330 0 0 1 519.6 513.8' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M519.6 513.8A330 330 0 0 1 544.2 492.0' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Cpath d='M544.2 492.0A330 330 0 0 1 571.0 472.8' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Cpath d='M571.0 472.8A330 330 0 0 1 599.5 456.3' stroke-opacity='0.12' stroke-width='1.2'/%3E%3Cpath d='M599.5 456.3A330 330 0 0 1 629.4 442.8' stroke-opacity='0.14' stroke-width='1.2'/%3E%3Cpath d='M629.4 442.8A330 330 0 0 1 660.6 432.3' stroke-opacity='0.16' stroke-width='1.2'/%3E%3Cpath d='M660.6 432.3A330 330 0 0 1 692.7 425.0' stroke-opacity='0.18' stroke-width='1.2'/%3E%3Cpath d='M692.7 425.0A330 330 0 0 1 725.3 420.9' stroke-opacity='0.20' stroke-width='1.2'/%3E%3Cpath d='M725.3 420.9A330 330 0 0 1 758.2 420.1' stroke-opacity='0.22' stroke-width='1.2'/%3E%3Cpath d='M758.2 420.1A330 330 0 0 1 791.0 422.6' stroke-opacity='0.25' stroke-width='1.2'/%3E%3Cpath d='M791.0 422.6A330 330 0 0 1 823.4 428.3' stroke-opacity='0.29' stroke-width='1.2'/%3E%3Cpath d='M823.4 428.3A330 330 0 0 1 855.1 437.2' stroke-opacity='0.32' stroke-width='1.2'/%3E%3Cpath d='M855.1 437.2A330 330 0 0 1 885.7 449.2' stroke-opacity='0.36' stroke-width='1.2'/%3E%3Cpath d='M885.7 449.2A330 330 0 0 1 915.0 464.2' stroke-opacity='0.40' stroke-width='1.2'/%3E%3Ccircle cx='915.0' cy='464.2' r='2.6' fill='%23e6f5f1' stroke='none'/%3E%3C/svg%3E");
+}
+
+[data-flx="app.guilds-layout.guilds-layout"]::after {
+	width: 1100px;
+	height: 1100px;
+	right: -360px;
+	top: calc(46% - 550px);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1100' height='1100' viewBox='0 0 1100 1100' fill='none' stroke='%23a9d6cd'%3E%3Ccircle cx='550' cy='550' r='542' stroke-opacity='.14'/%3E%3Ccircle cx='550' cy='550' r='526' stroke-opacity='.12' stroke-dasharray='1 12'/%3E%3Cpath d='M644.1 1083.8A542 542 0 0 1 597.2 1089.9' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M597.2 1089.9A542 542 0 0 1 550.0 1092.0' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Cpath d='M550.0 1092.0A542 542 0 0 1 502.8 1089.9' stroke-opacity='0.12' stroke-width='1.2'/%3E%3Cpath d='M502.8 1089.9A542 542 0 0 1 455.9 1083.8' stroke-opacity='0.14' stroke-width='1.2'/%3E%3Cpath d='M455.9 1083.8A542 542 0 0 1 409.7 1073.5' stroke-opacity='0.16' stroke-width='1.2'/%3E%3Cpath d='M409.7 1073.5A542 542 0 0 1 364.6 1059.3' stroke-opacity='0.18' stroke-width='1.2'/%3E%3Cpath d='M364.6 1059.3A542 542 0 0 1 320.9 1041.2' stroke-opacity='0.21' stroke-width='1.2'/%3E%3Cpath d='M320.9 1041.2A542 542 0 0 1 279.0 1019.4' stroke-opacity='0.25' stroke-width='1.2'/%3E%3Cpath d='M279.0 1019.4A542 542 0 0 1 239.1 994.0' stroke-opacity='0.29' stroke-width='1.2'/%3E%3Cpath d='M239.1 994.0A542 542 0 0 1 201.6 965.2' stroke-opacity='0.33' stroke-width='1.2'/%3E%3Cpath d='M201.6 965.2A542 542 0 0 1 166.7 933.3' stroke-opacity='0.38' stroke-width='1.2'/%3E%3Cpath d='M166.7 933.3A542 542 0 0 1 134.8 898.4' stroke-opacity='0.43' stroke-width='1.2'/%3E%3Cpath d='M134.8 898.4A542 542 0 0 1 106.0 860.9' stroke-opacity='0.49' stroke-width='1.2'/%3E%3Cpath d='M106.0 860.9A542 542 0 0 1 80.6 821.0' stroke-opacity='0.55' stroke-width='1.2'/%3E%3Ccircle cx='80.6' cy='821.0' r='2.6' fill='%23e6f5f1' stroke='none'/%3E%3Cpath d='M787.6 62.9A542 542 0 0 1 808.0 73.4' stroke-opacity='0.10' stroke-width='1.2'/%3E%3Cpath d='M808.0 73.4A542 542 0 0 1 828.0 84.7' stroke-opacity='0.11' stroke-width='1.2'/%3E%3Cpath d='M828.0 84.7A542 542 0 0 1 847.5 96.9' stroke-opacity='0.12' stroke-width='1.2'/%3E%3Cpath d='M847.5 96.9A542 542 0 0 1 866.4 109.9' stroke-opacity='0.13' stroke-width='1.2'/%3E%3Cpath d='M866.4 109.9A542 542 0 0 1 884.8 123.7' stroke-opacity='0.14' stroke-width='1.2'/%3E%3Cpath d='M884.8 123.7A542 542 0 0 1 902.5 138.3' stroke-opacity='0.16' stroke-width='1.2'/%3E%3Cpath d='M902.5 138.3A542 542 0 0 1 919.6 153.6' stroke-opacity='0.19' stroke-width='1.2'/%3E%3Cpath d='M919.6 153.6A542 542 0 0 1 936.1 169.6' stroke-opacity='0.21' stroke-width='1.2'/%3E%3Cpath d='M936.1 169.6A542 542 0 0 1 951.9 186.3' stroke-opacity='0.24' stroke-width='1.2'/%3E%3Cpath d='M951.9 186.3A542 542 0 0 1 966.9 203.7' stroke-opacity='0.28' stroke-width='1.2'/%3E%3Cpath d='M966.9 203.7A542 542 0 0 1 981.2 221.7' stroke-opacity='0.32' stroke-width='1.2'/%3E%3Cpath d='M981.2 221.7A542 542 0 0 1 994.8 240.2' stroke-opacity='0.36' stroke-width='1.2'/%3E%3Cpath d='M994.8 240.2A542 542 0 0 1 1007.5 259.4' stroke-opacity='0.40' stroke-width='1.2'/%3E%3Cpath d='M1007.5 259.4A542 542 0 0 1 1019.4 279.0' stroke-opacity='0.45' stroke-width='1.2'/%3E%3Ccircle cx='1019.4' cy='279.0' r='2.6' fill='%23e6f5f1' stroke='none'/%3E%3C/svg%3E");
+}
+
+[data-flx="app.guilds-layout.guilds-layout"] :is(
+	[data-flx="app.guilds-layout.content-container"],
+	[data-flx="app.guilds-layout.main-content"],
+	[data-flx="app.guilds-layout.guild-list.guild-list-scroller-wrapper"],
+	[data-flx="app.guilds-layout.guild-list.guild-list-scroll-container"],
+	[data-flx="app.outline-frame.frame"],
+	[data-flx^="app.guild-layout."],
+	[class*="DirectMessageLayout"],
+	[data-flx="channel.channel-layout.channel-layout-container"],
+	[data-flx="channel.channel-view.channel-view-scaffold.channel-grid"],
+	[data-flx="channel.channel-chat-layout.container"],
+	[data-flx="channel.member-list-container.member-list-container"],
+	[data-flx="channel.member-list-container.member-list-scroller"],
+	[data-flx="channel.channel-header.header-wrapper"],
+	[data-flx="app.channel-list-content.channel-list-scroller"],
+	[data-flx="app.native-drag-region.native-drag-region-inner.native-drag-region"]
+) {
+	background: transparent !important;
+}
+
+[data-flx="app.outline-frame.frame"],
+[data-flx="channel.member-list-container.member-list-container"] {
+	border-color: transparent !important;
+}
+
+/* ---- Server tiles ---- */
+html:root [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"],
+html:root [data-flx="app.sidebar-nav.fluxer-button.fluxer-button-icon"],
+html:root [data-flx="app.sidebar-nav.favorites-button.fluxer-button-icon"],
+html:root [data-flx="app.sidebar-nav.discovery-button.div--2"],
+html:root [data-flx="app.sidebar-nav.add-guild-button.div--2"],
+html:root [data-flx="app.sidebar-nav.download-button.div--2"] {
+	border-radius: 0 !important;
+	background-color: var(--dr-tile);
+	box-shadow: inset 0 0 0 1px var(--dr-line);
+	border: 0;
+	color: var(--dr-white);
+	font-weight: 700;
+}
+
+html:root [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"][class*="guildIconSelected"] {
+	background-color: rgba(200, 232, 225, 0.24);
+	box-shadow: inset 0 0 0 1px rgba(244, 248, 247, 0.75);
+}
+
+[data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon-acronym"] {
+	border-radius: 0 !important;
+}
+
+[data-flx="app.sidebar-nav.guild-list-item-presentation.guild-indicator-bar"] {
+	border-radius: 0;
+	background-color: var(--dr-white);
+}
+
+/* ---- The channel panel, with its solid banner ---- */
+[data-flx="app.guild-sidebar.guild-navbar"] {
+	padding: 12px 10px 0 4px;
+	background: transparent !important;
+}
+
+[data-flx="app.guild-header.header-wrapper"] {
+	background: var(--or-signal) !important;
+	--text-primary: var(--or-on-signal);
+	--text-tertiary: var(--or-on-signal);
+	--text-primary-muted: var(--or-on-signal);
+	--background-modifier-hover: transparent;
+}
+
+[data-flx="app.guild-header.guild-name"] {
+	font-size: 1.125rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+[data-flx="app.channel-list-content.channel-list-scroller-wrapper"] {
+	border: 1px solid var(--dr-line);
+	border-block-width: 0;
+	background: rgba(6, 18, 19, 0.42);
+}
+
+[data-flx="app.generic-channel-item.long-pressable.click"],
+[data-flx="app.generic-channel-item.focus-target"] {
+	border-radius: 0;
+}
+
+[data-flx="app.generic-channel-item.long-pressable.click"][class*="channelItemSelected"] {
+	background: linear-gradient(90deg, rgba(200, 232, 225, 0.2), rgba(200, 232, 225, 0.07)) !important;
+	box-shadow: inset 2px 0 0 var(--dr-white);
+	color: var(--dr-white) !important;
+	font-weight: 700;
+}
+
+[data-flx="app.channel-item.unread-indicator"] {
+	border-radius: 0;
+	background-color: var(--dr-white);
+}
+
+[data-flx="ui.mention-badge.badge"] {
+	border-radius: 0;
+	background-color: var(--dr-white);
+	color: var(--dr-panel-deep);
+	font-weight: 700;
+}
+
+/* ---- Section labels, each with a line running off to the right ---- */
+[data-flx="app.channel-item-content.category-name"],
+[data-flx="channel.member-list-group-header"] {
+	display: flex;
+	align-items: center;
+	color: #cfdbd8;
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+
+[data-flx="app.channel-item-content.category-name"]::after,
+[data-flx="channel.member-list-group-header"]::after {
+	content: "";
+	flex: 1;
+	min-width: 12px;
+	height: 1px;
+	margin-inline: 10px 6px;
+	background: linear-gradient(90deg, var(--dr-line-bright), transparent);
+}
+
+/* ---- Chat ---- */
+[data-flx="channel.channel-header.channel-name--8"] {
+	font-size: 1.125rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+[data-flx="channel.message.article.alt-click"][data-flx-mentioned="true"]::before {
+	background-color: var(--dr-mint) !important;
+}
+
+[data-flx="channel.message.article.alt-click"][data-flx-mentioned="true"] {
+	background: linear-gradient(90deg, rgba(88, 209, 176, 0.14), rgba(88, 209, 176, 0.03)) !important;
+}
+
+[data-flx="channel.lexical-channel-textarea-content.textarea-outer"],
+[data-flx="channel.message-search-bar.message-search-bar.input-container"] {
+	border-radius: 0;
+	border: 1px solid var(--dr-line);
+	background: rgba(12, 31, 31, 0.72);
+	box-shadow: none;
+}
+
+[data-flx="channel.lexical-channel-textarea-content.textarea-outer"]:focus-within {
+	border-color: var(--dr-line-bright);
+}
+
+[data-flx="app.user-area.user-area-inner.section"] {
+	border-radius: 0;
+	border: 1px solid var(--dr-line);
+	background: rgba(11, 27, 28, 0.94);
+	box-shadow: none;
+}
+
+[data-flx="channel.message-reactions.message-reaction-item.reaction-button.click"],
+[data-flx="channel.message-reactions.message-reaction-item.div--3"] {
+	border-radius: 0;
+}
+
+/* ---- Settings, menus and tooltips: square, and settings gets the same banner ---- */
+[data-flx="user.user-settings-modal.modal-root"],
+[data-flx^="app.settings-modal-layout.settings-modal-desktop-"],
+[data-flx^="app.settings-modal-layout.settings-modal-sidebar-sub-item"],
+[class*="ContextMenu"],
+[class*="Autocomplete"],
+[class*="TextInput"],
+[class*="DMFriendsView"],
+[class*="Button.module__button"]:not([class*="Switch"]),
+[class*="Tooltip"] {
+	border-radius: 0 !important;
+}
+
+[data-flx="app.settings-modal-layout.settings-modal-desktop-content-component.desktop-content"] [data-flx="app.native-drag-region.native-drag-region-inner.native-drag-region"] {
+	border-radius: 0;
+	background: var(--or-signal) !important;
+	--text-primary: var(--or-on-signal);
+	--text-secondary: var(--or-on-signal);
+	--text-tertiary: var(--or-on-signal);
+}
+
+[data-flx="app.settings-modal-header.title"] {
+	font-weight: 700;
+}
+
+/* ---------------------------------------------------------------
+   HOVER OUTLINE. Tiles and buttons get a small gap. Rows that touch
+   the edge of their panel get the line just inside instead.
+   --------------------------------------------------------------- */
+html:root :is(button, [role="button"], [role="tab"]):not(:disabled, [aria-disabled="true"]):hover,
+html:root [data-flx^="app.sidebar-nav."]:hover > :is(
+	[data-flx="app.sidebar-nav.guild-list-item-presentation.relative"],
+	[data-flx="app.sidebar-nav.fluxer-button.relative"],
+	[data-flx="app.sidebar-nav.favorites-button.relative"],
+	[data-flx="app.sidebar-nav.discovery-button.div--2"],
+	[data-flx="app.sidebar-nav.add-guild-button.div--2"],
+	[data-flx="app.sidebar-nav.download-button.div--2"]
+) {
+	outline: 1px solid var(--dr-outline);
+	outline-offset: var(--dr-outline-gap);
+}
+
+html:root :is(
+	[data-flx="app.generic-channel-item.long-pressable.click"],
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-flx="app.guild-header-shell.button.context-menu-wrapper"],
+	[data-flx^="app.settings-modal-layout.settings-modal-sidebar-item.button"],
+	[role="option"],
+	[role^="menuitem"]
+):not([aria-disabled="true"]):hover {
+	outline: 1px solid var(--dr-outline);
+	outline-offset: -1px;
+}
+
+html:root :is(
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-flx^="app.user-area.user-area-inner."],
+	[data-flx^="app.settings-modal-layout.settings-modal-sidebar-item.button"],
+	[role="option"],
+	[role^="menuitem"]
+),
+html:root [data-flx="channel.channel-header.header-right-section"] button,
+html:root [data-flx="channel.channel-chat-layout.textarea-area"] button {
+	border-radius: 0;
+}
+
+/* Whole-width hit areas, and buttons that are really just text, stay plain. */
+html:root:root:root:root :is(
+	[data-flx="app.sidebar-nav.guild-list-item-presentation.guild-list-item.click"],
+	[data-flx="app.sidebar-nav.fluxer-button.fluxer-button.select"],
+	[data-flx="app.sidebar-nav.favorites-button.fluxer-button.select"],
+	[data-flx="app.sidebar-nav.discovery-button.button.click"],
+	[data-flx="app.sidebar-nav.add-guild-button.button.add-guild"],
+	[data-flx="app.sidebar-nav.download-button.button.download"],
+	[data-flx="app.generic-channel-item.focus-target"],
+	[data-flx="channel.channel-header.topic-button.push"],
+	[data-flx^="channel.message-username."],
+	[data-flx^="messaging.markdown.renderers."],
+	[data-flx="channel.member-list-group-header"],
+	[data-flx="ui.form.combobox.trigger-button"]
+):hover {
+	outline: none;
+	animation: none;
+}
+
+/* ---------------------------------------------------------------
+   MOTION. Off when Fluxer's reduced motion setting is on, and the
+   orbits pause whenever the Fluxer window is not in front.
+   --------------------------------------------------------------- */
+@keyframes dr-turn {
+	to { transform: rotate(360deg); }
+}
+
+@keyframes dr-target {
+	from { outline-color: transparent; outline-offset: 9px; }
+}
+
+html:not(.reduced-motion) [data-flx="app.guilds-layout.guilds-layout"]::before {
+	animation: dr-turn var(--dr-orbit) linear infinite paused;
+}
+
+html:not(.reduced-motion) [data-flx="app.guilds-layout.guilds-layout"]::after {
+	animation: dr-turn calc(var(--dr-orbit) * 0.65) linear infinite reverse paused;
+}
+
+html.window-focused:not(.reduced-motion) [data-flx="app.guilds-layout.guilds-layout"]::before,
+html.window-focused:not(.reduced-motion) [data-flx="app.guilds-layout.guilds-layout"]::after {
+	animation-play-state: var(--dr-motion);
+}
+
+html:not(.reduced-motion) :is(button, [role="button"], [role="tab"]):not(:disabled, [aria-disabled="true"], [role="switch"], [data-flx="app.generic-channel-item.long-pressable.click"]):hover,
+html:not(.reduced-motion) [data-flx^="app.sidebar-nav."]:hover > :is(
+	[data-flx="app.sidebar-nav.guild-list-item-presentation.relative"],
+	[data-flx="app.sidebar-nav.fluxer-button.relative"],
+	[data-flx="app.sidebar-nav.favorites-button.relative"],
+	[data-flx="app.sidebar-nav.discovery-button.div--2"],
+	[data-flx="app.sidebar-nav.add-guild-button.div--2"],
+	[data-flx="app.sidebar-nav.download-button.div--2"]
+) {
+	animation: dr-target 150ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}

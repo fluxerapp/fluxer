@@ -4,6 +4,7 @@ import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {SettingsSection} from '@app/features/app/components/dialogs/shared/SettingsSection';
 import {SettingsTabContainer, SettingsTabContent} from '@app/features/app/components/dialogs/shared/SettingsTabLayout';
 import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
+import {ModActivitySection} from '@app/features/mods/activity/ModActivitySection';
 import {ModFeelSection, ModLookSection} from '@app/features/mods/ModCustomizeSections';
 import {isSupportedAudioFile, ModPackageError} from '@app/features/mods/ModPackage';
 import {AUDIO_ACCEPT, formatVolume, NOT_AUDIO_MESSAGE} from '@app/features/mods/ModSettingsShared';
@@ -370,6 +371,7 @@ const ModsSections: React.FC = observer(() => (
 		<MusicSection data-flx="mods.mods-tab.music-section" />
 		<ModFeelSection data-flx="mods.mods-tab.mod-feel-section" />
 		<ModLookSection data-flx="mods.mods-tab.mod-look-section" />
+		<ModActivitySection data-flx="mods.mods-tab.mod-activity-section" />
 		<SettingsSection
 			id="mods-parts"
 			title="What mods can change"

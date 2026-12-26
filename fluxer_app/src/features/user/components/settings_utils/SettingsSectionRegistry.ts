@@ -4,6 +4,7 @@ import {getSettingsAudience} from '@app/features/user/components/settings_utils/
 import {accessibilitySections} from '@app/features/user/components/settings_utils/section_registry/AccessibilitySections';
 import {accountSecuritySections} from '@app/features/user/components/settings_utils/section_registry/AccountSecuritySections';
 import {appearanceSections} from '@app/features/user/components/settings_utils/section_registry/AppearanceSections';
+import {buildsSections} from '@app/features/user/components/settings_utils/section_registry/BuildsSections';
 import {chatSettingsSections} from '@app/features/user/components/settings_utils/section_registry/ChatSettingsSections';
 import {generalSettingsSections} from '@app/features/user/components/settings_utils/section_registry/GeneralSettingsSections';
 import {modsSections} from '@app/features/user/components/settings_utils/section_registry/ModsSections';
@@ -30,6 +31,7 @@ const SECTION_REGISTRY = [
 	...appearanceSections,
 	...themesSections,
 	...modsSections,
+	...buildsSections,
 	...accessibilitySections,
 	...chatSettingsSections,
 	...voiceVideoSections,

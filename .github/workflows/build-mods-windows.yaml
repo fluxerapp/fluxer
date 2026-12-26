@@ -1,10 +1,15 @@
 name: build mods (windows)
 
-# Builds this fork's desktop app for Windows x64. Run it from the Actions tab, then download the zip from the finished run.
-# The steps follow build-desktop.yaml without code signing, installers or auto-update.
+# Builds this fork's whole desktop app for Windows x64 and publishes it under Releases, with the interface files the
+# in-app Builds page uses. Needed for changes to the desktop app itself; interface changes only need
+# "publish mods interface". The steps follow build-desktop.yaml without code signing or installers.
 
 on:
   workflow_dispatch:
+    inputs:
+      title:
+        description: Name for this build (leave empty to use the latest commit)
+        required: false
 
 permissions:
   contents: read
@@ -24,18 +29,37 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
 
       - name: Pick a version
         id: version
         run: |
-          version="$(date -u +%Y.%-m%d).${{ github.run_number }}"
+          version="$(date -u +%Y.%-m%d).$((10#$(date -u +%H%M)))"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "BUILD_VERSION=$version" >> "$GITHUB_ENV"
 
+      # WASM is most of the build time and rarely changes, so finished files are kept between runs.
+      - name: Look for finished WASM files
+        id: wasm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            fluxer_app/pkgs/libfluxcore
+            fluxer_app/pkgs/libfluxwebp
+            fluxer_app/pkgs/markdown_parser
+            fluxer_voice/client/generated
+          key: mods-wasm-1-${{ hashFiles('**/Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'tools/ci/src/app_wasm.rs', 'fluxer_app/rust/**', 'fluxer_voice/wasm/**', 'fluxer_voice/wasm-playout/**', 'fluxer_voice/**/*.rs', 'fluxer_common/**/*.rs') }}
+
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        if: steps.wasm.outputs.cache-hit != 'true'
         with:
           toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
+
+      - name: Skip building WASM
+        if: steps.wasm.outputs.cache-hit == 'true'
+        run: echo "FLUXER_CI_BIN=$GITHUB_WORKSPACE/tools/mods/skip-wasm.sh" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -52,6 +76,16 @@ jobs:
       - name: Build
         working-directory: fluxer_desktop
         run: node scripts/build.mjs --shared-assets
+
+      - name: Pack for the Builds page
+        run: node fluxer_desktop/scripts/pack-mod-build.mjs fluxer_desktop/dist/renderer "$RUNNER_TEMP/interface"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: interface
+          path: ${{ runner.temp }}/interface
+          if-no-files-found: error
+          retention-days: 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -146,8 +180,38 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: fluxer-mods-windows-x64
+          name: windows-app
           path: source/fluxer_desktop/dist-electron/win-unpacked
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
+
+  publish:
+    name: Publish
+    needs: [renderer, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 200
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: interface
+          path: ${{ runner.temp }}/interface
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-app
+          path: ${{ runner.temp }}/windows
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          (cd "$RUNNER_TEMP/windows" && zip -qr -6 "$RUNNER_TEMP/fluxer-mods-windows-x64.zip" .)
+          tools/mods/publish-release.sh "${{ needs.renderer.outputs.version }}" "$RUNNER_TEMP"/interface/* "$RUNNER_TEMP/fluxer-mods-windows-x64.zip"

@@ -1,0 +1,124 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.current {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spacing-3) var(--spacing-4);
+	padding: var(--spacing-4);
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: var(--radius-md);
+	background-color: var(--background-secondary-alt);
+}
+
+.currentTitle {
+	margin: 0;
+	font-weight: 600;
+	font-size: 1rem;
+	line-height: 1.375rem;
+	color: var(--text-primary);
+	overflow-wrap: anywhere;
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	margin-top: var(--spacing-4);
+}
+
+.group:first-child {
+	margin-top: 0;
+}
+
+.notes {
+	margin: var(--spacing-1) 0 0;
+	font-family: inherit;
+	font-size: 0.8125rem;
+	line-height: 1.25rem;
+	color: var(--text-primary-muted);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+.progress {
+	width: 100%;
+	height: 0.25rem;
+	margin-top: var(--spacing-2);
+	overflow: hidden;
+	background-color: var(--background-modifier-accent);
+}
+
+.progressBar {
+	height: 100%;
+	background-color: var(--brand-primary);
+	transform-origin: left;
+	transition: transform 200ms linear;
+}
+
+.addSource {
+	display: flex;
+	align-items: flex-end;
+	gap: var(--spacing-2);
+}
+
+.addSourceInput {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.library {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+	gap: var(--spacing-4);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: var(--radius-md);
+	overflow: hidden;
+}
+
+.preview {
+	display: flex;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	object-position: top;
+	background-color: var(--background-secondary-alt);
+}
+
+.swatch {
+	flex: 1 1 0;
+}
+
+.cardBody {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	padding: var(--spacing-3);
+}
+
+.cardActions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-2);
+	min-height: 2rem;
+	margin-top: auto;
+	padding-top: var(--spacing-2);
+}
+
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+	margin: 0;
+	padding-inline-start: 1.25rem;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	color: var(--text-primary-muted);
+}

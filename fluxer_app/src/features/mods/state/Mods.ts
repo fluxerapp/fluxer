@@ -39,6 +39,8 @@ interface ModSettings {
 	typingVolume: number;
 	clickSound: InterfaceSoundChoice;
 	clickVolume: number;
+	varySounds: boolean;
+	varyAmount: number;
 	hoverSounds: boolean;
 	quietInCalls: boolean;
 	reactiveMusic: boolean;
@@ -62,6 +64,8 @@ const DEFAULT_SETTINGS: ModSettings = {
 	typingVolume: 50,
 	clickSound: 'mod',
 	clickVolume: 50,
+	varySounds: true,
+	varyAmount: 50,
 	hoverSounds: false,
 	quietInCalls: true,
 	reactiveMusic: false,
@@ -116,6 +120,8 @@ function readSettings(): ModSettings {
 			typingVolume: readNumber(parsed.typingVolume, 50, 100),
 			clickSound: readSoundChoice(parsed.clickSound),
 			clickVolume: readNumber(parsed.clickVolume, 50, 100),
+			varySounds: readBoolean(parsed.varySounds, true),
+			varyAmount: readNumber(parsed.varyAmount, DEFAULT_SETTINGS.varyAmount, 100),
 			hoverSounds: readBoolean(parsed.hoverSounds, false),
 			quietInCalls: readBoolean(parsed.quietInCalls, true),
 			reactiveMusic: readBoolean(parsed.reactiveMusic, false),

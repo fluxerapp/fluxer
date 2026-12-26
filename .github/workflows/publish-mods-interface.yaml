@@ -1,0 +1,95 @@
+name: publish mods interface
+
+# Publishes this fork's interface for the in-app Builds page. Runs by itself when the interface changes on main, and can
+# be started from the Actions tab. People on this build get it from Settings > Builds without a full download.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fluxer_app/**"
+      - "fluxer_common/js/**"
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Name for this build (leave empty to use the latest commit)
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-mods-interface
+  cancel-in-progress: true
+
+env:
+  BUILD_CHANNEL: stable
+  NODE_ENV: production
+  FLUXER_DESKTOP_PRODUCTION: "true"
+  FLUXER_OFFLINE: "1"
+
+jobs:
+  publish:
+    name: Build and publish the interface
+    # Upstream has its own releases; this is only for forks.
+    if: github.event.repository.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 200
+
+      - name: Pick a version
+        id: version
+        run: |
+          version="$(date -u +%Y.%-m%d).$((10#$(date -u +%H%M)))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "BUILD_VERSION=$version" >> "$GITHUB_ENV"
+
+      # WASM is most of the build time and rarely changes, so finished files are kept between runs.
+      - name: Look for finished WASM files
+        id: wasm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            fluxer_app/pkgs/libfluxcore
+            fluxer_app/pkgs/libfluxwebp
+            fluxer_app/pkgs/markdown_parser
+            fluxer_voice/client/generated
+          key: mods-wasm-1-${{ hashFiles('**/Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'tools/ci/src/app_wasm.rs', 'fluxer_app/rust/**', 'fluxer_voice/wasm/**', 'fluxer_voice/wasm-playout/**', 'fluxer_voice/**/*.rs', 'fluxer_common/**/*.rs') }}
+
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        if: steps.wasm.outputs.cache-hit != 'true'
+        with:
+          toolchain: "1.100.1"
+          targets: wasm32-unknown-unknown
+
+      - name: Skip building WASM
+        if: steps.wasm.outputs.cache-hit == 'true'
+        run: echo "FLUXER_CI_BIN=$GITHUB_WORKSPACE/tools/mods/skip-wasm.sh" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+
+      - name: Install pnpm
+        run: npm install --global "$(node -p "require('./package.json').packageManager.split('+')[0]")"
+
+      - name: Install dependencies
+        env:
+          NODE_ENV: development
+        run: pnpm install --frozen-lockfile --filter 'fluxer_desktop...' --filter 'fluxer_app...'
+
+      - name: Build
+        working-directory: fluxer_desktop
+        run: node scripts/build.mjs --shared-assets
+
+      - name: Pack for the Builds page
+        run: node fluxer_desktop/scripts/pack-mod-build.mjs fluxer_desktop/dist/renderer "$RUNNER_TEMP/interface"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
+        run: tools/mods/publish-release.sh "${{ steps.version.outputs.version }}" "$RUNNER_TEMP"/interface/*
