@@ -4,18 +4,10 @@ fn var(k: &str) -> String {
     env::var(k).unwrap()
 }
 
-fn arm64_build() -> cc::Build {
-    let mut build = cc::Build::new();
-    if var("CARGO_CFG_TARGET_ARCH") == "aarch64"
-        && env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc")
-    {
-        build.flag("--target=aarch64-w64-windows-gnu");
-    }
-    build
-}
-
 fn use_masm() -> bool {
-    env::var("CARGO_CFG_TARGET_ENV") == Ok("msvc".to_string()) && var("HOST").contains("-windows-")
+    env::var("CARGO_CFG_TARGET_ENV") == Ok("msvc".to_string())
+        && var("CARGO_CFG_TARGET_ARCH") == "x86_64"
+        && var("HOST").contains("-windows-")
 }
 
 fn include_amx() -> bool {
@@ -38,7 +30,7 @@ fn include_sme() -> bool {
 // the matching `tract_sme` cfg keeps the Rust side from referencing the
 // (now absent) kernel symbols, and dispatch falls back to the portable path.
 fn assembler_supports_sme() -> bool {
-    arm64_build()
+    cc::Build::new()
         .file("arm64/sme/dummy_sme.S")
         .cargo_metadata(false)
         .cargo_warnings(false)
@@ -54,7 +46,7 @@ fn assembler_supports_sme() -> bool {
 // SDOT kernel and the `tract_arm64_dotprod` cfg; the runtime falls back to the
 // SMLAL 8x8 i32 kernel.
 fn assembler_supports_dotprod() -> bool {
-    arm64_build()
+    cc::Build::new()
         .file("arm64/arm64simd/dummy_dotprod.S")
         .cargo_metadata(false)
         .cargo_warnings(false)
@@ -185,7 +177,7 @@ impl ConfigForHalf {
     }
 
     fn cc(&self) -> cc::Build {
-        let mut cc = arm64_build();
+        let mut cc = cc::Build::new();
         for flag in &self.extra_flags {
             cc.flag(flag);
         }
@@ -416,7 +408,7 @@ fn main() {
             files.retain(|f| {
                 !f.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.contains("_dot"))
             });
-            arm64_build().files(files).compile("arm64simd");
+            cc::Build::new().files(files).compile("arm64simd");
             // The template stays in arm64/arm64simd/ (alongside the jinja partials
             // it includes) so the env can resolve its includes. The
             // `tract_arm64_dotprod` cfg gates the matching Rust extern + dispatch.
@@ -424,7 +416,7 @@ fn main() {
                 let tmpl = path::Path::new("arm64/arm64simd/arm64simd_mmm_i32_8x8_dot.S.j2");
                 let out = out_dir.join(format!("arm64simd_mmm_i32_8x8_dot_{suffix}.S"));
                 preprocess_file(tmpl, &out, &[], &suffix, false);
-                arm64_build().file(&out).compile("arm64simd_dot");
+                cc::Build::new().file(&out).compile("arm64simd_dot");
                 println!("cargo:rustc-cfg=tract_arm64_dotprod");
             }
             if include_amx() {
