@@ -6,7 +6,8 @@ const VOICE_VOLUME_MAX_GAIN = 4;
 const FLUXER_VOICE_VOLUME_MAX_GAIN = 8;
 export const VOICE_TRACK_MAX_TOTAL_GAIN = 12;
 const UNITY_GAIN_PERCENT = 100;
-const QUIET_RANGE_EXPONENT = 1.2;
+const QUIET_RANGE_EXPONENT = 3;
+const LEGACY_QUIET_RANGE_DECADES = 1.2;
 const SOUNDBOARD_SOUND_MAX_GAIN = 3;
 
 function clampPercent(value: number, maxPercent: number): number {
@@ -49,7 +50,7 @@ export function boostedVoiceVolumePercentToTrackVolume(value: number): number {
 		return 0;
 	}
 	if (clamped <= UNITY_GAIN_PERCENT) {
-		return 10 ** (((clamped - UNITY_GAIN_PERCENT) / UNITY_GAIN_PERCENT) * QUIET_RANGE_EXPONENT);
+		return (clamped / UNITY_GAIN_PERCENT) ** QUIET_RANGE_EXPONENT;
 	}
 	if (clamped <= VOICE_VOLUME_MAX_PERCENT) {
 		return VOICE_VOLUME_MAX_GAIN ** ((clamped - UNITY_GAIN_PERCENT) / (VOICE_VOLUME_MAX_PERCENT - UNITY_GAIN_PERCENT));
@@ -95,6 +96,22 @@ export function recalibrateStoredVoiceVolumes<T extends Record<string, number>>(
 		return volumes;
 	}
 	return Object.fromEntries(entries.map(([key, value]) => [key, recalibrateStoredVoiceVolumePercent(value)])) as T;
+}
+
+export function cubicStoredVoiceVolumePercent(value: number): number {
+	if (!Number.isFinite(value) || value <= 0 || value >= UNITY_GAIN_PERCENT) {
+		return value;
+	}
+	const legacyGain = 10 ** (((value - UNITY_GAIN_PERCENT) / UNITY_GAIN_PERCENT) * LEGACY_QUIET_RANGE_DECADES);
+	return Math.round(UNITY_GAIN_PERCENT * legacyGain ** (1 / QUIET_RANGE_EXPONENT));
+}
+
+export function cubicStoredVoiceVolumes<T extends Record<string, number>>(volumes: T): T {
+	const entries = Object.entries(volumes);
+	if (!entries.some(([, value]) => cubicStoredVoiceVolumePercent(value) !== value)) {
+		return volumes;
+	}
+	return Object.fromEntries(entries.map(([key, value]) => [key, cubicStoredVoiceVolumePercent(value)])) as T;
 }
 
 export function clampVoiceTrackTotalGain(gain: number): number {

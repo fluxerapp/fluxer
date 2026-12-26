@@ -13,6 +13,7 @@ import {
 } from '@app/features/voice/state/StreamAudioPrefsModel';
 import {
 	clampRemoteVoiceVolumePercent,
+	cubicStoredVoiceVolumePercent,
 	recalibrateStoredVoiceVolumePercent,
 } from '@app/features/voice/utils/VoiceVolumeUtils';
 import {
@@ -34,6 +35,7 @@ class StreamAudioPrefs {
 	entries: Record<string, StreamAudioPrefsEntry> = {};
 	byUser: Record<string, StreamAudioPref> = {};
 	outputVolumeRecalibratedV1 = false;
+	volumeCurveCubicV1 = false;
 	audioPrefsRevision = 0;
 	private pruneIntervalId: number | null = null;
 	private listeners = new Set<() => void>();
@@ -57,8 +59,14 @@ class StreamAudioPrefs {
 	}
 
 	private async initPersistence(): Promise<void> {
-		await makePersistent(this, 'StreamAudioPrefs', ['entries', 'byUser', 'outputVolumeRecalibratedV1']);
+		await makePersistent(this, 'StreamAudioPrefs', [
+			'entries',
+			'byUser',
+			'outputVolumeRecalibratedV1',
+			'volumeCurveCubicV1',
+		]);
 		this.applyOutputVolumeRecalibration();
+		this.applyVolumeCurveCubic();
 		if (this.hasAnyEntries()) {
 			this.startPruneInterval();
 		}
@@ -75,6 +83,25 @@ class StreamAudioPrefs {
 			]),
 		);
 		this.outputVolumeRecalibratedV1 = true;
+	}
+
+	private applyVolumeCurveCubic(): void {
+		if (this.volumeCurveCubicV1) {
+			return;
+		}
+		this.entries = Object.fromEntries(
+			Object.entries(this.entries).map(([streamKey, entry]) => [
+				streamKey,
+				{...entry, volume: cubicStoredVoiceVolumePercent(entry.volume)},
+			]),
+		);
+		this.byUser = Object.fromEntries(
+			Object.entries(this.byUser).map(([userId, pref]) => [
+				userId,
+				{...pref, volume: cubicStoredVoiceVolumePercent(pref.volume)},
+			]),
+		);
+		this.volumeCurveCubicV1 = true;
 	}
 
 	hasEntry(streamKey: string): boolean {

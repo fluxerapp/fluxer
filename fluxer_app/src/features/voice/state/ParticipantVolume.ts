@@ -24,6 +24,7 @@ import {
 	clampVoicePan,
 	clampVoiceTrackTotalGain,
 	composeVoiceVolumeGain,
+	cubicStoredVoiceVolumes,
 	recalibrateStoredVoiceVolumes,
 } from '@app/features/voice/utils/VoiceVolumeUtils';
 import type {RemoteAudioTrack, RemoteParticipant, Room} from 'livekit-client';
@@ -82,6 +83,7 @@ class ParticipantVolume {
 	localMutes: Record<string, boolean> = {};
 	pans: Record<string, number> = {};
 	outputVolumeRecalibratedV1 = false;
+	volumeCurveCubicV1 = false;
 	connectionVolumesByLocalConnectionId: Record<string, Record<string, number>> = {};
 	private listeners = new Set<() => void>();
 
@@ -102,8 +104,24 @@ class ParticipantVolume {
 	}
 
 	private async initPersistence(): Promise<void> {
-		await makePersistent(this, 'ParticipantVolume', ['volumes', 'localMutes', 'pans', 'outputVolumeRecalibratedV1']);
+		await makePersistent(this, 'ParticipantVolume', [
+			'volumes',
+			'localMutes',
+			'pans',
+			'outputVolumeRecalibratedV1',
+			'volumeCurveCubicV1',
+		]);
 		this.applyOutputVolumeRecalibration();
+		this.applyVolumeCurveCubic();
+	}
+
+	private applyVolumeCurveCubic(): void {
+		if (this.volumeCurveCubicV1) {
+			return;
+		}
+		this.volumes = cubicStoredVoiceVolumes(this.volumes);
+		this.volumeCurveCubicV1 = true;
+		this.notifyListeners();
 	}
 
 	private applyOutputVolumeRecalibration(): void {
