@@ -50,7 +50,7 @@ lock_stale_minutes=5
 want_ffmpeg=1
 want_openssl=1
 windows_dynamic_crt='/DEFAULTLIB:"?(MSVCRTD?|MSVCPRTD?|UCRTD?|VCRUNTIMED?|LIBCMTD|LIBCPMTD|LIBUCRTD|LIBVCRUNTIMED)(\.LIB)?"?([[:space:]]|$)|RUNTIMELIBRARY=MD'
-windows_functions=(msys_path trimmed_cl winpath setup_windows_toolchain install_gas_preprocessor build_libvpx_msvc svt_av1_windows_args drop_svt_av1_dll_undef build_amf_headers build_openssl_msvc openssl_debug_info_in_objects msvc_args dave_msvc_system_libs build_check_windows no_link_warnings build_check_openssl_windows windows_runs_target dumpbin_of verify_windows_archive verify_windows_image verify_build_windows verify_openssl_build_windows)
+windows_functions=(msys_path trimmed_cl winpath write_host_cl setup_windows_toolchain install_gas_preprocessor build_libvpx_msvc svt_av1_windows_args drop_svt_av1_dll_undef build_amf_headers build_openssl_msvc openssl_debug_info_in_objects msvc_args dave_msvc_system_libs build_check_windows no_link_warnings build_check_openssl_windows windows_runs_target dumpbin_of verify_windows_archive verify_windows_image verify_build_windows verify_openssl_build_windows)
 linux_functions=(va_loader_source build_va_loader use_va_loader_in_pc verify_va_loader)
 macos_functions=(macho_platform_nasm verify_archive_arch verify_macos_platform verify_macos_floor)
 triple=''
@@ -432,6 +432,18 @@ require_tools() {
 		command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
 	done
 	[ "${#missing[@]}" = 0 ] || die "$triple needs ${missing[*]} on PATH"
+}
+
+write_host_cl() {
+	local host_cl
+	host_cl="$(cygpath -u "$VCToolsInstallDir")bin/Hostx64/x64/cl.exe"
+	[ -x "$host_cl" ] || die "no x64 host cl.exe at $host_cl"
+	{
+		printf '%s\n' '#!/usr/bin/env bash'
+		printf '%s\n' 'LIB=$(printf "%s" "$LIB" | sed -E "s/\\\\(arm64|ARM64)(;|\$)/\\\\x64\\2/g")'
+		printf 'export LIB\nexec %q "$@"\n' "$host_cl"
+	} >"$work/tools/bin/host-cl"
+	chmod +x "$work/tools/bin/host-cl"
 }
 
 setup_windows_toolchain() {
@@ -1137,7 +1149,8 @@ ffmpeg_flags() {
 	else
 		flags+=(--toolchain=msvc --target-os=win32 --arch="$arch")
 		if [ "$arch" = aarch64 ]; then
-			flags+=(--enable-cross-compile --host-cc=cl.exe)
+			write_host_cl
+			flags+=(--enable-cross-compile --host-cc=host-cl)
 		fi
 		flags+=(--enable-w32threads --enable-d3d11va --enable-d3d12va --enable-mediafoundation --enable-amf)
 		encoders+=(h264_mf hevc_mf av1_mf h264_amf hevc_amf av1_amf h264_d3d12va hevc_d3d12va av1_d3d12va)
