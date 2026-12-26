@@ -68,6 +68,10 @@ impl VoiceCodecMappings {
         self.video_count as usize
     }
 
+    pub fn encodes_video(&self) -> bool {
+        self.video.iter().flatten().any(|mapping| mapping.encode)
+    }
+
     pub fn video(&self, codec: VideoRtpCodec) -> Option<VideoPayloadMapping> {
         self.video[codec.index()]
     }
