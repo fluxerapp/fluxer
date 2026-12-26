@@ -93,6 +93,44 @@ func classify(dir string) (Kind, []string) {
 	return KindUnclear, failed
 }
 
+func HandRunProblems(dir string) []string {
+	if !exists(filepath.Join(dir, ComposeEnvFile)) {
+		return nil
+	}
+	env, _, _ := loadLegacyEnv(filepath.Join(dir, EnvFileName))
+	var envMap map[string]string
+	if env != nil {
+		envMap = env.Map()
+	}
+	files, err := resolveComposeFiles(dir, envMap, os.Environ())
+	if err != nil || len(files) == 0 {
+		return nil
+	}
+	main := filepath.Base(files[0])
+	services, err := composeServices(files, envMap)
+	if err != nil {
+		return []string{err.Error()}
+	}
+	if len(services) != 1 {
+		names := make([]string, 0, len(services))
+		for name := range services {
+			names = append(names, name)
+		}
+		slices.Sort(names)
+		return []string{fmt.Sprintf("%s runs %d %s (%s), and rexctl adopt only takes over a compose file that runs Fluxer alone. Move the other services into their own compose file.", main, len(services), plural(len(services), "service", "services"), strings.Join(names, ", "))}
+	}
+	var problems []string
+	for name, svc := range services {
+		if !strings.HasPrefix(svc.Image, ReleaseImage+":") && !taggedImage(svc.Image) {
+			problems = append(problems, fmt.Sprintf("The %s service runs %q, and rexctl adopt needs %s with a release tag.", name, svc.Image, ReleaseImage))
+		}
+		if !slices.ContainsFunc(svc.Volumes, func(v any) bool { return volumeTarget(v) == ReleaseData }) {
+			problems = append(problems, fmt.Sprintf("The %s service has no volume at %s.", name, ReleaseData))
+		}
+	}
+	return problems
+}
+
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return one

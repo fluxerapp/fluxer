@@ -130,6 +130,9 @@ func readAdoption(ctx context.Context, app *App, dir string) (*adoption, error) 
 		}
 		a.existing = inst
 	default:
+		if problems := instance.HandRunProblems(dir); len(problems) > 0 {
+			return nil, ui.Refused(fmt.Sprintf("rexctl can't take over the Fluxer in %s. %s", dir, strings.Join(problems, " ")), "Run rexctl adopt again after the change.")
+		}
 		return nil, ui.Refused(fmt.Sprintf("There's no Fluxer from compose.yaml in %s.", dir), "Run rexctl adopt in the folder with compose.yaml and fluxer.env.")
 	}
 	c, err := rt.ReadComposeInstall(dir)
