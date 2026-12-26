@@ -10,10 +10,11 @@ mod native {
     use std::path::{Path, PathBuf};
 
     use crate::link_lines::{
-        BUILD_SETTINGS_FILE, CMAKE_PROFILE, CmakeSettings, LinkTarget, MLSPP_PQ_DEFINES,
-        MLSPP_TARGETS_FILE, OPENSSL_CANDIDATES_ENV, cmake_settings, dave_archives, dave_build_dirs,
-        dave_library, link_lines, mlspp_exports_pq, openssl_candidates, openssl_min_version,
-        openssl_root_override, pc_private_libs, private_libs, static_link_requested,
+        BUILD_SETTINGS_FILE, CMAKE_PROFILE, CmakeSettings, LINUX_CRYPTO_ARCHIVE, LinkTarget,
+        MLSPP_PQ_DEFINES, MLSPP_TARGETS_FILE, OPENSSL_CANDIDATES_ENV, cmake_settings,
+        dave_archives, dave_build_dirs, dave_library, link_lines, mlspp_exports_pq,
+        openssl_candidates, openssl_min_version, openssl_root_override, pc_private_libs,
+        private_libs, static_link_requested,
     };
 
     fn third_party_dir() -> PathBuf {
@@ -287,11 +288,22 @@ mod native {
         let crypto_private = private_libs(&pc_private_libs(&crypto_pc_text), |name| {
             openssl_lib_dir.join(format!("lib{name}.a")).is_file()
         });
+        let link_dir = if static_link && target_os == "linux" && target_env != "msvc" {
+            let dir = PathBuf::from(env::var("OUT_DIR").unwrap()).join("openssl-link");
+            std::fs::create_dir_all(&dir).expect("cannot create the OpenSSL link directory");
+            let archive = openssl_lib_dir.join("libcrypto.a");
+            println!("cargo:rerun-if-changed={}", archive.display());
+            std::fs::copy(&archive, dir.join(format!("lib{LINUX_CRYPTO_ARCHIVE}.a")))
+                .unwrap_or_else(|error| panic!("cannot copy {}: {error}", archive.display()));
+            dir
+        } else {
+            openssl_lib_dir.clone()
+        };
         for line in link_lines(&LinkTarget {
             os: &target_os,
             env: &target_env,
             static_link,
-            openssl_lib_dir: Some(&openssl_lib_dir),
+            openssl_lib_dir: Some(&link_dir),
             crypto_private: &crypto_private,
         }) {
             println!("{line}");

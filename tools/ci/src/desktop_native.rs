@@ -552,6 +552,9 @@ fn build_rust_node_addon_for_arch(
     }
     if addon.special == DesktopNativeSpecialBuild::FluxerVoice {
         command = configure_fluxer_voice_native_deps(command, addon_root, &target)?;
+        if platform == "linux" {
+            command = command.env("CARGO_PROFILE_DESKTOP_NATIVE_CODEGEN_UNITS", "1");
+        }
     }
 
     println!("[buildRustNodeAddon] cwd={}", addon_root.display());

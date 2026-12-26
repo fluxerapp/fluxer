@@ -1222,24 +1222,37 @@ fn install_msys2_build_tools_windows_step() -> Result<()> {
 }
 
 fn msys2_pacman_commands(pacman: &Path) -> [CommandSpec; 3] {
+    let msys = msys2_noglob(env::var_os("MSYS"));
     let upgrade = || {
-        CommandSpec::new(pacman).args([
-            "--sync",
-            "--refresh",
-            "--sysupgrade",
-            "--sysupgrade",
-            "--overwrite",
-            "*",
-            "--noconfirm",
-        ])
+        CommandSpec::new(pacman)
+            .args([
+                "--sync",
+                "--refresh",
+                "--sysupgrade",
+                "--sysupgrade",
+                "--overwrite",
+                "*",
+                "--noconfirm",
+            ])
+            .env("MSYS", msys.clone())
     };
     [
         upgrade(),
         upgrade(),
         CommandSpec::new(pacman)
             .args(["--sync", "--needed", "--noconfirm"])
-            .args(MSYS2_VOICE_NATIVE_DEPS_PACKAGES.iter().copied()),
+            .args(MSYS2_VOICE_NATIVE_DEPS_PACKAGES.iter().copied())
+            .env("MSYS", msys.clone()),
     ]
+}
+
+fn msys2_noglob(current: Option<OsString>) -> OsString {
+    let mut value = current.unwrap_or_default();
+    if !value.is_empty() {
+        value.push(" ");
+    }
+    value.push("noglob");
+    value
 }
 
 fn install_msvc_arm64_tools_step() -> Result<()> {
