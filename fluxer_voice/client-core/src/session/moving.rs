@@ -1145,9 +1145,21 @@ impl ClientSession {
         let Some(moving) = &mut self.moving else {
             return;
         };
-        let MovingPhase::Connected { capabilities } = moving.phase else {
-            self.abort_move(MoveFailure::Refused);
-            return;
+        let capabilities = match moving.phase {
+            MovingPhase::Connected { capabilities } => capabilities,
+            MovingPhase::AwaitingServerSetup => {
+                if moving.keyframe_streams.refuse(id, fin) {
+                    self.stats.keyframe_streams_dropped += 1;
+                    if !fin {
+                        moving.transmits.push_stop(id);
+                    }
+                }
+                return;
+            }
+            MovingPhase::AwaitingTransport => {
+                self.abort_move(MoveFailure::Refused);
+                return;
+            }
         };
         if capabilities & VOICE_MEDIA_CAP_RELIABLE_KEYFRAME_STREAM == 0 {
             self.abort_move(MoveFailure::Refused);

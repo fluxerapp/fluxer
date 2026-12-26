@@ -739,6 +739,9 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
         let mut retiring: Option<Moving> = None;
         let run = self.run_paths(transport, early, &mut retiring).await;
         if let Some(path) = retiring.take() {
+            let now = self.clock.now();
+            self.session
+                .on_path_closed(path.slot, TransportEnd::Closed, now);
             retire(*path.transport);
         }
         run

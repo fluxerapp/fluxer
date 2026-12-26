@@ -514,7 +514,10 @@ impl Channel {
             ..
         } = snapshot;
         let plans = self.build_video_allocation_plans_from_demands(&subscriber, demands, now);
-        let Some(selected) = plans.iter().find(|plan| !plan.paused_for_budget) else {
+        let Some(selected) = plans
+            .iter()
+            .find(|plan| !plan.paused_for_budget && plan.minimum_bps.is_some())
+        else {
             self.forget_bootstrap_video_estimates(&subscriber, &plans);
             self.replace_video_admissions(&subscriber, Vec::new());
             return (0, Vec::new());

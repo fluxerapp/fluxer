@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use crate::audio::mix::{
     AUDIO_OUTPUT_FRAMES, SOURCE_CHANNELS_MONO, SOURCE_CHANNELS_STEREO, SourceRing,
-    SourceRingProducer,
+    SourceRingConsumer, SourceRingProducer,
 };
 use crate::rt::{
     AudioCallbackPriorityRequest, AudioCallbackPriorityStream, LazyRealtimePriorityGuard,
@@ -463,6 +463,8 @@ enum PlayoutTransport {
 struct PlayoutCore {
     remote: Arc<RemotePlayout>,
     output_generation: u64,
+    #[cfg(target_os = "macos")]
+    pending_local_playout: Option<SourceRingConsumer>,
     render_ref_dropped_samples: Option<Arc<AtomicU64>>,
     local_playout: SourceRingProducer,
     device_state: Arc<PlayoutDeviceState>,
@@ -684,8 +686,11 @@ impl PlayoutStream {
     }
 
     #[cfg(target_os = "macos")]
-    pub(crate) fn begin_voice_processing_start(&self) -> Result<(), PlayoutError> {
+    pub(crate) fn begin_voice_processing_start(&mut self) -> Result<(), PlayoutError> {
         assert!(self.device.is_voice_processing());
+        if let Some(local_consumer) = self.core.pending_local_playout.take() {
+            self.core.output_generation = self.core.remote.attach_output(local_consumer, None);
+        }
         self.device.lifecycle.begin_start()
     }
 
@@ -810,6 +815,8 @@ pub(crate) struct VoiceProcessingPlayout {
 struct PreparedPlayout {
     callback: OutputCallback,
     callback_gate: Arc<PlayoutCallbackGate>,
+    local_consumer: SourceRingConsumer,
+    render_ref: Option<RenderRefProducer>,
     stream: PlayoutStreamParts,
 }
 
@@ -905,7 +912,9 @@ impl PlayoutBuilder {
         let PreparedPlayout {
             callback,
             callback_gate,
-            stream: parts,
+            local_consumer,
+            render_ref,
+            stream: mut parts,
         } = self.prepare(device_format)?;
         let (stream, session) = build_stream(PlayoutStreamRequest {
             device,
@@ -918,6 +927,7 @@ impl PlayoutBuilder {
             callback_gate,
             identity: &parts.core.identity,
         })?;
+        parts.core.output_generation = parts.core.remote.attach_output(local_consumer, render_ref);
         Ok(parts.assemble(cpal_transport(stream), session))
     }
 
@@ -937,8 +947,12 @@ impl PlayoutBuilder {
             Some(format.buffer_frames_max),
         );
         let PreparedPlayout {
-            callback, stream, ..
+            callback,
+            local_consumer,
+            mut stream,
+            ..
         } = self.prepare(device_format)?;
+        stream.core.pending_local_playout = Some(local_consumer);
         Ok(VoiceProcessingPlayout {
             stream: stream.assemble(
                 PlayoutTransport::VoiceProcessing,
@@ -958,7 +972,6 @@ impl PlayoutBuilder {
             .render_ref
             .as_ref()
             .map(RenderRefProducer::dropped_handle);
-        let output_generation = self.remote.attach_output(local_consumer, self.render_ref);
         let device_state = PlayoutDeviceState::new(device_generation);
         let adapter = prepare_output_adapter(PrepareOutputAdapterSetup {
             remote: Arc::clone(&self.remote),
@@ -970,10 +983,14 @@ impl PlayoutBuilder {
         Ok(PreparedPlayout {
             callback: adapter.callback,
             callback_gate: adapter.callback_gate,
+            local_consumer,
+            render_ref: self.render_ref,
             stream: PlayoutStreamParts {
                 core: PlayoutCore {
                     remote: self.remote,
-                    output_generation,
+                    output_generation: 0,
+                    #[cfg(target_os = "macos")]
+                    pending_local_playout: None,
                     render_ref_dropped_samples,
                     local_playout,
                     device_state,

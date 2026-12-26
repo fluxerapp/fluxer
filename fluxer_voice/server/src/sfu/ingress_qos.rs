@@ -709,6 +709,12 @@ impl AudioIngress {
         };
         match grace_until {
             Some(until) if decrease && until > now => {
+                let until = match self.pending {
+                    Some((pending_bps, pending_until)) if pending_bps == cap_bps => {
+                        pending_until.min(until)
+                    }
+                    _ => until,
+                };
                 self.pending = Some((cap_bps, until));
             }
             _ => {

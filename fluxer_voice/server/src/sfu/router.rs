@@ -143,20 +143,12 @@ impl SfuRouter {
                 let Some(room) = self.room(channel_id) else {
                     return;
                 };
-                let command = ChannelCommand::PublisherLayerWants {
+                room.post(ChannelCommand::PublisherLayerWants {
                     key: roster_key(publisher.user_id, publisher.session_id),
                     generation: publisher.generation,
                     source,
                     layers_active: !active_rids.is_empty(),
-                };
-                if room.try_send(command).is_err() {
-                    add_atomic_counter(&self.metrics.advisory_events_dropped, 1);
-                    tracing::warn!(
-                        event = "voice_publisher_layer_wants_dropped",
-                        channel_id,
-                        "voice publisher layer wants found the room mailbox full"
-                    );
-                }
+                });
             }
             Outbound::MediaSinkState {
                 channel_id,

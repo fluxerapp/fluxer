@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use fluxer_voice_protocol::signalling::VoiceMediaSource;
+use fluxer_voice_protocol::signalling::{VoiceMediaSource, voice_camera_backup_rid};
 
 use crate::auth::{Grants, MediaCaps};
 use crate::config::{StandardScreen, VideoCeilings};
@@ -98,11 +98,15 @@ pub fn source_grants(
     let mut remaining = limits.max_bitrate_bps.min(ceiling_bps);
     let framerate_cap = limits.max_framerate.min(ceiling_framerate);
     let height = limits.max_height();
+    let top_primary = kept
+        .iter()
+        .rposition(|&index| !voice_camera_backup_rid(offers[index].source, &offers[index].rid));
     for (position, &index) in kept.iter().enumerate() {
         let offer = offers[index];
-        let top = position + 1 == kept.len();
-        if top && remaining < VIDEO_LAYER_FLOOR_BPS {
-            break;
+        let floored =
+            Some(position) == top_primary || voice_camera_backup_rid(offer.source, &offer.rid);
+        if floored && remaining < VIDEO_LAYER_FLOOR_BPS {
+            continue;
         }
         let bitrate = offer.max_bitrate.min(remaining);
         remaining -= bitrate;

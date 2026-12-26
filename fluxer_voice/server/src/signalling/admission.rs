@@ -396,7 +396,6 @@ pub struct Admission {
     pool: Mutex<PendingPool>,
     refusals: [AtomicU64; PendingRefusal::ALL.len()],
     evictions: AtomicU64,
-    sessions: AtomicUsize,
     sessions_max: usize,
     node: Arc<NodeState>,
 }
@@ -445,7 +444,6 @@ impl Admission {
             pool: Mutex::new(PendingPool::default()),
             refusals: Default::default(),
             evictions: AtomicU64::new(0),
-            sessions: AtomicUsize::new(0),
             sessions_max,
             node,
         })
@@ -520,11 +518,7 @@ impl Admission {
     }
 
     pub fn sessions(&self) -> usize {
-        self.sessions.load(Ordering::Acquire)
-    }
-
-    fn publish_sessions(&self) {
-        self.node.set_sessions(self.sessions());
+        self.node.sessions()
     }
 
     pub fn render(&self, out: &mut Exposition) {
@@ -559,17 +553,11 @@ impl PendingPermit {
         contention: &Contention,
     ) -> Result<SessionPermit, Self> {
         let slots = session_slots(self.admission.sessions_max, class, contention);
-        let reserved =
-            self.admission
-                .sessions
-                .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-                    (current < slots.limit).then_some(current + 1)
-                });
+        let reserved = self.admission.node.try_add_session(slots.limit);
         slots.record(reserved.unwrap_or_else(|current| current), contention);
         if reserved.is_err() {
             return Err(self);
         }
-        self.admission.publish_sessions();
         Ok(SessionPermit {
             admission: self.admission.clone(),
         })
@@ -584,8 +572,7 @@ impl Drop for PendingPermit {
 
 impl Drop for SessionPermit {
     fn drop(&mut self) {
-        self.admission.sessions.fetch_sub(1, Ordering::AcqRel);
-        self.admission.publish_sessions();
+        self.admission.node.remove_session();
     }
 }
 

@@ -13,7 +13,7 @@ use fluxer_voice_protocol::video_rtp::codec::VideoRtpCodec;
 use crate::sfu::ingress_limit::IngressDecision;
 use crate::sfu::metrics::IngressDropReason;
 use crate::sfu::nack_rtx::{PublisherNackAction, PublisherRecoveryRoute};
-use crate::sfu::session::{Session, TrackSource};
+use crate::sfu::session::{MediaCodec, Session, TrackSource};
 
 use super::channel_audio_forward::MicAdmission;
 use super::{
@@ -171,9 +171,15 @@ impl ChannelGraph {
             }
         }
         if source.is_video() {
+            let codec = previous_codec.map(MediaCodec::Video).or_else(|| {
+                entry
+                    .sessions
+                    .get_handle(publisher_handle)
+                    .and_then(|session| session.codec_for_rid(source, ingress_rid.as_deref()))
+            });
             entry.feedback.history.store(
                 publisher,
-                HistoryPacket::new(meta, payload.clone(), ingress_rid.clone(), now),
+                HistoryPacket::new(meta, payload.clone(), ingress_rid.clone(), codec, now),
             );
         }
         if entry.remote.is_some() {
@@ -187,6 +193,7 @@ impl ChannelGraph {
                     now,
                 },
                 false,
+                previous_codec,
             );
         }
         let Some(publisher_epoch) = entry.publisher_sink_epoch(publisher) else {
@@ -705,12 +712,22 @@ impl ChannelGraph {
             keyframe_start: false,
         };
         let recovered_payload = original_payload.to_owned_payload();
+        let recovered_codec = entry
+            .sessions
+            .get_handle(publisher_handle)
+            .and_then(|session| {
+                session.codec_for_rid(
+                    media_source,
+                    rtx_layer.as_ref().map(|(rid, _)| rid.as_ref()),
+                )
+            });
         entry.feedback.history.store(
             publisher,
             HistoryPacket::new(
                 &recovered,
                 recovered_payload.clone(),
                 rtx_layer.as_ref().map(|(rid, _)| Arc::clone(rid)),
+                recovered_codec,
                 now,
             ),
         );
@@ -725,6 +742,7 @@ impl ChannelGraph {
                     now,
                 },
                 true,
+                None,
             );
         }
         let Some(publisher_epoch) = entry.publisher_sink_epoch(publisher) else {

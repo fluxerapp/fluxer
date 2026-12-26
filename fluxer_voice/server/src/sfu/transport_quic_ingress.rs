@@ -1081,7 +1081,10 @@ impl QuicSession {
                 let queued = self
                     .queue_forward_fanout_start(channel, source, start)
                     .await;
-                if queued == ForwardFanoutLaneQueue::Allocation {
+                if matches!(
+                    queued,
+                    ForwardFanoutLaneQueue::Full | ForwardFanoutLaneQueue::Allocation
+                ) {
                     self.metrics.record_fanout_overload();
                     if !ingress_dropped {
                         self.metrics
@@ -1354,7 +1357,10 @@ impl QuicSession {
             let queued = self
                 .queue_forward_fanout_start(Arc::clone(&channel), source, repair)
                 .await;
-            if queued == ForwardFanoutLaneQueue::Allocation {
+            if matches!(
+                queued,
+                ForwardFanoutLaneQueue::Full | ForwardFanoutLaneQueue::Allocation
+            ) {
                 self.metrics.record_fanout_overload();
             }
         }

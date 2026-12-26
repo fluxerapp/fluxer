@@ -247,7 +247,7 @@ impl Channel {
         }
         self.apply_room_ceiling();
         self.audio_forward.invalidate();
-        self.video.reconciliation_requested = true;
+        self.mark_video_admission_structure_changed();
     }
 
     pub fn room_qos(&self) -> RoomQosPolicy {

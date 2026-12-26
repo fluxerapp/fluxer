@@ -63,6 +63,7 @@ enum SpanState<D> {
         cursor: ReplicaCursor,
         awaiting_snapshot: bool,
         resumable: bool,
+        diverged: bool,
         speakers: SatelliteSpeakers,
     },
 }
@@ -142,6 +143,7 @@ impl<D> RoomSpan<D> {
                 cursor: ReplicaCursor::new(snapshot_seq),
                 awaiting_snapshot: false,
                 resumable: false,
+                diverged: false,
                 speakers: SatelliteSpeakers::new(home_epoch, forward_set),
             },
             fenced: home_epoch,
@@ -300,14 +302,15 @@ impl<D> RoomSpan<D> {
         snapshot_seq: u64,
         forward_set: ForwardSet,
     ) -> Result<RoomMessage, SpanRefusal> {
-        if !matches!(self.state, SpanState::Satellite { .. }) {
+        let SpanState::Satellite { diverged, .. } = &mut self.state else {
             return Err(SpanRefusal::NotSatellite);
-        }
+        };
         if imported.home() != self.topology.home()
             || imported.home_epoch() != self.topology.home_epoch()
         {
             return Err(SpanRefusal::NotFromHome);
         }
+        *diverged = false;
         self.topology.adopt_peers(imported);
         self.resync(snapshot_seq, forward_set)
     }
@@ -345,6 +348,9 @@ impl<D> RoomSpan<D> {
         let seq = replicator.replicate(now);
         match &delta {
             RoomDelta::PeerLeft { conn, .. } => {
+                if let SpanState::Home { speakers, .. } = &mut self.state {
+                    speakers.leave(conn);
+                }
                 self.topology.remove_owner(conn);
                 self.topology.remove_remote(conn);
             }
@@ -542,6 +548,7 @@ impl<D> RoomSpan<D> {
             cursor,
             awaiting_snapshot: true,
             resumable: true,
+            diverged: false,
             speakers: SatelliteSpeakers::new(set_epoch, set),
         };
         Ok(withheld)
@@ -602,6 +609,20 @@ impl<D> RoomSpan<D> {
         Ok(())
     }
 
+    pub fn diverge(&mut self) {
+        if let SpanState::Satellite {
+            awaiting_snapshot,
+            resumable,
+            diverged,
+            ..
+        } = &mut self.state
+        {
+            *awaiting_snapshot = true;
+            *resumable = false;
+            *diverged = true;
+        }
+    }
+
     pub fn promote(
         &mut self,
         home_epoch: u64,
@@ -654,12 +675,16 @@ impl<D> RoomSpan<D> {
             cursor,
             awaiting_snapshot,
             resumable,
+            diverged,
             speakers,
             ..
         } = &mut self.state
         else {
             return Err(SpanRefusal::NotSatellite);
         };
+        if *diverged {
+            return Err(SpanRefusal::AwaitingSnapshot);
+        }
         *cursor = ReplicaCursor::new(snapshot_seq);
         *awaiting_snapshot = false;
         *resumable = false;
@@ -715,6 +740,7 @@ impl<D> RoomSpan<D> {
                 cursor.applied_through(seq);
                 match &delta {
                     RoomDelta::PeerLeft { conn, .. } => {
+                        speakers.leave(conn);
                         self.topology.remove_owner(conn);
                         self.topology.remove_remote(conn);
                     }

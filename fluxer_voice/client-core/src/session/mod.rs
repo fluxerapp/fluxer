@@ -1353,6 +1353,7 @@ impl MediaSession for ClientSession {
         };
         self.transmits.reset_connection();
         self.control.clear();
+        self.keyframe_streams.clear();
         self.phase = Phase::AwaitingTransport { deadline };
         true
     }
@@ -1453,9 +1454,21 @@ impl MediaSession for ClientSession {
         if self.ended() {
             return;
         }
-        let Some(capabilities) = self.connected_capabilities() else {
-            self.violate();
-            return;
+        let capabilities = match self.phase {
+            Phase::Connected { capabilities, .. } => capabilities,
+            Phase::AwaitingServerSetup { .. } => {
+                if self.keyframe_streams.refuse(id, fin) {
+                    self.stats.keyframe_streams_dropped += 1;
+                    if !fin {
+                        self.transmits.push_stop(id);
+                    }
+                }
+                return;
+            }
+            Phase::AwaitingTransport { .. } | Phase::Ended => {
+                self.violate();
+                return;
+            }
         };
         if capabilities & VOICE_MEDIA_CAP_RELIABLE_KEYFRAME_STREAM == 0 {
             self.violate();
@@ -1546,19 +1559,26 @@ impl MediaSession for ClientSession {
     }
 
     fn poll_timeout(&self) -> Option<Micros> {
-        let (phase_deadline, recv_deadline) = match self.phase {
-            Phase::AwaitingTransport { deadline } | Phase::AwaitingServerSetup { deadline, .. } => {
-                (Some(deadline), None)
-            }
-            Phase::Connected { next_stats, .. } => {
-                (Some(next_stats), self.recv.next_deadline(self.now))
-            }
-            Phase::Ended => return None,
-        };
         let moving_room = self
             .moving
             .as_ref()
             .is_some_and(|moving| moving.connected() && moving.transmits.datagram_room());
+        let (phase_deadline, recv_deadline, send_deadline) = match self.phase {
+            Phase::AwaitingTransport { deadline } | Phase::AwaitingServerSetup { deadline, .. } => {
+                (Some(deadline), None, None)
+            }
+            Phase::Connected { next_stats, .. } => (
+                Some(next_stats),
+                self.recv.next_deadline(self.now),
+                self.send.next_deadline(
+                    self.now,
+                    self.transmits.datagram_room(),
+                    moving_room,
+                    self.transmits.realtime_room(),
+                ),
+            ),
+            Phase::Ended => return None,
+        };
         let moving_streams = self
             .moving
             .as_ref()
@@ -1568,12 +1588,7 @@ impl MediaSession for ClientSession {
             recv_deadline,
             self.keyframe_streams.next_deadline(),
             moving_streams,
-            self.send.next_deadline(
-                self.now,
-                self.transmits.datagram_room(),
-                moving_room,
-                self.transmits.realtime_room(),
-            ),
+            send_deadline,
             self.limits.next_deadline(),
             self.reports.as_ref().map(|request| request.due),
             self.budget_due,

@@ -23,6 +23,7 @@ pub use decoder::{
     opus_packet_has_lbrr, opus_packet_samples,
 };
 use stream::RemoteStream;
+pub(crate) use stream::TARGET_MAX;
 use timeline::Timeline;
 
 pub const PLAYOUT_SAMPLE_RATE_HZ: u32 = 48_000;
