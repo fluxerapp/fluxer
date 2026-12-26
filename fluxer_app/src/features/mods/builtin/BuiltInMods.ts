@@ -32,8 +32,8 @@ export const BUILT_IN_MODS: ReadonlyArray<Mod> = [
 		id: 'builtin-orbital-runner',
 		name: 'Orbital Runner',
 		author: '',
-		version: '1.1',
-		description: 'A slow star chart in deep blue, with quiet pads and distant bells.',
+		version: '1.2',
+		description: 'Deep blue glass, a turning star chart and white hover outlines, with quiet pads and distant bells.',
 		themeCss: ORBITAL_RUNNER_THEME_CSS,
 		tracks: [{id: 'builtin-orbit-ambient', title: 'Orbit ambient', source: {kind: 'generated', preset: 'orbit'}}],
 		sounds: {

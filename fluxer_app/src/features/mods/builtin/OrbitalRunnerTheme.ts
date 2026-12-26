@@ -2,9 +2,9 @@
 
 export const ORBITAL_RUNNER_THEME_CSS = `/*
  * @name Orbital Runner
- * @description Destiny-style star chart calm with Marathon-style hard-edged signal color. Fan-made and unofficial.
+ * @description Deep blue glass, a turning star chart, and a thin white outline on whatever you point at. Fan-made and unofficial.
  * @author You
- * @version 1.1
+ * @version 1.2
  * @tags dark, sci-fi, destiny, marathon
  */
 
@@ -22,19 +22,24 @@ html:root:root {
 	--or-solar: #ff6a45;       /* danger, muted */
 	--or-void: #b197ec;        /* @everyone, special */
 
-	--or-deep: #070d10;        /* server rail */
-	--or-hull: #0c1519;        /* channel list */
-	--or-field: #101c21;       /* chat */
-	--or-raised: #182830;      /* cards, inputs, menus */
-	--or-lifted: #21353e;
-	--or-line: rgba(168, 206, 212, 0.17);
+	--or-deep: #050b1a;        /* server rail */
+	--or-hull: #0a1530;        /* channel list */
+	--or-field: #0c1a3a;       /* chat */
+	--or-raised: #14264d;      /* cards, inputs, menus */
+	--or-lifted: #1d3566;
+	--or-glass: #35639f;       /* the bright end of the glass gradients */
+
+	--or-outline: #f5f9ff;     /* the hover outline */
+	--or-outline-width: 1px;
+	--or-outline-gap: 2px;     /* space between a thing and its outline */
+
+	--or-line: rgba(170, 203, 255, 0.18);
 
 	--or-bone: #ecf1ea;        /* main text */
-	--or-ash: #a3b5b8;         /* quiet text */
+	--or-ash: #a9b9d6;         /* quiet text */
 
 	--or-display: "Saira Semi Condensed", "Arial Narrow", sans-serif;
 	--or-body: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
-	--or-cut: 10px;            /* size of the cut corners */
 
 	--or-orbit: 120s;          /* time for one full turn; bigger is slower */
 	--or-motion: running;      /* change to paused to stop the star chart */
@@ -61,24 +66,24 @@ html:root:root {
 	--panel-control-border: var(--or-line);
 	--panel-control-divider: var(--or-line);
 
-	--background-modifier-hover: rgba(168, 206, 212, 0.09);
-	--background-modifier-selected: rgba(168, 206, 212, 0.16);
+	--background-modifier-hover: rgba(170, 203, 255, 0.09);
+	--background-modifier-selected: rgba(170, 203, 255, 0.16);
 	--background-modifier-accent: var(--or-line);
-	--background-modifier-accent-focus: rgba(168, 206, 212, 0.28);
+	--background-modifier-accent-focus: rgba(170, 203, 255, 0.28);
 	--border-color: var(--or-line);
-	--border-color-hover: rgba(168, 206, 212, 0.3);
+	--border-color-hover: rgba(170, 203, 255, 0.3);
 	--border-color-focus: var(--or-signal);
 	--user-area-divider-color: var(--or-line);
 	--focus-primary: var(--or-signal);
 
 	--text-primary: var(--or-bone);
-	--text-chat: #dfe7e2;
-	--text-secondary: #d3dddb;
-	--text-primary-muted: #bccac9;
-	--text-chat-muted: #bccac9;
+	--text-chat: #e0e8f5;
+	--text-secondary: #d2ddf0;
+	--text-primary-muted: #bccae2;
+	--text-chat-muted: #bccae2;
 	--text-tertiary: var(--or-ash);
-	--text-tertiary-muted: #94a7ab;
-	--text-tertiary-secondary: #8b9fa3;
+	--text-tertiary-muted: #9aabca;
+	--text-tertiary-secondary: #93a5c6;
 	--text-link: var(--or-arc);
 	--text-selection: rgba(198, 244, 50, 0.3);
 
@@ -121,8 +126,8 @@ html:root:root {
 	--markup-everyone-fill: rgba(177, 151, 236, 0.16);
 	--markup-everyone-border: rgba(177, 151, 236, 0.4);
 
-	--scrollbar-thumb-bg: rgba(168, 206, 212, 0.24);
-	--scrollbar-thumb-bg-hover: rgba(168, 206, 212, 0.45);
+	--scrollbar-thumb-bg: rgba(170, 203, 255, 0.24);
+	--scrollbar-thumb-bg-hover: rgba(170, 203, 255, 0.45);
 
 	/* Hard edges. Avatars stay round because they use --radius-full. */
 	--radius-sm: 1px;
@@ -134,17 +139,16 @@ html:root:root {
 	--media-border-radius: 2px;
 }
 
-/* ---- Server rail: cut-corner tiles ---- */
+/* ---- Server rail: square tiles ---- */
 [data-flx="app.guilds-layout.guild-list.guild-list-scroller-wrapper"],
 [data-flx="app.guilds-layout.guild-list.guild-list-scroll-container"] {
-	background-color: var(--or-deep);
+	background: linear-gradient(180deg, var(--or-hull), var(--or-deep) 70%);
 }
 
 [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-icon"],
 [data-flx="app.sidebar-nav.fluxer-button.fluxer-button-icon"],
 [data-flx="app.sidebar-nav.favorites-button.fluxer-button-icon"] {
 	border-radius: 0 !important;
-	clip-path: polygon(0 0, calc(100% - var(--or-cut)) 0, 100% var(--or-cut), 100% 100%, var(--or-cut) 100%, 0 calc(100% - var(--or-cut)));
 	font-family: var(--or-display);
 	font-weight: 700;
 }
@@ -159,6 +163,39 @@ html:root:root {
 [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-indicator-bar"] {
 	border-radius: 0;
 	background-color: var(--or-signal);
+}
+
+/* ---- Glass: a frosted band across the top, and lit panels below it ---- */
+[data-flx="app.guild-header.header-wrapper"],
+[data-flx="channel.channel-header.header-wrapper"] {
+	background:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0 1px, rgba(255, 255, 255, 0.09) 1px, transparent 55%),
+		linear-gradient(180deg, color-mix(in srgb, var(--or-glass) 78%, var(--or-hull)), color-mix(in srgb, var(--or-glass) 42%, var(--or-hull))) !important;
+	--text-tertiary: #d0dcf2;
+	--text-tertiary-muted: #d0dcf2;
+	--text-primary-muted: #e2eafa;
+}
+
+:is([data-flx="app.guild-header.header-wrapper"], [data-flx="channel.channel-header.header-wrapper"]) [data-flx="app.native-drag-region.native-drag-region-inner.native-drag-region"],
+[data-flx="channel.member-list-container.member-list-scroller"],
+[data-flx="app.channel-list-content.channel-list-scroller"] {
+	background: transparent !important;
+}
+
+[data-flx="channel.member-list-container.member-list-container"] {
+	background: linear-gradient(190deg, color-mix(in srgb, var(--or-glass) 34%, var(--or-hull)), var(--or-hull) 38%, var(--or-deep));
+}
+
+[data-flx="app.guild-sidebar.guild-navbar"] {
+	background: linear-gradient(170deg, color-mix(in srgb, var(--or-glass) 34%, var(--or-hull)), var(--or-hull) 38%, var(--or-deep));
+}
+
+[data-flx="channel.lexical-channel-textarea-content.textarea-outer"],
+[data-flx="app.user-area.user-area-inner.section"],
+[data-flx="channel.message-search-bar.message-search-bar.input-container"] {
+	background: linear-gradient(180deg, rgba(190, 215, 255, 0.17), rgba(120, 165, 240, 0.06)), color-mix(in srgb, var(--or-raised) 72%, transparent);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+	backdrop-filter: blur(10px);
 }
 
 /* ---- Channel list ---- */
@@ -193,7 +230,6 @@ html:root:root {
 	background-color: var(--or-signal) !important;
 	color: var(--or-on-signal) !important;
 	font-weight: 700;
-	clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--or-cut)), calc(100% - var(--or-cut)) 100%, 0 100%);
 }
 
 [data-flx="app.generic-channel-item.long-pressable.click"][class*="channelItemSelected"] :is(svg, span, button) {
@@ -216,9 +252,12 @@ html:root:root {
 [data-flx="channel.channel-chat-layout.container"] {
 	position: relative;
 	background-color: var(--or-field);
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760' viewBox='0 0 760 760' fill='none' stroke='%23a8ced4' stroke-opacity='.15'%3E%3Cpath d='M560 60V760M60 560H760'/%3E%3C/svg%3E");
+	background-image:
+		radial-gradient(ellipse 75% 60% at 78% 100%, color-mix(in srgb, var(--or-glass) 55%, transparent), transparent),
+		linear-gradient(165deg, transparent 40%, color-mix(in srgb, var(--or-deep) 75%, transparent)),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760' viewBox='0 0 760 760' fill='none' stroke='%23b4cfff' stroke-opacity='.15'%3E%3Cpath d='M560 60V760M60 560H760'/%3E%3C/svg%3E");
 	background-repeat: no-repeat;
-	background-position: right bottom;
+	background-position: 0 0, 0 0, right bottom;
 }
 
 [data-flx="channel.channel-chat-layout.container"]::before,
@@ -235,7 +274,7 @@ html:root:root {
 	height: 960px;
 	right: -280px;
 	bottom: -280px;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='960' viewBox='0 0 960 960' fill='none' stroke='%23a8ced4' stroke-opacity='.15'%3E%3Ccircle cx='480' cy='480' r='330'/%3E%3Ccircle cx='480' cy='480' r='470' stroke-dasharray='70 14'/%3E%3Ccircle cx='246.7' cy='246.7' r='5' fill='%23a8ced4' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='220.0' cy='276.8' r='2' fill='%23a8ced4' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='319.3' cy='38.3' r='3.5' fill='%23a8ced4' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='439.0' cy='948.2' r='4' fill='%23a8ced4' fill-opacity='0.42' stroke='none'/%3E%3C/svg%3E");
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='960' viewBox='0 0 960 960' fill='none' stroke='%23b4cfff' stroke-opacity='.15'%3E%3Ccircle cx='480' cy='480' r='330'/%3E%3Ccircle cx='480' cy='480' r='470' stroke-dasharray='70 14'/%3E%3Ccircle cx='246.7' cy='246.7' r='5' fill='%23b4cfff' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='220.0' cy='276.8' r='2' fill='%23b4cfff' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='319.3' cy='38.3' r='3.5' fill='%23b4cfff' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='439.0' cy='948.2' r='4' fill='%23b4cfff' fill-opacity='0.42' stroke='none'/%3E%3C/svg%3E");
 }
 
 [data-flx="channel.channel-chat-layout.container"]::after {
@@ -243,7 +282,7 @@ html:root:root {
 	height: 450px;
 	right: -25px;
 	bottom: -25px;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='450' height='450' viewBox='0 0 450 450' fill='none' stroke='%23a8ced4' stroke-opacity='.15'%3E%3Ccircle cx='225' cy='225' r='120'/%3E%3Ccircle cx='225' cy='225' r='215' stroke-dasharray='2 9'/%3E%3Ccircle cx='140.1' cy='140.1' r='3.5' fill='%23a8ced4' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='225.0' cy='10.0' r='3' fill='%23a8ced4' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='316.9' cy='302.1' r='3' fill='%23c6f432' fill-opacity='.7' stroke='none'/%3E%3C/svg%3E");
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='450' height='450' viewBox='0 0 450 450' fill='none' stroke='%23b4cfff' stroke-opacity='.15'%3E%3Ccircle cx='225' cy='225' r='120'/%3E%3Ccircle cx='225' cy='225' r='215' stroke-dasharray='2 9'/%3E%3Ccircle cx='140.1' cy='140.1' r='3.5' fill='%23b4cfff' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='225.0' cy='10.0' r='3' fill='%23b4cfff' fill-opacity='0.42' stroke='none'/%3E%3Ccircle cx='316.9' cy='302.1' r='3' fill='%23c6f432' fill-opacity='.7' stroke='none'/%3E%3C/svg%3E");
 }
 
 [data-flx="channel.divider.text"] {
@@ -286,6 +325,74 @@ html:root [data-flx^="messaging.markdown.renderers.mention-renderer."]:not([styl
 }
 
 /* ---------------------------------------------------------------
+   HOVER OUTLINE. Icons and buttons get a small gap. Rows that touch
+   the edge of their panel get the line just inside instead.
+   --------------------------------------------------------------- */
+html:root :is(button, [role="button"], [role="tab"]):not(:disabled, [aria-disabled="true"]):hover,
+html:root [data-flx="app.sidebar-nav.guild-list-item-presentation.guild-list-item.click"]:hover [data-flx="app.sidebar-nav.guild-list-item-presentation.relative"],
+html:root [data-flx="app.sidebar-nav.fluxer-button.fluxer-button.select"]:hover [data-flx="app.sidebar-nav.fluxer-button.relative"],
+html:root [data-flx="app.sidebar-nav.favorites-button.fluxer-button.select"]:hover [data-flx="app.sidebar-nav.favorites-button.relative"],
+html:root [data-flx^="app.sidebar-nav."]:hover > :is(
+	[data-flx="app.sidebar-nav.discovery-button.div--2"],
+	[data-flx="app.sidebar-nav.add-guild-button.div--2"],
+	[data-flx="app.sidebar-nav.download-button.div--2"]
+) {
+	outline: var(--or-outline-width) solid var(--or-outline);
+	outline-offset: var(--or-outline-gap);
+}
+
+html:root :is(
+	[data-flx="app.generic-channel-item.long-pressable.click"],
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-flx="app.guild-header-shell.button.context-menu-wrapper"],
+	[data-flx^="app.settings-modal-layout.settings-modal-sidebar-item.button"],
+	[role="option"],
+	[role^="menuitem"]
+):not([aria-disabled="true"]):hover {
+	outline: var(--or-outline-width) solid var(--or-outline);
+	outline-offset: calc(-1 * var(--or-outline-width));
+}
+
+html:root :is(
+	[data-flx="app.generic-channel-item.long-pressable.click"]:not([class*="channelItemSelected"]),
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-flx="channel.member-list-item.focus-ring-wrapper"]
+):hover {
+	background: linear-gradient(180deg, rgba(200, 222, 255, 0.24), rgba(120, 165, 240, 0.08));
+}
+
+html:root :is(
+	[data-flx="channel.member-list-item.focus-ring-wrapper"],
+	[data-flx="app.voice-participant-item.participant-row.click"],
+	[data-flx^="app.user-area.user-area-inner."],
+	[data-flx^="app.settings-modal-layout.settings-modal-sidebar-item.button"]
+),
+html:root [data-flx="channel.channel-header.header-right-section"] button,
+html:root [data-flx="channel.channel-chat-layout.textarea-area"] button {
+	border-radius: 0;
+}
+
+/* Whole-width hit areas, and buttons that are really just text, stay plain. */
+html:root:root:root:root :is(
+	[data-flx="app.sidebar-nav.guild-list-item-presentation.guild-list-item.click"],
+	[data-flx="app.sidebar-nav.fluxer-button.fluxer-button.select"],
+	[data-flx="app.sidebar-nav.favorites-button.fluxer-button.select"],
+	[data-flx="app.sidebar-nav.discovery-button.button.click"],
+	[data-flx="app.sidebar-nav.add-guild-button.button.add-guild"],
+	[data-flx="app.sidebar-nav.download-button.button.download"],
+	[data-flx="app.generic-channel-item.focus-target"],
+	[data-flx="channel.channel-header.topic-button.push"],
+	[data-flx^="channel.message-username."],
+	[data-flx^="messaging.markdown.renderers."],
+	[data-flx="channel.member-list-group-header"],
+	[data-flx="ui.form.combobox.trigger-button"]
+):hover {
+	outline: none;
+	animation: none;
+}
+
+/* ---------------------------------------------------------------
    MOTION. Off when Fluxer's reduced motion setting is on, and the
    star chart pauses whenever the Fluxer window is not in front.
    --------------------------------------------------------------- */
@@ -294,7 +401,11 @@ html:root [data-flx^="messaging.markdown.renderers.mention-renderer."]:not([styl
 }
 
 @keyframes or-lock-on {
-	from { clip-path: polygon(0 0, 0 0, 0 calc(100% - var(--or-cut)), 0 100%, 0 100%); }
+	from { box-shadow: inset 304px 0 0 var(--or-hull); }
+}
+
+@keyframes or-target {
+	from { outline-color: transparent; outline-offset: 8px; }
 }
 
 @keyframes or-ping {
@@ -317,6 +428,19 @@ html.window-focused:not(.reduced-motion) [data-flx="channel.channel-chat-layout.
 /* Opening a channel: the lime block snaps in from the left. */
 html:not(.reduced-motion) [data-flx="app.generic-channel-item.long-pressable.click"][class*="channelItemSelected"] {
 	animation: or-lock-on 220ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+/* The outline closes in on the thing you point at. */
+html:not(.reduced-motion) :is(button, [role="button"], [role="tab"]):not(:disabled, [aria-disabled="true"], [role="switch"], [class*="channelItemSelected"], [data-flx="app.generic-channel-item.long-pressable.click"]):hover,
+html:not(.reduced-motion) [data-flx^="app.sidebar-nav."]:hover > :is(
+	[data-flx="app.sidebar-nav.guild-list-item-presentation.relative"],
+	[data-flx="app.sidebar-nav.fluxer-button.relative"],
+	[data-flx="app.sidebar-nav.favorites-button.relative"],
+	[data-flx="app.sidebar-nav.discovery-button.div--2"],
+	[data-flx="app.sidebar-nav.add-guild-button.div--2"],
+	[data-flx="app.sidebar-nav.download-button.div--2"]
+) {
+	animation: or-target 140ms cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 /* A new unread count flashes three times, then stays still. */
