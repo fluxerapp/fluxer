@@ -140,6 +140,7 @@ import {
 	DESKTOP_UPDATE_CHANNELS,
 	DESKTOP_UPDATE_EVENTS,
 } from '@fluxer/desktop_ipc/src/ModuleContract';
+import {DESKTOP_APP_RELAUNCH_CHANNEL} from '@fluxer/desktop_ipc/src/RestartRequiredContract';
 import {isOfficialInstanceHost} from '@fluxer/instance_bootstrap/src/OfficialInstance';
 import {isObjectLike as isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {app, BrowserWindow, clipboard, dialog, ipcMain, powerMonitor, shell, systemPreferences} from 'electron';
@@ -448,7 +449,7 @@ export function registerIpcHandlers(): void {
 			desktopTransparencyPendingRestart()
 		);
 	});
-	ipcMain.handle('desktop-app-relaunch', (): Promise<void> => restartApp());
+	ipcMain.handle(DESKTOP_APP_RELAUNCH_CHANNEL, (): Promise<void> => restartApp());
 	registerThemeLocalFileHandlers(getMainWindow);
 	ipcMain.handle('desktop-window-behavior-set', (_event, settings: unknown): DesktopWindowBehaviorSettings => {
 		const nextSettings = setDesktopWindowBehaviorSettings(normalizeDesktopWindowBehaviorUpdate(settings));
