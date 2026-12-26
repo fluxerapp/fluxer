@@ -10,8 +10,8 @@ mod native {
     use std::path::{Path, PathBuf};
 
     use crate::link_lines::{
-        BUILD_SETTINGS_FILE, CMAKE_PROFILE, CmakeSettings, LINUX_CRYPTO_ARCHIVE, LinkTarget,
-        MLSPP_PQ_DEFINES, MLSPP_TARGETS_FILE, OPENSSL_CANDIDATES_ENV, cmake_settings,
+        ANDROID_JNI_FLAGS, BUILD_SETTINGS_FILE, CMAKE_PROFILE, CmakeSettings, LINUX_CRYPTO_ARCHIVE,
+        LinkTarget, MLSPP_PQ_DEFINES, MLSPP_TARGETS_FILE, OPENSSL_CANDIDATES_ENV, cmake_settings,
         dave_archives, dave_build_dirs, dave_library, link_lines, mlspp_exports_pq,
         openssl_candidates, openssl_min_version, openssl_root_override, pc_private_libs,
         private_libs, static_link_requested,
@@ -251,6 +251,7 @@ mod native {
             println!("cargo:rerun-if-changed={}", path.display());
         }
 
+        let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
         let mut ext = cc::Build::new();
         ext.cpp(true)
             .cpp_link_stdlib(None::<&str>)
@@ -266,6 +267,11 @@ mod native {
         for define in MLSPP_PQ_DEFINES {
             ext.define(define, None);
         }
+        if target_os == "android" {
+            for flag in ANDROID_JNI_FLAGS {
+                ext.flag(flag);
+            }
+        }
         ext.compile("dave_ext");
 
         let static_link = static_link_requested(
@@ -276,7 +282,6 @@ mod native {
         let openssl_lib_dir = env_var("OPENSSL_LIB_DIR")
             .filter(|dir| !dir.is_empty())
             .map_or_else(|| openssl.join("lib"), PathBuf::from);
-        let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
         let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
         let crypto_pc = openssl_lib_dir.join("pkgconfig/libcrypto.pc");
         let crypto_pc_text = if static_link && crypto_pc.is_file() {
