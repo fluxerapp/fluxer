@@ -13,7 +13,20 @@ name = "fluxer_voice_desktop"
 path = "src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
+[[bin]]
+name = "probe_encoders"
+path = "src/bin/probe_encoders.rs"
+required-features = ["node-host"]
+
 [features]
+default = ["node-host"]
+node-host = [
+	"dep:dcv-color-primitives",
+	"dep:ffmpeg-sys-next",
+	"dep:napi",
+	"dep:napi-build",
+	"dep:napi-derive",
+]
 virtual-audio = ["cpal/custom", "dep:serde", "dep:serde_json"]
 
 [dependencies]
@@ -21,12 +34,12 @@ arc-swap = "1.9.3"
 base64 = "0.23.1"
 cpal = { version = "0.18.1", features = ["pipewire"] }
 crossbeam-queue = "0.3.13"
-ffmpeg-sys-next = { version = "9.0.1", default-features = false, features = ["avcodec", "swscale"] }
+ffmpeg-sys-next = { version = "9.0.1", default-features = false, features = ["avcodec", "swscale"], optional = true }
 fluxer-voice-client-core = { path = "../client-core", features = ["deepfilternet-bundled", "native"] }
 fluxer-voice-dave = { path = "../dave", features = ["static-link"] }
 fluxer-voice-protocol = { path = "../protocol", features = ["transport"] }
-napi = { version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8"] }
-napi-derive = "3.7.0"
+napi = { version = "3.16.0", default-features = false, features = ["dyn-symbols", "napi8"], optional = true }
+napi-derive = { version = "3.7.0", optional = true }
 opusic-c = { version = "=1.6.1", features = ["dred"] }
 parking_lot = "0.12.5"
 rtrb = "0.3.6"
@@ -69,7 +82,7 @@ objc2-screen-capture-kit = "0.3.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 async-io = "2.6.0"
-dcv-color-primitives = "1.0.0"
+dcv-color-primitives = { version = "1.0.0", optional = true }
 futures-lite = "2.6.1"
 getrandom = "0.4.3"
 pipewire = { version = "0.10.1", features = ["v0_3_33"] }
@@ -120,7 +133,7 @@ windows = { version = "0.62.2", features = [
 windows-core = "0.62.2"
 
 [build-dependencies]
-napi-build = "2.6.0"
+napi-build = { version = "2.6.0", optional = true }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
