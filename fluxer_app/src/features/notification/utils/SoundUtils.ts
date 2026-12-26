@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {getModSoundUrl} from '@app/features/mods/ModSoundRegistry';
 import * as CustomSoundDB from '@app/features/notification/utils/CustomSoundDB';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {
@@ -440,6 +441,8 @@ const getSoundSource = async (type: SoundType): Promise<{url: string; isCustom: 
 	}
 	const customSound = await CustomSoundDB.getCustomSound(type);
 	if (!customSound) {
+		const modUrl = getModSoundUrl(type);
+		if (modUrl) return {url: modUrl, isCustom: true};
 		return {url: SOUND_FILES[type], isCustom: false};
 	}
 	const url = URL.createObjectURL(customSound.blob);

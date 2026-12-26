@@ -8,6 +8,7 @@ import {
 	createRangesForSection,
 	setHighlightRanges,
 } from '@app/features/messaging/utils/CSSHighlightSearch';
+import {ModsInlineContent} from '@app/features/mods/ModsTab';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {ThemesInlineContent} from '@app/features/theme_settings/ThemesTab';
 import {CaretRightIcon} from '@app/features/ui/icons/DirectionalIcons';
@@ -73,6 +74,7 @@ const INLINE_TAB_COMPONENTS: Partial<Record<UserSettingsTabType, React.Component
 	devices: AccountSecurityInlineTab,
 	appearance: AppearanceInlineContent,
 	themes: ThemesInlineContent,
+	mods: ModsInlineContent,
 	accessibility: AccessibilityInlineContent,
 	chat_settings: ChatSettingsInlineContent,
 	favorites: FavoritesSettingsInlineContent,

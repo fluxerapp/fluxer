@@ -24,6 +24,7 @@ export type UserSettingsTabType =
 	| 'devices'
 	| 'appearance'
 	| 'themes'
+	| 'mods'
 	| 'accessibility'
 	| 'chat_settings'
 	| 'favorites'

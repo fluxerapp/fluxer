@@ -30,6 +30,7 @@ const USER_SETTINGS_TAB_TYPES = new Set<UserSettingsTabType>([
 	'devices',
 	'appearance',
 	'themes',
+	'mods',
 	'accessibility',
 	'chat_settings',
 	'favorites',

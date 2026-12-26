@@ -31,6 +31,8 @@ import {showMyselfTypingHelper} from '@app/features/devtools/utils/ShowMyselfTyp
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
 import MemberSidebar from '@app/features/member/state/MemberSidebar';
+import ModMusicPlayer from '@app/features/mods/engine/ModMusicPlayer';
+import Mods from '@app/features/mods/state/Mods';
 import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import {Outlet, RouterProvider} from '@app/features/platform/components/router/RouterReact';
 import {isDesktopLocalAppDocument} from '@app/features/platform/DesktopLocalAppRuntime';
@@ -131,6 +133,9 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 		return () => showMyselfTypingHelper.stop();
 	}, []);
 	useEffect(() => {
+		ModMusicPlayer.start();
+	}, []);
+	useEffect(() => {
 		DownloadsStore.subscribe();
 		return DownloadsStore.unsubscribe;
 	}, []);
@@ -227,7 +232,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	useInstanceCustomCss(instanceBrandStyle.customCss, getInstanceCssOrigins());
 	const userCssApplied = !ThemeSettingsState.customCssOff;
 	useCustomThemeStyle({
-		enabledThemeCss: userCssApplied ? ThemeProfile.activeThemeCss : null,
+		enabledThemeCss: userCssApplied ? [Mods.themeCss, ThemeProfile.activeThemeCss].filter(Boolean).join('\n\n') : null,
 		customThemeCss: userCssApplied ? ThemeProfile.customThemeCss : null,
 		themeLibraryAssets: ThemeLibrary.assets,
 		themeLibraryLocalFiles: ThemeLibrary.localFiles,

@@ -12,6 +12,7 @@ import {useContextMenuHoverState} from '@app/features/app/hooks/useContextMenuHo
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
 import Keybind from '@app/features/input/state/InputKeybind';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
+import {UserAreaMusicButton} from '@app/features/mods/UserAreaMusicButton';
 import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import NetworkReachability from '@app/features/platform/state/NetworkReachability';
 import Presence from '@app/features/presence/state/Presence';
@@ -500,6 +501,7 @@ const UserAreaInner = observer(
 								</div>
 							</FocusRing>
 						</Tooltip>
+						<UserAreaMusicButton data-flx="app.user-area.user-area-inner.user-area-music-button" />
 						<Tooltip
 							text={() => (
 								<TooltipWithKeybind

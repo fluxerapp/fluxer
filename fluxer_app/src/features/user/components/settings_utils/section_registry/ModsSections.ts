@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {plainLabel} from '@app/features/mods/ModLabels';
+import type {SectionDefinition} from '@app/features/user/components/settings_utils/section_registry/SectionRegistryTypes';
+
+export const modsSections = [
+	{
+		id: 'mods-library',
+		tabType: 'mods',
+		label: plainLabel('Your mods'),
+		keywords: ['mods', 'import mod', 'plugins', 'skins'],
+		isAdvanced: false,
+	},
+	{
+		id: 'mods-music',
+		tabType: 'mods',
+		label: plainLabel('Music'),
+		keywords: ['music', 'ambient', 'soundtrack', 'background music', 'songs'],
+		isAdvanced: false,
+	},
+	{
+		id: 'mods-parts',
+		tabType: 'mods',
+		label: plainLabel('What mods can change'),
+		keywords: ['mods', 'theme', 'ringtone', 'notification sounds'],
+		isAdvanced: false,
+	},
+	{
+		id: 'mods-create',
+		tabType: 'mods',
+		label: plainLabel('Make a mod'),
+		keywords: ['create mod', 'mod.json', 'zip'],
+		isAdvanced: false,
+	},
+] as const satisfies ReadonlyArray<SectionDefinition>;

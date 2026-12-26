@@ -2,6 +2,7 @@
 
 import {OPERATOR_PASS_NAME} from '@app/features/app/config/I18nDisplayConstants';
 import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {plainLabel} from '@app/features/mods/ModLabels';
 import OperatorPassHoldings from '@app/features/premium/state/OperatorPassHoldings';
 import PremiumState from '@app/features/premium/state/PremiumState';
 import {
@@ -71,6 +72,7 @@ import {
 	PaletteIcon,
 	PersonSimpleCircleIcon,
 	ProhibitIcon,
+	PuzzlePieceIcon,
 	ReceiptIcon,
 	RobotIcon,
 	ShieldIcon,
@@ -264,6 +266,12 @@ const ALL_TABS_DESCRIPTORS: Array<SettingsTabDescriptor> = [
 		category: 'app_settings',
 		label: THEMES_DESCRIPTOR,
 		icon: SwatchesIcon,
+	},
+	{
+		type: 'mods',
+		category: 'app_settings',
+		label: plainLabel('Mods'),
+		icon: PuzzlePieceIcon,
 	},
 	{
 		type: 'notifications',

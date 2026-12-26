@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.player {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+	padding: var(--spacing-3) var(--spacing-4);
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: var(--radius-md);
+	background-color: var(--background-secondary-alt);
+}
+
+.playButton {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-full);
+	background-color: var(--brand-primary);
+	color: var(--brand-primary-fill);
+	cursor: pointer;
+}
+
+.playButton:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.trackButton {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: var(--spacing-3);
+	min-width: 0;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: var(--text-primary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.trackPlaying {
+	color: var(--text-link);
+}
+
+.mono {
+	font-family: var(--font-mono, ui-monospace, monospace);
+	font-size: 0.8125rem;
+}
+
+.formatExample {
+	margin: 0;
+	padding: var(--spacing-3);
+	overflow-x: auto;
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: var(--radius-md);
+	background-color: var(--background-primary);
+	color: var(--text-secondary);
+	font-family: var(--font-mono, ui-monospace, monospace);
+	font-size: 0.8125rem;
+	line-height: 1.25rem;
+	user-select: text;
+}
