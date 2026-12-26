@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 const BUILD_SETTINGS: &str = include_str!("../scripts/dave-build.env");
 pub const BUILD_SETTINGS_FILE: &str = "scripts/dave-build.env";
 pub const OPENSSL_CANDIDATES_ENV: &str = "FLUXER_VOICE_OPENSSL_CANDIDATES";
+pub const LINUX_CRYPTO_ARCHIVE: &str = "fluxer_dave_crypto";
 
 pub const MLSPP_STATIC_LIBS: [&str; 6] = [
     "mlspp",
@@ -192,7 +193,9 @@ pub fn link_lines(target: &LinkTarget<'_>) -> Vec<String> {
             lines.extend(target.crypto_private.iter().map(private_line));
         }
         (true, false, false) => {
-            lines.push("cargo:rustc-link-lib=static:-bundle=crypto".to_owned());
+            lines.push(format!(
+                "cargo:rustc-link-lib=static:-bundle={LINUX_CRYPTO_ARCHIVE}"
+            ));
             lines.extend(target.crypto_private.iter().map(private_line));
         }
         (false, true, _) => lines.push("cargo:rustc-link-lib=dylib=libcrypto".to_owned()),

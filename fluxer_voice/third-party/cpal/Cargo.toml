@@ -169,7 +169,7 @@ version = "0.2"
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd"))'.dependencies.pipewire]
 version = "0.10"
-features = ["v0_3_53"]
+features = ["v0_3_45"]
 optional = true
 
 [target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd"))'.dependencies.pulseaudio]

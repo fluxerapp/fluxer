@@ -687,21 +687,23 @@ where
                 return; // format not yet negotiated by param_changed
             }
 
-            if let Some(mut buffer) = stream.dequeue_buffer() {
-                // Read the requested frame count before mutably borrowing datas_mut().
-                let requested = buffer.requested() as usize;
-                let datas = buffer.datas_mut();
-                if datas.is_empty() {
+            let raw = unsafe { stream.dequeue_raw_buffer() };
+            if !raw.is_null() {
+                let requested = unsafe { raw_buffer_requested(raw) };
+                let Some(datas) = (unsafe { raw_buffer_datas(raw) }) else {
+                    unsafe { stream.queue_raw_buffer(raw) };
                     return;
-                }
+                };
                 let buf_data = &mut datas[0];
 
                 let stride = user_data.sample_format.sample_size() * n_channels as usize;
                 // frames = samples / channels or frames = data_len / stride
                 // Honor the frame count PipeWire requests this cycle, capped by the
                 // mapped buffer capacity to guard against any mismatch.
-                let frames = requested.min(buf_data.as_raw().maxsize as usize / stride);
+                let capacity = buf_data.as_raw().maxsize as usize / stride;
+                let frames = if requested == 0 { capacity } else { requested.min(capacity) };
                 let Some(samples) = buf_data.data() else {
+                    unsafe { stream.queue_raw_buffer(raw) };
                     return;
                 };
 
@@ -721,6 +723,7 @@ where
                 *chunk.offset_mut() = 0;
                 *chunk.stride_mut() = stride as i32;
                 *chunk.size_mut() = (frames * stride) as u32;
+                unsafe { stream.queue_raw_buffer(raw) };
             }
         })
         .register()?;
@@ -990,5 +993,42 @@ where
         pending_device_changed,
         invalidated,
         is_default_device,
+    })
+}
+
+unsafe fn raw_buffer_requested(raw: *mut pw::sys::pw_buffer) -> usize {
+    if !library_sets_requested() {
+        return 0;
+    }
+    let offset = std::mem::offset_of!(pw::sys::pw_buffer, size) + std::mem::size_of::<u64>();
+    unsafe { std::ptr::read_unaligned((raw as *const u8).add(offset) as *const u64) as usize }
+}
+
+unsafe fn raw_buffer_datas<'a>(
+    raw: *mut pw::sys::pw_buffer,
+) -> Option<&'a mut [pw::spa::buffer::Data]> {
+    let buffer = unsafe { (*raw).buffer };
+    if buffer.is_null() || unsafe { (*buffer).n_datas == 0 || (*buffer).datas.is_null() } {
+        return None;
+    }
+    let datas = unsafe { (*buffer).datas as *mut pw::spa::buffer::Data };
+    Some(unsafe { std::slice::from_raw_parts_mut(datas, (*buffer).n_datas as usize) })
+}
+
+fn library_sets_requested() -> bool {
+    static SETS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SETS.get_or_init(|| {
+        let version = unsafe { std::ffi::CStr::from_ptr(pw::sys::pw_get_library_version()) };
+        let mut parts = version
+            .to_str()
+            .unwrap_or("0")
+            .split('.')
+            .map(|p| p.parse::<u32>().unwrap_or(0));
+        let triple = (
+            parts.next().unwrap_or(0),
+            parts.next().unwrap_or(0),
+            parts.next().unwrap_or(0),
+        );
+        triple >= (0, 3, 49)
     })
 }
