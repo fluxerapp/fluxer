@@ -14,6 +14,9 @@ path = "src/lib.rs"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 opusic-sys = "=0.7.7"
 
+[target.'cfg(all(target_os = "windows", target_arch = "aarch64"))'.dependencies]
+opusic-sys = { version = "=0.7.7", features = ["no-runtime-feature-detection"] }
+
 [build-dependencies]
 cc = "1.13.0"
 
