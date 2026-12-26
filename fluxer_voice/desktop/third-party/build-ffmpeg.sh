@@ -731,21 +731,20 @@ EOF
 }
 
 svt_av1_windows_args() {
-	local src=$1 target="$arch-pc-windows-msvc"
+	local src=$1 target="$arch-pc-windows-msvc" cflags
+	cflags="/clang:-ffile-prefix-map=$(pc_path "$src")=svt-av1"
+	if [ "$arch" = aarch64 ]; then
+		cflags="$cflags /clang:-march=armv8-a+crc"
+	fi
 	printf '%s\n' -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl \
 		"-DCMAKE_C_COMPILER_TARGET=$target" "-DCMAKE_CXX_COMPILER_TARGET=$target" \
-		"-DCMAKE_C_FLAGS=/clang:-ffile-prefix-map=$(pc_path "$src")=svt-av1" \
-		"-DCMAKE_CXX_FLAGS=/clang:-ffile-prefix-map=$(pc_path "$src")=svt-av1"
+		"-DCMAKE_C_FLAGS=$cflags" "-DCMAKE_CXX_FLAGS=$cflags"
 	if [ "$arch" = x86_64 ]; then
 		printf '%s\n' "-DCMAKE_ASM_NASM_COMPILER=$(pc_path "$nasm_bin")"
 	else
 		printf '%s\n' -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=ARM64 \
 			-DCMAKE_ASM_COMPILER=clang-cl "-DCMAKE_ASM_COMPILER_TARGET=$target" \
-			-DARM_CRC32_FLAG=/clang:-march=armv8-a+crc \
-			-DNEON_DOTPROD_FLAG=/clang:-march=armv8.2-a+dotprod \
-			-DNEON_I8MM_FLAG=/clang:-march=armv8.2-a+dotprod+i8mm \
-			-DSVE_FLAG=/clang:-march=armv8.2-a+dotprod+i8mm+sve \
-			-DSVE2_FLAG=/clang:-march=armv9-a+i8mm+sve2
+			-DENABLE_NEON_DOTPROD=OFF -DENABLE_NEON_I8MM=OFF -DENABLE_SVE=OFF -DENABLE_SVE2=OFF
 	fi
 }
 
