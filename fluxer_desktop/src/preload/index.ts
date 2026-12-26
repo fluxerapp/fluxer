@@ -9,7 +9,6 @@ import {
 	WINDOW_SHOWN_CHANGE_CHANNEL,
 } from '@electron/common/Constants';
 import {IS_OFFLINE_BUILD} from '@electron/common/OfflineBuild';
-import {readExactPlainRecord} from '@electron/common/PlainRecord';
 import type {
 	AppMetricsSnapshot,
 	ClipboardWriteFileOptions,
@@ -72,6 +71,10 @@ import {createAccountEnginePreloadAPI} from '@electron/preload/AccountEnginePrel
 import {installBootFrame} from '@electron/preload/BootFramePreload';
 import {createBootStatePreloadAPI} from '@electron/preload/BootStatePreload';
 import {createBrowserHandoffPreloadAPI} from '@electron/preload/BrowserHandoffPreload';
+import {
+	DesktopCapabilityManifestContractError,
+	readDesktopCapabilityManifestResponse,
+} from '@electron/preload/DesktopCapabilityManifestPreload';
 import {createDesktopStoragePreloadAPI} from '@electron/preload/DesktopStoragePreload';
 import {createDesktopTabsPreloadAPI} from '@electron/preload/DesktopTabsPreload';
 import {createFirstContentPaintSignal} from '@electron/preload/FirstContentPaint';
@@ -105,6 +108,11 @@ import {
 	type NativeTitlebarControlName,
 	type NativeTitlebarLayout,
 } from '@fluxer/desktop_ipc/src/NativeTitlebarShell';
+import {
+	DESKTOP_APP_RELAUNCH_CHANNEL,
+	DESKTOP_RESTART_REQUIRED_WORLD_KEY,
+	type DesktopRestartRequiredBridge,
+} from '@fluxer/desktop_ipc/src/RestartRequiredContract';
 import {ZOOM_PREBOOT_MIRROR_STORAGE_KEY} from '@fluxer/desktop_ipc/src/StorageContract';
 import {
 	VOICE_ENGINE_V2_HARDWARE_ENCODER_IPC_CHANNEL,
@@ -125,19 +133,11 @@ const CUSTOM_TITLEBAR_HEIGHT = '32px';
 const NATIVE_TITLEBAR_HEIGHT = '0px';
 const STARTUP_NATIVE_TITLEBAR_ID = 'fluxer-startup-native-titlebar';
 const SERVED_PRODUCT_NAME_SELECTOR = 'meta[name="apple-mobile-web-app-title"]:not([data-fluxer-branding])';
-const DESKTOP_CAPABILITY_MANIFEST_KEYS = Object.freeze([
-	'appStore',
-	'gatewaySocket',
-	'youtubeNoCookie',
-	'tabs',
-	'fluxerVoiceNative',
-	'fluxerVoiceNativeRequired',
-] as const);
 
-class DesktopCapabilityManifestContractError extends TypeError {
-	public constructor(reason: string, options?: ErrorOptions) {
-		super(`Desktop capability manifest contract violation: ${reason}`, options);
-		this.name = 'DesktopCapabilityManifestContractError';
+class DesktopShellUpdatedWhileRunningError extends Error {
+	public constructor() {
+		super('The desktop main process is from an earlier build than this preload. Restart to finish the update.');
+		this.name = 'DesktopShellUpdatedWhileRunningError';
 	}
 }
 
@@ -440,48 +440,36 @@ function renewFluxerVoiceNativeGrantInStorage(): void {
 	} catch {}
 }
 
-function readDesktopCapabilityManifest(): DesktopCapabilityManifest {
-	let value: unknown;
+function requestDesktopCapabilityManifest(request: DesktopCapabilityManifestRequest): unknown {
 	try {
-		value = ipcRenderer.sendSync(
-			DESKTOP_CAPABILITY_MANIFEST_CHANNEL,
-			readDesktopCapabilityManifestRequestFromStorage(),
-		);
+		return ipcRenderer.sendSync(DESKTOP_CAPABILITY_MANIFEST_CHANNEL, request);
 	} catch (error) {
 		throw new DesktopCapabilityManifestContractError('the main process request failed', {cause: error});
 	}
-	const manifest = readExactPlainRecord({value, expectedKeys: DESKTOP_CAPABILITY_MANIFEST_KEYS});
-	if (manifest === null) {
+}
+
+function readDesktopCapabilityManifest(): DesktopCapabilityManifest {
+	const reading = readDesktopCapabilityManifestResponse(
+		requestDesktopCapabilityManifest({fluxerVoiceNativeGrant: false}),
+	);
+	if (reading.kind === 'shell-updated-while-running') {
+		const bridge: DesktopRestartRequiredBridge = {
+			restart: (): Promise<void> => ipcRenderer.invoke(DESKTOP_APP_RELAUNCH_CHANNEL) as Promise<void>,
+		};
+		contextBridge.exposeInMainWorld(DESKTOP_RESTART_REQUIRED_WORLD_KEY, bridge);
+		throw new DesktopShellUpdatedWhileRunningError();
+	}
+	const request = readDesktopCapabilityManifestRequestFromStorage();
+	if (!request.fluxerVoiceNativeGrant) {
+		return reading.manifest;
+	}
+	const granted = readDesktopCapabilityManifestResponse(requestDesktopCapabilityManifest(request));
+	if (granted.kind !== 'current') {
 		throw new DesktopCapabilityManifestContractError(
-			'the main process response must be a plain object with exactly appStore, gatewaySocket, youtubeNoCookie, tabs, fluxerVoiceNative and fluxerVoiceNativeRequired',
+			'the main process answered the granted request with an older shape',
 		);
 	}
-	if (typeof manifest.appStore !== 'boolean') {
-		throw new DesktopCapabilityManifestContractError('appStore must be a boolean');
-	}
-	if (typeof manifest.gatewaySocket !== 'boolean') {
-		throw new DesktopCapabilityManifestContractError('gatewaySocket must be a boolean');
-	}
-	if (typeof manifest.youtubeNoCookie !== 'boolean') {
-		throw new DesktopCapabilityManifestContractError('youtubeNoCookie must be a boolean');
-	}
-	if (typeof manifest.tabs !== 'boolean') {
-		throw new DesktopCapabilityManifestContractError('tabs must be a boolean');
-	}
-	if (typeof manifest.fluxerVoiceNative !== 'boolean') {
-		throw new DesktopCapabilityManifestContractError('fluxerVoiceNative must be a boolean');
-	}
-	if (typeof manifest.fluxerVoiceNativeRequired !== 'boolean') {
-		throw new DesktopCapabilityManifestContractError('fluxerVoiceNativeRequired must be a boolean');
-	}
-	return {
-		appStore: manifest.appStore,
-		gatewaySocket: manifest.gatewaySocket,
-		youtubeNoCookie: manifest.youtubeNoCookie,
-		tabs: manifest.tabs,
-		fluxerVoiceNative: manifest.fluxerVoiceNative,
-		fluxerVoiceNativeRequired: manifest.fluxerVoiceNativeRequired,
-	};
+	return granted.manifest;
 }
 
 function reportPrebootTheme(renderer: typeof ipcRenderer): void {
@@ -563,7 +551,7 @@ const api: ElectronAPI = {
 	): Promise<DesktopWindowBehaviorSettings> => ipcRenderer.invoke('desktop-window-behavior-set', settings),
 	getDesktopWindowBehaviorPendingRestart: (): Promise<boolean> =>
 		ipcRenderer.invoke('desktop-window-behavior-pending-restart'),
-	desktopAppRelaunch: (): Promise<void> => ipcRenderer.invoke('desktop-app-relaunch'),
+	desktopAppRelaunch: (): Promise<void> => ipcRenderer.invoke(DESKTOP_APP_RELAUNCH_CHANNEL),
 	pickThemeLocalFiles: () => ipcRenderer.invoke('theme-local-files-pick'),
 	readThemeLocalFiles: (paths: Array<string>) => ipcRenderer.invoke('theme-local-files-read', paths),
 	clearThemeLocalFiles: () => ipcRenderer.invoke('theme-local-files-clear'),
