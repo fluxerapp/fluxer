@@ -477,6 +477,9 @@ setup_toolchain() {
 	if [ "$os" != windows ]; then
 		cflags="${cflags:+$cflags }-fPIC"
 	fi
+	if [ "$os" = linux ] && [ "$arch" = aarch64 ]; then
+		cflags="$cflags -mno-outline-atomics"
+	fi
 	ffmpeg_stage="$work/stage$ffmpeg_neutral"
 	openssl_stage="$work/openssl-stage$openssl_neutral"
 	mkdir -p "$ffmpeg_stage" "$work/tools/bin"
@@ -737,7 +740,12 @@ svt_av1_windows_args() {
 		printf '%s\n' "-DCMAKE_ASM_NASM_COMPILER=$(pc_path "$nasm_bin")"
 	else
 		printf '%s\n' -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=ARM64 \
-			-DCMAKE_ASM_COMPILER=clang-cl "-DCMAKE_ASM_COMPILER_TARGET=$target"
+			-DCMAKE_ASM_COMPILER=clang-cl "-DCMAKE_ASM_COMPILER_TARGET=$target" \
+			-DARM_CRC32_FLAG=/clang:-march=armv8-a+crc \
+			-DNEON_DOTPROD_FLAG=/clang:-march=armv8.2-a+dotprod \
+			-DNEON_I8MM_FLAG=/clang:-march=armv8.2-a+dotprod+i8mm \
+			-DSVE_FLAG=/clang:-march=armv8.2-a+dotprod+i8mm+sve \
+			-DSVE2_FLAG=/clang:-march=armv9-a+i8mm+sve2
 	fi
 }
 
