@@ -314,7 +314,6 @@ export class StripeGiftService {
 				},
 				'Gift code redeemed',
 			);
-			await this.bumpOwnerInventory(giftCode.createdByUserId);
 		} finally {
 			await this.cacheService.releaseLock(lockKey, lockToken);
 			Logger.debug({userId, giftCode: code, lockKey}, 'Gift redemption lock released');
@@ -463,14 +462,6 @@ export class StripeGiftService {
 			} catch (error) {
 				Logger.error({error, checkoutSessionId, lockKey}, 'Failed to release gift code preparation lock');
 			}
-		}
-	}
-
-	private async bumpOwnerInventory(ownerId: UserID): Promise<void> {
-		try {
-			await bumpGiftInventory(this.userRepository, this.gatewayService, ownerId);
-		} catch (error) {
-			Logger.warn({error, userId: ownerId}, 'Could not bump the gift inventory after a redemption');
 		}
 	}
 
