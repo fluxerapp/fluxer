@@ -30,6 +30,12 @@
 	opacity: 0.5;
 }
 
+.loopOn,
+.loopOn:hover {
+	background-color: var(--background-modifier-selected);
+	color: var(--text-link);
+}
+
 .trackButton {
 	display: flex;
 	flex: 1 1 auto;

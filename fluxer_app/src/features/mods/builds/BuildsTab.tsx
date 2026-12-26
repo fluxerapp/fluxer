@@ -221,6 +221,36 @@ const RepoBuilds: React.FC<{repo: string}> = observer(({repo}) => {
 	);
 });
 
+/** The version that came with the full download, for when it isn't one of the published builds listed below it. */
+const BuiltInRow: React.FC = observer(() => {
+	const {state} = ModBuilds;
+	if (!state?.active) return null;
+	const isListed = ModBuilds.lists[state.home]?.builds.some((build) => build.version === state.builtInVersion);
+	if (isListed) return null;
+	return (
+		<div className={rowStyles.row} data-flx="mods.builds-tab.built-in-row">
+			<div className={rowStyles.rowText} data-flx="mods.builds-tab.built-in-row.text">
+				<span className={rowStyles.rowLabel} data-flx="mods.builds-tab.built-in-row.title">
+					Built-in version
+				</span>
+				<span className={rowStyles.rowDescription} data-flx="mods.builds-tab.built-in-row.version">
+					{`Came with your full download, version ${state.builtInVersion}`}
+				</span>
+			</div>
+			<div className={rowStyles.rowControls} data-flx="mods.builds-tab.built-in-row.controls">
+				<Button
+					small
+					aria-label="Switch to the built-in version and restart"
+					onClick={() => void ModBuilds.switchTo(null)}
+					data-flx="mods.builds-tab.built-in-row.button.switch"
+				>
+					Switch
+				</Button>
+			</div>
+		</div>
+	);
+});
+
 const SharedCard: React.FC<{item: SharedItem}> = observer(({item}) => {
 	const status = SharedLibrary.status(item);
 	const isBusy = SharedLibrary.busyKey === item.key;
@@ -378,6 +408,7 @@ const BuildsSections: React.FC = observer(() => {
 				description="Downloads only get the parts that changed. Switching restarts Fluxer, and if a build doesn't start, it goes back by itself."
 				data-flx="mods.builds-tab.list.settings-section"
 			>
+				<BuiltInRow data-flx="mods.builds-tab.list.built-in-row" />
 				{ModBuilds.repos.map((repo) => (
 					<RepoBuilds key={repo} repo={repo} data-flx="mods.builds-tab.list.repo-builds" />
 				))}

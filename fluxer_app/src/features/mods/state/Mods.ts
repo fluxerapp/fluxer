@@ -30,6 +30,7 @@ interface ModSettings {
 	activeModId: string | null;
 	currentTrackId: string | null;
 	musicPlaying: boolean;
+	loopTrack: boolean;
 	volume: number;
 	parts: Record<ModPart, boolean>;
 	pauseInCalls: boolean;
@@ -55,6 +56,7 @@ const DEFAULT_SETTINGS: ModSettings = {
 	activeModId: null,
 	currentTrackId: null,
 	musicPlaying: false,
+	loopTrack: false,
 	volume: 40,
 	parts: {music: true, theme: true, sounds: true, interface: true, wallpaper: true},
 	pauseInCalls: true,
@@ -120,6 +122,7 @@ function readSettings(): ModSettings {
 			typingVolume: readNumber(parsed.typingVolume, 50, 100),
 			clickSound: readSoundChoice(parsed.clickSound),
 			clickVolume: readNumber(parsed.clickVolume, 50, 100),
+			loopTrack: readBoolean(parsed.loopTrack, false),
 			varySounds: readBoolean(parsed.varySounds, true),
 			varyAmount: readNumber(parsed.varyAmount, DEFAULT_SETTINGS.varyAmount, 100),
 			hoverSounds: readBoolean(parsed.hoverSounds, false),

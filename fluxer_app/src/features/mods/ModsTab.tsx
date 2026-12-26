@@ -27,6 +27,7 @@ import {
 	PauseIcon,
 	PlayIcon,
 	PlusIcon,
+	RepeatOnceIcon,
 	SkipForwardIcon,
 	SpeakerHighIcon,
 	TrashIcon,
@@ -87,9 +88,10 @@ function describeContents(mod: Mod): string {
 	return `${describeOrigin(mod)}. Includes ${parts.join(', ')}.`;
 }
 
-function describePlayback(hasTrack: boolean, playing: boolean): string {
+function describePlayback(hasTrack: boolean, playing: boolean, looping: boolean): string {
 	if (!hasTrack) return 'Turn on a mod that has music, or add your own.';
-	return playing ? 'Playing' : 'Paused';
+	if (!playing) return 'Paused';
+	return looping ? 'Playing on repeat' : 'Playing';
 }
 
 async function importMod(): Promise<void> {
@@ -261,9 +263,26 @@ const MusicSection: React.FC = observer(() => {
 							{currentTrack ? currentTrack.title : 'No music yet'}
 						</span>
 						<span className={rowStyles.rowDescription} data-flx="mods.mods-tab.music.now-playing-status">
-							{describePlayback(currentTrack !== null, playing)}
+							{describePlayback(currentTrack !== null, playing, settings.loopTrack)}
 						</span>
 					</div>
+					<FocusRing offset={-2} data-flx="mods.mods-tab.music.focus-ring--3">
+						<button
+							type="button"
+							className={clsx(rowStyles.iconButton, settings.loopTrack && styles.loopOn)}
+							disabled={!currentTrack}
+							aria-label="Loop this track"
+							aria-pressed={settings.loopTrack}
+							onClick={() => Mods.update({loopTrack: !settings.loopTrack})}
+							data-flx="mods.mods-tab.music.icon-button.loop"
+						>
+							<RepeatOnceIcon
+								size={remFromPx(20)}
+								weight={settings.loopTrack ? 'fill' : 'regular'}
+								data-flx="mods.mods-tab.music.repeat-once-icon"
+							/>
+						</button>
+					</FocusRing>
 					{tracks.length > 1 ? (
 						<FocusRing offset={-2} data-flx="mods.mods-tab.music.focus-ring--2">
 							<button

@@ -196,7 +196,7 @@ class ModMusicPlayer {
 		const audio = new Audio(track.source.kind === 'url' ? track.source.url : (objectUrl ?? ''));
 		audio.addEventListener('ended', () => {
 			if (this.deck?.trackId !== track.id) return;
-			if (Mods.tracks.length > 1) {
+			if (Mods.tracks.length > 1 && !Mods.settings.loopTrack) {
 				Mods.skip();
 				return;
 			}
