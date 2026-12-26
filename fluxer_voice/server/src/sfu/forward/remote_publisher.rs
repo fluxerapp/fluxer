@@ -707,11 +707,13 @@ impl ChannelGraph {
             _ => RemoteRefusal::Capacity,
         })?;
         let selection = VideoCodecSelection {
-            camera: publisher
-                .codecs
-                .camera
-                .or(publisher.codecs.screen)
-                .unwrap_or(VideoRtpCodec::H264),
+            camera: Some(
+                publisher
+                    .codecs
+                    .camera
+                    .or(publisher.codecs.screen)
+                    .unwrap_or(VideoRtpCodec::H264),
+            ),
             screen: publisher.codecs.screen,
             backup: publisher.codecs.backup,
         };

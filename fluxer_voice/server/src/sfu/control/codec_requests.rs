@@ -124,16 +124,20 @@ pub(super) fn parse_session_codec_states(
                 .filter(|mapping| mapping.encode)
                 .map(|_| codec)
         };
-        let camera = encodable(&state.negotiated_video_codec)?;
-        let screen = match &state.negotiated_screen_codec {
-            Some(name) => Some(encodable(name)?),
-            None => None,
+        let camera = if codecs.encodes_video() {
+            Some(encodable(&state.negotiated_video_codec)?)
+        } else {
+            None
+        };
+        let screen = match (&state.negotiated_screen_codec, camera) {
+            (Some(name), Some(_)) => Some(encodable(name)?),
+            _ => None,
         };
         let backup = match &state.backup_video_codec {
             Some(name) => Some(encodable(name)?),
             None => None,
         };
-        if backup == Some(camera)
+        if backup.is_some() && backup == camera
             || backup.is_some_and(|codec| !BACKUP_VIDEO_RTP_CODECS.contains(&codec))
         {
             return None;

@@ -177,7 +177,7 @@ pub enum LayerView {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VideoCodecSelection {
-    pub camera: VideoRtpCodec,
+    pub camera: Option<VideoRtpCodec>,
     pub screen: Option<VideoRtpCodec>,
     pub backup: Option<VideoRtpCodec>,
 }
@@ -1433,14 +1433,14 @@ impl Session {
         let Some(codecs) = self.codec_map.as_ref() else {
             return false;
         };
-        let valid = encodable(codecs, camera)
+        let valid = camera.is_none_or(|codec| encodable(codecs, codec))
             && screen.is_none_or(|codec| encodable(codecs, codec))
-            && backup.is_none_or(|codec| encodable(codecs, codec) && codec != camera);
+            && backup.is_none_or(|codec| encodable(codecs, codec) && Some(codec) != camera);
         if !valid {
             return false;
         }
-        self.selected_video_codec = Some(camera);
-        self.selected_screen_codec = screen.filter(|codec| *codec != camera);
+        self.selected_video_codec = camera;
+        self.selected_screen_codec = screen.filter(|codec| Some(*codec) != camera);
         self.backup_video_codec = backup;
         true
     }
