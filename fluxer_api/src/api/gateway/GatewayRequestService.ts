@@ -7,7 +7,7 @@ import {InvalidGatewayAuthTokenError} from '@fluxer/errors/src/domains/auth/Inva
 import {MissingGatewayAuthorizationError} from '@fluxer/errors/src/domains/auth/MissingGatewayAuthorizationError';
 import type {GatewayBotResponse as GatewayBotResponseType} from '@fluxer/schema/src/domains/gateway/GatewaySchemas';
 
-const GUILDS_PER_SHARD = 2500;
+const GUILDS_PER_SHARD = 1000;
 
 type TokenType = 'user' | 'bot' | 'unknown';
 
