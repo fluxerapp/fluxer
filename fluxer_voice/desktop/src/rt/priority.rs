@@ -36,6 +36,10 @@ impl fmt::Display for RtError {
 impl std::error::Error for RtError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    not(any(target_os = "linux", target_os = "macos", target_os = "windows")),
+    expect(dead_code)
+)]
 enum RtOutcome {
     Acquired {
         path: PriorityPath,

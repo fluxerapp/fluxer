@@ -57,7 +57,7 @@ mod native {
         Some((major, minor, patch))
     }
 
-    fn openssl_root() -> Option<PathBuf> {
+    fn openssl_root(target_os: &str) -> Option<PathBuf> {
         let floor = openssl_min_version();
         let (floor_major, floor_minor, floor_patch) = floor;
         for var in ["OPENSSL_ROOT_DIR", "DEP_OPENSSL_ROOT"] {
@@ -79,6 +79,10 @@ mod native {
                 }
             }
         }
+        assert!(
+            target_os != "android",
+            "Android builds need OPENSSL_ROOT_DIR or DEP_OPENSSL_ROOT set to an OpenSSL >= {floor_major}.{floor_minor}.{floor_patch} prefix built for the Android target"
+        );
         openssl_candidates(env_var(OPENSSL_CANDIDATES_ENV).as_deref())
             .into_iter()
             .find(|path| {
@@ -102,6 +106,12 @@ mod native {
         }
         for flag in settings.cxx_flags {
             cfg.cxxflag(flag);
+        }
+        if settings.find_roots {
+            let mut roots = prefix.as_os_str().to_owned();
+            roots.push(";");
+            roots.push(openssl);
+            cfg.define("CMAKE_FIND_ROOT_PATH", roots);
         }
         if let Ok(target) = env::var("MACOSX_DEPLOYMENT_TARGET") {
             cfg.define("CMAKE_OSX_DEPLOYMENT_TARGET", target);
@@ -211,7 +221,8 @@ mod native {
         println!("cargo:rerun-if-env-changed=MACOSX_DEPLOYMENT_TARGET");
         println!("cargo:rerun-if-env-changed=OPENSSL_ROOT_DIR");
 
-        let Some(openssl) = openssl_root() else {
+        let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+        let Some(openssl) = openssl_root(&target_os) else {
             let (major, minor, patch) = openssl_min_version();
             panic!(
                 "OpenSSL >= {major}.{minor}.{patch} headers not found; install openssl@3 or set OPENSSL_ROOT_DIR to a prefix containing include/openssl/ssl.h"
@@ -269,6 +280,7 @@ mod native {
         ext.compile("dave_ext");
 
         let static_link = static_link_requested(
+            &target_os,
             cfg!(feature = "static-link"),
             env_var("FLUXER_VOICE_DAVE_STATIC").as_deref(),
             env_var("OPENSSL_STATIC").as_deref(),
@@ -276,7 +288,6 @@ mod native {
         let openssl_lib_dir = env_var("OPENSSL_LIB_DIR")
             .filter(|dir| !dir.is_empty())
             .map_or_else(|| openssl.join("lib"), PathBuf::from);
-        let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
         let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
         let crypto_pc = openssl_lib_dir.join("pkgconfig/libcrypto.pc");
         let crypto_pc_text = if static_link && crypto_pc.is_file() {

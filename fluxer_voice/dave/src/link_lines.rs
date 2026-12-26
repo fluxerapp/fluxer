@@ -22,6 +22,7 @@ pub const MLSPP_PQ_DEFINES: [&str; 2] = ["WITH_OPENSSL3", "WITH_PQ"];
 const MSVC_CRYPTO_SYSTEM_LIBS: [&str; 5] = ["crypt32", "ws2_32", "advapi32", "user32", "gdi32"];
 
 const LIBC_PARTS: [&str; 5] = ["c", "dl", "m", "pthread", "rt"];
+const BIONIC_LIBC_PARTS: [&str; 2] = ["pthread", "rt"];
 
 fn build_setting(name: &str) -> &'static str {
     BUILD_SETTINGS
@@ -91,6 +92,7 @@ const MSVC_RELEASE_FLAGS: &str = "/O2 /Ob2 /DNDEBUG";
 pub struct CmakeSettings {
     pub defines: Vec<(&'static str, &'static str)>,
     pub cxx_flags: &'static [&'static str],
+    pub find_roots: bool,
 }
 
 pub fn cmake_settings(os: &str, env: &str, target_features: &str) -> CmakeSettings {
@@ -98,6 +100,7 @@ pub fn cmake_settings(os: &str, env: &str, target_features: &str) -> CmakeSettin
         return CmakeSettings {
             defines: Vec::new(),
             cxx_flags: &[],
+            find_roots: os == "android",
         };
     }
     let crt_static = target_features
@@ -116,6 +119,7 @@ pub fn cmake_settings(os: &str, env: &str, target_features: &str) -> CmakeSettin
             ("CMAKE_CXX_FLAGS_RELEASE", MSVC_RELEASE_FLAGS),
         ],
         cxx_flags: &["/EHsc"],
+        find_roots: false,
     }
 }
 
@@ -174,6 +178,7 @@ fn private_line(lib: &PrivateLib<'_>) -> String {
 pub fn link_lines(target: &LinkTarget<'_>) -> Vec<String> {
     let msvc = target.os == "windows" && target.env == "msvc";
     let apple = matches!(target.os, "macos" | "ios");
+    let android = target.os == "android";
     let mut lines: Vec<String> = std::iter::once(dave_link_name(msvc))
         .chain(MLSPP_STATIC_LIBS)
         .map(|lib| format!("cargo:rustc-link-lib=static={lib}"))
@@ -192,6 +197,16 @@ pub fn link_lines(target: &LinkTarget<'_>) -> Vec<String> {
             lines.push("cargo:rustc-link-lib=static=crypto".to_owned());
             lines.extend(target.crypto_private.iter().map(private_line));
         }
+        (true, false, false) if android => {
+            lines.push("cargo:rustc-link-lib=static=crypto".to_owned());
+            lines.extend(
+                target
+                    .crypto_private
+                    .iter()
+                    .filter(|lib| !BIONIC_LIBC_PARTS.contains(&lib.name))
+                    .map(private_line),
+            );
+        }
         (true, false, false) => {
             lines.push(format!(
                 "cargo:rustc-link-lib=static:-bundle={LINUX_CRYPTO_ARCHIVE}"
@@ -204,6 +219,10 @@ pub fn link_lines(target: &LinkTarget<'_>) -> Vec<String> {
     match (apple, msvc, target.static_link) {
         (true, _, _) => lines.push("cargo:rustc-link-lib=dylib=c++".to_owned()),
         (false, true, _) => {}
+        (false, false, true) if android => {
+            lines.push("cargo:rustc-link-lib=static:-bundle=c++_static".to_owned());
+            lines.push("cargo:rustc-link-lib=static:-bundle=c++abi".to_owned());
+        }
         (false, false, true) => {
             lines.push("cargo:rustc-link-lib=static:-bundle=stdc++".to_owned());
             lines.push("cargo:rustc-link-arg=-static-libgcc".to_owned());
@@ -228,11 +247,12 @@ pub fn mlspp_exports_pq(targets: &str) -> bool {
 }
 
 pub fn static_link_requested(
+    os: &str,
     feature: bool,
     dave_static: Option<&str>,
     openssl_static: Option<&str>,
 ) -> bool {
     let enabled =
         |value: Option<&str>| value.is_some_and(|value| !value.is_empty() && value != "0");
-    feature || enabled(dave_static) || enabled(openssl_static)
+    os == "android" || feature || enabled(dave_static) || enabled(openssl_static)
 }

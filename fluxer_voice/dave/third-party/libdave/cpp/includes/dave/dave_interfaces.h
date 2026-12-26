@@ -68,11 +68,7 @@ public:
 
 namespace mls {
 
-#if defined(__ANDROID__)
-typedef JNIEnv* KeyPairContextType;
-#else
 typedef const char* KeyPairContextType;
-#endif
 
 class ISession {
 public:
