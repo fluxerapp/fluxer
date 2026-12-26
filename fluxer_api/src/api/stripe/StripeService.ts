@@ -75,12 +75,7 @@ export class StripeService {
 			this.premium,
 			this.subscriptions,
 		);
-		this.giftSharing = new GiftSharingService(
-			this.userRepository,
-			this.guildRepository,
-			this.cacheService,
-			this.gatewayService,
-		);
+		this.giftSharing = new GiftSharingService(this.userRepository, this.guildRepository, this.cacheService);
 	}
 
 	getStripe(): Stripe | null {

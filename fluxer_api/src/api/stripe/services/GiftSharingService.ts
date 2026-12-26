@@ -3,10 +3,8 @@
 import type {GuildID, UserID} from '@app/api/BrandedTypes';
 import type {GiftCodeDurationType} from '@app/api/database/types/PaymentTypes';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
-import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import {Logger} from '@app/api/Logger';
 import {type GiftCode, generateUniqueGiftCode, getGiftShareState} from '@app/api/models/GiftCode';
-import {bumpGiftInventory} from '@app/api/user/GiftInventory';
 import type {GiftClaimRules} from '@app/api/user/repositories/GiftCodeRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
@@ -64,7 +62,6 @@ export class GiftSharingService {
 		private userRepository: UserRepository,
 		private guildRepository: GuildRepository,
 		private cacheService: ICacheService,
-		private gatewayService: IGatewayService,
 	) {}
 
 	async findClaimGuild(guildId: GuildID): Promise<GiftClaimGuild | null> {
@@ -158,11 +155,6 @@ export class GiftSharingService {
 		}
 		if (linked.length > 0) {
 			Logger.info({userId: ownerId, requested: request.count, linked: linked.length}, 'Made gift links in bulk');
-			try {
-				await bumpGiftInventory(this.userRepository, this.gatewayService, ownerId);
-			} catch (error) {
-				Logger.warn({error, userId: ownerId}, 'Could not bump the gift inventory after a bulk send');
-			}
 		}
 		linked.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 		return {requested: request.count, gifts: linked};
@@ -255,11 +247,6 @@ export class GiftSharingService {
 		}
 		if (linked > 0) {
 			Logger.info({userId: ownerId, linked}, 'Made links for held gifts listed by a client without gift links');
-			try {
-				await bumpGiftInventory(this.userRepository, this.gatewayService, ownerId);
-			} catch (error) {
-				Logger.warn({error, userId: ownerId}, 'Could not bump the gift inventory after making gift links');
-			}
 		}
 		return shared;
 	}
@@ -356,11 +343,6 @@ export class GiftSharingService {
 		const updated = await this.userRepository.findGiftCode(gift.code);
 		if (!updated) {
 			throw new UnknownGiftCodeError();
-		}
-		try {
-			await bumpGiftInventory(this.userRepository, this.gatewayService, gift.createdByUserId);
-		} catch (error) {
-			Logger.warn({error, userId: gift.createdByUserId}, 'Could not bump the gift inventory after a gift change');
 		}
 		return updated;
 	}
