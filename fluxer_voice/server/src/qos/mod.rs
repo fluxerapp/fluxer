@@ -614,10 +614,19 @@ impl NodeQos {
     pub fn ladder(&self) -> LadderTimings {
         let overrides = self.lock().node.ladder;
         let base = self.config.ladder;
+        let pace_permille = overrides.pace_permille.unwrap_or(base.pace_permille);
+        let police_permille = overrides
+            .police_permille
+            .unwrap_or(base.police_permille)
+            .max(pace_permille);
+        let gross_permille = overrides
+            .gross_permille
+            .unwrap_or(base.gross_permille)
+            .max(police_permille);
         LadderTimings {
-            pace_permille: overrides.pace_permille.unwrap_or(base.pace_permille),
-            police_permille: overrides.police_permille.unwrap_or(base.police_permille),
-            gross_permille: overrides.gross_permille.unwrap_or(base.gross_permille),
+            pace_permille,
+            police_permille,
+            gross_permille,
             grace_camera_ms: overrides.grace_camera_ms.unwrap_or(base.grace_camera_ms),
             grace_screen_ms: overrides.grace_screen_ms.unwrap_or(base.grace_screen_ms),
             grace_native_screen_ms: overrides

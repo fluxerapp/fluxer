@@ -721,7 +721,7 @@ impl ChannelHandle {
         };
         tokio::time::timeout(MEDIA_COMMAND_TIMEOUT, call)
             .await
-            .unwrap_or(Err(MediaRefusal::Unavailable))
+            .unwrap_or(Err(MediaRefusal::Busy))
     }
 
     pub async fn reserve(&self, request: MediaReservation) -> Result<ReservedMedia, ChannelError> {

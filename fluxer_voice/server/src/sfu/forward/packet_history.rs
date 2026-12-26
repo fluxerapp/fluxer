@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use fluxer_voice_protocol::rtp::{retransmit_history, retransmit_history_packets};
 
-use super::{EgressPayload, IngestMeta, SessionKey};
+use super::{EgressPayload, IngestMeta, MediaCodec, SessionKey};
 
 const SEQUENCE_HALF_RANGE: u16 = 0x8000;
 const TIMESTAMP_HALF_RANGE: u32 = 0x8000_0000;
@@ -52,6 +52,7 @@ pub(super) struct HistoryPacket {
     pub(super) meta: IngestMeta,
     pub(super) payload: EgressPayload,
     pub(super) ingress_rid: Option<Arc<str>>,
+    pub(super) codec: Option<MediaCodec>,
     stored_at: Instant,
 }
 
@@ -60,12 +61,14 @@ impl HistoryPacket {
         meta: &IngestMeta,
         payload: EgressPayload,
         ingress_rid: Option<Arc<str>>,
+        codec: Option<MediaCodec>,
         stored_at: Instant,
     ) -> Self {
         Self {
             meta: meta.clone(),
             payload,
             ingress_rid,
+            codec,
             stored_at,
         }
     }

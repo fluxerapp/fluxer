@@ -531,7 +531,14 @@ impl Room {
                 });
             }
             self.sink.refresh_watched_by(key);
-            self.withdraw(key, current).await;
+            if self.withdraw(key, current).await
+                && let Some(peer) = self
+                    .roster
+                    .get_mut(key)
+                    .filter(|peer| peer.entry.generation == current)
+            {
+                peer.media_withdrawn = true;
+            }
             return;
         }
         let (code, close_reason, reason) = match cause {
@@ -656,21 +663,23 @@ impl Room {
         self.withdraw(&entry.key, entry.generation).await;
     }
 
-    pub(super) async fn withdraw(&self, key: &RosterKey, generation: u64) {
+    pub(super) async fn withdraw(&self, key: &RosterKey, generation: u64) -> bool {
         let request = Request::RemoveSession {
             channel_id: self.channel_id,
             user_id: key.user_id,
             session_id: key.connection_id.clone(),
             generation,
         };
-        if let Err(code) = self.media(request, MEDIA_MUTATION_DEADLINE).await {
-            tracing::warn!(
-                event = "voice_channel_withdraw_media_refused",
-                room = self.id.0.as_str(),
-                code = code.as_str(),
-                "voice channel media withdraw refused"
-            );
-        }
+        let Err(code) = self.media(request, MEDIA_MUTATION_DEADLINE).await else {
+            return true;
+        };
+        tracing::warn!(
+            event = "voice_channel_withdraw_media_refused",
+            room = self.id.0.as_str(),
+            code = code.as_str(),
+            "voice channel media withdraw refused"
+        );
+        false
     }
 
     pub(super) fn schedule_removal_retry(&mut self, key: &RosterKey, generation: u64) {

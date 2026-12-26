@@ -154,15 +154,17 @@ pub fn negotiate(
     counts: &DecoderCounts,
     viewers: &[BTreeSet<&'static str>],
 ) -> &'static str {
-    let Some(own_decoders) = decoder_set(video, codecs) else {
-        return VIDEO_CODEC_DEFAULT;
-    };
     let mut candidates: Vec<(u32, &'static str)> = codecs
         .iter()
         .filter(|codec| codec.media_type == "video" && codec.encode && codec.priority > 0)
         .filter_map(|codec| Some((codec.priority, video_codec_name(&codec.name)?)))
         .collect();
     candidates.sort_unstable();
+    let Some(own_decoders) = decoder_set(video, codecs) else {
+        return candidates
+            .first()
+            .map_or(VIDEO_CODEC_DEFAULT, |(_, codec)| codec);
+    };
     let others = counts
         .video_peers
         .checked_sub(1)
@@ -753,6 +755,7 @@ impl Room {
         let states: Vec<SessionCodecState> = keys
             .iter()
             .filter_map(|key| self.roster.get(key))
+            .filter(|peer| !peer.media_withdrawn)
             .map(codec_state)
             .collect();
         if states.is_empty() {

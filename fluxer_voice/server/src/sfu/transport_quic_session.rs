@@ -496,7 +496,7 @@ impl QuicSession {
                 })
                 .await;
             }
-            ForwardFanoutLaneQueue::Allocation => {
+            ForwardFanoutLaneQueue::Full | ForwardFanoutLaneQueue::Allocation => {
                 let mut start = pending
                     .take()
                     .expect("unqueued fanout start stays with its producer");

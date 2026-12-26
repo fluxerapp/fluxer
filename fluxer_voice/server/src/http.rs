@@ -130,8 +130,20 @@ impl NodeState {
         self.draining.store(draining, Ordering::Release);
     }
 
-    pub fn set_sessions(&self, sessions: usize) {
-        self.sessions.store(sessions, Ordering::Release);
+    pub fn try_add_session(&self, limit: usize) -> Result<usize, usize> {
+        let added = self
+            .sessions
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                (current < limit).then_some(current + 1)
+            });
+        if added.is_ok() {
+            self.sessions_changed.notify_waiters();
+        }
+        added
+    }
+
+    pub fn remove_session(&self) {
+        self.sessions.fetch_sub(1, Ordering::AcqRel);
         self.sessions_changed.notify_waiters();
     }
 

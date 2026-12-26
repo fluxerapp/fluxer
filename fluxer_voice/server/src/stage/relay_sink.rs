@@ -127,6 +127,7 @@ pub struct RelaySink {
     sources: SourceLayers,
     forward: Option<HashSet<String>>,
     links: BTreeMap<Arc<str>, Downlink>,
+    retired: BTreeMap<Arc<str>, Downlink>,
     upstream: HashMap<u32, Arc<str>>,
     keyframes: LinkKeyframeRequests,
     rembs: LinkRembs<RembSender>,
@@ -273,7 +274,7 @@ impl RelaySink {
             }
         }
         let layers = &self.layers;
-        for down in self.links.values_mut() {
+        for down in self.links.values_mut().chain(self.retired.values_mut()) {
             down.forget_departed(layers);
         }
     }
@@ -297,6 +298,13 @@ impl RelaySink {
         {
             return;
         }
+        let sent_version = match self.retired.remove(peer) {
+            Some(down) if down.room_tag == room_tag && down.link.ptr_eq(&link) => {
+                self.links.insert(Arc::clone(peer), down);
+                return;
+            }
+            retired => retired.map_or(0, |down| down.sent_version),
+        };
         self.links.insert(
             Arc::clone(peer),
             Downlink {
@@ -306,7 +314,7 @@ impl RelaySink {
                 congestion: LinkCongestion::new(budget_bps, now),
                 version: 0,
                 wants: BTreeMap::new(),
-                sent_version: 0,
+                sent_version,
                 sent: Vec::new(),
                 bytes: 0,
                 highest: HashMap::new(),
@@ -316,13 +324,18 @@ impl RelaySink {
     }
 
     pub fn retire(&mut self, peer: &str) -> Option<u64> {
-        let down = self.links.remove(peer)?;
-        self.departed(peer);
-        Some(down.sent_version + 1)
+        let (peer, mut down) = self.links.remove_entry(peer)?;
+        self.departed(&peer);
+        down.sent_version += 1;
+        down.sent.clear();
+        let version = down.sent_version;
+        self.retired.insert(peer, down);
+        Some(version)
     }
 
     pub fn unlink(&mut self, peer: &str) {
         self.links.remove(peer);
+        self.retired.remove(peer);
         self.departed(peer);
     }
 
@@ -561,7 +574,7 @@ impl RelaySink {
     pub fn prune(&mut self, now: Instant) {
         self.keyframes.prune(now);
         self.rembs.prune(now);
-        for down in self.links.values_mut() {
+        for down in self.links.values_mut().chain(self.retired.values_mut()) {
             down.prune(now);
         }
     }

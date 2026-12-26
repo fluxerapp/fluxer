@@ -44,8 +44,10 @@ pub enum MediaRefusal {
     BadRequest,
     #[error("the session no longer owns its roster entry")]
     NoLongerValid,
-    #[error("the room did not answer")]
+    #[error("the room is gone")]
     Unavailable,
+    #[error("the room did not answer in time")]
+    Busy,
     #[error("the media plane refused the change")]
     WorkerMutationFailed,
     #[error("the node ingress budget has no room for a new screen share")]
@@ -61,6 +63,7 @@ impl MediaRefusal {
                 VoiceCloseCode::VoiceServerCrashed.value(),
                 SERVER_UNAVAILABLE_REASON,
             ),
+            Self::Busy => (VoiceCloseCode::VoiceServerCrashed.value(), ""),
             Self::WorkerMutationFailed => (
                 VoiceCloseCode::VoiceServerCrashed.value(),
                 WORKER_MUTATION_FAILED_REASON,

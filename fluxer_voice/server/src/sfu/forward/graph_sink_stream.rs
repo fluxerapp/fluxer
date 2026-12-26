@@ -153,6 +153,34 @@ impl ChannelGraph {
             return ChannelSinkApplyResult::MissingChannel;
         };
         entry.expire_publisher_sink_stream(crate::clock::now());
+        let supersedes_staged = mode == PublisherSinkStreamMode::Replacement
+            && revision == 1
+            && !entry.sinks.maintenance_pending.contains(&publisher.key)
+            && channel_sink_predecessor_is_current(
+                entry.sinks.revision,
+                incarnation,
+                revision,
+                mode,
+            )
+            && entry
+                .sinks
+                .stream
+                .as_ref()
+                .is_some_and(|stream| !stream.invalidated && stream.incarnation != incarnation);
+        if supersedes_staged {
+            entry
+                .sinks
+                .stream
+                .as_mut()
+                .expect("superseded publisher sink stream must remain present")
+                .invalidated = true;
+            entry.retire_invalidated_publisher_sink_stream();
+            self.schedule_publisher_sink_maintenance(channel);
+        }
+        let entry = self
+            .channels
+            .get_mut(channel)
+            .expect("channel present while starting a publisher sink stream");
         if let Some(stream) = entry.sinks.stream.as_mut() {
             if stream.invalidated {
                 return ChannelSinkApplyResult::Backpressure;
@@ -221,24 +249,30 @@ impl ChannelGraph {
             changes,
         } = command;
         self.advance_publisher_sink_maintenance();
-        if changes.iter().any(|change| {
+        let mut absent_subscribers = BTreeSet::new();
+        for change in &changes {
             let subscriber = change.subscriber();
-            match change {
+            let session = self
+                .channels
+                .get(channel)
+                .and_then(|entry| entry.sessions.get(&subscriber.key));
+            let stale = match change {
+                StreamPublisherSinkChange::Replace(_) if session.is_none() => {
+                    absent_subscribers.insert(subscriber.key.clone());
+                    false
+                }
                 StreamPublisherSinkChange::Replace(_)
                 | StreamPublisherSinkChange::Add(_)
-                | StreamPublisherSinkChange::Update(_) => !self.session_generation_matches(
-                    channel,
-                    &subscriber.key,
-                    subscriber.generation,
-                ),
-                StreamPublisherSinkChange::Remove(_) => self
-                    .channels
-                    .get(channel)
-                    .and_then(|entry| entry.sessions.get(&subscriber.key))
-                    .is_some_and(|session| session.generation != subscriber.generation),
+                | StreamPublisherSinkChange::Update(_) => {
+                    !session.is_some_and(|session| session.generation == subscriber.generation)
+                }
+                StreamPublisherSinkChange::Remove(_) => {
+                    session.is_some_and(|session| session.generation != subscriber.generation)
+                }
+            };
+            if stale {
+                return ChannelSinkApplyResult::StaleSession;
             }
-        }) {
-            return ChannelSinkApplyResult::StaleSession;
         }
         let Some(entry) = self.channels.get_mut(channel) else {
             return ChannelSinkApplyResult::MissingChannel;
@@ -349,6 +383,9 @@ impl ChannelGraph {
             match change {
                 StreamPublisherSinkChange::Replace(connection) => {
                     let subscriber = connection.subscriber.key.clone();
+                    if absent_subscribers.contains(&subscriber) {
+                        continue;
+                    }
                     let unchanged = wants
                         .get(&stream.publisher.key)
                         .and_then(|subscribers| subscribers.get(&subscriber))

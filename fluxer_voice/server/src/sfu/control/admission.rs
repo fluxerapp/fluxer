@@ -150,9 +150,9 @@ impl QuicAdmissionGate {
         may_retry: bool,
         now: Instant,
     ) -> QuicAdmissionDecision {
-        let global_attempts = self.global.observe(now);
+        let global_overload =
+            !address_validated && self.global.observe(now) > QUIC_HANDSHAKES_GLOBAL_RETRY_THRESHOLD;
         let ip_attempts = self.observe_ip(ip, now);
-        let global_overload = global_attempts > QUIC_HANDSHAKES_GLOBAL_RETRY_THRESHOLD;
         let ip_overload = ip_attempts > QUIC_HANDSHAKES_PER_IP_WINDOW_MAX;
         if global_overload {
             let refusal = refusal_for_incoming(address_validated, may_retry);

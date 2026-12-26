@@ -498,7 +498,7 @@ pub enum QosCommand {
     },
     Resumed {
         key: RosterKey,
-        claim: Box<QosClaim>,
+        claim: Option<Box<QosClaim>>,
         reply: oneshot::Sender<VoiceQosNegotiation>,
     },
     Sessions {
@@ -1149,8 +1149,10 @@ impl Room {
                 }
             }
             QosCommand::Resumed { key, claim, reply } => {
-                self.qos_apply_claim(&key, &claim, "resume", Lowering::Immediate)
-                    .await;
+                if let Some(claim) = claim {
+                    self.qos_apply_claim(&key, &claim, "resume", Lowering::Immediate)
+                        .await;
+                }
                 let _ = reply.send(self.qos_negotiation(&key));
             }
             QosCommand::Sessions { filter, reply } => {

@@ -901,7 +901,10 @@ impl Room {
             .watched(publisher)
             .filter(|(subscriber, _)| !self.media_reserved(subscriber))
             .filter_map(|(subscriber, layers)| {
-                let subscriber_peer = self.roster.get(subscriber)?;
+                let subscriber_peer = self
+                    .roster
+                    .get(subscriber)
+                    .filter(|peer| !peer.media_withdrawn)?;
                 let sources: Vec<SinkWantSource> = layers
                     .iter()
                     .filter(|(source, _)| source_publisher.ssrc(**source) != 0)

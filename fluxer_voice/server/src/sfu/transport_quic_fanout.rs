@@ -31,6 +31,7 @@ pub(super) enum ForwardFanoutLaneAdmission {
 pub(super) enum ForwardFanoutLaneQueue {
     Queued,
     Idle,
+    Full,
     Allocation,
 }
 
@@ -97,13 +98,14 @@ impl<T> ForwardFanoutLane<T> {
             assert!(state.pending.is_empty());
             return ForwardFanoutLaneQueue::Idle;
         }
-        assert!(
-            state
-                .pending
-                .len()
-                .checked_add(items)
-                .is_some_and(|queued| queued <= QUIC_FANOUT_LANE_ITEMS_MAX)
-        );
+        if !state
+            .pending
+            .len()
+            .checked_add(items)
+            .is_some_and(|queued| queued <= QUIC_FANOUT_LANE_ITEMS_MAX)
+        {
+            return ForwardFanoutLaneQueue::Full;
+        }
         if state.pending.try_reserve(items).is_err() {
             return ForwardFanoutLaneQueue::Allocation;
         }

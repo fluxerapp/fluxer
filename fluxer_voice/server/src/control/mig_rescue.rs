@@ -121,6 +121,10 @@ impl Standby {
         };
         (message, left)
     }
+
+    fn refresh_due(&self, now: Instant) -> bool {
+        self.held_until < self.expires && now + STANDBY_REFRESH_LEAD >= self.held_until
+    }
 }
 
 impl MigDesk {
@@ -448,7 +452,7 @@ impl MigDesk {
                 && standby.grant.node.server_id != span.topology().home().as_ref();
             if !owned || !(satellite || moving) || stray || now >= standby.expires {
                 dropped.push(key(room, conn));
-            } else if now + STANDBY_REFRESH_LEAD >= standby.held_until {
+            } else if standby.refresh_due(now) {
                 due.push(key(room, conn));
             }
         }

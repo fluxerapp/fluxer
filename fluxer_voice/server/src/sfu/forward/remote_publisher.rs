@@ -412,13 +412,14 @@ fn link_payload_type(
     source: TrackSource,
     rid: Option<&str>,
     payload_type: u8,
+    previous_codec: Option<VideoRtpCodec>,
 ) -> Option<u8> {
     match session.codec_for_rid(source, rid)? {
         MediaCodec::Opus if payload_type == RTP_AUDIO_RED_PAYLOAD_TYPE => {
             Some(RTP_AUDIO_RED_PAYLOAD_TYPE)
         }
         MediaCodec::Opus => Some(LINK_OPUS_PAYLOAD_TYPE),
-        MediaCodec::Video(codec) => Some(link_video_payload_type(codec)),
+        MediaCodec::Video(codec) => Some(link_video_payload_type(previous_codec.unwrap_or(codec))),
     }
 }
 
@@ -476,6 +477,19 @@ fn remote_codec_mappings(codecs: RemoteCodecs) -> Option<VoiceCodecMappings> {
     validate_codec_advertisements(advertisements).ok()
 }
 
+fn remote_codec_selection(codecs: RemoteCodecs) -> VideoCodecSelection {
+    VideoCodecSelection {
+        camera: Some(
+            codecs
+                .camera
+                .or(codecs.screen)
+                .unwrap_or(VideoRtpCodec::H264),
+        ),
+        screen: codecs.screen,
+        backup: codecs.backup,
+    }
+}
+
 fn pixel_bound(pixels: crate::sfu::pixel_count::PixelCount) -> Option<u64> {
     let value = pixels.value();
     (value > 0.0).then(|| value.ceil().min(u64::MAX as f64) as u64)
@@ -520,11 +534,18 @@ impl ChannelGraph {
         else {
             return Vec::new();
         };
+        let wanted: Vec<u32> = remote
+            .targets
+            .keys()
+            .flat_map(|node| remote.router.wanted_by(node))
+            .map(|want| want.ssrc)
+            .collect();
         self.set_channel_span(channel, false);
         let removed: Vec<SessionKey> = remote.publishers.into_keys().collect();
         for key in &removed {
             self.remove_session(channel, key);
         }
+        self.refresh_link_wanted_publishers(channel, &wanted);
         removed
     }
 
@@ -538,13 +559,18 @@ impl ChannelGraph {
         };
         let previous = std::mem::take(&mut remote.targets);
         remote.targets = targets.into_iter().collect();
+        let mut wanted = Vec::new();
         for (node, sender) in &previous {
             match remote.targets.get(node) {
-                None => remote.router.forget(node),
+                None => {
+                    wanted.extend(remote.router.wanted_by(node).map(|want| want.ssrc));
+                    remote.router.forget(node);
+                }
                 Some(current) if !current.same_channel(sender) => remote.router.relinked(node),
                 Some(_) => {}
             }
         }
+        self.refresh_link_wanted_publishers(channel, &wanted);
         true
     }
 
@@ -706,17 +732,7 @@ impl ChannelGraph {
             SessionError::DuplicateSsrc(ssrc) => RemoteRefusal::Ssrc(ssrc),
             _ => RemoteRefusal::Capacity,
         })?;
-        let selection = VideoCodecSelection {
-            camera: Some(
-                publisher
-                    .codecs
-                    .camera
-                    .or(publisher.codecs.screen)
-                    .unwrap_or(VideoRtpCodec::H264),
-            ),
-            screen: publisher.codecs.screen,
-            backup: publisher.codecs.backup,
-        };
+        let selection = remote_codec_selection(publisher.codecs);
         if codecs.has_video() || selection.screen.is_none() {
             let _ = self.apply_codec_states(channel, vec![(key.clone(), codecs, selection)]);
         }
@@ -978,6 +994,8 @@ impl ChannelGraph {
         let Some(codecs) = remote_codec_mappings(publisher.codecs).filter(|_| same_media) else {
             return false;
         };
+        let selection = remote_codec_selection(publisher.codecs);
+        let selects_codecs = codecs.has_video() || selection.screen.is_none();
         let generation = session.generation;
         let ssrcs = session.routing_ssrcs();
         self.purge_session_connect_tokens(key);
@@ -1005,7 +1023,9 @@ impl ChannelGraph {
             receive: false,
             ..publisher.permissions
         };
-        session.replace_codec_map(codecs);
+        if !selects_codecs {
+            session.replace_codec_map(codecs.clone());
+        }
         let client = session.quic.replace(feedback.clone());
         entry.record_teardown_barrier(client.as_ref().and_then(QuicHandle::shutdown));
         if let Some(subscribers) = entry.sinks.wants.get_mut(key) {
@@ -1026,6 +1046,9 @@ impl ChannelGraph {
         remote.took_place(&key.session_id);
         entry.mic_permissions_changed();
         self.schedule_publisher_sink_maintenance(channel);
+        if selects_codecs {
+            let _ = self.apply_codec_states(channel, vec![(key.clone(), codecs, selection)]);
+        }
         true
     }
 
@@ -1206,20 +1229,37 @@ impl ChannelGraph {
         if !remote.targets.contains_key(node) {
             return false;
         }
-        let ssrcs: Vec<u32> = wants.iter().map(|want| want.ssrc).collect();
+        let ssrcs: Vec<u32> = remote
+            .router
+            .wanted_by(node)
+            .map(|want| want.ssrc)
+            .chain(wants.iter().map(|want| want.ssrc))
+            .collect();
         if !remote.router.apply_wants(node, version, wants) {
             return false;
         }
+        self.refresh_link_wanted_publishers(channel, &ssrcs);
+        true
+    }
+
+    fn refresh_link_wanted_publishers(&mut self, channel: &str, ssrcs: &[u32]) {
+        let Some(entry) = self.channels.get(channel) else {
+            return;
+        };
         let publishers: BTreeSet<SessionKey> = ssrcs
             .iter()
             .filter_map(|ssrc| entry.sessions.get_by_ssrc(*ssrc))
-            .filter(|session| !remote.is_remote(&session.key))
+            .filter(|session| {
+                entry
+                    .remote
+                    .as_deref()
+                    .is_none_or(|remote| !remote.is_remote(&session.key))
+            })
             .map(|session| session.key.clone())
             .collect();
         for publisher in publishers {
             self.refresh_publisher_layer_wants(channel, &publisher);
         }
-        true
     }
 
     pub fn link_wanted_rids(
@@ -1454,7 +1494,12 @@ impl Channel {
         floor.map_or(ceiling, |floor| ceiling.max(floor))
     }
 
-    pub(super) fn link_tap(&mut self, request: &ForwardPayloadRequest<'_>, recovered: bool) {
+    pub(super) fn link_tap(
+        &mut self,
+        request: &ForwardPayloadRequest<'_>,
+        recovered: bool,
+        previous_codec: Option<VideoRtpCodec>,
+    ) {
         if self.remote.is_none()
             || self.remote_publisher(request.publisher)
             || self.span_link_origin()
@@ -1477,6 +1522,7 @@ impl Channel {
             request.source,
             rid.as_deref(),
             request.meta.payload_type,
+            previous_codec,
         ) else {
             return;
         };

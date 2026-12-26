@@ -83,21 +83,24 @@ pub(super) async fn set_codec_states(
         return stale_session_error();
     };
     let mut guard = graph.lock();
-    for state in &parsed {
-        if !guard.session_generation_matches(&channel_key, &state.key, state.generation) {
-            return stale_session_error();
+    let (live, stale): (Vec<_>, Vec<_>) = parsed.into_iter().partition(|state| {
+        guard.session_generation_matches(&channel_key, &state.key, state.generation)
+    });
+    if !live.is_empty() {
+        let states = live
+            .into_iter()
+            .map(|state| (state.key, state.codecs, state.selection))
+            .collect();
+        if !guard.apply_codec_states(&channel_key, states) {
+            return Outbound::Error {
+                code: "missing_session".into(),
+            };
         }
     }
-    let states = parsed
-        .into_iter()
-        .map(|state| (state.key, state.codecs, state.selection))
-        .collect();
-    if guard.apply_codec_states(&channel_key, states) {
-        return Outbound::Ok;
+    if !stale.is_empty() {
+        return stale_session_error();
     }
-    Outbound::Error {
-        code: "missing_session".into(),
-    }
+    Outbound::Ok
 }
 
 pub(super) fn parse_session_codec_states(

@@ -2950,6 +2950,7 @@ impl MigDesk {
         let move_id = room.move_id.take();
         let deferred = room.deferred_promote.take();
         room.span = None;
+        room.hand_home = None;
         room.span_ready = None;
         room.replication = None;
         room.links.clear();
@@ -3276,6 +3277,7 @@ impl MigDesk {
                                 vec![ack]
                             }
                             Err(()) => {
+                                span.diverge();
                                 self.metrics.lagging();
                                 Vec::new()
                             }

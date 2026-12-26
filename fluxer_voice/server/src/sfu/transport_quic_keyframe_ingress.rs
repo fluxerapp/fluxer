@@ -532,6 +532,16 @@ impl QuicSession {
                 )
                 .await;
             }
+            ForwardFanoutLaneQueue::Full => {
+                reject_prepared_keyframe_starts(&route.base.graph, &mut buffers).await;
+                self.metrics
+                    .record_keyframe_stream_drop(KeyframeStreamDropReason::FanoutOverload);
+                self.metrics.record_media_drop_batch(
+                    QuicMediaDropReason::FanoutOverload,
+                    route.base.stats.packets,
+                    route.base.stats.payload_bytes,
+                );
+            }
             ForwardFanoutLaneQueue::Allocation => {
                 reject_prepared_keyframe_starts(&route.base.graph, &mut buffers).await;
                 self.metrics

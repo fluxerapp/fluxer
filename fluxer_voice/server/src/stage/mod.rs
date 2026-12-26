@@ -412,6 +412,12 @@ impl StageRoom {
         }
     }
 
+    fn announce_children(&self, room: &str) {
+        for child in self.tree.children() {
+            self.announce(room, child);
+        }
+    }
+
     fn speaks_as(&self, edge: &StageSpeakingEdge) -> bool {
         speaks_as(&self.roster, edge)
     }
@@ -1090,6 +1096,7 @@ impl StageDesk {
         {
             Self::retire(entry, &old);
         }
+        self.rejoin_retiring(entry);
         if let Some(handover) = entry.handover.take() {
             if entry
                 .streams
@@ -1123,6 +1130,30 @@ impl StageDesk {
         entry.retiring.insert(Arc::clone(old));
     }
 
+    fn rejoin_retiring(&self, entry: &mut StageRoom) {
+        let rejoined: Vec<Arc<str>> = entry
+            .retiring
+            .iter()
+            .filter(|peer| entry.tree.is_neighbour(peer))
+            .cloned()
+            .collect();
+        for peer in rejoined {
+            entry.retiring.remove(&peer);
+            let Some(slot) = entry.streams.get(&peer) else {
+                continue;
+            };
+            let budget = self.egress_budget(entry.channel_id);
+            entry.path.relay.lock().link(
+                &peer,
+                slot.tag,
+                slot.link.clone(),
+                budget,
+                Instant::now(),
+            );
+            entry.dirty = true;
+        }
+    }
+
     fn finish_retiring(entry: &mut StageRoom) {
         let tree_epoch = entry.tree.epochs().tree;
         for old in std::mem::take(&mut entry.retiring) {
@@ -1137,6 +1168,7 @@ impl StageDesk {
                 },
             );
             entry.streams.remove(&old);
+            entry.path.relay.lock().unlink(&old);
         }
     }
 
@@ -1448,6 +1480,14 @@ impl StageDesk {
         }
     }
 
+    fn egress_budget(&self, channel_id: u64) -> u64 {
+        self.host()
+            .and_then(|host| host.channel_graph(channel_id))
+            .map_or(EGRESS_BPS_MAX_DEFAULT, |graph| {
+                graph.lock().egress_budget_bps()
+            })
+    }
+
     fn register(
         &self,
         entry: &mut StageRoom,
@@ -1497,12 +1537,7 @@ impl StageDesk {
             drop(replaced);
         }
         entry.retiring.remove(peer);
-        let budget = self
-            .host()
-            .and_then(|host| host.channel_graph(entry.channel_id))
-            .map_or(EGRESS_BPS_MAX_DEFAULT, |graph| {
-                graph.lock().egress_budget_bps()
-            });
+        let budget = self.egress_budget(entry.channel_id);
         entry
             .path
             .relay
@@ -1924,10 +1959,15 @@ impl StageDesk {
                         effects = entry.roster.snapshot(&delta);
                         entry.dirty = true;
                     } else if entry.tree.is_parent(from) {
+                        let snapshot = entry.roster.awaiting_snapshot();
                         match entry.roster.apply(&delta) {
                             Applied::Applied(applied) => {
                                 effects = applied;
-                                entry.to_children(Some(from), &StageMessage::Roster(delta));
+                                if snapshot {
+                                    entry.announce_children(name);
+                                } else {
+                                    entry.to_children(Some(from), &StageMessage::Roster(delta));
+                                }
                                 entry.dirty = true;
                                 Self::finish_retiring(entry);
                                 entry.report_flags();
@@ -1949,10 +1989,7 @@ impl StageDesk {
                         .is_some_and(|takeover| takeover.hands_from(from));
                     if let Some(late) = entry.late.take_if(|late| late.from_peer(from)) {
                         entry.roster.continue_after(late.seq());
-                        let children: Vec<Arc<str>> = entry.tree.children().cloned().collect();
-                        for child in children {
-                            entry.announce(name, &child);
-                        }
+                        entry.announce_children(name);
                         entry.dirty = true;
                     } else if handing {
                         entry.satellite = SatelliteSpeakers::new(root_epoch, set);
@@ -1974,14 +2011,18 @@ impl StageDesk {
                             &mut state, name, root_epoch, None, now,
                         ));
                     } else if entry.tree.is_parent(from) {
-                        if entry.roster.awaiting_snapshot() {
+                        let snapshot = entry.roster.awaiting_snapshot();
+                        if snapshot {
                             effects = entry.roster.snapshot_empty();
                         }
                         let message = StageMessage::ForwardSet {
                             root_epoch,
                             set: set.clone(),
                         };
-                        if entry.satellite.apply(root_epoch, set) {
+                        let changed = entry.satellite.apply(root_epoch, set);
+                        if snapshot {
+                            entry.announce_children(name);
+                        } else if changed {
                             entry.to_children(Some(from), &message);
                         }
                         entry.dirty = true;

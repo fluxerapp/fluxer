@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -210,7 +210,7 @@ struct Ledger {
     cancelled: Usage,
     cancelled_by: BTreeMap<RosterKey, Usage>,
     commits: usize,
-    commits_by: BTreeMap<RosterKey, usize>,
+    commits_by: BTreeMap<RosterKey, VecDeque<Arc<AtomicBool>>>,
 }
 
 enum Verdict {
@@ -288,25 +288,46 @@ impl Ledger {
 
     fn commit_admits(&self, key: &RosterKey) -> bool {
         self.commits < DAVE_COMMITS_QUEUED_MAX
-            && self.commits_by.get(key).copied().unwrap_or_default()
-                < DAVE_COMMITS_QUEUED_PER_CONNECTION_MAX
+            || self
+                .commits_by
+                .get(key)
+                .is_some_and(|queued| queued.len() == DAVE_COMMITS_QUEUED_PER_CONNECTION_MAX)
     }
 
-    fn queue_commit(&mut self, key: &RosterKey) {
+    fn queue_commit(&mut self, key: &RosterKey) -> Arc<AtomicBool> {
+        let queued = self.commits_by.entry(key.clone()).or_default();
+        assert!(queued.len() <= DAVE_COMMITS_QUEUED_PER_CONNECTION_MAX);
+        if queued.len() == DAVE_COMMITS_QUEUED_PER_CONNECTION_MAX {
+            let oldest = queued
+                .pop_front()
+                .expect("a connection at its commit cap has a queued commit");
+            oldest.store(true, Ordering::Release);
+            self.commits -= 1;
+        }
+        let superseded = Arc::<AtomicBool>::default();
+        queued.push_back(superseded.clone());
         self.commits += 1;
-        *self.commits_by.entry(key.clone()).or_default() += 1;
+        assert!(self.commits <= DAVE_COMMITS_QUEUED_MAX);
+        superseded
     }
 
-    fn release_commit(&mut self, key: &RosterKey) {
-        self.commits -= 1;
-        let by = self
+    fn release_commit(&mut self, key: &RosterKey, superseded: &Arc<AtomicBool>) {
+        if superseded.load(Ordering::Acquire) {
+            return;
+        }
+        let queued = self
             .commits_by
             .get_mut(key)
-            .expect("a queued commit is counted for its connection");
-        *by -= 1;
-        if *by == 0 {
+            .expect("a live queued commit is counted for its connection");
+        let position = queued
+            .iter()
+            .position(|queued| Arc::ptr_eq(queued, superseded))
+            .expect("a live queued commit is listed for its connection");
+        queued.remove(position);
+        if queued.is_empty() {
             self.commits_by.remove(key);
         }
+        self.commits -= 1;
     }
 
     fn release(&mut self, key: &RosterKey, wire_bytes: usize, cancelled: bool) {
@@ -382,9 +403,7 @@ impl DaveCredit {
             match ledger.verdict(key, wire_bytes, self.limits) {
                 Verdict::Admit => {
                     let cancelled = ledger.admit(key, owner, wire_bytes);
-                    if commit {
-                        ledger.queue_commit(key);
-                    }
+                    let commit = commit.then(|| ledger.queue_commit(key));
                     return Admission::Reserved(DaveReservation {
                         ledger: self.ledger.clone(),
                         key: key.clone(),
@@ -416,7 +435,7 @@ pub struct DaveReservation {
     wire_bytes: usize,
     cancelled: Arc<AtomicBool>,
     sequence: u64,
-    commit: bool,
+    commit: Option<Arc<AtomicBool>>,
 }
 
 impl DaveReservation {
@@ -437,8 +456,8 @@ impl Drop for DaveReservation {
             .expect("the dave credit lock is never poisoned");
         let cancelled = self.cancelled();
         ledger.release(&self.key, self.wire_bytes, cancelled);
-        if self.commit {
-            ledger.release_commit(&self.key);
+        if let Some(superseded) = &self.commit {
+            ledger.release_commit(&self.key, superseded);
         }
     }
 }

@@ -868,6 +868,12 @@ impl AssignedStreamLimit {
         let decrease = !ceiling.covers(self.ceiling);
         match grace_until {
             Some(until) if decrease && until > now => {
+                let until = match self.pending {
+                    Some((pending, pending_until)) if pending == ceiling => {
+                        pending_until.min(until)
+                    }
+                    _ => until,
+                };
                 self.pending = Some((ceiling, until));
                 self.retune(self.ceiling.widest(ceiling), now);
             }

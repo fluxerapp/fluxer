@@ -49,10 +49,6 @@ pub enum CaptureError {
     ChannelsOutOfRange {
         channels: u16,
     },
-    RequestedChannelsUnavailable {
-        requested: u16,
-        available: u16,
-    },
     Convert(ConvertError),
     StreamBuild,
     StreamPlay,
@@ -68,15 +64,6 @@ impl core::fmt::Display for CaptureError {
             CaptureError::UnsupportedSampleFormat => write!(f, "unsupported capture sample format"),
             CaptureError::ChannelsOutOfRange { channels } => {
                 write!(f, "capture channel count {channels} out of range")
-            }
-            CaptureError::RequestedChannelsUnavailable {
-                requested,
-                available,
-            } => {
-                write!(
-                    f,
-                    "capture device provides {available} channels but {requested} were requested"
-                )
             }
             CaptureError::Convert(e) => write!(f, "capture conversion error: {e}"),
             CaptureError::StreamBuild => write!(f, "failed to build capture stream"),
@@ -1414,15 +1401,7 @@ impl CaptureBuilder {
         config: SupportedStreamConfig,
     ) -> Result<(CaptureStream, CaptureRingConsumer), CaptureError> {
         let channels = config.channels();
-        if !(1..=CHANNELS_MAX).contains(&channels) {
-            return Err(CaptureError::ChannelsOutOfRange { channels });
-        }
-        if channels < self.output_channels {
-            return Err(CaptureError::RequestedChannelsUnavailable {
-                requested: self.output_channels,
-                available: channels,
-            });
-        }
+        validate_capture_channels(channels, self.output_channels)?;
         let source_rate_hz = config.sample_rate();
         validate_sample_rate(source_rate_hz).map_err(CaptureError::Convert)?;
         let sample_format = config.sample_format();
@@ -1654,6 +1633,15 @@ impl Default for CaptureBuilder {
     fn default() -> Self {
         CaptureBuilder::new()
     }
+}
+
+fn validate_capture_channels(channels: u16, output_channels: u16) -> Result<(), CaptureError> {
+    assert!(output_channels >= u16::from(SOURCE_CHANNELS_MONO));
+    assert!(output_channels <= u16::from(SOURCE_CHANNELS_STEREO));
+    if !(1..=CHANNELS_MAX).contains(&channels) {
+        return Err(CaptureError::ChannelsOutOfRange { channels });
+    }
+    Ok(())
 }
 
 #[cfg(not(target_os = "windows"))]

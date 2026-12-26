@@ -1209,17 +1209,11 @@ impl Session {
         &self,
         handle: &ChannelHandle,
         key: &RosterKey,
-        claim: fluxer_voice_protocol::qos::QosClaim,
+        claims: &ConnectClaims,
     ) -> Result<VoiceQosNegotiation, End> {
         let key = key.clone();
         let asked = handle.call(
-            |reply| {
-                ChannelCommand::Qos(QosCommand::Resumed {
-                    key,
-                    claim: Box::new(claim),
-                    reply,
-                })
-            },
+            |reply| ChannelCommand::Qos(resume_qos_command(key, claims, reply)),
             ATTACH_ADMISSION_TIMEOUT,
         );
         match self.await_attach(asked, ATTACH_ADMISSION_TIMEOUT).await? {
@@ -1737,7 +1731,7 @@ impl Session {
         let reply = handle.resume(key, claims.jti.clone(), deliveries, request.seq_ack);
         let resumed = match self.await_attach(reply, ATTACH_ADMISSION_TIMEOUT).await? {
             Some(result) => result.map_err(attach_error)?,
-            None => return Err(Close::new(SERVER_CRASHED, reason::SERVER_UNAVAILABLE).into()),
+            None => return Err(attach_error(ChannelError::Busy).into()),
         };
         if let Some(attachment) = self.attachment.as_mut() {
             attachment.generation = Some(resumed.entry.generation);
@@ -1762,13 +1756,12 @@ impl Session {
         } else {
             MediaGate::after_ready(Instant::now())
         });
-        if let (Some(claim), Some((handle, key))) = (
-            session_qos::claim(&claims),
-            self.attachment
-                .as_ref()
-                .map(|attachment| (attachment.handle.clone(), attachment.key.clone())),
-        ) {
-            self.qos_negotiation = self.qos_resumed(&handle, &key, claim).await?;
+        if let Some((handle, key)) = self
+            .attachment
+            .as_ref()
+            .map(|attachment| (attachment.handle.clone(), attachment.key.clone()))
+        {
+            self.qos_negotiation = self.qos_resumed(&handle, &key, &claims).await?;
         }
         self.identified = Some(Identified {
             claims,
@@ -2874,6 +2867,18 @@ pub(crate) fn attach_error(error: ChannelError) -> Close {
         ChannelError::StageFacts => {
             Close::voice(VoiceCloseCode::AuthenticationFailed, reason::NONE)
         }
+    }
+}
+
+fn resume_qos_command(
+    key: RosterKey,
+    claims: &ConnectClaims,
+    reply: oneshot::Sender<VoiceQosNegotiation>,
+) -> QosCommand {
+    QosCommand::Resumed {
+        key,
+        claim: session_qos::claim(claims).map(Box::new),
+        reply,
     }
 }
 

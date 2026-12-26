@@ -77,6 +77,21 @@ impl Channel {
             return None;
         }
         let params = publisher_egress_params(session, source, packet.ingress_rid.as_deref())?;
+        let params = match self.previous_codecs.get(publisher).and_then(|previous| {
+            previous.media_ingress(
+                session.generation,
+                packet.meta.ssrc,
+                packet.meta.payload_type,
+                now,
+            )
+        }) {
+            Some(PreviousCodecIngress::Forward(codec)) => params.with_previous_codec(Some(codec)),
+            Some(PreviousCodecIngress::Drop) => return None,
+            None => params,
+        };
+        if packet.codec != Some(params.codec) {
+            return None;
+        }
         let seal_generation = if source.sealed_by_call_group() {
             session.dave_seal.lane_generation(source)
         } else {

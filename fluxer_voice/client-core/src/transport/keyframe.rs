@@ -55,6 +55,16 @@ impl InboundKeyframeStreams {
         assert!(self.stopped.len() <= KEYFRAME_STREAMS_STOPPED_MAX);
     }
 
+    pub(crate) fn refuse(&mut self, id: u32, fin: bool) -> bool {
+        if self.stopped.contains(&id) {
+            return false;
+        }
+        if !fin {
+            self.remember_stopped(id);
+        }
+        true
+    }
+
     pub(crate) fn on_chunk(
         &mut self,
         id: u32,

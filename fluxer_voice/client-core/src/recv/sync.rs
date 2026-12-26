@@ -4,6 +4,8 @@ use std::time::Duration;
 
 use fluxer_voice_protocol::rtp::ntp_to_micros;
 
+use crate::playout::TARGET_MAX;
+
 pub const SYNC_INTERVAL: Duration = Duration::from_secs(1);
 
 pub const SYNC_SENDER_REPORTS_MAX: usize = 20;
@@ -11,6 +13,8 @@ pub const SYNC_SENDER_REPORTS_MAX: usize = 20;
 pub const SYNC_DELAY_STEP_MAX_MS: i32 = 80;
 
 pub const SYNC_DELAY_MAX_MS: i32 = 10_000;
+
+pub const SYNC_AUDIO_DELAY_MAX_MS: i32 = TARGET_MAX.as_millis() as i32;
 
 pub const SYNC_DEADBAND_MS: i32 = 30;
 
@@ -214,7 +218,7 @@ impl StreamSynchronization {
         let previous = self.audio_minus_video_ms;
         let next = previous + diff_ms;
         self.audio_minus_video_ms = match previous.cmp(&0) {
-            std::cmp::Ordering::Greater => next.clamp(0, SYNC_DELAY_MAX_MS),
+            std::cmp::Ordering::Greater => next.clamp(0, SYNC_AUDIO_DELAY_MAX_MS),
             std::cmp::Ordering::Less => next.clamp(-SYNC_DELAY_MAX_MS, 0),
             std::cmp::Ordering::Equal => diff_ms,
         };

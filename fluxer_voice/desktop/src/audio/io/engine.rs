@@ -2238,7 +2238,7 @@ fn start_voice_processing(
     let PreparedVoiceProcessing {
         mut duplex,
         capture,
-        playout,
+        mut playout,
     } = prepared;
     playout
         .begin_voice_processing_start()

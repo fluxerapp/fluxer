@@ -140,12 +140,11 @@ impl HomeSpeakers {
         self.publish(now)
     }
 
-    pub fn leave(&mut self, conn: &str, now: Instant) -> Option<RoomMessage> {
+    pub fn leave(&mut self, conn: &str) {
         self.trailing.remove(conn);
         self.forwarded.remove(conn);
         self.priority.remove(conn);
         self.waiting.remove(conn);
-        self.publish(now)
     }
 
     fn rank(waiter: &Waiter, now: Instant) -> (i64, Reverse<Instant>, Reverse<u64>) {
@@ -257,6 +256,10 @@ impl SatelliteSpeakers {
             return true;
         }
         false
+    }
+
+    pub fn leave(&mut self, conn: &str) {
+        self.provisional.remove(conn);
     }
 
     pub fn forwards(&self, conn: &str) -> bool {
