@@ -253,9 +253,9 @@ CompositeSignature::PrivateKey::PrivateKey(bytes seed_in, bytes scalar_in)
 std::unique_ptr<Signature::PublicKey>
 CompositeSignature::PrivateKey::public_key() const
 {
-  const auto& group = Group::get<Group::ID::P256>();
+  const auto& p256 = Group::get<Group::ID::P256>();
   auto mldsa_pk = MLDSA65::public_from_raw(MLDSA65::raw_public(mldsa.get()));
-  auto ecdsa_pk = group.deserialize(group.serialize(*ecdsa->public_key()));
+  auto ecdsa_pk = p256.deserialize(p256.serialize(*ecdsa->public_key()));
   return std::make_unique<CompositeSignature::PublicKey>(std::move(mldsa_pk),
                                                          std::move(ecdsa_pk));
 }
