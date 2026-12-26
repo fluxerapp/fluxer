@@ -555,6 +555,12 @@ fn build_rust_node_addon_for_arch(
         if platform == "linux" {
             command = command.env("CARGO_PROFILE_DESKTOP_NATIVE_CODEGEN_UNITS", "1");
         }
+        if platform == "win32" && arch == "arm64" {
+            command = command.env(
+                "CFLAGS_aarch64_pc_windows_msvc",
+                "-DOPUS_ARM_MAY_HAVE_NEON_INTR",
+            );
+        }
     }
 
     println!("[buildRustNodeAddon] cwd={}", addon_root.display());
