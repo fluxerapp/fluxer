@@ -7,10 +7,13 @@ import {getNumberFormatter} from '@fluxer/number_utils/src/NumberFormatterCache'
 const SIGN_SYMBOLS: Readonly<Record<string, string>> = {
 	BRL: 'R$',
 	EUR: '€',
+	GBP: '£',
 	INR: '₹',
 	TRY: '₺',
 	USD: '$',
 };
+
+const HOME_ONLY_DOLLARS = new Set(['AUD', 'CAD']);
 
 const WORD_SYMBOLS: Readonly<Record<string, string>> = {
 	DKK: 'kr',
@@ -47,6 +50,8 @@ const QUALIFIED_DOLLAR_BY_LOCALE: Readonly<Partial<Record<LocaleCode, string>>> 
 };
 
 const HOME_COUNTRIES_BY_CURRENCY: Readonly<Record<string, ReadonlySet<string>>> = {
+	AUD: new Set(['AU', 'CC', 'CX', 'HM', 'KI', 'NF', 'NR', 'TV']),
+	CAD: new Set(['CA']),
 	DKK: new Set(['DK', 'FO', 'GL']),
 	ISK: new Set(['IS']),
 	NOK: new Set(['BV', 'NO', 'SJ']),
@@ -121,6 +126,9 @@ function signSymbol(
 	locale: LocaleCode | null,
 	countryCode: string | null | undefined,
 ): string | undefined {
+	if (HOME_ONLY_DOLLARS.has(currency)) {
+		return isHomeCurrency(currency, countryCode) ? '$' : undefined;
+	}
 	if (currency === 'USD' && locale && !isHomeCurrency(currency, countryCode)) {
 		return QUALIFIED_DOLLAR_BY_LOCALE[locale] ?? SIGN_SYMBOLS.USD;
 	}

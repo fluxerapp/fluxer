@@ -20,6 +20,7 @@ import {isPurchaseHeld} from '@app/api/premium/PurchaseHold';
 import {getEffectiveBillingConfig, isBillingActive} from '@app/api/stripe/BillingConfigCache';
 import {applyDistributionToQuote, resolveListPriceId} from '@app/api/stripe/DistributionPricing';
 import {getProductRegistry, type RecurringBillingCycle} from '@app/api/stripe/ProductRegistry';
+import {findStripeCustomerCurrency} from '@app/api/stripe/StripeCustomer';
 import {getCachedStripePriceSummary} from '@app/api/stripe/StripePriceSummaryCache';
 import {getPrimarySubscriptionItem, loadSubscriptionSchedule} from '@app/api/stripe/StripeSubscriptionPeriod';
 import {extractId} from '@app/api/stripe/StripeUtils';
@@ -262,7 +263,7 @@ export class PremiumStateService {
 			this.resolvePaymentMethods(customerIds),
 			this.resolveSubscriptionPrice(subscription, user),
 			this.resolvePendingSubscriptionChange(user),
-			this.resolvePricing(countryCode, distribution),
+			this.resolvePricing(user, countryCode, distribution),
 		]);
 		const [premiumSources, extensionState] = await Promise.all([
 			listPremiumSources(user.id),
@@ -744,11 +745,13 @@ export class PremiumStateService {
 	}
 
 	private async resolvePricing(
+		user: User,
 		countryCode: string | null | undefined,
 		distribution: string | undefined,
 	): Promise<PremiumPricingState> {
 		const normalizedCountryCode = normalizeCountryCode(countryCode);
-		const localized = await this.resolvePriceIds(normalizedCountryCode, distribution);
+		const customerCurrency = await findStripeCustomerCurrency(this.billingRepository.customers, user.stripeCustomerId);
+		const localized = await this.resolvePriceIds(normalizedCountryCode, customerCurrency, distribution);
 		return {
 			country_code: normalizedCountryCode,
 			localized,
@@ -758,9 +761,10 @@ export class PremiumStateService {
 
 	private async resolvePriceIds(
 		countryCode: string | null,
+		customerCurrency: Currency | null,
 		distribution: string | undefined,
 	): Promise<PriceIdsResponse | null> {
-		const resolved = this.productRegistry.resolveLocalizedPriceIds(countryCode);
+		const resolved = this.productRegistry.resolveLocalizedPriceIds(countryCode, customerCurrency);
 		if (!resolved) {
 			return null;
 		}

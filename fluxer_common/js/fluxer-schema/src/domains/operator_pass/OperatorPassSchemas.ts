@@ -34,7 +34,21 @@ export const OperatorPassPhaseSchema = createNamedStringLiteralUnion([
 	['standard', 'STANDARD'],
 ]);
 
-export const OPERATOR_PASS_CURRENCIES = ['USD', 'EUR', 'BRL', 'DKK', 'INR', 'NOK', 'PLN', 'SEK', 'TRY'] as const;
+export const OPERATOR_PASS_CURRENCIES = [
+	'USD',
+	'EUR',
+	'AUD',
+	'BRL',
+	'CAD',
+	'DKK',
+	'GBP',
+	'INR',
+	'ISK',
+	'NOK',
+	'PLN',
+	'SEK',
+	'TRY',
+] as const;
 
 export type OperatorPassCurrency = (typeof OPERATOR_PASS_CURRENCIES)[number];
 
