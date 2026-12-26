@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-09-12 11:17+0200\n"
-"PO-Revision-Date: 2026-12-13 14:34+0000\n"
+"PO-Revision-Date: 2026-12-15 00:19+0000\n"
 "Last-Translator: Erubinyl <Erubinyl@outlook.com>\n"
 "Language-Team: Indonesian <https://weblate.fluxer.tools/projects/fluxer/app/id/>\n"
 "Language: id\n"
@@ -9604,7 +9604,7 @@ msgstr "saluran"
 #: src/features/webhook/components/WebhookListItem.tsx
 #: src/tabstrip/StripMessages.ts
 msgid "Channel"
-msgstr "Saluran"
+msgstr "Channel"
 
 #. Fallback name for an unnamed channel in the forward modal destination list. Preserve {id}; it is inserted by code.
 #: src/features/app/components/dialogs/shared/UseForwardDestinations.ts
@@ -22830,7 +22830,7 @@ msgstr "Menginstal pembaruan {current} dari {total}…"
 #. Label for the server address in the printed or downloaded recovery kit.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 msgid "Instance"
-msgstr "Instans"
+msgstr "Instance"
 
 #. Option for what the desktop account bar shows for each account: the icon of the instance the account is on. "Instance" means a Fluxer server, such as fluxer.app or a self-hosted one.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedExperimentalControls.tsx
@@ -46561,7 +46561,7 @@ msgstr "Kebijakan yang diperbarui"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/DesktopSettingsIndex.ts
 msgid "Updates"
-msgstr "Pembaruan"
+msgstr "Pesan"
 
 #. Heading of the dialog shown after the user follows an announcement channel.
 #: src/features/channel/components/modals/ChannelFollowSuccessModal.tsx
