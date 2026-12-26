@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {BillingCustomerRepository} from '@app/api/billing/repositories/BillingCustomerRepository';
 import {Logger} from '@app/api/Logger';
 import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
 import type {User} from '@app/api/models/User';
 import {mirrorBestEffort} from '@app/api/stripe/StripeMirror';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {type Currency, normalizeCatalogCurrency} from '@app/api/utils/CurrencyUtils';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {StripeError} from '@fluxer/errors/src/domains/payment/StripeError';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
@@ -76,6 +78,17 @@ export async function ensureStripeCustomer({
 			Logger.error({error, userId: user.id, lockKey}, 'Failed to release customer creation lock');
 		}
 	}
+}
+
+export async function findStripeCustomerCurrency(
+	customers: Pick<BillingCustomerRepository, 'findById'>,
+	customerId: string | null,
+): Promise<Currency | null> {
+	if (!customerId) {
+		return null;
+	}
+	const row = await customers.findById(customerId);
+	return row && !row.deleted ? normalizeCatalogCurrency(row.currency) : null;
 }
 
 export async function syncStripeCustomerEmail(stripe: Stripe, user: User): Promise<void> {

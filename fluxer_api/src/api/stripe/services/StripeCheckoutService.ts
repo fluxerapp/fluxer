@@ -6,6 +6,7 @@ import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
 import type {UserRow} from '@app/api/database/types/UserTypes';
 import {askExtensionsAboutCheckout} from '@app/api/extension/ExtensionLifecycle';
 import {Logger} from '@app/api/Logger';
+import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
 import {getPaymentDisputeRepository} from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
 import {assertNoOpenPaymentDispute} from '@app/api/payment_disputes/PaymentDisputeReviews';
@@ -27,7 +28,11 @@ import {
 } from '@app/api/stripe/DistributionPricing';
 import type {ProductInfo, ProductRegistry} from '@app/api/stripe/ProductRegistry';
 import {getStripeCheckoutLocale} from '@app/api/stripe/StripeCheckoutLocale';
-import {ensureStripeCustomer, isStripeResourceMissingError} from '@app/api/stripe/StripeCustomer';
+import {
+	ensureStripeCustomer,
+	findStripeCustomerCurrency,
+	isStripeResourceMissingError,
+} from '@app/api/stripe/StripeCustomer';
 import {getPortalConfigurationId} from '@app/api/stripe/StripePortalConfiguration';
 import {getCachedStripePriceSummary, type StripePriceSummary} from '@app/api/stripe/StripePriceSummaryCache';
 import {
@@ -45,7 +50,7 @@ import {GIFT_LINKS_METADATA_KEY, GIFT_QUANTITY_METADATA_KEY} from '@app/api/stri
 import {resolvePurchaseEligibility} from '@app/api/user/AccountTier';
 import {shiftGiftExtensionPastPremiumUntil} from '@app/api/user/GiftExtensionShift';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
-import {getAdaptivePricingParams, isDefaultCurrency} from '@app/api/utils/CurrencyUtils';
+import {type Currency, getAdaptivePricingParams, isDefaultCurrency} from '@app/api/utils/CurrencyUtils';
 import {type PurchaseBlockedReason, PurchaseBlockedReasons} from '@fluxer/constants/src/AccountTierConstants';
 import {isEuEeaCountryCode} from '@fluxer/constants/src/EuropeanEconomicArea';
 import {PremiumFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
@@ -478,14 +483,23 @@ export class StripeCheckoutService {
 			Logger.error({priceId, userId, currency: productInfo.currency}, 'Localized price requested without country code');
 			throw new StripeInvalidProductConfigurationError();
 		}
-		if (enforcedCountryCode) {
-			this.assertPriceMatchesCountryCatalog({countryCode: enforcedCountryCode, priceId, isGift, userId});
-		}
 		const user = await this.userRepository.findUnique(userId);
 		if (!user) {
 			throw new UnknownUserError();
 		}
 		const isRecurringSubscription = this.productRegistry.isRecurringSubscription(productInfo);
+		if (enforcedCountryCode) {
+			const customerCurrency = isRecurringSubscription
+				? await findStripeCustomerCurrency(getBillingRepository().customers, user.stripeCustomerId)
+				: null;
+			this.assertPriceMatchesCountryCatalog({
+				countryCode: enforcedCountryCode,
+				customerCurrency,
+				priceId,
+				isGift,
+				userId,
+			});
+		}
 		if (user.premiumType === UserPremiumTypes.LIFETIME && isRecurringSubscription) {
 			throw new PremiumPurchaseBlockedError('lifetime');
 		}
@@ -608,16 +622,18 @@ export class StripeCheckoutService {
 
 	private assertPriceMatchesCountryCatalog({
 		countryCode,
+		customerCurrency,
 		priceId,
 		isGift,
 		userId,
 	}: {
 		countryCode: string;
+		customerCurrency: Currency | null;
 		priceId: string;
 		isGift: boolean;
 		userId: UserID;
 	}): void {
-		const localizedPrices = this.productRegistry.resolveLocalizedPriceIds(countryCode);
+		const localizedPrices = this.productRegistry.resolveLocalizedPriceIds(countryCode, customerCurrency);
 		if (!localizedPrices) throw new StripeError('Stripe price ids missing for supported currencies');
 		const allowedPriceIds = new Set(
 			(isGift

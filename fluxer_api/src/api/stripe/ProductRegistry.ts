@@ -178,8 +178,11 @@ export class ProductRegistry {
 		return this.getPriceSet(currency)?.[duration] ?? null;
 	}
 
-	resolveLocalizedPriceIds(countryCode?: string | null): ResolvedPriceIds | null {
-		const recurringCurrencyPreferences = getCurrencyPreferences(countryCode);
+	resolveLocalizedPriceIds(countryCode?: string | null, customerCurrency?: Currency | null): ResolvedPriceIds | null {
+		const countryCurrencyPreferences = getCurrencyPreferences(countryCode);
+		const recurringCurrencyPreferences = customerCurrency
+			? [customerCurrency, ...countryCurrencyPreferences]
+			: countryCurrencyPreferences;
 		const giftCurrencyPreferences = getGiftCurrencyPreferences(countryCode);
 		const recurringPrices = this.resolveRecurringPriceIds(recurringCurrencyPreferences);
 		const giftPrices = this.resolveGiftPriceIds(giftCurrencyPreferences);

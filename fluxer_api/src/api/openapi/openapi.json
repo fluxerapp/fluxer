@@ -49138,7 +49138,7 @@
 			},
 			"OperatorPassCurrencySchema": {
 				"type": "string",
-				"enum": ["USD", "EUR", "BRL", "DKK", "INR", "NOK", "PLN", "SEK", "TRY"]
+				"enum": ["USD", "EUR", "AUD", "BRL", "CAD", "DKK", "GBP", "INR", "ISK", "NOK", "PLN", "SEK", "TRY"]
 			},
 			"OperatorPassPurchaseStatusSchema": {
 				"x-enumNames": [
