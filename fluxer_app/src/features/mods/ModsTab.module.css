@@ -48,9 +48,13 @@
 	color: var(--text-link);
 }
 
-.mono {
-	font-family: var(--font-mono, ui-monospace, monospace);
-	font-size: 0.8125rem;
+.filePicker {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spacing-2) var(--spacing-3);
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 .formatExample {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/channel/components/ChannelChatLayout.module.css';
+import {ModWallpaper} from '@app/features/mods/ModVisuals';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -25,6 +26,7 @@ export const ChannelChatLayout = observer(({messages, textarea, jumpSections = t
 	const {i18n} = useLingui();
 	return (
 		<div className={styles.container} data-flx="channel.channel-chat-layout.container">
+			<ModWallpaper data-flx="channel.channel-chat-layout.mod-wallpaper" />
 			<section
 				className={styles.messagesArea}
 				aria-label={i18n._(MESSAGES_DESCRIPTOR)}

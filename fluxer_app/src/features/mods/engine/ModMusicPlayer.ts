@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Authentication from '@app/features/auth/state/Authentication';
+import {getActivityLevel} from '@app/features/mods/engine/ActivityLevel';
 import {type AmbientEngine, BAR, createAmbientEngine} from '@app/features/mods/engine/AmbientEngine';
 import type {ModTrack} from '@app/features/mods/ModTypes';
 import Mods from '@app/features/mods/state/Mods';
@@ -16,6 +17,10 @@ const FADE_IN_SECONDS = 2;
 const FADE_OUT_SECONDS = 0.6;
 const SCHEDULE_AHEAD_SECONDS = 8;
 const RING_VOLUME = 0.15;
+const OPEN_CUTOFF_HZ = 20_000;
+const CALM_CUTOFF_HZ = 500;
+const CALM_VOLUME = 0.6;
+const REACT_MS = 200;
 
 interface Deck {
 	trackId: string;
@@ -28,6 +33,7 @@ interface Deck {
 class ModMusicPlayer {
 	private context: AudioContext | null = null;
 	private master: GainNode | null = null;
+	private tone: BiquadFilterNode | null = null;
 	private deck: Deck | null = null;
 	private playing = false;
 	private ownsPlayback = false;
@@ -53,6 +59,9 @@ class ModMusicPlayer {
 			() => this.sync(),
 		);
 		setInterval(() => this.sync(), TICK_MS);
+		setInterval(() => {
+			if (this.playing && Mods.settings.reactiveMusic) this.applyLevel();
+		}, REACT_MS);
 		window.addEventListener('focus', () => this.sync());
 		window.addEventListener('blur', () => this.sync());
 		const handleGesture = () => {
@@ -90,9 +99,18 @@ class ModMusicPlayer {
 			this.suspendTimer = null;
 			void this.resume(context, this.deck);
 		}
-		const level = (Mods.settings.volume / 100) ** 2 * (Sound.incomingCallActive ? RING_VOLUME : 1);
-		this.master?.gain.setTargetAtTime(level, context.currentTime, FADE_IN_SECONDS / 4);
+		this.applyLevel();
 		this.deck?.tick();
+	}
+
+	private applyLevel(): void {
+		if (!this.context || !this.master || !this.tone) return;
+		const {volume, reactiveMusic} = Mods.settings;
+		const activity = reactiveMusic ? getActivityLevel() : 1;
+		const now = this.context.currentTime;
+		const level = (volume / 100) ** 2 * (Sound.incomingCallActive ? RING_VOLUME : 1);
+		this.master.gain.setTargetAtTime(level * (CALM_VOLUME + (1 - CALM_VOLUME) * activity), now, FADE_IN_SECONDS / 4);
+		this.tone.frequency.setTargetAtTime(CALM_CUTOFF_HZ * (OPEN_CUTOFF_HZ / CALM_CUTOFF_HZ) ** activity, now, 0.35);
 	}
 
 	private async resume(context: AudioContext, deck: Deck | null): Promise<void> {
@@ -135,7 +153,11 @@ class ModMusicPlayer {
 			this.context = new AudioContext();
 			this.master = this.context.createGain();
 			this.master.gain.value = 0;
-			this.master.connect(this.context.destination);
+			this.tone = this.context.createBiquadFilter();
+			this.tone.type = 'lowpass';
+			this.tone.frequency.value = OPEN_CUTOFF_HZ;
+			this.master.connect(this.tone);
+			this.tone.connect(this.context.destination);
 		}
 		return this.context;
 	}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {Mod, ModSound, ModTrack} from '@app/features/mods/ModTypes';
+import type {ClickKind, InterfaceSoundKind, KeyKind} from '@app/features/mods/engine/InterfaceSoundPresets';
+import type {InterfaceSoundSet, Mod, ModSound, ModTrack} from '@app/features/mods/ModTypes';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import {randomUuid} from '@app/features/platform/utils/RandomUuid';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
@@ -34,6 +35,18 @@ const CSS_ASSET_TYPES: Readonly<Record<string, string>> = {
 	ttf: 'font/ttf',
 	otf: 'font/otf',
 };
+const WALLPAPER_TYPES: Readonly<Record<string, string>> = {
+	png: 'image/png',
+	jpg: 'image/jpeg',
+	jpeg: 'image/jpeg',
+	gif: 'image/gif',
+	webp: 'image/webp',
+	avif: 'image/avif',
+	mp4: 'video/mp4',
+	webm: 'video/webm',
+};
+const KEY_KINDS: ReadonlyArray<KeyKind> = ['key', 'space', 'enter', 'backspace'];
+const CLICK_KINDS: ReadonlyArray<ClickKind> = ['select', 'on', 'off', 'hover'];
 const CSS_URL_PATTERN = /url\(\s*(['"]?)(?![a-z][a-z0-9+.-]*:|\/\/|#)([^'")]+)\1\s*\)/gi;
 const SOUND_TYPES: ReadonlySet<string> = new Set(Object.values(SoundType));
 
@@ -60,6 +73,29 @@ function titleFromPath(path: string): string {
 
 export function isSupportedAudioFile(name: string): boolean {
 	return extensionOf(name) in AUDIO_TYPES;
+}
+
+export function wallpaperTypeOf(name: string): string | null {
+	return WALLPAPER_TYPES[extensionOf(name)] ?? null;
+}
+
+/** Sorts uploaded sounds by file name: "space.wav" becomes the space bar, and unmatched names are ordinary keys. */
+export function groupInterfaceFiles(
+	files: ReadonlyArray<{name: string; blob: Blob}>,
+	group: 'typing' | 'clicks',
+): Partial<Record<InterfaceSoundKind, Array<Blob>>> {
+	const kinds: ReadonlyArray<InterfaceSoundKind> = group === 'typing' ? KEY_KINDS : CLICK_KINDS;
+	const fallback: InterfaceSoundKind = group === 'typing' ? 'key' : 'select';
+	const grouped: Partial<Record<InterfaceSoundKind, Array<Blob>>> = {};
+	for (const file of files) {
+		const words = file.name
+			.toLowerCase()
+			.replace(/\.[^.]+$/, '')
+			.split(/[^a-z]+/);
+		const kind = kinds.find((candidate) => words.includes(candidate)) ?? fallback;
+		grouped[kind] = [...(grouped[kind] ?? []), file.blob];
+	}
+	return grouped;
 }
 
 export function trackFromFile(file: File): ModTrack {
@@ -176,11 +212,40 @@ export async function readModPackage(file: File): Promise<Mod> {
 			sounds[type as SoundType] = {blob: openAudio(path)};
 		}
 	}
-	if (!themeCss && tracks.length === 0 && Object.keys(sounds).length === 0) {
-		throw new ModPackageError('This mod is empty. Add "music", "theme" or "sounds" to its mod.json.');
+
+	const id = randomUuid();
+	const readInterfaceSounds = (
+		value: unknown,
+		kinds: ReadonlyArray<InterfaceSoundKind>,
+		section: string,
+	): InterfaceSoundSet | undefined => {
+		if (!isRecord(value)) return undefined;
+		const sets: Partial<Record<InterfaceSoundKind, Array<Blob>>> = {};
+		for (const [kind, paths] of Object.entries(value)) {
+			const known = kinds.find((candidate) => candidate === kind);
+			if (!known) {
+				throw new ModPackageError(`"${section}" in mod.json has "${kind}". It can only have ${kinds.join(', ')}.`);
+			}
+			sets[known] = (Array.isArray(paths) ? paths : [paths]).map((path) => openAudio(readText(path, 400)));
+		}
+		return Object.keys(sets).length > 0 ? {kind: 'files', id: `${id}:${section}`, files: sets} : undefined;
+	};
+	const typing = readInterfaceSounds(manifest.typing, KEY_KINDS, 'typing');
+	const clicks = readInterfaceSounds(manifest.clicks, CLICK_KINDS, 'clicks');
+
+	let wallpaper: Blob | undefined;
+	if (typeof manifest.wallpaper === 'string') {
+		const type = wallpaperTypeOf(manifest.wallpaper);
+		if (!type) throw new ModPackageError(`"${manifest.wallpaper}" isn't a supported picture or video.`);
+		wallpaper = new Blob([open(manifest.wallpaper).slice()], {type});
+	}
+	if (!themeCss && tracks.length === 0 && Object.keys(sounds).length === 0 && !typing && !clicks && !wallpaper) {
+		throw new ModPackageError(
+			'This mod is empty. Its mod.json has to list some music, a theme, sounds or a wallpaper.',
+		);
 	}
 	return {
-		id: randomUuid(),
+		id,
 		name,
 		author: readText(manifest.author, 60),
 		version: readText(manifest.version, 20),
@@ -188,6 +253,9 @@ export async function readModPackage(file: File): Promise<Mod> {
 		themeCss,
 		tracks,
 		sounds,
+		...(typing ? {typing} : {}),
+		...(clicks ? {clicks} : {}),
+		...(wallpaper ? {wallpaper} : {}),
 		builtIn: false,
 	};
 }

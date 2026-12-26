@@ -19,6 +19,20 @@ export const modsSections = [
 		isAdvanced: false,
 	},
 	{
+		id: 'mods-feel',
+		tabType: 'mods',
+		label: plainLabel('Typing and selection sounds'),
+		keywords: ['typing sounds', 'keyboard sounds', 'click sounds', 'hover'],
+		isAdvanced: false,
+	},
+	{
+		id: 'mods-look',
+		tabType: 'mods',
+		label: plainLabel('Look'),
+		keywords: ['wallpaper', 'background', 'accent color', 'scan lines', 'screen effect'],
+		isAdvanced: false,
+	},
+	{
 		id: 'mods-parts',
 		tabType: 'mods',
 		label: plainLabel('What mods can change'),

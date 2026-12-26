@@ -24,6 +24,8 @@ export const BUILT_IN_MODS: ReadonlyArray<Mod> = [
 			'direct-message': {url: signalDirectMessage},
 			'incoming-ring': {url: signalRingtone},
 		},
+		typing: {kind: 'preset', preset: 'terminal'},
+		clicks: {kind: 'preset', preset: 'terminal'},
 		builtIn: true,
 	},
 	{
@@ -39,6 +41,8 @@ export const BUILT_IN_MODS: ReadonlyArray<Mod> = [
 			'direct-message': {url: starChartDirectMessage},
 			'incoming-ring': {url: starChartRingtone},
 		},
+		typing: {kind: 'preset', preset: 'glass'},
+		clicks: {kind: 'preset', preset: 'glass'},
 		builtIn: true,
 	},
 ];

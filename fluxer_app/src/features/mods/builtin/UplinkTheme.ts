@@ -16,7 +16,9 @@ export const UPLINK_THEME_CSS = `/*
 html:root:root {
 	--up-acid: #c2fe0b;        /* server rail, open channel, buttons */
 	--up-acid-hover: #d8ff57;
-	--up-ink: #060607;         /* text on acid, darkest panels */
+	--up-ink: #060607;         /* darkest panels */
+	--up-on-acid: #060607;     /* text on acid */
+	--up-acid-text: #c2fe0b;   /* acid used as text on black */
 	--up-pink: #ff1f7a;        /* mentions, glitch */
 	--up-cyan: #19e3ff;        /* links, glitch */
 
@@ -80,18 +82,18 @@ html:root:root {
 	--brand-secondary: var(--up-acid-hover);
 	--brand-primary-light: var(--up-acid);
 	--brand-primary-foreground: var(--up-acid);
-	--brand-primary-fill: var(--up-ink);
-	--brand-primary-light-fill: var(--up-ink);
+	--brand-primary-fill: var(--up-on-acid);
+	--brand-primary-light-fill: var(--up-on-acid);
 	--brand-tint: rgba(194, 254, 11, 0.13);
 	--brand-tint-hover: rgba(194, 254, 11, 0.2);
 	--brand-tint-border: var(--up-acid);
-	--text-on-brand-primary: var(--up-ink);
-	--text-on-brand-primary-light: var(--up-ink);
+	--text-on-brand-primary: var(--up-on-acid);
+	--text-on-brand-primary-light: var(--up-on-acid);
 	--text-on-brand-tint: var(--up-acid);
 
 	--button-primary-fill: var(--up-acid);
 	--button-primary-active-fill: var(--up-acid-hover);
-	--button-primary-text: var(--up-ink);
+	--button-primary-text: var(--up-on-acid);
 	--button-danger-fill: #e0125f;
 	--button-danger-active-fill: #b80d4d;
 	--control-button-hover-bg: var(--up-lifted);
@@ -139,7 +141,7 @@ html:root:root {
 [data-flx="app.sidebar-nav.favorites-button.fluxer-button-icon"] {
 	border-radius: 0 !important;
 	background-color: var(--up-ink);
-	color: var(--up-acid);
+	color: var(--up-acid-text);
 	font-family: var(--up-display);
 	font-size: 0.8125rem;
 }
@@ -153,7 +155,7 @@ html:root:root {
 
 [data-flx="app.sidebar-nav.voice-badge.div--2"] {
 	background-color: var(--up-ink);
-	color: var(--up-acid);
+	color: var(--up-acid-text);
 }
 
 [data-flx="app.sidebar-nav.discovery-button.div--2"],
@@ -197,23 +199,23 @@ html:root:root {
 }
 
 [data-flx="app.generic-channel-item.long-pressable.click"][class*="channelItemSelected"] {
-	--text-primary: var(--up-ink);
-	--text-secondary: var(--up-ink);
-	--text-tertiary: var(--up-ink);
-	--text-tertiary-muted: var(--up-ink);
-	--text-primary-muted: var(--up-ink);
-	--surface-interactive-selected-color: var(--up-ink);
+	--text-primary: var(--up-on-acid);
+	--text-secondary: var(--up-on-acid);
+	--text-tertiary: var(--up-on-acid);
+	--text-tertiary-muted: var(--up-on-acid);
+	--text-primary-muted: var(--up-on-acid);
+	--surface-interactive-selected-color: var(--up-on-acid);
 	position: relative;
 	/* Runs back to the rail so the open channel reads as part of the slab */
 	margin-inline-start: 0;
 	padding-inline-start: 1rem;
 	background-color: var(--up-acid) !important;
-	color: var(--up-ink) !important;
+	color: var(--up-on-acid) !important;
 	font-weight: 700;
 }
 
 [data-flx="app.generic-channel-item.long-pressable.click"][class*="channelItemSelected"] :is(svg, span, button) {
-	color: var(--up-ink);
+	color: var(--up-on-acid);
 }
 
 /* Marching hazard stripe under the open channel */

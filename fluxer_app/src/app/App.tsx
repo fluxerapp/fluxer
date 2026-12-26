@@ -31,7 +31,9 @@ import {showMyselfTypingHelper} from '@app/features/devtools/utils/ShowMyselfTyp
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {AppI18nProvider} from '@app/features/i18n/components/AppI18nProvider';
 import MemberSidebar from '@app/features/member/state/MemberSidebar';
+import InterfaceSounds from '@app/features/mods/engine/InterfaceSounds';
 import ModMusicPlayer from '@app/features/mods/engine/ModMusicPlayer';
+import {ModScreenEffect} from '@app/features/mods/ModVisuals';
 import Mods from '@app/features/mods/state/Mods';
 import {createNamedLoadableComponent} from '@app/features/platform/components/loadable/LoadableComponent';
 import {Outlet, RouterProvider} from '@app/features/platform/components/router/RouterReact';
@@ -134,6 +136,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	}, []);
 	useEffect(() => {
 		ModMusicPlayer.start();
+		InterfaceSounds.start();
 	}, []);
 	useEffect(() => {
 		DownloadsStore.subscribe();
@@ -232,7 +235,9 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	useInstanceCustomCss(instanceBrandStyle.customCss, getInstanceCssOrigins());
 	const userCssApplied = !ThemeSettingsState.customCssOff;
 	useCustomThemeStyle({
-		enabledThemeCss: userCssApplied ? [Mods.themeCss, ThemeProfile.activeThemeCss].filter(Boolean).join('\n\n') : null,
+		enabledThemeCss: userCssApplied
+			? [Mods.themeCss, Mods.accentCss, ThemeProfile.activeThemeCss].filter(Boolean).join('\n\n')
+			: null,
 		customThemeCss: userCssApplied ? ThemeProfile.customThemeCss : null,
 		themeLibraryAssets: ThemeLibrary.assets,
 		themeLibraryLocalFiles: ThemeLibrary.localFiles,
@@ -277,6 +282,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 					{overlaysReady && voiceRuntime ? (
 						<voiceRuntime.VoiceRuntimeEffects data-flx="app.app.app-wrapper.voice-runtime-voice-runtime-effects" />
 					) : null}
+					<ModScreenEffect data-flx="app.app.app-wrapper.mod-screen-effect" />
 					{quickCssEditorOpen ? <QuickCssEditorHost data-flx="app.app.app-wrapper.quick-css-editor-host" /> : null}
 				</div>
 			</VoiceLiveKitRoot>

@@ -4,7 +4,9 @@ import {ConfirmModal} from '@app/features/app/components/dialogs/ConfirmModal';
 import {SettingsSection} from '@app/features/app/components/dialogs/shared/SettingsSection';
 import {SettingsTabContainer, SettingsTabContent} from '@app/features/app/components/dialogs/shared/SettingsTabLayout';
 import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
+import {ModFeelSection, ModLookSection} from '@app/features/mods/ModCustomizeSections';
 import {isSupportedAudioFile, ModPackageError} from '@app/features/mods/ModPackage';
+import {AUDIO_ACCEPT, formatVolume, NOT_AUDIO_MESSAGE} from '@app/features/mods/ModSettingsShared';
 import styles from '@app/features/mods/ModsTab.module.css';
 import type {Mod, ModTrack} from '@app/features/mods/ModTypes';
 import Mods from '@app/features/mods/state/Mods';
@@ -32,7 +34,6 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
-const AUDIO_ACCEPT = '.mp3,.ogg,.opus,.wav,.m4a,.aac,.flac,.webm';
 const MANIFEST_EXAMPLE = `{
   "name": "Night Shift",
   "author": "You",
@@ -47,7 +48,20 @@ const MANIFEST_EXAMPLE = `{
     "message": "sounds/ping.mp3",
     "direct-message": "sounds/dm.mp3",
     "incoming-ring": "sounds/ring.mp3"
-  }
+  },
+  "typing": {
+    "key": ["keys/a.wav", "keys/b.wav"],
+    "space": "keys/space.wav",
+    "enter": "keys/enter.wav",
+    "backspace": "keys/back.wav"
+  },
+  "clicks": {
+    "select": "clicks/tap.wav",
+    "on": "clicks/on.wav",
+    "off": "clicks/off.wav",
+    "hover": "clicks/hover.wav"
+  },
+  "wallpaper": "wallpaper.jpg"
 }`;
 
 function countLabel(count: number, one: string, many: string): string {
@@ -64,7 +78,10 @@ function describeContents(mod: Mod): string {
 	const parts = [
 		countLabel(mod.tracks.length, 'track', 'tracks'),
 		mod.themeCss ? 'theme' : '',
-		countLabel(Object.keys(mod.sounds).length, 'sound', 'sounds'),
+		countLabel(Object.keys(mod.sounds).length, 'alert sound', 'alert sounds'),
+		mod.typing ? 'typing sounds' : '',
+		mod.clicks ? 'selection sounds' : '',
+		mod.wallpaper ? 'wallpaper' : '',
 	].filter(Boolean);
 	return `${describeOrigin(mod)}. Includes ${parts.join(', ')}.`;
 }
@@ -92,7 +109,7 @@ async function addMusic(): Promise<void> {
 	const supported = files.filter((file) => isSupportedAudioFile(file.name));
 	if (files.length === 0) return;
 	if (supported.length === 0) {
-		ToastCommands.error("These files aren't audio that Fluxer can play. Use MP3, OGG, WAV, M4A or FLAC.");
+		ToastCommands.error(NOT_AUDIO_MESSAGE);
 		return;
 	}
 	try {
@@ -202,8 +219,6 @@ const TrackRow: React.FC<{track: ModTrack; own: boolean}> = observer(({track, ow
 	);
 });
 
-const formatVolume = (value: number): string => `${Math.round(value)}%`;
-
 const MusicSection: React.FC = observer(() => {
 	const {settings, currentTrack, modTracks, ownTracks, tracks} = Mods;
 	const playing = settings.musicPlaying && currentTrack !== null;
@@ -290,6 +305,13 @@ const MusicSection: React.FC = observer(() => {
 					</div>
 				) : null}
 				<Switch
+					label="React to what you do"
+					description="Music is quiet and muffled while you read, and opens up as you type and click."
+					value={settings.reactiveMusic}
+					onChange={(reactiveMusic) => Mods.update({reactiveMusic})}
+					data-flx="mods.mods-tab.music.switch.reactive-music"
+				/>
+				<Switch
 					label="Pause during voice calls"
 					description="Music fades out when you join a call and comes back when you leave."
 					value={settings.pauseInCalls}
@@ -320,7 +342,7 @@ const ModsSections: React.FC = observer(() => (
 		<SettingsSection
 			id="mods-library"
 			title="Your mods"
-			description="A mod can bring its own music, theme and sounds. One mod can be on at a time."
+			description="A mod can bring its own music, theme, sounds and wallpaper. One mod can be on at a time."
 			actions={
 				<Button
 					variant="secondary"
@@ -346,6 +368,8 @@ const ModsSections: React.FC = observer(() => (
 			</div>
 		</SettingsSection>
 		<MusicSection data-flx="mods.mods-tab.music-section" />
+		<ModFeelSection data-flx="mods.mods-tab.mod-feel-section" />
+		<ModLookSection data-flx="mods.mods-tab.mod-look-section" />
 		<SettingsSection
 			id="mods-parts"
 			title="What mods can change"
@@ -372,6 +396,20 @@ const ModsSections: React.FC = observer(() => (
 					value={Mods.settings.parts.sounds}
 					onChange={(value) => Mods.setPart('sounds', value)}
 					data-flx="mods.mods-tab.parts.switch.sounds"
+				/>
+				<Switch
+					label="Typing and selection sounds"
+					description="Only used where you picked “Match my mod”."
+					value={Mods.settings.parts.interface}
+					onChange={(value) => Mods.setPart('interface', value)}
+					data-flx="mods.mods-tab.parts.switch.interface"
+				/>
+				<Switch
+					label="Wallpaper"
+					description="A wallpaper you chose yourself is always used first."
+					value={Mods.settings.parts.wallpaper}
+					onChange={(value) => Mods.setPart('wallpaper', value)}
+					data-flx="mods.mods-tab.parts.switch.wallpaper"
 				/>
 			</div>
 		</SettingsSection>

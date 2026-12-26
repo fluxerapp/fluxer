@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {Mod, ModTrack} from '@app/features/mods/ModTypes';
+import type {Mod, ModAsset, ModAssetId, ModTrack} from '@app/features/mods/ModTypes';
 import {getProtectedIndexedDB} from '@app/features/platform/state/ProtectedWebStorage';
 
 const DB_NAME = 'FluxerMods';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const MODS_STORE = 'mods';
 const TRACKS_STORE = 'tracks';
-type StoreName = typeof MODS_STORE | typeof TRACKS_STORE;
+const ASSETS_STORE = 'assets';
+type StoreName = typeof MODS_STORE | typeof TRACKS_STORE | typeof ASSETS_STORE;
 const indexedDb = getProtectedIndexedDB();
 
 let opening: Promise<IDBDatabase> | null = null;
@@ -20,10 +21,18 @@ function openDb(): Promise<IDBDatabase> {
 		}
 		const request = indexedDb.open(DB_NAME, DB_VERSION);
 		request.onupgradeneeded = () => {
-			request.result.createObjectStore(MODS_STORE, {keyPath: 'id'});
-			request.result.createObjectStore(TRACKS_STORE, {keyPath: 'id'});
+			for (const store of [MODS_STORE, TRACKS_STORE, ASSETS_STORE]) {
+				if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store, {keyPath: 'id'});
+			}
 		};
-		request.onsuccess = () => resolve(request.result);
+		request.onsuccess = () => {
+			const db = request.result;
+			db.onversionchange = () => {
+				db.close();
+				opening = null;
+			};
+			resolve(db);
+		};
 		request.onerror = () => reject(request.error ?? new Error('Failed to open the mods database'));
 	}).catch((error: unknown) => {
 		opening = null;
@@ -55,3 +64,8 @@ export const saveTrack = (track: ModTrack): Promise<unknown> =>
 	run(TRACKS_STORE, 'readwrite', (store) => store.put(track));
 export const deleteTrack = (id: string): Promise<unknown> =>
 	run(TRACKS_STORE, 'readwrite', (store) => store.delete(id));
+export const listAssets = (): Promise<Array<ModAsset>> => run(ASSETS_STORE, 'readonly', (store) => store.getAll());
+export const saveAsset = (asset: ModAsset): Promise<unknown> =>
+	run(ASSETS_STORE, 'readwrite', (store) => store.put(asset));
+export const deleteAsset = (id: ModAssetId): Promise<unknown> =>
+	run(ASSETS_STORE, 'readwrite', (store) => store.delete(id));

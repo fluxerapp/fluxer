@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.wallpaper {
+	position: absolute;
+	inset: 0;
+	z-index: -2;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.wallpaperMedia {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.wallpaperDim {
+	position: absolute;
+	inset: 0;
+	background-color: var(--background-secondary-lighter);
+}
+
+.effect {
+	position: fixed;
+	inset: 0;
+	z-index: 2147483000;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.scanlines {
+	background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.2) 0 1px, transparent 1px 3px);
+}
+
+.vignette {
+	background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.55) 115%);
+}
+
+.grainLayer {
+	position: absolute;
+	inset: -160px;
+	opacity: 0.09;
+}
+
+:global(html.window-focused:not(.reduced-motion)) .grainLayer {
+	animation: grain-shift 700ms steps(1) infinite;
+}
+
+@keyframes grain-shift {
+	0% {
+		transform: translate(0, 0);
+	}
+
+	20% {
+		transform: translate(-70px, 40px);
+	}
+
+	40% {
+		transform: translate(50px, -90px);
+	}
+
+	60% {
+		transform: translate(-120px, -30px);
+	}
+
+	80% {
+		transform: translate(90px, 110px);
+	}
+}
