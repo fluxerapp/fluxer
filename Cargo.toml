@@ -151,3 +151,4 @@ scan_fmt = { path = "fluxer_voice/third-party/scan_fmt" }
 sonora = { path = "fluxer_voice/third-party/sonora/sonora" }
 sonora-aec3 = { path = "fluxer_voice/third-party/sonora/sonora-aec3" }
 sonora-agc2 = { path = "fluxer_voice/third-party/sonora/sonora-agc2" }
+tract-linalg = { path = "fluxer_voice/third-party/tract-linalg" }
