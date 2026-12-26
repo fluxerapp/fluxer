@@ -30,7 +30,7 @@ import {
 	DEFAULT_VOICE_PROCESSING_MODE,
 	type VoiceProcessingMode,
 } from '@app/features/voice/utils/VoiceProcessingProfile';
-import {clampVoiceVolumePercent} from '@app/features/voice/utils/VoiceVolumeUtils';
+import {clampVoiceVolumePercent, cubicStoredVoiceVolumePercent} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {
 	DEFAULT_FLUXER_VOICE_INPUT_CHANNELS,
@@ -311,6 +311,20 @@ function applyOutputVolumeRecalibrationMigrationV1(parsed: Record<string, unknow
 	return true;
 }
 
+function applyVolumeCurveCubicMigrationV1(parsed: Record<string, unknown>): boolean {
+	if (parsed.volumeCurveCubicV1 === true) {
+		return false;
+	}
+	for (const key of ['inputVolume', 'outputVolume'] as const) {
+		const value = parsed[key];
+		if (typeof value === 'number') {
+			parsed[key] = cubicStoredVoiceVolumePercent(value);
+		}
+	}
+	parsed.volumeCurveCubicV1 = true;
+	return true;
+}
+
 function applyScreenShareAv1OptOutMigrationV1(parsed: Record<string, unknown>): boolean {
 	if (parsed.screenShareAv1OptOutMigratedV1 === true) {
 		return false;
@@ -503,6 +517,7 @@ class VoiceSettings {
 	screenShareAudioConsentMigratedV1 = false;
 	screenShareAudioDefaultOnMigratedV1 = false;
 	outputVolumeRecalibratedV1 = false;
+	volumeCurveCubicV1 = false;
 	backgroundImageId = NONE_BACKGROUND_ID;
 	backgroundImages: Array<BackgroundImage> = [];
 	backgroundBlurStrength = CAMERA_EFFECT_STRENGTH_DEFAULT;
@@ -637,6 +652,7 @@ class VoiceSettings {
 			changed = applyManualAudioSourcesOptOutResetMigrationV1(parsed) || changed;
 			changed = applyScreenShareContentHintDefaultMigrationV1(parsed) || changed;
 			changed = applyOutputVolumeRecalibrationMigrationV1(parsed) || changed;
+			changed = applyVolumeCurveCubicMigrationV1(parsed) || changed;
 			changed = applyVideoQualityNormalisationMigration(parsed) || changed;
 			changed = applyScreenShareAv1OptOutMigrationV1(parsed) || changed;
 			changed = applyScreenShareHevcOptOutMigrationV1(parsed) || changed;
@@ -652,6 +668,7 @@ class VoiceSettings {
 				AppStorage.setItem('VoiceSettings', JSON.stringify(parsed));
 			}
 			this.outputVolumeRecalibratedV1 = parsed.outputVolumeRecalibratedV1 === true;
+			this.volumeCurveCubicV1 = parsed.volumeCurveCubicV1 === true;
 			this.screenShareAv1OptOutMigratedV1 = parsed.screenShareAv1OptOutMigratedV1 === true;
 			this.screenShareHevcOptOutMigratedV1 = parsed.screenShareHevcOptOutMigratedV1 === true;
 			this.manualAudioSourcesOptOutResetMigratedV1 = parsed.manualAudioSourcesOptOutResetMigratedV1 === true;
@@ -699,6 +716,7 @@ class VoiceSettings {
 				'screenShareAudioConsentMigratedV1',
 				'screenShareAudioDefaultOnMigratedV1',
 				'outputVolumeRecalibratedV1',
+				'volumeCurveCubicV1',
 				'backgroundImageId',
 				'backgroundImages',
 				'backgroundBlurStrength',
