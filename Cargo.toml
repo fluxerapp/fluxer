@@ -76,6 +76,7 @@ exclude = [
 	"fluxer_voice/third-party/scan_fmt",
 	"fluxer_voice/third-party/cpal",
 	"fluxer_voice/third-party/deep_filter/libDF",
+	"fluxer_voice/third-party/tract-linalg",
 ]
 resolver = "2"
 
