@@ -9,8 +9,8 @@ use crate::{
         generated::{
             snowflake,
             types::{
-                AdminUserFeatureLimitRequestLimit, AdminUserMessageShredRequestEntriesItem,
-                AdminUserMessageShredRequestPreviewToken,
+                AdminUserFeatureLimitRequestLimit, AdminUserMessageShredPreviewRequestEntriesItem,
+                AdminUserMessageShredRequestEntriesItem, AdminUserMessageShredRequestPreviewToken,
             },
         },
         premium_refunds::{PremiumRefundResult, format_minor_amount},
@@ -591,6 +591,7 @@ pub async fn dispatch(
             )
         }
         "message_shred" => message_shred(client, user_id, form).await,
+        "remove_messages" => remove_messages(client, user_id, form).await,
         _ => DispatchOutcome::error(format!("Unknown user action: {action}")),
     }
 }
@@ -793,6 +794,75 @@ async fn message_shred(
         Ok(plan) => plan,
         Err(error) => return DispatchOutcome::error(error),
     };
+    queue_planned_shred(client, user_id, plan, &basis, preview_token).await
+}
+
+async fn remove_messages(
+    client: &AdminApiClient,
+    user_id: &str,
+    form: &MultiValueForm,
+) -> DispatchOutcome {
+    let mut basis = match basis_from_form(form) {
+        Ok(basis) => basis,
+        Err(message) => return DispatchOutcome::error(message),
+    };
+    let BasisSubmission::Enforcement(submission) = &mut basis else {
+        return DispatchOutcome::error("Choose a basis");
+    };
+    let csv = submission
+        .decision
+        .evidence
+        .drain(..)
+        .map(|item| format!("{},{}\n", item.channel_id, item.message_id))
+        .collect::<String>();
+    let report_ids = form.values("report_ids").join("\n");
+    let plan = match plan_message_shred(client, user_id, &csv, Some(&report_ids)).await {
+        Ok(plan) => plan,
+        Err(error) => return DispatchOutcome::error(error),
+    };
+    if plan.entries.is_empty() {
+        return DispatchOutcome::error("Tick at least one message to remove");
+    }
+    let entries = plan
+        .entries
+        .iter()
+        .map(
+            |(channel_id, message_id)| AdminUserMessageShredPreviewRequestEntriesItem {
+                channel_id: snowflake(channel_id),
+                message_id: snowflake(message_id),
+            },
+        )
+        .collect();
+    let preview = match client.preview_message_shred(user_id, entries).await {
+        Ok(preview) => preview,
+        Err(error) => {
+            return decision_failure("Failed to check the messages", user_id, &error);
+        }
+    };
+    let expected = i64::try_from(plan.entries.len()).unwrap_or(i64::MAX);
+    if !preview.skipped.is_empty() || i64::from(*preview.message_count) != expected {
+        return DispatchOutcome::error(
+            "Some of these messages are gone or were not sent by this user. Nothing was removed. Reload and review.",
+        );
+    }
+    let Ok(preview_token) = preview
+        .preview_token
+        .parse::<AdminUserMessageShredRequestPreviewToken>()
+    else {
+        return DispatchOutcome::error("Failed to check the messages");
+    };
+    let mut outcome = queue_planned_shred(client, user_id, plan, &basis, preview_token).await;
+    outcome.redirect_params.clear();
+    outcome
+}
+
+async fn queue_planned_shred(
+    client: &AdminApiClient,
+    user_id: &str,
+    plan: MessageShredPlan,
+    basis: &BasisSubmission,
+    preview_token: AdminUserMessageShredRequestPreviewToken,
+) -> DispatchOutcome {
     let listed = plan.entries.len();
     let entries = plan
         .entries
@@ -805,7 +875,7 @@ async fn message_shred(
         )
         .collect();
     let response = match client
-        .queue_message_shred(user_id, entries, &basis, preview_token)
+        .queue_message_shred(user_id, entries, basis, preview_token)
         .await
     {
         Ok(response) => response,

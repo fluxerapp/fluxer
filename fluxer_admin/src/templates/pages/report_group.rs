@@ -16,6 +16,7 @@ use crate::{
                 message_lookup_href, reason_repeats_category, report_category,
                 report_queue_group_href, report_queue_view_switch,
             },
+            report_quick_actions::{QuickActions, QuickSubject, ResolveTarget, quick_actions_card},
             report_webhook::reported_webhook,
             section_card::section_card,
         },
@@ -191,6 +192,7 @@ pub fn report_group_page(
                         @if view.in_queue {
                             (queue_card(&config.base_path, view, &open))
                         }
+                        (group_quick_actions(config, auth, view, &open, &page_url))
                         @if can_resolve && !open.is_empty() {
                             (resolve_all_card(&config.base_path, auth, view, &open, &page_url))
                         }
@@ -204,6 +206,41 @@ pub fn report_group_page(
         ))
     };
     admin_layout(config, auth, &title, "reports", None, content)
+}
+
+fn group_quick_actions(
+    config: &AdminConfig,
+    auth: &AuthContext,
+    view: &ReportGroupView<'_>,
+    open: &[&ReportEntry],
+    page_url: &str,
+) -> Markup {
+    let subject = match view.target_key.split_once(':') {
+        Some(("user", id)) => QuickSubject::User {
+            id,
+            bot: open
+                .first()
+                .is_some_and(|report| report.reported_user_bot == Some(true)),
+        },
+        Some(("guild", id)) => QuickSubject::Guild(id),
+        _ => QuickSubject::Other,
+    };
+    let contexts = view.message_reports.iter().collect::<Vec<_>>();
+    quick_actions_card(&QuickActions {
+        base: &config.base_path,
+        acls: auth.acls(),
+        csrf_token: view.csrf_token,
+        open,
+        contexts: &contexts,
+        subject,
+        resolve: ResolveTarget::Group {
+            back: page_url,
+            loaded_at: view.loaded_at,
+            in_queue: view.in_queue,
+        },
+        refresh_target: "#report-group",
+        self_hosted: config.self_hosted,
+    })
 }
 
 fn summary_card(

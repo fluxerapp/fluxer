@@ -43,6 +43,7 @@ use crate::{
             },
             page_container::page_header_with_back,
             report_category::report_category,
+            report_quick_actions::{QuickActions, QuickSubject, ResolveTarget, quick_actions_card},
             report_webhook::{
                 ReportedWebhook, reported_webhook, webhook_creator_badges, webhook_creator_link,
                 webhook_identity,
@@ -534,6 +535,43 @@ fn take_action_subject(report: &ReportEntry) -> Option<&str> {
         0 | 1 => report.reported_user_id.as_deref(),
         _ => None,
     }
+}
+
+fn quick_actions(
+    config: &AdminConfig,
+    auth: &AuthContext,
+    report: &ReportEntry,
+    csrf_token: &str,
+    in_queue: bool,
+) -> Markup {
+    if report.status != 0 {
+        return html! {};
+    }
+    let subject = match (
+        take_action_subject(report),
+        report.reported_guild_id.as_deref(),
+    ) {
+        (Some(id), _) => QuickSubject::User {
+            id,
+            bot: report.reported_user_bot == Some(true),
+        },
+        (None, Some(id)) if report.report_type == 2 => QuickSubject::Guild(id),
+        _ => QuickSubject::Other,
+    };
+    quick_actions_card(&QuickActions {
+        base: &config.base_path,
+        acls: auth.acls(),
+        csrf_token,
+        open: &[report],
+        contexts: &[report],
+        subject,
+        resolve: ResolveTarget::Report {
+            report_id: &report.report_id,
+            in_queue,
+        },
+        refresh_target: "#report-detail",
+        self_hosted: config.self_hosted,
+    })
 }
 
 fn review_claim_notice(auth: &AuthContext, report: &ReportEntry) -> Markup {
@@ -1504,6 +1542,7 @@ pub fn report_detail_page(
                 @if in_queue {
                     (queue_card(base, report, csrf_token))
                 }
+                (quick_actions(config, auth, report, csrf_token, in_queue))
                 (status_card(config, report))
                 (actions_card(config, auth, report, csrf_token, in_queue))
                 (custom_status_card(config, auth, report, live, csrf_token))
