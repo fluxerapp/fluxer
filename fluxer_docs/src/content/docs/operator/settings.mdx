@@ -135,7 +135,7 @@ Every address comes from `FLUXER_DOMAIN`. Set these only for a part on another a
 <dl class="flx-settings">
 <div class="flx-setting" id="fluxer_admin_endpoint">
 <dt>`FLUXER_ADMIN_ENDPOINT`</dt>
-<dd>The public address of the admin panel. When it's empty, Fluxer uses the public origin followed by `FLUXER_ADMIN_BASE_PATH`. When its host isn't `FLUXER_DOMAIN`, such as `https://admin.example.com`, the edge also serves that host and redirects the admin path on `FLUXER_DOMAIN` there. See [serve the admin panel on its own address](/operator/configuration/#serve-the-admin-panel-on-its-own-address). The admin sign-in redirect is this address followed by `/oauth2_callback`, the single sign-on redirect is this address followed by `/sso/callback`, and the admin panel uses secure cookies when the address starts with `https`.</dd>
+<dd>The public address of the admin panel. When it's empty, Fluxer uses the public origin followed by `FLUXER_ADMIN_BASE_PATH`. When its host isn't `FLUXER_DOMAIN`, such as `https://admin.example.com`, the edge also serves that host and redirects the admin path on `FLUXER_DOMAIN` there. The admin sign-in redirect is this address followed by `/oauth2_callback`, the single sign-on redirect is this address followed by `/sso/callback`, and the admin panel uses secure cookies when the address starts with `https`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_api_client_endpoint">
 <dt>`FLUXER_API_CLIENT_ENDPOINT`</dt>

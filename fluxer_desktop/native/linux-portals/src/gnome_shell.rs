@@ -75,26 +75,30 @@ pub fn resolve_gnome_shell_window_pid(token: &str) -> Result<Option<u32>, String
     if !is_safe_shell_eval_token(token) {
         return Err("resolveWindowPid: token failed validation".into());
     }
-    let conn = zbus::blocking::connection::Builder::session()
-        .map_err(|err| format!("openSessionBus failed: {err}"))?
-        .method_timeout(GNOME_SHELL_EVAL_TIMEOUT)
-        .build()
-        .map_err(|err| format!("openSessionBus failed: {err}"))?;
-    let proxy = zbus::blocking::Proxy::new(
-        &conn,
-        GNOME_SHELL_DESTINATION,
-        GNOME_SHELL_PATH,
-        GNOME_SHELL_INTERFACE,
-    )
-    .map_err(|err| format!("shell Eval failed: {err}"))?;
-    let script = build_window_pid_script(token);
-    let (success, payload): (bool, String) = proxy
-        .call("Eval", &(script.as_str(),))
+    zbus::block_on(async {
+        let conn = zbus::connection::Builder::session()
+            .method_timeout(GNOME_SHELL_EVAL_TIMEOUT)
+            .build()
+            .await
+            .map_err(|err| format!("openSessionBus failed: {err}"))?;
+        let proxy = zbus::Proxy::new(
+            &conn,
+            GNOME_SHELL_DESTINATION,
+            GNOME_SHELL_PATH,
+            GNOME_SHELL_INTERFACE,
+        )
+        .await
         .map_err(|err| format!("shell Eval failed: {err}"))?;
-    if !success {
-        return Ok(None);
-    }
-    Ok(parse_shell_eval_pid_payload(&payload))
+        let script = build_window_pid_script(token);
+        let (success, payload): (bool, String) = proxy
+            .call("Eval", &(script.as_str(),))
+            .await
+            .map_err(|err| format!("shell Eval failed: {err}"))?;
+        if !success {
+            return Ok(None);
+        }
+        Ok(parse_shell_eval_pid_payload(&payload))
+    })
 }
 
 #[cfg(not(target_os = "linux"))]

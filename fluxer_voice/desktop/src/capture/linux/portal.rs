@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::future::Future;
+use std::num::NonZeroUsize;
 use std::os::fd::OwnedFd;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -11,8 +12,10 @@ use std::time::Duration;
 
 use futures_lite::{FutureExt, StreamExt, future};
 use zbus::message::Type as MessageType;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
-use zbus::{Connection, MatchRule, MessageStream, Proxy};
+use zbus::{
+    Connection, DBusError, MatchRule, MessageStream, OwnedObjectPath, OwnedVariant, Proxy, Variant,
+    fdo,
+};
 
 use super::policy::{
     CursorPlan, HANDLE_TOKEN_RANDOM_BYTES, PERSIST_MODE_PERSISTENT, PORTAL_DESTINATION,
@@ -30,13 +33,6 @@ const PORTAL_DIALOG_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const CANCEL_POLL_INTERVAL: Duration = Duration::from_millis(100);
 const RESPONSE_BODY_BYTES_MAX: usize = 1024 * 1024;
 const RESPONSE_RESULTS_MAX: usize = 64;
-const NO_BACKEND_ERRORS: [&str; 5] = [
-    "org.freedesktop.DBus.Error.ServiceUnknown",
-    "org.freedesktop.DBus.Error.UnknownInterface",
-    "org.freedesktop.DBus.Error.UnknownMethod",
-    "org.freedesktop.DBus.Error.UnknownObject",
-    "org.freedesktop.DBus.Error.UnknownProperty",
-];
 
 #[derive(Debug, Clone)]
 pub struct PortalRequest {
@@ -75,7 +71,7 @@ impl PortalSession {
         if self.closed_by_portal.load(Ordering::Acquire) {
             return Ok(());
         }
-        async_io::block_on(close_object(
+        zbus::block_on(close_object(
             &self.connection,
             &self.handle,
             SESSION_INTERFACE,
@@ -103,7 +99,7 @@ impl PortalSession {
                     thread_stop.wait().await;
                     false
                 };
-                if async_io::block_on(closed.or(stopped)) {
+                if zbus::block_on(closed.or(stopped)) {
                     closed_by_portal.store(true, Ordering::Release);
                     on_closed();
                 }
@@ -182,10 +178,17 @@ impl Drop for PortalSession {
 }
 
 fn bus_failure(error: zbus::Error) -> PortalFailure {
-    if let zbus::Error::MethodError(name, _, _) = &error
-        && NO_BACKEND_ERRORS.contains(&name.as_str())
+    if let zbus::Error::FDO(error) = &error
+        && matches!(
+            **error,
+            fdo::Error::ServiceUnknown(_)
+                | fdo::Error::UnknownInterface(_)
+                | fdo::Error::UnknownMethod(_)
+                | fdo::Error::UnknownObject(_)
+                | fdo::Error::UnknownProperty(_)
+        )
     {
-        return PortalFailure::NoBackend(name.to_string());
+        return PortalFailure::NoBackend(error.name().to_string());
     }
     PortalFailure::Bus(error.to_string())
 }
@@ -204,41 +207,41 @@ async fn close_object(
         .map_err(bus_failure)
 }
 
-fn unwrap_variant<'a>(value: &'a Value<'a>) -> &'a Value<'a> {
+fn unwrap_variant<'a>(value: &'a Variant<'a>) -> &'a Variant<'a> {
     match value {
-        Value::Value(inner) => inner.as_ref(),
+        Variant::Variant(inner) => inner.as_ref(),
         other => other,
     }
 }
 
-fn read_u32(value: &Value<'_>) -> Option<u32> {
+fn read_u32(value: &Variant<'_>) -> Option<u32> {
     match unwrap_variant(value) {
-        Value::U32(number) => Some(*number),
-        Value::I32(number) => u32::try_from(*number).ok(),
+        Variant::U32(number) => Some(*number),
+        Variant::I32(number) => u32::try_from(*number).ok(),
         _ => None,
     }
 }
 
-fn read_i32(value: &Value<'_>) -> Option<i32> {
+fn read_i32(value: &Variant<'_>) -> Option<i32> {
     match unwrap_variant(value) {
-        Value::I32(number) => Some(*number),
-        Value::U32(number) => i32::try_from(*number).ok(),
+        Variant::I32(number) => Some(*number),
+        Variant::U32(number) => i32::try_from(*number).ok(),
         _ => None,
     }
 }
 
-fn read_string(value: &Value<'_>) -> Option<String> {
+fn read_string(value: &Variant<'_>) -> Option<String> {
     match unwrap_variant(value) {
-        Value::Str(text) if text.as_str().len() <= PORTAL_STRING_BYTES_MAX => {
+        Variant::Str(text) if text.as_str().len() <= PORTAL_STRING_BYTES_MAX => {
             Some(text.as_str().to_owned())
         }
-        Value::ObjectPath(path) => Some(path.as_str().to_owned()),
+        Variant::ObjectPath(path) => Some(path.as_str().to_owned()),
         _ => None,
     }
 }
 
-fn read_pair(value: &Value<'_>) -> Option<(i32, i32)> {
-    let Value::Structure(structure) = unwrap_variant(value) else {
+fn read_pair(value: &Variant<'_>) -> Option<(i32, i32)> {
+    let Variant::Structure(structure) = unwrap_variant(value) else {
         return None;
     };
     let [first, second] = structure.fields() else {
@@ -251,22 +254,22 @@ fn protocol(reason: &str) -> PortalFailure {
     PortalFailure::Protocol(reason.to_owned())
 }
 
-fn parse_stream(entry: &Value<'_>) -> Result<PortalStream, PortalFailure> {
-    let Value::Structure(structure) = unwrap_variant(entry) else {
+fn parse_stream(entry: &Variant<'_>) -> Result<PortalStream, PortalFailure> {
+    let Variant::Structure(structure) = unwrap_variant(entry) else {
         return Err(protocol("a stream is not a structure"));
     };
     let [node, properties] = structure.fields() else {
         return Err(protocol("a stream has the wrong arity"));
     };
     let node_id = read_u32(node).ok_or_else(|| protocol("a stream node id is not u32"))?;
-    let Value::Dict(dict) = unwrap_variant(properties) else {
+    let Variant::Dict(dict) = unwrap_variant(properties) else {
         return Err(protocol("stream properties are not a dictionary"));
     };
     let mut builder = PortalStreamBuilder::default();
     let invalid =
         |error: super::streams::InvalidPortalStream| PortalFailure::Protocol(error.to_string());
     for (key, value) in dict.iter() {
-        let Value::Str(key) = key else {
+        let Variant::Str(key) = key else {
             return Err(protocol("a stream property key is not a string"));
         };
         match key.as_str() {
@@ -293,11 +296,11 @@ fn parse_stream(entry: &Value<'_>) -> Result<PortalStream, PortalFailure> {
     builder.finish(node_id).map_err(invalid)
 }
 
-fn parse_streams(results: &HashMap<String, OwnedValue>) -> Result<PortalStream, PortalFailure> {
+fn parse_streams(results: &HashMap<String, OwnedVariant>) -> Result<PortalStream, PortalFailure> {
     let Some(raw) = results.get("streams") else {
         return Err(PortalFailure::NoStreams);
     };
-    let Value::Array(array) = unwrap_variant(raw) else {
+    let Variant::Array(array) = unwrap_variant(raw) else {
         return Err(protocol("streams is not an array"));
     };
     if array.len() > PORTAL_STREAMS_MAX {
@@ -328,7 +331,7 @@ struct Portal<'a> {
 }
 
 enum Waited {
-    Response(Result<(u32, HashMap<String, OwnedValue>), PortalFailure>),
+    Response(Result<(u32, HashMap<String, OwnedVariant>), PortalFailure>),
     Timeout,
     Cancelled,
 }
@@ -343,11 +346,10 @@ impl Portal<'_> {
         )
         .await
         .map_err(bus_failure)?;
-        let value: OwnedValue = match properties.call("Get", &(SCREEN_CAST_INTERFACE, name)).await {
+        let value: OwnedVariant = match properties.call("Get", &(SCREEN_CAST_INTERFACE, name)).await
+        {
             Ok(value) => value,
-            Err(zbus::Error::MethodError(error, _, _))
-                if error.as_str() == "org.freedesktop.DBus.Error.InvalidArgs" =>
-            {
+            Err(zbus::Error::FDO(error)) if matches!(*error, fdo::Error::InvalidArgs(_)) => {
                 return Ok(None);
             }
             Err(error) => return Err(bus_failure(error)),
@@ -372,7 +374,7 @@ impl Portal<'_> {
             if body.len() > RESPONSE_BODY_BYTES_MAX {
                 return Waited::Response(Err(protocol("the portal response is too large")));
             }
-            let parsed: Result<(u32, HashMap<String, OwnedValue>), _> = body.deserialize();
+            let parsed: Result<(u32, HashMap<String, OwnedVariant>), _> = body.deserialize();
             Waited::Response(match parsed {
                 Ok((_, results)) if results.len() > RESPONSE_RESULTS_MAX => {
                     Err(protocol("the portal response has too many results"))
@@ -401,12 +403,12 @@ impl Portal<'_> {
         let rule = MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(PORTAL_DESTINATION)
-            .and_then(|builder| builder.interface(SESSION_INTERFACE))
-            .and_then(|builder| builder.member("Closed"))
-            .and_then(|builder| builder.path(session.to_owned()))
-            .map_err(bus_failure)?
-            .build();
-        MessageStream::for_match_rule(rule, &self.connection, Some(1))
+            .interface(SESSION_INTERFACE)
+            .member("Closed")
+            .path(session.to_owned())
+            .build()
+            .map_err(bus_failure)?;
+        MessageStream::for_match_rule(rule, &self.connection, NonZeroUsize::new(1))
             .await
             .map_err(bus_failure)
     }
@@ -416,12 +418,12 @@ impl Portal<'_> {
         let rule = MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(PORTAL_DESTINATION)
-            .and_then(|builder| builder.interface(REQUEST_INTERFACE))
-            .and_then(|builder| builder.member("Response"))
-            .and_then(|builder| builder.path(expected.clone()))
-            .map_err(bus_failure)?
-            .build();
-        let stream = MessageStream::for_match_rule(rule, &self.connection, Some(8))
+            .interface(REQUEST_INTERFACE)
+            .member("Response")
+            .path(expected.clone())
+            .build()
+            .map_err(bus_failure)?;
+        let stream = MessageStream::for_match_rule(rule, &self.connection, NonZeroUsize::new(8))
             .await
             .map_err(bus_failure)?;
         Ok((expected, stream))
@@ -441,7 +443,7 @@ impl Portal<'_> {
         expected: &str,
         reply: Result<OwnedObjectPath, zbus::Error>,
         mut stream: MessageStream,
-    ) -> Result<HashMap<String, OwnedValue>, PortalFailure> {
+    ) -> Result<HashMap<String, OwnedVariant>, PortalFailure> {
         let reply = reply.map_err(bus_failure)?;
         if reply.as_str() != expected {
             self.close_request(reply.as_str()).await;
@@ -470,9 +472,12 @@ impl Portal<'_> {
         let expected_session = session_path(&self.unique_name, &session_token);
         let closed_signal = self.subscribe_session_closed(&expected_session).await?;
         let (expected, stream) = self.subscribe(&token).await?;
-        let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-        options.insert("handle_token", Value::from(token.as_str()));
-        options.insert("session_handle_token", Value::from(session_token.as_str()));
+        let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+        options.insert("handle_token", Variant::from(token.as_str()));
+        options.insert(
+            "session_handle_token",
+            Variant::from(session_token.as_str()),
+        );
         let reply = self.screen_cast.call("CreateSession", &(options,)).await;
         let results = self.complete(&expected, reply, stream).await?;
         let handle = results
@@ -500,18 +505,18 @@ impl Portal<'_> {
     ) -> Result<(), PortalFailure> {
         let token = mint_token("fluxer_sc_select")?;
         let (expected, stream) = self.subscribe(&token).await?;
-        let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-        options.insert("handle_token", Value::from(token.as_str()));
-        options.insert("types", Value::from(types));
-        options.insert("multiple", Value::from(false));
+        let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+        options.insert("handle_token", Variant::from(token.as_str()));
+        options.insert("types", Variant::from(types));
+        options.insert("multiple", Variant::from(false));
         if let Some(mode) = cursor.portal_mode() {
-            options.insert("cursor_mode", Value::from(mode));
+            options.insert("cursor_mode", Variant::from(mode));
         }
         if persist {
-            options.insert("persist_mode", Value::from(PERSIST_MODE_PERSISTENT));
+            options.insert("persist_mode", Variant::from(PERSIST_MODE_PERSISTENT));
         }
         if let Some(restore_token) = restore_token {
-            options.insert("restore_token", Value::from(restore_token));
+            options.insert("restore_token", Variant::from(restore_token));
         }
         let reply = self
             .screen_cast
@@ -524,11 +529,11 @@ impl Portal<'_> {
         &self,
         session: &OwnedObjectPath,
         parent_window: &str,
-    ) -> Result<HashMap<String, OwnedValue>, PortalFailure> {
+    ) -> Result<HashMap<String, OwnedVariant>, PortalFailure> {
         let token = mint_token("fluxer_sc_start")?;
         let (expected, stream) = self.subscribe(&token).await?;
-        let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-        options.insert("handle_token", Value::from(token.as_str()));
+        let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+        options.insert("handle_token", Variant::from(token.as_str()));
         let reply = self
             .screen_cast
             .call("Start", &(session, parent_window, options))
@@ -537,8 +542,8 @@ impl Portal<'_> {
     }
 
     async fn open_remote(&self, session: &OwnedObjectPath) -> Result<OwnedFd, PortalFailure> {
-        let options: HashMap<&str, Value<'_>> = HashMap::new();
-        let fd: zbus::zvariant::OwnedFd = self
+        let options: HashMap<&str, Variant<'_>> = HashMap::new();
+        let fd: zbus::OwnedFd = self
             .screen_cast
             .call("OpenPipeWireRemote", &(session, options))
             .await
@@ -549,7 +554,6 @@ impl Portal<'_> {
 
 async fn connect() -> Result<Connection, PortalFailure> {
     zbus::connection::Builder::session()
-        .map_err(|error| PortalFailure::NoBackend(format!("no session bus: {error}")))?
         .method_timeout(PORTAL_METHOD_TIMEOUT)
         .build()
         .await
@@ -694,5 +698,5 @@ pub fn open_share(
     request: &PortalRequest,
     cancel: &AtomicBool,
 ) -> Result<PortalShare, PortalFailure> {
-    async_io::block_on(open_share_async(request, cancel))
+    zbus::block_on(open_share_async(request, cancel))
 }

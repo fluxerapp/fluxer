@@ -4,13 +4,10 @@
 use std::time::Duration;
 
 #[cfg(target_os = "linux")]
-use zbus::{
-    blocking::{Connection, Proxy},
-    zvariant::{OwnedValue, Value},
-};
+use zbus::{Connection, OwnedVariant, Proxy, Variant};
 
 #[cfg(target_os = "linux")]
-pub(crate) fn value_of_owned(value: &OwnedValue) -> &Value<'_> {
+pub(crate) fn value_of_owned(value: &OwnedVariant) -> &Variant<'_> {
     use std::ops::Deref as _;
     value.deref()
 }
@@ -60,33 +57,40 @@ pub fn resolve_kwin_window_pid(token: &str) -> Result<Option<u32>, ResolveError>
     if !is_safe_kwin_path_segment(token) {
         return Err(ResolveError::InvalidToken);
     }
-    let conn = zbus::blocking::connection::Builder::session()
-        .map_err(|_| ResolveError::DbusOpenFailed)?
-        .method_timeout(REQUEST_TIMEOUT)
-        .build()
-        .map_err(|_| ResolveError::DbusOpenFailed)?;
-    Ok(resolve_kwin_window_pid_on(&conn, token))
+    zbus::block_on(async {
+        let conn = zbus::connection::Builder::session()
+            .method_timeout(REQUEST_TIMEOUT)
+            .build()
+            .await
+            .map_err(|_| ResolveError::DbusOpenFailed)?;
+        Ok(resolve_kwin_window_pid_on(&conn, token).await)
+    })
 }
 
 #[cfg(target_os = "linux")]
-fn resolve_kwin_window_pid_on(conn: &Connection, token: &str) -> Option<u32> {
+async fn resolve_kwin_window_pid_on(conn: &Connection, token: &str) -> Option<u32> {
     let path = build_kwin_window_path(token);
-    let proxy = Proxy::new(conn, KWIN_DESTINATION, path.as_str(), PROPERTIES_INTERFACE).ok()?;
-    let reply: OwnedValue = proxy.call("Get", &(KWIN_WINDOW_INTERFACE, "pid")).ok()?;
+    let proxy = Proxy::new(conn, KWIN_DESTINATION, path.as_str(), PROPERTIES_INTERFACE)
+        .await
+        .ok()?;
+    let reply: OwnedVariant = proxy
+        .call("Get", &(KWIN_WINDOW_INTERFACE, "pid"))
+        .await
+        .ok()?;
     integer_from_variant(value_of_owned(&reply))
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) fn integer_from_variant(value: &Value<'_>) -> Option<u32> {
+pub(crate) fn integer_from_variant(value: &Variant<'_>) -> Option<u32> {
     let raw: i64 = match value {
-        Value::U8(v) => *v as i64,
-        Value::U16(v) => *v as i64,
-        Value::U32(v) => *v as i64,
-        Value::U64(v) => *v as i64,
-        Value::I16(v) => *v as i64,
-        Value::I32(v) => *v as i64,
-        Value::I64(v) => *v,
-        Value::Value(inner) => return integer_from_variant(inner),
+        Variant::U8(v) => *v as i64,
+        Variant::U16(v) => *v as i64,
+        Variant::U32(v) => *v as i64,
+        Variant::U64(v) => *v as i64,
+        Variant::I16(v) => *v as i64,
+        Variant::I32(v) => *v as i64,
+        Variant::I64(v) => *v,
+        Variant::Variant(inner) => return integer_from_variant(inner),
         _ => return None,
     };
     if raw <= 0 || raw > u32::MAX as i64 {

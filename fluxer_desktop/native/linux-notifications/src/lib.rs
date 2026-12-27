@@ -3,6 +3,7 @@
 use std::{
     collections::HashMap,
     ffi::c_void,
+    num::NonZeroUsize,
     ptr,
     sync::{
         Arc, Mutex,
@@ -13,7 +14,7 @@ use std::{
     time::Duration,
 };
 
-use futures_lite::{FutureExt, StreamExt, future};
+use futures_lite::{FutureExt, StreamExt};
 use napi::{
     Env, JsValue, Status, ValueType,
     bindgen_prelude::{Array, AsyncTask, Function, Object, Result, Task, ToNapiValue, Unknown},
@@ -21,12 +22,7 @@ use napi::{
     threadsafe_function::{ThreadsafeFunction, ThreadsafeFunctionCallMode, UnknownReturnValue},
 };
 use napi_derive::napi;
-use zbus::{
-    MatchRule, MessageStream,
-    blocking::{Connection as BlockingConnection, Proxy},
-    message::Type as MessageType,
-    zvariant::Value,
-};
+use zbus::{Connection, MatchRule, MessageStream, Proxy, Variant, message::Type as MessageType};
 
 const NOTIFY_DEST: &str = "org.freedesktop.Notifications";
 const NOTIFY_PATH: &str = "/org/freedesktop/Notifications";
@@ -188,7 +184,7 @@ impl ToNapiValue for NotifyEvent {
 }
 
 struct Inner {
-    method_conn: Mutex<Option<BlockingConnection>>,
+    method_conn: Mutex<Option<Connection>>,
     stop_signal_thread: Arc<AtomicBool>,
     signal_thread: Mutex<Option<JoinHandle<()>>>,
     event_callback: Mutex<Option<EventThreadsafeFunction>>,
@@ -207,7 +203,7 @@ impl Inner {
         if let Ok(mut method_conn) = self.method_conn.lock()
             && let Some(conn) = method_conn.take()
         {
-            let _ = conn.close();
+            let _ = zbus::block_on(conn.close());
         }
 
         if let Ok(mut event_callback) = self.event_callback.lock() {
@@ -218,7 +214,7 @@ impl Inner {
     fn with_connection<T>(
         &self,
         label: &'static str,
-        f: impl FnOnce(&BlockingConnection) -> Result<T>,
+        f: impl FnOnce(&Connection) -> Result<T>,
     ) -> Result<T> {
         let guard = self
             .method_conn
@@ -263,7 +259,7 @@ impl FreedesktopNotifications {
         if !has_dbus_session() {
             return Err(generic_error(DBUS_SESSION_UNREACHABLE));
         }
-        let method_conn = open_blocking_connection()
+        let method_conn = zbus::block_on(open_connection())
             .map_err(|err| generic_error(format!("notifications client init failed: {err}")))?;
         let stop_signal_thread = Arc::new(AtomicBool::new(false));
         let signal_thread = spawn_signal_thread(
@@ -397,19 +393,25 @@ impl Task for CloseTask {
     }
 }
 
-fn open_blocking_connection() -> zbus::Result<BlockingConnection> {
-    zbus::blocking::connection::Builder::session()?
+async fn open_connection() -> zbus::Result<Connection> {
+    zbus::connection::Builder::session()
         .method_timeout(CALL_TIMEOUT)
         .build()
+        .await
 }
 
-fn notification_proxy(conn: &BlockingConnection) -> Result<Proxy<'_>> {
+async fn notification_proxy(conn: &Connection) -> Result<Proxy<'_>> {
     Proxy::new(conn, NOTIFY_DEST, NOTIFY_PATH, NOTIFY_IFACE)
+        .await
         .map_err(|err| generic_error(err.to_string()))
 }
 
-fn notify(conn: &BlockingConnection, args: &NotifyArgs) -> Result<u32> {
-    let proxy = notification_proxy(conn)?;
+fn notify(conn: &Connection, args: &NotifyArgs) -> Result<u32> {
+    zbus::block_on(notify_async(conn, args))
+}
+
+async fn notify_async(conn: &Connection, args: &NotifyArgs) -> Result<u32> {
+    let proxy = notification_proxy(conn).await?;
     let actions = flatten_actions(&args.actions);
     let hints = build_hints(&args.hints);
     proxy
@@ -426,19 +428,28 @@ fn notify(conn: &BlockingConnection, args: &NotifyArgs) -> Result<u32> {
                 args.expire_timeout_ms,
             ),
         )
+        .await
         .map_err(|err| generic_error(err.to_string()))
 }
 
-fn close_notification(conn: &BlockingConnection, id: u32) -> Result<()> {
-    notification_proxy(conn)?
-        .call("CloseNotification", &(id,))
-        .map_err(|err| generic_error(err.to_string()))
+fn close_notification(conn: &Connection, id: u32) -> Result<()> {
+    zbus::block_on(async {
+        notification_proxy(conn)
+            .await?
+            .call("CloseNotification", &(id,))
+            .await
+            .map_err(|err| generic_error(err.to_string()))
+    })
 }
 
-fn get_capabilities(conn: &BlockingConnection) -> Result<Vec<String>> {
-    notification_proxy(conn)?
-        .call("GetCapabilities", &())
-        .map_err(|err| generic_error(err.to_string()))
+fn get_capabilities(conn: &Connection) -> Result<Vec<String>> {
+    zbus::block_on(async {
+        notification_proxy(conn)
+            .await?
+            .call("GetCapabilities", &())
+            .await
+            .map_err(|err| generic_error(err.to_string()))
+    })
 }
 
 fn flatten_actions(actions: &[NotifyAction]) -> Vec<&str> {
@@ -450,33 +461,33 @@ fn flatten_actions(actions: &[NotifyAction]) -> Vec<&str> {
     out
 }
 
-fn build_hints(hints: &NotifyHints) -> HashMap<&'static str, Value<'_>> {
+fn build_hints(hints: &NotifyHints) -> HashMap<&'static str, Variant<'_>> {
     let mut out = HashMap::new();
     if let Some(urgency) = hints.urgency {
-        out.insert("urgency", Value::new(urgency.as_byte()));
+        out.insert("urgency", Variant::new(urgency.as_byte()));
     }
     if let Some(category) = hints.category.as_deref() {
-        out.insert("category", Value::new(category));
+        out.insert("category", Variant::new(category));
     }
     if let Some(desktop_entry) = hints.desktop_entry.as_deref() {
-        out.insert("desktop-entry", Value::new(desktop_entry));
+        out.insert("desktop-entry", Variant::new(desktop_entry));
     }
     if let Some(sound_file) = hints.sound_file.as_deref() {
-        out.insert("sound-file", Value::new(sound_file));
+        out.insert("sound-file", Variant::new(sound_file));
     }
     if let Some(suppress_sound) = hints.suppress_sound {
-        out.insert("suppress-sound", Value::new(suppress_sound));
+        out.insert("suppress-sound", Variant::new(suppress_sound));
     }
     if let Some(transient) = hints.transient {
-        out.insert("transient", Value::new(transient));
+        out.insert("transient", Variant::new(transient));
     }
     if let Some(action_icons) = hints.action_icons {
-        out.insert("action-icons", Value::new(action_icons));
+        out.insert("action-icons", Variant::new(action_icons));
     }
     if let Some(image) = hints.image_data.as_ref() {
         out.insert(
             "image-data",
-            Value::new((
+            Variant::new((
                 image.width,
                 image.height,
                 image.rowstride,
@@ -492,7 +503,7 @@ fn build_hints(hints: &NotifyHints) -> HashMap<&'static str, Value<'_>> {
 
 fn spawn_signal_thread(
     event_callback: EventThreadsafeFunction,
-    method_conn: BlockingConnection,
+    method_conn: Connection,
     stop: Arc<AtomicBool>,
 ) -> std::result::Result<JoinHandle<()>, String> {
     let (ready_tx, ready_rx) = mpsc::sync_channel(1);
@@ -500,21 +511,22 @@ fn spawn_signal_thread(
     let thread = thread::Builder::new()
         .name("fluxer-linux-notifications-signals".to_string())
         .spawn(move || {
-            let setup = future::block_on(async {
-                let conn = method_conn.inner();
+            let setup = zbus::block_on(async {
                 let rule = MatchRule::builder()
                     .msg_type(MessageType::Signal)
-                    .path(NOTIFY_PATH)?
-                    .interface(NOTIFY_IFACE)?
-                    .build();
-                let stream = MessageStream::for_match_rule(rule, conn, Some(64)).await?;
-                zbus::Result::Ok((conn, stream))
+                    .path(NOTIFY_PATH)
+                    .interface(NOTIFY_IFACE)
+                    .build()?;
+                let stream =
+                    MessageStream::for_match_rule(rule, &method_conn, NonZeroUsize::new(64))
+                        .await?;
+                zbus::Result::Ok(stream)
             });
 
-            let (_conn, mut stream) = match setup {
-                Ok(parts) => {
+            let mut stream = match setup {
+                Ok(stream) => {
                     let _ = ready_tx.send(Ok(()));
-                    parts
+                    stream
                 }
                 Err(err) => {
                     let _ = ready_tx.send(Err(err.to_string()));
@@ -528,7 +540,7 @@ fn spawn_signal_thread(
                     None
                 };
                 let next_message = stream.next().or(timeout);
-                match future::block_on(next_message) {
+                match zbus::block_on(next_message) {
                     Some(Ok(message)) => {
                         if let Some(event) = event_from_signal(&message) {
                             let status =

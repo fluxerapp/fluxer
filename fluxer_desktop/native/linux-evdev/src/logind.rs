@@ -12,7 +12,7 @@ use std::{
 use event_listener::Event;
 use futures_lite::{StreamExt, future};
 use polling::Poller;
-use zbus::{Connection, Proxy, zvariant::OwnedObjectPath};
+use zbus::{Connection, OwnedObjectPath, Proxy, fdo};
 
 const LOGIND_DESTINATION: &str = "org.freedesktop.login1";
 const LOGIND_PATH: &str = "/org/freedesktop/login1";
@@ -86,7 +86,7 @@ impl SessionWatch {
         let thread = thread::Builder::new()
             .name("fluxer-linux-evdev-logind".to_string())
             .spawn(move || {
-                async_io::block_on(future::or(supervise(&gate), thread_stop.wait()));
+                zbus::block_on(future::or(supervise(&gate), thread_stop.wait()));
             })?;
         Ok(Self {
             stop,
@@ -165,14 +165,17 @@ fn session_id() -> Option<String> {
 
 fn is_unreachable_error(err: &zbus::Error) -> bool {
     match err {
-        zbus::Error::MethodError(name, _, _) => matches!(
-            name.as_str(),
-            "org.freedesktop.DBus.Error.ServiceUnknown"
-                | "org.freedesktop.DBus.Error.NameHasNoOwner"
-                | "org.freedesktop.DBus.Error.AccessDenied"
-                | "org.freedesktop.DBus.Error.Disconnected"
+        zbus::Error::FDO(error) => matches!(
+            **error,
+            fdo::Error::ServiceUnknown(_)
+                | fdo::Error::NameHasNoOwner(_)
+                | fdo::Error::AccessDenied(_)
+                | fdo::Error::Disconnected(_)
         ),
-        zbus::Error::InputOutput(_) | zbus::Error::Address(_) | zbus::Error::Handshake(_) => true,
+        zbus::Error::InputOutput(_)
+        | zbus::Error::Connection(..)
+        | zbus::Error::Address(_)
+        | zbus::Error::Handshake(_) => true,
         _ => false,
     }
 }
