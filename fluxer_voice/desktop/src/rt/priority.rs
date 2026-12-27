@@ -642,7 +642,7 @@ mod platform {
         AudioCallbackPriorityStream, PriorityAcquireOutcome, PriorityAcquireReport,
         PriorityOutcomeProbe, PriorityPath, PriorityProfile, RtError, RtOutcome,
     };
-    use zbus::blocking::{Proxy, connection};
+    use zbus::{Proxy, connection};
 
     const AUDIO_SCHED_FIFO_PRIORITY: i32 = 88;
     const AUDIO_FALLBACK_NICE: i32 = -19;
@@ -819,17 +819,21 @@ mod platform {
                 if !configure_broker_rttime_limit(&client.limits) {
                     return false;
                 }
-                client
-                    .proxy
-                    .call(request.method(), &(process, thread, priority))
+                zbus::block_on(
+                    client
+                        .proxy
+                        .call(request.method(), &(process, thread, priority)),
+                )
             }
             BrokerRequest::HighPriority {
                 process,
                 thread,
                 nice,
-            } => client
-                .proxy
-                .call(request.method(), &(process, thread, nice)),
+            } => zbus::block_on(
+                client
+                    .proxy
+                    .call(request.method(), &(process, thread, nice)),
+            ),
         };
         result.is_ok()
     }
@@ -927,22 +931,28 @@ mod platform {
         let builder = match endpoint.bus {
             BrokerBus::System => connection::Builder::system(),
             BrokerBus::Session => connection::Builder::session(),
-        }
-        .ok()?;
-        let connection = builder.method_timeout(BROKER_METHOD_TIMEOUT).build().ok()?;
-        let proxy = Proxy::new_owned(
-            connection,
-            endpoint.destination,
-            endpoint.path,
-            endpoint.interface,
-        )
-        .ok()?;
-        let limits = BrokerLimits::from_properties(
-            proxy.get_property("MaxRealtimePriority").ok(),
-            proxy.get_property("RTTimeUSecMax").ok(),
-            proxy.get_property("MinNiceLevel").ok(),
-        )?;
-        Some((proxy, limits))
+        };
+        zbus::block_on(async {
+            let connection = builder
+                .method_timeout(BROKER_METHOD_TIMEOUT)
+                .build()
+                .await
+                .ok()?;
+            let proxy = Proxy::new_owned(
+                connection,
+                endpoint.destination,
+                endpoint.path,
+                endpoint.interface,
+            )
+            .await
+            .ok()?;
+            let limits = BrokerLimits::from_properties(
+                proxy.get_property("MaxRealtimePriority").await.ok(),
+                proxy.get_property("RTTimeUSecMax").await.ok(),
+                proxy.get_property("MinNiceLevel").await.ok(),
+            )?;
+            Some((proxy, limits))
+        })
     }
 
     fn acquire_video() -> Result<(PlatformGuard, RtOutcome), RtError> {

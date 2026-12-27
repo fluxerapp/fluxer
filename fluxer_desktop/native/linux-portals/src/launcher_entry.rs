@@ -11,12 +11,8 @@ pub use emitter::LauncherEntryEmitter;
 mod emitter {
     use std::{collections::HashMap, thread};
 
-    use zbus::{
-        MatchRule,
-        blocking::{Connection, MessageIterator},
-        message::Type as MessageType,
-        zvariant::Value,
-    };
+    use futures_lite::StreamExt;
+    use zbus::{Connection, MatchRule, MessageStream, Variant, message::Type as MessageType};
 
     use super::*;
     use crate::session_monitor::{BUS_NAME, BUS_PATH};
@@ -28,43 +24,51 @@ mod emitter {
     impl LauncherEntryEmitter {
         pub fn connect() -> zbus::Result<Self> {
             Ok(Self {
-                connection: Connection::session()?,
+                connection: zbus::block_on(Connection::session())?,
             })
         }
 
         pub fn update(&self, uri: &str, count: i64, count_visible: bool) -> zbus::Result<()> {
             let properties = HashMap::from([
-                ("count", Value::from(count)),
-                ("count-visible", Value::from(count_visible)),
+                ("count", Variant::from(count)),
+                ("count-visible", Variant::from(count_visible)),
             ]);
-            self.connection.emit_signal(
+            zbus::block_on(self.connection.emit_signal(
                 None::<&str>,
                 LAUNCHER_ENTRY_PATH,
                 LAUNCHER_ENTRY_INTERFACE,
                 "Update",
                 &(uri, properties),
-            )
+            ))
         }
 
         pub fn watch_shell(
             &self,
             on_shell_started: impl Fn() + Send + 'static,
         ) -> zbus::Result<()> {
-            let messages =
-                MessageIterator::for_match_rule(unity_owner_rule()?, &self.connection, None)?;
+            let mut messages = zbus::block_on(MessageStream::for_match_rule(
+                unity_owner_rule()?,
+                &self.connection,
+                None,
+            ))?;
             thread::Builder::new()
                 .name("fluxer-linux-portals-launcher-entry".to_string())
                 .spawn(move || {
-                    for message in messages.flatten() {
-                        let Ok((_name, _old, new)) =
-                            message.body().deserialize::<(String, String, String)>()
-                        else {
-                            continue;
-                        };
-                        if !new.is_empty() {
-                            on_shell_started();
+                    zbus::block_on(async {
+                        while let Some(message) = messages.next().await {
+                            let Ok(message) = message else {
+                                continue;
+                            };
+                            let Ok((_name, _old, new)) =
+                                message.body().deserialize::<(String, String, String)>()
+                            else {
+                                continue;
+                            };
+                            if !new.is_empty() {
+                                on_shell_started();
+                            }
                         }
-                    }
+                    })
                 })
                 .map_err(|err| zbus::Error::Failure(err.to_string()))?;
             Ok(())
@@ -72,13 +76,13 @@ mod emitter {
     }
 
     fn unity_owner_rule() -> zbus::Result<MatchRule<'static>> {
-        Ok(MatchRule::builder()
+        MatchRule::builder()
             .msg_type(MessageType::Signal)
-            .sender(BUS_NAME)?
-            .interface(BUS_NAME)?
-            .member("NameOwnerChanged")?
-            .path(BUS_PATH)?
-            .arg(0, UNITY_SERVICE)?
-            .build())
+            .sender(BUS_NAME)
+            .interface(BUS_NAME)
+            .member("NameOwnerChanged")
+            .path(BUS_PATH)
+            .arg(0, UNITY_SERVICE)
+            .build()
     }
 }

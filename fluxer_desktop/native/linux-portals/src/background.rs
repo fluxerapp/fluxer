@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #[cfg(target_os = "linux")]
-use std::{collections::HashMap, time::Duration};
+use std::{collections::HashMap, num::NonZeroUsize, time::Duration};
 
 #[cfg(target_os = "linux")]
-use futures_lite::{FutureExt, StreamExt, future};
+use futures_lite::{FutureExt, StreamExt};
 #[cfg(target_os = "linux")]
 use zbus::{
-    MatchRule, MessageStream, Proxy,
+    MatchRule, MessageStream, OwnedObjectPath, OwnedVariant, Proxy, Variant,
     message::Type as MessageType,
-    zvariant::{OwnedObjectPath, Value},
 };
 
 #[cfg(target_os = "linux")]
@@ -65,7 +64,7 @@ impl std::fmt::Display for BackgroundError {
 
 #[cfg(target_os = "linux")]
 pub fn request_background(options: RequestOptions) -> Result<RequestResult, BackgroundError> {
-    future::block_on(request_background_async(options))
+    zbus::block_on(request_background_async(options))
 }
 
 #[cfg(target_os = "linux")]
@@ -86,13 +85,11 @@ async fn request_background_async(
     let rule = MatchRule::builder()
         .msg_type(MessageType::Signal)
         .interface(REQUEST_INTERFACE)
-        .map_err(|_| BackgroundError::DbusError)?
         .member("Response")
-        .map_err(|_| BackgroundError::DbusError)?
         .path(expected_path.clone())
-        .map_err(|_| BackgroundError::DbusError)?
-        .build();
-    let mut stream = MessageStream::for_match_rule(rule, &conn, Some(8))
+        .build()
+        .map_err(|_| BackgroundError::DbusError)?;
+    let mut stream = MessageStream::for_match_rule(rule, &conn, NonZeroUsize::new(8))
         .await
         .map_err(|_| BackgroundError::DbusError)?;
 
@@ -118,8 +115,7 @@ async fn request_background_async(
 #[cfg(target_os = "linux")]
 fn parse_request_response(message: &zbus::Message) -> Option<RequestResult> {
     let body = message.body();
-    let (response, results): (u32, HashMap<String, zbus::zvariant::OwnedValue>) =
-        body.deserialize().ok()?;
+    let (response, results): (u32, HashMap<String, OwnedVariant>) = body.deserialize().ok()?;
     Some(RequestResult {
         response,
         background: bool_result(&results, "background").unwrap_or(false),
@@ -128,17 +124,17 @@ fn parse_request_response(message: &zbus::Message) -> Option<RequestResult> {
 }
 
 #[cfg(target_os = "linux")]
-fn bool_result(results: &HashMap<String, zbus::zvariant::OwnedValue>, key: &str) -> Option<bool> {
+fn bool_result(results: &HashMap<String, OwnedVariant>, key: &str) -> Option<bool> {
     results
         .get(key)
         .and_then(|value| bool_from_value(crate::kwin::value_of_owned(value)))
 }
 
 #[cfg(target_os = "linux")]
-fn bool_from_value(value: &Value<'_>) -> Option<bool> {
+fn bool_from_value(value: &Variant<'_>) -> Option<bool> {
     match value {
-        Value::Bool(v) => Some(*v),
-        Value::Value(inner) => bool_from_value(inner),
+        Variant::Bool(v) => Some(*v),
+        Variant::Variant(inner) => bool_from_value(inner),
         _ => None,
     }
 }
@@ -154,18 +150,18 @@ async fn send_call(
         .await
         .map_err(|_| BackgroundError::DbusError)?;
 
-    let mut vardict: HashMap<&str, Value<'_>> = HashMap::new();
-    vardict.insert("handle_token", Value::new(handle_token));
-    vardict.insert("autostart", Value::new(options.autostart));
+    let mut vardict: HashMap<&str, Variant<'_>> = HashMap::new();
+    vardict.insert("handle_token", Variant::new(handle_token));
+    vardict.insert("autostart", Variant::new(options.autostart));
     if let Some(reason) = options.reason.as_deref() {
-        vardict.insert("reason", Value::new(reason));
+        vardict.insert("reason", Variant::new(reason));
     }
     if !options.commandline.is_empty() {
         let commandline: Vec<&str> = options.commandline.iter().map(String::as_str).collect();
-        vardict.insert("commandline", Value::new(commandline));
+        vardict.insert("commandline", Variant::new(commandline));
     }
     if options.dbus_activatable {
-        vardict.insert("dbus-activatable", Value::new(true));
+        vardict.insert("dbus-activatable", Variant::new(true));
     }
 
     let reply_path: OwnedObjectPath = proxy

@@ -48,17 +48,15 @@ mod worker {
     use async_io::Timer;
     use futures_lite::{FutureExt, StreamExt};
     use zbus::{
-        Connection, MatchRule, Message, MessageStream,
-        message::Type as MessageType,
-        names::OwnedUniqueName,
-        zvariant::{DynamicType, OwnedObjectPath, OwnedValue, Value},
+        Connection, DynamicType, MatchRule, Message, MessageStream, OwnedObjectPath, OwnedVariant,
+        Variant, message::Type as MessageType, names::OwnedUniqueName,
     };
 
     use super::*;
     use crate::portal::{REQUEST_INTERFACE, mint_token, request_path};
 
     type EventSink = Arc<dyn Fn(MonitorEvent) + Send + Sync + 'static>;
-    type Results = HashMap<String, OwnedValue>;
+    type Results = HashMap<String, OwnedVariant>;
 
     pub struct SessionMonitor {
         shutdown: Sender<()>,
@@ -69,7 +67,7 @@ mod worker {
             let (shutdown, shutdown_rx) = async_channel::bounded(1);
             thread::Builder::new()
                 .name("fluxer-linux-portals-session-monitor".to_string())
-                .spawn(move || async_io::block_on(run(sink, shutdown_rx)))?;
+                .spawn(move || zbus::block_on(run(sink, shutdown_rx)))?;
             Ok(Self { shutdown })
         }
 
@@ -197,24 +195,24 @@ mod worker {
     }
 
     fn owner_rule() -> zbus::Result<MatchRule<'static>> {
-        Ok(MatchRule::builder()
+        MatchRule::builder()
             .msg_type(MessageType::Signal)
-            .sender(BUS_NAME)?
-            .interface(BUS_NAME)?
-            .member("NameOwnerChanged")?
-            .path(BUS_PATH)?
-            .arg(0, PORTAL_DESTINATION)?
-            .build())
+            .sender(BUS_NAME)
+            .interface(BUS_NAME)
+            .member("NameOwnerChanged")
+            .path(BUS_PATH)
+            .arg(0, PORTAL_DESTINATION)
+            .build()
     }
 
     fn state_rule() -> zbus::Result<MatchRule<'static>> {
-        Ok(MatchRule::builder()
+        MatchRule::builder()
             .msg_type(MessageType::Signal)
-            .sender(PORTAL_DESTINATION)?
-            .interface(INHIBIT_INTERFACE)?
-            .member("StateChanged")?
-            .path(PORTAL_PATH)?
-            .build())
+            .sender(PORTAL_DESTINATION)
+            .interface(INHIBIT_INTERFACE)
+            .member("StateChanged")
+            .path(PORTAL_PATH)
+            .build()
     }
 
     fn new_portal_owner(message: &Message) -> Option<String> {
@@ -243,7 +241,7 @@ mod worker {
         }
         let active = matches!(
             state.get("screensaver-active").map(unbox),
-            Some(Value::Bool(true))
+            Some(Variant::Bool(true))
         );
         let session_state = state
             .get("session-state")
@@ -252,9 +250,9 @@ mod worker {
         Some((handle, active, session_state))
     }
 
-    fn unbox(value: &OwnedValue) -> &Value<'_> {
+    fn unbox(value: &OwnedVariant) -> &Variant<'_> {
         let mut value = crate::kwin::value_of_owned(value);
-        while let Value::Value(inner) = value {
+        while let Variant::Variant(inner) = value {
             value = inner;
         }
         value
@@ -279,14 +277,14 @@ mod worker {
         let rule = MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(PORTAL_DESTINATION)
-            .and_then(|rule| rule.interface(REQUEST_INTERFACE))
-            .and_then(|rule| rule.member("Response"))
-            .and_then(|rule| rule.path_namespace(namespace.trim_end_matches('/').to_string()))
-            .map(|rule| rule.build());
+            .interface(REQUEST_INTERFACE)
+            .member("Response")
+            .path_namespace(namespace.trim_end_matches('/').to_string())
+            .build();
         let mut responses = subscribe(conn, rule).await.ok()?;
-        let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-        options.insert("handle_token", Value::new(token.as_str()));
-        options.insert("session_handle_token", Value::new(session_token.as_str()));
+        let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+        options.insert("handle_token", Variant::new(token.as_str()));
+        options.insert("session_handle_token", Variant::new(session_token.as_str()));
         let reply = call(
             conn,
             PORTAL_DESTINATION,
@@ -325,8 +323,8 @@ mod worker {
             return None;
         }
         let handle = match results.get("session_handle").map(unbox)? {
-            Value::Str(path) => OwnedObjectPath::try_from(path.as_str()).ok()?,
-            Value::ObjectPath(path) => OwnedObjectPath::from(path.to_owned()),
+            Variant::Str(path) => OwnedObjectPath::try_from(path.as_str()).ok()?,
+            Variant::ObjectPath(path) => OwnedObjectPath::from(path.to_owned()),
             _ => return None,
         };
         Some(Monitor { owner, handle })

@@ -469,17 +469,16 @@ mod worker {
     use async_io::Timer;
     use futures_lite::{FutureExt, StreamExt, future};
     use zbus::{
-        Connection, MatchRule, Message, MessageStream,
-        message::Type as MessageType,
+        Connection, DBusError, Dict, DynamicType, MatchRule, Message, MessageStream,
+        OwnedObjectPath, OwnedVariant, Variant, message::Type as MessageType,
         names::OwnedUniqueName,
-        zvariant::{DynamicType, OwnedObjectPath, OwnedValue, Value},
     };
 
     use super::*;
     use crate::portal::{REQUEST_INTERFACE, mint_token, request_path};
 
     type EventSink = Arc<dyn Fn(PortalEvent) + Send + Sync + 'static>;
-    type Results = HashMap<String, OwnedValue>;
+    type Results = HashMap<String, OwnedVariant>;
     type SignalHandler = fn(&RefCell<State>, u64, &Message);
 
     enum Command {
@@ -715,12 +714,12 @@ mod worker {
             next_generation: 1,
         }));
         let operations = process_commands(executor.clone(), state.clone(), commands.clone());
-        async_io::block_on(executor.run(operations.or(async {
+        zbus::block_on(executor.run(operations.or(async {
             let _ = shutdown.recv().await;
         })));
         commands.close();
         while commands.try_recv().is_ok() {}
-        async_io::block_on(executor.run(teardown(state)));
+        zbus::block_on(executor.run(teardown(state)));
     }
 
     async fn process_commands(
@@ -801,6 +800,10 @@ mod worker {
                         name: name.to_string(),
                         message: message.unwrap_or_default(),
                     },
+                    zbus::Error::FDO(error) => CallError::Method {
+                        name: error.name().to_string(),
+                        message: error.description().unwrap_or_default().to_string(),
+                    },
                     _ => CallError::Bus,
                 })
         };
@@ -866,7 +869,6 @@ mod worker {
         state: &Rc<RefCell<State>>,
     ) -> Result<LinkHandle, PortalError> {
         let conn = zbus::connection::Builder::session()
-            .map_err(|_| PortalError::Bus)?
             .build()
             .await
             .map_err(|_| PortalError::Bus)?;
@@ -963,7 +965,7 @@ mod worker {
         }
         let mut retries = REGISTER_RETRY_DELAYS.iter();
         loop {
-            let registry_options: HashMap<&str, Value<'_>> = HashMap::new();
+            let registry_options: HashMap<&str, Variant<'_>> = HashMap::new();
             let result = call(
                 conn,
                 PORTAL_DESTINATION,
@@ -1011,7 +1013,7 @@ mod worker {
         )
         .await
         .map_err(|err| err.classify(classify_interface_error))?;
-        let value: OwnedValue = reply
+        let value: OwnedVariant = reply
             .body()
             .deserialize()
             .map_err(|_| PortalError::Interface)?;
@@ -1070,9 +1072,9 @@ mod worker {
         MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(PORTAL_DESTINATION)
-            .and_then(|rule| rule.interface(GLOBAL_SHORTCUTS_INTERFACE))
-            .and_then(|rule| rule.path(PORTAL_PATH))
-            .map(|rule| rule.build())
+            .interface(GLOBAL_SHORTCUTS_INTERFACE)
+            .path(PORTAL_PATH)
+            .build()
             .map_err(|_| PortalError::Bus)
     }
 
@@ -1080,10 +1082,10 @@ mod worker {
         MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(PORTAL_DESTINATION)
-            .and_then(|rule| rule.interface(SESSION_INTERFACE))
-            .and_then(|rule| rule.member("Closed"))
-            .and_then(|rule| rule.path_namespace(SESSION_PATH_NAMESPACE))
-            .map(|rule| rule.build())
+            .interface(SESSION_INTERFACE)
+            .member("Closed")
+            .path_namespace(SESSION_PATH_NAMESPACE)
+            .build()
             .map_err(|_| PortalError::Bus)
     }
 
@@ -1091,11 +1093,11 @@ mod worker {
         MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(BUS_NAME)
-            .and_then(|rule| rule.interface(BUS_NAME))
-            .and_then(|rule| rule.member("NameOwnerChanged"))
-            .and_then(|rule| rule.path(BUS_PATH))
-            .and_then(|rule| rule.arg(0, name))
-            .map(|rule| rule.build())
+            .interface(BUS_NAME)
+            .member("NameOwnerChanged")
+            .path(BUS_PATH)
+            .arg(0, name)
+            .build()
             .map_err(|_| PortalError::Bus)
     }
 
@@ -1289,11 +1291,11 @@ mod worker {
         let rule = MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(PORTAL_DESTINATION)
-            .and_then(|rule| rule.interface(REQUEST_INTERFACE))
-            .and_then(|rule| rule.member("Response"))
-            .and_then(|rule| rule.path_namespace(namespace))
-            .map_err(|_| PortalError::Bus)?
-            .build();
+            .interface(REQUEST_INTERFACE)
+            .member("Response")
+            .path_namespace(namespace)
+            .build()
+            .map_err(|_| PortalError::Bus)?;
         let stream = MessageStream::for_match_rule(rule, &link.conn, None)
             .await
             .map_err(|_| PortalError::Bus)?;
@@ -1377,9 +1379,9 @@ mod worker {
     ) -> Result<(), PortalError> {
         let pending = begin_request(link, "fluxer_gs_create").await?;
         let session_token = state.borrow().options.session_token.clone();
-        let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-        options.insert("handle_token", Value::new(pending.token.as_str()));
-        options.insert("session_handle_token", Value::new(session_token.as_str()));
+        let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+        options.insert("handle_token", Variant::new(pending.token.as_str()));
+        options.insert("session_handle_token", Variant::new(session_token.as_str()));
         let reply = call(
             &link.conn,
             PORTAL_DESTINATION,
@@ -1431,8 +1433,8 @@ mod worker {
     ) -> Result<Vec<ShortcutBinding>, PortalError> {
         let (session, closed) = session_handles(&state.borrow())?;
         let pending = begin_request(link, "fluxer_gs_list").await?;
-        let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-        options.insert("handle_token", Value::new(pending.token.as_str()));
+        let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+        options.insert("handle_token", Variant::new(pending.token.as_str()));
         let reply = call(
             &link.conn,
             PORTAL_DESTINATION,
@@ -1504,8 +1506,8 @@ mod worker {
             (session.handle.clone(), session.closed_rx.clone())
         };
         let pending = begin_request(&link, "fluxer_gs_bind").await?;
-        let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-        options.insert("handle_token", Value::new(pending.token.as_str()));
+        let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+        options.insert("handle_token", Variant::new(pending.token.as_str()));
         let reply = call(
             &link.conn,
             PORTAL_DESTINATION,
@@ -1558,7 +1560,7 @@ mod worker {
         if link.info.version < 2 {
             return Err(PortalError::Version);
         }
-        let options: HashMap<&str, Value<'_>> = HashMap::new();
+        let options: HashMap<&str, Variant<'_>> = HashMap::new();
         let request = async {
             call(
                 &link.conn,
@@ -1588,14 +1590,14 @@ mod worker {
 
     fn serialize_shortcuts(
         shortcuts: &[ShortcutDefinition],
-    ) -> Vec<(&str, HashMap<&str, Value<'_>>)> {
+    ) -> Vec<(&str, HashMap<&str, Variant<'_>>)> {
         shortcuts
             .iter()
             .map(|shortcut| {
-                let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-                options.insert("description", Value::new(shortcut.description.as_str()));
+                let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+                options.insert("description", Variant::new(shortcut.description.as_str()));
                 if let Some(trigger) = shortcut.preferred_trigger.as_deref() {
-                    options.insert("preferred_trigger", Value::new(trigger));
+                    options.insert("preferred_trigger", Variant::new(trigger));
                 }
                 (shortcut.id.as_str(), options)
             })
@@ -1606,7 +1608,7 @@ mod worker {
         let Some(value) = results.get("shortcuts") else {
             return Vec::new();
         };
-        let Value::Array(array) = unbox_value(crate::kwin::value_of_owned(value)) else {
+        let Variant::Array(array) = unbox_value(crate::kwin::value_of_owned(value)) else {
             return Vec::new();
         };
         array
@@ -1616,15 +1618,15 @@ mod worker {
             .collect()
     }
 
-    fn binding_from_value(value: &Value<'_>) -> Option<ShortcutBinding> {
-        let Value::Structure(structure) = unbox_value(value) else {
+    fn binding_from_value(value: &Variant<'_>) -> Option<ShortcutBinding> {
+        let Variant::Structure(structure) = unbox_value(value) else {
             return None;
         };
         let [id, properties] = structure.fields() else {
             return None;
         };
         let id = string_or_object_path(id)?;
-        let Value::Dict(dict) = unbox_value(properties) else {
+        let Variant::Dict(dict) = unbox_value(properties) else {
             return Some(ShortcutBinding::new(id, None, None));
         };
         Some(ShortcutBinding::new(
@@ -1643,7 +1645,7 @@ mod worker {
         ShortcutBinding::new(id, read("description"), read("trigger_description"))
     }
 
-    fn dict_string(dict: &zbus::zvariant::Dict<'_, '_>, key: &str) -> Option<String> {
+    fn dict_string(dict: &Dict<'_, '_>, key: &str) -> Option<String> {
         dict.iter().find_map(|(k, v)| {
             if string_or_object_path(k).as_deref() == Some(key) {
                 string_or_object_path(v)
@@ -1653,17 +1655,17 @@ mod worker {
         })
     }
 
-    fn unbox_value<'a>(value: &'a Value<'a>) -> &'a Value<'a> {
+    fn unbox_value<'a>(value: &'a Variant<'a>) -> &'a Variant<'a> {
         match value {
-            Value::Value(inner) => unbox_value(inner),
+            Variant::Variant(inner) => unbox_value(inner),
             other => other,
         }
     }
 
-    fn string_or_object_path(value: &Value<'_>) -> Option<String> {
+    fn string_or_object_path(value: &Variant<'_>) -> Option<String> {
         match unbox_value(value) {
-            Value::Str(v) => Some(v.as_str().to_string()),
-            Value::ObjectPath(v) => Some(v.as_str().to_string()),
+            Variant::Str(v) => Some(v.as_str().to_string()),
+            Variant::ObjectPath(v) => Some(v.as_str().to_string()),
             _ => None,
         }
     }

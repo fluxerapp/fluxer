@@ -2,6 +2,7 @@
 
 #[cfg(target_os = "linux")]
 use std::{
+    num::NonZeroUsize,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -12,13 +13,11 @@ use std::{
 };
 
 #[cfg(target_os = "linux")]
-use futures_lite::{FutureExt, StreamExt, future};
+use futures_lite::{FutureExt, StreamExt};
 #[cfg(target_os = "linux")]
 use zbus::{
-    MatchRule, MessageStream,
-    blocking::{Connection as BlockingConnection, Proxy as BlockingProxy},
+    Connection, MatchRule, MessageStream, OwnedVariant, Proxy, Variant,
     message::Type as MessageType,
-    zvariant::{OwnedValue, Value},
 };
 
 pub const PORTAL_DESTINATION: &str = "org.freedesktop.portal.Desktop";
@@ -108,18 +107,23 @@ pub enum ChangePayload {
 }
 
 #[cfg(target_os = "linux")]
-fn open_blocking_connection() -> zbus::Result<BlockingConnection> {
-    zbus::blocking::connection::Builder::session()?
-        .method_timeout(READ_TIMEOUT)
-        .build()
+fn read_appearance_setting(key: &str) -> Option<OwnedVariant> {
+    zbus::block_on(async {
+        let conn = zbus::connection::Builder::session()
+            .method_timeout(READ_TIMEOUT)
+            .build()
+            .await
+            .ok()?;
+        let proxy = Proxy::new(&conn, PORTAL_DESTINATION, PORTAL_PATH, SETTINGS_INTERFACE)
+            .await
+            .ok()?;
+        proxy.call("Read", &(APPEARANCE_NAMESPACE, key)).await.ok()
+    })
 }
 
 #[cfg(target_os = "linux")]
 fn read_uint32_setting(key: &str) -> Option<u32> {
-    let conn = open_blocking_connection().ok()?;
-    let proxy =
-        BlockingProxy::new(&conn, PORTAL_DESTINATION, PORTAL_PATH, SETTINGS_INTERFACE).ok()?;
-    let value: OwnedValue = proxy.call("Read", &(APPEARANCE_NAMESPACE, key)).ok()?;
+    let value = read_appearance_setting(key)?;
     crate::kwin::integer_from_variant(crate::kwin::value_of_owned(&value))
 }
 
@@ -139,22 +143,17 @@ pub fn read_contrast() -> Contrast {
 
 #[cfg(target_os = "linux")]
 pub fn read_accent_color() -> Option<AccentColor> {
-    let conn = open_blocking_connection().ok()?;
-    let proxy =
-        BlockingProxy::new(&conn, PORTAL_DESTINATION, PORTAL_PATH, SETTINGS_INTERFACE).ok()?;
-    let value: OwnedValue = proxy
-        .call("Read", &(APPEARANCE_NAMESPACE, "accent-color"))
-        .ok()?;
+    let value = read_appearance_setting("accent-color")?;
     extract_accent_from_variant(crate::kwin::value_of_owned(&value))
 }
 
 #[cfg(target_os = "linux")]
-fn extract_accent_from_variant(value: &Value<'_>) -> Option<AccentColor> {
-    let inner: &Value<'_> = match value {
-        Value::Value(b) => b.as_ref(),
+fn extract_accent_from_variant(value: &Variant<'_>) -> Option<AccentColor> {
+    let inner: &Variant<'_> = match value {
+        Variant::Variant(b) => b.as_ref(),
         other => other,
     };
-    let Value::Structure(structure) = inner else {
+    let Variant::Structure(structure) = inner else {
         return None;
     };
     let fields = structure.fields();
@@ -168,10 +167,10 @@ fn extract_accent_from_variant(value: &Value<'_>) -> Option<AccentColor> {
 }
 
 #[cfg(target_os = "linux")]
-fn double_from_value(value: &Value<'_>) -> Option<f64> {
+fn double_from_value(value: &Variant<'_>) -> Option<f64> {
     match value {
-        Value::F64(v) => Some(*v),
-        Value::Value(b) => double_from_value(b.as_ref()),
+        Variant::F64(v) => Some(*v),
+        Variant::Variant(b) => double_from_value(b.as_ref()),
         _ => None,
     }
 }
@@ -209,14 +208,15 @@ impl Subscription {
         let thread = thread::Builder::new()
             .name("fluxer-linux-portals-settings".to_string())
             .spawn(move || {
-                let setup = future::block_on(async {
-                    let conn = zbus::Connection::session().await?;
+                let setup = zbus::block_on(async {
+                    let conn = Connection::session().await?;
                     let rule = MatchRule::builder()
                         .msg_type(MessageType::Signal)
-                        .interface(SETTINGS_INTERFACE)?
-                        .member("SettingChanged")?
-                        .build();
-                    let stream = MessageStream::for_match_rule(rule, &conn, Some(32)).await?;
+                        .interface(SETTINGS_INTERFACE)
+                        .member("SettingChanged")
+                        .build()?;
+                    let stream =
+                        MessageStream::for_match_rule(rule, &conn, NonZeroUsize::new(32)).await?;
                     zbus::Result::Ok((conn, stream))
                 });
                 let (_conn, mut stream) = match setup {
@@ -234,7 +234,7 @@ impl Subscription {
                         async_io::Timer::after(SIGNAL_POLL_INTERVAL).await;
                         None::<zbus::Result<zbus::Message>>
                     };
-                    match future::block_on(stream.next().or(timeout)) {
+                    match zbus::block_on(stream.next().or(timeout)) {
                         Some(Ok(message)) => {
                             if let Some(event) = parse_setting_changed(&message)
                                 && event.namespace == APPEARANCE_NAMESPACE
@@ -287,7 +287,7 @@ impl Drop for Subscription {
 #[cfg(target_os = "linux")]
 fn parse_setting_changed(message: &zbus::Message) -> Option<ChangeEvent> {
     let body = message.body();
-    let (namespace, key, value): (String, String, OwnedValue) = body.deserialize().ok()?;
+    let (namespace, key, value): (String, String, OwnedVariant) = body.deserialize().ok()?;
     let value_ref = crate::kwin::value_of_owned(&value);
     let payload = classify_payload(&key, value_ref);
     Some(ChangeEvent {
@@ -298,7 +298,7 @@ fn parse_setting_changed(message: &zbus::Message) -> Option<ChangeEvent> {
 }
 
 #[cfg(target_os = "linux")]
-fn classify_payload(_key: &str, value: &Value<'_>) -> ChangePayload {
+fn classify_payload(_key: &str, value: &Variant<'_>) -> ChangePayload {
     if let Some(n) = crate::kwin::integer_from_variant(value) {
         return ChangePayload::Uint32(n);
     }
