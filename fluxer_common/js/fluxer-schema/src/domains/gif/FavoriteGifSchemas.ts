@@ -24,7 +24,7 @@ export const ResolvedGifEntrySchema = z.object({
 		.string()
 		.default('')
 		.describe(
-			'MIME type of the primary media (top-level url). Empty string means "unknown / image/gif" — clients should treat it as image/gif for backward compat.',
+			'MIME type of the primary media (top-level url). Empty string means "unknown / image/gif", and clients should treat it as image/gif for backward compat.',
 		),
 	placeholder: z
 		.string()

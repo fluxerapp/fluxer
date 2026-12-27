@@ -33894,7 +33894,7 @@
 					},
 					"include_dms_closed": {
 						"default": true,
-						"description": "Include 1:1 direct messages the caller has previously closed. Independent of include_dms — set include_dms=false and include_dms_closed=true to target closed DMs only.",
+						"description": "Include 1:1 direct messages the caller has previously closed. Independent of include_dms. Set include_dms=false and include_dms_closed=true to target closed DMs only.",
 						"type": "boolean"
 					},
 					"include_group_dms": {
@@ -34291,7 +34291,7 @@
 					},
 					"include_dms_closed": {
 						"default": true,
-						"description": "Include 1:1 direct messages the caller has previously closed. Independent of include_dms — set include_dms=false and include_dms_closed=true to target closed DMs only.",
+						"description": "Include 1:1 direct messages the caller has previously closed. Independent of include_dms. Set include_dms=false and include_dms_closed=true to target closed DMs only.",
 						"type": "boolean"
 					},
 					"include_group_dms": {
@@ -50666,7 +50666,7 @@
 					},
 					"content_type": {
 						"default": "",
-						"description": "MIME type of the primary media (top-level url). Empty string means \"unknown / image/gif\" — clients should treat it as image/gif for backward compat.",
+						"description": "MIME type of the primary media (top-level url). Empty string means \"unknown / image/gif\", and clients should treat it as image/gif for backward compat.",
 						"type": "string"
 					},
 					"placeholder": {
