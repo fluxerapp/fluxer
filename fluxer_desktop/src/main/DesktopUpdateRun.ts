@@ -38,17 +38,24 @@ interface DesktopUpdateRunOptions {
 	readonly now?: () => number;
 }
 
-const SHELL_FEED_BEHIND_RETRY_MS = 10 * 60_000;
+const SHELL_STAGE_RETRY_BASE_MS = 10 * 60_000;
+const SHELL_STAGE_RETRY_CAP_MS = 6 * 60 * 60_000;
 const BOOT_STATE_FLUSH_TIMEOUT_MS = 1500;
 
 type ShellSelfUpdatePlan = Extract<ShellUpdatePlan, {capability: typeof ShellUpdateCapability.SELF_UPDATE}>;
+
+interface ShellStageBackoff {
+	readonly version: string;
+	readonly failures: number;
+	readonly retryAt: number;
+}
 
 export class DesktopUpdateRun {
 	private readonly options: DesktopUpdateRunOptions;
 	private readonly now: () => number;
 	private readonly shellPlan: ShellSelfUpdatePlan | null;
 	private launchSettled = false;
-	private shellFeedBehind: {readonly version: string; readonly at: number} | null = null;
+	private shellStageBackoff: ShellStageBackoff | null = null;
 	private shellInstallFailed = false;
 	private lastCheck: DesktopUpdateCheck = {shellReady: false, modulesReady: false};
 
@@ -66,7 +73,7 @@ export class DesktopUpdateRun {
 	public async check({manual = false}: {readonly manual?: boolean} = {}): Promise<DesktopUpdateCheck> {
 		const {logger} = this.options;
 		if (manual) {
-			this.shellFeedBehind = null;
+			this.shellStageBackoff = null;
 		}
 		const startedAt = this.now();
 		const probe = await this.options.probe(manual);
@@ -113,18 +120,29 @@ export class DesktopUpdateRun {
 
 	private async stageShell(probe: DesktopUpdateProbe): Promise<boolean> {
 		const plan = this.shellPlan;
-		if (plan == null || !probe.shellNewer || this.isShellFeedBehind(probe.shellLatestVersion)) {
+		if (plan == null || !probe.shellNewer) {
+			this.shellStageBackoff = null;
+			return false;
+		}
+		if (this.isShellStageBackingOff(probe.shellLatestVersion)) {
 			return false;
 		}
 		const {stageShellUpdate} = await import('@electron/main/ShellSelfUpdate');
 		const result = await stageShellUpdate(plan);
 		if (result.status === 'staged') {
+			this.shellStageBackoff = null;
 			return true;
 		}
-		if (result.failure.reason === 'no-update') {
-			this.shellFeedBehind = {version: probe.shellLatestVersion, at: this.now()};
-		}
+		this.backOffShellStage(probe.shellLatestVersion);
 		return false;
+	}
+
+	private backOffShellStage(version: string): void {
+		const previous = this.shellStageBackoff;
+		const failures = previous != null && previous.version === version ? previous.failures + 1 : 1;
+		const retryInMs = Math.min(SHELL_STAGE_RETRY_BASE_MS * 2 ** (failures - 1), SHELL_STAGE_RETRY_CAP_MS);
+		this.shellStageBackoff = {version, failures, retryAt: this.now() + retryInMs};
+		this.options.logger.warn('Backing off before staging the shell update again', {version, failures, retryInMs});
 	}
 
 	private async applyShell(check: DesktopUpdateCheck, startedAt: number): Promise<void> {
@@ -187,9 +205,9 @@ export class DesktopUpdateRun {
 		this.options.logger.info('Flushed the boot state before applying the update', {result});
 	}
 
-	private isShellFeedBehind(version: string): boolean {
-		const behind = this.shellFeedBehind;
-		return behind != null && behind.version === version && this.now() - behind.at < SHELL_FEED_BEHIND_RETRY_MS;
+	private isShellStageBackingOff(version: string): boolean {
+		const backoff = this.shellStageBackoff;
+		return backoff != null && backoff.version === version && this.now() < backoff.retryAt;
 	}
 
 	private publish(check: DesktopUpdateCheck): void {

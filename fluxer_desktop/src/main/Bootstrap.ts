@@ -19,7 +19,7 @@ import {appendWindowsGpuDriverWorkaroundSwitches} from '@electron/main/ChromiumR
 import {isUpdateOnDemandLaunch} from '@electron/main/DesktopDebugInfo';
 import {prewarmSystemCertificateStore} from '@electron/main/DesktopTrustedCertificates';
 import {armDesktopUpdate, checkDesktopUpdateNow} from '@electron/main/DesktopUpdateGate';
-import {armDesktopUpdatePoll, wakeDesktopUpdatePoll} from '@electron/main/DesktopUpdatePoll';
+import {armDesktopUpdatePoll, stopDesktopUpdatePoll, wakeDesktopUpdatePoll} from '@electron/main/DesktopUpdatePoll';
 import {DesktopUpdateRun, type DesktopUpdateTakeover} from '@electron/main/DesktopUpdateRun';
 import {hideDockWhenHeadless} from '@electron/main/HeadlessLaunch';
 import {isDesktopUpdateRequested, shouldDisableModuleUpdatesForLaunch} from '@electron/main/LaunchOptions';
@@ -179,6 +179,11 @@ function reportModuleLaunch(permit: ModuleLaunchPermit, logger: BootstrapLogger)
 			{modules: permit.belowFloor},
 		);
 	}
+}
+
+function isMainWindowVisible(): boolean {
+	const window = getMainWindow();
+	return window != null && !window.isDestroyed() && window.isVisible();
 }
 
 async function runBootstrap(): Promise<void> {
@@ -825,14 +830,19 @@ async function runModuleBootstrap(
 				return;
 			}
 			desktopUpdate.markLaunchSettled();
+			if (hasQuitStarted()) {
+				return;
+			}
 			armDesktopUpdatePoll({
 				plan: resolveModulePollPlan(readDevModulePollInterval()),
 				check: () => checkDesktopUpdateNow(),
+				isWindowShown: isMainWindowVisible,
 				logger,
 			});
 			observeRendererLaunchConfirmed(wakeDesktopUpdatePoll);
 		});
 		app.once('before-quit', () => {
+			stopDesktopUpdatePoll();
 			closeSplashWindow();
 		});
 		if (hasQuitStarted()) {
