@@ -52,6 +52,8 @@ type Config struct {
 	RootSite       string
 	RedirectTo     string
 	AdminBasePath  string
+	AdminSite      string
+	AdminEndpoint  string
 	Dir            string
 	CaddyDir       string
 	Static         string

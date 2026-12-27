@@ -168,8 +168,19 @@ func (c Config) vars() map[string]string {
 	if strings.TrimSpace(v["FLUXER_PUBLIC_ORIGIN"]) == "" {
 		v["FLUXER_PUBLIC_ORIGIN"] = portOrigin(v)
 	}
+	if strings.TrimSpace(v["FLUXER_ADMIN_BASE_PATH"]) == "" {
+		v["FLUXER_ADMIN_BASE_PATH"] = adminBasePath(v["FLUXER_ADMIN_ENDPOINT"])
+	}
 	maps.Copy(v, c.inputs())
 	return v
+}
+
+func adminBasePath(endpoint string) string {
+	u, err := url.Parse(strings.TrimSpace(endpoint))
+	if err != nil || u.Host == "" {
+		return "/admin"
+	}
+	return strings.TrimRight(u.Path, "/")
 }
 
 func portOrigin(v map[string]string) string {

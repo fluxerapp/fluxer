@@ -3,7 +3,6 @@
 package checks
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 
@@ -22,7 +21,7 @@ func runPushRelay(ctx context.Context, e *Env) Result {
 	if err != nil {
 		return skip("")
 	}
-	return pushRelayResult(cfg.PushRelay, e.derivedOrigin()+cmp.Or(e.value("FLUXER_ADMIN_BASE_PATH"), "/admin"))
+	return pushRelayResult(cfg.PushRelay, e.adminURL())
 }
 
 func pushRelayResult(relay adminapi.PushRelayConfigResponse, admin string) Result {

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -585,7 +586,24 @@ func Edge(c Config) (edge.Config, error) {
 	default:
 		return e, fmt.Errorf("FLUXER_EDGE_MODE must be bundled, proxy or tunnel, not %q", mode)
 	}
-	return e, nil
+	return e, c.adminSite(&e)
+}
+
+func (c Config) adminSite(e *edge.Config) error {
+	u, err := url.Parse(strings.TrimSpace(c.Vars["FLUXER_ADMIN_ENDPOINT"]))
+	if err != nil || u.Host == "" || strings.EqualFold(NormalDomain(u.Hostname()), NormalDomain(c.Vars["FLUXER_DOMAIN"])) {
+		if e.AdminBasePath == "" {
+			return errors.New("FLUXER_ADMIN_ENDPOINT puts the admin panel at the root of FLUXER_DOMAIN, where the web app is. Give it a path such as /admin, or a host of its own")
+		}
+		return nil
+	}
+	host := NormalDomain(u.Hostname())
+	e.AdminEndpoint = u.Scheme + "://" + u.Host + e.AdminBasePath
+	e.AdminSite = u.Scheme + "://" + host
+	if strings.HasPrefix(e.Site, ":") {
+		e.AdminSite = "http://" + host + e.Site
+	}
+	return nil
 }
 
 func (c Config) proxyEdge(e *edge.Config) error {

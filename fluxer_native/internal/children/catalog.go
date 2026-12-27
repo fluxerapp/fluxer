@@ -300,7 +300,7 @@ var childEnv = map[string]map[string]string{
 		"FLUXER_EDGE_ACME_CA_DIRECTIVE":      "${FLUXER_EDGE_ACME_CA:+acme_ca ${FLUXER_EDGE_ACME_CA:-}}",
 		"FLUXER_EDGE_ACME_CA_ROOT_DIRECTIVE": "${FLUXER_EDGE_ACME_CA_ROOT:+acme_ca_root ${FLUXER_EDGE_ACME_CA_ROOT:-}}",
 		"FLUXER_EDGE_TLS_DIRECTIVE":          "${FLUXER_EDGE_TLS:+tls ${FLUXER_EDGE_TLS:-}}",
-		"FLUXER_ADMIN_BASE_PATH":             "${FLUXER_ADMIN_BASE_PATH:-/admin}",
+		"FLUXER_ADMIN_BASE_PATH":             "${FLUXER_ADMIN_BASE_PATH}",
 	},
 
 	spec.Postgres: {
@@ -518,7 +518,7 @@ var childEnv = map[string]map[string]string{
 
 	spec.Admin: with(rustEnv, map[string]string{
 		"FLUXER_ADMIN_PORT":              "8080",
-		"FLUXER_ADMIN_BASE_PATH":         "${FLUXER_ADMIN_BASE_PATH:-/admin}",
+		"FLUXER_ADMIN_BASE_PATH":         "${FLUXER_ADMIN_BASE_PATH}",
 		"FLUXER_API_ENDPOINT":            "http://api:8080",
 		"FLUXER_API_PUBLIC_ENDPOINT":     "${FLUXER_API_ENDPOINT:-}",
 		"FLUXER_STATIC_CDN_ENDPOINT":     "${FLUXER_STATIC_CDN_ENDPOINT:-${FLUXER_PUBLIC_ORIGIN:-${FLUXER_PUBLIC_SCHEME:-https}://${FLUXER_DOMAIN:-}}}",

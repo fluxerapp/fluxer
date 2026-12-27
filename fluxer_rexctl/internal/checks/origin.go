@@ -3,6 +3,7 @@
 package checks
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net"
@@ -29,6 +30,21 @@ func (e *Env) derivedOrigin() string {
 		return scheme + "://" + domain
 	}
 	return scheme + "://" + net.JoinHostPort(settings.BareHost(domain), port)
+}
+
+func (e *Env) adminURL() string {
+	if v := e.value("FLUXER_ADMIN_ENDPOINT"); v != "" {
+		return strings.TrimRight(v, "/")
+	}
+	return e.derivedOrigin() + cmp.Or(e.value("FLUXER_ADMIN_BASE_PATH"), "/admin")
+}
+
+func (e *Env) adminHost() string {
+	u, err := url.Parse(e.value("FLUXER_ADMIN_ENDPOINT"))
+	if err != nil || u.Hostname() == "" || strings.EqualFold(u.Hostname(), settings.BareHost(e.Domain)) {
+		return ""
+	}
+	return u.Hostname()
 }
 
 func (e *Env) composeOrigin() string {
