@@ -250,19 +250,17 @@
 						typeof window.PublicKeyCredential === 'function' &&
 						host.split('.').length >= 2 &&
 						!/^[\d.]+$/.test(host) &&
-						host.indexOf(':') < 0,
-					lr = c === 'login' ? (pk ? 3 : 2) : -1;
+						host.indexOf(':') < 0;
 				var wide = !MO && typeof window.matchMedia === 'function' && window.matchMedia('(min-width:55rem)').matches,
 					split = wide && !document.querySelector('meta[name="fluxer-auth-card"][content="narrow"]');
 				if (e && (e.mo === 1) === MO && (e.k === 'card' || e.k === 'full') && typeof e.h === 'number' && e.h > 0)
-					return {c: c, k: e.k, h: n(e.h, 48, 4000), w: n(e.w, 0, 1200), r: lr, s: e.s === 1 && wide, src: 'hint'};
+					return {c: c, k: e.k, h: n(e.h, 48, 4000), w: n(e.w, 0, 1200), src: 'hint'};
 				if (c === 'login' && !MO && document.documentElement.classList.contains('platform-native'))
-					return {c: c, k: 'full', h: 0, w: 0, r: -1, s: false, src: 'default'};
+					return {c: c, k: 'full', h: 0, w: 0, src: 'default'};
 				var bh = (h) => (MO ? h + 64 : split ? Math.max(h, 448) : h + 44);
-				if (c === 'login')
-					return {c: c, k: 'card', h: bh((MO ? 132 : 214) + (pk ? 46 : 0)), w: 0, r: lr, s: split, src: 'default'};
-				if (c === 'register') return {c: c, k: 'card', h: bh(MO ? 592 : 674), w: 0, r: -1, s: split, src: 'default'};
-				return {c: c, k: 'card', h: bh(MO ? 320 : 402), w: 0, r: -1, s: split, src: 'default'};
+				if (c === 'login') return {c: c, k: 'card', h: bh((MO ? 132 : 214) + (pk ? 46 : 0)), w: 0, src: 'default'};
+				if (c === 'register') return {c: c, k: 'card', h: bh(MO ? 592 : 674), w: 0, src: 'default'};
+				return {c: c, k: 'card', h: bh(MO ? 320 : 402), w: 0, src: 'default'};
 			}
 			function WW() {
 				var t = {
@@ -332,9 +330,7 @@
 			function AUTHM(au) {
 				var BC = 'fluxer-boot-',
 					E = '</div>',
-					B = (s, c) => '<div class="' + BC + 'block' + (c || '') + '" style="' + s + '"></div>',
-					i,
-					body = '';
+					CUBES = '<div class="' + BC + 'cubes"></div>';
 				var head =
 					'<div id="fluxer-boot-shell" class="' +
 					BC +
@@ -365,32 +361,12 @@
 						'<div class="' +
 						BC +
 						'auth-foot">' +
-						B('width:10rem;height:2.25rem;', ' ' + BC + 'rm') +
+						CUBES +
 						E +
 						E +
 						E
 					);
 				}
-				var pad = MO
-						? 64
-						: (Math.max(32 * rem, Math.min(0.04 * window.innerWidth, 44 * rem)) * 2) / rem + 2 + (au.s ? 0 : 44),
-					rows = au.r > 0 ? au.r : Math.max(1, Math.min(12, Math.floor((au.h - pad - 40) / 46)));
-				head = head.slice(0, -1) + ' data-rows="' + rows + '">';
-				body +=
-					'<div class="' +
-					BC +
-					'auth-title">' +
-					B('width:' + (au.c === 'register' ? '11rem' : '8.5rem') + ';height:1.125rem;', ' ' + BC + 'rp ' + BC + 's') +
-					E +
-					'<div class="' +
-					BC +
-					'auth-list">';
-				for (i = 0; i < rows; i++)
-					body += B(
-						'width:100%;height:2.25rem;',
-						' ' + BC + 'rm' + (i === 0 ? ' ' + BC + 'auth-primary' : ' ' + BC + 'm'),
-					);
-				body += E;
 				var hs = 'height:' + RX(au.h) + ';';
 				if (MO)
 					return (
@@ -401,11 +377,8 @@
 						BC +
 						'auth-mmain" style="' +
 						hs +
-						'"><div class="' +
-						BC +
-						'auth-mbrand">' +
-						E +
-						body +
+						'">' +
+						CUBES +
 						E +
 						E +
 						E
@@ -418,20 +391,11 @@
 					BC +
 					'auth-cont"><div class="' +
 					BC +
-					'auth-card" data-split="' +
-					(au.s ? 1 : 0) +
-					'" style="' +
+					'auth-card" style="' +
 					hs +
 					(au.w > 0 ? 'max-width:' + RX(au.w) + ';' : '') +
-					'"><div class="' +
-					BC +
-					'auth-brand">' +
-					E +
-					'<div class="' +
-					BC +
-					'auth-form">' +
-					body +
-					E +
+					'">' +
+					CUBES +
 					E +
 					E +
 					E +

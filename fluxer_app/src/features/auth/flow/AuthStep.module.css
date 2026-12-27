@@ -23,6 +23,11 @@
 	text-align: start;
 }
 
+.loading {
+	align-items: center;
+	justify-content: center;
+}
+
 .step > .foot,
 .step > .body > :not(form, flx-auth-actions),
 .step > .body > form > :not(flx-auth-actions),

@@ -25033,7 +25033,9 @@ msgstr "Načítava sa tvoje nastavenie"
 msgid "Loading..."
 msgstr "Načítava sa…"
 
+#. Accessible label for the animated loader shown while an auth screen loads.
 #. Combobox popup status shown while options are loading.
+#: src/features/auth/flow/AuthLoadingState.tsx
 #: src/features/ui/components/form/FormCombobox.tsx
 #: src/features/ui/components/Spinner.tsx
 msgid "Loading…"
