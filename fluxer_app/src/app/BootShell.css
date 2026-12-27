@@ -1554,6 +1554,7 @@ html.platform-native .fluxer-boot-dsb {
 	height: 0.9375rem;
 }
 html #fluxer-boot-shell.fluxer-boot-auth {
+	--text-link: var(--brand-primary-light);
 	position: fixed;
 	inset: 0;
 	z-index: 0;
@@ -1608,6 +1609,8 @@ html.theme-light #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
+	align-items: center;
+	justify-content: center;
 	width: 100%;
 	max-width: 32rem;
 	overflow: hidden;
@@ -1615,44 +1618,6 @@ html.theme-light #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 	border-radius: 0.5rem;
 	background-color: var(--background-secondary);
 	box-shadow: 0 1.25rem 4rem -1.5rem rgb(0 0 0 / 0.7);
-}
-.fluxer-boot-auth-brand {
-	box-sizing: border-box;
-	flex: 0 0 auto;
-	height: calc(clamp(2rem, 4vw, 2.75rem) + 1.5rem);
-}
-.fluxer-boot-auth-form {
-	box-sizing: border-box;
-	display: flex;
-	flex: 1 1 auto;
-	flex-direction: column;
-	justify-content: center;
-	width: 100%;
-	min-width: 0;
-	min-height: 0;
-	overflow: hidden;
-	padding: 1.25rem clamp(2rem, 4vw, 2.75rem) clamp(2rem, 4vw, 2.75rem);
-}
-@container app-viewport (min-width: 55rem) {
-	.fluxer-boot-auth-card[data-split='1'] {
-		flex-direction: row;
-		max-width: 50rem;
-		min-height: 28rem;
-	}
-	.fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-brand {
-		flex: 0 0 18rem;
-		height: auto;
-		border-inline-end: 0.0625rem solid var(--background-modifier-accent);
-	}
-	.fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-form {
-		width: auto;
-		padding-top: clamp(2rem, 4vw, 2.75rem);
-	}
-}
-@container app-viewport (min-width: 55rem) and (max-height: 40rem) {
-	.fluxer-boot-auth-card[data-split='1'] {
-		min-height: 0;
-	}
 }
 .fluxer-boot-auth-mobile {
 	box-sizing: border-box;
@@ -1663,13 +1628,12 @@ html.theme-light #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
+	align-items: center;
+	justify-content: center;
 	width: 100%;
 	max-width: 28rem;
 	margin: 0 auto;
 	overflow: hidden;
-}
-.fluxer-boot-auth-mbrand {
-	flex: 0 0 4rem;
 }
 .fluxer-boot-auth-full {
 	box-sizing: border-box;
@@ -1711,46 +1675,32 @@ html.theme-light #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 .fluxer-boot-auth-cont {
 	width: min(100%, 30rem);
 }
-html #fluxer-boot-shell .fluxer-boot-auth-card,
-html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] {
-	flex-direction: column;
+html #fluxer-boot-shell .fluxer-boot-auth-card {
 	max-width: 30rem;
-	min-height: 0;
 	border-color: hsl(258 9% 16%);
 	border-radius: 1rem;
 	box-shadow: 0 1.5rem 4rem -1.5rem rgb(0 0 0 / 0.6);
-}
-html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-brand {
-	flex: 0 0 auto;
-	height: calc(clamp(2rem, 4vw, 2.75rem) + 1.5rem);
-	border-inline-end: none;
-}
-html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-form {
-	width: 100%;
-	padding-top: 1.25rem;
 }
 @media (prefers-color-scheme: light) {
 	html #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 		background: #fff;
 	}
-	html #fluxer-boot-shell .fluxer-boot-auth-card,
-	html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] {
+	html #fluxer-boot-shell.fluxer-boot-auth {
+		--text-link: var(--brand-primary);
+	}
+	html #fluxer-boot-shell .fluxer-boot-auth-card {
 		border-color: hsl(258 10% 82%);
 		background-color: #fff;
 		box-shadow:
 			0 0.0625rem 0.1875rem rgb(20 16 60 / 0.08),
 			0 1.25rem 3rem -1.25rem rgb(20 16 60 / 0.3);
 	}
-	html #fluxer-boot-shell.fluxer-boot-auth .fluxer-boot-block {
-		background-color: hsl(258 10% 88%);
-	}
 }
 @container app-viewport (max-width: 40rem) {
 	.fluxer-boot-auth-center {
 		padding: 0;
 	}
-	html #fluxer-boot-shell .fluxer-boot-auth-card,
-	html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] {
+	html #fluxer-boot-shell .fluxer-boot-auth-card {
 		border-color: transparent;
 		border-radius: 0;
 		box-shadow: none;
@@ -1760,4 +1710,84 @@ html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth
 	html #fluxer-boot-shell.fluxer-boot-auth {
 		background: #fff;
 	}
+}
+.fluxer-boot-cubes {
+	--fluxer-boot-cubes-size: 3.5rem;
+	--fluxer-boot-cubes-cube: 1rem;
+	--fluxer-boot-cubes-travel: calc(var(--fluxer-boot-cubes-size) - var(--fluxer-boot-cubes-cube));
+	--fluxer-boot-cubes-speed: 1.8s;
+	position: relative;
+	flex: 0 0 auto;
+	direction: ltr;
+	width: var(--fluxer-boot-cubes-size);
+	height: var(--fluxer-boot-cubes-size);
+}
+.fluxer-boot-cubes::before,
+.fluxer-boot-cubes::after {
+	content: '';
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	width: var(--fluxer-boot-cubes-cube);
+	height: var(--fluxer-boot-cubes-cube);
+	border-radius: 0.1875rem;
+	background-color: var(--text-link);
+	animation: fluxer-boot-wander var(--fluxer-boot-cubes-speed) ease-in-out calc(var(--fluxer-boot-cubes-speed) * -1)
+		infinite both;
+}
+.fluxer-boot-cubes::after {
+	animation-delay: calc(var(--fluxer-boot-cubes-speed) / -2);
+}
+@keyframes fluxer-boot-wander {
+	0% {
+		transform: rotate(0deg);
+	}
+	25% {
+		transform: translateX(var(--fluxer-boot-cubes-travel)) rotate(-90deg) scale(0.5);
+	}
+	50% {
+		transform: translateX(var(--fluxer-boot-cubes-travel)) translateY(var(--fluxer-boot-cubes-travel)) rotate(-179deg);
+	}
+	50.1% {
+		transform: translateX(var(--fluxer-boot-cubes-travel)) translateY(var(--fluxer-boot-cubes-travel)) rotate(-180deg);
+	}
+	75% {
+		transform: translateX(0) translateY(var(--fluxer-boot-cubes-travel)) rotate(-270deg) scale(0.5);
+	}
+	100% {
+		transform: rotate(-360deg);
+	}
+}
+@keyframes fluxer-boot-cubes-pulse {
+	0%,
+	100% {
+		opacity: 0.35;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.fluxer-boot-cubes::before,
+	.fluxer-boot-cubes::after {
+		animation: fluxer-boot-cubes-pulse 1.6s ease-in-out infinite;
+	}
+	.fluxer-boot-cubes::after {
+		inset-block-start: auto;
+		inset-inline-end: 0;
+		inset-block-end: 0;
+		inset-inline-start: auto;
+		animation-delay: -0.8s;
+	}
+}
+html.reduced-motion .fluxer-boot-cubes::before,
+html.reduced-motion .fluxer-boot-cubes::after {
+	animation: fluxer-boot-cubes-pulse 1.6s ease-in-out infinite;
+}
+html.reduced-motion .fluxer-boot-cubes::after {
+	inset-block-start: auto;
+	inset-inline-end: 0;
+	inset-block-end: 0;
+	inset-inline-start: auto;
+	animation-delay: -0.8s;
 }

@@ -112,13 +112,8 @@ function readAuthShellHintEntries(): Map<string, AuthShellHintEntry> {
 }
 
 export interface AuthShellPlaceholder {
-	readonly category: string;
 	readonly kind: AuthShellHintKind;
 	readonly heightPx: number;
-	readonly widthPx: number;
-	readonly rows: number;
-	readonly split: boolean;
-	readonly source: 'hint' | 'default';
 }
 
 interface AuthShellPlaceholderEnvironment {
@@ -137,10 +132,9 @@ const REGISTER_MOBILE_HEIGHT_PX = 592;
 const GENERIC_CARD_HEIGHT_PX = 402;
 const GENERIC_MOBILE_HEIGHT_PX = 320;
 const SPLIT_CARD_MIN_HEIGHT_PX = 448;
-export const BRAND_ROW_CARD_PX = 44;
+const BRAND_ROW_CARD_PX = 44;
 export const BRAND_ROW_MOBILE_PX = 64;
 const MIN_HINT_HEIGHT_PX = 48;
-const MAX_HINT_WIDTH_PX = 1200;
 
 function resolveDefaultAuthShellPlaceholder(
 	category: string,
@@ -148,15 +142,7 @@ function resolveDefaultAuthShellPlaceholder(
 ): AuthShellPlaceholder {
 	const {mobile} = environment;
 	if (category === 'login' && !mobile && environment.native) {
-		return {
-			category,
-			kind: AuthShellHintKind.FULL,
-			heightPx: 0,
-			widthPx: 0,
-			rows: -1,
-			split: false,
-			source: 'default',
-		};
+		return {kind: AuthShellHintKind.FULL, heightPx: 0};
 	}
 	const split = !mobile && environment.wide && !environment.narrowBrand;
 	const brandedHeightPx = (contentHeightPx: number): number => {
@@ -168,13 +154,8 @@ function resolveDefaultAuthShellPlaceholder(
 	if (category === 'login') {
 		const passkeyRow = environment.passkeyLikely ? LOGIN_PASSKEY_ROW_PX : 0;
 		return {
-			category,
 			kind: AuthShellHintKind.CARD,
 			heightPx: brandedHeightPx((mobile ? LOGIN_MOBILE_HEIGHT_PX : LOGIN_CARD_HEIGHT_PX) + passkeyRow),
-			widthPx: 0,
-			rows: environment.passkeyLikely ? 3 : 2,
-			split,
-			source: 'default',
 		};
 	}
 	let heightPx = GENERIC_CARD_HEIGHT_PX;
@@ -183,15 +164,7 @@ function resolveDefaultAuthShellPlaceholder(
 	} else if (mobile) {
 		heightPx = GENERIC_MOBILE_HEIGHT_PX;
 	}
-	return {
-		category,
-		kind: AuthShellHintKind.CARD,
-		heightPx: brandedHeightPx(heightPx),
-		widthPx: 0,
-		rows: -1,
-		split,
-		source: 'default',
-	};
+	return {kind: AuthShellHintKind.CARD, heightPx: brandedHeightPx(heightPx)};
 }
 
 function clampPlaceholderPx(value: number, min: number, max: number): number {
@@ -208,22 +181,7 @@ export function resolveAuthShellPlaceholder(
 	}
 	const entry = readAuthShellHintEntries().get(category);
 	if (entry != null && entry.mo === (environment.mobile ? 1 : 0) && entry.h > 0) {
-		const kind = entry.k;
-		const heightPx = clampPlaceholderPx(entry.h, MIN_HINT_HEIGHT_PX, MAX_MEASURED_PX);
-		const widthPx = clampPlaceholderPx(entry.w, 0, MAX_HINT_WIDTH_PX);
-		let rows = -1;
-		if (category === 'login') {
-			rows = environment.passkeyLikely ? 3 : 2;
-		}
-		return {
-			category,
-			kind,
-			heightPx,
-			widthPx,
-			rows,
-			split: entry.s === 1 && !environment.mobile && environment.wide,
-			source: 'hint',
-		};
+		return {kind: entry.k, heightPx: clampPlaceholderPx(entry.h, MIN_HINT_HEIGHT_PX, MAX_MEASURED_PX)};
 	}
 	return resolveDefaultAuthShellPlaceholder(category, environment);
 }
@@ -344,39 +302,4 @@ export function useAuthShellHintCapture({
 		schedule();
 		return stop;
 	}, [enabled, pathname, mobile, kind, split, resolveTarget]);
-}
-
-const CARD_PADDING_MIN_REM = 32;
-const CARD_PADDING_VIEWPORT_RATIO = 0.04;
-const CARD_PADDING_MAX_REM = 44;
-const CARD_BORDER_PX = 2;
-const TITLE_BLOCK_PX = 40;
-const ROW_PITCH_PX = 46;
-const MAX_ROWS = 12;
-
-export function resolveAuthShellRowCount(
-	placeholder: AuthShellPlaceholder,
-	mobile: boolean,
-	viewportWidthPx: number,
-	remScale: number,
-): number {
-	if (placeholder.rows > 0) {
-		return placeholder.rows;
-	}
-	let paddingPx = BRAND_ROW_MOBILE_PX;
-	if (!mobile) {
-		paddingPx =
-			(Math.max(
-				CARD_PADDING_MIN_REM * remScale,
-				Math.min(CARD_PADDING_VIEWPORT_RATIO * viewportWidthPx, CARD_PADDING_MAX_REM * remScale),
-			) *
-				2) /
-				remScale +
-			CARD_BORDER_PX +
-			(placeholder.split ? 0 : BRAND_ROW_CARD_PX);
-	}
-	return Math.max(
-		1,
-		Math.min(MAX_ROWS, Math.floor((placeholder.heightPx - paddingPx - TITLE_BLOCK_PX) / ROW_PITCH_PX)),
-	);
 }
