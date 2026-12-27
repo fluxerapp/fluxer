@@ -21,6 +21,7 @@ export interface TabsProps<T extends string> {
 	onTabChange: (tab: T) => void;
 	className?: string;
 	idPrefix?: string;
+	ariaLabel?: string;
 }
 
 export function tabElementId(idPrefix: string, key: string): string {
@@ -41,7 +42,7 @@ function readingDirection(
 	return direction === 'next' ? 'previous' : 'next';
 }
 
-export function Tabs<T extends string>({tabs, activeTab, onTabChange, className, idPrefix}: TabsProps<T>) {
+export function Tabs<T extends string>({tabs, activeTab, onTabChange, className, idPrefix, ariaLabel}: TabsProps<T>) {
 	const tabRefs = useRef<Map<T, HTMLButtonElement>>(new Map());
 	const focusTab = (key: T) => {
 		tabRefs.current.get(key)?.focus();
@@ -68,6 +69,7 @@ export function Tabs<T extends string>({tabs, activeTab, onTabChange, className,
 			<div
 				role="tablist"
 				aria-orientation="horizontal"
+				aria-label={ariaLabel}
 				className={clsx(styles.container, className)}
 				data-flx="ui.tabs.container"
 			>

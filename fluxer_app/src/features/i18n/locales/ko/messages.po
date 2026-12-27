@@ -28555,6 +28555,11 @@ msgstr "검색과 일치하는 권한이 없어요."
 msgid "No personal words yet."
 msgstr "아직 추가한 단어가 없습니다."
 
+#. Shown inside the empty ping graph in the voice connection details popout before the first ping arrives.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+msgid "No ping data yet"
+msgstr "아직 핑 데이터가 없어요"
+
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "No pinned messages"
@@ -29024,6 +29029,11 @@ msgstr "아직 적용되지 않음"
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
 msgid "Not assigned"
 msgstr "할당되지 않음"
+
+#. Value in the voice connection details popout when the call is connected but this detail is not known, for example packet loss while nobody else is talking.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+msgid "Not available"
+msgstr "사용할 수 없음"
 
 #. Hint under the noise suppression picker on the new voice system when the stereo microphone is on, explaining why DeepFilterNet and RNNoise are greyed out.
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
@@ -33278,6 +33288,11 @@ msgstr "이 커뮤니티의 설정으로 인해 품질이 제한됩니다."
 #: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
 msgid "Quality level"
 msgstr "품질 수준"
+
+#. Shown in the Quality tab of the voice connection details popout while the voice server has not yet reported the quality limits for this call.
+#: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
+msgid "Quality limits show up here once the voice server reports them."
+msgstr "음성 서버가 알려주면 여기에 품질 제한이 표시돼요."
 
 #. Settings label for the desktop voice setting that marks voice and video packets so routers send them first. Quality of Service is a networking term.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -52250,6 +52265,11 @@ msgstr "내 플랜"
 #: src/features/auth/components/pages/EmailRevertPage.tsx
 msgid "Your previous email is back, other sessions are signed out and your new password is set."
 msgstr "이전 이메일이 복원되었고, 다른 세션은 로그아웃되었으며, 새 비밀번호가 설정되었습니다."
+
+#. Hint under the placeholder privacy code in the voice connection details popout while the encrypted call is still being set up.
+#: src/features/voice/components/voice_connection_status/VoicePrivacySection.tsx
+msgid "Your privacy code shows up here once encryption is set up."
+msgstr "암호화 설정이 끝나면 여기에 개인정보 보호 코드가 표시돼요."
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"

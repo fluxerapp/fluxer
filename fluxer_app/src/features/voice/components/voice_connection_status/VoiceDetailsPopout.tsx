@@ -5,7 +5,8 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
-import {SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
+import {Tabs, tabElementId, tabPanelElementId} from '@app/features/ui/tabs/Tabs';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {writeVoiceDiagnosticsToClipboard} from '@app/features/voice/commands/VoiceDiagnosticsCommands';
 import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
 import {VoiceConnectionTab} from '@app/features/voice/components/voice_connection_status/VoiceConnectionTab';
@@ -30,7 +31,7 @@ import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useState} from 'react';
+import {useEffect, useId, useState} from 'react';
 
 const logger = new Logger('VoiceDetailsPopout');
 
@@ -68,6 +69,7 @@ interface VoiceDetailsPopoutProps {
 const VoiceDetailsPopoutUnscoped = observer((props: VoiceDetailsPopoutProps) => {
 	const {onClose, hideHeader = false, openOnPrivacy = false, focusStream = null} = props;
 	const {i18n} = useLingui();
+	const idPrefix = useId();
 	useMediaEngineVersion();
 	const privacy = fluxerVoicePrivacy(VoiceRuntime.room);
 	const [selectedTab, setSelectedTab] = useState<VoiceDetailsTab>(openOnPrivacy ? 'privacy' : 'connection');
@@ -101,80 +103,76 @@ const VoiceDetailsPopoutUnscoped = observer((props: VoiceDetailsPopoutProps) => 
 			{showHeader && (
 				<div className={styles.header} data-flx="voice.voice-details-popout.header">
 					{tabbed ? (
-						<SegmentedTabs<VoiceDetailsTab>
-							tabs={[
-								{id: 'connection', label: i18n._(CONNECTION_TAB_DESCRIPTOR)},
-								...(privacy === null ? [] : [{id: 'privacy' as const, label: i18n._(PRIVACY_DESCRIPTOR)}]),
-								...(quality === null ? [] : [{id: 'quality' as const, label: i18n._(QUALITY_TAB_DESCRIPTOR)}]),
-							]}
-							selectedTab={tab}
-							onTabChange={setSelectedTab}
-							ariaLabel={i18n._(VOICE_DETAILS_TABS_DESCRIPTOR)}
-							className={styles.tabs}
-							data-flx="voice.voice-details-popout.tabs"
-						/>
+						<div className={styles.tabs} data-flx="voice.voice-details-popout.tabs">
+							<Tabs<VoiceDetailsTab>
+								tabs={[
+									{key: 'connection', label: i18n._(CONNECTION_TAB_DESCRIPTOR)},
+									...(privacy === null ? [] : [{key: 'privacy' as const, label: i18n._(PRIVACY_DESCRIPTOR)}]),
+									...(quality === null ? [] : [{key: 'quality' as const, label: i18n._(QUALITY_TAB_DESCRIPTOR)}]),
+								]}
+								activeTab={tab}
+								onTabChange={setSelectedTab}
+								idPrefix={idPrefix}
+								ariaLabel={i18n._(VOICE_DETAILS_TABS_DESCRIPTOR)}
+								className={styles.tabList}
+								data-flx="voice.voice-details-popout.tab-list"
+							/>
+						</div>
 					) : (
 						<span className={styles.title} data-flx="voice.voice-details-popout.title">
 							{i18n._(VOICE_CONNECTION_DESCRIPTOR)}
 						</span>
 					)}
 					{!hideHeader && (
-						<FocusRing offset={-2} data-flx="voice.voice-details-popout.focus-ring">
-							<button
-								type="button"
-								className={styles.closeButton}
-								onClick={handleClose}
-								aria-label={i18n._(CLOSE_DESCRIPTOR)}
-								data-flx="voice.voice-details-popout.close-button"
-							>
-								<XIcon weight="bold" className={styles.closeIcon} data-flx="voice.voice-details-popout.close-icon" />
-							</button>
-						</FocusRing>
+						<Tooltip text={i18n._(CLOSE_DESCRIPTOR)} data-flx="voice.voice-details-popout.close-tooltip">
+							<FocusRing offset={-2} data-flx="voice.voice-details-popout.focus-ring">
+								<button
+									type="button"
+									className={styles.closeButton}
+									onClick={handleClose}
+									aria-label={i18n._(CLOSE_DESCRIPTOR)}
+									data-flx="voice.voice-details-popout.close-button"
+								>
+									<XIcon weight="bold" className={styles.closeIcon} data-flx="voice.voice-details-popout.close-icon" />
+								</button>
+							</FocusRing>
+						</Tooltip>
 					)}
 				</div>
 			)}
-			{tab === 'connection' && (
-				<div
-					className={styles.panel}
-					{...(tabbed ? {role: 'tabpanel', 'aria-label': i18n._(CONNECTION_TAB_DESCRIPTOR)} : {})}
-					data-flx="voice.voice-details-popout.panel.connection"
-				>
+			<Scroller
+				key={tab}
+				className={styles.panel}
+				contentClassName={styles.panelContent}
+				overflow="auto"
+				{...(tabbed
+					? {
+							role: 'tabpanel',
+							id: tabPanelElementId(idPrefix, tab),
+							'aria-labelledby': tabElementId(idPrefix, tab),
+						}
+					: {})}
+				data-flx={`voice.voice-details-popout.panel.${tab}`}
+			>
+				{tab === 'connection' && (
 					<VoiceConnectionTab
 						call={call}
 						i18n={i18n}
 						onCopyDiagnostics={copyDiagnostics}
 						data-flx="voice.voice-details-popout.connection-tab"
 					/>
-				</div>
-			)}
-			{tab === 'quality' && quality !== null && (
-				<div
-					className={styles.panel}
-					role="tabpanel"
-					aria-label={i18n._(QUALITY_TAB_DESCRIPTOR)}
-					data-flx="voice.voice-details-popout.panel.quality"
-				>
+				)}
+				{tab === 'quality' && quality !== null && (
 					<VoiceQualityTab limits={quality} i18n={i18n} data-flx="voice.voice-details-popout.quality-tab" />
-				</div>
-			)}
-			{tab === 'privacy' && (
-				<Scroller
-					className={styles.panel}
-					contentClassName={styles.privacyContent}
-					overflow="auto"
-					role="tabpanel"
-					aria-label={i18n._(PRIVACY_DESCRIPTOR)}
-					data-flx="voice.voice-details-popout.panel.privacy"
-				>
-					{privacy !== null && (
-						<VoicePrivacySection
-							privacy={privacy}
-							focusStream={focusStream}
-							data-flx="voice.voice-details-popout.voice-privacy-section"
-						/>
-					)}
-				</Scroller>
-			)}
+				)}
+				{tab === 'privacy' && privacy !== null && (
+					<VoicePrivacySection
+						privacy={privacy}
+						focusStream={focusStream}
+						data-flx="voice.voice-details-popout.voice-privacy-section"
+					/>
+				)}
+			</Scroller>
 		</div>
 	);
 });

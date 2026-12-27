@@ -20,6 +20,8 @@
 
 .compact {
 	display: flex;
+	width: fit-content;
+	max-width: 100%;
 	gap: 0.5em;
 	height: 1rem;
 	font-size: 0.75rem;
@@ -37,38 +39,11 @@
 	white-space: nowrap;
 }
 
-.copy {
-	display: flex;
-	flex: 0 0 auto;
-	width: 1.5rem;
-	height: 1.5rem;
-}
-
-.copyButton {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 1.5rem;
-	height: 1.5rem;
-	padding: 0;
-	border: none;
-	border-radius: 4px;
-	background: none;
-	color: var(--text-secondary);
-	cursor: pointer;
-}
-
-.copyButton:hover:not(:disabled) {
-	color: var(--text-primary);
-	background: var(--background-modifier-hover);
-}
-
-.copyButton:disabled {
-	color: var(--text-tertiary);
-	cursor: default;
-}
-
 .copyIcon {
 	width: 1rem;
 	height: 1rem;
+}
+
+.copiedIcon {
+	color: var(--status-online);
 }

@@ -3,16 +3,14 @@
 .panel {
 	display: flex;
 	flex-direction: column;
-	height: 15rem;
+	gap: var(--spacing-4);
 	min-width: 0;
-	contain: size layout;
 }
 
 .stateLine {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	gap: var(--spacing-2);
-	height: 1.25rem;
 	flex: 0 0 auto;
 	min-width: 0;
 	font-size: 0.875rem;
@@ -23,9 +21,10 @@
 
 .stateIcon {
 	display: flex;
+	align-items: center;
 	flex: 0 0 1rem;
 	width: 1rem;
-	height: 1rem;
+	height: 1.25rem;
 }
 
 .stateIconKeyed,
@@ -50,19 +49,22 @@
 
 .stateText {
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
-.codeHeader {
+.codeBlock {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	min-width: 0;
+}
+
+.codeRow {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--spacing-2);
-	height: 1.5rem;
-	margin-top: var(--spacing-2);
-	flex: 0 0 auto;
+	min-height: 3rem;
 }
 
 .label {
@@ -76,47 +78,42 @@
 }
 
 .callCode {
-	height: 3rem;
-	margin-top: var(--spacing-1);
-	flex: 0 0 auto;
+	flex: 0 1 auto;
 }
 
 .hint {
-	height: 2rem;
-	margin: var(--spacing-1) 0 0;
-	flex: 0 0 auto;
+	margin: 0;
 	font-size: 0.75rem;
 	line-height: 1rem;
 	color: var(--text-secondary);
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
-	overflow: hidden;
 }
 
 .listBox {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-1);
-	height: 5.5rem;
-	margin-top: var(--spacing-3);
-	flex: 0 0 auto;
+	gap: var(--spacing-2);
 	min-width: 0;
-	overflow-y: auto;
-	scrollbar-gutter: stable;
-	overscroll-behavior: contain;
+	padding-top: var(--spacing-4);
+	border-top: 0.0625rem solid var(--background-modifier-accent);
+}
+
+.listBox:empty {
+	display: none;
 }
 
 .heading {
-	flex: 0 0 1rem;
-	height: 1rem;
 	font-size: 0.75rem;
 	line-height: 1rem;
+	font-weight: 600;
 	color: var(--text-secondary);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.list + .heading,
+.previewLine + .heading {
+	margin-top: var(--spacing-2);
 }
 
 .list {
@@ -131,10 +128,13 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-1);
-	height: 2.25rem;
 	min-width: 0;
 	border-radius: 4px;
 	outline: none;
+}
+
+.streamRow + .streamRow {
+	margin-top: var(--spacing-1);
 }
 
 .streamRow:focus-visible,
@@ -152,6 +152,15 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.name > bdi {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: top;
 }
 
 .stack {
@@ -180,17 +189,10 @@
 }
 
 .previewLine {
-	flex: 0 0 auto;
-	max-height: 2rem;
 	margin: 0;
 	font-size: 0.75rem;
 	line-height: 1rem;
 	color: var(--text-tertiary);
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
-	overflow: hidden;
 }
 
 .peerRow {
@@ -198,7 +200,7 @@
 	grid-template-columns: 1.25rem minmax(0, 1fr) auto;
 	align-items: center;
 	column-gap: var(--spacing-2);
-	height: 1.75rem;
+	min-height: 2rem;
 	min-width: 0;
 }
 

@@ -3,8 +3,6 @@
 import {VERIFY_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Button} from '@app/features/ui/button/Button';
 import {Avatar} from '@app/features/ui/components/Avatar';
-import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
-import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {openVoiceVerificationCodeModal} from '@app/features/voice/components/modals/VoiceVerificationCodeModal';
@@ -47,6 +45,12 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {forwardRef, useId, useLayoutEffect, useRef, useState} from 'react';
+
+const PRIVACY_CODE_PENDING_DESCRIPTOR = msg({
+	message: 'Your privacy code shows up here once encryption is set up.',
+	comment:
+		'Hint under the placeholder privacy code in the voice connection details popout while the encrypted call is still being set up.',
+});
 
 const CALL_MEMBER_DESCRIPTOR = msg({
 	message: 'Call member',
@@ -143,7 +147,9 @@ const VoicePrivacyStreamRow = observer(function VoicePrivacyStreamRow({
 			data-flx="voice.voice-privacy-section.stream-row"
 		>
 			<span id={nameId} className={styles.name} data-flx="voice.voice-privacy-section.stream-name">
-				{voicePrivacyName(stream.key.userId, i18n._(CALL_MEMBER_DESCRIPTOR))}
+				<bdi data-flx="voice.voice-privacy-section.stream-name-text">
+					{voicePrivacyName(stream.key.userId, i18n._(CALL_MEMBER_DESCRIPTOR))}
+				</bdi>
 			</span>
 			<span id={cellId} className={styles.stack} data-flx={`voice.voice-privacy-section.stream-cell.${cell.kind}`}>
 				<VoiceCodeGrid
@@ -191,7 +197,7 @@ const VoicePrivacyPeerRow = observer(function VoicePrivacyPeerRow({
 				)}
 			</span>
 			<span id={nameId} className={styles.name} data-flx="voice.voice-privacy-section.peer-name">
-				{name}
+				<bdi data-flx="voice.voice-privacy-section.peer-name-text">{name}</bdi>
 			</span>
 			<span
 				className={styles.stack}
@@ -302,44 +308,44 @@ export const VoicePrivacySection = observer(
 			event.preventDefault();
 			next.focus();
 		};
-		const stateText = i18n._(CALL_STATE_DESCRIPTORS[callState]);
-		const stateTextRef = useRef<HTMLSpanElement | null>(null);
-		const stateTextOverflowing = useTextOverflow(stateTextRef, {content: stateText});
+		const showCode = callState !== VoicePrivacyCallState.UNAVAILABLE;
 		return (
 			<div ref={ref} className={styles.panel} data-flx={`voice.voice-privacy-section.panel.${callState}`}>
-				<Tooltip text={stateTextOverflowing ? stateText : ''} data-flx="voice.voice-privacy-section.state-tooltip">
-					<div className={styles.stateLine} role="status" data-flx="voice.voice-privacy-section.state">
-						<span className={styles.stateIcon} data-flx="voice.voice-privacy-section.state-icon">
-							<CallStateIcon
-								state={callState}
-								data-flx="voice.voice-connection-status.voice-privacy-section.call-state-icon"
-							/>
-						</span>
-						<span ref={stateTextRef} className={styles.stateText} data-flx="voice.voice-privacy-section.state-text">
-							{stateText}
-						</span>
-					</div>
-				</Tooltip>
-				<div className={styles.codeHeader} data-flx="voice.voice-privacy-section.code-header">
-					<span className={styles.label} data-flx="voice.voice-privacy-section.privacy-code-label">
-						{i18n._(PRIVACY_CODE_DESCRIPTOR)}
+				<div className={styles.stateLine} role="status" data-flx="voice.voice-privacy-section.state">
+					<span className={styles.stateIcon} data-flx="voice.voice-privacy-section.state-icon">
+						<CallStateIcon
+							state={callState}
+							data-flx="voice.voice-connection-status.voice-privacy-section.call-state-icon"
+						/>
 					</span>
-					<VoiceCodeCopyButton
-						code={callCode}
-						data-flx="voice.voice-connection-status.voice-privacy-section.voice-code-copy-button"
-					/>
+					<span className={styles.stateText} data-flx="voice.voice-privacy-section.state-text">
+						{i18n._(CALL_STATE_DESCRIPTORS[callState])}
+					</span>
 				</div>
-				<VoiceCodeGrid
-					code={callCode}
-					groupCount={VOICE_CALL_CODE_GROUPS}
-					variant="large"
-					pendingLabel={i18n._(SETTING_UP_ENCRYPTION_DESCRIPTOR)}
-					className={styles.callCode}
-					data-flx="voice.voice-connection-status.voice-privacy-section.call-code"
-				/>
-				<p className={styles.hint} data-flx="voice.voice-privacy-section.hint">
-					{callCode === null ? '' : i18n._(PRIVACY_CODE_HINT_DESCRIPTOR)}
-				</p>
+				{showCode && (
+					<div className={styles.codeBlock} data-flx="voice.voice-privacy-section.code-block">
+						<span className={styles.label} data-flx="voice.voice-privacy-section.privacy-code-label">
+							{i18n._(PRIVACY_CODE_DESCRIPTOR)}
+						</span>
+						<div className={styles.codeRow} data-flx="voice.voice-privacy-section.code-row">
+							<VoiceCodeGrid
+								code={callCode}
+								groupCount={VOICE_CALL_CODE_GROUPS}
+								variant="large"
+								pendingLabel={i18n._(SETTING_UP_ENCRYPTION_DESCRIPTOR)}
+								className={styles.callCode}
+								data-flx="voice.voice-connection-status.voice-privacy-section.call-code"
+							/>
+							<VoiceCodeCopyButton
+								code={callCode}
+								data-flx="voice.voice-connection-status.voice-privacy-section.voice-code-copy-button"
+							/>
+						</div>
+						<p className={styles.hint} data-flx="voice.voice-privacy-section.hint">
+							{i18n._(callCode === null ? PRIVACY_CODE_PENDING_DESCRIPTOR : PRIVACY_CODE_HINT_DESCRIPTOR)}
+						</p>
+					</div>
+				)}
 				<div
 					ref={listRef}
 					role="group"

@@ -28555,6 +28555,11 @@ msgstr "Keine Berechtigungen entsprechen deiner Suche."
 msgid "No personal words yet."
 msgstr "Noch keine persönlichen Wörter."
 
+#. Shown inside the empty ping graph in the voice connection details popout before the first ping arrives.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+msgid "No ping data yet"
+msgstr "Noch keine Pingdaten"
+
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "No pinned messages"
@@ -29024,6 +29029,11 @@ msgstr "Noch nicht angewendet"
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
 msgid "Not assigned"
 msgstr "Nicht zugewiesen"
+
+#. Value in the voice connection details popout when the call is connected but this detail is not known, for example packet loss while nobody else is talking.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+msgid "Not available"
+msgstr "Nicht verfügbar"
 
 #. Hint under the noise suppression picker on the new voice system when the stereo microphone is on, explaining why DeepFilterNet and RNNoise are greyed out.
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
@@ -33278,6 +33288,11 @@ msgstr "Die Qualität ist durch die Einstellungen dieser Community begrenzt."
 #: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
 msgid "Quality level"
 msgstr "Qualitätsstufe"
+
+#. Shown in the Quality tab of the voice connection details popout while the voice server has not yet reported the quality limits for this call.
+#: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
+msgid "Quality limits show up here once the voice server reports them."
+msgstr "Qualitätsgrenzen erscheinen hier, sobald der Sprachserver sie meldet."
 
 #. Settings label for the desktop voice setting that marks voice and video packets so routers send them first. Quality of Service is a networking term.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -52250,6 +52265,11 @@ msgstr "Dein Abo"
 #: src/features/auth/components/pages/EmailRevertPage.tsx
 msgid "Your previous email is back, other sessions are signed out and your new password is set."
 msgstr "Deine vorherige E-Mail-Adresse ist wiederhergestellt, andere Sitzungen sind abgemeldet und dein neues Passwort ist festgelegt."
+
+#. Hint under the placeholder privacy code in the voice connection details popout while the encrypted call is still being set up.
+#: src/features/voice/components/voice_connection_status/VoicePrivacySection.tsx
+msgid "Your privacy code shows up here once encryption is set up."
+msgstr "Dein Datenschutzcode erscheint hier, sobald die Verschlüsselung eingerichtet ist."
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"
