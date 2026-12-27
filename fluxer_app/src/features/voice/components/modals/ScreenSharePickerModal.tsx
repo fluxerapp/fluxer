@@ -1432,16 +1432,17 @@ const ScreenSharePickerModalLoadedContent = observer(
 			: i18n._(SYSTEM_DEFAULT_DESCRIPTOR);
 		let audioSummary: string | null;
 		if (captureAudioEnabled) {
+			const manualSourcesGovern = manualAudioSourcesGovernShare({platform, displayShareEnvironment});
+			const deviceAudioSource = VoiceSettings.getScreenShareDeviceAudioSource();
 			audioSummary = formatScreenShareAudioSummary(i18n, {
-				sourceMode: manualAudioSourcesGovernShare({platform, displayShareEnvironment}) ? audioSourceMode : 'system',
+				sourceMode: manualSourcesGovern ? audioSourceMode : 'system',
 				includeSources: audioIncludeSources,
 				shareContext,
 				microphoneLabel,
-				chosenAudioDeviceId: VoiceSettings.getScreenShareAudioDeviceId(),
+				deviceAudioSource: manualSourcesGovern || deviceAudioSource === 'microphone' ? deviceAudioSource : 'device',
 				deviceAudioPairing: resolveDeviceShareAudioPairing([...videoDevices, ...inputDevices], selectedDeviceId ?? ''),
 				displayShareEnvironment,
 				windowAudioScope,
-				usesDeviceMicrophone: VoiceSettings.getScreenShareDeviceAudioUsesMicrophone(),
 			});
 		} else if (activeTab === 'devices') {
 			audioSummary = i18n._(DEVICE_AUDIO_MUTED_DESCRIPTOR);

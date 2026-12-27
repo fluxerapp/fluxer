@@ -15631,6 +15631,7 @@ msgid "Device audio ({deviceLabel})"
 msgstr "Âm thanh thiết bị ({deviceLabel})"
 
 #. Screen-share audio summary on a video device share that publishes only the audio of the capture device itself.
+#: src/features/voice/components/AudioSourcePickerLinux.tsx
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 #: src/features/voice/utils/ScreenShareAudioSummary.ts
 msgid "Device audio only"

@@ -602,8 +602,17 @@ export const StreamSettingsMenuContent = observer(
 		);
 		const handleAudioDeviceSelect = useCallback(
 			(deviceId: string) => {
-				if (currentAudioDeviceId === deviceId) return;
-				VoiceSettingsCommands.update({screenShareAudioDeviceId: deviceId});
+				const deviceAudioSource = deviceId === 'default' ? 'device' : 'microphone';
+				if (
+					currentAudioDeviceId === deviceId &&
+					VoiceSettings.getScreenShareDeviceAudioSource() === deviceAudioSource
+				) {
+					return;
+				}
+				VoiceSettingsCommands.update({
+					screenShareAudioDeviceId: deviceId,
+					screenShareDeviceAudioSource: deviceAudioSource,
+				});
 				runApply({audioSettingsChanged: true});
 			},
 			[currentAudioDeviceId, runApply],
@@ -917,6 +926,7 @@ const StreamSettingsAudioGroup = observer((props: StreamSettingsAudioGroupProps)
 		onAudioDeviceSelect,
 	} = props;
 	const {i18n} = useLingui();
+	const deviceAudioSource = VoiceSettings.getScreenShareDeviceAudioSource();
 	const renderCaptureLabel = () => {
 		if (compact) return i18n._(SHARE_STREAM_AUDIO_DESCRIPTOR);
 		if (audioMenuState.control.labelKey === 'captureDeviceAudio') return <Trans>Capture device audio</Trans>;
@@ -963,7 +973,7 @@ const StreamSettingsAudioGroup = observer((props: StreamSettingsAudioGroupProps)
 					render={() => (
 						<MenuGroup data-flx="voice.stream-settings-menu-content.audio-group.audio-device-group">
 							<MenuItemRadio
-								selected={currentAudioDeviceId === 'default'}
+								selected={deviceAudioSource === 'device'}
 								onSelect={() => onAudioDeviceSelect('default')}
 								data-flx="voice.stream-settings-menu-content.audio-group.audio-device-default"
 							>
@@ -996,7 +1006,7 @@ const StreamSettingsAudioGroup = observer((props: StreamSettingsAudioGroupProps)
 							{audioDeviceOptions.map((device) => (
 								<MenuItemRadio
 									key={device.deviceId}
-									selected={currentAudioDeviceId === device.deviceId}
+									selected={deviceAudioSource === 'microphone' && currentAudioDeviceId === device.deviceId}
 									onSelect={() => onAudioDeviceSelect(device.deviceId)}
 									data-flx="voice.stream-settings-menu-content.audio-group.audio-device-option"
 								>
