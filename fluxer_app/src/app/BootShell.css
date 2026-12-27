@@ -699,6 +699,7 @@ html.platform-native .fluxer-boot-dsb {
 	z-index: 50;
 }
 .fluxer-boot-friends {
+	container: friends-page / inline-size;
 	display: flex;
 	height: 100%;
 	min-height: 0;
@@ -836,13 +837,13 @@ html.platform-native .fluxer-boot-dsb {
 .fluxer-boot-fr-side {
 	display: flex;
 	flex-direction: column;
-	width: var(--active-now-sidebar-width);
-	min-width: var(--active-now-sidebar-width);
+	flex-shrink: 0;
+	width: clamp(18rem, 100cqi - 38rem, var(--active-now-sidebar-width));
 	height: 100%;
 	border-inline-start: var(--skeleton-chrome-border);
 	background-color: var(--background-secondary-lighter);
 }
-@container app-viewport (max-width: 68.75rem) {
+@container friends-page (max-width: 56rem) {
 	.fluxer-boot-fr-side {
 		display: none;
 	}
