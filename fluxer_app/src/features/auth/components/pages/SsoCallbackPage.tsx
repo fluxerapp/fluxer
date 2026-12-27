@@ -34,6 +34,7 @@ import {
 	TRY_AGAIN_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
+import {getProtectedSessionStorage} from '@app/features/platform/state/ProtectedWebStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import {Button} from '@app/features/ui/button/Button';
@@ -111,6 +112,7 @@ const CONNECTING_SSO_DESCRIPTOR = msg({
 	comment: 'Heading on the SSO callback page while connecting single sign-on from account settings.',
 });
 const SSO_TIMEOUT_MS = 30_000;
+const SSO_MOBILE_HANDOFF_KEY_PREFIX = 'sso_mobile_handoff:';
 const logger = new Logger('SsoCallbackPage');
 
 interface SsoCallbackParameters {
@@ -153,6 +155,29 @@ function resolveSsoRedirectTarget(
 		? runtimeSnapshot.community.single_community_guild_id
 		: null;
 	return target === Routes.ME && singleCommunityGuildId ? Routes.guildChannel(singleCommunityGuildId) : target;
+}
+
+function isFreshNavigation(): boolean {
+	const [entry] = performance.getEntriesByType('navigation') as Array<PerformanceNavigationTiming>;
+	return entry == null || entry.type === 'navigate';
+}
+
+function fnv1aHash(value: string): string {
+	let hash = 0x811c9dc5;
+	for (let index = 0; index < value.length; index++) {
+		hash = Math.imul(hash ^ value.charCodeAt(index), 0x01000193);
+	}
+	return (hash >>> 0).toString(16);
+}
+
+function claimMobileHandoff(callbackUrl: string): boolean {
+	const storage = getProtectedSessionStorage();
+	const key = `${SSO_MOBILE_HANDOFF_KEY_PREFIX}${fnv1aHash(callbackUrl)}`;
+	if (storage == null || storage.getItem(key) != null) {
+		return false;
+	}
+	storage.setItem(key, '1');
+	return true;
 }
 
 class SsoCallbackAttempt {
@@ -367,7 +392,9 @@ const SsoCallbackPage = observer(function SsoCallbackPage() {
 	}, [handleBackToLogin]);
 	useAuthSingleUseRequest(`${code ?? ''}:${state ?? ''}`, (request) => {
 		if (mobileCallbackUrl != null) {
-			window.location.replace(mobileCallbackUrl);
+			if (isFreshNavigation() && claimMobileHandoff(mobileCallbackUrl)) {
+				window.location.replace(mobileCallbackUrl);
+			}
 			return;
 		}
 		const callbackContext = state == null || !isValidOAuthState(state) ? null : getSsoPendingContext(state);
