@@ -117,7 +117,7 @@ const SEARCH_LANGUAGES_DESCRIPTOR = msg({
 	message: 'Search languages…',
 	comment: 'Button or menu action label in the language tab. Keep it concise.',
 });
-const SELECT_INTERFACE_LANGUAGE_DESCRIPTOR = msg({
+export const SELECT_INTERFACE_LANGUAGE_DESCRIPTOR = msg({
 	message: 'Select interface language',
 	comment: 'Button or menu action label in the language tab. Keep it concise.',
 });
@@ -222,9 +222,6 @@ interface LanguageSelectorProps {
 	openMenuOnFocus?: boolean;
 	maxMenuHeight?: number | null;
 	menuPlacement?: 'auto' | 'bottom' | 'top';
-	menuWidth?: 'content' | 'trigger';
-	menuMinWidth?: number;
-	showFocusRing?: boolean;
 }
 
 function renderLanguageMark(
@@ -287,9 +284,6 @@ export const LanguageSelector = observer(function LanguageSelector({
 	openMenuOnFocus = true,
 	maxMenuHeight = null,
 	menuPlacement = 'auto',
-	menuWidth = 'content',
-	menuMinWidth,
-	showFocusRing = true,
 }: LanguageSelectorProps) {
 	const {i18n} = useLingui();
 	const availableLocales = LocaleUtils.getSortedLocales();
@@ -387,9 +381,6 @@ export const LanguageSelector = observer(function LanguageSelector({
 			density="compact"
 			maxMenuHeight={maxMenuHeight}
 			menuPlacement={menuPlacement}
-			menuWidth={menuWidth}
-			menuMinWidth={menuMinWidth}
-			showFocusRing={showFocusRing}
 			className={clsx(styles.languageSelect, className)}
 			aria-label={i18n._(SELECT_INTERFACE_LANGUAGE_DESCRIPTOR)}
 			data-flx="user.language-selector.locale-change"

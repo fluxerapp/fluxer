@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import {activeSnapshotUsesIdentifierFirst} from '@app/app/router/policy/AuthRouteRedirectPolicy';
 import {UserSettingsModal} from '@app/features/app/components/dialogs/LoadableSettingsModals';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Authentication from '@app/features/auth/state/Authentication';
@@ -183,7 +184,10 @@ const navigateForTarget = (target: DeepLinkTarget) => {
 		return;
 	}
 	if (target.type === 'invite') {
-		const dest = target.preferLogin ? Routes.inviteLogin(target.code) : Routes.inviteRegister(target.code);
+		const dest =
+			target.preferLogin && !activeSnapshotUsesIdentifierFirst()
+				? Routes.inviteLogin(target.code)
+				: Routes.inviteRegister(target.code);
 		RouterUtils.transitionTo(dest);
 		return;
 	}
@@ -191,7 +195,10 @@ const navigateForTarget = (target: DeepLinkTarget) => {
 		RouterUtils.transitionTo(target.path);
 		return;
 	}
-	const dest = target.preferLogin ? Routes.giftLogin(target.code) : Routes.giftRegister(target.code);
+	const dest =
+		target.preferLogin && !activeSnapshotUsesIdentifierFirst()
+			? Routes.giftLogin(target.code)
+			: Routes.giftRegister(target.code);
 	RouterUtils.transitionTo(dest);
 };
 

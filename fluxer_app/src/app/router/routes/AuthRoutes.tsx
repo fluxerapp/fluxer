@@ -11,6 +11,7 @@ import {createRoute, type RouteBuilder} from '@app/features/platform/components/
 import {NotFound, Redirect, type RouteContext} from '@app/features/platform/components/router/RouterTypes';
 import {planForCheckoutProduct, rememberPurchaseIntent} from '@app/features/premium/state/PurchaseIntent';
 import {shouldShowPremiumFeatures} from '@app/features/premium/utils/PremiumUtils';
+import {observer} from 'mobx-react-lite';
 
 const AuthorizeIPPage = createAuthRoutePage(
 	'AuthorizeIPPage',
@@ -88,18 +89,43 @@ interface AuthPageRouteOptions {
 	id: string;
 	path: string;
 	page: AuthRoutePage;
+	identifierFirstPage?: AuthRoutePage;
 	dataFlx: string;
 	onEnter?: AuthPageEnterHandler;
 }
 
-function createAuthPageRoute({id, path, page: Page, dataFlx, onEnter}: AuthPageRouteOptions): RouteBuilder {
+function createAuthPageRoute({
+	id,
+	path,
+	page: Page,
+	identifierFirstPage: IdentifierFirstPage,
+	dataFlx,
+	onEnter,
+}: AuthPageRouteOptions): RouteBuilder {
+	if (IdentifierFirstPage === undefined) {
+		return createRoute({
+			getParentRoute: () => authLayoutRoute,
+			id,
+			path,
+			onEnter,
+			preload: Page.preload,
+			component: () => <Page data-flx={dataFlx} />,
+		});
+	}
+	const EntryPage = observer(() =>
+		AuthRouteRedirectPolicy.activeSnapshotUsesIdentifierFirst() ? (
+			<IdentifierFirstPage data-flx={dataFlx} />
+		) : (
+			<Page data-flx={dataFlx} />
+		),
+	);
 	return createRoute({
 		getParentRoute: () => authLayoutRoute,
 		id,
 		path,
 		onEnter,
-		preload: Page.preload,
-		component: () => <Page data-flx={dataFlx} />,
+		preload: () => Promise.all([Page.preload(), IdentifierFirstPage.preload()]).then(() => undefined),
+		component: () => <EntryPage data-flx="app.router.auth-routes.create-auth-page-route.entry-page" />,
 	});
 }
 
@@ -139,6 +165,7 @@ function createShortLinkAuthRoutes({
 			id: `${id}Register`,
 			path: paths.register,
 			page: registerPage,
+			identifierFirstPage: loginPage,
 			dataFlx: `${dataFlxPrefix}-register-page`,
 			onEnter: handlers.onRegisterEnter,
 		}),
@@ -152,22 +179,12 @@ function createShortLinkAuthRoutes({
 	];
 }
 
-function shortLinkSignInPath(paramName: string, toSignIn: (value: string) => string) {
-	return (context: RouteContext): string | null => {
-		const value = context.params[paramName];
-		return value == null || value === '' ? null : toSignIn(value);
-	};
-}
-
 const inviteShortLinkHandlers = ShortLinkRouteEnterPolicy.createHandlers({
 	paramName: 'code',
 	openAcceptModal: ShortLinkAcceptModalOpener.openInvite,
 });
 const inviteRouteEnterHandlers = {
-	onRegisterEnter: AuthRouteRedirectPolicy.redirectRegisterToSignIn(
-		shortLinkSignInPath('code', Routes.inviteLogin),
-		inviteShortLinkHandlers.onRegisterEnter,
-	),
+	onRegisterEnter: inviteShortLinkHandlers.onRegisterEnter,
 	onLoginEnter: inviteShortLinkHandlers.onLoginEnter,
 };
 const giftShortLinkHandlers = ShortLinkRouteEnterPolicy.createHandlers({
@@ -185,12 +202,7 @@ function whenGiftingAvailable(handler: AuthRouteRedirectPolicy.AuthRouteEnterHan
 }
 
 const giftRouteEnterHandlers = {
-	onRegisterEnter: whenGiftingAvailable(
-		AuthRouteRedirectPolicy.redirectRegisterToSignIn(
-			shortLinkSignInPath('code', Routes.giftLogin),
-			giftShortLinkHandlers.onRegisterEnter,
-		),
-	),
+	onRegisterEnter: whenGiftingAvailable(giftShortLinkHandlers.onRegisterEnter),
 	onLoginEnter: whenGiftingAvailable(giftShortLinkHandlers.onLoginEnter),
 };
 const themeRouteEnterHandlers = ShortLinkRouteEnterPolicy.createHandlers({
@@ -309,11 +321,9 @@ const themeRegisterRoute = createAuthPageRoute({
 	id: 'themeRegister',
 	path: Routes.THEME_REGISTER,
 	page: ThemeRegisterPage,
+	identifierFirstPage: ThemeLoginPage,
 	dataFlx: 'app.router.auth-routes.theme-register-page',
-	onEnter: AuthRouteRedirectPolicy.redirectRegisterToSignIn(
-		shortLinkSignInPath('themeId', Routes.themeLogin),
-		themeRouteEnterHandlers.onRegisterEnter,
-	),
+	onEnter: themeRouteEnterHandlers.onRegisterEnter,
 });
 const themeLoginRoute = createAuthPageRoute({
 	id: 'themeLogin',

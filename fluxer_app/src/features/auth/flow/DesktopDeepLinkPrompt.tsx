@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import {activeSnapshotUsesIdentifierFirst} from '@app/app/router/policy/AuthRouteRedirectPolicy';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/auth/flow/DesktopDeepLinkPrompt.module.css';
 import {QuietButton} from '@app/features/auth/flow/QuietButton';
@@ -55,14 +56,15 @@ export const DesktopDeepLinkPrompt: React.FC<DesktopDeepLinkPromptProps> = obser
 	) {
 		return null;
 	}
+	const signInPath = preferLogin && !activeSnapshotUsesIdentifierFirst();
 	const getPath = (): string => {
 		switch (kind) {
 			case 'invite':
-				return preferLogin ? Routes.inviteLogin(code) : Routes.inviteRegister(code);
+				return signInPath ? Routes.inviteLogin(code) : Routes.inviteRegister(code);
 			case 'gift':
-				return preferLogin ? Routes.giftLogin(code) : Routes.giftRegister(code);
+				return signInPath ? Routes.giftLogin(code) : Routes.giftRegister(code);
 			case 'theme':
-				return preferLogin ? Routes.themeLogin(code) : Routes.themeRegister(code);
+				return signInPath ? Routes.themeLogin(code) : Routes.themeRegister(code);
 		}
 	};
 	const path = getPath();

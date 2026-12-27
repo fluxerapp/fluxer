@@ -148,7 +148,7 @@ export function resolveForgotPasswordEntry(context: RouteContext): Redirect | un
 	return whenAuthenticated(resolveHomeEntry)(context);
 }
 
-function activeSnapshotUsesIdentifierFirst(): boolean {
+export function activeSnapshotUsesIdentifierFirst(): boolean {
 	const snapshot = RuntimeConfig.getSnapshotOrNull();
 	return snapshot?.features.identifier_first === true;
 }
