@@ -184,16 +184,25 @@ function buildLinuxNativeAudioRule(
 }
 
 export async function reconfigureActiveLinuxScreenShareAudioLink(
-	sourceModeOverride?: 'system' | 'specific',
+	deviceShareSourceMode?: 'system' | 'specific',
 ): Promise<boolean> {
 	const electronApi = getElectronAPI();
 	const virtmicApi = electronApi?.virtmic;
 	if (electronApi?.platform !== 'linux') {
 		return false;
 	}
-	const sourceMode = sourceModeOverride ?? VoiceSettings.getEffectiveScreenShareAudioSourceMode();
-	const userIncludeSources = VoiceSettings.getEffectiveScreenShareAudioIncludeSources().map((entry) => ({...entry}));
-	const userExcludeSources = VoiceSettings.getEffectiveScreenShareAudioExcludeSources().map((entry) => ({...entry}));
+	const isDeviceShare = deviceShareSourceMode !== undefined;
+	const sourceMode = deviceShareSourceMode ?? VoiceSettings.getEffectiveScreenShareAudioSourceMode();
+	const userIncludeSources = (
+		isDeviceShare
+			? VoiceSettings.getScreenShareDeviceAudioIncludeSources()
+			: VoiceSettings.getEffectiveScreenShareAudioIncludeSources()
+	).map((entry) => ({...entry}));
+	const userExcludeSources = (
+		isDeviceShare
+			? VoiceSettings.getScreenShareDeviceAudioExcludeSources()
+			: VoiceSettings.getEffectiveScreenShareAudioExcludeSources()
+	).map((entry) => ({...entry}));
 	if (sourceMode === 'none') {
 		disarmNativeAudio();
 		await MediaEngine.releaseNativeScreenShareAudio();
@@ -209,19 +218,16 @@ export async function reconfigureActiveLinuxScreenShareAudioLink(
 	return false;
 }
 
-async function getManualAudioSourceSelectionInput(shareContext: StreamSettingsShareContext) {
-	const platform = getElectronAPI()?.platform;
-	return {
-		platform,
-		shareContext,
-		nativeAudioAvailability: platform === 'linux' ? await getNativeAudioAvailabilityCached() : null,
-		selectedSourceCount: countRoutableAudioSources(),
-		deviceAudioSource: VoiceSettings.getScreenShareDeviceAudioSource(),
-	};
-}
-
 async function selectConfiguredDeviceShareLinuxSourceMode(): Promise<'system' | 'specific' | null> {
-	return selectDeviceShareLinuxSourceMode(await getManualAudioSourceSelectionInput('device'));
+	const platform = getElectronAPI()?.platform;
+	const selectedSources = filterRoutableLinuxAudioSources(VoiceSettings.getScreenShareDeviceAudioIncludeSources());
+	return selectDeviceShareLinuxSourceMode({
+		platform,
+		shareContext: 'device',
+		nativeAudioAvailability: platform === 'linux' ? await getNativeAudioAvailabilityCached() : null,
+		selectedSourceCount: selectedSources.length,
+		deviceAudioSource: VoiceSettings.getScreenShareDeviceAudioSource(),
+	});
 }
 
 function appShareAudioRouteToSourceMode(route: AppShareAudioRoute | null): 'none' | 'system' | 'specific' | null {

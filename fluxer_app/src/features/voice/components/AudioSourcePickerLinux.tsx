@@ -135,9 +135,13 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 	const offersWindowScope = supportsWindowShareAudioScope(scopeInput);
 	const resolvedScope = resolveWindowShareAudioScope(scopeInput);
 	const sourceMode = VoiceSettings.getScreenShareAudioSourceMode();
-	const includeSources = VoiceSettings.getScreenShareAudioIncludeSources();
-	const excludeSources = VoiceSettings.getScreenShareAudioExcludeSources();
 	const deviceAudioSource = VoiceSettings.getScreenShareDeviceAudioSource();
+	const includeSources = isDeviceShare
+		? VoiceSettings.getScreenShareDeviceAudioIncludeSources()
+		: VoiceSettings.getScreenShareAudioIncludeSources();
+	const excludeSources = isDeviceShare
+		? VoiceSettings.getScreenShareDeviceAudioExcludeSources()
+		: VoiceSettings.getScreenShareAudioExcludeSources();
 	const activeIncludeSources = isDeviceShare && deviceAudioSource !== 'apps' ? [] : includeSources;
 	const {inputDevices, videoDevices} = useMediaDevices({autoRefresh: true, requestPermissions: false});
 	const granular = VoiceSettings.getLinuxAudioCaptureGranularSelect();
@@ -193,11 +197,17 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 			const nextSources = isSelected
 				? activeIncludeSources.filter((source) => !linuxAudioSourcePatternsEqual(source, item.value))
 				: [...activeIncludeSources, item.value];
-			VoiceSettingsCommands.update({
-				screenShareAudioSourceMode: nextSources.length > 0 ? 'specific' : 'system',
-				screenShareAudioIncludeSources: nextSources,
-				...(isDeviceShare ? {screenShareDeviceAudioSource: nextSources.length > 0 ? 'apps' : 'device'} : {}),
-			});
+			VoiceSettingsCommands.update(
+				isDeviceShare
+					? {
+							screenShareDeviceAudioSource: nextSources.length > 0 ? 'apps' : 'device',
+							screenShareDeviceAudioIncludeSources: nextSources,
+						}
+					: {
+							screenShareAudioSourceMode: nextSources.length > 0 ? 'specific' : 'system',
+							screenShareAudioIncludeSources: nextSources,
+						},
+			);
 			onSelectionChange?.(widenedScope);
 		},
 		[activeIncludeSources, isDeviceShare, onSelectionChange, widenedScope],
@@ -208,12 +218,14 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 			const nextSources = isSelected
 				? excludeSources.filter((source) => !linuxAudioSourcePatternsEqual(source, item.value))
 				: [...excludeSources, item.value];
-			VoiceSettingsCommands.update({
-				screenShareAudioExcludeSources: nextSources,
-			});
+			VoiceSettingsCommands.update(
+				isDeviceShare
+					? {screenShareDeviceAudioExcludeSources: nextSources}
+					: {screenShareAudioExcludeSources: nextSources},
+			);
 			onSelectionChange?.();
 		},
-		[excludeSources, onSelectionChange],
+		[excludeSources, isDeviceShare, onSelectionChange],
 	);
 	const microphoneSourceLabel = i18n._(MICROPHONE_WITH_DEVICE_DESCRIPTOR, {
 		deviceLabel: microphoneLabel ?? i18n._(MICROPHONE_DESCRIPTOR),

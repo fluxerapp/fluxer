@@ -1436,7 +1436,8 @@ const ScreenSharePickerModalLoadedContent = observer(
 			const deviceAudioSource = VoiceSettings.getScreenShareDeviceAudioSource();
 			audioSummary = formatScreenShareAudioSummary(i18n, {
 				sourceMode: manualSourcesGovern ? audioSourceMode : 'system',
-				includeSources: audioIncludeSources,
+				includeSources:
+					shareContext === 'device' ? VoiceSettings.getScreenShareDeviceAudioIncludeSources() : audioIncludeSources,
 				shareContext,
 				microphoneLabel,
 				deviceAudioSource: manualSourcesGovern || deviceAudioSource === 'microphone' ? deviceAudioSource : 'device',
