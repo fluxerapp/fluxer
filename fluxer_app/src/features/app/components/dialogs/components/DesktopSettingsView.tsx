@@ -229,10 +229,7 @@ const SidebarSections: React.FC<SidebarSectionsProps> = observer(
 		}
 		const activeSectionId = isSelectedTab ? (scrollSpyContext?.activeSectionId ?? null) : null;
 		const handleSectionClick = (sectionId: string) => {
-			if (isSelectedTab && scrollSpyContext) {
-				scrollSpyContext.scrollToSection(sectionId);
-				return;
-			}
+			if (isSelectedTab && scrollSpyContext?.scrollToSection(sectionId)) return;
 			ComponentBus.dispatch('USER_SETTINGS_TAB_SELECT', {tab: tabType, section: sectionId});
 		};
 		return (

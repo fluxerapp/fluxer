@@ -5,7 +5,13 @@ import {openFilePicker} from '@app/features/messaging/utils/FilePickerUtils';
 import type {InterfaceSoundKind} from '@app/features/mods/engine/InterfaceSoundPresets';
 import InterfaceSounds from '@app/features/mods/engine/InterfaceSounds';
 import {isSupportedAudioFile, wallpaperTypeOf} from '@app/features/mods/ModPackage';
-import {AUDIO_ACCEPT, formatVolume, NOT_AUDIO_MESSAGE, WALLPAPER_ACCEPT} from '@app/features/mods/ModSettingsShared';
+import {
+	AUDIO_ACCEPT,
+	formatVolume,
+	NOT_AUDIO_MESSAGE,
+	NOT_WALLPAPER_MESSAGE,
+	WALLPAPER_ACCEPT,
+} from '@app/features/mods/ModSettingsShared';
 import styles from '@app/features/mods/ModsTab.module.css';
 import type {InterfaceSoundChoice, InterfaceSoundSet, ScreenEffect} from '@app/features/mods/ModTypes';
 import Mods from '@app/features/mods/state/Mods';
@@ -62,7 +68,7 @@ async function pickWallpaper(): Promise<void> {
 	const [file] = await openFilePicker({accept: WALLPAPER_ACCEPT});
 	if (!file) return;
 	if (!wallpaperTypeOf(file.name)) {
-		ToastCommands.error("This file can't be a wallpaper. Use PNG, JPG, GIF, WebP, AVIF, MP4 or WebM.");
+		ToastCommands.error(NOT_WALLPAPER_MESSAGE);
 		return;
 	}
 	if (file.size > MAX_WALLPAPER_BYTES) {

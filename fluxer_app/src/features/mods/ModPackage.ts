@@ -7,10 +7,10 @@ import {randomUuid} from '@app/features/platform/utils/RandomUuid';
 import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {strFromU8, unzip} from 'fflate';
 
-const MANIFEST_NAME = 'mod.json';
-const MAX_ZIP_BYTES = 200 * 1024 * 1024;
+export const MANIFEST_NAME = 'mod.json';
+export const MAX_ZIP_BYTES = 200 * 1024 * 1024;
 const MAX_UNPACKED_BYTES = 300 * 1024 * 1024;
-const MAX_CSS_BYTES = 2 * 1024 * 1024;
+export const MAX_CSS_BYTES = 2 * 1024 * 1024;
 const MAX_CSS_ASSET_BYTES = 8 * 1024 * 1024;
 const AUDIO_TYPES: Readonly<Record<string, string>> = {
 	mp3: 'audio/mpeg',
@@ -61,7 +61,7 @@ function extensionOf(path: string): string {
 	return path.split('.').pop()?.toLowerCase() ?? '';
 }
 
-function titleFromPath(path: string): string {
+export function titleFromPath(path: string): string {
 	const name = path.split('/').pop() ?? path;
 	return (
 		name
@@ -79,20 +79,29 @@ export function wallpaperTypeOf(name: string): string | null {
 	return WALLPAPER_TYPES[extensionOf(name)] ?? null;
 }
 
-/** Sorts uploaded sounds by file name: "space.wav" becomes the space bar, and unmatched names are ordinary keys. */
+/** Finds a file ending for a sound or picture that only has a type, such as one read back out of an imported mod. */
+export function extensionForType(type: string): string | null {
+	const known = [...Object.entries(AUDIO_TYPES), ...Object.entries(WALLPAPER_TYPES)];
+	return known.find(([, candidate]) => candidate === type)?.[0] ?? null;
+}
+
+/** Reads what a sound is for from its file name: "space.wav" is the space bar, and unmatched names are ordinary keys. */
+export function interfaceKindOf(name: string, group: 'typing' | 'clicks'): InterfaceSoundKind {
+	const kinds: ReadonlyArray<InterfaceSoundKind> = group === 'typing' ? KEY_KINDS : CLICK_KINDS;
+	const words = name
+		.toLowerCase()
+		.replace(/\.[^.]+$/, '')
+		.split(/[^a-z]+/);
+	return kinds.find((candidate) => words.includes(candidate)) ?? (group === 'typing' ? 'key' : 'select');
+}
+
 export function groupInterfaceFiles(
 	files: ReadonlyArray<{name: string; blob: Blob}>,
 	group: 'typing' | 'clicks',
 ): Partial<Record<InterfaceSoundKind, Array<Blob>>> {
-	const kinds: ReadonlyArray<InterfaceSoundKind> = group === 'typing' ? KEY_KINDS : CLICK_KINDS;
-	const fallback: InterfaceSoundKind = group === 'typing' ? 'key' : 'select';
 	const grouped: Partial<Record<InterfaceSoundKind, Array<Blob>>> = {};
 	for (const file of files) {
-		const words = file.name
-			.toLowerCase()
-			.replace(/\.[^.]+$/, '')
-			.split(/[^a-z]+/);
-		const kind = kinds.find((candidate) => words.includes(candidate)) ?? fallback;
+		const kind = interfaceKindOf(file.name, group);
 		grouped[kind] = [...(grouped[kind] ?? []), file.blob];
 	}
 	return grouped;

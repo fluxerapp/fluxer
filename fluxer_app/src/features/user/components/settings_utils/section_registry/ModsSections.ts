@@ -50,7 +50,7 @@ export const modsSections = [
 		id: 'mods-create',
 		tabType: 'mods',
 		label: plainLabel('Make a mod'),
-		keywords: ['create mod', 'mod.json', 'zip'],
+		keywords: ['create mod', 'edit mod', 'share mod', 'mod.json', 'zip', 'pack'],
 		isAdvanced: false,
 	},
 ] as const satisfies ReadonlyArray<SectionDefinition>;

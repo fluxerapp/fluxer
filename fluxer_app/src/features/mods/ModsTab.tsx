@@ -10,6 +10,8 @@ import {isSupportedAudioFile, ModPackageError} from '@app/features/mods/ModPacka
 import {AUDIO_ACCEPT, formatVolume, NOT_AUDIO_MESSAGE} from '@app/features/mods/ModSettingsShared';
 import styles from '@app/features/mods/ModsTab.module.css';
 import type {Mod, ModTrack} from '@app/features/mods/ModTypes';
+import ModDraft from '@app/features/mods/maker/ModDraft';
+import {ModMaker} from '@app/features/mods/maker/ModMaker';
 import Mods from '@app/features/mods/state/Mods';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import rowStyles from '@app/features/theme_settings/ThemesTab.module.css';
@@ -25,6 +27,7 @@ import {
 	FileZipIcon,
 	MusicNoteIcon,
 	PauseIcon,
+	PencilSimpleIcon,
 	PlayIcon,
 	PlusIcon,
 	RepeatOnceIcon,
@@ -35,6 +38,7 @@ import {
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
+import {useState} from 'react';
 
 const MANIFEST_EXAMPLE = `{
   "name": "Night Shift",
@@ -164,6 +168,19 @@ const ModRow: React.FC<{mod: Mod}> = observer(({mod}) => (
 				onChange={(value) => Mods.setActiveMod(value ? mod.id : null)}
 				data-flx="mods.mods-tab.mod-row.switch"
 			/>
+			{mod.builtIn ? null : (
+				<FocusRing offset={-2} data-flx="mods.mods-tab.mod-row.focus-ring--2">
+					<button
+						type="button"
+						className={rowStyles.iconButton}
+						aria-label={`Edit ${mod.name}`}
+						onClick={() => ModDraft.edit(mod)}
+						data-flx="mods.mods-tab.mod-row.icon-button.edit"
+					>
+						<PencilSimpleIcon size={remFromPx(18)} data-flx="mods.mods-tab.mod-row.pencil-icon" />
+					</button>
+				</FocusRing>
+			)}
 			{mod.builtIn ? null : (
 				<FocusRing offset={-2} data-flx="mods.mods-tab.mod-row.focus-ring">
 					<button
@@ -357,22 +374,68 @@ const MusicSection: React.FC = observer(() => {
 	);
 });
 
-const ModsSections: React.FC = observer(() => (
+const FileFormat: React.FC = () => {
+	const [open, setOpen] = useState(false);
+	return (
+		<div className={rowStyles.stack} data-flx="mods.mods-tab.file-format.stack">
+			<div className={styles.filePicker} data-flx="mods.mods-tab.file-format.buttons">
+				<Button small onClick={ModDraft.openScreen} data-flx="mods.mods-tab.file-format.button.make">
+					{ModDraft.isEmpty ? 'Make a mod' : 'Continue your mod'}
+				</Button>
+				<Button
+					variant="secondary"
+					small
+					aria-expanded={open}
+					onClick={() => setOpen(!open)}
+					data-flx="mods.mods-tab.file-format.button.format"
+				>
+					{open ? 'Hide the file format' : 'Show the file format'}
+				</Button>
+			</div>
+			{open ? (
+				<pre className={styles.formatExample} data-flx="mods.mods-tab.create.format-example">
+					{MANIFEST_EXAMPLE}
+				</pre>
+			) : null}
+		</div>
+	);
+};
+
+const ModsSections: React.FC = observer(() =>
+	ModDraft.isOpen ? (
+		<ModMaker data-flx="mods.mods-tab.mod-maker" />
+	) : (
+		<ModsOverview data-flx="mods.mods-tab.mods-overview" />
+	),
+);
+
+const ModsOverview: React.FC = observer(() => (
 	<>
 		<SettingsSection
 			id="mods-library"
 			title="Your mods"
 			description="A mod can bring its own music, theme, sounds and wallpaper. One mod can be on at a time."
 			actions={
-				<Button
-					variant="secondary"
-					small
-					leftIcon={<FileZipIcon size={remFromPx(16)} data-flx="mods.mods-tab.library.file-zip-icon" />}
-					onClick={() => void importMod()}
-					data-flx="mods.mods-tab.library.button.import-mod"
-				>
-					Import mod
-				</Button>
+				<>
+					<Button
+						variant="secondary"
+						small
+						leftIcon={<PlusIcon size={remFromPx(16)} data-flx="mods.mods-tab.library.plus-icon" />}
+						onClick={ModDraft.openScreen}
+						data-flx="mods.mods-tab.library.button.make-mod"
+					>
+						Make a mod
+					</Button>
+					<Button
+						variant="secondary"
+						small
+						leftIcon={<FileZipIcon size={remFromPx(16)} data-flx="mods.mods-tab.library.file-zip-icon" />}
+						onClick={() => void importMod()}
+						data-flx="mods.mods-tab.library.button.import-mod"
+					>
+						Import mod
+					</Button>
+				</>
 			}
 			data-flx="mods.mods-tab.library.settings-section"
 		>
@@ -437,12 +500,10 @@ const ModsSections: React.FC = observer(() => (
 		<SettingsSection
 			id="mods-create"
 			title="Make a mod"
-			description="Put your files in a zip with a mod.json like this one. Leave out any part you don't need."
+			description="Pack your own music, sounds, theme and wallpaper into one file that friends can add. You can also build the zip by hand."
 			data-flx="mods.mods-tab.create.settings-section"
 		>
-			<pre className={styles.formatExample} data-flx="mods.mods-tab.create.format-example">
-				{MANIFEST_EXAMPLE}
-			</pre>
+			<FileFormat data-flx="mods.mods-tab.create.file-format" />
 		</SettingsSection>
 	</>
 ));
