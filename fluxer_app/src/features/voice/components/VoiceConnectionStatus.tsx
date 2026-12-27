@@ -31,7 +31,10 @@ import {
 	type VoiceConnectionPanelChannel,
 	type VoiceConnectionPanelConnectionId,
 } from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanel';
-import {selectVoiceConnectionPanelView} from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
+import {
+	selectVoiceConnectionPanelView,
+	type VoiceConnectionPanelView,
+} from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
 import {openVoiceConnectionStatusContextMenu} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusContextMenu';
 import {isSameVoiceCallTarget, type VoiceCallTarget} from '@app/features/voice/engine/VoiceCallSlot';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
@@ -70,22 +73,21 @@ interface VoiceConnectionPanelRows {
 
 const NO_PANEL_ROWS: VoiceConnectionPanelRows = Object.freeze({connectionId: null, avatars: false});
 
-function selectVoiceConnectionPanelRows(target: VoiceCallTarget): VoiceConnectionPanelRows {
-	if (Channels.getChannel(target.channelId)?.isStage()) return NO_PANEL_ROWS;
-	const presentation = VoiceRuntime.presentation;
-	if (!isSameVoiceCallTarget(presentation.target, target)) return NO_PANEL_ROWS;
-	const view = selectVoiceConnectionPanelView({
-		presentation,
-		targetIsCurrent: true,
-		audible: VoiceRuntime.audibleInput,
-	});
+function selectVoiceConnectionPanelRows(input: {
+	target: VoiceCallTarget;
+	view: VoiceConnectionPanelView;
+	hasAvatarEntries: boolean;
+}): VoiceConnectionPanelRows {
+	if (Channels.getChannel(input.target.channelId)?.isStage()) return NO_PANEL_ROWS;
+	if (!isSameVoiceCallTarget(VoiceRuntime.presentation.target, input.target)) return NO_PANEL_ROWS;
 	const connectionId = VoiceRuntime.connectionId;
 	return {
 		connectionId:
 			VoiceSettings.showVoiceConnectionId && connectionId
 				? {id: connectionId, mobile: VoiceRuntime.engine?.getCurrentUserVoiceState()?.is_mobile ?? false}
 				: null,
-		avatars: VoiceSettings.showVoiceConnectionAvatarStack && view.status === 'connected',
+		avatars:
+			VoiceSettings.showVoiceConnectionAvatarStack && input.view.status === 'connected' && input.hasAvatarEntries,
 	};
 }
 
@@ -199,9 +201,9 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 				};
 	useEffect(() => preloadDetailsPopoutWhenIdle(), []);
 	useEffect(() => voiceConnectTimeline.mark(VoiceConnectStep.PANEL_MOUNTED), [target.guildId, target.channelId]);
-	const rows = selectVoiceConnectionPanelRows(target);
-	usePanelRowsAttribute(rows);
 	const avatarEntries = useVoiceParticipantAvatarEntries({guildId: target.guildId, channelId: target.channelId});
+	const rows = selectVoiceConnectionPanelRows({target, view, hasAvatarEntries: avatarEntries.length > 0});
+	usePanelRowsAttribute(rows);
 	const onContextMenu = useCallback(
 		(event: React.MouseEvent<HTMLElement>) => openVoiceConnectionStatusContextMenu(event, i18n),
 		[i18n],
