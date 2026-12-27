@@ -7,11 +7,11 @@ import InputKeybind from '@app/features/input/state/InputKeybind';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getClientInfoSync} from '@app/features/platform/utils/ClientInfo';
-import {ensureDesktopModuleForAsset} from '@app/features/platform/utils/DesktopModuleAssets';
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import {getNativePlatformSync} from '@app/features/ui/utils/NativeUtils';
 import Users from '@app/features/user/state/Users';
 import {selectChannelVoiceMembers} from '@app/features/voice/engine/ChannelVoiceMembers';
+import {watchFluxerVoiceDeepFilterModule} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceDeepFilterModule';
 import {
 	noteFluxerVoiceScreenEncoder,
 	showFluxerVoiceLocalVideoEncodeFailed,
@@ -214,8 +214,6 @@ export async function createFluxerVoiceRoom(
 		voiceConnectTimeline.mark(VoiceConnectStep.NATIVE_HOST_OPEN);
 		enhancedNoise = engine.capabilities.enhancedNoise !== 'unavailable';
 		voiceConnectTimeline.noteNativeHost(engine.origin);
-	} else {
-		void ensureDesktopModuleForAsset(FluxerVoiceAssets.deepFilterModelUrl);
 	}
 	const stage = grant.stage;
 	const heldPlayout = grant.heldPlayout;
@@ -244,9 +242,14 @@ export async function createFluxerVoiceRoom(
 		NoiseSuppressionAvailability.claimNoiseState(noiseOwner, enhancedNoise);
 		noteFluxerVoiceNoiseFallback(noiseOwner, deepFilterSuspended);
 	};
+	const deepFilterModule =
+		engine.kind === FluxerVoiceEngineKind.NATIVE
+			? null
+			: watchFluxerVoiceDeepFilterModule(FluxerVoiceAssets.deepFilterModelUrl, target.capture, target.logger);
 	const releaseEngine = (): void => {
 		if (released) return;
 		released = true;
+		deepFilterModule?.stop();
 		NoiseSuppressionAvailability.releaseNoiseState(noiseOwner);
 		reporter?.end();
 		stopStage?.();
@@ -305,6 +308,7 @@ export async function createFluxerVoiceRoom(
 			createFluxerVoiceTarget(
 				{
 					...target,
+					capture: deepFilterModule?.capture ?? target.capture,
 					identityPersistence,
 					staticClientSessionId,
 					identityTransport: fluxerVoiceIdentityTransport,
