@@ -63,7 +63,7 @@
 	}
 }
 
-.languageSelect [data-flx='ui.form.combobox.input-group']:has(input:focus-visible) {
+.keyboardMode .languageSelect [data-flx='ui.form.combobox.input-group']:has(input:focus-visible) {
 	outline: 0.125rem solid var(--auth-backdrop-focus, var(--brand-primary-light));
 	outline-offset: 0.125rem;
 	box-shadow: none;

@@ -227,7 +227,6 @@ export function HandoffApprovalFlow({handoff, onRetry}: HandoffApprovalFlowProps
 							autoFocus
 							data-step-focus="true"
 							required
-							maxLength={DESKTOP_HANDOFF_CODE_LENGTH + 1}
 							label={i18n._(APP_CODE_LABEL_DESCRIPTOR)}
 							placeholder={i18n._(CODE_PLACEHOLDER_DESCRIPTOR)}
 							className={authStepStyles.monoCodeInput}

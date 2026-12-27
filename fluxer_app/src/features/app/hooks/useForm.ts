@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {SubmitEvent} from 'react';
-import {useCallback, useLayoutEffect, useState} from 'react';
+import {useCallback, useLayoutEffect, useRef, useState} from 'react';
 
 interface FormField {
 	value: string;
@@ -63,7 +63,12 @@ function isFormSubmissionCurrent(lifecycle: FormLifecycle, submission: FormSubmi
 }
 
 export function useForm({initialValues, onSubmit}: UseFormOptions): UseFormReturn {
-	const [fields, setFields] = useState<FormState>(() => createFormState(initialValues));
+	const [fields, setFieldsState] = useState<FormState>(() => createFormState(initialValues));
+	const latestFieldsRef = useRef(fields);
+	const setFields = useCallback((update: (currentFields: FormState) => FormState) => {
+		latestFieldsRef.current = update(latestFieldsRef.current);
+		setFieldsState(latestFieldsRef.current);
+	}, []);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [lifecycle] = useState<FormLifecycle>(() => ({activeSubmission: null, mounted: false}));
 	useLayoutEffect(() => {
@@ -73,23 +78,32 @@ export function useForm({initialValues, onSubmit}: UseFormOptions): UseFormRetur
 			lifecycle.activeSubmission = null;
 		};
 	}, [lifecycle]);
-	const setValue = useCallback((fieldName: string, value: string) => {
-		setFields((currentFields) => new Map(currentFields).set(fieldName, {value}));
-	}, []);
-	const setError = useCallback((fieldName: string, error: string) => {
-		setFields((currentFields) =>
-			new Map(currentFields).set(fieldName, withFieldError(currentFields, fieldName, error)),
-		);
-	}, []);
-	const setErrors = useCallback((errors: ReadonlyMap<string, string>) => {
-		setFields((currentFields) => {
-			const updatedFields = new Map(currentFields);
-			for (const [fieldName, error] of errors) {
-				updatedFields.set(fieldName, withFieldError(currentFields, fieldName, error));
-			}
-			return updatedFields;
-		});
-	}, []);
+	const setValue = useCallback(
+		(fieldName: string, value: string) => {
+			setFields((currentFields) => new Map(currentFields).set(fieldName, {value}));
+		},
+		[setFields],
+	);
+	const setError = useCallback(
+		(fieldName: string, error: string) => {
+			setFields((currentFields) =>
+				new Map(currentFields).set(fieldName, withFieldError(currentFields, fieldName, error)),
+			);
+		},
+		[setFields],
+	);
+	const setErrors = useCallback(
+		(errors: ReadonlyMap<string, string>) => {
+			setFields((currentFields) => {
+				const updatedFields = new Map(currentFields);
+				for (const [fieldName, error] of errors) {
+					updatedFields.set(fieldName, withFieldError(currentFields, fieldName, error));
+				}
+				return updatedFields;
+			});
+		},
+		[setFields],
+	);
 	const getValue = useCallback((fieldName: string): string => fields.get(fieldName)?.value ?? '', [fields]);
 	const getError = useCallback((fieldName: string): string | undefined => fields.get(fieldName)?.error, [fields]);
 	const handleSubmit = useCallback(
@@ -101,7 +115,7 @@ export function useForm({initialValues, onSubmit}: UseFormOptions): UseFormRetur
 			const submissionOwner = new FormSubmissionOwner();
 			lifecycle.activeSubmission = submissionOwner;
 			setIsSubmitting(true);
-			const submittedValues = resolveFormValues(fields);
+			const submittedValues = resolveFormValues(latestFieldsRef.current);
 			const submission: FormSubmission = {
 				getValue: (fieldName) => submittedValues.get(fieldName) ?? '',
 				isCurrent: () => isFormSubmissionCurrent(lifecycle, submissionOwner),
@@ -115,7 +129,7 @@ export function useForm({initialValues, onSubmit}: UseFormOptions): UseFormRetur
 				}
 			}
 		},
-		[fields, lifecycle, onSubmit],
+		[lifecycle, onSubmit],
 	);
 	return {
 		setValue,

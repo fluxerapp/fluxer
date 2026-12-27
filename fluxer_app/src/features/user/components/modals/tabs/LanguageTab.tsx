@@ -227,7 +227,12 @@ interface LanguageSelectorProps {
 	showFocusRing?: boolean;
 }
 
-function renderLanguageMark(flag: string | null, flagImageUrl: string | undefined, flagLabel: string): ReactElement {
+function renderLanguageMark(
+	flag: string | null,
+	flagImageUrl: string | undefined,
+	flagLabel: string,
+	compact: boolean,
+): ReactElement | null {
 	if (flagImageUrl) {
 		return (
 			<img
@@ -241,6 +246,7 @@ function renderLanguageMark(flag: string | null, flagImageUrl: string | undefine
 		);
 	}
 	if (flag === null) {
+		if (!compact) return null;
 		return (
 			<TranslateIcon
 				aria-hidden={true}
@@ -308,6 +314,7 @@ export const LanguageSelector = observer(function LanguageSelector({
 				option.flag,
 				option.flagImageUrl,
 				i18n._(LANGUAGE_FLAG_DESCRIPTOR, {languageName: option.name}),
+				compact,
 			);
 			return (
 				<div
@@ -334,7 +341,7 @@ export const LanguageSelector = observer(function LanguageSelector({
 								{option.name}
 							</span>
 						)}
-						{isEnGB ? (
+						{isEnGB && flagImg !== null ? (
 							<Tooltip
 								text={() => (
 									<span

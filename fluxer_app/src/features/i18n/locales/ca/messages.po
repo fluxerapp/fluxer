@@ -29517,11 +29517,6 @@ msgstr "Ara a la pantalla"
 msgid "On stage"
 msgstr "A l'escenari"
 
-#. Helper above the code on the Use another device screen, under the heading that asks for a device where the person is already signed in. productName is the app name, such as Fluxer.
-#: src/features/auth/flow/OtherDeviceSignInStep.tsx
-msgid "On that device, open {productName} and enter this code."
-msgstr "En aquell dispositiu, obre {productName} i introdueix aquest codi."
-
 #. Hint under the checkbox "I'm buying for a business" in the checkout dialogs. The payment page is the card payment page that opens after this dialog. VAT ID is the company's value-added tax number, use the usual local term.
 #: src/features/premium/components/BusinessPurchaseField.tsx
 msgid "On the payment page, add your company name, address and VAT ID."
@@ -29543,7 +29538,9 @@ msgid "On this system, two-key keybinds only work while {productName} is focused
 msgstr "En aquest sistema, les dreceres de dues tecles només funcionen quan {productName} està en primer pla."
 
 #. One line explanation in the desktop app above the code. signInAddress is the web address of the sign-in page, such as web.fluxer.app/login?handoff=1.
+#. One line explanation in the desktop app above the code. signInAddress is the web address of the sign-in page, such as web.fluxer.app/login?handoff=1.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
 msgid "On your other device, sign in at {signInAddress} and enter this code when asked."
 msgstr "A l'altre dispositiu, inicia la sessió a {signInAddress} i introdueix aquest codi quan te'l demani."
 

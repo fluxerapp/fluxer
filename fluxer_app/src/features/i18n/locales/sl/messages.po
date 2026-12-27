@@ -29521,11 +29521,6 @@ msgstr "Trenutno na zaslonu"
 msgid "On stage"
 msgstr "Na odru"
 
-#. Helper above the code on the Use another device screen, under the heading that asks for a device where the person is already signed in. productName is the app name, such as Fluxer.
-#: src/features/auth/flow/OtherDeviceSignInStep.tsx
-msgid "On that device, open {productName} and enter this code."
-msgstr "V tisti napravi odpri {productName} in vnesi to kodo."
-
 #. Hint under the checkbox "I'm buying for a business" in the checkout dialogs. The payment page is the card payment page that opens after this dialog. VAT ID is the company's value-added tax number, use the usual local term.
 #: src/features/premium/components/BusinessPurchaseField.tsx
 msgid "On the payment page, add your company name, address and VAT ID."
@@ -29547,7 +29542,9 @@ msgid "On this system, two-key keybinds only work while {productName} is focused
 msgstr "V tem sistemu bližnjice z dvema tipkama delujejo samo, ko je {productName} v ospredju."
 
 #. One line explanation in the desktop app above the code. signInAddress is the web address of the sign-in page, such as web.fluxer.app/login?handoff=1.
+#. One line explanation in the desktop app above the code. signInAddress is the web address of the sign-in page, such as web.fluxer.app/login?handoff=1.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
 msgid "On your other device, sign in at {signInAddress} and enter this code when asked."
 msgstr "V drugi napravi se prijavi na {signInAddress} in vnesi to kodo, ko te pozove."
 
