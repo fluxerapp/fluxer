@@ -31,10 +31,6 @@ import {
 	REPORT_MESSAGE_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
-import {
-	AttachmentMediaDimensionsContext,
-	type MediaDimensionConstraints,
-} from '@app/features/messaging/utils/MediaDimensionConfig';
 import {openReportMessageModal} from '@app/features/moderation/utils/ReportActionUtils';
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItem} from '@app/features/ui/action_menu/MenuItem';
@@ -65,10 +61,6 @@ import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useMemo, useState} from 'react';
-
-const POPOUT_MEDIA_BOUNDS: MediaDimensionConstraints = {maxWidth: 256, maxHeight: 160};
-const PAGE_MEDIA_BOUNDS: MediaDimensionConstraints = {maxWidth: 320, maxHeight: 200};
-const MOBILE_MEDIA_BOUNDS: MediaDimensionConstraints = {maxWidth: 550, maxHeight: 160};
 
 const readonlyBehaviorOverrides = {
 	disableContextMenu: true,
@@ -358,7 +350,6 @@ const BookmarkMenu = ({
 interface BookmarkCardProps {
 	item: BookmarkItem;
 	mobile: boolean;
-	page: boolean;
 	onJump: (item: BookmarkItem) => void;
 	onOpenMenu?: (item: BookmarkItem) => void;
 	editingLabel: boolean;
@@ -372,13 +363,10 @@ function bookmarkRoute({source}: BookmarkItem): string {
 }
 
 export const BookmarkCard = observer(
-	({item, mobile, page, onJump, onOpenMenu, editingLabel, onEditLabel}: BookmarkCardProps) => {
+	({item, mobile, onJump, onOpenMenu, editingLabel, onEditLabel}: BookmarkCardProps) => {
 		const {i18n} = useLingui();
 		const channel = useMemo(() => bookmarkChannel(item), [item]);
 		const message = useMemo(() => snapshotMessage(item), [item]);
-		let mediaBounds = POPOUT_MEDIA_BOUNDS;
-		if (mobile) mediaBounds = MOBILE_MEDIA_BOUNDS;
-		else if (page) mediaBounds = PAGE_MEDIA_BOUNDS;
 		if (item.snapshot === 'none') {
 			return (
 				<SavedMessageMissingCard
@@ -390,33 +378,26 @@ export const BookmarkCard = observer(
 		}
 		const body = (
 			<>
-				<div className={styles.media} data-flx="favorites.bookmark-card.media">
-					{message ? (
-						<AttachmentMediaDimensionsContext.Provider value={mediaBounds}>
-							<MessageComponent
-								message={message}
-								channel={channel}
-								previewContext={MessagePreviewContext.LIST_POPOUT}
-								behaviorOverrides={readonlyBehaviorOverrides}
-								suppressMessageActions
-								hideReactions
-								pollSlot={
-									item.message?.poll_question ? (
-										<BookmarkPoll
-											question={item.message.poll_question}
-											data-flx="favorites.bookmark-card.bookmark-poll"
-										/>
-									) : undefined
-								}
-								data-flx="favorites.bookmark-card.message"
-							/>
-						</AttachmentMediaDimensionsContext.Provider>
-					) : (
-						<p className={styles.hidden} data-flx="favorites.bookmark-card.hidden">
-							{i18n._(FROM_ADULT_CHANNEL_DESCRIPTOR)}
-						</p>
-					)}
-				</div>
+				{message ? (
+					<MessageComponent
+						message={message}
+						channel={channel}
+						previewContext={MessagePreviewContext.LIST_POPOUT}
+						behaviorOverrides={readonlyBehaviorOverrides}
+						suppressMessageActions
+						hideReactions
+						pollSlot={
+							item.message?.poll_question ? (
+								<BookmarkPoll question={item.message.poll_question} data-flx="favorites.bookmark-card.bookmark-poll" />
+							) : undefined
+						}
+						data-flx="favorites.bookmark-card.message"
+					/>
+				) : (
+					<p className={styles.hidden} data-flx="favorites.bookmark-card.hidden">
+						{i18n._(FROM_ADULT_CHANNEL_DESCRIPTOR)}
+					</p>
+				)}
 				<BookmarkFooter
 					item={item}
 					editingLabel={editingLabel}
@@ -428,7 +409,7 @@ export const BookmarkCard = observer(
 		if (mobile) {
 			return (
 				<LongPressable
-					className={clsx(previewStyles.previewCardMobile, styles.card, styles.cardMobile)}
+					className={clsx(previewStyles.previewCardMobile, styles.cardMobile)}
 					data-message-id={item.message?.id}
 					data-is-group-start="true"
 					onLongPress={() => onOpenMenu?.(item)}
@@ -448,7 +429,7 @@ export const BookmarkCard = observer(
 		return (
 			<div
 				role="group"
-				className={clsx(previewStyles.previewCard, styles.card)}
+				className={previewStyles.previewCard}
 				data-message-id={item.message?.id}
 				data-is-group-start="true"
 				onContextMenu={openMenu}

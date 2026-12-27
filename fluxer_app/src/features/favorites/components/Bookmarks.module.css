@@ -67,27 +67,6 @@
 	padding-inline-start: 0.25rem;
 }
 
-.card {
-	--bookmark-media-max-width: 16rem;
-	--bookmark-media-max-height: 10rem;
-}
-
-.page .card {
-	--bookmark-media-max-width: 20rem;
-	--bookmark-media-max-height: 12.5rem;
-}
-
-.cardMobile {
-	--bookmark-media-max-width: 100%;
-	--bookmark-media-max-height: 10rem;
-}
-
-.card .media :where(*) {
-	--message-media-max-width: var(--bookmark-media-max-width);
-	--message-embed-max-width: var(--bookmark-media-max-width);
-	--message-media-max-height: var(--bookmark-media-max-height);
-}
-
 .footer {
 	display: flex;
 	flex-wrap: wrap;
@@ -107,18 +86,21 @@
 }
 
 .label {
-	display: inline-flex;
-	align-items: center;
+	display: flex;
+	align-items: flex-start;
 	gap: var(--spacing-1);
 	min-width: 0;
 	font-weight: 500;
 }
 
+.label .footerIcon {
+	margin-block-start: 0.125rem;
+}
+
 .labelText {
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
+	unicode-bidi: plaintext;
 }
 
 .state {
@@ -173,9 +155,17 @@
 }
 
 .labelEditor {
-	max-width: calc(var(--bookmark-media-max-width) + 4.25rem);
+	max-inline-size: 20.25rem;
 	padding-block: var(--spacing-1) 0;
 	padding-inline: 4.25rem var(--spacing-3);
+}
+
+.page .labelEditor {
+	max-inline-size: 24.25rem;
+}
+
+.cardMobile .labelEditor {
+	max-inline-size: none;
 }
 
 .labelEditor input.labelInput {
