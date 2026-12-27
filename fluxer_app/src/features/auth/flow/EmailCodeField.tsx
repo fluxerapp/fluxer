@@ -7,7 +7,7 @@ import {VERIFICATION_CODE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessa
 import {useLingui} from '@lingui/react/macro';
 import {WarningCircleIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
-import {Fragment, useEffect, useId, useRef, useState} from 'react';
+import {Fragment, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState} from 'react';
 
 interface EmailCodeFieldProps {
 	readonly value: string;
@@ -53,6 +53,7 @@ export function EmailCodeField({
 	const wasDisabledRef = useRef(disabled === true);
 	const resetPendingRef = useRef(false);
 	const hadErrorRef = useRef(Boolean(error));
+	const valueRef = useRef(value);
 	const [allSelected, setAllSelected] = useState(false);
 	const trackSelection = () => {
 		const field = fieldRef.current;
@@ -76,16 +77,34 @@ export function EmailCodeField({
 		const focusLost = document.activeElement === null || document.activeElement === document.body;
 		if (wasDisabled && (error || focusLost)) fieldRef.current?.focus();
 	}, [disabled, error, length, onReset, value]);
+	useLayoutEffect(() => {
+		valueRef.current = value;
+	}, [value]);
 	useEffect(() => {
 		fieldRef.current?.focus({preventScroll: true});
 	}, []);
 	const handleChange = (raw: string) => {
 		const next = normalizeCode(raw, length, alphanumeric);
+		if (next === valueRef.current) return;
+		valueRef.current = next;
 		onChange(next);
-		if (next.length === length && next !== value) {
-			onComplete?.(next);
-		}
+		if (next.length === length) onComplete?.(next);
 	};
+	const readField = useEffectEvent(() => {
+		const field = fieldRef.current;
+		if (field !== null) handleChange(field.value);
+	});
+	useEffect(() => {
+		const field = fieldRef.current;
+		if (field === null) return;
+		const listener = () => readField();
+		field.addEventListener('input', listener);
+		field.addEventListener('change', listener);
+		return () => {
+			field.removeEventListener('input', listener);
+			field.removeEventListener('change', listener);
+		};
+	}, []);
 	const keepCaretAtEnd = () => {
 		const field = fieldRef.current;
 		if (field === null) return;
@@ -124,13 +143,15 @@ export function EmailCodeField({
 					spellCheck={false}
 					data-step-focus="true"
 					required
-					maxLength={length}
 					disabled={disabled}
 					value={value}
 					onChange={(event) => handleChange(event.target.value)}
 					onSelect={keepCaretAtEnd}
 					onFocus={keepCaretAtEnd}
-					onBlur={() => setAllSelected(false)}
+					onBlur={(event) => {
+						setAllSelected(false);
+						handleChange(event.target.value);
+					}}
 					aria-invalid={error ? true : undefined}
 					aria-describedby={describedByIds}
 					className={styles.codeInput}

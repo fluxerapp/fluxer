@@ -3,6 +3,7 @@
 import styles from '@app/features/auth/flow/AuthPageStyles.module.css';
 import type {DateOfBirthReadbackValue} from '@app/features/auth/flow/DateOfBirthRules';
 import {Button, ButtonVariant} from '@app/features/ui/button/Button';
+import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {useEffect, useRef} from 'react';
@@ -41,12 +42,14 @@ export function DateOfBirthReadback({
 	const {label, age} = value;
 	return (
 		<div className={styles.formStatusActions} data-flx={dataFlx}>
-			<p ref={textRef} className={styles.formStatus} tabIndex={-1} dir="auto" data-flx={`${dataFlx}.text`}>
-				<Trans comment="Read-back of the date of birth before it is saved. label is the formatted date, such as March 4, 2001. age is a whole number of years.">
-					You entered <b data-flx="auth.flow.date-of-birth-readback.b">{label}</b>. That makes you{' '}
-					<b data-flx="auth.flow.date-of-birth-readback.b--2">{age}</b>.
-				</Trans>
-			</p>
+			<FocusRing data-flx={`${dataFlx}.text.focus-ring`}>
+				<p ref={textRef} className={styles.formStatus} tabIndex={-1} dir="auto" data-flx={`${dataFlx}.text`}>
+					<Trans comment="Read-back of the date of birth before it is saved. label is the formatted date, such as March 4, 2001. age is a whole number of years.">
+						You entered <b data-flx="auth.flow.date-of-birth-readback.b">{label}</b>. That makes you{' '}
+						<b data-flx="auth.flow.date-of-birth-readback.b--2">{age}</b>.
+					</Trans>
+				</p>
+			</FocusRing>
 			<Button
 				type={confirmType}
 				fitContainer

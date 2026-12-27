@@ -6,6 +6,7 @@ import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfigS
 import styles from '@app/features/auth/flow/AuthFooter.module.css';
 import {authInstanceHost} from '@app/features/auth/flow/AuthInstanceHost';
 import {getRegistrationLegalConsentConfig} from '@app/features/auth/flow/RegistrationLegalNotice';
+import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import {LanguageSelector} from '@app/features/user/components/modals/tabs/LanguageTab';
 import * as LocaleUtils from '@app/features/user/utils/LocaleUtils';
@@ -51,7 +52,11 @@ export const AuthFooter = observer(function AuthFooter({
 	const narrow = isMobileExperienceEnabled();
 	return (
 		<flx-auth-footer
-			className={flxElementClassName(styles.footer, attached && styles.attached)}
+			className={flxElementClassName(
+				styles.footer,
+				attached && styles.attached,
+				KeyboardMode.keyboardModeEnabled && styles.keyboardMode,
+			)}
 			data-flx="auth.flow.auth-footer"
 		>
 			<div className={styles.start} data-flx="auth.flow.auth-footer.start">

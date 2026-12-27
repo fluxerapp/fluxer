@@ -11,6 +11,7 @@ import {
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import {flxElementClassName} from '@app/lib/react';
 import {useDirection} from '@base-ui/react/direction-provider';
+import {clsx} from 'clsx';
 import {AnimatePresence, motion, type Transition, useReducedMotion, type Variants} from 'framer-motion';
 import type React from 'react';
 import {useCallback, useLayoutEffect, useRef, useState} from 'react';
@@ -201,7 +202,7 @@ export function SteppedCarousel<Step extends string>({
 	}
 	return (
 		<motion.div
-			className={styles.container}
+			className={clsx(styles.container, crossfade && styles.containerCrossfade)}
 			animate={crossfade ? undefined : {height: model.contentHeight}}
 			transition={containerTransition}
 			aria-label={ariaLabel}

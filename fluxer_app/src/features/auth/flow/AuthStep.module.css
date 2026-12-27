@@ -537,10 +537,6 @@ a.textButton:is(:hover, :focus-visible) {
 	text-decoration: none;
 }
 
-.textButton:focus:not(:focus-visible) {
-	background: transparent;
-}
-
 .textButton:disabled {
 	opacity: 0.5;
 	cursor: not-allowed;

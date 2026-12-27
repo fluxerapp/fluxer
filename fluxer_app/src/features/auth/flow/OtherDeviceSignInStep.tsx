@@ -4,6 +4,7 @@ import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
 import {AuthFormStatus} from '@app/features/auth/flow/AuthFormStatus';
 import {AuthActions, AuthStep} from '@app/features/auth/flow/AuthStep';
+import {resolveSignInAddress} from '@app/features/auth/flow/auth_login_core/AuthLoginBrowserStep';
 import {HandoffCodeTile} from '@app/features/auth/flow/HandoffCodeDisplay';
 import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import type {LoginSuccessPayload} from '@app/features/auth/state/AuthFlow';
@@ -137,7 +138,7 @@ export function OtherDeviceSignInStep({onSuccess, onBack}: OtherDeviceSignInStep
 			clearInterval(timer);
 		};
 	}, [code, expired]);
-	const productName = RuntimeConfig.productName;
+	const signInAddress = resolveSignInAddress(RuntimeConfig.webAppEndpoint);
 	const failed = error !== null;
 	const showExpired = expired && !failed;
 	return (
@@ -154,8 +155,8 @@ export function OtherDeviceSignInStep({onSuccess, onBack}: OtherDeviceSignInStep
 					code={generating ? null : code}
 					remainingSeconds={remaining}
 					caption={
-						<Trans comment="Helper above the code on the Use another device screen, under the heading that asks for a device where the person is already signed in. productName is the app name, such as Fluxer.">
-							On that device, open {productName} and enter this code.
+						<Trans comment="One line explanation in the desktop app above the code. signInAddress is the web address of the sign-in page, such as web.fluxer.app/login?handoff=1.">
+							On your other device, sign in at {signInAddress} and enter this code when asked.
 						</Trans>
 					}
 					data-flx="auth.flow.other-device-sign-in-step.handoff-code-tile"

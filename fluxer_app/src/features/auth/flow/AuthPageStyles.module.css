@@ -309,11 +309,6 @@ img.entityIcon {
 	overflow-wrap: anywhere;
 }
 
-.formStatus:focus-visible {
-	outline: 0.125rem solid var(--brand-primary-fill);
-	outline-offset: 0.125rem;
-}
-
 .formStatusActions {
 	display: flex;
 	flex-direction: column;
