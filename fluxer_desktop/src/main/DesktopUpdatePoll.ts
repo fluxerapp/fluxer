@@ -14,6 +14,7 @@ interface DesktopUpdatePollLogger {
 interface DesktopUpdatePollOptions {
 	readonly plan: ModulePollPlan;
 	readonly check: () => Promise<DesktopUpdateState>;
+	readonly isWindowShown: () => boolean;
 	readonly logger: DesktopUpdatePollLogger;
 }
 
@@ -29,6 +30,7 @@ class DesktopUpdatePoll {
 	private inFlight = false;
 	private failures = 0;
 	private available = false;
+	private stopped = false;
 
 	public constructor(options: DesktopUpdatePollOptions) {
 		this.options = options;
@@ -37,6 +39,7 @@ class DesktopUpdatePoll {
 	public start(): void {
 		this.options.logger.info('Polling the desktop update feeds', {
 			intervalMs: this.options.plan.intervalMs,
+			hiddenIntervalMs: this.options.plan.hiddenIntervalMs,
 			jitterRatio: this.options.plan.jitterRatio,
 		});
 		this.tick();
@@ -46,8 +49,21 @@ class DesktopUpdatePoll {
 		this.tick();
 	}
 
+	public stop(): void {
+		this.stopped = true;
+		this.clearTimer();
+	}
+
+	private clearTimer(): void {
+		if (this.timer == null) {
+			return;
+		}
+		clearTimeout(this.timer);
+		this.timer = null;
+	}
+
 	private nextDelay(): number {
-		const delay = nextModulePollDelay(this.options.plan);
+		const delay = nextModulePollDelay(this.options.plan, !this.options.isWindowShown());
 		if (this.failures === 0) {
 			return delay;
 		}
@@ -70,13 +86,10 @@ class DesktopUpdatePoll {
 	}
 
 	private tick(): void {
-		if (this.inFlight) {
+		if (this.inFlight || this.stopped) {
 			return;
 		}
-		if (this.timer != null) {
-			clearTimeout(this.timer);
-			this.timer = null;
-		}
+		this.clearTimer();
 		this.inFlight = true;
 		const {logger} = this.options;
 		void this.options
@@ -99,7 +112,9 @@ class DesktopUpdatePoll {
 			})
 			.finally(() => {
 				this.inFlight = false;
-				this.schedule();
+				if (!this.stopped) {
+					this.schedule();
+				}
 			});
 	}
 }
@@ -116,4 +131,8 @@ export function armDesktopUpdatePoll(options: DesktopUpdatePollOptions): void {
 
 export function wakeDesktopUpdatePoll(): void {
 	armedPoll?.wake();
+}
+
+export function stopDesktopUpdatePoll(): void {
+	armedPoll?.stop();
 }

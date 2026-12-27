@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {APP_PROTOCOL} from '@electron/common/Constants';
+import {AUTOSTART_LAUNCH_ARG} from '@electron/main/AutostartLaunch';
 import {requestAccountSwitcher} from '@electron/main/DesktopTray';
 import {updateFromCommandLine} from '@electron/main/DesktopUpdatePrompt';
 import {type JumpListTaskId, parseJumpListTaskFromArgv} from '@electron/main/JumpList';
@@ -224,6 +225,10 @@ export function handleSecondInstance(argv: Array<string>): void {
 	const url = extractDeepLinkFromArgv(argv);
 	if (url) {
 		dispatchDeepLink(url);
+		return;
+	}
+	if (argv.includes(AUTOSTART_LAUNCH_ARG)) {
+		log.info('[DeepLinks] Ignoring a login item launch because the app is already running');
 		return;
 	}
 	if (argv.some(isSquirrelOrSyntheticArg)) {
