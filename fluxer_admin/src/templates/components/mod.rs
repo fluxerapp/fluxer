@@ -21,6 +21,7 @@ pub mod message_system;
 pub mod nsfw_indicators;
 pub mod page_container;
 pub mod report_category;
+pub mod report_quick_actions;
 pub mod report_webhook;
 pub mod resource_link;
 pub mod section_card;

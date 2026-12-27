@@ -126,18 +126,21 @@ pub fn internal_note_field(id_prefix: &str, help: &str) -> Markup {
     }
 }
 
-pub fn deletion_days_field(id: &str, self_hosted: bool) -> Markup {
-    let (days, help) = if self_hosted {
-        (
-            ACCOUNT_DELETION_MIN_DAYS,
-            format!("At least {ACCOUNT_DELETION_MIN_DAYS} days."),
-        )
+pub fn enforcement_closure_days(self_hosted: bool) -> u32 {
+    if self_hosted {
+        ACCOUNT_DELETION_MIN_DAYS
     } else {
-        (
-            ENFORCEMENT_CLOSURE_MIN_DAYS,
-            format!(
-                "At least {ENFORCEMENT_CLOSURE_MIN_DAYS} days when a rule was broken. At least {ACCOUNT_DELETION_MIN_DAYS} days otherwise."
-            ),
+        ENFORCEMENT_CLOSURE_MIN_DAYS
+    }
+}
+
+pub fn deletion_days_field(id: &str, self_hosted: bool) -> Markup {
+    let days = enforcement_closure_days(self_hosted);
+    let help = if self_hosted {
+        format!("At least {ACCOUNT_DELETION_MIN_DAYS} days.")
+    } else {
+        format!(
+            "At least {ENFORCEMENT_CLOSURE_MIN_DAYS} days when a rule was broken. At least {ACCOUNT_DELETION_MIN_DAYS} days otherwise."
         )
     };
     html! {
@@ -487,7 +490,7 @@ pub fn decision_from_form(form: &MultiValueForm) -> Result<DecisionSubmission, S
         .first("automation")
         .and_then(|value| generated_types::EnforcementDecisionInputAutomation::try_from(value).ok())
         .ok_or("Choose whether automated tools were involved")?;
-    let report_ids = lines(form.first("report_ids"))
+    let report_ids = form_lines(form, "report_ids")
         .map(|line| {
             is_snowflake(line)
                 .then(|| snowflake(line))
@@ -500,7 +503,7 @@ pub fn decision_from_form(form: &MultiValueForm) -> Result<DecisionSubmission, S
             report_ids.len() - MAX_DECISION_REPORTS
         ));
     }
-    let evidence = lines(form.first("evidence"))
+    let evidence = form_lines(form, "evidence")
         .map(|line| {
             parse_message_reference(line)
                 .map(|(channel_id, message_id)| {
@@ -559,10 +562,10 @@ pub fn bulk_decision_from_form(
     })
 }
 
-fn lines(value: Option<&str>) -> impl Iterator<Item = &str> {
-    value
-        .unwrap_or_default()
-        .lines()
+fn form_lines<'a>(form: &'a MultiValueForm, key: &str) -> impl Iterator<Item = &'a str> {
+    form.values(key)
+        .iter()
+        .flat_map(|value| value.lines())
         .map(str::trim)
         .filter(|line| !line.is_empty())
 }
