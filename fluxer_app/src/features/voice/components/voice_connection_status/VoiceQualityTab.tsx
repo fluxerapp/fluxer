@@ -14,6 +14,8 @@ import type {
 } from '@fluxer/voice_client/livekit';
 import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
+import {useLingui} from '@lingui/react/macro';
+import {clsx} from 'clsx';
 import {useRef} from 'react';
 
 const WIDE_ASPECT_WIDTH = 16;
@@ -78,7 +80,12 @@ const NOT_REPORTED_DESCRIPTOR = msg({
 	comment:
 		'Value in the Quality tab of the voice connection details popout when the voice server does not report this detail.',
 });
-const FRAME_RATE_DESCRIPTOR = msg({
+const QUALITY_PENDING_DESCRIPTOR = msg({
+	message: 'Quality limits show up here once the voice server reports them.',
+	comment:
+		'Shown in the Quality tab of the voice connection details popout while the voice server has not yet reported the quality limits for this call.',
+});
+export const FRAME_RATE_DESCRIPTOR = msg({
 	message: '{frameRate} FPS',
 	comment:
 		'Frame rate in the Quality tab of the voice connection details popout. FPS is a technical token and frameRate is a whole number.',
@@ -173,7 +180,7 @@ function pixelSize(pixels: number): {readonly width: number; readonly height: nu
 	return {width: Math.round((height * WIDE_ASPECT_WIDTH) / WIDE_ASPECT_HEIGHT), height};
 }
 
-export function voiceQualityAllowedLines(i18n: I18n, source: FluxerVoiceSourceQuality | null): [string, string] {
+function voiceQualityAllowedLines(i18n: I18n, source: FluxerVoiceSourceQuality | null): [string, string] {
 	if (source === null) {
 		return [i18n._(NOT_REPORTED_DESCRIPTOR), ''];
 	}
@@ -192,7 +199,7 @@ export function voiceQualityAllowedLines(i18n: I18n, source: FluxerVoiceSourceQu
 	];
 }
 
-export function voiceQualitySentLines(i18n: I18n, sent: FluxerVoiceSentVideo | null): [string, string] {
+function voiceQualitySentLines(i18n: I18n, sent: FluxerVoiceSentVideo | null): [string, string] {
 	if (sent === null) {
 		return [i18n._(NOT_SENDING_DESCRIPTOR), ''];
 	}
@@ -204,21 +211,26 @@ export function voiceQualitySentLines(i18n: I18n, sent: FluxerVoiceSentVideo | n
 
 function TwoLines({lines, kind}: {lines: [string, string]; kind: string}) {
 	const primaryRef = useRef<HTMLSpanElement | null>(null);
-	const secondaryRef = useRef<HTMLSpanElement | null>(null);
 	const primaryOverflowing = useTextOverflow(primaryRef, {content: lines[0]});
-	const secondaryOverflowing = useTextOverflow(secondaryRef, {content: lines[1]});
+	const empty = lines[1] === '';
 	return (
 		<Tooltip
-			text={primaryOverflowing || secondaryOverflowing ? lines.join(' ').trim() : ''}
+			text={primaryOverflowing ? lines.join(' ').trim() : ''}
 			data-flx={`voice.voice-quality-tab.cell-tooltip.${kind}`}
 		>
 			<td className={styles.qualityCell} data-flx={`voice.voice-quality-tab.cell.${kind}`}>
-				<span ref={primaryRef} className={styles.qualityPrimary} data-flx="voice.voice-quality-tab.cell-primary">
+				<span
+					ref={primaryRef}
+					className={clsx(styles.qualityPrimary, empty && styles.qualityEmpty)}
+					data-flx="voice.voice-quality-tab.cell-primary"
+				>
 					{lines[0]}
 				</span>
-				<span ref={secondaryRef} className={styles.qualitySecondary} data-flx="voice.voice-quality-tab.cell-secondary">
-					{lines[1] === '' ? ' ' : lines[1]}
-				</span>
+				{!empty && (
+					<span className={styles.qualitySecondary} data-flx="voice.voice-quality-tab.cell-secondary">
+						{lines[1]}
+					</span>
+				)}
 			</td>
 		</Tooltip>
 	);
@@ -236,48 +248,63 @@ function SourceRow({
 	kind: string;
 }) {
 	return (
-		<tr data-flx={`voice.voice-quality-tab.row.${kind}`}>
-			<th scope="row" className={styles.qualityRowLabel} data-flx="voice.voice-quality-tab.row-label">
-				{i18n._(label)}
-			</th>
-			<TwoLines
-				lines={voiceQualityAllowedLines(i18n, source)}
-				kind={`${kind}.allowed`}
-				data-flx="voice.voice-connection-status.voice-quality-tab.source-row.two-lines"
-			/>
-			<TwoLines
-				lines={voiceQualitySentLines(i18n, source?.sent ?? null)}
-				kind={`${kind}.sent`}
-				data-flx="voice.voice-connection-status.voice-quality-tab.source-row.two-lines--2"
-			/>
-		</tr>
+		<tbody data-flx={`voice.voice-quality-tab.source.${kind}`}>
+			<tr data-flx="voice.voice-quality-tab.source-label-row">
+				<th
+					scope="rowgroup"
+					colSpan={2}
+					className={styles.qualityRowLabel}
+					data-flx="voice.voice-quality-tab.row-label"
+				>
+					{i18n._(label)}
+				</th>
+			</tr>
+			<tr data-flx={`voice.voice-quality-tab.row.${kind}`}>
+				<TwoLines
+					lines={voiceQualityAllowedLines(i18n, source)}
+					kind={`${kind}.allowed`}
+					data-flx="voice.voice-connection-status.voice-quality-tab.source-row.two-lines"
+				/>
+				<TwoLines
+					lines={voiceQualitySentLines(i18n, source?.sent ?? null)}
+					kind={`${kind}.sent`}
+					data-flx="voice.voice-connection-status.voice-quality-tab.source-row.two-lines--2"
+				/>
+			</tr>
+		</tbody>
 	);
 }
 
-function DetailCell({label, value, kind}: {label: string; value: string; kind: string}) {
+function DetailCell({label, value, kind}: {label: string; value: string | null; kind: string}) {
+	const {i18n} = useLingui();
+	const text = value ?? i18n._(NOT_REPORTED_DESCRIPTOR);
 	const valueRef = useRef<HTMLElement | null>(null);
-	const valueOverflowing = useTextOverflow(valueRef, {content: value});
+	const valueOverflowing = useTextOverflow(valueRef, {content: text});
 	return (
 		<div className={styles.stat} data-flx={`voice.voice-quality-tab.detail.${kind}`}>
 			<dt className={styles.statLabel} data-flx="voice.voice-quality-tab.detail-label">
 				{label}
 			</dt>
-			<Tooltip text={valueOverflowing ? value : ''} data-flx="voice.voice-quality-tab.detail-value-tooltip">
-				<dd ref={valueRef} className={styles.qualityDetailValue} data-flx="voice.voice-quality-tab.detail-value">
-					{value}
+			<Tooltip text={valueOverflowing ? text : ''} data-flx="voice.voice-quality-tab.detail-value-tooltip">
+				<dd
+					className={clsx(styles.qualityDetailValue, value === null && styles.qualityEmpty)}
+					data-flx="voice.voice-quality-tab.detail-value"
+				>
+					<bdi ref={valueRef} data-flx="voice.voice-quality-tab.detail-value-text">
+						{text}
+					</bdi>
 				</dd>
 			</Tooltip>
 		</div>
 	);
 }
 
-export function voiceQualityReasonText(i18n: I18n, limits: FluxerVoiceQualityLimits): string {
-	if (!limits.negotiated) return i18n._(NOT_REPORTED_DESCRIPTOR);
+function voiceQualityReasonText(i18n: I18n, limits: FluxerVoiceQualityLimits): string {
 	return i18n._(limits.reason === null ? NO_LIMIT_DESCRIPTOR : REASON_DESCRIPTORS[limits.reason]);
 }
 
-export function voiceQualityTierText(i18n: I18n, limits: FluxerVoiceQualityLimits): string {
-	if (limits.tier === null) return i18n._(NOT_REPORTED_DESCRIPTOR);
+function voiceQualityTierText(i18n: I18n, limits: FluxerVoiceQualityLimits): string | null {
+	if (limits.tier === null) return null;
 	if (limits.tier === 'premium') return getPremiumProductName();
 	return i18n._(TIER_DESCRIPTORS[limits.tier]);
 }
@@ -288,12 +315,18 @@ interface VoiceQualityTabProps {
 }
 
 export function VoiceQualityTab({limits, i18n}: VoiceQualityTabProps) {
+	if (!limits.negotiated) {
+		return (
+			<p className={styles.emptyNote} data-flx="voice.voice-quality-tab.empty">
+				{i18n._(QUALITY_PENDING_DESCRIPTOR)}
+			</p>
+		);
+	}
 	return (
 		<>
 			<table className={styles.qualityTable} data-flx="voice.voice-quality-tab.table">
 				<thead data-flx="voice.voice-connection-status.voice-quality-tab.thead">
 					<tr data-flx="voice.voice-quality-tab.head">
-						<td data-flx="voice.voice-quality-tab.head-blank" />
 						<th scope="col" className={styles.qualityColumn} data-flx="voice.voice-quality-tab.head.allowed">
 							{i18n._(ALLOWED_DESCRIPTOR)}
 						</th>
@@ -302,24 +335,22 @@ export function VoiceQualityTab({limits, i18n}: VoiceQualityTabProps) {
 						</th>
 					</tr>
 				</thead>
-				<tbody data-flx="voice.voice-connection-status.voice-quality-tab.tbody">
-					<SourceRow
-						i18n={i18n}
-						label={SCREEN_SHARE_DESCRIPTOR}
-						source={limits.screen}
-						kind="screen"
-						data-flx="voice.voice-connection-status.voice-quality-tab.source-row"
-					/>
-					<SourceRow
-						i18n={i18n}
-						label={CAMERA_DESCRIPTOR}
-						source={limits.camera}
-						kind="camera"
-						data-flx="voice.voice-connection-status.voice-quality-tab.source-row--2"
-					/>
-				</tbody>
+				<SourceRow
+					i18n={i18n}
+					label={SCREEN_SHARE_DESCRIPTOR}
+					source={limits.screen}
+					kind="screen"
+					data-flx="voice.voice-connection-status.voice-quality-tab.source-row"
+				/>
+				<SourceRow
+					i18n={i18n}
+					label={CAMERA_DESCRIPTOR}
+					source={limits.camera}
+					kind="camera"
+					data-flx="voice.voice-connection-status.voice-quality-tab.source-row--2"
+				/>
 			</table>
-			<dl className={styles.stats} data-flx="voice.voice-quality-tab.details">
+			<dl className={clsx(styles.stats, styles.section)} data-flx="voice.voice-quality-tab.details">
 				<DetailCell
 					label={i18n._(REASON_DESCRIPTOR)}
 					value={voiceQualityReasonText(i18n, limits)}
@@ -334,11 +365,7 @@ export function VoiceQualityTab({limits, i18n}: VoiceQualityTabProps) {
 				/>
 				<DetailCell
 					label={i18n._(MICROPHONE_DESCRIPTOR)}
-					value={
-						limits.micMaxBitrateBps === null
-							? i18n._(NOT_REPORTED_DESCRIPTOR)
-							: formatBitrate(i18n, limits.micMaxBitrateBps)
-					}
+					value={limits.micMaxBitrateBps === null ? null : formatBitrate(i18n, limits.micMaxBitrateBps)}
 					kind="microphone"
 					data-flx="voice.voice-connection-status.voice-quality-tab.detail-cell--3"
 				/>

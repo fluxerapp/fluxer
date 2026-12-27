@@ -11,6 +11,7 @@ import {
 	LATENCY_GRAPH_DESCRIPTOR,
 } from '@app/features/voice/components/voice_connection_status/shared';
 import styles from '@app/features/voice/components/voice_connection_status/VoiceDetailsPopout.module.css';
+import {FRAME_RATE_DESCRIPTOR} from '@app/features/voice/components/voice_connection_status/VoiceQualityTab';
 import {
 	VOICE_CALL_PING_HISTORY_LENGTH,
 	type VoiceCallDiagnostics,
@@ -20,6 +21,7 @@ import {voiceRegionDisplayName} from '@app/features/voice/utils/VoiceRegionDispl
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {clsx} from 'clsx';
+import type React from 'react';
 import {useEffect, useRef, useState} from 'react';
 
 const PING_DESCRIPTOR = msg({
@@ -64,112 +66,149 @@ const COPY_VOICE_DIAGNOSTICS_DESCRIPTOR = msg({
 		'Button in the voice connection details popout. Copies every connection detail as JSON for a bug report or support request.',
 });
 
+const NOT_AVAILABLE_DESCRIPTOR = msg({
+	message: 'Not available',
+	comment:
+		'Value in the voice connection details popout when the call is connected but this detail is not known, for example packet loss while nobody else is talking.',
+});
+const NO_PING_DATA_DESCRIPTOR = msg({
+	message: 'No ping data yet',
+	comment: 'Shown inside the empty ping graph in the voice connection details popout before the first ping arrives.',
+});
+
 const COPIED_FEEDBACK_MS = 2000;
-const CHART_WIDTH = 296;
-const CHART_HEIGHT = 104;
-const CHART_PADDING = {top: 8, right: 4, bottom: 8, left: 44};
-const CHART_GRAPH_WIDTH = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
-const CHART_GRAPH_HEIGHT = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom;
-const CHART_GRID_LINES = 4;
-const CHART_MIN_SCALE_MS = 100;
-const CHART_SCALE_STEP_MS = 50;
+const CHART_SCALES_MS = [100, 150, 200, 300, 400, 500, 600, 800, 1000, 1500, 2000, 3000, 5000];
+const CHART_HEADROOM = 1.15;
+
+type StatState = 'pending' | 'unavailable';
 
 function voiceLatencyChartScaleMs(historyMs: ReadonlyArray<number>): number {
 	const peak = historyMs.reduce((max, value) => (Number.isFinite(value) && value > max ? value : max), 0);
-	return Math.max(CHART_MIN_SCALE_MS, Math.ceil((peak + 10) / CHART_SCALE_STEP_MS) * CHART_SCALE_STEP_MS);
+	const target = peak * CHART_HEADROOM;
+	return CHART_SCALES_MS.find((scale) => scale >= target) ?? Math.ceil(target / 1000) * 1000;
 }
 
-function voiceLatencyChartPoints(historyMs: ReadonlyArray<number>): Array<{x: number; y: number}> {
-	const scale = voiceLatencyChartScaleMs(historyMs);
+function voiceLatencyChartPoints(historyMs: ReadonlyArray<number>, scale: number): Array<{x: number; y: number}> {
 	const samples = historyMs.slice(-VOICE_CALL_PING_HISTORY_LENGTH);
 	const firstSlot = VOICE_CALL_PING_HISTORY_LENGTH - samples.length;
 	return samples.map((value, index) => ({
-		x: CHART_PADDING.left + ((firstSlot + index) / (VOICE_CALL_PING_HISTORY_LENGTH - 1)) * CHART_GRAPH_WIDTH,
-		y: CHART_PADDING.top + CHART_GRAPH_HEIGHT - (Math.min(Math.max(value, 0), scale) / scale) * CHART_GRAPH_HEIGHT,
+		x: ((firstSlot + index) / (VOICE_CALL_PING_HISTORY_LENGTH - 1)) * 100,
+		y: 100 - (Math.min(Math.max(value, 0), scale) / scale) * 100,
 	}));
 }
 
 function LatencyChart({historyMs, i18n}: {historyMs: ReadonlyArray<number>; i18n: I18n}) {
 	const scale = voiceLatencyChartScaleMs(historyMs);
-	const points = voiceLatencyChartPoints(historyMs);
+	const points = voiceLatencyChartPoints(historyMs, scale);
 	const last = points.at(-1);
+	const ticks = [scale, scale / 2, 0];
 	return (
-		<svg
-			viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+		<div
 			className={styles.chart}
 			role="img"
 			aria-label={i18n._(LATENCY_GRAPH_DESCRIPTOR)}
+			dir="ltr"
 			data-flx="voice.voice-connection-tab.chart"
 		>
-			{Array.from({length: CHART_GRID_LINES + 1}, (_, index) => {
-				const value = (scale / CHART_GRID_LINES) * index;
-				const y = CHART_PADDING.top + CHART_GRAPH_HEIGHT - (value / scale) * CHART_GRAPH_HEIGHT;
-				return (
-					<g key={index} data-flx="voice.voice-connection-tab.chart-grid-row">
+			<div className={styles.chartAxis} aria-hidden="true" data-flx="voice.voice-connection-tab.chart-axis">
+				{ticks.map((value) => (
+					<span key={value} className={styles.chartTick} data-flx="voice.voice-connection-tab.chart-tick">
+						{formatMilliseconds(value, i18n.locale)}
+					</span>
+				))}
+			</div>
+			<div className={styles.chartPlot} data-flx="voice.voice-connection-tab.chart-plot">
+				<svg
+					viewBox="0 0 100 100"
+					preserveAspectRatio="none"
+					className={styles.chartSvg}
+					aria-hidden="true"
+					data-flx="voice.voice-connection-tab.chart-svg"
+				>
+					{ticks.map((value, index) => (
 						<line
-							x1={CHART_PADDING.left}
-							y1={y}
-							x2={CHART_WIDTH - CHART_PADDING.right}
-							y2={y}
+							key={value}
+							x1={0}
+							y1={index * 50}
+							x2={100}
+							y2={index * 50}
 							className={styles.chartGridLine}
 							data-flx="voice.voice-connection-tab.chart-grid-line"
 						/>
-						<text
-							x={CHART_PADDING.left - 6}
-							y={y}
-							className={styles.chartGridText}
-							data-flx="voice.voice-connection-tab.chart-grid-text"
-						>
-							{formatMilliseconds(value, i18n.locale)}
-						</text>
-					</g>
-				);
-			})}
-			{points.length > 1 && (
-				<polyline
-					points={points.map((point) => `${point.x},${point.y}`).join(' ')}
-					className={styles.chartLine}
-					data-flx="voice.voice-connection-tab.chart-line"
-				/>
-			)}
-			{last !== undefined && (
-				<circle
-					cx={last.x}
-					cy={last.y}
-					r="2.5"
-					className={styles.chartPoint}
-					data-flx="voice.voice-connection-tab.chart-point"
-				/>
-			)}
-		</svg>
+					))}
+					{points.length > 1 && (
+						<polyline
+							points={points.map((point) => `${point.x},${point.y}`).join(' ')}
+							className={styles.chartLine}
+							data-flx="voice.voice-connection-tab.chart-line"
+						/>
+					)}
+				</svg>
+				{last !== undefined && (
+					<span
+						className={styles.chartPoint}
+						style={{left: `${last.x}%`, top: `${last.y}%`}}
+						data-flx="voice.voice-connection-tab.chart-point"
+					/>
+				)}
+				{last === undefined && (
+					<span className={styles.chartEmpty} data-flx="voice.voice-connection-tab.chart-empty">
+						{i18n._(NO_PING_DATA_DESCRIPTOR)}
+					</span>
+				)}
+			</div>
+		</div>
 	);
 }
 
-function StatCell({label, value, kind}: {label: string; value: string | null; kind: string}) {
+function StatCell({
+	label,
+	value,
+	kind,
+	emptyState,
+	i18n,
+}: {
+	label: string;
+	value: string | null;
+	kind: string;
+	emptyState: StatState;
+	i18n: I18n;
+}) {
 	const valueRef = useRef<HTMLElement | null>(null);
 	const valueOverflowing = useTextOverflow(valueRef, {content: value ?? ''});
+	let body: React.ReactNode;
+	if (value !== null) {
+		body = (
+			<Tooltip text={valueOverflowing ? value : ''} data-flx="voice.voice-connection-tab.stat-value-tooltip">
+				<dd className={styles.statValue} data-flx="voice.voice-connection-tab.stat-value">
+					<bdi ref={valueRef} data-flx="voice.voice-connection-tab.stat-value-text">
+						{value}
+					</bdi>
+				</dd>
+			</Tooltip>
+		);
+	} else if (emptyState === 'pending') {
+		body = (
+			<dd className={styles.statValue} aria-busy="true" data-flx="voice.voice-connection-tab.stat-value.pending">
+				<span className={styles.statSkeleton} aria-hidden="true" data-flx="voice.voice-connection-tab.stat-skeleton" />
+			</dd>
+		);
+	} else {
+		body = (
+			<dd
+				className={clsx(styles.statValue, styles.statUnknown)}
+				data-flx="voice.voice-connection-tab.stat-value.unavailable"
+			>
+				{i18n._(NOT_AVAILABLE_DESCRIPTOR)}
+			</dd>
+		);
+	}
 	return (
 		<div className={styles.stat} data-flx={`voice.voice-connection-tab.stat.${kind}`}>
 			<dt className={styles.statLabel} data-flx="voice.voice-connection-tab.stat-label">
 				{label}
 			</dt>
-			{value === null ? (
-				<dd
-					className={clsx(styles.statValue, styles.statUnknown)}
-					aria-busy="true"
-					data-flx="voice.voice-connection-tab.stat-value.unknown"
-				>
-					<span aria-hidden="true" data-flx="voice.voice-connection-tab.stat-value-glyph">
-						…
-					</span>
-				</dd>
-			) : (
-				<Tooltip text={valueOverflowing ? value : ''} data-flx="voice.voice-connection-tab.stat-value-tooltip">
-					<dd ref={valueRef} className={styles.statValue} data-flx="voice.voice-connection-tab.stat-value">
-						{value}
-					</dd>
-				</Tooltip>
-			)}
+			{body}
 		</div>
 	);
 }
@@ -178,7 +217,7 @@ function wholeNumber(value: number, locale: string): string {
 	return getCachedNumberFormat(locale, {maximumFractionDigits: 0}).format(value);
 }
 
-function QoeStats({qoe, i18n}: {qoe: VoiceCallQoe; i18n: I18n}) {
+function QoeStats({qoe, i18n, emptyState}: {qoe: VoiceCallQoe; i18n: I18n; emptyState: StatState}) {
 	const locale = i18n.locale;
 	const video = qoe.videoReceive;
 	return (
@@ -186,6 +225,8 @@ function QoeStats({qoe, i18n}: {qoe: VoiceCallQoe; i18n: I18n}) {
 			<StatCell
 				label={i18n._(AUDIO_DELAY_DESCRIPTOR)}
 				value={qoe.mouthToEarMs === null ? null : formatMilliseconds(qoe.mouthToEarMs, locale)}
+				emptyState={emptyState}
+				i18n={i18n}
 				kind="audio-delay"
 				data-flx="voice.voice-connection-tab.stat-cell.audio-delay"
 			/>
@@ -194,6 +235,8 @@ function QoeStats({qoe, i18n}: {qoe: VoiceCallQoe; i18n: I18n}) {
 				value={
 					qoe.audio.concealmentPercent === null ? null : formatPacketLossPercent(qoe.audio.concealmentPercent, locale)
 				}
+				emptyState={emptyState}
+				i18n={i18n}
 				kind="audio-dropouts"
 				data-flx="voice.voice-connection-tab.stat-cell.audio-dropouts"
 			/>
@@ -201,6 +244,8 @@ function QoeStats({qoe, i18n}: {qoe: VoiceCallQoe; i18n: I18n}) {
 				<StatCell
 					label={i18n._(VIDEO_FREEZES_DESCRIPTOR)}
 					value={wholeNumber(video.freezeCount, locale)}
+					emptyState={emptyState}
+					i18n={i18n}
 					kind="video-freezes"
 					data-flx="voice.voice-connection-tab.stat-cell.video-freezes"
 				/>
@@ -208,7 +253,13 @@ function QoeStats({qoe, i18n}: {qoe: VoiceCallQoe; i18n: I18n}) {
 			{video.streams > 0 && (
 				<StatCell
 					label={i18n._(VIDEO_FRAME_RATE_DESCRIPTOR)}
-					value={video.harmonicFps === null ? null : wholeNumber(video.harmonicFps, locale)}
+					value={
+						video.harmonicFps === null
+							? null
+							: i18n._(FRAME_RATE_DESCRIPTOR, {frameRate: wholeNumber(video.harmonicFps, locale)})
+					}
+					emptyState={emptyState}
+					i18n={i18n}
 					kind="video-frame-rate"
 					data-flx="voice.voice-connection-tab.stat-cell.video-frame-rate"
 				/>
@@ -282,6 +333,8 @@ interface VoiceConnectionTabProps {
 
 export function VoiceConnectionTab({call, i18n, onCopyDiagnostics}: VoiceConnectionTabProps) {
 	const locale = i18n.locale;
+	const emptyState: StatState =
+		call.state === 'connecting' || call.state === 'reconnecting' ? 'pending' : 'unavailable';
 	return (
 		<>
 			<LatencyChart historyMs={call.ping.historyMs} i18n={i18n} data-flx="voice.voice-connection-tab.latency-chart" />
@@ -289,12 +342,16 @@ export function VoiceConnectionTab({call, i18n, onCopyDiagnostics}: VoiceConnect
 				<StatCell
 					label={i18n._(PING_DESCRIPTOR)}
 					value={call.ping.currentMs === null ? null : formatMilliseconds(call.ping.currentMs, locale)}
+					emptyState={emptyState}
+					i18n={i18n}
 					kind="ping"
 					data-flx="voice.voice-connection-tab.stat-cell.ping"
 				/>
 				<StatCell
 					label={i18n._(AVERAGE_PING_DESCRIPTOR)}
 					value={call.ping.averageMs === null ? null : formatMilliseconds(call.ping.averageMs, locale)}
+					emptyState={emptyState}
+					i18n={i18n}
 					kind="average-ping"
 					data-flx="voice.voice-connection-tab.stat-cell.average-ping"
 				/>
@@ -303,17 +360,23 @@ export function VoiceConnectionTab({call, i18n, onCopyDiagnostics}: VoiceConnect
 					value={
 						call.audio.packetLossPercent === null ? null : formatPacketLossPercent(call.audio.packetLossPercent, locale)
 					}
+					emptyState={emptyState}
+					i18n={i18n}
 					kind="packet-loss"
 					data-flx="voice.voice-connection-tab.stat-cell.packet-loss"
 				/>
 				<StatCell
 					label={i18n._(REGION_DESCRIPTOR)}
 					value={regionCellText(call.region)}
+					emptyState={emptyState}
+					i18n={i18n}
 					kind="region"
 					data-flx="voice.voice-connection-tab.stat-cell.region"
 				/>
 			</dl>
-			{call.qoe !== null && <QoeStats qoe={call.qoe} i18n={i18n} data-flx="voice.voice-connection-tab.qoe" />}
+			{call.qoe !== null && (
+				<QoeStats qoe={call.qoe} i18n={i18n} emptyState={emptyState} data-flx="voice.voice-connection-tab.qoe" />
+			)}
 			<CopyDiagnosticsButton
 				i18n={i18n}
 				onCopy={onCopyDiagnostics}

@@ -28555,6 +28555,11 @@ msgstr "Κανένα δικαίωμα δεν ταιριάζει με την αν
 msgid "No personal words yet."
 msgstr "Δεν υπάρχουν ακόμα προσωπικές λέξεις."
 
+#. Shown inside the empty ping graph in the voice connection details popout before the first ping arrives.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+msgid "No ping data yet"
+msgstr "Δεν υπάρχουν ακόμη δεδομένα ping"
+
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "No pinned messages"
@@ -29024,6 +29029,11 @@ msgstr "Δεν έχουν εφαρμοστεί ακόμα"
 #: src/features/user/components/modals/tabs/components/SystemShortcutsSection.tsx
 msgid "Not assigned"
 msgstr "Δεν έχει οριστεί"
+
+#. Value in the voice connection details popout when the call is connected but this detail is not known, for example packet loss while nobody else is talking.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+msgid "Not available"
+msgstr "Μη διαθέσιμο"
 
 #. Hint under the noise suppression picker on the new voice system when the stereo microphone is on, explaining why DeepFilterNet and RNNoise are greyed out.
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
@@ -33278,6 +33288,11 @@ msgstr "Η ποιότητα περιορίζεται από τις ρυθμίσ�
 #: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
 msgid "Quality level"
 msgstr "Επίπεδο ποιότητας"
+
+#. Shown in the Quality tab of the voice connection details popout while the voice server has not yet reported the quality limits for this call.
+#: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
+msgid "Quality limits show up here once the voice server reports them."
+msgstr "Τα όρια ποιότητας θα εμφανιστούν εδώ μόλις τα αναφέρει ο διακομιστής φωνής."
 
 #. Settings label for the desktop voice setting that marks voice and video packets so routers send them first. Quality of Service is a networking term.
 #: src/features/user/utils/UserMessageDescriptors.ts
@@ -52250,6 +52265,11 @@ msgstr "Το πρόγραμμά σας"
 #: src/features/auth/components/pages/EmailRevertPage.tsx
 msgid "Your previous email is back, other sessions are signed out and your new password is set."
 msgstr "Το προηγούμενο email σας επανήλθε, οι άλλες συνεδρίες αποσυνδέθηκαν και ο νέος κωδικός πρόσβασης ορίστηκε."
+
+#. Hint under the placeholder privacy code in the voice connection details popout while the encrypted call is still being set up.
+#: src/features/voice/components/voice_connection_status/VoicePrivacySection.tsx
+msgid "Your privacy code shows up here once encryption is set up."
+msgstr "Ο κωδικός απορρήτου σου θα εμφανιστεί εδώ μόλις ρυθμιστεί η κρυπτογράφηση."
 
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"
