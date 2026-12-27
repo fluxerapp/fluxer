@@ -39,8 +39,9 @@ import {useLingui} from '@lingui/react/macro';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 const MISSING_CLIENT_ID_DESCRIPTOR = msg({
-	message: 'Missing client_id',
-	comment: 'Short label in the authentication authorize flow. Keep the tone plain and specific.',
+	message: 'This link is missing information. Try again from the app that sent you here.',
+	comment:
+		'OAuth authorize page error shown when the link has no client ID, so the app that asks for access is unknown.',
 });
 const YOUR_PRODUCT_SESSION_EXPIRED_SIGN_IN_AGAIN_TO_DESCRIPTOR = msg({
 	message: 'Your {productName} session expired. Sign in again to continue authorizing this application.',
@@ -48,7 +49,7 @@ const YOUR_PRODUCT_SESSION_EXPIRED_SIGN_IN_AGAIN_TO_DESCRIPTOR = msg({
 		'OAuth authorize page error shown when the session expired mid-authorization. Keep plain. Preserve {productName}; it is inserted by code.',
 });
 const UNKNOWN_APPLICATION_DESCRIPTOR = msg({
-	message: 'Unknown application, expired session, or invalid authorization request.',
+	message: "We couldn't find this app. Go back to the app that sent you and try again.",
 	comment: 'OAuth authorize page error shown when the application, session, or request is invalid.',
 });
 const THE_PROVIDED_REDIRECT_URI_MUST_USE_HTTP_OR_DESCRIPTOR = msg({
@@ -56,9 +57,9 @@ const THE_PROVIDED_REDIRECT_URI_MUST_USE_HTTP_OR_DESCRIPTOR = msg({
 	comment: 'Body text in the authentication authorize flow. Keep the tone plain and specific.',
 });
 const UNSUPPORTED_SCOPE_DESCRIPTOR = msg({
-	message: '{scope} is not a supported scope.',
+	message: "This app asked for something {productName} doesn't support. Try again from the app that sent you here.",
 	comment:
-		'OAuth authorize page error shown when the authorization link asks for a scope this app does not offer. Preserve {scope}, it is the technical scope name inserted by code.',
+		'OAuth authorize page error shown when the authorization link asks for a permission scope the app does not offer. productName is the app name, such as Fluxer.',
 });
 const A_REDIRECT_URI_IS_REQUIRED_WHEN_THE_BOT_DESCRIPTOR = msg({
 	message: 'A redirect_uri is required when the bot scope is not the only scope.',
@@ -239,7 +240,7 @@ export function useAuthorizeFlow(options: UseAuthorizeFlowOptions = {}): Authori
 		}
 		const unsupportedScope = scopes.find((scope) => !(OAuth2Scopes as ReadonlyArray<string>).includes(scope));
 		if (unsupportedScope) {
-			return i18n._(UNSUPPORTED_SCOPE_DESCRIPTOR, {scope: unsupportedScope});
+			return i18n._(UNSUPPORTED_SCOPE_DESCRIPTOR, {productName: getActiveInstanceProductName()});
 		}
 		if (!isBotOnly && !params.redirectUri) {
 			return i18n._(A_REDIRECT_URI_IS_REQUIRED_WHEN_THE_BOT_DESCRIPTOR);

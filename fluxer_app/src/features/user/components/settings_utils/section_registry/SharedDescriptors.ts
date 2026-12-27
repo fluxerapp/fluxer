@@ -393,26 +393,6 @@ export const PASSKEY_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
-export const PASSWORDLESS_DESCRIPTOR = msg({
-	message: 'Passwordless',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-
-export const BIOMETRIC_DESCRIPTOR = msg({
-	message: 'Biometric',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-
-export const BIOMETRICS_DESCRIPTOR = msg({
-	message: 'Biometrics',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-
-export const FINGERPRINT_DESCRIPTOR = msg({
-	message: 'Fingerprint',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-
 export const SECURITY_KEY_DESCRIPTOR = msg({
 	message: 'Security key',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',

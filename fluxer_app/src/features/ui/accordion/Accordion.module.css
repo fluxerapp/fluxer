@@ -13,6 +13,10 @@
 	border-top: none;
 }
 
+.accordion:last-child {
+	padding-bottom: 0;
+}
+
 .headerRow {
 	position: relative;
 	display: flex;

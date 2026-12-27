@@ -11,16 +11,13 @@ type BrandingSnapshot = Pick<
 
 export interface AuthBrandOptions {
 	readonly isDocumentInstance: boolean;
-	readonly documentHost: string | null;
 }
 
 export interface AuthBrand {
 	readonly productName: string;
 	readonly usesDefaultName: boolean;
 	readonly logoCandidates: ReadonlyArray<string>;
-	readonly wordmarkUrl: string | null;
 	readonly backdropUrl: string | null;
-	readonly host: string | null;
 	readonly isOfficial: boolean;
 }
 
@@ -132,14 +129,11 @@ export function resolveAuthBrand(snapshot: BrandingSnapshot, options: AuthBrandO
 	}
 	const apiHost = hostOf(snapshot.apiEndpoint);
 	const isOfficial = apiHost != null && isOfficialInstanceHost(apiHost);
-	const host = isOfficial ? null : ((options.isDocumentInstance ? options.documentHost : null) ?? apiHost);
 	return {
 		productName,
 		usesDefaultName: productName === PRODUCT_NAME,
 		logoCandidates,
-		wordmarkUrl: resolveUrl(branding.wordmark_url),
 		backdropUrl: isOfficial ? null : resolveUrl(branding.sign_in_backdrop_url),
-		host,
 		isOfficial,
 	};
 }

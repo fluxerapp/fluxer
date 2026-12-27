@@ -126,6 +126,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>((props, r
 				onClick={handleClick}
 				onKeyDown={handleKeyDown}
 				type={type}
+				aria-busy={submitting || undefined}
 				data-flx="ui.button.button.button.click"
 				{...buttonProps}
 			>

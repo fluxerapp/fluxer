@@ -140,7 +140,7 @@ const ADD_EMAIL_REASONS: Readonly<Record<AccountGateAction, MessageDescriptor>> 
 		comment: 'Reason shown when someone without an email tries to submit a report.',
 	}),
 	[AccountGateActions.MFA]: msg({
-		message: 'Add an email to set up two-factor authentication and passkeys.',
+		message: 'Add an email to set up two-factor authentication.',
 		comment: 'Reason shown when someone without an email tries to turn on two-factor authentication or add a passkey.',
 	}),
 	[AccountGateActions.GUILD_VERIFICATION]: msg({
@@ -265,7 +265,7 @@ const ADD_EMAIL_NO_DELIVERY_REASONS: Readonly<Record<AccountGateAction, MessageD
 			'Reason shown on an instance that cannot send email, when someone without an email tries to submit a report.',
 	}),
 	[AccountGateActions.MFA]: msg({
-		message: 'Add an email and a password to set up two-factor authentication and passkeys.',
+		message: 'Add an email and a password to set up two-factor authentication.',
 		comment:
 			'Reason shown on an instance that cannot send email, when someone without an email tries to turn on two-factor authentication or add a passkey.',
 	}),
@@ -371,7 +371,7 @@ const CONFIRM_EMAIL_REASONS: Readonly<Record<AccountGateAction, MessageDescripto
 		comment: 'Reason shown when someone with an unconfirmed email tries to submit a report.',
 	}),
 	[AccountGateActions.MFA]: msg({
-		message: 'Confirm your email to set up two-factor authentication and passkeys.',
+		message: 'Confirm your email to set up two-factor authentication.',
 		comment:
 			'Reason shown when someone with an unconfirmed email tries to turn on two-factor authentication or add a passkey.',
 	}),
@@ -480,7 +480,7 @@ const SET_PASSWORD_REASONS: Readonly<Record<AccountGateAction, MessageDescriptor
 		comment: 'Reason shown when someone whose account has no password or passkey yet tries to submit a report.',
 	}),
 	[AccountGateActions.MFA]: msg({
-		message: 'Set a password to set up two-factor authentication and passkeys.',
+		message: 'Set a password to set up two-factor authentication.',
 		comment:
 			'Reason shown when someone whose account has no password or passkey yet tries to turn on two-factor authentication or add a passkey.',
 	}),

@@ -1,0 +1,145 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.guildIcon {
+	inline-size: 4rem;
+	block-size: 4rem;
+	border-radius: 1rem;
+	font-size: 1.25rem;
+}
+
+.titleRow {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 0.5rem;
+	max-inline-size: 100%;
+}
+
+.titleRow > bdi {
+	min-inline-size: 0;
+}
+
+.stats {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+.stat {
+	font-variant-numeric: tabular-nums;
+}
+
+.tileGift,
+.tileTheme,
+.tileGroup {
+	display: grid;
+	place-items: center;
+	inline-size: 4rem;
+	block-size: 4rem;
+	border-radius: 1rem;
+	color: #fff;
+}
+
+.tileGroup {
+	background: var(--auth-tile-soft-bg);
+	color: color-mix(in srgb, var(--auth-accent) 80%, transparent);
+}
+
+.tileGift {
+	background: linear-gradient(135deg, hsl(271 81% 62%), hsl(330 81% 60%));
+}
+
+.tileTheme {
+	background: linear-gradient(135deg, var(--brand-primary-light), var(--brand-primary));
+}
+
+.guildIcon,
+.tileGroup,
+.tileMissing,
+.tileAppCompact,
+.tileInactive {
+	--auth-tile-soft-bg: var(--background-tertiary);
+}
+
+:global(.theme-light) :is(.guildIcon, .tileGroup, .tileMissing, .tileAppCompact, .tileInactive) {
+	--auth-tile-soft-bg: color-mix(in oklab, var(--brand-primary) 6%, var(--auth-surface, #fff));
+}
+
+.guildIcon:not(:has(img)) {
+	background: var(--auth-tile-soft-bg);
+	color: color-mix(in srgb, var(--auth-accent) 80%, transparent);
+}
+
+.tileMissing {
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	inline-size: 4rem;
+	block-size: 4rem;
+	border-radius: 1rem;
+	background: var(--auth-tile-soft-bg);
+	color: var(--auth-text-secondary);
+}
+
+.tileApp {
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	inline-size: 4rem;
+	block-size: 4rem;
+	overflow: hidden;
+	border: 0.0625rem solid var(--auth-surface-border);
+	border-radius: 1rem;
+	color: var(--text-primary);
+	font-size: 1.5rem;
+	line-height: 1;
+	font-weight: 600;
+}
+
+.tileAppCompact {
+	inline-size: 2.5rem;
+	block-size: 2.5rem;
+	margin-block: 0.25rem;
+	border: none;
+	border-radius: 0.75rem;
+	background: var(--auth-tile-soft-bg);
+	color: color-mix(in srgb, var(--auth-accent) 80%, transparent);
+	font-size: 1rem;
+}
+
+.tileAppImage {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.tileGift svg,
+.tileTheme svg,
+.tileGroup svg,
+.tileMissing svg {
+	inline-size: 1.75rem;
+	block-size: 1.75rem;
+}
+
+.tileInactive {
+	display: contents;
+}
+
+.tileInactive > * {
+	background: var(--auth-tile-soft-bg);
+	color: var(--auth-text-secondary);
+}
+
+:global(html) .titleRow [data-flx='ui.icons.partnered-badge-icon.svg'] {
+	--guild-badge-seal: transparent;
+	--guild-badge-icon: var(--auth-accent);
+}
+
+:global(html) .titleRow [data-flx='ui.icons.partnered-badge-icon.path'] {
+	stroke: var(--auth-accent);
+	stroke-width: 14;
+	stroke-linejoin: round;
+}

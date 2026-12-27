@@ -49,3 +49,52 @@
 	line-height: 1.125rem;
 	overflow-wrap: anywhere;
 }
+
+:global(flx-auth-step) .list {
+	gap: 0;
+	margin: 0;
+	border: 0.0625rem solid var(--auth-surface-border);
+	border-radius: 0.75rem;
+	overflow: hidden;
+}
+
+:global(flx-auth-step) .item:not(:last-child) {
+	border-bottom: 0.0625rem solid var(--background-modifier-accent);
+}
+
+:global(flx-auth-step) .row {
+	align-items: flex-start;
+	min-height: 3.5rem;
+	padding: 0.875rem 1rem;
+	border-radius: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	:global(flx-auth-step) .row:hover {
+		background-color: var(--background-modifier-hover);
+	}
+}
+
+:global(flx-auth-step) .label {
+	font-size: 0.9375rem;
+	font-weight: 600;
+	text-wrap: pretty;
+}
+
+:global(flx-auth-step) .description {
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+	text-wrap: pretty;
+}
+
+:global(flx-auth-step) .row > :first-child {
+	margin-block-start: -0.125rem;
+}
+
+:global(flx-auth-step) .row:not(:has(.description)) {
+	align-items: center;
+}
+
+:global(flx-auth-step) .row:not(:has(.description)) > :first-child {
+	margin-block-start: 0;
+}

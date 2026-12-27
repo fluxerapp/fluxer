@@ -10,7 +10,3 @@ export function resolveForgotPasswordRedirect(runtimeSnapshot: RuntimeConfigSnap
 	}
 	return runtimeSnapshot.features.emails_enabled ? null : Routes.LOGIN;
 }
-
-export function resolveMissingResetTokenRedirect(runtimeSnapshot: RuntimeConfigSnapshot): string {
-	return resolveForgotPasswordRedirect(runtimeSnapshot) ?? Routes.FORGOT_PASSWORD;
-}

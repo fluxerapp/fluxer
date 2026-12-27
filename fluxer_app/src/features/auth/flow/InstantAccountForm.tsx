@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import FormField from '@app/features/auth/flow/AuthFormField';
+import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
+import {AuthActions} from '@app/features/auth/flow/AuthStep';
 import styles from '@app/features/auth/flow/identifier_first/AuthIdentifierFirstStep.module.css';
 import {
 	type RegistrationLegalConsentConfig,
 	RegistrationLegalNotice,
 } from '@app/features/auth/flow/RegistrationLegalNotice';
-import {type MissingField, SubmitTooltip, shouldDisableSubmit} from '@app/features/auth/flow/SubmitTooltip';
+import type {MissingField} from '@app/features/auth/flow/SubmitTooltip';
 import {getAuthErrorMessage} from '@app/features/auth/hooks/useAuthForm';
 import {
 	CREATE_ACCOUNT_DESCRIPTOR,
@@ -20,11 +22,15 @@ import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
-import {type FormEvent, useId, useState} from 'react';
+import {type FormEvent, type ReactNode, useId, useRef, useState} from 'react';
 
 export const DISPLAY_NAME_DESCRIPTOR = msg({
 	message: 'Display name',
 	comment: 'Label of the name field when creating an account. It is the name other people see.',
+});
+const ENTER_A_NAME_DESCRIPTOR = msg({
+	message: 'Enter a name.',
+	comment: 'Error under the display name field when someone tries to create an account without typing a name.',
 });
 export const NAME_LENGTH_DESCRIPTOR = msg({
 	message: 'Use 1 to 32 characters.',
@@ -65,6 +71,8 @@ interface InstantAccountFormProps {
 	readonly optionalName?: boolean;
 	readonly afterHeader?: boolean;
 	readonly submitLabel?: string;
+	readonly secondaryAction?: ReactNode;
+	readonly hint?: string;
 	readonly 'data-flx'?: string;
 }
 
@@ -78,12 +86,17 @@ export function InstantAccountForm({
 	optionalName = false,
 	afterHeader = false,
 	submitLabel,
+	secondaryAction = null,
+	hint,
 	'data-flx': dataFlx = 'auth.flow.instant-account-form',
 }: InstantAccountFormProps) {
 	const {i18n} = useLingui();
 	const fieldId = useId();
 	const [name, setName] = useState(initialName);
+	const [missingName, setMissingName] = useState(false);
+	const nameRef = useRef<HTMLInputElement | null>(null);
 	const globalName = name.trim();
+	const nameError = errors.name ?? (missingName ? i18n._(ENTER_A_NAME_DESCRIPTOR) : undefined);
 	const missingFields: Array<MissingField> = [];
 	if (!optionalName && globalName.length === 0)
 		missingFields.push({key: 'global_name', label: i18n._(DISPLAY_NAME_DESCRIPTOR)});
@@ -92,32 +105,48 @@ export function InstantAccountForm({
 			className={clsx(styles.form, afterHeader && styles.formAfterHeader)}
 			onSubmit={(event: FormEvent<HTMLFormElement>) => {
 				event.preventDefault();
-				if (submitting || missingFields.length > 0) return;
+				if (submitting) return;
+				if (missingFields.length > 0) {
+					setMissingName(true);
+					nameRef.current?.focus();
+					return;
+				}
 				onSubmit(globalName);
 			}}
+			noValidate
 			data-flx={dataFlx}
 		>
-			<FormField
-				id={`${fieldId}-global-name`}
-				name="global_name"
-				type="text"
-				autoComplete="nickname"
-				autoCapitalize="words"
-				spellCheck={false}
-				enterKeyHint="go"
-				autoFocus
-				data-step-focus="true"
-				required={!optionalName}
-				dir="auto"
-				label={i18n._(optionalName ? DISPLAY_NAME_OPTIONAL_DESCRIPTOR : DISPLAY_NAME_DESCRIPTOR)}
-				value={name}
-				onChange={(value: string) => {
-					onEdit();
-					setName(value);
-				}}
-				error={errors.name ?? undefined}
-				data-flx={`${dataFlx}.global-name`}
-			/>
+			<div className={sharedStyles.fieldStack} data-flx={`${dataFlx}.name-group`}>
+				<FormField
+					id={`${fieldId}-global-name`}
+					name="global_name"
+					type="text"
+					autoComplete="nickname"
+					autoCapitalize="words"
+					spellCheck={false}
+					enterKeyHint="go"
+					autoFocus
+					data-step-focus="true"
+					required={!optionalName}
+					dir="auto"
+					label={i18n._(optionalName ? DISPLAY_NAME_OPTIONAL_DESCRIPTOR : DISPLAY_NAME_DESCRIPTOR)}
+					value={name}
+					onChange={(value: string) => {
+						onEdit();
+						setMissingName(false);
+						setName(value);
+					}}
+					error={nameError}
+					aria-describedby={hint === undefined || nameError !== undefined ? undefined : `${fieldId}-hint`}
+					inputRef={nameRef}
+					data-flx={`${dataFlx}.global-name`}
+				/>
+				{hint === undefined || nameError !== undefined ? null : (
+					<p id={`${fieldId}-hint`} className={sharedStyles.fieldHint} dir="auto" data-flx={`${dataFlx}.hint`}>
+						{hint}
+					</p>
+				)}
+			</div>
 			<RegistrationLegalNotice
 				config={consentConfig}
 				data-flx="auth.flow.instant-account-form.registration-legal-notice"
@@ -127,17 +156,15 @@ export function InstantAccountForm({
 					{errors.other}
 				</p>
 			)}
-			<SubmitTooltip missingFields={missingFields} data-flx={`${dataFlx}.submit-tooltip`}>
-				<Button
-					type="submit"
-					fitContainer
-					submitting={submitting}
-					disabled={shouldDisableSubmit(missingFields)}
-					data-flx={`${dataFlx}.button.create`}
-				>
-					{submitLabel ?? i18n._(CREATE_ACCOUNT_DESCRIPTOR)}
-				</Button>
-			</SubmitTooltip>
+			<AuthActions
+				primary={
+					<Button type="submit" submitting={submitting} data-flx={`${dataFlx}.button.create`}>
+						{submitLabel ?? i18n._(CREATE_ACCOUNT_DESCRIPTOR)}
+					</Button>
+				}
+				secondary={secondaryAction}
+				data-flx={`${dataFlx}.actions`}
+			/>
 		</form>
 	);
 }

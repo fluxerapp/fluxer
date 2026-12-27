@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import AppStorage from '@app/features/platform/state/PersistentStorage';
+import AccountTheme from '@app/features/theme/state/AccountTheme';
 import type {ThemeTarget} from '@app/features/theme/state/ThemeEditTarget';
 import ThemeProfile from '@app/features/theme/state/ThemeProfile';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
@@ -73,6 +74,14 @@ class Theme {
 			}
 		}
 		return this.resolvePreference(ThemeProfile.themePreference);
+	}
+
+	get authTheme(): ExplicitTheme {
+		const theme =
+			AccountTheme.hasStoredPreference || ThemeProfile.usesDesktopTheme
+				? this.effectiveTheme
+				: this.resolvePreference(ThemeTypes.SYSTEM);
+		return theme === ThemeTypes.LIGHT ? ThemeTypes.LIGHT : ThemeTypes.DARK;
 	}
 
 	themeFor(target: ThemeTarget): ExplicitTheme {

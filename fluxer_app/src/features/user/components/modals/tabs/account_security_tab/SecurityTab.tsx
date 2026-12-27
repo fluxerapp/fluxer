@@ -20,6 +20,7 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isInsecureBrowserContext} from '@app/features/platform/utils/SecureContext';
+import {Accordion} from '@app/features/ui/accordion/Accordion';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
@@ -46,7 +47,7 @@ import {AccountVerificationNeeds, TierGatedActions} from '@fluxer/constants/src/
 import {UserAuthenticatorTypes} from '@fluxer/constants/src/UserConstants';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
-import {Trans, useLingui} from '@lingui/react/macro';
+import {Plural, Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
@@ -65,7 +66,7 @@ const PASSKEY_TWO_FACTOR_ENABLE_TITLE_DESCRIPTOR = msg({
 });
 const PASSKEY_TWO_FACTOR_ENABLE_DESCRIPTION_DESCRIPTOR = msg({
 	message:
-		"You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. Backup codes will be saved for you so you still have a way in.",
+		"Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access.",
 	comment: 'Security settings: confirmation modal body for turning on passkey-based two-factor authentication.',
 });
 const PASSKEY_TWO_FACTOR_ENABLE_CHECK_DESCRIPTOR = msg({
@@ -106,6 +107,37 @@ const PASSKEY_TWO_FACTOR_DISABLE_CONFIRM_DESCRIPTOR = msg({
 const COULD_NOT_UPDATE_PASSKEY_TWO_FACTOR_DESCRIPTOR = msg({
 	message: "Couldn't update passkey two-factor authentication",
 	comment: 'Title of the error modal shown when the passkey two-factor setting could not be saved.',
+});
+const ADD_PASSKEY_CONFIRM_TITLE_DESCRIPTOR = msg({
+	message: 'Before you add a passkey',
+	comment: 'Security settings: title of the explanation modal shown before the user starts adding a passkey.',
+});
+const ADD_PASSKEY_CONFIRM_WHAT_DESCRIPTOR = msg({
+	message: 'A passkey is a sign-in key saved on this device, a security key or your password manager.',
+	comment: 'Security settings: first paragraph of the explanation modal shown before adding a passkey.',
+});
+const ADD_PASSKEY_CONFIRM_WHERE_DESCRIPTOR = msg({
+	message: "It only works where it was saved. Name it so you'll recognise it later.",
+	comment: 'Security settings: second paragraph of the explanation modal shown before adding a passkey.',
+});
+const ADD_PASSKEY_CONFIRM_OTHER_METHODS_DESCRIPTOR = msg({
+	message:
+		"Adding one doesn't replace your other sign-in methods. You can still sign in with your password or an emailed code.",
+	comment: 'Security settings: third paragraph of the explanation modal shown before adding a passkey.',
+});
+const ADD_PASSKEY_CONFIRM_SHARED_DESCRIPTOR = msg({
+	message: "Don't add one on a shared computer.",
+	comment: 'Security settings: last paragraph of the explanation modal shown before adding a passkey.',
+});
+const ADD_PASSKEY_CONFIRM_PRIMARY_DESCRIPTOR = msg({
+	message: 'I understand, add passkey',
+	comment:
+		'Security settings: confirm button of the explanation modal shown before adding a passkey. It opens the passkey prompt of the browser or device.',
+});
+const ADVANCED_PASSKEYS_TITLE_DESCRIPTOR = msg({
+	message: 'Advanced: passkeys and security keys',
+	comment:
+		'Security settings: title of the collapsed advanced section that holds passkeys and security keys. Most users never need to open it.',
 });
 const APPS_AND_DEVICES_DESCRIPTOR = msg({
 	message: 'Apps and devices',
@@ -182,11 +214,40 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 		}
 		const passkeysBlocked = passkeysBlockedReason != null;
 		const canAddPasskey = canAddSecurityCredential && !hasReachedPasskeyLimit && !passkeysBlocked;
+		const canShowPasskeyTwoFactorSwitch = hasPasskeyMfa || (user.hasPassword && !needsEmailVerification);
 		const handleAddPasskey = () => {
 			if (!canAddPasskey) {
 				return;
 			}
-			void startPasskeyRegistration(i18n);
+			ModalCommands.push(
+				modal(() => (
+					<ConfirmModal
+						title={i18n._(ADD_PASSKEY_CONFIRM_TITLE_DESCRIPTOR)}
+						description={
+							<div
+								className={styles.paragraphs}
+								data-flx="user.account-security-tab.security-tab.handle-add-passkey.paragraphs"
+							>
+								<p data-flx="user.account-security-tab.security-tab.handle-add-passkey.what">
+									{i18n._(ADD_PASSKEY_CONFIRM_WHAT_DESCRIPTOR)}
+								</p>
+								<p data-flx="user.account-security-tab.security-tab.handle-add-passkey.where">
+									{i18n._(ADD_PASSKEY_CONFIRM_WHERE_DESCRIPTOR)}
+								</p>
+								<p data-flx="user.account-security-tab.security-tab.handle-add-passkey.other-methods">
+									{i18n._(ADD_PASSKEY_CONFIRM_OTHER_METHODS_DESCRIPTOR)}
+								</p>
+								<p data-flx="user.account-security-tab.security-tab.handle-add-passkey.shared">
+									{i18n._(ADD_PASSKEY_CONFIRM_SHARED_DESCRIPTOR)}
+								</p>
+							</div>
+						}
+						primaryText={i18n._(ADD_PASSKEY_CONFIRM_PRIMARY_DESCRIPTOR)}
+						onPrimary={() => startPasskeyRegistration(i18n)}
+						data-flx="user.account-security-tab.security-tab.handle-add-passkey.confirm-modal"
+					/>
+				)),
+			);
 		};
 		const handleRenamePasskey = async (credentialId: string) => {
 			ModalCommands.push(
@@ -218,6 +279,16 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 							/>
 						)),
 						'backup-codes',
+					);
+				} else if (change.enabled) {
+					ModalCommands.push(
+						modal(() => (
+							<BackupCodesViewModal
+								user={user}
+								savedReminder={true}
+								data-flx="user.account-security-tab.security-tab.apply-passkey-two-factor.backup-codes-view-modal"
+							/>
+						)),
 					);
 				}
 			} catch (error) {
@@ -299,7 +370,7 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 							primaryText={i18n._(
 								enabled ? PASSKEY_TWO_FACTOR_ENABLE_CONFIRM_DESCRIPTOR : PASSKEY_TWO_FACTOR_DISABLE_CONFIRM_DESCRIPTOR,
 							)}
-							primaryVariant={enabled ? 'primary' : 'danger'}
+							primaryVariant="danger"
 							onPrimary={() => (enabled ? checkPasskeyAndEnableTwoFactor() : applyPasskeyTwoFactor({enabled: false}))}
 							data-flx="user.account-security-tab.security-tab.handle-toggle-passkey-two-factor.confirm-modal"
 						/>
@@ -396,8 +467,8 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 					{needsEmailVerification && (
 						<AccountSecurityRow
 							label={
-								<Trans comment="Row in the two-factor authentication card shown when the account email is not confirmed yet. Two-factor authentication and passkeys stay locked until it is.">
-									Confirm your email to turn on two-factor authentication or add a passkey.
+								<Trans comment="Row in the two-factor authentication card shown when the account email is not confirmed yet. Two-factor authentication stays locked until it is.">
+									Confirm your email to turn on two-factor authentication.
 								</Trans>
 							}
 							data-flx="user.account-security-tab.security-tab.verify-email-row"
@@ -475,88 +546,6 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 						</AccountSecurityRow>
 					)}
 				</AccountSecurityCard>
-				<AccountSecurityCard
-					title={<Trans>Passkeys</Trans>}
-					description={
-						passkeysBlockedReason != null ? (
-							i18n._(passkeysBlockedReason)
-						) : (
-							<Trans>Use passkeys to sign in without a password</Trans>
-						)
-					}
-					action={
-						<Button
-							small={true}
-							variant={passkeys.length > 0 ? 'secondary' : 'primary'}
-							disabled={!canAddPasskey}
-							onClick={handleAddPasskey}
-							data-flx="user.account-security-tab.security-tab.security-tab-content.button.add-passkey"
-						>
-							<Trans>Add passkey</Trans>
-						</Button>
-					}
-					data-flx="user.account-security-tab.security-tab.passkeys-card"
-				>
-					{passkeys.length === 0 && !needsEmailVerification && !passkeysBlocked && (
-						<AccountSecurityEmptyRow data-flx="user.account-security-tab.security-tab.passkeys-empty">
-							<Trans>No passkeys yet. Add one to sign in with your fingerprint, face or a security key.</Trans>
-						</AccountSecurityEmptyRow>
-					)}
-					{passkeys.map((passkey) => {
-						const createdDate = DateUtils.getRelativeDateString(new Date(passkey.created_at), i18n);
-						const lastUsedDate = passkey.last_used_at
-							? DateUtils.getRelativeDateString(new Date(passkey.last_used_at), i18n)
-							: null;
-						const passkeyName = passkey.name;
-						return (
-							<AccountSecurityRow
-								key={passkey.id}
-								label={passkeyName}
-								description={
-									lastUsedDate ? (
-										<Trans>
-											Added {createdDate}, last used {lastUsedDate}
-										</Trans>
-									) : (
-										<Trans>Added {createdDate}, never used</Trans>
-									)
-								}
-								data-flx="user.account-security-tab.security-tab.security-tab-content.passkey-item"
-							>
-								<Button
-									variant="secondary"
-									small={true}
-									aria-label={i18n._(RENAME_PASSKEY_NAMED_DESCRIPTOR, {passkeyName})}
-									onClick={() => handleRenamePasskey(passkey.id)}
-									data-flx="user.account-security-tab.security-tab.security-tab-content.button.rename-passkey"
-								>
-									<Trans>Rename</Trans>
-								</Button>
-								<Button
-									variant="ghost"
-									small={true}
-									aria-label={i18n._(DELETE_PASSKEY_NAMED_DESCRIPTOR, {passkeyName})}
-									onClick={() => handleDeletePasskey(passkey.id)}
-									data-flx="user.account-security-tab.security-tab.security-tab-content.button.delete-passkey"
-								>
-									<Trans>Delete</Trans>
-								</Button>
-							</AccountSecurityRow>
-						);
-					})}
-					{passkeys.length > 0 && (
-						<AccountSecuritySwitchRow data-flx="user.account-security-tab.security-tab.passkey-two-factor-row">
-							<Switch
-								label={<Trans>Require a passkey as your second factor</Trans>}
-								description={<Trans>Ask for a passkey after your password when you sign in</Trans>}
-								value={hasPasskeyMfa}
-								disabled={needsEmailVerification && !hasPasskeyMfa}
-								onChange={handleTogglePasskeyTwoFactor}
-								data-flx="user.account-security-tab.security-tab.security-tab-content.switch.passkey-two-factor"
-							/>
-						</AccountSecuritySwitchRow>
-					)}
-				</AccountSecurityCard>
 				{(onManageAuthorizedApps || onManageLinkedDevices) && (
 					<AccountSecurityCard
 						title={i18n._(APPS_AND_DEVICES_DESCRIPTOR)}
@@ -600,6 +589,115 @@ export const SecurityTabContent: React.FC<SecurityTabProps> = observer(
 						)}
 					</AccountSecurityCard>
 				)}
+				<Accordion
+					id="security-passkeys"
+					defaultExpanded={false}
+					title={i18n._(ADVANCED_PASSKEYS_TITLE_DESCRIPTOR)}
+					description={
+						passkeys.length > 0 ? (
+							<Plural
+								value={passkeys.length}
+								one="You have # passkey set up."
+								other="You have # passkeys set up."
+								data-flx="user.account-security-tab.security-tab.security-tab-content.plural"
+							/>
+						) : (
+							<Trans>Most people don't need this. Only set one up if you know what a passkey is.</Trans>
+						)
+					}
+					data-flx="user.account-security-tab.security-tab.passkeys-accordion"
+				>
+					<AccountSecurityCard
+						title={<Trans>Passkeys</Trans>}
+						description={
+							passkeysBlockedReason != null ? (
+								i18n._(passkeysBlockedReason)
+							) : (
+								<Trans>
+									A passkey is stored on one device or in one password manager. If you lose access to it, you need
+									another way to sign in.
+								</Trans>
+							)
+						}
+						action={
+							<Button
+								small={true}
+								variant="secondary"
+								disabled={!canAddPasskey}
+								onClick={handleAddPasskey}
+								data-flx="user.account-security-tab.security-tab.security-tab-content.button.add-passkey"
+							>
+								<Trans>Add passkey</Trans>
+							</Button>
+						}
+						data-flx="user.account-security-tab.security-tab.passkeys-card"
+					>
+						{passkeys.length === 0 && !needsEmailVerification && !passkeysBlocked && (
+							<AccountSecurityEmptyRow data-flx="user.account-security-tab.security-tab.passkeys-empty">
+								<Trans>No passkeys. Your password, authenticator app or emailed code are enough for most people.</Trans>
+							</AccountSecurityEmptyRow>
+						)}
+						{passkeys.map((passkey) => {
+							const createdDate = DateUtils.getRelativeDateString(new Date(passkey.created_at), i18n);
+							const lastUsedDate = passkey.last_used_at
+								? DateUtils.getRelativeDateString(new Date(passkey.last_used_at), i18n)
+								: null;
+							const passkeyName = passkey.name;
+							return (
+								<AccountSecurityRow
+									key={passkey.id}
+									label={passkeyName}
+									description={
+										lastUsedDate ? (
+											<Trans>
+												Added {createdDate}, last used {lastUsedDate}
+											</Trans>
+										) : (
+											<Trans>Added {createdDate}, never used</Trans>
+										)
+									}
+									data-flx="user.account-security-tab.security-tab.security-tab-content.passkey-item"
+								>
+									<Button
+										variant="secondary"
+										small={true}
+										aria-label={i18n._(RENAME_PASSKEY_NAMED_DESCRIPTOR, {passkeyName})}
+										onClick={() => handleRenamePasskey(passkey.id)}
+										data-flx="user.account-security-tab.security-tab.security-tab-content.button.rename-passkey"
+									>
+										<Trans>Rename</Trans>
+									</Button>
+									<Button
+										variant="ghost"
+										small={true}
+										aria-label={i18n._(DELETE_PASSKEY_NAMED_DESCRIPTOR, {passkeyName})}
+										onClick={() => handleDeletePasskey(passkey.id)}
+										data-flx="user.account-security-tab.security-tab.security-tab-content.button.delete-passkey"
+									>
+										<Trans>Delete</Trans>
+									</Button>
+								</AccountSecurityRow>
+							);
+						})}
+						{passkeys.length > 0 && canShowPasskeyTwoFactorSwitch && (
+							<AccountSecuritySwitchRow data-flx="user.account-security-tab.security-tab.passkey-two-factor-row">
+								<Switch
+									label={<Trans>Require a passkey every time you sign in</Trans>}
+									description={
+										<Trans>
+											After your password, you'll also need a passkey or a backup code. Losing every passkey and your
+											backup codes locks you out.
+										</Trans>
+									}
+									value={hasPasskeyMfa}
+									disabled={needsEmailVerification && !hasPasskeyMfa}
+									onChange={handleTogglePasskeyTwoFactor}
+									data-flx="user.account-security-tab.security-tab.security-tab-content.switch.passkey-two-factor"
+								/>
+							</AccountSecuritySwitchRow>
+						)}
+					</AccountSecurityCard>
+				</Accordion>
 			</>
 		);
 	},

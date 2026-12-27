@@ -30,6 +30,7 @@ export const AuthLoginStepCarousel = observer(function AuthLoginStepCarousel({
 			step={Authentication.loginState}
 			steps={STEP_ORDER}
 			focusOnStepChange
+			crossfade
 			ariaLabel={ariaLabel}
 			data-flx={carouselDataFlx}
 		>

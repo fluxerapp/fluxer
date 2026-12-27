@@ -19,9 +19,13 @@ import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {useState} from 'react';
 
-const AN_UNEXPECTED_ERROR_OCCURRED_DESCRIPTOR = msg({
-	message: 'An unexpected error occurred',
-	comment: 'Short label in the authentication auth form. Keep the tone plain and specific.',
+const SOMETHING_WENT_WRONG_DESCRIPTOR = msg({
+	message: 'Something went wrong on our side. Try again in a moment.',
+	comment: 'Error on a sign-in or sign-up form when the server failed without saying why.',
+});
+const COULD_NOT_CONNECT_DESCRIPTOR = msg({
+	message: "Couldn't connect. Check your connection.",
+	comment: 'Error on a sign-in or sign-up form when the request did not reach the server.',
 });
 
 type AuthFormSubmitResult = false | undefined;
@@ -141,6 +145,11 @@ export function useAuthForm({
 	};
 }
 
+export function isConnectionFailure(error: unknown): boolean {
+	if (error instanceof TypeError) return true;
+	return error instanceof Error && (error.name === 'TimeoutError' || error.message === 'Network error during request');
+}
+
 export const getAuthErrorMessage = (error: unknown, i18n: I18n): string => {
 	const fieldMessage = failureValidationErrors(error)?.[0]?.message;
 	if (fieldMessage) {
@@ -158,12 +167,15 @@ export const getAuthErrorMessage = (error: unknown, i18n: I18n): string => {
 		return message;
 	}
 	if (error instanceof HttpError) {
-		return i18n._(AN_UNEXPECTED_ERROR_OCCURRED_DESCRIPTOR);
+		return i18n._(SOMETHING_WENT_WRONG_DESCRIPTOR);
+	}
+	if (isConnectionFailure(error)) {
+		return i18n._(COULD_NOT_CONNECT_DESCRIPTOR);
 	}
 	if (error instanceof Error) {
 		return error.message;
 	}
-	return i18n._(AN_UNEXPECTED_ERROR_OCCURRED_DESCRIPTOR);
+	return i18n._(SOMETHING_WENT_WRONG_DESCRIPTOR);
 };
 
 export function resolveAuthBannerError(

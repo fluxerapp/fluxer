@@ -5,6 +5,7 @@ import {DesktopHandoffMode, isApprovalFlowMode} from '@app/features/auth/flow/au
 import {isHandoffRequest, useDesktopHandoffFlow} from '@app/features/auth/flow/auth_login_core/useDesktopHandoffFlow';
 import {HandoffApprovalFlow} from '@app/features/auth/flow/HandoffApprovalFlow';
 import MfaScreen from '@app/features/auth/flow/MfaScreen';
+import {readRememberedAuthEmail} from '@app/features/auth/flow/RememberedAuthEmail';
 import {switcherAccounts} from '@app/features/auth/state/AccountSwitcherAccounts';
 import Accounts from '@app/features/auth/state/Accounts';
 import Authentication from '@app/features/auth/state/Authentication';
@@ -86,6 +87,7 @@ export const DesktopHandoffMfaStep = observer(function DesktopHandoffMfaStep({
 			onSuccess={handleMfaSuccess}
 			onCancel={handleCancel}
 			offerBrowserSignIn={true}
+			email={readRememberedAuthEmail()}
 			data-flx="auth.flow.desktop-handoff-mfa-step.mfa-screen"
 		/>
 	);

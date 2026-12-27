@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
-import styles from '@app/features/auth/components/pages/ForgotPasswordPage.module.css';
 import {resolveForgotPasswordRedirect} from '@app/features/auth/flow/AccountRecoveryRedirects';
 import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
 import {AuthRuntimeTargetGate} from '@app/features/auth/flow/AuthRuntimeTargetGate';
+import {authStepStyles} from '@app/features/auth/flow/AuthStep';
 import {ForgotPasswordForm} from '@app/features/auth/flow/ForgotPasswordForm';
 import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
 import {AuthCardVariant} from '@app/features/auth/state/AuthLayoutContext';
-import {BACK_TO_SIGN_IN_DESCRIPTOR, REGISTER_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {BACK_DESCRIPTOR, BACK_TO_SIGN_IN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
+import {Button} from '@app/features/ui/button/Button';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import {msg} from '@lingui/core/macro';
-import {Trans, useLingui} from '@lingui/react/macro';
+import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {useEffect} from 'react';
 
@@ -36,33 +37,15 @@ const ForgotPasswordPageContent = observer(function ForgotPasswordPageContent({
 	return (
 		<ForgotPasswordForm
 			runtimeSnapshot={runtimeSnapshot}
-			sentFooter={
-				<div className={styles.footer} data-flx="auth.forgot-password-page.footer">
-					<AuthRouterLink to="/login" className={styles.primaryLink} data-flx="auth.forgot-password-page.primary-link">
-						<Trans>Return to sign-in</Trans>
-					</AuthRouterLink>
-				</div>
+			sentPrimaryAction={
+				<Button onClick={() => RouterUtils.transitionTo('/login')} data-flx="auth.forgot-password-page.primary-link">
+					{i18n._(BACK_TO_SIGN_IN_DESCRIPTOR)}
+				</Button>
 			}
-			formFooter={
-				<div className={styles.footer} data-flx="auth.forgot-password-page.footer--2">
-					<div data-flx="auth.forgot-password-page.div">
-						<AuthRouterLink to="/login" className={styles.link} data-flx="auth.forgot-password-page.link">
-							{i18n._(BACK_TO_SIGN_IN_DESCRIPTOR)}
-						</AuthRouterLink>
-					</div>
-					<div data-flx="auth.forgot-password-page.div--2">
-						<span className={styles.footerLabel} data-flx="auth.forgot-password-page.footer-label">
-							<Trans>Don't have an account?</Trans>{' '}
-						</span>
-						<AuthRouterLink
-							to="/register"
-							className={styles.primaryLink}
-							data-flx="auth.forgot-password-page.primary-link--2"
-						>
-							{i18n._(REGISTER_DESCRIPTOR)}
-						</AuthRouterLink>
-					</div>
-				</div>
+			formSecondaryAction={
+				<AuthRouterLink to="/login" className={authStepStyles.textButton} data-flx="auth.forgot-password-page.link">
+					{i18n._(BACK_DESCRIPTOR)}
+				</AuthRouterLink>
 			}
 			data-flx="auth.forgot-password-page.forgot-password-page-content.forgot-password-form"
 		/>

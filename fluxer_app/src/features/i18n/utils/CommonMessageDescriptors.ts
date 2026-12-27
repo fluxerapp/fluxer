@@ -97,7 +97,7 @@ export const ALREADY_HAVE_ACCOUNT_DESCRIPTOR = msg({
 	comment: 'Short prompt shown near links that open sign-in.',
 });
 export const BACK_TO_SIGN_IN_DESCRIPTOR = msg({
-	message: 'Back to sign-in',
+	message: 'Back to sign in',
 	comment: 'Navigation label that returns from recovery, MFA, or related authentication flows to sign-in.',
 });
 export const CANCEL_DESCRIPTOR = msg({

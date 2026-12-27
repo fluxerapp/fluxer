@@ -65,6 +65,7 @@
 .languageOptionMenu .languageMark {
 	height: 1.125rem;
 	width: 1.125rem;
+	visibility: hidden;
 }
 
 .languageOptionMenu .flagImageText {
@@ -75,6 +76,13 @@
 
 .languageOptionCompact {
 	min-height: 1.5rem;
+	justify-content: flex-start;
+	gap: 0.5rem;
+	text-align: start;
+}
+
+.languageOptionCompact .languageDetails {
+	order: -1;
 }
 
 .languageName {

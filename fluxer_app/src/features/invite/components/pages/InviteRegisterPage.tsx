@@ -5,18 +5,17 @@ import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapsh
 import {usesUsernameSignIn} from '@app/features/app/utils/AccountIdentityFeatures';
 import * as AccountEntryCommands from '@app/features/auth/commands/AccountEntryCommands';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
-import {AuthBottomLink} from '@app/features/auth/flow/AuthBottomLink';
-import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
 import {AuthRegisterFormCore} from '@app/features/auth/flow/AuthRegisterFormCore';
+import {inviteIdentity} from '@app/features/auth/flow/AuthResourceIdentity';
+import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
 import {AuthRuntimeTargetGate} from '@app/features/auth/flow/AuthRuntimeTargetGate';
 import {AuthSsoPanel, isSsoLoginEnforced, resolveAuthPanelSso} from '@app/features/auth/flow/AuthSsoPanel';
-import {DesktopDeepLinkPrompt} from '@app/features/auth/flow/DesktopDeepLinkPrompt';
+import {AuthStep, authStepStyles} from '@app/features/auth/flow/AuthStep';
 import {
 	InstantAccountForm,
 	instantAccountErrors,
 	NO_INSTANT_ACCOUNT_ERRORS,
 } from '@app/features/auth/flow/InstantAccountForm';
-import {InviteHeader} from '@app/features/auth/flow/InviteHeader';
 import {offersInstantAccount} from '@app/features/auth/flow/identifier_first/IdentifierFirstState';
 import {pendingApprovalMessage} from '@app/features/auth/flow/PendingApprovalMessage';
 import {linkRegisterFields, readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
@@ -26,7 +25,11 @@ import {isAgeBlocked} from '@app/features/auth/state/AccountEntryStorage';
 import {AuthCardVariant} from '@app/features/auth/state/AuthLayoutContext';
 import {useAuthRuntimeTarget} from '@app/features/auth/state/AuthRuntimeTarget';
 import {safeRedirectTarget} from '@app/features/auth/utils/SafeRedirect';
-import {CREATE_ACCOUNT_DESCRIPTOR, JOIN_COMMUNITY_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {
+	BACK_TO_SIGN_IN_DESCRIPTOR,
+	CREATE_ACCOUNT_DESCRIPTOR,
+	JOIN_COMMUNITY_DESCRIPTOR,
+} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {
 	InviteAuthPageState,
 	InvitesPausedPanel,
@@ -146,61 +149,63 @@ const InviteRegisterPageContent = observer(function InviteRegisterPageContent({
 	const runtimeSso = resolveAuthPanelSso(runtimeSnapshot);
 	if (isSsoLoginEnforced(runtimeSso)) {
 		return (
-			<>
-				<DesktopDeepLinkPrompt
-					code={code}
-					kind="invite"
-					data-flx="invite.invite-register-page.desktop-deep-link-prompt.sso"
-				/>
-				<InviteHeader invite={invite} data-flx="invite.invite-register-page.invite-header.sso" />
-				<div className={sharedStyles.container} data-flx="invite.invite-register-page.sso-container">
-					<AuthSsoPanel
-						redirectPath={ssoRedirectPath}
-						runtimeSnapshot={runtimeSnapshot}
-						dataFlx="invite.invite-register-page.sso-panel"
-						data-flx="invite.invite-register-page.auth-sso-panel"
-					/>
-					<AuthBottomLink variant="login" to={loginPath} data-flx="invite.invite-register-page.auth-bottom-link.sso" />
-				</div>
-			</>
+			<AuthSsoPanel
+				redirectPath={ssoRedirectPath}
+				runtimeSnapshot={runtimeSnapshot}
+				dataFlx="invite.invite-register-page.sso-panel"
+				data-flx="invite.invite-register-page.auth-sso-panel"
+			/>
 		);
 	}
+	const identity = inviteIdentity(i18n, invite, code, false);
+	const signInInstead = (
+		<AuthRouterLink
+			to={loginPath}
+			className={authStepStyles.textButton}
+			data-flx="invite.invite-register-page.sign-in-instead"
+		>
+			{i18n._(BACK_TO_SIGN_IN_DESCRIPTOR)}
+		</AuthRouterLink>
+	);
 	const usernameSignIn = usesUsernameSignIn(runtimeSnapshot.features);
 	const registrationUrlCode = readRegistrationUrlCode(params);
 	const instantAccount =
 		guildInvite !== null && offersInstantAccount(runtimeSnapshot.features, null) && !isAgeBlocked();
+	if (instantAccount) {
+		return (
+			<AuthStep
+				media={identity.media}
+				eyebrow={identity.eyebrow}
+				title={identity.title}
+				subtitle={identity.meta}
+				aside={identity.aside}
+				foot={signInInstead}
+				data-flx="invite.invite-register-page.instant-step"
+			>
+				<InviteInstantAccountForm
+					code={code}
+					registrationUrlCode={registrationUrlCode ?? null}
+					runtimeSnapshot={runtimeSnapshot}
+					onAuthenticated={runtimeTarget.reset}
+					data-flx="invite.invite-register-page.invite-instant-account-form"
+				/>
+			</AuthStep>
+		);
+	}
 	return (
-		<>
-			<DesktopDeepLinkPrompt
-				code={code}
-				kind="invite"
-				data-flx="invite.invite-register-page.desktop-deep-link-prompt--2"
-			/>
-			<InviteHeader invite={invite} data-flx="invite.invite-register-page.invite-header" />
-			<div className={sharedStyles.container} data-flx="invite.invite-register-page.div--4">
-				{instantAccount ? (
-					<InviteInstantAccountForm
-						code={code}
-						registrationUrlCode={registrationUrlCode ?? null}
-						runtimeSnapshot={runtimeSnapshot}
-						onAuthenticated={runtimeTarget.reset}
-						data-flx="invite.invite-register-page.invite-instant-account-form"
-					/>
-				) : (
-					<AuthRegisterFormCore
-						fields={linkRegisterFields(runtimeSnapshot, registrationUrlCode)}
-						submitLabel={i18n._(CREATE_ACCOUNT_DESCRIPTOR)}
-						redirectPath="/"
-						offerRecoveryKit={usernameSignIn}
-						inviteCode={code}
-						runtimeSnapshot={runtimeSnapshot}
-						onAuthenticated={runtimeTarget.reset}
-						data-flx="invite.invite-register-page.auth-minimal-register-form-core"
-					/>
-				)}
-				<AuthBottomLink variant="login" to={loginPath} data-flx="invite.invite-register-page.auth-bottom-link" />
-			</div>
-		</>
+		<AuthRegisterFormCore
+			fields={linkRegisterFields(runtimeSnapshot, registrationUrlCode)}
+			submitLabel={i18n._(CREATE_ACCOUNT_DESCRIPTOR)}
+			redirectPath="/"
+			offerRecoveryKit={usernameSignIn}
+			inviteCode={code}
+			runtimeSnapshot={runtimeSnapshot}
+			onAuthenticated={runtimeTarget.reset}
+			stepped
+			identity={identity}
+			firstStepSecondaryAction={signInInstead}
+			data-flx="invite.invite-register-page.auth-minimal-register-form-core"
+		/>
 	);
 });
 

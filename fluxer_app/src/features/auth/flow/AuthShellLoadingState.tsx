@@ -5,25 +5,24 @@ import {welcomeTextForLocale} from '@app/features/app/components/setup/SetupWiza
 import {
 	AuthShellHintKind,
 	type AuthShellPlaceholder,
-	BRAND_ROW_CARD_PX,
-	BRAND_ROW_MOBILE_PX,
 	readAuthShellPlaceholderEnvironment,
 	resolveAuthShellPlaceholder,
 	resolveAuthShellRowCount,
 } from '@app/features/app/components/skeleton/AuthShellHint';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {AuthLoadingState} from '@app/features/auth/flow/AuthLoadingState';
+import {AuthBrandMarkContext, authStepStyles} from '@app/features/auth/flow/AuthStep';
 import {authBrandHasLogo} from '@app/features/auth/InstanceBranding';
 import {AuthLayoutContentMode, useAuthLayoutContext} from '@app/features/auth/state/AuthLayoutContext';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {getRemScaleForDocument} from '@app/features/theme/layout/RemFromPx';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import * as LocaleUtils from '@app/features/user/utils/LocaleUtils';
+import {flxElementClassName} from '@app/lib/react';
 import type React from 'react';
-import {type JSX, useLayoutEffect, useState} from 'react';
+import {type JSX, useContext, useLayoutEffect, useState} from 'react';
 
 const SHIMMER_DURATION_MS = 3200;
-const CARD_CHROME = '2 * clamp(2rem, 4vw, 2.75rem) - 0.125rem';
 const BLOCK = 'fluxer-boot-block';
 
 interface AuthShellLoadingModel {
@@ -31,10 +30,6 @@ interface AuthShellLoadingModel {
 	readonly placeholder: AuthShellPlaceholder | null;
 	readonly rows: number;
 	readonly shimmerDelayMs: number;
-}
-
-function remFromPx(px: number): string {
-	return `${Math.round((px / 16) * 1e5) / 1e5}rem`;
 }
 
 function resolveModel(pathname: string): AuthShellLoadingModel {
@@ -60,6 +55,7 @@ export function AuthShellLoadingState(): JSX.Element {
 	const location = useLocation();
 	const {setContentMode} = useAuthLayoutContext();
 	const [model] = useState(() => resolveModel(location.pathname));
+	const brandMark = useContext(AuthBrandMarkContext);
 	const full = model.placeholder?.kind === AuthShellHintKind.FULL;
 	useLayoutEffect(() => {
 		if (!full) {
@@ -96,34 +92,62 @@ export function AuthShellLoadingState(): JSX.Element {
 			</div>
 		);
 	}
-	const height = model.mobile
-		? remFromPx(placeholder.heightPx - BRAND_ROW_MOBILE_PX)
-		: `calc(${remFromPx(placeholder.heightPx - (placeholder.split ? 0 : BRAND_ROW_CARD_PX))} - ${CARD_CHROME})`;
 	return (
-		<div
-			className="fluxer-boot-auth-load"
-			style={{...shimmerStyle, height}}
+		<flx-auth-step
+			className={flxElementClassName(authStepStyles.step)}
+			style={shimmerStyle}
 			aria-busy="true"
-			data-mobile={model.mobile ? '1' : '0'}
+			data-auth-step="single"
 			data-flx="auth.flow.auth-shell-loading-state.card"
 		>
-			<div className="fluxer-boot-auth-title" data-flx="auth.flow.auth-shell-loading-state.title">
+			<flx-auth-step-head
+				className={flxElementClassName(authStepStyles.head)}
+				data-flx="auth.flow.auth-shell-loading-state.head"
+			>
+				{brandMark === null ? null : (
+					<flx-auth-step-slot
+						className={flxElementClassName(authStepStyles.slot)}
+						data-flx="auth.flow.auth-shell-loading-state.slot"
+					>
+						<flx-auth-step-mark
+							className={flxElementClassName(authStepStyles.mark)}
+							data-flx="auth.flow.auth-shell-loading-state.mark"
+						>
+							{brandMark}
+						</flx-auth-step-mark>
+					</flx-auth-step-slot>
+				)}
 				<div
 					className={`${BLOCK} fluxer-boot-rp fluxer-boot-s`}
-					style={{width: placeholder.category === 'register' ? '11rem' : '8.5rem', height: '1.125rem'}}
+					style={{width: '60%', height: '2rem'}}
 					data-flx="auth.flow.auth-shell-loading-state.title-block"
 				/>
-			</div>
-			<div className="fluxer-boot-auth-list" data-flx="auth.flow.auth-shell-loading-state.list">
-				{Array.from({length: model.rows}, (_unused, index) => (
+				<div
+					className={`${BLOCK} fluxer-boot-rp fluxer-boot-s ${authStepStyles.subtitle}`}
+					style={{width: '85%', height: '1.5rem'}}
+					data-flx="auth.flow.auth-shell-loading-state.subtitle-block"
+				/>
+			</flx-auth-step-head>
+			<flx-auth-step-body
+				className={flxElementClassName(authStepStyles.body)}
+				data-flx="auth.flow.auth-shell-loading-state.body"
+			>
+				{Array.from({length: Math.max(1, model.rows - 1)}, (_unused, index) => (
 					<div
 						key={index}
-						className={`${BLOCK} fluxer-boot-rm ${index === 0 ? 'fluxer-boot-auth-primary' : 'fluxer-boot-m'}`}
-						style={{width: '100%', height: '2.25rem'}}
+						className={`${BLOCK} fluxer-boot-rm fluxer-boot-m`}
+						style={{width: '100%', height: '2.75rem'}}
 						data-flx="auth.flow.auth-shell-loading-state.row"
 					/>
 				))}
-			</div>
-		</div>
+				<div className={authStepStyles.actions} data-flx="auth.flow.auth-shell-loading-state.actions">
+					<div
+						className={`${BLOCK} fluxer-boot-rm fluxer-boot-m ${authStepStyles.primary}`}
+						style={{width: '7.5rem', height: '2.75rem'}}
+						data-flx="auth.flow.auth-shell-loading-state.button"
+					/>
+				</div>
+			</flx-auth-step-body>
+		</flx-auth-step>
 	);
 }

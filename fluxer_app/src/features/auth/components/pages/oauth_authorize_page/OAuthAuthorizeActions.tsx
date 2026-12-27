@@ -3,6 +3,8 @@
 import styles from '@app/features/auth/components/pages/OAuthAuthorizePage.module.css';
 import type {AuthorizeParams} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizePageShared';
 import type {AuthorizeFlow} from '@app/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow';
+import {AuthActions, authStepStyles} from '@app/features/auth/flow/AuthStep';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {BACK_DESCRIPTOR, CANCEL_DESCRIPTOR, NEXT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Button} from '@app/features/ui/button/Button';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -16,7 +18,7 @@ const AUTHORIZE_DESCRIPTOR = msg({
 	comment: 'OAuth authorization primary button. Grants the selected OAuth access.',
 });
 const REDIRECT_AFTER_AUTHORIZING_DESCRIPTOR = msg({
-	message: 'You will be taken to {redirectHostname} after authorizing.',
+	message: "You'll go to {redirectHostname} after this.",
 	comment: 'OAuth authorization footer shown before submission. {redirectHostname} is the external redirect host.',
 });
 
@@ -50,35 +52,14 @@ const OAuthAuthorizeActionsBase: React.FC<OAuthAuthorizeActionsProps> = ({
 	dataFlxPrefix,
 }) => {
 	const {i18n} = useLingui();
-	const buttonClassName = layout === 'inline' ? styles.actionButton : undefined;
-	const wrapButton = (kind: 'secondary' | 'primary', button: React.ReactNode) => {
-		if (layout !== 'inline') {
-			return button;
-		}
-		return (
-			<div className={styles.actionButton} data-flx={`${dataFlxPrefix}.action-button.${kind}`}>
-				{button}
-			</div>
-		);
-	};
-	const secondaryButton = (
-		<Button
-			type="button"
-			variant="secondary"
-			onClick={hasPreviousStep ? onBack : onCancel}
-			disabled={submitting !== null}
-			className={buttonClassName}
-			data-flx={`${dataFlxPrefix}.button.${hasPreviousStep ? 'back' : 'cancel'}`}
-		>
-			{hasPreviousStep ? i18n._(BACK_DESCRIPTOR) : i18n._(CANCEL_DESCRIPTOR)}
-		</Button>
-	);
+	const secondaryLabel = hasPreviousStep ? i18n._(BACK_DESCRIPTOR) : i18n._(CANCEL_DESCRIPTOR);
+	const secondaryAction = hasPreviousStep ? onBack : onCancel;
+	const secondaryFlx = `${dataFlxPrefix}.button.${hasPreviousStep ? 'back' : 'cancel'}`;
 	const primaryButton = hasNextStep ? (
 		<Button
 			type="button"
 			disabled={nextDisabled || submitting !== null}
 			onClick={onNext}
-			className={buttonClassName}
 			data-flx={`${dataFlxPrefix}.button.next`}
 		>
 			{i18n._(NEXT_DESCRIPTOR)}
@@ -89,16 +70,36 @@ const OAuthAuthorizeActionsBase: React.FC<OAuthAuthorizeActionsProps> = ({
 			disabled={authorizeDisabled || submitting === 'deny'}
 			submitting={submitting === 'approve'}
 			onClick={onAuthorize}
-			className={buttonClassName}
 			data-flx={`${dataFlxPrefix}.button.authorize`}
 		>
 			{i18n._(AUTHORIZE_DESCRIPTOR)}
 		</Button>
 	);
+	if (layout === 'inline') {
+		return (
+			<AuthActions
+				primary={primaryButton}
+				secondary={
+					<QuietButton disabled={submitting !== null} onClick={secondaryAction} data-flx={secondaryFlx}>
+						{secondaryLabel}
+					</QuietButton>
+				}
+				data-flx={`${dataFlxPrefix}.actions`}
+			/>
+		);
+	}
 	return (
 		<>
-			{wrapButton('secondary', secondaryButton)}
-			{wrapButton('primary', primaryButton)}
+			<Button
+				type="button"
+				variant="secondary"
+				onClick={secondaryAction}
+				disabled={submitting !== null}
+				data-flx={secondaryFlx}
+			>
+				{secondaryLabel}
+			</Button>
+			{primaryButton}
 		</>
 	);
 };
@@ -106,16 +107,6 @@ const OAuthAuthorizeActionsBase: React.FC<OAuthAuthorizeActionsProps> = ({
 const OAuthAuthorizeActions = observer(OAuthAuthorizeActionsBase);
 
 type OAuthAuthorizeInlineActionsProps = Omit<OAuthAuthorizeActionsProps, 'layout'>;
-
-const OAuthAuthorizeInlineActions: React.FC<OAuthAuthorizeInlineActionsProps> = observer((props) => (
-	<div className={styles.actions} data-flx={`${props.dataFlxPrefix}.actions`}>
-		<OAuthAuthorizeActions
-			data-flx="auth.oauth-authorize-page.o-auth-authorize-actions.o-auth-authorize-inline-actions.o-auth-authorize-actions"
-			{...props}
-			layout="inline"
-		/>
-	</div>
-));
 
 interface OAuthAuthorizeRedirectNoticeProps {
 	authParams: AuthorizeParams;
@@ -137,7 +128,7 @@ const OAuthAuthorizeRedirectNotice: React.FC<OAuthAuthorizeRedirectNoticeProps> 
 		return null;
 	}
 	return (
-		<p className={styles.footerText} data-flx={dataFlx}>
+		<p className={authStepStyles.note} data-flx={dataFlx}>
 			<Tooltip text={authParams.redirectUri ?? ''} maxWidth="xl" data-flx={tooltipDataFlx}>
 				<span data-flx={hostnameDataFlx}>{i18n._(REDIRECT_AFTER_AUTHORIZING_DESCRIPTOR, {redirectHostname})}</span>
 			</Tooltip>
@@ -170,29 +161,36 @@ export const OAuthAuthorizeActionSection: React.FC<OAuthAuthorizeActionSectionPr
 		redirectHostnameDataFlx,
 		...actionsProps
 	}) => {
-		if (!showInlineActions && (!showRedirectNotice || !redirectHostname)) {
+		const notice = showRedirectNotice ? (
+			<OAuthAuthorizeRedirectNotice
+				authParams={authParams}
+				redirectHostname={redirectHostname}
+				dataFlx={redirectDataFlx}
+				tooltipDataFlx={redirectTooltipDataFlx}
+				hostnameDataFlx={redirectHostnameDataFlx}
+				data-flx="auth.oauth-authorize-page.o-auth-authorize-actions.o-auth-authorize-action-section.o-auth-authorize-redirect-notice"
+			/>
+		) : null;
+		if (showInlineActions) {
+			return (
+				<>
+					{notice}
+					<OAuthAuthorizeActions
+						data-flx="auth.oauth-authorize-page.o-auth-authorize-actions.o-auth-authorize-action-section.o-auth-authorize-inline-actions"
+						{...actionsProps}
+						layout="inline"
+					/>
+				</>
+			);
+		}
+		if (notice === null || !redirectHostname) {
 			return null;
 		}
 		return (
 			<>
 				<div className={styles.sectionDivider} data-flx={dividerDataFlx} />
 				<div className={styles.actionSection} data-flx={sectionDataFlx}>
-					{showInlineActions && (
-						<OAuthAuthorizeInlineActions
-							data-flx="auth.oauth-authorize-page.o-auth-authorize-actions.o-auth-authorize-action-section.o-auth-authorize-inline-actions"
-							{...actionsProps}
-						/>
-					)}
-					{showRedirectNotice && (
-						<OAuthAuthorizeRedirectNotice
-							authParams={authParams}
-							redirectHostname={redirectHostname}
-							dataFlx={redirectDataFlx}
-							tooltipDataFlx={redirectTooltipDataFlx}
-							hostnameDataFlx={redirectHostnameDataFlx}
-							data-flx="auth.oauth-authorize-page.o-auth-authorize-actions.o-auth-authorize-action-section.o-auth-authorize-redirect-notice"
-						/>
-					)}
+					{notice}
 				</div>
 			</>
 		);

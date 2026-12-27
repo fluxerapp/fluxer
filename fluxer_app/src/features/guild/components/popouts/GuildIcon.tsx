@@ -19,6 +19,7 @@ interface GuildIconProps {
 	icon: string | null;
 	className?: string;
 	sizePx?: number;
+	maxAcronymLength?: number;
 	containerProps?: React.HTMLAttributes<HTMLElement> & {
 		'data-flx'?: string;
 		'data-jump-link-guild-icon'?: string;
@@ -36,6 +37,7 @@ export const GuildIcon = observer(function GuildIcon({
 	icon,
 	className,
 	sizePx,
+	maxAcronymLength,
 	containerProps,
 }: GuildIconProps) {
 	const [hoverRef, isHovering] = useHover();
@@ -67,7 +69,9 @@ export const GuildIcon = observer(function GuildIcon({
 			{...containerProps}
 			style={styleVars}
 		>
-			{paintedUrl == null && <GuildAcronym name={name} data-flx="guild.guild-icon.acronym" />}
+			{paintedUrl == null && (
+				<GuildAcronym name={name} maxLength={maxAcronymLength} data-flx="guild.guild-icon.acronym" />
+			)}
 		</div>
 	);
 });

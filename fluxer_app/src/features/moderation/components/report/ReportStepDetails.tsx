@@ -3,8 +3,13 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {EXAMPLE_INVITE_CODE} from '@app/features/app/config/I18nDisplayConstants';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {AuthFormStatus} from '@app/features/auth/flow/AuthFormStatus';
+import {AuthActions, authStepStyles} from '@app/features/auth/flow/AuthStep';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {getLocaleDirection} from '@app/features/i18n/utils/LocaleDirection';
 import styles from '@app/features/moderation/components/pages/ReportPage.module.css';
+import {SELECT_A_COUNTRY_DESCRIPTOR} from '@app/features/moderation/components/report/OptionDescriptors';
+import {ReportStepFrame} from '@app/features/moderation/components/report/ReportStepFrame';
 import type {FormValues, ReportField, ReportType} from '@app/features/moderation/components/report/ReportTypes';
 import {ReportFlowBanner} from '@app/features/moderation/components/report_flow/ReportFlowBanner';
 import {REPORT_CATEGORY_DESCRIPTOR} from '@app/features/moderation/components/report_flow/ReportFlowCopy';
@@ -13,7 +18,6 @@ import {Button} from '@app/features/ui/button/Button';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import {Combobox, type ComboboxOption} from '@app/features/ui/components/form/FormCombobox';
 import {Input, Textarea} from '@app/features/ui/components/form/FormInput';
-import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import type {ReportFlowResponse, ReportFlowStep} from '@fluxer/schema/src/domains/report/ReportFlowSchemas';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -51,7 +55,7 @@ const USER_TAG_OPTIONAL_DESCRIPTOR = msg({
 		'Field label on the details step of the DSA report form (user report). Optional FluxerTag of the reported user.',
 });
 const COMMUNITY_ID_DESCRIPTOR = msg({
-	message: 'Community ID',
+	message: 'Community link or ID',
 	comment:
 		"Field label on the details step of the DSA report form (community report). The reported community's snowflake ID.",
 });
@@ -66,13 +70,22 @@ const EXPLAIN_THE_PROBLEM_DESCRIPTOR = msg({
 		'Field label on the details step of the DSA report form. Required free text where the reporter explains what is wrong with the reported content.',
 });
 const EXPLAIN_THE_PROBLEM_HELPER_DESCRIPTOR = msg({
-	message: 'If you believe it is illegal, say which law and why.',
+	message: "If you think it's illegal, say which law and why.",
 	comment: 'Helper text under the Explain the problem field on the details step of the DSA report form.',
 });
-const FULL_LEGAL_NAME_OPTIONAL_FOR_CSAM_DESCRIPTOR = msg({
-	message: 'Full legal name (optional for child sexual abuse reports)',
+const EXPLAIN_THE_PROBLEM_PLACEHOLDER_DESCRIPTOR = msg({
+	message: 'For example, this message links to a fake bank login page.',
+	comment: 'Placeholder in the Explain the problem field on the details step of the DSA report form.',
+});
+const FULL_LEGAL_NAME_DESCRIPTOR = msg({
+	message: 'Full legal name',
 	comment:
-		'Field label on the details step of the DSA report form. Legal name of the reporter for the formal declaration. The law lets people who report child sexual abuse material leave it empty. Keep the tone neutral.',
+		'Field label on the details step of the DSA report form. Legal name of the reporter for the formal declaration.',
+});
+const FULL_LEGAL_NAME_CSAM_HELPER_DESCRIPTOR = msg({
+	message: "Leave this empty if you're reporting child sexual abuse.",
+	comment:
+		'Helper text under the Full legal name field on the DSA report form. The law lets people who report child sexual abuse material leave it empty. Keep the tone neutral.',
 });
 const FIRST_AND_LAST_NAME_DESCRIPTOR = msg({
 	message: 'First and last name',
@@ -87,6 +100,11 @@ const GOOD_FAITH_STATEMENT_DESCRIPTOR = msg({
 	message: 'I confirm in good faith that the information and allegations in this notice are accurate and complete.',
 	comment:
 		'Required checkbox on the details step of the DSA report form. A formal statement the law asks every reporter to make. Keep the tone formal.',
+});
+const CHANGE_ANSWERS_DESCRIPTOR = msg({
+	message: 'Change',
+	comment:
+		'Text button next to the Your answers heading on the details step of the DSA report form. Goes back to the reason questions.',
 });
 const CHOOSE_THE_REASON_AGAIN_DESCRIPTOR = msg({
 	message: 'Choose the reason again',
@@ -105,17 +123,14 @@ interface Props {
 	fieldErrors: Partial<Record<ReportField, string>>;
 	errorMessage: string | null;
 	answersRejected: boolean;
-	canSubmit: boolean;
 	isSubmitting: boolean;
 	onFieldChange: (field: keyof FormValues, value: string) => void;
 	onGoodFaithChange: (value: boolean) => void;
 	onChooseReasonAgain: () => void;
 	onSubmit: () => void;
-	onStartOver: () => void;
 	onBack: () => void;
 	messageLinkOk: boolean;
 	userTargetOk: boolean;
-	guildTargetOk: boolean;
 }
 
 export const ReportStepDetails: React.FC<Props> = ({
@@ -129,17 +144,14 @@ export const ReportStepDetails: React.FC<Props> = ({
 	fieldErrors,
 	errorMessage,
 	answersRejected,
-	canSubmit,
 	isSubmitting,
 	onFieldChange,
 	onGoodFaithChange,
 	onChooseReasonAgain,
 	onSubmit,
-	onStartOver,
 	onBack,
 	messageLinkOk,
 	userTargetOk,
-	guildTargetOk,
 }) => {
 	const {i18n} = useLingui();
 	const usernameOnly = RuntimeConfig.usesUniqueUsernames;
@@ -148,6 +160,11 @@ export const ReportStepDetails: React.FC<Props> = ({
 	const hasFieldErrors = Object.values(fieldErrors).some((value) => Boolean(value));
 	const showGeneralError = Boolean(errorMessage && (answersRejected || !hasFieldErrors));
 	const errorBoxRef = useRef<HTMLDivElement>(null);
+	const formRef = useRef<HTMLFormElement>(null);
+	useEffect(() => {
+		if (!hasFieldErrors) return;
+		formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+	}, [fieldErrors, hasFieldErrors]);
 	useEffect(() => {
 		if (!showGeneralError) return;
 		errorBoxRef.current?.scrollIntoView({
@@ -156,58 +173,55 @@ export const ReportStepDetails: React.FC<Props> = ({
 		});
 	}, [showGeneralError, errorMessage]);
 	return (
-		<div className={styles.card} data-flx="moderation.report.report-step-details.card">
-			<header className={styles.cardHeader} data-flx="moderation.report.report-step-details.card-header">
-				<p className={styles.eyebrow} data-flx="moderation.report.report-step-details.eyebrow">
-					<Trans>Step 5</Trans>
-				</p>
-				<h1 className={styles.title} data-flx="moderation.report.report-step-details.title">
-					<Trans>Report details</Trans>
-				</h1>
-				<p className={styles.description} data-flx="moderation.report.report-step-details.description">
-					<Trans>Share what our team needs to assess this.</Trans>
-				</p>
-			</header>
+		<ReportStepFrame
+			title={<Trans>Report details</Trans>}
+			subtitle={<Trans>Share what our team needs to assess this.</Trans>}
+			aside={
+				<section className={styles.answers} data-flx="moderation.report.report-step-details.answers">
+					<div className={styles.answersText} data-flx="moderation.report.report-step-details.answers-head">
+						<h2 className={styles.answersHeading} data-flx="moderation.report.report-step-details.answers-heading">
+							{i18n._(REPORT_CATEGORY_DESCRIPTOR)}
+						</h2>
+						<ReportFlowAnswerList
+							flow={flow}
+							steps={steps}
+							data-flx="moderation.report.report-step-details.report-flow-answer-list"
+						/>
+					</div>
+					<QuietButton
+						inline
+						onClick={onBack}
+						disabled={isSubmitting}
+						data-flx="moderation.report.report-step-details.button.change-answers"
+					>
+						{i18n._(CHANGE_ANSWERS_DESCRIPTOR)}
+					</QuietButton>
+				</section>
+			}
+			single
+			data-flx="moderation.report.report-step-details.card"
+		>
 			<div className={styles.cardBody} data-flx="moderation.report.report-step-details.card-body">
 				{showGeneralError && (
-					<div
-						ref={errorBoxRef}
-						className={styles.errorBox}
-						role="alert"
-						aria-live="polite"
-						data-flx="moderation.report.report-step-details.error-box"
-					>
-						{errorMessage}
-						{answersRejected && (
-							<div className={styles.actionRow} data-flx="moderation.report.report-step-details.action-row--2">
-								<Button
-									variant="secondary"
-									small
-									fitContent
-									type="button"
+					<div ref={errorBoxRef} data-flx="moderation.report.report-step-details.error-box-anchor">
+						<AuthFormStatus message={errorMessage} data-flx="moderation.report.report-step-details.error-box">
+							{answersRejected ? (
+								<QuietButton
 									onClick={onChooseReasonAgain}
 									disabled={isSubmitting}
 									data-flx="moderation.report.report-step-details.button.choose-reason-again"
 								>
 									{i18n._(CHOOSE_THE_REASON_AGAIN_DESCRIPTOR)}
-								</Button>
-							</div>
-						)}
+								</QuietButton>
+							) : null}
+						</AuthFormStatus>
 					</div>
 				)}
 				{urgent && <ReportFlowBanner data-flx="moderation.report.report-step-details.report-flow-banner" />}
-				<section className={styles.cardHeader} data-flx="moderation.report.report-step-details.answers">
-					<h2 className={styles.eyebrow} data-flx="moderation.report.report-step-details.answers-heading">
-						{i18n._(REPORT_CATEGORY_DESCRIPTOR)}
-					</h2>
-					<ReportFlowAnswerList
-						flow={flow}
-						steps={steps}
-						data-flx="moderation.report.report-step-details.report-flow-answer-list"
-					/>
-				</section>
 				<form
+					ref={formRef}
 					className={styles.form}
+					noValidate
 					onSubmit={(e) => {
 						e.preventDefault();
 						onSubmit();
@@ -222,7 +236,6 @@ export const ReportStepDetails: React.FC<Props> = ({
 								dir="ltr"
 								value={formValues.messageLink}
 								onChange={(e) => onFieldChange('messageLink', e.target.value)}
-								placeholder={`${window.location.origin}/channels/...`}
 								autoComplete="off"
 								error={fieldErrors.messageLink}
 								footer={
@@ -293,13 +306,6 @@ export const ReportStepDetails: React.FC<Props> = ({
 								placeholder="123456789012345678"
 								autoComplete="off"
 								error={fieldErrors.guildId}
-								footer={
-									guildTargetOk ? undefined : (
-										<span className={styles.helperText} data-flx="moderation.report.report-step-details.helper-text--3">
-											<Trans>Community ID is required.</Trans>
-										</span>
-									)
-								}
 								data-flx="moderation.report.report-step-details.input.field-change.text--4"
 							/>
 							<Input
@@ -323,6 +329,7 @@ export const ReportStepDetails: React.FC<Props> = ({
 						minRows={3}
 						maxRows={6}
 						required
+						placeholder={i18n._(EXPLAIN_THE_PROBLEM_PLACEHOLDER_DESCRIPTOR)}
 						error={fieldErrors.additionalInfo}
 						footer={
 							<span className={styles.helperText} data-flx="moderation.report.report-step-details.helper-text--4">
@@ -332,19 +339,25 @@ export const ReportStepDetails: React.FC<Props> = ({
 						data-flx="moderation.report.report-step-details.textarea.field-change"
 					/>
 					<Input
-						label={i18n._(FULL_LEGAL_NAME_OPTIONAL_FOR_CSAM_DESCRIPTOR)}
+						label={i18n._(FULL_LEGAL_NAME_DESCRIPTOR)}
 						type="text"
 						value={formValues.reporterFullName}
 						onChange={(e) => onFieldChange('reporterFullName', e.target.value)}
 						placeholder={i18n._(FIRST_AND_LAST_NAME_DESCRIPTOR)}
 						autoComplete="name"
 						error={fieldErrors.reporterFullName}
+						footer={
+							<span className={styles.helperText} data-flx="moderation.report.report-step-details.helper-text--5">
+								{i18n._(FULL_LEGAL_NAME_CSAM_HELPER_DESCRIPTOR)}
+							</span>
+						}
 						data-flx="moderation.report.report-step-details.input.field-change.text--6"
 					/>
 					<Combobox<string>
 						label={i18n._(COUNTRY_OF_RESIDENCE_DESCRIPTOR)}
 						value={formValues.reporterCountry}
 						options={countryOptions}
+						placeholder={i18n._(SELECT_A_COUNTRY_DESCRIPTOR)}
 						error={fieldErrors.reporterCountry}
 						onChange={(value) => onFieldChange('reporterCountry', value)}
 						dir={getLocaleDirection(i18n.locale)}
@@ -352,6 +365,7 @@ export const ReportStepDetails: React.FC<Props> = ({
 					/>
 					<Checkbox
 						checked={goodFaithConfirmed}
+						size={20}
 						onChange={onGoodFaithChange}
 						data-flx="moderation.report.report-step-details.checkbox.good-faith-change"
 					>
@@ -360,53 +374,37 @@ export const ReportStepDetails: React.FC<Props> = ({
 						</span>
 					</Checkbox>
 					{fieldErrors.goodFaithConfirmed && (
-						<div
-							className={styles.errorBox}
+						<p
+							className={authStepStyles.fieldError}
 							role="alert"
 							data-flx="moderation.report.report-step-details.good-faith-error"
 						>
 							{fieldErrors.goodFaithConfirmed}
-						</div>
+						</p>
 					)}
-					<div className={styles.actionRow} data-flx="moderation.report.report-step-details.action-row">
-						<Button
-							fitContent
-							type="submit"
-							disabled={!canSubmit || isSubmitting}
-							submitting={isSubmitting}
-							className={styles.actionButton}
-							data-flx="moderation.report.report-step-details.action-button.submit"
-						>
-							<Trans>Send DSA report</Trans>
-						</Button>
-						<Button
-							variant="secondary"
-							fitContent
-							type="button"
-							onClick={onBack}
-							disabled={isSubmitting}
-							data-flx="moderation.report.report-step-details.button.back"
-						>
-							<Trans>Back</Trans>
-						</Button>
-					</div>
+					<AuthActions
+						primary={
+							<Button
+								type="submit"
+								submitting={isSubmitting}
+								data-flx="moderation.report.report-step-details.action-button.submit"
+							>
+								<Trans>Send report</Trans>
+							</Button>
+						}
+						secondary={
+							<QuietButton
+								onClick={onBack}
+								disabled={isSubmitting}
+								data-flx="moderation.report.report-step-details.button.back"
+							>
+								<Trans>Back</Trans>
+							</QuietButton>
+						}
+						data-flx="moderation.report.report-step-details.actions"
+					/>
 				</form>
 			</div>
-			<footer className={styles.footerLinks} data-flx="moderation.report.report-step-details.footer-links">
-				<p className={styles.linkRow} data-flx="moderation.report.report-step-details.link-row">
-					<FocusRing offset={-2} data-flx="moderation.report.report-step-details.focus-ring.start-over">
-						<button
-							type="button"
-							className={styles.linkButton}
-							onClick={onStartOver}
-							disabled={isSubmitting}
-							data-flx="moderation.report.report-step-details.link-button.start-over"
-						>
-							<Trans>Start over</Trans>
-						</button>
-					</FocusRing>
-				</p>
-			</footer>
-		</div>
+		</ReportStepFrame>
 	);
 };

@@ -5,10 +5,7 @@ import {Routes} from '@app/app/Routes';
 import {resolveAuthShellCategory} from '@app/features/app/components/skeleton/AuthShellHint';
 import {readHashParam} from '@app/features/app/hooks/useHashParam';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
-import {
-	resolveForgotPasswordRedirect,
-	resolveMissingResetTokenRedirect,
-} from '@app/features/auth/flow/AccountRecoveryRedirects';
+import {resolveForgotPasswordRedirect} from '@app/features/auth/flow/AccountRecoveryRedirects';
 import {warmAuthRuntimeTarget} from '@app/features/auth/flow/AuthRuntimeTargetBoundary';
 import {instanceTargetFromSnapshot} from '@app/features/platform/transport/InstanceHTTP';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -42,7 +39,6 @@ async function prepareRuntimeDependentFirstScreen(runtime: RuntimeConfigSnapshot
 	}
 	const token = readHashParam(hash, 'token');
 	if (token === null) {
-		await authRouter.preload(resolveMissingResetTokenRedirect(runtime));
 		return;
 	}
 	const {warmResetPasswordTokenCheck} = await loadLazyModule(

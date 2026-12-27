@@ -62,7 +62,7 @@ export function abandonedAccountCleanupDefaults(
 export function hostedAccountsDefaults(): AccountsConfigDefaults {
 	return {
 		auth: {
-			identifier_first: IdentifierFirstModes.OFF,
+			identifier_first: IdentifierFirstModes.ON,
 			instant_accounts: {enabled: true, pow_escalation_per_hour: InstantAccountLimits.DEFAULT_POW_ESCALATION_PER_HOUR},
 		},
 		accounts: {
@@ -83,7 +83,7 @@ export function selfHostedAccountsDefaults(params: {
 }): AccountsConfigDefaults {
 	return {
 		auth: {
-			identifier_first: IdentifierFirstModes.AUTO,
+			identifier_first: IdentifierFirstModes.ON,
 			instant_accounts: {enabled: false, pow_escalation_per_hour: InstantAccountLimits.DEFAULT_POW_ESCALATION_PER_HOUR},
 		},
 		accounts: {

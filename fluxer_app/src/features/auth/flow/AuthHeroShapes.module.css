@@ -1,0 +1,99 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.shapes {
+	--gutter: calc((100% - 30rem) / 2);
+	position: fixed;
+	inset: 0;
+	z-index: 0;
+	display: none;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+@container app-viewport (min-width: 40.0625rem) {
+	.shapes {
+		display: block;
+	}
+}
+
+@container app-viewport (min-width: 72rem) {
+	.shapes {
+		--gutter: calc((100% - 55rem) / 2);
+	}
+}
+
+@container app-viewport (min-width: 55rem) {
+	:global(html.auth-page):has([data-auth-step='split']) .shapes {
+		--gutter: calc((100% - 55rem) / 2);
+	}
+}
+
+@container app-viewport (min-width: 55rem) and (max-width: 71.9375rem) {
+	:global(html.auth-page):has([data-auth-step='split']) .shapes {
+		display: none;
+	}
+}
+
+.shape {
+	position: absolute;
+	inset-inline-start: var(--x);
+	inset-inline-end: var(--xe, auto);
+	inset-block-start: var(--y);
+	inline-size: var(--s);
+	block-size: var(--s);
+	color: oklch(0.8 0.12 277);
+	opacity: 0.7;
+}
+
+.shape svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.spark {
+	color: oklch(0.985 0.004 275);
+	opacity: 0.6;
+}
+
+.dot {
+	color: oklch(0.84 0.125 196);
+}
+
+.plus {
+	color: oklch(0.9 0.022 277);
+	opacity: 0.6;
+}
+
+@media (color-gamut: p3) {
+	.dot {
+		color: oklch(0.84 0.15 196);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.shape {
+		animation: bob 14s ease-in-out var(--d) infinite;
+	}
+}
+
+:global(html.reduced-motion) .shape {
+	animation: none;
+}
+
+@media (forced-colors: active) {
+	.shapes {
+		display: none;
+	}
+}
+
+@keyframes bob {
+	0%,
+	100% {
+		transform: translateY(0) rotate(0deg);
+	}
+
+	50% {
+		transform: translateY(-4px) rotate(6deg);
+	}
+}

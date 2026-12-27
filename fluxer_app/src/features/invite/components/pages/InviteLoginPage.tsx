@@ -4,12 +4,10 @@ import {Routes} from '@app/app/Routes';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
 import {AuthLoginLayout} from '@app/features/auth/flow/AuthLoginLayout';
 import {AuthLoginStepCarousel} from '@app/features/auth/flow/AuthLoginStepCarousel';
-import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
+import {inviteIdentity} from '@app/features/auth/flow/AuthResourceIdentity';
 import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
 import {AuthRuntimeTargetGate} from '@app/features/auth/flow/AuthRuntimeTargetGate';
 import {isHandoffRequest} from '@app/features/auth/flow/auth_login_core/useDesktopHandoffFlow';
-import {DesktopDeepLinkPrompt} from '@app/features/auth/flow/DesktopDeepLinkPrompt';
-import {InviteHeader} from '@app/features/auth/flow/InviteHeader';
 import {useAuthRuntimeTarget} from '@app/features/auth/state/AuthRuntimeTarget';
 import {safeRedirectTarget} from '@app/features/auth/utils/SafeRedirect';
 import {REGISTER_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
@@ -48,17 +46,7 @@ const InviteLoginPage = observer(function InviteLoginPage({code, invite}: Invite
 			inviteCode={code}
 			desktopHandoff={isHandoff}
 			excludeCurrentUser={false}
-			extraTopContent={
-				<div className={sharedStyles.loginHeader} data-flx="invite.invite-login-page.login-header">
-					<DesktopDeepLinkPrompt
-						code={code}
-						kind="invite"
-						preferLogin={true}
-						data-flx="invite.invite-login-page.desktop-deep-link-prompt"
-					/>
-					<InviteHeader invite={invite} data-flx="invite.invite-login-page.invite-header" />
-				</div>
-			}
+			identity={inviteIdentity(i18n, invite, code, true)}
 			forgotPasswordAction={null}
 			showTitle={false}
 			title={null}

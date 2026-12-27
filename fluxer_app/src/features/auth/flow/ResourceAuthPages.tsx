@@ -4,25 +4,22 @@ import {Routes} from '@app/app/Routes';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
 import {usesUsernameSignIn} from '@app/features/app/utils/AccountIdentityFeatures';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
-import {AuthBottomLink} from '@app/features/auth/flow/AuthBottomLink';
-import {AuthErrorState} from '@app/features/auth/flow/AuthErrorState';
 import {AuthLoadingState} from '@app/features/auth/flow/AuthLoadingState';
 import {AuthLoginLayout} from '@app/features/auth/flow/AuthLoginLayout';
 import {AuthLoginStepCarousel} from '@app/features/auth/flow/AuthLoginStepCarousel';
-import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
 import {AuthRegisterFormCore} from '@app/features/auth/flow/AuthRegisterFormCore';
+import {AuthResourceMissingStep} from '@app/features/auth/flow/AuthResourceMissingStep';
 import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
 import {AuthRuntimeTargetGate} from '@app/features/auth/flow/AuthRuntimeTargetGate';
-import {AuthRuntimeTargetResetAction} from '@app/features/auth/flow/AuthRuntimeTargetResetAction';
 import {AuthSsoPanel, isSsoLoginEnforced, resolveAuthPanelSso} from '@app/features/auth/flow/AuthSsoPanel';
+import {type AuthStepIdentity, authStepStyles} from '@app/features/auth/flow/AuthStep';
 import {isHandoffRequest} from '@app/features/auth/flow/auth_login_core/useDesktopHandoffFlow';
-import {DesktopDeepLinkPrompt} from '@app/features/auth/flow/DesktopDeepLinkPrompt';
 import {linkRegisterFields, readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
 import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
 import {AuthCardVariant} from '@app/features/auth/state/AuthLayoutContext';
 import {useAuthRuntimeTarget} from '@app/features/auth/state/AuthRuntimeTarget';
 import {safeRedirectTarget} from '@app/features/auth/utils/SafeRedirect';
-import {REGISTER_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {BACK_TO_SIGN_IN_DESCRIPTOR, REGISTER_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import type {I18n} from '@lingui/core';
@@ -41,8 +38,8 @@ export interface ResourceAuthPageConfig<T> {
 	kind: 'gift' | 'theme';
 	dataFlxPrefix: (mode: ResourceAuthMode) => string;
 	useResource: (id: string, snapshot: RuntimeConfigSnapshot) => ResourceAuthState<T>;
-	renderHeader: (resource: T, mode: ResourceAuthMode, sso: boolean) => ReactNode;
-	renderBlockingState?: (resource: T, prefix: string) => ReactNode;
+	identity: (i18n: I18n, resource: T) => AuthStepIdentity;
+	renderBlockingState?: (resource: T, identity: AuthStepIdentity, prefix: string) => ReactNode;
 	documentTitle: (i18n: I18n) => string;
 	errorTitle: (i18n: I18n) => ReactNode;
 	errorText: ReactNode;
@@ -52,8 +49,6 @@ export interface ResourceAuthPageConfig<T> {
 	fallbackRedirectPath: (id: string) => string;
 	registerRedirectPath: (id: string, safeRedirect: string | null) => string;
 	onComplete: (id: string, i18n: I18n, snapshot: RuntimeConfigSnapshot) => void | Promise<void>;
-	preferLogin?: boolean;
-	headerOutsideForm?: boolean;
 	submitLabel: ReactNode;
 	extraContent?: ReactNode;
 }
@@ -103,14 +98,14 @@ const ResourceAuthContent = observer(function ResourceAuthContent<T>({
 	if (state.loading) return <AuthLoadingState data-flx={`${contentPrefix}.auth-loading-state`} />;
 	if (state.error || !state.resource)
 		return (
-			<AuthErrorState
+			<AuthResourceMissingStep
 				title={config.errorTitle(i18n)}
 				text={config.errorText}
-				action={<AuthRuntimeTargetResetAction data-flx={`${contentPrefix}.auth-runtime-target-reset-action`} />}
-				data-flx={`${contentPrefix}.auth-error-state`}
+				data-flx={`${contentPrefix}.missing`}
 			/>
 		);
-	const blocking = config.renderBlockingState?.(state.resource, contentPrefix);
+	const identity = config.identity(i18n, state.resource);
+	const blocking = config.renderBlockingState?.(state.resource, identity, contentPrefix);
 	if (blocking) return blocking;
 	if (mode === 'login')
 		return (
@@ -127,17 +122,7 @@ const ResourceAuthContent = observer(function ResourceAuthContent<T>({
 					inviteCode={null}
 					desktopHandoff={isHandoffRequest(params)}
 					excludeCurrentUser={false}
-					extraTopContent={
-						<div className={sharedStyles.loginHeader} data-flx={`${prefix}.login-header`}>
-							<DesktopDeepLinkPrompt
-								code={id}
-								kind={config.kind}
-								preferLogin={config.preferLogin}
-								data-flx={`${prefix}.desktop-deep-link-prompt`}
-							/>
-							{config.renderHeader(state.resource, 'login', false)}
-						</div>
-					}
+					identity={identity}
 					forgotPasswordAction={null}
 					showTitle={false}
 					title={null}
@@ -163,55 +148,38 @@ const ResourceAuthContent = observer(function ResourceAuthContent<T>({
 			</AuthLoginStepCarousel>
 		);
 	const runtimeSso = resolveAuthPanelSso(runtimeSnapshot);
-	const sso = isSsoLoginEnforced(runtimeSso);
-	const usernameSignIn = usesUsernameSignIn(runtimeSnapshot.features);
-	const header = (
-		<>
-			<DesktopDeepLinkPrompt
-				code={id}
-				kind={config.kind}
-				data-flx={`${prefix}.desktop-deep-link-prompt${sso ? '.sso' : ''}`}
+	if (isSsoLoginEnforced(runtimeSso))
+		return (
+			<AuthSsoPanel
+				redirectPath={config.redirectPath(id, safeRedirect)}
+				runtimeSnapshot={runtimeSnapshot}
+				dataFlx={`${prefix}.sso-panel`}
+				data-flx={`${prefix}.auth-sso-panel`}
 			/>
-			{config.renderHeader(state.resource, 'register', sso)}
-		</>
-	);
-	const form = (
-		<div className={sharedStyles.container} data-flx={`${prefix}.${sso ? 'sso-container' : 'div'}`}>
-			{config.headerOutsideForm ? null : header}
-			{sso ? (
-				<AuthSsoPanel
-					redirectPath={config.redirectPath(id, safeRedirect)}
-					runtimeSnapshot={runtimeSnapshot}
-					dataFlx={`${prefix}.sso-panel`}
-					data-flx={`${prefix}.auth-sso-panel`}
-				/>
-			) : (
-				<AuthRegisterFormCore
-					fields={linkRegisterFields(runtimeSnapshot, readRegistrationUrlCode(params))}
-					submitLabel={config.submitLabel}
-					redirectPath={config.registerRedirectPath(id, safeRedirect)}
-					offerRecoveryKit={usernameSignIn}
-					onRegister={onRegisterComplete}
-					runtimeSnapshot={runtimeSnapshot}
-					onAuthenticated={runtimeTarget.reset}
-					extraContent={config.extraContent}
-					data-flx={`${prefix}.auth-minimal-register-form-core`}
-				/>
-			)}
-			<AuthBottomLink
-				variant="login"
-				to={config.loginPath(id, safeRedirect)}
-				data-flx={`${prefix}.auth-bottom-link${sso ? '.sso' : ''}`}
-			/>
-		</div>
-	);
-	return config.headerOutsideForm ? (
-		<>
-			{header}
-			{form}
-		</>
-	) : (
-		form
+		);
+	return (
+		<AuthRegisterFormCore
+			fields={linkRegisterFields(runtimeSnapshot, readRegistrationUrlCode(params))}
+			submitLabel={config.submitLabel}
+			redirectPath={config.registerRedirectPath(id, safeRedirect)}
+			offerRecoveryKit={usesUsernameSignIn(runtimeSnapshot.features)}
+			onRegister={onRegisterComplete}
+			runtimeSnapshot={runtimeSnapshot}
+			onAuthenticated={runtimeTarget.reset}
+			extraContent={config.extraContent}
+			stepped
+			identity={identity}
+			firstStepSecondaryAction={
+				<AuthRouterLink
+					to={config.loginPath(id, safeRedirect)}
+					className={authStepStyles.textButton}
+					data-flx={`${prefix}.sign-in-instead`}
+				>
+					{i18n._(BACK_TO_SIGN_IN_DESCRIPTOR)}
+				</AuthRouterLink>
+			}
+			data-flx={`${prefix}.auth-register-form-core`}
+		/>
 	);
 });
 function ResourceAuthPage<T>({id, config, mode}: ResourceAuthProps<T> & {mode: ResourceAuthMode}) {

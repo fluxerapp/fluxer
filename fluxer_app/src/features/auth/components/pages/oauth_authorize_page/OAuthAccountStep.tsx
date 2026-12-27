@@ -12,6 +12,10 @@ import {
 	AccountSwitcherAuthPurposeType,
 } from '@app/features/auth/components/accounts/account_switcher_modal/AccountSwitcherAuthTypes';
 import styles from '@app/features/auth/components/pages/OAuthAuthorizePage.module.css';
+import {OAuthStepFrame} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthStepFrame';
+import {AuthStepExitContext} from '@app/features/auth/flow/AuthStep';
+import {AuthEntryAppNameContext} from '@app/features/auth/flow/identifier_first/AuthIdentifierFirstStep';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {getAccountKey} from '@app/features/auth/state/AccountStorageKey';
 import {currentInstanceAccounts} from '@app/features/auth/state/AccountSwitcherAccounts';
 import Accounts from '@app/features/auth/state/Accounts';
@@ -24,11 +28,8 @@ import {
 import {CANCEL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {setPathQueryParams} from '@app/features/messaging/utils/MessagingUrlUtils';
 import type {Account} from '@app/features/platform/state/AuthSession';
-import {remFromPx} from '@app/features/theme/layout/RemFromPx';
-import {Button} from '@app/features/ui/button/Button';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {UserPlusIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useRef, useState} from 'react';
@@ -38,13 +39,9 @@ const CHOOSE_AN_ACCOUNT_DESCRIPTOR = msg({
 	comment: 'OAuth authorization step title. The user must choose which account to authorize with.',
 });
 const CLIENT_WILL_USE_THIS_ACCOUNT_DESCRIPTOR = msg({
-	message: '{clientName} will use this account for this authorization.',
+	message: '{clientName} will use this account.',
 	comment:
 		'OAuth authorization account step description. {clientName} is the OAuth application name requesting access.',
-});
-const CONTINUE_DESCRIPTOR = msg({
-	message: 'Continue',
-	comment: 'OAuth authorization primary button. Advances to the next step after choosing an account.',
 });
 
 function isUsable(account: Account | null): account is Account {
@@ -91,15 +88,11 @@ export const OAuthAccountStep: React.FC<OAuthAccountStepProps> = observer(
 		const [signInPurpose, setSignInPurpose] = useState<AccountSwitcherAuthPurpose | null>(() =>
 			initialSignInPurpose(sessionExpired, accounts),
 		);
-		const [chosenAccountKey, setChosenAccountKey] = useState<string | null>(() =>
-			!sessionExpired && isUsable(Accounts.currentAccount) ? currentAccountKey : null,
-		);
 		const [error, setError] = useState<string | null>(null);
 		const [focusSignInOnShow, setFocusSignInOnShow] = useState(false);
 		const [returnFocusPurpose, setReturnFocusPurpose] = useState<AccountSwitcherAuthPurpose | null>(null);
 		const activeRowRef = useRef<HTMLButtonElement | null>(null);
 		const addAccountButtonRef = useRef<HTMLButtonElement | null>(null);
-		const chosenAccount = accounts.find((account) => getAccountKey(account) === chosenAccountKey) ?? null;
 		const startRelogin = useCallback((account: Account) => {
 			setSignInPurpose({type: AccountSwitcherAuthPurposeType.RELOGIN, account});
 			setFocusSignInOnShow(true);
@@ -113,33 +106,27 @@ export const OAuthAccountStep: React.FC<OAuthAccountStepProps> = observer(
 		}, []);
 		const handleSelect = useCallback(
 			(account: Account) => {
-				if (account.isValid === false) {
+				if (!isUsable(account)) {
 					startRelogin(account);
 					return;
 				}
-				setChosenAccountKey(getAccountKey(account));
+				const accountKey = getAccountKey(account);
+				if (accountKey === currentAccountKey && !sessionExpired) {
+					onContinue();
+					return;
+				}
+				setError(null);
+				void switchStoredAccountFromSwitcher({
+					accountKey,
+					onSessionExpired: startRelogin,
+					onSuccess: onAccountChanged,
+					onError: setError,
+					redirectAfterSwitch: null,
+					switchAccount: null,
+				});
 			},
-			[startRelogin],
+			[currentAccountKey, onAccountChanged, onContinue, sessionExpired, startRelogin],
 		);
-		const handleContinue = useCallback(() => {
-			if (!isUsable(chosenAccount)) {
-				return;
-			}
-			const accountKey = getAccountKey(chosenAccount);
-			if (accountKey === currentAccountKey && !sessionExpired) {
-				onContinue();
-				return;
-			}
-			setError(null);
-			void switchStoredAccountFromSwitcher({
-				accountKey,
-				onSessionExpired: startRelogin,
-				onSuccess: onAccountChanged,
-				onError: setError,
-				redirectAfterSwitch: null,
-				switchAccount: null,
-			});
-		}, [chosenAccount, currentAccountKey, onAccountChanged, onContinue, sessionExpired, startRelogin]);
 		const canSignOut = useCallback(
 			(account: Account) => sessionExpired || getAccountKey(account) !== Accounts.currentAccountKey,
 			[sessionExpired],
@@ -172,92 +159,64 @@ export const OAuthAccountStep: React.FC<OAuthAccountStepProps> = observer(
 			return (
 				<div className={styles.page} data-flx="auth.o-auth-authorize-page.account-step.sign-in">
 					<AuthRegisterDraftContext.Provider value={authRegisterDraftContextValue}>
-						<AccountSwitcherAuthFlow
-							purpose={signInPurpose}
-							renderFrame={null}
-							redirectAfterLogin={currentPagePath()}
-							focusOnEntry={focusSignInOnShow}
-							exitCancels={accounts.length === 0}
-							onExit={accounts.length === 0 ? onCancel : backToAccounts}
-							onLoginComplete={onAccountChanged}
-							data-flx="auth.o-auth-authorize-page.account-step.account-switcher-auth-flow"
-						/>
+						<AuthEntryAppNameContext.Provider value={clientLabel}>
+							<AccountSwitcherAuthFlow
+								purpose={signInPurpose}
+								renderFrame={null}
+								redirectAfterLogin={currentPagePath()}
+								focusOnEntry={focusSignInOnShow}
+								exitCancels={accounts.length === 0}
+								onExit={accounts.length === 0 ? onCancel : backToAccounts}
+								onLoginComplete={onAccountChanged}
+								data-flx="auth.o-auth-authorize-page.account-step.account-switcher-auth-flow"
+							/>
+						</AuthEntryAppNameContext.Provider>
 					</AuthRegisterDraftContext.Provider>
 				</div>
 			);
 		}
 		return (
-			<div className={styles.page} data-flx="auth.o-auth-authorize-page.account-step.page">
-				<div className={styles.heroCard} data-flx="auth.o-auth-authorize-page.account-step.hero-card">
-					<div className={styles.heroCopy} data-flx="auth.o-auth-authorize-page.account-step.hero-copy">
-						<h1 className={styles.heroTitle} data-flx="auth.o-auth-authorize-page.account-step.hero-title">
-							{i18n._(CHOOSE_AN_ACCOUNT_DESCRIPTOR)}
-						</h1>
-						<p className={styles.heroDescription} data-flx="auth.o-auth-authorize-page.account-step.hero-description">
-							{i18n._(CLIENT_WILL_USE_THIS_ACCOUNT_DESCRIPTOR, {clientName: clientLabel})}
-						</p>
-					</div>
-				</div>
-				<AccountList
-					accounts={accounts}
-					currentAccountKey={sessionExpired ? null : currentAccountKey}
-					selectedAccountKey={chosenAccountKey}
-					initialActiveAccountKey={
-						returnFocusPurpose?.type === AccountSwitcherAuthPurposeType.RELOGIN
-							? getAccountKey(returnFocusPurpose.account)
-							: null
-					}
-					activeRowRef={activeRowRef}
-					emptyFocusRef={addAccountButtonRef}
-					error={error}
-					disabled={isBusy}
-					onSelect={handleSelect}
-					onSignOut={handleSignOut}
-					canSignOut={canSignOut}
-					data-flx="auth.o-auth-authorize-page.account-step.account-list"
-				/>
-				<Button
-					ref={addAccountButtonRef}
-					type="button"
-					variant="secondary"
-					leftIcon={
-						<UserPlusIcon
-							size={remFromPx(18)}
-							weight="bold"
-							data-flx="auth.o-auth-authorize-page.account-step.user-plus-icon"
-						/>
-					}
-					onClick={startAddAccount}
-					disabled={isBusy}
-					fitContainer
-					data-flx="auth.o-auth-authorize-page.account-step.button.add-account"
-				>
-					{i18n._(USE_ANOTHER_ACCOUNT_DESCRIPTOR)}
-				</Button>
-				<div className={styles.sectionDivider} data-flx="auth.o-auth-authorize-page.account-step.section-divider" />
-				<div className={styles.actions} data-flx="auth.o-auth-authorize-page.account-step.actions">
-					<Button
-						type="button"
-						variant="secondary"
+			<AuthStepExitContext.Provider
+				value={
+					<QuietButton
 						onClick={onCancel}
 						disabled={isBusy}
-						className={styles.actionButton}
 						data-flx="auth.o-auth-authorize-page.account-step.button.cancel"
 					>
 						{i18n._(CANCEL_DESCRIPTOR)}
-					</Button>
-					<Button
-						type="button"
-						onClick={handleContinue}
-						disabled={!isUsable(chosenAccount)}
-						submitting={isBusy}
-						className={styles.actionButton}
-						data-flx="auth.o-auth-authorize-page.account-step.button.continue"
-					>
-						{i18n._(CONTINUE_DESCRIPTOR)}
-					</Button>
-				</div>
-			</div>
+					</QuietButton>
+				}
+			>
+				<OAuthStepFrame
+					inPage
+					title={i18n._(CHOOSE_AN_ACCOUNT_DESCRIPTOR)}
+					subtitle={i18n._(CLIENT_WILL_USE_THIS_ACCOUNT_DESCRIPTOR, {clientName: clientLabel})}
+					data-flx="auth.o-auth-authorize-page.account-step.page"
+				>
+					<AccountList
+						accounts={accounts}
+						currentAccountKey={sessionExpired ? null : currentAccountKey}
+						initialActiveAccountKey={
+							returnFocusPurpose?.type === AccountSwitcherAuthPurposeType.RELOGIN
+								? getAccountKey(returnFocusPurpose.account)
+								: null
+						}
+						activeRowRef={activeRowRef}
+						emptyFocusRef={addAccountButtonRef}
+						error={error}
+						disabled={isBusy}
+						onSelect={handleSelect}
+						onSignOut={handleSignOut}
+						canSignOut={canSignOut}
+						addAccount={{
+							label: i18n._(USE_ANOTHER_ACCOUNT_DESCRIPTOR),
+							onSelect: startAddAccount,
+							buttonRef: addAccountButtonRef,
+						}}
+						data-flx="auth.o-auth-authorize-page.account-step.account-list"
+					/>
+				</OAuthStepFrame>
+			</AuthStepExitContext.Provider>
 		);
 	},
 );

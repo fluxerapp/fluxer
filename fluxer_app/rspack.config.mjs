@@ -401,7 +401,7 @@ function inlineEntryStylesheet(css, href) {
 		throw new UninlinableEntryStylesheetError(`${href} contains a closing style tag`);
 	}
 	for (const [, url] of content.matchAll(CSS_URL_PATTERN)) {
-		if (!/^(?:\/|https?:|data:|#)/u.test(url)) {
+		if (!/^(?:\/|https?:|data:|#|%23)/u.test(url)) {
 			throw new UninlinableEntryStylesheetError(`${href} references ${url} relative to its own location`);
 		}
 	}

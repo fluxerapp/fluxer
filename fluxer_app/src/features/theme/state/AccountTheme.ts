@@ -62,12 +62,12 @@ export function serializeAccountThemeSnapshot(snapshot: AccountThemeSnapshot): s
 	});
 }
 
-function readStoredSnapshot(): AccountThemeSnapshot {
+function readStoredSnapshot(): AccountThemeSnapshot | null {
 	try {
-		return parseAccountThemeSnapshot(AppStorage.getItem(AppStorageKey.ACCOUNT_THEME)) ?? DEFAULT_ACCOUNT_THEME;
+		return parseAccountThemeSnapshot(AppStorage.getItem(AppStorageKey.ACCOUNT_THEME));
 	} catch (error) {
 		logger.warn('Failed to read the account theme', error);
-		return DEFAULT_ACCOUNT_THEME;
+		return null;
 	}
 }
 
@@ -75,6 +75,7 @@ class AccountTheme {
 	syncAcrossDevices = DEFAULT_ACCOUNT_THEME.syncAcrossDevices;
 	localTheme: ThemeType = DEFAULT_ACCOUNT_THEME.localTheme;
 	serverTheme: ThemeType = DEFAULT_ACCOUNT_THEME.serverTheme;
+	hasStoredPreference = false;
 
 	constructor() {
 		makeAutoObservable(this, {}, {autoBind: true});
@@ -86,7 +87,9 @@ class AccountTheme {
 	}
 
 	load(): void {
-		const snapshot = readStoredSnapshot();
+		const stored = readStoredSnapshot();
+		const snapshot = stored ?? DEFAULT_ACCOUNT_THEME;
+		this.hasStoredPreference = stored !== null;
 		this.syncAcrossDevices = snapshot.syncAcrossDevices;
 		this.localTheme = snapshot.localTheme;
 		this.serverTheme = snapshot.serverTheme;
@@ -121,6 +124,7 @@ class AccountTheme {
 	}
 
 	private persist(): void {
+		this.hasStoredPreference = true;
 		try {
 			AppStorage.setItem(
 				AppStorageKey.ACCOUNT_THEME,

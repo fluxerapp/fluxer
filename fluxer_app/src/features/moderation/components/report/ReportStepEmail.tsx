@@ -1,125 +1,131 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {EXAMPLE_REPORT_EMAIL} from '@app/features/app/config/I18nDisplayConstants';
-import {CONTINUE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {AuthActions} from '@app/features/auth/flow/AuthStep';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
+import {formatCountdown} from '@app/features/auth/hooks/useResendCooldown';
+import {
+	BACK_DESCRIPTOR,
+	CONTINUE_DESCRIPTOR,
+	EMAIL_DESCRIPTOR,
+} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import styles from '@app/features/moderation/components/pages/ReportPage.module.css';
-import {ResendCooldownLabel} from '@app/features/moderation/components/report/ReportStepVerification';
+import {ReportStepFrame} from '@app/features/moderation/components/report/ReportStepFrame';
 import {Button} from '@app/features/ui/button/Button';
 import {Input} from '@app/features/ui/components/form/FormInput';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import type React from 'react';
+import {useRef, useState} from 'react';
 
-const EMAIL_ADDRESS_DESCRIPTOR = msg({
-	message: 'Email address',
-	comment: 'Short label in the moderation report step email. Keep it concise. Keep the tone plain and specific.',
+const ENTER_A_VALID_EMAIL_DESCRIPTOR = msg({
+	message: 'Enter a valid email address.',
+	comment: 'Error under the email field on the report page when the address is not a valid email.',
+});
+
+const TOO_MANY_CODES_DESCRIPTOR = msg({
+	message: 'Too many codes sent.',
+	comment:
+		'Error under the email field on the report page when too many codes were sent. The button under it counts down until another code can be sent.',
 });
 
 interface Props {
 	email: string;
 	errorMessage: string | null;
+	errorIsRateLimit: boolean;
 	isSending: boolean;
 	verified: boolean;
 	resendCooldownSeconds: number;
 	onEmailChange: (value: string) => void;
 	onSubmit: () => void;
-	onStartOver: () => void;
+	onBack: () => void;
 }
 
 export const ReportStepEmail: React.FC<Props> = ({
 	email,
 	errorMessage,
+	errorIsRateLimit,
 	isSending,
 	verified,
 	resendCooldownSeconds,
 	onEmailChange,
 	onSubmit,
-	onStartOver,
+	onBack,
 }) => {
 	const {i18n} = useLingui();
+	const [formatError, setFormatError] = useState(false);
 	const normalizedEmail = email.trim();
 	const emailLooksValid = normalizedEmail.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
-	const emailLabel = i18n._(EMAIL_ADDRESS_DESCRIPTOR);
-	let submitLabel: React.ReactNode;
+	const coolingDown = !verified && resendCooldownSeconds > 0;
+	const inputRef = useRef<HTMLInputElement>(null);
+	const fieldError = errorIsRateLimit && coolingDown ? i18n._(TOO_MANY_CODES_DESCRIPTOR) : errorMessage;
+	const countdown = formatCountdown(resendCooldownSeconds);
+	let submitLabel: React.ReactNode = <Trans>Send verification code</Trans>;
 	if (verified) {
 		submitLabel = i18n._(CONTINUE_DESCRIPTOR);
-	} else if (resendCooldownSeconds > 0) {
+	} else if (coolingDown) {
 		submitLabel = (
-			<ResendCooldownLabel
-				resendCooldownSeconds={resendCooldownSeconds}
-				data-flx="moderation.report.report-step-email.resend-cooldown-label"
-			/>
+			<Trans comment="Main button on the report email step while a new code cannot be sent yet. countdown is a time like 4:59.">
+				Send code in {countdown}
+			</Trans>
 		);
-	} else {
-		submitLabel = <Trans>Send verification code</Trans>;
 	}
 	return (
-		<div className={styles.card} data-flx="moderation.report.report-step-email.card">
-			<header className={styles.cardHeader} data-flx="moderation.report.report-step-email.card-header">
-				<p className={styles.eyebrow} data-flx="moderation.report.report-step-email.eyebrow">
-					<Trans>Step 2</Trans>
-				</p>
-				<h1 className={styles.title} data-flx="moderation.report.report-step-email.title">
-					<Trans>Confirm your email</Trans>
-				</h1>
-				<p className={styles.description} data-flx="moderation.report.report-step-email.description">
-					<Trans>We'll send a short code to confirm you can receive updates about this report.</Trans>
-				</p>
-			</header>
-			<div className={styles.cardBody} data-flx="moderation.report.report-step-email.card-body">
-				{errorMessage && (
-					<div
-						className={styles.errorBox}
-						role="alert"
-						aria-live="polite"
-						data-flx="moderation.report.report-step-email.error-box"
-					>
-						{errorMessage}
-					</div>
-				)}
-				<form
-					className={styles.form}
-					onSubmit={(e) => {
-						e.preventDefault();
-						onSubmit();
+		<ReportStepFrame
+			title={<Trans>Confirm your email</Trans>}
+			subtitle={<Trans>We'll send a short code to confirm you can receive updates about this report.</Trans>}
+			data-flx="moderation.report.report-step-email.card"
+		>
+			<form
+				className={styles.form}
+				noValidate
+				onSubmit={(e) => {
+					e.preventDefault();
+					if (!emailLooksValid) {
+						setFormatError(true);
+						inputRef.current?.focus();
+						return;
+					}
+					onSubmit();
+				}}
+				data-flx="moderation.report.report-step-email.form.prevent-default"
+			>
+				<Input
+					label={i18n._(EMAIL_DESCRIPTOR)}
+					type="email"
+					dir="ltr"
+					value={email}
+					onChange={(e) => {
+						setFormatError(false);
+						onEmailChange(e.target.value);
 					}}
-					data-flx="moderation.report.report-step-email.form.prevent-default"
-				>
-					<Input
-						label={emailLabel}
-						type="email"
-						dir="ltr"
-						value={email}
-						onChange={(e) => onEmailChange(e.target.value)}
-						placeholder={EXAMPLE_REPORT_EMAIL}
-						autoComplete="email"
-						data-flx="moderation.report.report-step-email.input.email-change"
-					/>
-					<div className={styles.actionRow} data-flx="moderation.report.report-step-email.action-row">
+					autoComplete="email"
+					ref={inputRef}
+					error={formatError ? i18n._(ENTER_A_VALID_EMAIL_DESCRIPTOR) : fieldError}
+					data-flx="moderation.report.report-step-email.input.email-change"
+				/>
+				<AuthActions
+					primary={
 						<Button
-							fitContent
 							type="submit"
-							disabled={!emailLooksValid || isSending || (!verified && resendCooldownSeconds > 0)}
+							disabled={isSending || coolingDown}
 							submitting={isSending}
-							className={styles.actionButton}
 							data-flx="moderation.report.report-step-email.action-button.submit"
 						>
 							{submitLabel}
 						</Button>
-						<Button
-							variant="secondary"
-							fitContent
-							type="button"
-							onClick={onStartOver}
+					}
+					secondary={
+						<QuietButton
+							onClick={onBack}
 							disabled={isSending}
-							className={styles.actionButton}
-							data-flx="moderation.report.report-step-email.action-button.start-over"
+							data-flx="moderation.report.report-step-email.action-button.back"
 						>
-							<Trans>Start over</Trans>
-						</Button>
-					</div>
-				</form>
-			</div>
-		</div>
+							{i18n._(BACK_DESCRIPTOR)}
+						</QuietButton>
+					}
+					data-flx="moderation.report.report-step-email.actions"
+				/>
+			</form>
+		</ReportStepFrame>
 	);
 };

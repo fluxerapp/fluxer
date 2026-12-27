@@ -10,29 +10,18 @@
 	margin-top: 1.75rem;
 }
 
-.description {
-	margin: -0.75rem 0 1.25rem;
-	text-align: center;
-	font-size: 0.875rem;
-	line-height: 1.25rem;
-	color: var(--text-secondary);
-	overflow-wrap: anywhere;
-}
-
-.quietActions {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 0.25rem 1rem;
-	margin-top: 1rem;
-}
-
 .textButton {
-	padding: 0.125rem 0.25rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-block-size: 2.75rem;
+	padding: 0 0.5rem;
+	text-decoration: none;
+	text-align: center;
 	border: none;
 	border-radius: 0.25rem;
 	background: none;
-	color: var(--text-link);
+	color: var(--brand-primary-light);
 	font: inherit;
 	font-size: 0.875rem;
 	font-weight: 600;
@@ -44,7 +33,7 @@
 }
 
 .textButton:disabled {
-	color: var(--text-tertiary);
+	color: var(--text-secondary);
 	cursor: default;
 }
 
@@ -52,16 +41,26 @@
 	margin: 0;
 	font-size: 0.875rem;
 	line-height: 1.25rem;
-	color: var(--text-tertiary);
+	color: var(--text-secondary);
 }
 
 .hintError {
 	color: var(--status-danger);
 }
 
-.alternatives {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	margin-top: 1rem;
+.capsLock {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+	color: var(--status-warning);
+}
+
+@media (max-width: 600px) {
+	.formAfterHeader {
+		margin-top: 0.75rem;
+	}
+}
+
+:global(.theme-light) .textButton {
+	color: var(--brand-primary);
 }

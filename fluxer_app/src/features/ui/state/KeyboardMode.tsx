@@ -39,7 +39,13 @@ class KeyboardMode {
 		runInAction(() => {
 			this.keyboardModeEnabled = true;
 		});
-		if (showIntro && !this.introSeen && !ModalState.hasModalOpen() && !isDateOfBirthStepOpen()) {
+		if (
+			showIntro &&
+			!this.introSeen &&
+			!ModalState.hasModalOpen() &&
+			!isDateOfBirthStepOpen() &&
+			!document.documentElement.classList.contains('auth-page')
+		) {
 			this.introSeen = true;
 			void Promise.all([
 				import('@app/features/ui/commands/ModalCommands'),

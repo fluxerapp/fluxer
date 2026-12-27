@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
-import loginStyles from '@app/features/auth/components/pages/LoginPage.module.css';
 import {AuthInstanceSelectorControl} from '@app/features/auth/flow/AuthInstanceSelectorControl';
+import {AuthStep} from '@app/features/auth/flow/AuthStep';
 import styles from '@app/features/auth/flow/auth_login_core/AuthLoginInstanceStep.module.css';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
-import {flxElementClassName} from '@app/lib/react';
 import type {ReactNode} from 'react';
 
 export function shouldRenderInstanceStep(): boolean {
@@ -17,7 +16,6 @@ function hasDesktopAppStore(): boolean {
 }
 
 interface AuthLoginInstanceStepProps {
-	readonly extraTopContent: ReactNode;
 	readonly showTitle: boolean;
 	readonly title: ReactNode;
 	readonly initialInstanceUrl: string | null;
@@ -27,7 +25,6 @@ interface AuthLoginInstanceStepProps {
 }
 
 export function AuthLoginInstanceStep({
-	extraTopContent,
 	showTitle,
 	title,
 	initialInstanceUrl,
@@ -36,29 +33,15 @@ export function AuthLoginInstanceStep({
 	suppressInlineBackButton,
 }: AuthLoginInstanceStepProps) {
 	return (
-		<flx-auth-login-instance-step
-			className="flx-element"
-			data-flx="auth.flow.auth-login-core.auth-login-instance-step.flx-element"
-		>
-			{extraTopContent}
-			{showTitle ? (
-				<h1 className={loginStyles.title} data-flx="auth.flow.auth-login-core.auth-login-instance-step.h1">
-					{title}
-				</h1>
-			) : null}
-			<flx-auth-login-instance-step-body
-				className={flxElementClassName(styles.inlineStep)}
-				data-flx="auth.flow.auth-login-core.auth-login-instance-step.inline-step"
-			>
-				<AuthInstanceSelectorControl
-					className={styles.instanceSection}
-					initialInstanceUrl={initialInstanceUrl}
-					onInstanceDiscovered={onContinue}
-					onBackActionChange={onBackActionChange}
-					suppressInlineBackButton={suppressInlineBackButton}
-					data-flx="auth.flow.auth-login-core.auth-login-instance-step.instance-section"
-				/>
-			</flx-auth-login-instance-step-body>
-		</flx-auth-login-instance-step>
+		<AuthStep title={title} showTitle={showTitle} data-flx="auth.flow.auth-login-core.auth-login-instance-step">
+			<AuthInstanceSelectorControl
+				className={styles.instanceSection}
+				initialInstanceUrl={initialInstanceUrl}
+				onInstanceDiscovered={onContinue}
+				onBackActionChange={onBackActionChange}
+				suppressInlineBackButton={suppressInlineBackButton}
+				data-flx="auth.flow.auth-login-core.auth-login-instance-step.instance-section"
+			/>
+		</AuthStep>
 	);
 }

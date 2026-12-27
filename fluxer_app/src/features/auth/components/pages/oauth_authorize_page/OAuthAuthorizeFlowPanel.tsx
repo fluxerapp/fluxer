@@ -108,6 +108,8 @@ export const OAuthAuthorizeFlowPanel: React.FC<OAuthAuthorizeFlowPanelProps> = o
 						return (
 							<OAuthCommunityStep
 								authParams={authParams}
+								clientLabel={flow.clientLabel}
+								publicApp={flow.publicApp}
 								botBannedInDestination={flow.botBannedInDestination}
 								cannotSubmit={flow.cannotSubmit}
 								destinationOptions={flow.destinationOptions}
@@ -161,7 +163,6 @@ export const OAuthAuthorizeFlowPanel: React.FC<OAuthAuthorizeFlowPanelProps> = o
 							clientLabel={flow.clientLabel}
 							hasNextStep={flow.hasNextStep}
 							hasPreviousStep={flow.hasPreviousStep}
-							hasBotScope={flow.hasBotScope}
 							onAuthorize={flow.onAuthorize}
 							onBack={flow.goBack}
 							onCancel={flow.onCancel}
@@ -185,6 +186,7 @@ export const OAuthAuthorizeFlowPanel: React.FC<OAuthAuthorizeFlowPanelProps> = o
 						step={phase.step}
 						steps={flow.reviewSteps}
 						focusOnStepChange
+						crossfade
 						ariaLabel={i18n._(AUTHORIZE_APPLICATION_DESCRIPTOR)}
 						data-flx="auth.o-auth-authorize-page.carousel"
 					>

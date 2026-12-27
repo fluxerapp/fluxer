@@ -3,6 +3,7 @@
 import {ExternalLink} from '@app/features/app/components/shared/ExternalLink';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
 import styles from '@app/features/auth/flow/AuthPageStyles.module.css';
+import stepStyles from '@app/features/auth/flow/AuthStep.module.css';
 import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import {Trans} from '@lingui/react/macro';
 import type {ReactNode} from 'react';
@@ -76,14 +77,14 @@ export function RegistrationLegalNotice({config}: {config: RegistrationLegalCons
 	let content: ReactNode = null;
 	if (requirement === 'terms_and_privacy' && termsUrl !== null && privacyUrl !== null) {
 		content = (
-			<Trans comment="Notice right above the Create account button. Creating the account accepts the terms of service. The privacy policy is only explained, people never agree to it.">
+			<Trans comment="Notice right above the Create account button. Creating the account accepts the Terms. The Privacy Policy is only explained, people never agree to it. Terms and Privacy Policy are document names.">
 				By creating an account, you agree to the{' '}
 				<TermsLink href={termsUrl} data-flx="auth.flow.registration-legal-notice.terms-link">
-					terms of service
+					Terms
 				</TermsLink>
-				. The{' '}
+				. Our{' '}
 				<PrivacyLink href={privacyUrl} data-flx="auth.flow.registration-legal-notice.privacy-link">
-					privacy policy
+					Privacy Policy
 				</PrivacyLink>{' '}
 				explains how we handle your data.
 			</Trans>
@@ -93,7 +94,7 @@ export function RegistrationLegalNotice({config}: {config: RegistrationLegalCons
 			<Trans comment="Notice right above the Create account button when the instance only has terms of service.">
 				By creating an account, you agree to the{' '}
 				<TermsLink href={termsUrl} data-flx="auth.flow.registration-legal-notice.terms-link--2">
-					terms of service
+					Terms
 				</TermsLink>
 				.
 			</Trans>
@@ -101,9 +102,9 @@ export function RegistrationLegalNotice({config}: {config: RegistrationLegalCons
 	} else if (requirement === 'privacy' && privacyUrl !== null) {
 		content = (
 			<Trans comment="Notice right above the Create account button when the instance only has a privacy policy. It only informs, people never agree to it.">
-				The{' '}
+				Our{' '}
 				<PrivacyLink href={privacyUrl} data-flx="auth.flow.registration-legal-notice.privacy-link--2">
-					privacy policy
+					Privacy Policy
 				</PrivacyLink>{' '}
 				explains how we handle your data.
 			</Trans>
@@ -111,7 +112,7 @@ export function RegistrationLegalNotice({config}: {config: RegistrationLegalCons
 	}
 	if (content === null) return null;
 	return (
-		<p className={styles.legalNotice} dir="auto" data-flx="auth.flow.registration-legal-notice">
+		<p className={stepStyles.legal} dir="auto" data-flx="auth.flow.registration-legal-notice">
 			{content}
 		</p>
 	);

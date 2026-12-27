@@ -6,6 +6,8 @@ import {
 	type AccountSwitcherAuthStep,
 	getAccountSwitcherAuthStepLabel,
 } from '@app/features/auth/components/accounts/account_switcher_modal/AccountSwitcherAuthTypes';
+import {AuthStepExitContext} from '@app/features/auth/flow/AuthStep';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {AuthLayoutContext, type AuthLayoutContextType} from '@app/features/auth/state/AuthLayoutContext';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Button} from '@app/features/ui/button/Button';
@@ -57,15 +59,28 @@ export function AccountSwitcherAuthShell({
 						{back.label}
 					</Button>
 				)}
-				<SteppedCarousel
-					step={step}
-					steps={ACCOUNT_SWITCHER_AUTH_STEP_ORDER}
-					focusOnStepChange
-					ariaLabel={i18n._(getAccountSwitcherAuthStepLabel(step))}
-					data-flx="auth.accounts.account-switcher-modal.account-switcher-auth-shell.carousel"
+				<AuthStepExitContext.Provider
+					value={
+						back == null ? null : (
+							<QuietButton
+								onClick={back.onBack}
+								data-flx="auth.accounts.account-switcher-modal.account-switcher-auth-shell.button.step-exit"
+							>
+								{back.label}
+							</QuietButton>
+						)
+					}
 				>
-					{children}
-				</SteppedCarousel>
+					<SteppedCarousel
+						step={step}
+						steps={ACCOUNT_SWITCHER_AUTH_STEP_ORDER}
+						focusOnStepChange
+						ariaLabel={i18n._(getAccountSwitcherAuthStepLabel(step))}
+						data-flx="auth.accounts.account-switcher-modal.account-switcher-auth-shell.carousel"
+					>
+						{children}
+					</SteppedCarousel>
+				</AuthStepExitContext.Provider>
 			</flx-auth-account-switcher-auth-shell>
 		</AuthLayoutContext.Provider>
 	);

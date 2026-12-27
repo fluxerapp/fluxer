@@ -81,7 +81,6 @@ const LoginPage = observer(function LoginPage({onBackActionChange}: LoginPagePro
 			inviteCode={null}
 			desktopHandoff={isHandoff}
 			excludeCurrentUser={false}
-			extraTopContent={null}
 			forgotPasswordAction={null}
 			showTitle={true}
 			title={
@@ -146,6 +145,7 @@ const LoginPageContainer = observer(() => {
 				step={loginState}
 				steps={LOGIN_PAGE_STEP_ORDER}
 				focusOnStepChange
+				crossfade
 				ariaLabel={i18n._(SIGN_IN_DESCRIPTOR)}
 				data-flx="auth.login-page.container-carousel"
 			>

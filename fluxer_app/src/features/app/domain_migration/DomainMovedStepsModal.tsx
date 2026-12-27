@@ -53,9 +53,9 @@ const INSTALL_FROM_BROWSER_STEP_DESCRIPTOR = msg({
 });
 const SIGN_IN_STEP_DESCRIPTOR = msg({
 	message:
-		'Open the new app and choose Sign in with your old {productName} app. Then choose Link a new device here and enter the code it shows.',
+		'Open the new app and choose Other ways to sign in, then Sign in from another device. Then choose Link a new device here and enter the code it shows.',
 	comment:
-		'Third install step. "Sign in with your old {productName} app" and "Link a new device" are button labels and must match their translations. productName is the app name.',
+		'Third install step. "Other ways to sign in", "Sign in from another device" and "Link a new device" are button labels and must match their translations.',
 });
 
 const OPEN_SIGNED_IN_STEP_DESCRIPTOR = msg({

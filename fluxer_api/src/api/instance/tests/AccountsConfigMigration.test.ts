@@ -127,12 +127,12 @@ describe('account config migrations', () => {
 			expect(await storedJson(repository, AUTH_CONFIG_KEY)).toMatchObject({identifier_first: IdentifierFirstModes.OFF});
 		});
 
-		it('turns on for a fresh install once email is configured after boot', async () => {
+		it('keeps a fresh self-hosted install on before and after email is configured', async () => {
 			config.instance.selfHosted = true;
 			config.email.enabled = false;
 			const repository = createRepository();
 			await repository.ensureAccountsDefaults();
-			expect(await repository.getSignInFeatures()).toEqual({identifierFirst: false, emailCodes: false});
+			expect(await repository.getSignInFeatures()).toEqual({identifierFirst: true, emailCodes: false});
 			await repository.setInstanceIntegrationsConfig({
 				email: {
 					delivery: EmailDeliveryModes.SMTP,

@@ -39,7 +39,7 @@ const omitStyle = <T extends {style?: unknown}>(obj: T): Omit<T, 'style'> => {
 
 type FieldSetProps = Omit<React.HTMLProps<HTMLFieldSetElement>, 'label'> & {
 	children: React.ReactNode;
-	error?: string | null;
+	error?: React.ReactNode;
 	errorId?: string;
 	footer?: React.ReactNode;
 	label?: React.ReactNode;
@@ -89,7 +89,7 @@ export interface RenderInputArgs {
 }
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
-	error?: string | null;
+	error?: React.ReactNode;
 	footer?: React.ReactNode;
 	label?: React.ReactNode;
 	labelRight?: React.ReactNode;

@@ -75,7 +75,6 @@ type AuthLoginFlowAction =
 	| {type: 'backToAccountList'}
 	| {type: 'changeInstance'}
 	| {type: 'continueFromInstance'}
-	| {type: 'selectEmailMethod'}
 	| {type: 'enterBrowserStep'}
 	| {type: 'backToMethodStep'}
 	| {type: 'setError'; error: string | null};
@@ -152,8 +151,6 @@ function reduceAuthLoginFlow(state: AuthLoginFlowState, action: AuthLoginFlowAct
 			};
 		case 'continueFromInstance':
 			return {...state, hasCompletedInstanceStep: true, showBrowserStep: false, error: null};
-		case 'selectEmailMethod':
-			return {...state, hasSelectedLoginMethod: true, showBrowserStep: false, error: null};
 		case 'enterBrowserStep':
 			return {...state, hasSelectedLoginMethod: true, showBrowserStep: true, error: null};
 		case 'backToMethodStep':
@@ -170,7 +167,6 @@ export interface AuthLoginFlow extends AuthLoginFlowState {
 	backToAccountList: () => void;
 	changeInstance: () => void;
 	continueFromInstance: () => void;
-	selectEmailMethod: () => void;
 	enterBrowserStep: () => void;
 	backToMethodStep: () => void;
 	setError: (error: string | null) => void;
@@ -187,7 +183,6 @@ export function useAuthLoginFlow(init: AuthLoginFlowInit): AuthLoginFlow {
 			backToAccountList: () => startTransition(() => dispatch({type: 'backToAccountList'})),
 			changeInstance: () => startTransition(() => dispatch({type: 'changeInstance'})),
 			continueFromInstance: () => startTransition(() => dispatch({type: 'continueFromInstance'})),
-			selectEmailMethod: () => startTransition(() => dispatch({type: 'selectEmailMethod'})),
 			enterBrowserStep: () => startTransition(() => dispatch({type: 'enterBrowserStep'})),
 			backToMethodStep: () => startTransition(() => dispatch({type: 'backToMethodStep'})),
 			setError: (error: string | null) => dispatch({type: 'setError', error}),

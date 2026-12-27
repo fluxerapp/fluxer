@@ -47,7 +47,6 @@ import {UNFOCUSED_FULLY_INTERACTIVE_CLASS} from '@app/features/ui/utils/WindowFo
 import UserSettings from '@app/features/user/state/UserSettings';
 import {useNativeTitleBar} from '@app/features/window/hooks/useNativeTitleBar';
 import {useWindowEventListeners} from '@app/features/window/hooks/useWindowEventListeners';
-import {ThemeTypes} from '@fluxer/constants/src/UserConstants';
 import {i18n} from '@lingui/core';
 import {IconContext} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
@@ -102,7 +101,7 @@ const AuthWrapper = observer(({children}: {children: ReactNode}): React.ReactEle
 	usePlatformClasses(platform, isNative);
 	const instanceBrandStyle = getInstanceBrandStyle();
 	useThemeCssVariables({
-		effectiveTheme: layoutVariant === 'auth' ? ThemeTypes.DARK : Theme.effectiveTheme,
+		effectiveTheme: layoutVariant === 'auth' ? Theme.authTheme : Theme.effectiveTheme,
 		saturationFactor: Accessibility.saturationFactor,
 		alwaysUnderlineLinks: Accessibility.alwaysUnderlineLinks,
 		dimStrikethroughText: Accessibility.dimStrikethroughText,

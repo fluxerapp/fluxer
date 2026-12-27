@@ -4,7 +4,12 @@ import {createGuildComboboxRenderers} from '@app/features/app/components/dialogs
 import styles from '@app/features/auth/components/pages/OAuthAuthorizePage.module.css';
 import type {BotInviteDestinationOption} from '@app/features/auth/components/pages/oauth_authorize_page/hooks/useBotInviteDestinations';
 import {OAuthAuthorizeActionSection} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizeActions';
-import type {AuthorizeParams} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizePageShared';
+import type {
+	AuthorizeParams,
+	PublicAppData,
+} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizePageShared';
+import {AppTile} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep';
+import {OAuthStepFrame} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthStepFrame';
 import {COMMUNITY_DESCRIPTOR, GROUP_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {formatPermissionLabel} from '@app/features/permissions/utils/PermissionUtils';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
@@ -16,7 +21,7 @@ import type React from 'react';
 import {useMemo} from 'react';
 
 const ADD_BOT_TO_A_COMMUNITY_DESCRIPTOR = msg({
-	message: 'Add bot to a destination',
+	message: 'Pick a community for {appName}',
 	comment: 'OAuth authorization destination step title. The user chooses where a bot will be added.',
 });
 const SELECT_A_COMMUNITY_WITH_MANAGE_PERMISSION_DESCRIPTOR = msg({
@@ -52,8 +57,12 @@ const CHOOSE_A_COMMUNITY_DESCRIPTOR = msg({
 	comment: 'OAuth bot invite destination selector placeholder.',
 });
 
+const SEARCHABLE_DESTINATION_THRESHOLD = 8;
+
 interface OAuthCommunityStepProps {
 	authParams: AuthorizeParams;
+	clientLabel: string;
+	publicApp: PublicAppData | null;
 	botBannedInDestination: boolean;
 	cannotSubmit: boolean;
 	destinationOptions: ReadonlyArray<BotInviteDestinationOption>;
@@ -92,6 +101,8 @@ export const OAuthCommunityStep: React.FC<OAuthCommunityStepProps> = ({
 	selectedDestinationKey,
 	showInlineActions = true,
 	submitting,
+	clientLabel,
+	publicApp,
 }) => {
 	const {i18n} = useLingui();
 	const showRedirectNotice = Boolean(redirectHostname && !hasNextStep);
@@ -122,17 +133,19 @@ export const OAuthCommunityStep: React.FC<OAuthCommunityStepProps> = ({
 		[i18n.locale],
 	);
 	return (
-		<div className={styles.page} data-flx="auth.o-auth-authorize-page.community-step.page">
-			<div className={styles.heroCard} data-flx="auth.o-auth-authorize-page.community-step.hero-card">
-				<div className={styles.heroCopy} data-flx="auth.o-auth-authorize-page.community-step.hero-copy">
-					<h1 className={styles.heroTitle} data-flx="auth.o-auth-authorize-page.community-step.hero-title">
-						{i18n._(ADD_BOT_TO_A_COMMUNITY_DESCRIPTOR)}
-					</h1>
-					<p className={styles.heroDescription} data-flx="auth.o-auth-authorize-page.community-step.hero-description">
-						{guildSelectorDescription}
-					</p>
-				</div>
-			</div>
+		<OAuthStepFrame
+			inPage={showInlineActions}
+			media={
+				<AppTile
+					app={publicApp}
+					label={clientLabel}
+					data-flx="auth.oauth-authorize-page.o-auth-community-step.app-tile"
+				/>
+			}
+			title={i18n._(ADD_BOT_TO_A_COMMUNITY_DESCRIPTOR, {appName: clientLabel})}
+			subtitle={guildSelectorDescription}
+			data-flx="auth.o-auth-authorize-page.community-step.page"
+		>
 			<div className={styles.panel} data-flx="auth.o-auth-authorize-page.community-step.panel">
 				<Combobox
 					value={selectedDestinationKey || ''}
@@ -143,7 +156,8 @@ export const OAuthCommunityStep: React.FC<OAuthCommunityStepProps> = ({
 					}
 					renderOption={guildComboboxRenderers.renderOption}
 					renderValue={guildComboboxRenderers.renderValue}
-					isSearchable
+					isSearchable={destinationOptions.length > SEARCHABLE_DESTINATION_THRESHOLD}
+					menuWidth="trigger"
 					disabled={destinationOptions.length === 0 || destinationsLoading}
 					data-flx="auth.o-auth-authorize-page.community-step.select"
 				/>
@@ -190,6 +204,6 @@ export const OAuthCommunityStep: React.FC<OAuthCommunityStepProps> = ({
 				redirectHostnameDataFlx="auth.o-auth-authorize-page.community-step.redirect-hostname"
 				data-flx="auth.oauth-authorize-page.o-auth-community-step.o-auth-authorize-action-section"
 			/>
-		</div>
+		</OAuthStepFrame>
 	);
 };

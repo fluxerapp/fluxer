@@ -21,6 +21,7 @@ interface SteppedCarouselProps<Step extends string> {
 	children: React.ReactNode;
 	direction?: number;
 	focusOnStepChange?: boolean;
+	crossfade?: boolean;
 	onStepShown?: (step: Step) => void;
 	ariaLabel?: string;
 	'data-flx'?: string;
@@ -57,6 +58,21 @@ const slideVariants: Variants = {
 		x: getSlideOffset(-direction),
 		transition: {duration: 0.08, ease: 'easeIn'},
 	}),
+};
+const crossfadeVariants: Variants = {
+	enter: {
+		opacity: 1,
+		x: 0,
+	},
+	center: {
+		opacity: 1,
+		x: 0,
+	},
+	exit: {
+		opacity: 0,
+		x: 0,
+		transition: {duration: 0},
+	},
 };
 const heightTransition: Transition = {
 	type: 'spring',
@@ -101,6 +117,7 @@ export function SteppedCarousel<Step extends string>({
 	children,
 	direction: directionProp,
 	focusOnStepChange = false,
+	crossfade = false,
 	onStepShown,
 	ariaLabel,
 	'data-flx': dataFlx,
@@ -177,17 +194,22 @@ export function SteppedCarousel<Step extends string>({
 	useLayoutEffect(() => {
 		onStepShownRef.current = onStepShown;
 	});
+	const containerTransition = shouldReduceMotion ? instantTransition : heightTransition;
+	let paneVariants = crossfade ? crossfadeVariants : slideVariants;
+	if (shouldReduceMotion) {
+		paneVariants = reducedMotionVariants;
+	}
 	return (
 		<motion.div
 			className={styles.container}
-			animate={{height: model.contentHeight}}
-			transition={shouldReduceMotion ? instantTransition : heightTransition}
+			animate={crossfade ? undefined : {height: model.contentHeight}}
+			transition={containerTransition}
 			aria-label={ariaLabel}
 			role={ariaLabel ? 'group' : undefined}
 			data-flx={dataFlx ?? 'ui.stepped-carousel.container'}
 		>
 			<AnimatePresence
-				mode="wait"
+				mode={crossfade ? 'popLayout' : 'wait'}
 				initial={false}
 				custom={slideDirection}
 				data-flx="ui.stepped-carousel.stepped-carousel.animate-presence"
@@ -197,7 +219,7 @@ export function SteppedCarousel<Step extends string>({
 					ref={setMeasureNode}
 					className={styles.pane}
 					custom={slideDirection}
-					variants={shouldReduceMotion ? reducedMotionVariants : slideVariants}
+					variants={paneVariants}
 					initial="enter"
 					animate="center"
 					exit="exit"

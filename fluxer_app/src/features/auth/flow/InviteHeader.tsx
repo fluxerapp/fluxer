@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import styles from '@app/features/auth/flow/AuthPageStyles.module.css';
+import {groupName} from '@app/features/auth/flow/AuthResourceIdentity';
 import {GuildBadge} from '@app/features/guild/components/GuildBadge';
 import {GuildIcon} from '@app/features/guild/components/popouts/GuildIcon';
 import {formatNumber} from '@app/features/i18n/utils/IntlCache';
@@ -43,7 +44,7 @@ function formatInviteCount(value: number): string {
 	return formatNumber(value, getFormattingLocale());
 }
 
-export const GuildInviteHeader = observer(function GuildInviteHeader({invite}: GuildInviteHeaderProps) {
+const GuildInviteHeader = observer(function GuildInviteHeader({invite}: GuildInviteHeaderProps) {
 	const guild = invite.guild;
 	const features = Array.isArray(guild.features) ? guild.features : [...guild.features];
 	const presenceCount = invite.presence_count ?? 0;
@@ -127,13 +128,15 @@ const GroupDMInviteHeader = observer(function GroupDMInviteHeader({invite}: Grou
 			) : null}
 			<div className={styles.entityDetails} data-flx="auth.flow.invite-header.group-dm-invite-header.entity-details">
 				<p className={styles.entityText} data-flx="auth.flow.invite-header.group-dm-invite-header.entity-text">
-					<Trans>You've been invited to join a group DM by</Trans>
+					{inviterDisplayName === null ? (
+						<Trans>You've been invited to a group chat</Trans>
+					) : (
+						<Trans>{inviterDisplayName} invited you to a group chat</Trans>
+					)}
 				</p>
-				{inviter ? (
-					<h2 className={styles.entityTitle} data-flx="auth.flow.invite-header.group-dm-invite-header.entity-title">
-						{inviterDisplayName}
-					</h2>
-				) : null}
+				<h2 className={styles.entityTitle} data-flx="auth.flow.invite-header.group-dm-invite-header.entity-title">
+					{groupName(invite, inviterDisplayName)}
+				</h2>
 				<div className={styles.entityStats} data-flx="auth.flow.invite-header.group-dm-invite-header.entity-stats">
 					<div className={styles.entityStat} data-flx="auth.flow.invite-header.group-dm-invite-header.entity-stat">
 						<div className={styles.offlineDot} data-flx="auth.flow.invite-header.group-dm-invite-header.offline-dot" />

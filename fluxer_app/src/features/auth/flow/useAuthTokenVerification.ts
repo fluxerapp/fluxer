@@ -8,12 +8,13 @@ import {
 	type VerificationError,
 	VerificationErrorType,
 } from '@app/features/auth/types/VerificationError';
-import {useState} from 'react';
+import {useCallback, useState} from 'react';
 
 export interface AuthTokenVerificationState {
 	readonly isLoading: boolean;
 	readonly isSuccess: boolean;
 	readonly error: VerificationError | null;
+	readonly retry: () => void;
 }
 
 export function useAuthTokenVerification(
@@ -22,8 +23,14 @@ export function useAuthTokenVerification(
 	const [isLoading, setIsLoading] = useState(true);
 	const [isSuccess, setIsSuccess] = useState(false);
 	const [error, setError] = useState<VerificationError | null>(null);
+	const [attempt, setAttempt] = useState(0);
 	const token = useHashParam('token');
-	useAuthSingleUseRequest(token ?? '', async (request) => {
+	const retry = useCallback(() => {
+		setError(null);
+		setIsLoading(true);
+		setAttempt((current) => current + 1);
+	}, []);
+	useAuthSingleUseRequest(`${token ?? ''}:${attempt}`, async (request) => {
 		if (token == null || token.length === 0) {
 			setError(createVerificationError(VerificationErrorType.INVALID_TOKEN));
 			setIsLoading(false);
@@ -46,5 +53,5 @@ export function useAuthTokenVerification(
 		}
 		setIsLoading(false);
 	});
-	return {isLoading, isSuccess, error};
+	return {isLoading, isSuccess, error, retry};
 }

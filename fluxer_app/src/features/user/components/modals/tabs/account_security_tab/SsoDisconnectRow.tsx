@@ -76,23 +76,23 @@ function getDisconnectDescription(canDisconnect: boolean, providerName: string |
 	if (offersEmailCodes()) {
 		return providerName == null ? (
 			<Trans comment="Description of the account settings row for single sign-on when the account has no other way to sign in, the instance allows sign-in with codes sent by email and the admin has not given the provider a name.">
-				Add a password or passkey, or confirm your email address to sign in with emailed codes, before you disconnect
-				single sign-on.
+				Add a password, or confirm your email address to sign in with emailed codes, before you disconnect single
+				sign-on.
 			</Trans>
 		) : (
 			<Trans comment="Description of the account settings row for single sign-on when the account has no other way to sign in and the instance allows sign-in with codes sent by email. providerName is the provider name typed by the admin.">
-				Add a password or passkey, or confirm your email address to sign in with emailed codes, before you disconnect{' '}
+				Add a password, or confirm your email address to sign in with emailed codes, before you disconnect{' '}
 				{providerName}.
 			</Trans>
 		);
 	}
 	return providerName == null ? (
 		<Trans comment="Description of the account settings row for single sign-on when the account has no other way to sign in and the admin has not given the provider a name.">
-			Add a password or passkey to your account before you disconnect single sign-on.
+			Add a password to your account before you disconnect single sign-on.
 		</Trans>
 	) : (
 		<Trans comment="Description of the account settings row for single sign-on when the account has no other way to sign in. providerName is the provider name typed by the admin.">
-			Add a password or passkey to your account before you disconnect {providerName}.
+			Add a password to your account before you disconnect {providerName}.
 		</Trans>
 	);
 }

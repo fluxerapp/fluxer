@@ -141,16 +141,17 @@
 	color: rgb(255 255 255 / 0.92);
 }
 
-.inputWithValueOverlay {
+.input.inputWithValueOverlay {
 	color: transparent;
 	caret-color: transparent;
 }
 
-.inputWithValueOverlay::selection {
+.input.inputWithValueOverlay::selection {
 	background: transparent;
+	color: transparent;
 }
 
-.inputWithValueOverlay::placeholder {
+.input.inputWithValueOverlay::placeholder {
 	color: transparent;
 }
 
@@ -243,7 +244,17 @@
 }
 
 .triggerIcon {
-	transition: transform 0.2s ease;
+	transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.triggerIcon {
+		transition: none;
+	}
+}
+
+:global(html.reduced-motion) .triggerIcon {
+	transition: none;
 }
 
 .loadingIcon {
@@ -274,6 +285,40 @@
 	box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 0.24);
 	overflow: hidden;
 	color: var(--text-primary);
+	transform-origin: var(--transform-origin);
+	transition:
+		opacity 120ms cubic-bezier(0.2, 0, 0, 1),
+		transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.popup[data-starting-style] {
+	opacity: 0;
+	transform: translateY(0.25rem) scale(0.98);
+}
+
+.popup[data-ending-style] {
+	opacity: 0;
+	transform: translateY(0.25rem);
+}
+
+.positioner[data-side='top'] .popup[data-starting-style] {
+	transform: translateY(-0.25rem) scale(0.98);
+}
+
+.positioner[data-side='top'] .popup[data-ending-style] {
+	transform: translateY(-0.25rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.popup,
+	.popup > * {
+		transition: none;
+	}
+}
+
+:global(html.reduced-motion) .popup,
+:global(html.reduced-motion) .popup > * {
+	transition: none;
 }
 
 .popupDefault {
@@ -421,6 +466,10 @@
 	visibility: hidden;
 }
 
+.popupNoSelection .itemIndicatorHidden {
+	display: none;
+}
+
 .itemIndicator svg {
 	width: 1rem;
 	height: 1rem;
@@ -438,7 +487,7 @@
 	width: 100%;
 }
 
-.itemRendered:has(.itemIndicator:not(.itemIndicatorHidden)) .itemText {
+.itemRendered .itemText {
 	padding-inline-end: 1.5rem;
 }
 

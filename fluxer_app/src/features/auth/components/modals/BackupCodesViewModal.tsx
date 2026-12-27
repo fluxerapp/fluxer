@@ -59,9 +59,10 @@ type Stage = 'intro' | 'verify';
 
 interface BackupCodesViewModalProps {
 	user: User;
+	savedReminder?: boolean;
 }
 
-export const BackupCodesViewModal = observer(({user}: BackupCodesViewModalProps) => {
+export const BackupCodesViewModal = observer(({user, savedReminder = false}: BackupCodesViewModalProps) => {
 	const {i18n} = useLingui();
 	const [stage, setStage] = useState<Stage>('intro');
 	const [ticket, setTicket] = useState<string | null>(null);
@@ -172,13 +173,22 @@ export const BackupCodesViewModal = observer(({user}: BackupCodesViewModalProps)
 		}
 	}, [ticket, canResend, i18n, resetToIntro]);
 	const renderIntroStage = () => (
-		<Modal.Description data-flx="auth.backup-codes-view-modal.modal-description">
-			{usesSudo ? (
-				<Trans>Confirm it's you before you view your backup codes.</Trans>
-			) : (
-				<Trans>We'll send a verification code to your email before you can view your backup codes.</Trans>
+		<>
+			{savedReminder && (
+				<Modal.Description data-flx="auth.backup-codes-view-modal.saved-reminder">
+					<Trans comment="Shown above the backup codes intro right after passkey two-factor authentication is turned on and the account already had backup codes.">
+						Make sure you've saved these.
+					</Trans>
+				</Modal.Description>
 			)}
-		</Modal.Description>
+			<Modal.Description data-flx="auth.backup-codes-view-modal.modal-description">
+				{usesSudo ? (
+					<Trans>Confirm it's you before you view your backup codes.</Trans>
+				) : (
+					<Trans>We'll send a verification code to your email before you can view your backup codes.</Trans>
+				)}
+			</Modal.Description>
+		</>
 	);
 	const renderVerifyStage = () => (
 		<>

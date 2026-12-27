@@ -1,33 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {CONTINUE_TO_APP_DESCRIPTOR} from '@app/features/auth/AuthMessageDescriptors';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
-import styles from '@app/features/auth/components/pages/VerifyEmailPage.module.css';
-import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
 import {AuthRuntimeTargetGate} from '@app/features/auth/flow/AuthRuntimeTargetGate';
+import {AuthActions, AuthLiveLine, AuthStep} from '@app/features/auth/flow/AuthStep';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
 import {useAuthTokenVerification} from '@app/features/auth/flow/useAuthTokenVerification';
 import {AuthCardVariant} from '@app/features/auth/state/AuthLayoutContext';
-import {type VerificationError, VerificationErrorType} from '@app/features/auth/types/VerificationError';
-import {VERIFY_EMAIL_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {VerificationErrorType} from '@app/features/auth/types/VerificationError';
+import {
+	BACK_TO_SIGN_IN_DESCRIPTOR,
+	TRY_AGAIN_DESCRIPTOR,
+	VERIFY_EMAIL_DESCRIPTOR,
+} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {instanceTargetFromSnapshot} from '@app/features/platform/transport/InstanceHTTP';
-import {Spinner} from '@app/features/ui/components/Spinner';
+import {Button} from '@app/features/ui/button/Button';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {CheckIcon, XIcon} from '@phosphor-icons/react';
-import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useMemo} from 'react';
-
-const renderErrorMessage = (error: VerificationError | null) => {
-	if (!error) return null;
-	switch (error.type) {
-		case VerificationErrorType.LINK_EXPIRED:
-			return <Trans>Link expired. Your email was likely already verified.</Trans>;
-		default:
-			return <Trans>Something went wrong. Reload the page or request a new verification email.</Trans>;
-	}
-};
 
 interface VerifyEmailPageContentProps {
 	readonly runtimeSnapshot: RuntimeConfigSnapshot;
@@ -41,78 +36,87 @@ const VerifyEmailPageContent = observer(function VerifyEmailPageContent({
 		(token: string) => AuthenticationCommands.verifyEmail(token, requestTarget),
 		[requestTarget],
 	);
-	const {isLoading, isSuccess, error} = useAuthTokenVerification(verify);
+	const {i18n} = useLingui();
+	const {isLoading, isSuccess, error, retry} = useAuthTokenVerification(verify);
 	if (isLoading) {
 		return (
-			<div className={styles.container} data-flx="auth.verify-email-page.verify-page.container">
-				<div className={styles.iconContainer} data-flx="auth.verify-email-page.verify-page.icon-container">
-					<div className={styles.spinnerWrapper} data-flx="auth.verify-email-page.verify-page.spinner-wrapper">
-						<Spinner data-flx="auth.verify-email-page.verify-page.spinner" />
-					</div>
-				</div>
-				<div className={styles.loadingPlaceholder} data-flx="auth.verify-email-page.verify-page.loading-placeholder" />
-				<div
-					className={styles.descriptionPlaceholder}
-					data-flx="auth.verify-email-page.verify-page.description-placeholder"
-				/>
-			</div>
+			<AuthStep title={<Trans>Verifying your email</Trans>} data-flx="auth.verify-email-page.verify-page.loading">
+				<AuthLiveLine data-flx="auth.verify-email-page.verify-page.loading.live">
+					<Trans>This only takes a moment.</Trans>
+				</AuthLiveLine>
+			</AuthStep>
 		);
 	}
+	const backToSignIn = () => RouterUtils.transitionTo('/login');
+	if (isSuccess) {
+		return (
+			<AuthStep
+				title={<Trans>Email verified</Trans>}
+				subtitle={<Trans>You're all set.</Trans>}
+				subtitleRole="status"
+				focusHeading
+				data-flx="auth.verify-email-page.verify-page.success"
+			>
+				<AuthActions
+					primary={
+						<Button onClick={backToSignIn} data-flx="auth.verify-email-page.verify-page.link">
+							{i18n._(CONTINUE_TO_APP_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+						</Button>
+					}
+					data-flx="auth.verify-email-page.verify-page.success-actions"
+				/>
+			</AuthStep>
+		);
+	}
+	if (error?.type === VerificationErrorType.SERVER_ERROR) {
+		return (
+			<AuthStep
+				title={<Trans>Couldn't verify your email</Trans>}
+				subtitle={<Trans>Something went wrong on our end.</Trans>}
+				subtitleRole="alert"
+				focusHeading
+				data-flx="auth.verify-email-page.verify-page.server-error"
+			>
+				<AuthActions
+					primary={
+						<Button onClick={retry} data-flx="auth.verify-email-page.verify-page.retry">
+							{i18n._(TRY_AGAIN_DESCRIPTOR)}
+						</Button>
+					}
+					secondary={
+						<QuietButton onClick={backToSignIn} data-flx="auth.verify-email-page.verify-page.server-error.back">
+							{i18n._(BACK_TO_SIGN_IN_DESCRIPTOR)}
+						</QuietButton>
+					}
+					data-flx="auth.verify-email-page.verify-page.server-error-actions"
+				/>
+			</AuthStep>
+		);
+	}
+	const expired = error?.type === VerificationErrorType.LINK_EXPIRED;
 	return (
-		<div className={styles.container} data-flx="auth.verify-email-page.verify-page.container--2">
-			<div className={styles.iconContainer} data-flx="auth.verify-email-page.verify-page.icon-container--2">
-				<div
-					className={clsx(styles.iconCircle, isSuccess ? styles.iconCircleSuccess : styles.iconCircleError)}
-					data-flx="auth.verify-email-page.verify-page.icon-circle"
-				>
-					{isSuccess ? (
-						<CheckIcon className={styles.icon} weight="bold" data-flx="auth.verify-email-page.verify-page.icon" />
-					) : (
-						<XIcon className={styles.icon} weight="bold" data-flx="auth.verify-email-page.verify-page.icon--2" />
-					)}
-				</div>
-			</div>
-			{isSuccess ? (
-				<>
-					<h1 className={styles.title} data-flx="auth.verify-email-page.verify-page.title">
-						<Trans>Email verified successfully</Trans>
-					</h1>
-					<p className={styles.description} data-flx="auth.verify-email-page.verify-page.description">
-						<Trans>Your email has been verified. You can now sign in to your account.</Trans>
-					</p>
-					<div className={styles.footer} data-flx="auth.verify-email-page.verify-page.footer">
-						<AuthRouterLink to="/login" className={styles.link} data-flx="auth.verify-email-page.verify-page.link">
-							<Trans>Go to sign-in</Trans>
-						</AuthRouterLink>
-					</div>
-				</>
-			) : (
-				<>
-					<h1 className={styles.title} data-flx="auth.verify-email-page.verify-page.title--2">
-						<Trans>Verification failed</Trans>
-					</h1>
-					<p className={styles.description} data-flx="auth.verify-email-page.verify-page.description--2">
-						{renderErrorMessage(error)}
-					</p>
-					<div className={styles.footer} data-flx="auth.verify-email-page.verify-page.footer--2">
-						<div data-flx="auth.verify-email-page.verify-page.div">
-							<AuthRouterLink to="/login" className={styles.link} data-flx="auth.verify-email-page.verify-page.link--2">
-								<Trans>Go to sign-in</Trans>
-							</AuthRouterLink>
-						</div>
-						<div data-flx="auth.verify-email-page.verify-page.div--2">
-							<AuthRouterLink
-								to="/register"
-								className={styles.secondaryLink}
-								data-flx="auth.verify-email-page.verify-page.secondary-link"
-							>
-								<Trans>Create new account</Trans>
-							</AuthRouterLink>
-						</div>
-					</div>
-				</>
-			)}
-		</div>
+		<AuthStep
+			title={expired ? <Trans>Link already used</Trans> : <Trans>Link didn't work</Trans>}
+			subtitle={
+				expired ? (
+					<Trans>Sign in to see if your email is verified.</Trans>
+				) : (
+					<Trans>Sign in and we'll send you a new verification email.</Trans>
+				)
+			}
+			subtitleRole="alert"
+			focusHeading
+			data-flx="auth.verify-email-page.verify-page.error"
+		>
+			<AuthActions
+				primary={
+					<Button onClick={backToSignIn} data-flx="auth.verify-email-page.verify-page.link--2">
+						{i18n._(BACK_TO_SIGN_IN_DESCRIPTOR)}
+					</Button>
+				}
+				data-flx="auth.verify-email-page.verify-page.error-actions"
+			/>
+		</AuthStep>
 	);
 });
 

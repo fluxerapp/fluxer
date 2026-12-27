@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
-import {usesUniqueUsernames} from '@app/features/app/utils/AccountIdentityFeatures';
-import {USE_A_DIFFERENT_EMAIL_DESCRIPTOR} from '@app/features/auth/AuthMessageDescriptors';
+import {usesUniqueUsernames, usesUsernameSignIn} from '@app/features/app/utils/AccountIdentityFeatures';
 import type {NewAccountProfile} from '@app/features/auth/commands/AccountEntryCommands';
 import FormField from '@app/features/auth/flow/AuthFormField';
 import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
 import {
+	ENTER_A_USERNAME_DESCRIPTOR,
 	MAX_USERNAME_LENGTH,
 	ONLY_LETTERS_NUMBERS_AND_UNDERSCORES_DESCRIPTOR,
 	USERNAME_AVAILABLE_DESCRIPTOR,
@@ -14,18 +14,24 @@ import {
 	USERNAME_PATTERN,
 	USERNAME_TAKEN_DESCRIPTOR,
 } from '@app/features/auth/flow/AuthRegisterFormCore';
-import {
-	DISPLAY_NAME_DESCRIPTOR,
-	NAME_LENGTH_DESCRIPTOR,
-	NAME_NOT_ALLOWED_DESCRIPTOR,
-} from '@app/features/auth/flow/InstantAccountForm';
+import {AuthActions, AuthStep, type AuthStepDirection} from '@app/features/auth/flow/AuthStep';
+import {NAME_LENGTH_DESCRIPTOR, NAME_NOT_ALLOWED_DESCRIPTOR} from '@app/features/auth/flow/InstantAccountForm';
 import styles from '@app/features/auth/flow/identifier_first/AuthIdentifierFirstStep.module.css';
 import {QuietButton} from '@app/features/auth/flow/QuietButton';
-import {type MissingField, SubmitTooltip, shouldDisableSubmit} from '@app/features/auth/flow/SubmitTooltip';
+import {
+	DISPLAY_NAME_HINT_DESCRIPTOR,
+	describeUsernameHint,
+	PROFILE_STEP_HEADING_DESCRIPTOR,
+	PROFILE_STEP_HINT_DESCRIPTOR,
+} from '@app/features/auth/flow/SignUpProfileCopy';
 import {getAuthErrorMessage} from '@app/features/auth/hooks/useAuthForm';
 import {useUsernameAvailability} from '@app/features/auth/hooks/useUsernameAvailability';
-import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
-import {USERNAME_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {
+	BACK_DESCRIPTOR,
+	DISPLAY_NAME_OPTIONAL_DESCRIPTOR,
+	NEXT_DESCRIPTOR,
+	USERNAME_DESCRIPTOR,
+} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {instanceTargetFromSnapshot} from '@app/features/platform/transport/InstanceHTTP';
 import {failureCode, failureValidationErrors} from '@app/features/platform/utils/ResponseInspection';
 import {Button} from '@app/features/ui/button/Button';
@@ -33,46 +39,11 @@ import {useUsernameSuggestions} from '@app/features/user/hooks/useUsernameSugges
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import type {I18n} from '@lingui/core';
-import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 import {clsx} from 'clsx';
 import {makeAutoObservable} from 'mobx';
 import {observer} from 'mobx-react-lite';
-import {type ReactNode, useEffect, useId, useMemo} from 'react';
-
-export const PROFILE_STEP_HEADING_DESCRIPTOR = msg({
-	message: "Welcome! Let's set up your profile",
-	comment:
-		'Heading of the sign-up step where a new person picks their display name and username, before their account is created.',
-});
-export const PROFILE_STEP_DESCRIPTION_DESCRIPTOR = msg({
-	message: 'This is how other people will see you.',
-	comment: 'Text under the heading of the sign-up step where a new person picks their display name and username.',
-});
-const USERNAME_TAG_HINT_DESCRIPTOR = msg({
-	message: 'A number is added after your username, like {example}. You can change both later.',
-	comment:
-		'Hint under the username field at sign-up on instances where usernames get a number tag. example is the username the person typed followed by a sample tag, such as anna#1234.',
-});
-const USERNAME_UNIQUE_HINT_DESCRIPTOR = msg({
-	message: 'Pick a username nobody else has. You can change it later.',
-	comment: 'Hint under the username field at sign-up on instances where every username is unique.',
-});
-const SIGN_IN_WITH_CODE_NOTE_DESCRIPTOR = msg({
-	message: 'You sign in with a code we email to {email}. You can set a password later in Settings, under Account.',
-	comment:
-		'Note at the bottom of the sign-up profile step. Tells a new person how they sign in next time and where to add a password. email is their address.',
-});
-const CONTINUE_DESCRIPTOR = msg({
-	message: 'Continue',
-	comment: 'Button on the sign-up profile step that goes on to the email code.',
-});
-const SAMPLE_USERNAME_DESCRIPTOR = msg({
-	message: 'name',
-	comment: 'Placeholder username used in the tag example on the sign-up profile step before the person types one.',
-});
-
-const SAMPLE_TAG = '#1234';
+import {type ReactNode, useEffect, useId, useMemo, useRef, useState} from 'react';
 
 interface ProfileErrors {
 	readonly globalName: string | null;
@@ -159,26 +130,37 @@ function profileErrors(error: unknown, i18n: I18n): ProfileErrors {
 interface AuthIdentifierProfileStepProps {
 	readonly draft: IdentifierProfileDraft;
 	readonly runtimeSnapshot: RuntimeConfigSnapshot;
-	readonly email: string;
-	readonly heading: ReactNode;
-	readonly onContinue: () => void;
+	readonly chip: ReactNode;
+	readonly progress: {readonly current: number; readonly total: number};
+	readonly direction: AuthStepDirection;
 	readonly onBack: () => void;
+	readonly submitting: boolean;
+	readonly rateLimitNotice: string | null;
+	readonly status: ReactNode;
+	readonly onContinue: () => void;
 	readonly 'data-flx'?: string;
 }
 
 export const AuthIdentifierProfileStep = observer(function AuthIdentifierProfileStep({
 	draft,
 	runtimeSnapshot,
-	email,
-	heading,
-	onContinue,
+	chip,
+	progress,
+	direction,
 	onBack,
+	submitting,
+	rateLimitNotice,
+	status,
+	onContinue,
 	'data-flx': dataFlx = 'auth.flow.identifier-first.profile-step',
 }: AuthIdentifierProfileStepProps) {
 	const {i18n} = useLingui();
 	const fieldId = useId();
+	const usernameRef = useRef<HTMLInputElement | null>(null);
+	const [usernameTouched, setUsernameTouched] = useState(false);
 	const target = useMemo(() => instanceTargetFromSnapshot(runtimeSnapshot), [runtimeSnapshot]);
 	const uniqueUsernames = usesUniqueUsernames(runtimeSnapshot.features);
+	const usernameSignIn = usesUsernameSignIn(runtimeSnapshot.features);
 	const globalName = draft.globalName.trim();
 	const username = draft.username.trim();
 	const usernameTooLong = username.length > MAX_USERNAME_LENGTH;
@@ -194,73 +176,98 @@ export const AuthIdentifierProfileStep = observer(function AuthIdentifierProfile
 	}, [draft, firstSuggestion]);
 	const availability = useUsernameAvailability(target, username, uniqueUsernames && usernameFormatValid);
 
-	let usernameHelp: {readonly error: boolean; readonly message: string};
-	if (draft.errors.username !== null) {
-		usernameHelp = {error: true, message: draft.errors.username};
-	} else if (usernameTooLong) {
-		usernameHelp = {
-			error: true,
-			message: i18n._(USERNAME_MUST_BE_CHARACTERS_OR_LESS_DESCRIPTOR, {maxUsernameLength: MAX_USERNAME_LENGTH}),
-		};
-	} else if (username.length > 0 && !usernameFormatValid) {
-		usernameHelp = {error: true, message: i18n._(ONLY_LETTERS_NUMBERS_AND_UNDERSCORES_DESCRIPTOR)};
-	} else if (uniqueUsernames && availability === 'taken') {
-		usernameHelp = {error: true, message: i18n._(USERNAME_TAKEN_DESCRIPTOR)};
-	} else if (uniqueUsernames && availability === 'available') {
-		usernameHelp = {error: false, message: i18n._(USERNAME_AVAILABLE_DESCRIPTOR)};
-	} else if (uniqueUsernames) {
-		usernameHelp = {error: false, message: i18n._(USERNAME_UNIQUE_HINT_DESCRIPTOR)};
-	} else {
-		const example = `${username.length > 0 ? username : i18n._(SAMPLE_USERNAME_DESCRIPTOR)}${SAMPLE_TAG}`;
-		usernameHelp = {error: false, message: i18n._(USERNAME_TAG_HINT_DESCRIPTOR, {example: isolateBidi(example)})};
+	const formatError = (): string | null => {
+		if (username.length === 0) return i18n._(ENTER_A_USERNAME_DESCRIPTOR);
+		if (usernameTooLong) {
+			return i18n._(USERNAME_MUST_BE_CHARACTERS_OR_LESS_DESCRIPTOR, {maxUsernameLength: MAX_USERNAME_LENGTH});
+		}
+		if (!usernameFormatValid) return i18n._(ONLY_LETTERS_NUMBERS_AND_UNDERSCORES_DESCRIPTOR);
+		return null;
+	};
+
+	let usernameError: string | null = draft.errors.username;
+	if (usernameError === null && usernameTouched) usernameError = formatError();
+	if (usernameError === null && uniqueUsernames && availability === 'taken') {
+		usernameError = i18n._(USERNAME_TAKEN_DESCRIPTOR);
 	}
 
-	const missingFields: Array<MissingField> = [];
-	if (globalName.length === 0) missingFields.push({key: 'global_name', label: i18n._(DISPLAY_NAME_DESCRIPTOR)});
-	if (username.length === 0) missingFields.push({key: 'username', label: i18n._(USERNAME_DESCRIPTOR)});
-	const blocked =
-		shouldDisableSubmit(missingFields) ||
-		!usernameFormatValid ||
-		(uniqueUsernames && availability === 'taken') ||
-		draft.errors.username !== null ||
-		draft.errors.globalName !== null;
+	let usernameHint: string;
+	if (uniqueUsernames && availability === 'available') {
+		usernameHint = i18n._(USERNAME_AVAILABLE_DESCRIPTOR);
+	} else {
+		usernameHint = describeUsernameHint(i18n, username, uniqueUsernames);
+	}
+	const settledAnnouncement =
+		uniqueUsernames && availability === 'available' && usernameError === null
+			? i18n._(USERNAME_AVAILABLE_DESCRIPTOR)
+			: '';
 
 	return (
-		<flx-auth-identifier-first className="flx-element" data-flx={dataFlx}>
-			{heading}
+		<AuthStep
+			title={i18n._(PROFILE_STEP_HEADING_DESCRIPTOR)}
+			subtitle={i18n._(PROFILE_STEP_HINT_DESCRIPTOR)}
+			progress={progress}
+			chip={chip}
+			direction={direction}
+			single
+			data-flx={dataFlx}
+		>
 			<form
-				className={styles.form}
 				onSubmit={(event) => {
 					event.preventDefault();
-					if (blocked) return;
+					if (submitting) return;
+					setUsernameTouched(true);
+					const blocked =
+						draft.errors.globalName !== null ||
+						draft.errors.username !== null ||
+						formatError() !== null ||
+						(uniqueUsernames && availability === 'taken');
+					if (blocked) {
+						if (draft.errors.globalName === null) usernameRef.current?.focus();
+						return;
+					}
+					if (rateLimitNotice !== null) return;
 					draft.setConfirmed(true);
 					onContinue();
 				}}
+				noValidate
 				data-flx={`${dataFlx}.form`}
 			>
-				<FormField
-					id={`${fieldId}-global-name`}
-					name="global_name"
-					type="text"
-					autoComplete="nickname"
-					autoCapitalize="words"
-					spellCheck={false}
-					autoFocus
-					data-step-focus="true"
-					required
-					dir="auto"
-					label={i18n._(DISPLAY_NAME_DESCRIPTOR)}
-					value={draft.globalName}
-					onChange={draft.setGlobalName}
-					error={draft.errors.globalName ?? undefined}
-					data-flx={`${dataFlx}.global-name`}
-				/>
-				<div data-flx={`${dataFlx}.username-group`}>
+				<div className={sharedStyles.fieldStack} data-flx={`${dataFlx}.global-name-group`}>
+					<FormField
+						id={`${fieldId}-global-name`}
+						name="global_name"
+						type="text"
+						autoComplete="nickname"
+						autoCapitalize="words"
+						spellCheck={false}
+						autoFocus
+						data-step-focus="true"
+						dir="auto"
+						label={i18n._(DISPLAY_NAME_OPTIONAL_DESCRIPTOR)}
+						value={draft.globalName}
+						onChange={draft.setGlobalName}
+						aria-describedby={draft.errors.globalName === null ? `${fieldId}-global-name-hint` : undefined}
+						error={draft.errors.globalName ?? undefined}
+						data-flx={`${dataFlx}.global-name`}
+					/>
+					{draft.errors.globalName === null ? (
+						<p
+							id={`${fieldId}-global-name-hint`}
+							className={sharedStyles.fieldHint}
+							dir="auto"
+							data-flx={`${dataFlx}.global-name-hint`}
+						>
+							{i18n._(DISPLAY_NAME_HINT_DESCRIPTOR)}
+						</p>
+					) : null}
+				</div>
+				<div className={sharedStyles.fieldStack} data-flx={`${dataFlx}.username-group`}>
 					<FormField
 						id={`${fieldId}-username`}
 						name="username"
 						type="text"
-						autoComplete="username"
+						autoComplete={usernameSignIn ? 'username' : 'off'}
 						autoCapitalize="none"
 						autoCorrect="off"
 						spellCheck={false}
@@ -268,38 +275,53 @@ export const AuthIdentifierProfileStep = observer(function AuthIdentifierProfile
 						label={i18n._(USERNAME_DESCRIPTOR)}
 						value={draft.username}
 						onChange={draft.setUsername}
-						aria-describedby={`${fieldId}-username-help`}
+						onBlur={() => {
+							if (username.length > 0) setUsernameTouched(true);
+						}}
+						aria-describedby={usernameError === null ? `${fieldId}-username-help` : undefined}
+						error={usernameError ?? undefined}
+						inputRef={usernameRef}
 						data-flx={`${dataFlx}.username`}
 					/>
-					<span
-						id={`${fieldId}-username-help`}
-						className={usernameHelp.error ? sharedStyles.usernameError : sharedStyles.usernameHint}
-						aria-live="polite"
-						dir="auto"
-						data-flx={`${dataFlx}.username-help`}
-					>
-						{usernameHelp.message}
+					{usernameError === null ? (
+						<p
+							id={`${fieldId}-username-help`}
+							className={sharedStyles.fieldHint}
+							dir="auto"
+							data-flx={`${dataFlx}.username-help`}
+						>
+							{usernameHint}
+						</p>
+					) : null}
+					<span className={sharedStyles.visuallyHidden} role="status" data-flx={`${dataFlx}.username-status`}>
+						{settledAnnouncement}
 					</span>
 				</div>
-				<p className={styles.hint} dir="auto" data-flx={`${dataFlx}.sign-in-note`}>
-					{i18n._(SIGN_IN_WITH_CODE_NOTE_DESCRIPTOR, {email: isolateBidi(email)})}
-				</p>
 				{draft.errors.other === null ? null : (
 					<p className={clsx(styles.hint, styles.hintError)} role="alert" dir="auto" data-flx={`${dataFlx}.error`}>
 						{draft.errors.other}
 					</p>
 				)}
-				<SubmitTooltip missingFields={missingFields} data-flx={`${dataFlx}.submit-tooltip`}>
-					<Button type="submit" fitContainer disabled={blocked} data-flx={`${dataFlx}.button.continue`}>
-						{i18n._(CONTINUE_DESCRIPTOR)}
-					</Button>
-				</SubmitTooltip>
+				{status}
+				<AuthActions
+					primary={
+						<Button
+							type="submit"
+							submitting={submitting}
+							disabled={rateLimitNotice !== null}
+							data-flx={`${dataFlx}.button.continue`}
+						>
+							{i18n._(NEXT_DESCRIPTOR)}
+						</Button>
+					}
+					secondary={
+						<QuietButton onClick={onBack} data-flx={`${dataFlx}.button.back`}>
+							{i18n._(BACK_DESCRIPTOR)}
+						</QuietButton>
+					}
+					data-flx={`${dataFlx}.actions`}
+				/>
 			</form>
-			<div className={styles.quietActions} data-flx={`${dataFlx}.actions`}>
-				<QuietButton onClick={onBack} data-flx={`${dataFlx}.quiet-button.back`}>
-					{i18n._(USE_A_DIFFERENT_EMAIL_DESCRIPTOR)}
-				</QuietButton>
-			</div>
-		</flx-auth-identifier-first>
+		</AuthStep>
 	);
 });
