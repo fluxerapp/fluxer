@@ -3,7 +3,7 @@
 import {msg} from '@lingui/core/macro';
 
 export const FORGOT_YOUR_PASSWORD_DESCRIPTOR = msg({
-	message: 'Forgot your password?',
+	message: 'Forgot password?',
 	comment: 'Action label that starts the password reset flow from a sign-in surface.',
 });
 export const NEW_CODE_SENT_DESCRIPTOR = msg({
@@ -51,4 +51,42 @@ export const SHARED_NETWORK_DESCRIPTOR = msg({
 export const USE_A_DIFFERENT_EMAIL_DESCRIPTOR = msg({
 	message: 'Use a different email',
 	comment: 'Quiet text button that goes back to the email field of the sign-in screen.',
+});
+
+export const SEND_A_NEW_CODE_DESCRIPTOR = msg({
+	message: 'Send a new code',
+	comment: 'Button that emails a fresh sign-in or sign-up code.',
+});
+
+export const OTHER_WAYS_TO_SIGN_IN_DESCRIPTOR = msg({
+	message: 'Other ways to sign in',
+	comment: 'Small heading above sign-in buttons other than email, such as single sign-on or signing in with a browser.',
+});
+
+export const ACCOUNT_SIGN_UP_EXPIRED_DESCRIPTOR = msg({
+	message: 'This sign-up attempt expired. Start again.',
+	comment:
+		'Status on a sign-up step when the attempt timed out and could not be renewed. A button to start again follows.',
+});
+
+export const START_AGAIN_DESCRIPTOR = msg({
+	message: 'Start again',
+	comment:
+		'Button that goes back to the email field of the sign-in screen after a sign-up attempt expired. The email is kept.',
+});
+
+export const ENTER_YOUR_EMAIL_DESCRIPTOR = msg({
+	message: 'Enter your email address.',
+	comment: 'Error under an email field on a sign-in, sign-up or password reset screen when it was left empty.',
+});
+
+export const EMAIL_FORMAT_DESCRIPTOR = msg({
+	message: 'Enter an email address like name@example.com.',
+	comment: 'Error under an email field when the text is not an email address. Keep name@example.com as it is.',
+});
+
+export const CONTINUE_TO_APP_DESCRIPTOR = msg({
+	message: 'Continue to {productName}',
+	comment:
+		'Primary button on a finished or closed screen, such as a verified email or a used gift link. It opens the app or sign-in. productName is the app name, such as Fluxer.',
 });

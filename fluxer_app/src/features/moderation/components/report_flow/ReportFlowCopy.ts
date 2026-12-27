@@ -90,7 +90,7 @@ export const URGENT_BANNER_DESCRIPTOR = msg({
 	comment: 'Report flow: safety banner shown on urgent questions and on the summary of an urgent report.',
 });
 export const LOAD_FAILED_DESCRIPTOR = msg({
-	message: "Couldn't load the report form.",
+	message: "Couldn't load the form. Check your connection.",
 	comment: 'Report flow: error shown when the report questions could not be loaded. A Try again button follows.',
 });
 export const FLOW_OUTDATED_DESCRIPTOR = msg({

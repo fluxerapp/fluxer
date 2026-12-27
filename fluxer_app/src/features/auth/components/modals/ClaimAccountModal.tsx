@@ -5,7 +5,6 @@ import {EXAMPLE_PERSONAL_EMAIL} from '@app/features/app/config/I18nDisplayConsta
 import {useFormSubmit} from '@app/features/app/hooks/useFormSubmit';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {NEW_CODE_SENT_DESCRIPTOR} from '@app/features/auth/AuthMessageDescriptors';
-import {offerAuthenticatorCalmly} from '@app/features/auth/components/modals/AuthenticatorOfferModal';
 import styles from '@app/features/auth/components/modals/ClaimAccountModal.module.css';
 import {EmailCodeField} from '@app/features/auth/flow/EmailCodeField';
 import {isCompleteEmailCode, parseIsoTimestamp} from '@app/features/auth/flow/identifier_first/IdentifierFirstState';
@@ -537,11 +536,7 @@ const AccountEmailFlowModal = observer(function AccountEmailFlowModal({
 	};
 	const finish = () => {
 		close();
-		if (onComplete === undefined) {
-			void offerAuthenticatorCalmly();
-		} else {
-			onComplete();
-		}
+		onComplete?.();
 	};
 	const sendVerificationCode = async (): Promise<boolean> => {
 		setBusy(true);

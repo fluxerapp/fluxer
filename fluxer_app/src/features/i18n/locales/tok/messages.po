@@ -64,6 +64,11 @@ msgstr ""
 msgid "{0, plural, one {# member} other {# members}}"
 msgstr ""
 
+#. placeholder {0}: passkeys.length
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "{0, plural, one {You have # passkey set up.} other {You have # passkeys set up.}}"
+msgstr ""
+
 #. Screen reader announcement in the composer when two people are typing. {a} and {b} are their display names.
 #: src/features/typing/rolling/RollingTypingText.tsx
 msgid "{a} and {b} are typing..."
@@ -1134,6 +1139,11 @@ msgstr ""
 msgid "{appName} is up to date."
 msgstr ""
 
+#. Description of the bot scope row on the app consent screen. appName is the app name.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
+msgid "{appName} joins the community you pick next."
+msgstr ""
+
 #. Title of the small desktop window that checks for and installs updates before the app opens. {appName} is the desktop app name (typically Fluxer).
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "{appName} Updater"
@@ -1259,9 +1269,14 @@ msgstr ""
 msgid "{clientLabel} wants to connect"
 msgstr ""
 
+#. Heading above the list of permissions on the app consent screen. clientLabel is the app name.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
+msgid "{clientLabel} will be able to"
+msgstr ""
+
 #. OAuth authorization account step description. {clientName} is the OAuth application name requesting access.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthAccountStep.tsx
-msgid "{clientName} will use this account for this authorization."
+msgid "{clientName} will use this account."
 msgstr ""
 
 #. Quick switcher row subtitle for a channel on another account. communityName is the community name and accountName is the account display name. Keep the middle dot between the two names.
@@ -2035,6 +2050,11 @@ msgstr ""
 msgid "{displayName} sent you a friend request"
 msgstr ""
 
+#. Error under the email field of the forgot password form. domain is the part of the address after the @.
+#: src/features/auth/flow/useForgotPasswordForm.ts
+msgid "{domain} can't receive email. Check the address."
+msgstr ""
+
 #. Instance selector error shown when the address responded to the discovery request with something other than JSON, such as a web page. Domain is interpolated. Keep /.well-known/fluxer and JSON as written.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
 msgid "{domain} didn't return JSON for /.well-known/fluxer. Check that the address points to a Fluxer instance."
@@ -2224,10 +2244,13 @@ msgstr ""
 msgid "{formats}. Max {maxSize}. Recommended: {recommendedSize}. {note}"
 msgstr ""
 
+#: src/features/auth/flow/AuthResourceIdentity.tsx
 #: src/features/auth/flow/InviteHeader.tsx
 msgid "{formattedMemberCount} {memberCount, plural, one {member} other {members}}"
 msgstr ""
 
+#. Number of members online now, under the community name on an invite.
+#: src/features/auth/flow/AuthResourceIdentity.tsx
 #: src/features/auth/flow/InviteHeader.tsx
 msgid "{formattedPresenceCount} online"
 msgstr ""
@@ -2316,6 +2339,15 @@ msgstr ""
 msgid "{instanceName} does not publish a web address, so sign-in cannot be handed to a browser."
 msgstr ""
 
+#. Small line above the group name on the sign-in screen opened from a group chat invite. inviter is a display name.
+#: src/features/auth/flow/AuthResourceIdentity.tsx
+msgid "{inviter} invited you to a group chat"
+msgstr ""
+
+#: src/features/auth/flow/InviteHeader.tsx
+msgid "{inviterDisplayName} invited you to a group chat"
+msgstr ""
+
 #. Accessible label for a disabled Explore sidebar navigation item. {itemLabel} is the section name.
 #: src/features/discovery/discovery/DiscoverySidebar.tsx
 msgid "{itemLabel}, coming soon"
@@ -2399,6 +2431,11 @@ msgstr ""
 #: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "{label}, unread messages"
 msgstr "{label}, toki sin"
+
+#. Live read-back under the date of birth fields at sign-up, two short sentences. label is the formatted date, such as March 4, 2001. Do not use a middle dot or other separator symbol.
+#: src/features/auth/flow/BirthdayFields.tsx
+msgid "{label}. We'll never show this publicly."
+msgstr ""
 
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "{languageName} flag"
@@ -2876,6 +2913,11 @@ msgstr ""
 msgid "{productName} could not connect to the update service. Check your connection and try again."
 msgstr ""
 
+#. Status shown in the desktop app when it stopped checking the browser sign-in because the instance could not be reached. productName is the app name, such as Fluxer. instanceName is the server name. "Try again" is the label of the button below and must match its translation.
+#: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
+msgid "{productName} couldn't connect to {instanceName} to check whether your browser approved this sign-in. Check your connection, then select \"Try again\"."
+msgstr ""
+
 #. Title of the startup failure screen. productName is the app name, such as Fluxer.
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "{productName} couldn't start"
@@ -3019,6 +3061,11 @@ msgstr ""
 #. Label in the invites disabled modal.
 #: src/features/invite/components/alerts/InvitesDisabledModal.tsx
 msgid "{productName} spotted a possible raid here. Invites are paused. Try again later."
+msgstr ""
+
+#. Status shown when browser sign-in status polling gives up after repeated failures. productName is the app name, such as Fluxer.
+#: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
+msgid "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code."
 msgstr ""
 
 #. Label in the notifications.
@@ -3173,11 +3220,6 @@ msgstr ""
 msgid "{role} moved to position {position} of {total}."
 msgstr ""
 
-#. OAuth authorize page error shown when the authorization link asks for a scope this app does not offer. Preserve {scope}, it is the technical scope name inserted by code.
-#: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
-msgid "{scope} is not a supported scope."
-msgstr ""
-
 #. AFK timeout label for a stored custom duration shown in the idle settings section.
 #. Generic duration label for a whole number of seconds.
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/IdleSettingsSection.tsx
@@ -3190,8 +3232,19 @@ msgstr ""
 msgid "{seconds, plural, one {Your invite link expires in # second.} other {Your invite link expires in # seconds.}}"
 msgstr ""
 
-#: src/features/auth/flow/GiftHeader.tsx
+#. Small line above the gift name on the sign-in screen opened from a gift link. sender is a display name.
+#: src/features/auth/flow/AuthResourceIdentity.tsx
 msgid "{sender} sent you a gift"
+msgstr ""
+
+#. Line under the heading on a gift link that expired before anyone claimed it. duration is what the gift was, such as 1 month of Plutonium. sender is the display name of the person who sent it.
+#: src/features/expressions/components/pages/GiftAuthPageConfig.tsx
+msgid "{sender}'s gift of {duration} expired. Ask them for a new link."
+msgstr ""
+
+#. Line under the heading on a gift link that someone already claimed. duration is what the gift was, such as 1 month of Plutonium. sender is the display name of the person who sent it.
+#: src/features/expressions/components/pages/GiftAuthPageConfig.tsx
+msgid "{sender}'s gift of {duration} was already claimed. Ask them if that's a mistake."
 msgstr ""
 
 #. In-app notification when someone offers this account one of their Operator Passes. Selecting it opens the offer. {senderName} is a display name. Operator Pass is a product name.
@@ -3866,12 +3919,8 @@ msgstr ""
 msgid "6 months"
 msgstr ""
 
-#. Placeholder for the MFA login one-time password field.
-#. Placeholder in the field where people type the code we emailed them.
 #. Short label in the authentication sudo verification modal. Keep the tone plain and specific.
 #: src/features/auth/components/modals/SudoVerificationModal.tsx
-#: src/features/auth/flow/EmailCodeField.tsx
-#: src/features/auth/flow/MfaScreen.tsx
 msgid "6-digit code"
 msgstr ""
 
@@ -4022,14 +4071,18 @@ msgstr ""
 msgid "A notice members see once before they open a channel. Anyone can continue, including members under 18."
 msgstr ""
 
-#. Hint under the username field at sign-up on instances where usernames get a number tag. example is the username the person typed followed by a sample tag, such as anna#1234.
-#: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
-msgid "A number is added after your username, like {example}. You can change both later."
-msgstr ""
-
 #. Short description of the Operator Pass on the Plutonium page.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "A one-time purchase that comes with a numbered certificate."
+msgstr ""
+
+#. Security settings: first paragraph of the explanation modal shown before adding a passkey.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "A passkey is a sign-in key saved on this device, a security key or your password manager."
+msgstr ""
+
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "A passkey is stored on one device or in one password manager. If you lose access to it, you need another way to sign in."
 msgstr ""
 
 #. Description for has:poll. Sentence case, no trailing punctuation.
@@ -4188,11 +4241,6 @@ msgstr ""
 msgid "Access overrides"
 msgstr ""
 
-#. OAuth scope description shown on the consent screen for the identify scope.
-#: src/features/app/constants/AppConstants.ts
-msgid "Access your basic profile information (username, avatar, etc.)"
-msgstr ""
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Accessibility"
@@ -4272,6 +4320,10 @@ msgstr ""
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
 msgid "Account removal"
+msgstr ""
+
+#: src/features/auth/components/pages/EmailRevertPage.tsx
+msgid "Account secured"
 msgstr ""
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
@@ -4484,11 +4536,6 @@ msgstr ""
 msgid "Add {providerName} connection"
 msgstr ""
 
-#. OAuth scope description shown on the consent screen for the bot scope.
-#: src/features/app/constants/AppConstants.ts
-msgid "Add a bot to a community with requested permissions"
-msgstr ""
-
 #. Placeholder text in the optional comment field of the forward modal.
 #: src/features/messaging/components/modals/ForwardModal.tsx
 msgid "Add a comment (optional)"
@@ -4529,30 +4576,25 @@ msgstr ""
 msgid "Add a label"
 msgstr ""
 
-#. Body of the optional, dismissible offer to add a passkey.
-#: src/features/auth/components/modals/AuthenticatorOfferModal.tsx
-msgid "Add a passkey to sign in with your fingerprint, face or screen lock. You can also do this later in settings."
-msgstr ""
-
 #. Description of the account settings row for single sign-on when the account has no other way to sign in. providerName is the provider name typed by the admin.
 #: src/features/user/components/modals/tabs/account_security_tab/SsoDisconnectRow.tsx
-msgid "Add a password or passkey to your account before you disconnect {providerName}."
-msgstr "o pana e nimi len anu ilo open tawa lipu sina. ni la, sina ken weka e {providerName}."
+msgid "Add a password to your account before you disconnect {providerName}."
+msgstr ""
 
 #. Description of the account settings row for single sign-on when the account has no other way to sign in and the admin has not given the provider a name.
 #: src/features/user/components/modals/tabs/account_security_tab/SsoDisconnectRow.tsx
-msgid "Add a password or passkey to your account before you disconnect single sign-on."
-msgstr "o pana e nimi len anu ilo open tawa lipu sina. ni la, sina ken weka e nasin kama wan."
+msgid "Add a password to your account before you disconnect single sign-on."
+msgstr ""
 
 #. Description of the account settings row for single sign-on when the account has no other way to sign in and the instance allows sign-in with codes sent by email. providerName is the provider name typed by the admin.
 #: src/features/user/components/modals/tabs/account_security_tab/SsoDisconnectRow.tsx
-msgid "Add a password or passkey, or confirm your email address to sign in with emailed codes, before you disconnect {providerName}."
-msgstr "o pana e nimi len anu ilo open, anu o lukin e lon pi nimi sina pi lipu kon. ni la, sina ken kama kepeken nanpa tan lipu kon, li ken weka e {providerName}."
+msgid "Add a password, or confirm your email address to sign in with emailed codes, before you disconnect {providerName}."
+msgstr ""
 
 #. Description of the account settings row for single sign-on when the account has no other way to sign in, the instance allows sign-in with codes sent by email and the admin has not given the provider a name.
 #: src/features/user/components/modals/tabs/account_security_tab/SsoDisconnectRow.tsx
-msgid "Add a password or passkey, or confirm your email address to sign in with emailed codes, before you disconnect single sign-on."
-msgstr "o pana e nimi len anu ilo open, anu o lukin e lon pi nimi sina pi lipu kon. ni la, sina ken kama kepeken nanpa tan lipu kon, li ken weka e nasin kama wan."
+msgid "Add a password, or confirm your email address to sign in with emailed codes, before you disconnect single sign-on."
+msgstr ""
 
 #. Description of the Roles page for members who can edit it, when the community has no self-assignable role sections. A button under it adds a section.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages.ts
@@ -4584,11 +4626,6 @@ msgstr ""
 #: src/features/app/components/layout/app_layout/nagbars/EmailVerificationNagbar.tsx
 #: src/features/user/components/modals/BouncedEmailChangeModal.tsx
 msgid "Add a working email"
-msgstr ""
-
-#. Short label in the authentication browser login handoff modal. Keep the tone plain and specific.
-#: src/features/auth/flow/BrowserLoginHandoffModal.tsx
-msgid "Add account"
 msgstr ""
 
 #. Button or menu action label in the buttons tab. Keep it concise.
@@ -4707,7 +4744,7 @@ msgstr ""
 
 #. Reason shown on an instance that cannot send email, when someone without an email tries to turn on two-factor authentication or add a passkey.
 #: src/features/user/utils/AccountGatePresentation.tsx
-msgid "Add an email and a password to set up two-factor authentication and passkeys."
+msgid "Add an email and a password to set up two-factor authentication."
 msgstr ""
 
 #. Text in the add email dialog on an instance that cannot send email codes.
@@ -4828,7 +4865,7 @@ msgstr ""
 
 #. Reason shown when someone without an email tries to turn on two-factor authentication or add a passkey.
 #: src/features/user/utils/AccountGatePresentation.tsx
-msgid "Add an email to set up two-factor authentication and passkeys."
+msgid "Add an email to set up two-factor authentication."
 msgstr ""
 
 #. Text in the dialog where someone with an unclaimed account adds an email, on an instance that sends email codes.
@@ -4899,11 +4936,6 @@ msgstr ""
 #. Shown under a new self-assignable role section that has no roles. The section cannot be saved like this.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionCard.tsx
 msgid "Add at least one role."
-msgstr ""
-
-#. OAuth authorization destination step title. The user chooses where a bot will be added.
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
-msgid "Add bot to a destination"
 msgstr ""
 
 #. Generic action label that opens the create-channel flow from inside a category or sidebar.
@@ -5037,11 +5069,7 @@ msgstr ""
 msgid "Add override"
 msgstr ""
 
-#. Button in the optional passkey offer.
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/auth/components/modals/AuthenticatorOfferModal.tsx
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
-#: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
 msgid "Add passkey"
 msgstr ""
 
@@ -5320,6 +5348,11 @@ msgstr ""
 msgid "Adding links to Favorites"
 msgstr ""
 
+#. Security settings: third paragraph of the explanation modal shown before adding a passkey.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Adding one doesn't replace your other sign-in methods. You can still sign in with your password or an emailed code."
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Address"
@@ -5386,6 +5419,16 @@ msgstr ""
 msgid "Advanced video settings"
 msgstr ""
 
+#. Security settings: title of the collapsed advanced section that holds passkeys and security keys. Most users never need to open it.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Advanced: passkeys and security keys"
+msgstr ""
+
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+#: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
+msgid "Advanced. Most people don't need passkeys or security keys."
+msgstr ""
+
 #: src/features/theme_settings/components/DesktopWindowSection.tsx
 msgid "Aero Snap and Snap Layouts can stop working while transparency is enabled."
 msgstr ""
@@ -5421,6 +5464,15 @@ msgstr ""
 
 #: src/features/auth/components/modals/AccountDeleteModal.tsx
 msgid "After your account is deleted, you will not be able to delete the messages you sent"
+msgstr ""
+
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+#: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
+msgid "After your password, you'll also need a passkey or a backup code."
+msgstr ""
+
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "After your password, you'll also need a passkey or a backup code. Losing every passkey and your backup codes locks you out."
 msgstr ""
 
 #. Heading of the 18+ section in channel and category settings, and in the community moderation settings tab. Separate from content warnings.
@@ -6122,11 +6174,6 @@ msgstr ""
 msgid "An invalid status was provided. You can now close this tab and return to the app."
 msgstr ""
 
-#. Short label in the authentication auth form. Keep the tone plain and specific.
-#: src/features/auth/hooks/useAuthForm.ts
-msgid "An unexpected error occurred"
-msgstr ""
-
 #. Generic error toast body asking the user to retry.
 #: src/lib/forms/index.tsx
 msgid "An unexpected error occurred. Try again."
@@ -6708,9 +6755,24 @@ msgstr ""
 msgid "Apply to all communities"
 msgstr ""
 
-#. Hint under the sign-in option on the new domain that pairs a newly installed app with the old installed app. productName is the app name.
-#: src/features/auth/flow/AuthLoginLayout.tsx
-msgid "Approve this app from the {productName} app you already use. No password needed."
+#. Primary button in the browser that approves signing in to the desktop or mobile app that asked for it.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "Approve"
+msgstr ""
+
+#. Second line of the Use another device row on the other ways to sign in screen.
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
+msgid "Approve from a device that's signed in."
+msgstr ""
+
+#. Browser tab title of the page opened from the email that approves a sign-in from a new device or location.
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+msgid "Approve new location"
+msgstr ""
+
+#. Title of the browser page where the user approves signing in on the device that asked for it.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "Approve sign-in?"
 msgstr ""
 
 #. Status badge for the application to Explore, shown in the "Explore" tab in community settings. The community has been approved and is listed.
@@ -6852,12 +6914,6 @@ msgstr ""
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Ask before starting calls"
-msgstr ""
-
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
-#: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
-msgid "Ask for a passkey after your password when you sign in"
 msgstr ""
 
 #. Security settings: description under the two-factor authentication card title.
@@ -7202,6 +7258,8 @@ msgstr ""
 msgid "Authenticator"
 msgstr ""
 
+#. Row in the list of two-factor methods during sign-in.
+#: src/features/auth/flow/MfaScreen.tsx
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Authenticator app"
 msgstr ""
@@ -7226,7 +7284,6 @@ msgstr ""
 msgid "Authorization code grant"
 msgstr ""
 
-#: src/features/auth/components/pages/AuthorizeIPPage.tsx
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthErrorState.tsx
 msgid "Authorization failed"
 msgstr ""
@@ -7244,11 +7301,6 @@ msgstr ""
 #. Short label in the authentication OAUTH authorize page. Keep the tone plain and specific.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizeFlowPanel.tsx
 msgid "Authorize application"
-msgstr ""
-
-#. Short label in the authentication authorize IP page. Keep the tone plain and specific.
-#: src/features/auth/components/pages/AuthorizeIPPage.tsx
-msgid "Authorize IP"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -7535,7 +7587,6 @@ msgstr ""
 #. Accessible label of the back button on the Plutonium page in the mobile layout.
 #. Button in the Operator Pass checkout dialog that goes back to the previous step.
 #. Desktop tabs. Button that goes back in the history of the current tab.
-#: src/features/auth/flow/IpAuthorizationScreen.tsx
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/desktop_tabs/components/TabStripMessages.ts
 #: src/features/guild/components/modals/add_guild_modal/GuildCreateForm.tsx
@@ -7609,7 +7660,7 @@ msgstr ""
 
 #. Navigation label that returns from recovery, MFA, or related authentication flows to sign-in.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-msgid "Back to sign-in"
+msgid "Back to sign in"
 msgstr ""
 
 #. Primary button label in the sticker upload error modal that returns to the sticker form.
@@ -7697,6 +7748,8 @@ msgid "Backup"
 msgstr ""
 
 #. Generic field label for one of the one-use codes saved when two-factor authentication was set up.
+#. Row in the list of two-factor methods during sign-in.
+#: src/features/auth/flow/MfaScreen.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Backup code"
 msgstr ""
@@ -7869,6 +7922,11 @@ msgstr ""
 msgid "Before date"
 msgstr ""
 
+#. Security settings: title of the explanation modal shown before the user starts adding a passkey.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Before you add a passkey"
+msgstr ""
+
 #. Short label in the language and locale names. Keep it concise.
 #: src/features/user/utils/LocaleUtils.ts
 msgid "Belarusian"
@@ -7937,16 +7995,6 @@ msgstr ""
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Biography"
-msgstr ""
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Biometric"
-msgstr ""
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Biometrics"
 msgstr ""
 
 #. Short label in the video tab for the screen share video bitrate select. Keep it concise. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -8226,11 +8274,6 @@ msgstr ""
 msgid "Bot profile"
 msgstr ""
 
-#. Short label in the authentication OAUTH scopes step. Keep the tone plain and specific.
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "Bot scope requested"
-msgstr ""
-
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Bot token"
@@ -8504,12 +8547,12 @@ msgstr ""
 
 #. Notice right above the Create account button when the instance only has terms of service.
 #: src/features/auth/flow/RegistrationLegalNotice.tsx
-msgid "By creating an account, you agree to the <0>terms of service</0>."
+msgid "By creating an account, you agree to the <0>Terms</0>."
 msgstr ""
 
-#. Notice right above the Create account button. Creating the account accepts the terms of service. The privacy policy is only explained, people never agree to it.
+#. Notice right above the Create account button. Creating the account accepts the Terms. The Privacy Policy is only explained, people never agree to it. Terms and Privacy Policy are document names.
 #: src/features/auth/flow/RegistrationLegalNotice.tsx
-msgid "By creating an account, you agree to the <0>terms of service</0>. The <1>privacy policy</1> explains how we handle your data."
+msgid "By creating an account, you agree to the <0>Terms</0>. Our <1>Privacy Policy</1> explains how we handle your data."
 msgstr ""
 
 #. Line directly above the payment button in the Operator Pass checkout dialog on an instance that links no terms of service. The linked text names the Operator Pass terms document. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
@@ -8816,6 +8859,11 @@ msgstr ""
 msgid "Can't upload files here"
 msgstr ""
 
+#. Help text on the list of two-factor methods when the account has no backup codes. Tells people how to reach support.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Can't use any of these? Contact support from the email address on your account."
+msgstr ""
+
 #. Action label for dismissing a mass-mention warning.
 #. Button label that closes the emoji rename popout without saving.
 #. Button that closes the delete channel confirmation without deleting.
@@ -8834,7 +8882,6 @@ msgstr ""
 #: src/features/auth/components/modals/PasskeyNameModal.tsx
 #: src/features/auth/components/modals/PasskeyPinModal.tsx
 #: src/features/auth/components/modals/SudoVerificationModal.tsx
-#: src/features/auth/flow/BrowserLoginHandoffModal.tsx
 #: src/features/channel/components/bottomsheets/CreateDMBottomSheet.tsx
 #: src/features/channel/components/MentionEveryonePopout.tsx
 #: src/features/channel/components/modals/ChannelDeleteModal.tsx
@@ -8978,6 +9025,11 @@ msgstr ""
 msgid "Cannot delete account"
 msgstr ""
 
+#. Note under a password field while Caps Lock is turned on.
+#: src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx
+msgid "Caps Lock is on"
+msgstr ""
+
 #. Section header in the Linux audio source picker. Lists capture-target options (entire system / specific apps).
 #: src/features/voice/components/AudioSourcePickerLinux.tsx
 msgid "Capture"
@@ -9113,8 +9165,12 @@ msgstr ""
 msgid "Centered"
 msgstr ""
 
+#. Button that goes back to the date of birth fields to fix the date shown above it.
 #. Link on the setup wizard review screen that goes back to one answer.
+#. Text button next to the Your answers heading on the details step of the DSA report form. Goes back to the reason questions.
 #: src/features/app/components/setup/SetupReviewStep.tsx
+#: src/features/auth/flow/DateOfBirthReadback.tsx
+#: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "Change"
 msgstr ""
 
@@ -9149,6 +9205,11 @@ msgstr ""
 #: src/features/premium/components/operator_pass/checkout/CheckoutNoticeStage.tsx
 #: src/features/user/components/modals/tabs/account_security_tab/AccountTab.tsx
 msgid "Change email"
+msgstr ""
+
+#. Accessible name of the email chip on sign-in steps. Pressing it goes back to the email field.
+#: src/features/auth/flow/AuthStep.tsx
+msgid "Change email: {email}"
 msgstr ""
 
 #. Button that picks a different emoji for a poll answer.
@@ -9904,6 +9965,11 @@ msgstr ""
 msgid "Check that a microphone is connected and turned on in your system sound settings. If you installed {PRODUCT_NAME} as a Flatpak or Snap, also allow it to use your microphone in the app permissions."
 msgstr ""
 
+#. Label above the sign-in code on the browser approval page when the app cannot be signed in automatically.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "Check that this matches the code on the other device."
+msgstr ""
+
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "Check the <0>status page</0> for updates."
 msgstr ""
@@ -9918,12 +9984,14 @@ msgstr ""
 msgid "Check your choices"
 msgstr ""
 
+#. DSA report page: text under the title when the report questions could not be loaded.
 #. Error-state description in the channel and chat gif picker view.
 #. Shown under the title when favorites or bookmarks failed to load. A Try again button follows.
 #: src/features/app/components/BootstrapErrorScreen.tsx
 #: src/features/app/components/dialogs/LoadableSettingsModals.tsx
 #: src/features/channel/components/pickers/gif/GifPickerView.tsx
 #: src/features/favorites/components/FavoritesMessages.ts
+#: src/features/moderation/components/report/ReportStepReason.tsx
 #: src/features/user/components/modals/tabs/applications_tab/index.tsx
 msgid "Check your connection and try again."
 msgstr ""
@@ -9933,18 +10001,22 @@ msgstr ""
 msgid "Check your connection, then try again."
 msgstr ""
 
-#. Heading of the IP authorization screen while it waits for the emailed authorization link.
-#. Heading of the sign-in step where people type the code we emailed them.
-#. Heading shown after a password reset link was requested.
-#: src/features/auth/flow/ForgotPasswordForm.tsx
-#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
 #: src/features/auth/flow/IpAuthorizationScreen.tsx
-msgid "Check your email"
+msgid "Check your connection. We'll keep waiting once you're back online."
 msgstr ""
 
-#. Instruction on the IP authorization screen. emailAddress is the address that received the login email.
+#. Error under the date of birth fields when the date does not exist or is in the future.
+#: src/features/auth/flow/DateOfBirthField.tsx
+msgid "Check your date of birth."
+msgstr ""
+
+#. Heading of the screen shown after signing in from a new device or location, while it waits for the emailed approval link.
+#. Heading of the sign-in and sign-up step where people type the code we emailed them.
+#. Heading shown after a password reset link was requested.
+#: src/features/auth/flow/ForgotPasswordForm.tsx
+#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
 #: src/features/auth/flow/IpAuthorizationScreen.tsx
-msgid "Check your inbox at {emailAddress} for the authorization link."
+msgid "Check your email"
 msgstr ""
 
 #: src/features/app/components/dialogs/components/EmailVerificationAlert.tsx
@@ -9983,6 +10055,10 @@ msgstr ""
 #. Title while the browser looks up the sign-in request from the app.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
 msgid "Checking the sign-in request…"
+msgstr ""
+
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Checking your link"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -10038,7 +10114,6 @@ msgstr ""
 #. Button next to a friend in the list of people an Operator Pass can be passed on to.
 #. Button that opens the file picker for an empty branding image field in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
-#: src/features/moderation/components/report/ReportBreadcrumbs.tsx
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
 msgid "Choose"
 msgstr ""
@@ -10076,6 +10151,10 @@ msgstr ""
 #. Body copy in the auth preferences step. Keep it brief and plain.
 #: src/features/auth/flow/client_intro/AuthClientPreferencesStep.tsx
 msgid "Choose a language and theme. Your account preferences can replace these after you sign in."
+msgstr ""
+
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Choose a new password"
 msgstr ""
 
 #: src/features/user/components/modals/PasswordChangeModal.tsx
@@ -10207,6 +10286,16 @@ msgstr ""
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
 msgid "Choose how times are displayed throughout the app"
+msgstr ""
+
+#. Heading of the screen that lists other ways to sign in, such as a passkey or another device.
+#: src/features/auth/flow/identifier_first/AuthIdentifierOtherWaysStep.tsx
+msgid "Choose how to sign in"
+msgstr ""
+
+#. Heading of the list of two-factor methods during sign-in.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Choose how to verify"
 msgstr ""
 
 #. Plutonium subscription payment method picker description, generic fallback when no country-specific copy applies.
@@ -10378,6 +10467,11 @@ msgstr ""
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
 msgid "Choose your language"
+msgstr ""
+
+#. Heading of the sign-up step where a new person picks their display name and username, before their account is created.
+#: src/features/auth/flow/SignUpProfileCopy.ts
+msgid "Choose your name"
 msgstr ""
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
@@ -10903,9 +10997,10 @@ msgid "Coal theme"
 msgstr ""
 
 #. Generic field label for a short verification or backup code the user types in.
+#. Label of the field in the browser where the user types the 12-character code shown on the device that is signing in.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/invite/components/InviteListItem.tsx
-#: src/features/moderation/components/report/ReportBreadcrumbs.tsx
 msgid "Code"
 msgstr ""
 
@@ -10924,13 +11019,9 @@ msgstr ""
 msgid "Code blocks"
 msgstr ""
 
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
+#. Heading of the Sign in from another device screen when the shown code timed out.
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
 msgid "Code expired"
-msgstr ""
-
-#. Label of the field in the browser where the user types the 12-character code shown in the desktop or mobile app. productName is the app name, such as Fluxer.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Code from the {productName} app"
 msgstr ""
 
 #. Short label in the authentication claim account modal. Keep the tone plain and specific.
@@ -11262,11 +11353,7 @@ msgstr ""
 
 #. Field label on the details step of the DSA report form (community report). The reported community's snowflake ID.
 #: src/features/moderation/components/report/ReportStepDetails.tsx
-msgid "Community ID"
-msgstr ""
-
-#: src/features/moderation/components/report/ReportStepDetails.tsx
-msgid "Community ID is required."
+msgid "Community link or ID"
 msgstr ""
 
 #. Title of the developer-mode community member debug modal.
@@ -11451,11 +11538,6 @@ msgstr ""
 #: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Completed"
 msgstr "pini"
-
-#: src/features/auth/components/pages/SignInLinkPage.tsx
-#: src/features/auth/components/pages/SsoCallbackPage.tsx
-msgid "Completing sign-in…"
-msgstr ""
 
 #. Announced by screen readers in the code editor of the quick CSS editor. Name of the list of suggestions.
 #: src/features/theme_settings/editor/EditorPhrases.ts
@@ -11790,7 +11872,7 @@ msgstr ""
 
 #. Reason shown when someone with an unconfirmed email tries to turn on two-factor authentication or add a passkey.
 #: src/features/user/utils/AccountGatePresentation.tsx
-msgid "Confirm your email to set up two-factor authentication and passkeys."
+msgid "Confirm your email to set up two-factor authentication."
 msgstr ""
 
 #. Reason shown when someone with an unconfirmed email tries to start or join a call.
@@ -11813,9 +11895,9 @@ msgstr ""
 msgid "Confirm your email to talk in this community."
 msgstr ""
 
-#. Row in the two-factor authentication card shown when the account email is not confirmed yet. Two-factor authentication and passkeys stay locked until it is.
+#. Row in the two-factor authentication card shown when the account email is not confirmed yet. Two-factor authentication stays locked until it is.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
-msgid "Confirm your email to turn on two-factor authentication or add a passkey."
+msgid "Confirm your email to turn on two-factor authentication."
 msgstr ""
 
 #. Reason shown when someone with an unconfirmed email tries to vote in a poll.
@@ -12095,18 +12177,14 @@ msgstr ""
 msgid "Context menus can be opened with left-click (on buttons) or right-click (on other elements). This demonstrates various menu items including checkboxes, radio buttons, sliders, and submenus."
 msgstr ""
 
-#. Button on the sign-up profile step that goes on to the email code.
 #. Button that confirms regenerating account recovery backup codes.
 #. Button that confirms signing out selected saved devices.
 #. Generic primary button label that advances a multi-step flow.
-#. OAuth authorization primary button. Advances to the next step after choosing an account.
 #. Primary button in the Operator Pass checkout dialog that goes to the next step.
 #: src/features/auth/components/modals/BackupCodesRegenerateModal.tsx
 #: src/features/auth/components/modals/BackupCodesViewModal.tsx
 #: src/features/auth/components/modals/DeviceRevokeModal.tsx
 #: src/features/auth/components/modals/PasskeyPinModal.tsx
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthAccountStep.tsx
-#: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
@@ -12120,18 +12198,26 @@ msgstr ""
 msgid "Continue in the {productName} app."
 msgstr ""
 
-#: src/features/auth/flow/DesktopDeepLinkPrompt.tsx
-msgid "Continue in the desktop app."
-msgstr ""
-
 #. Title in the desktop app while it waits for the user to sign in on the browser page it opened.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
 msgid "Continue in your browser"
 msgstr ""
 
+#. Text under the heading of the first sign-in screen when an app asked to connect to the account. appName is the name of that app.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "Continue to {appName}."
+msgstr ""
+
 #. Button in the confirmation shown on mobile before opening the payment page for the Operator Pass. {paymentProviderName} is the payment processor name.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Continue to {paymentProviderName}"
+msgstr ""
+
+#. Button after a new password was saved. It opens the app signed in. productName is the app name, such as Fluxer.
+#. Primary button on a finished or closed screen, such as a verified email or a used gift link. It opens the app or sign-in. productName is the app name, such as Fluxer.
+#: src/features/auth/AuthMessageDescriptors.ts
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Continue to {productName}"
 msgstr ""
 
 #. Button in the gift time confirmation that proceeds to subscription checkout.
@@ -12156,11 +12242,6 @@ msgstr ""
 #. Button label that starts single sign-on.
 #: src/features/auth/flow/AuthSsoPanel.tsx
 msgid "Continue with SSO"
-msgstr ""
-
-#. Quiet text button on the sign-in screen that creates an account without an email address.
-#: src/features/auth/flow/identifier_first/AuthIdentifierEmailStep.tsx
-msgid "Continue without email"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -12315,6 +12396,7 @@ msgstr ""
 #: src/features/app/components/setup/SetupTokenStep.tsx
 #: src/features/auth/components/modals/BackupCodesModal.tsx
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
+#: src/features/auth/flow/HandoffCodeDisplay.tsx
 #: src/features/channel/components/textarea/TextareaContextMenu.tsx
 #: src/features/gift/components/GiftSendModal.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -12384,7 +12466,6 @@ msgid "Copy channel link"
 msgstr ""
 
 #. Action label that copies a code block to the clipboard.
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Copy code"
 msgstr ""
@@ -12797,6 +12878,10 @@ msgstr ""
 msgid "Couldn't answer the offer. Try again."
 msgstr ""
 
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+msgid "Couldn't approve this location"
+msgstr ""
+
 #. Body of the generic fallback block-user error modal.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't block this user. Try again."
@@ -12912,6 +12997,13 @@ msgstr ""
 #. Toast shown when joining a voice channel fails because the connection timed out or the transport dropped.
 #: src/features/voice/engine/media_engine_facade/shared.ts
 msgid "Couldn't connect to voice. Please try again."
+msgstr ""
+
+#. Error on a sign-in or sign-up form when the request did not reach the server.
+#. Error under the field on a sign-in or sign-up step when the request did not reach the server.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+#: src/features/auth/hooks/useAuthForm.ts
+msgid "Couldn't connect. Check your connection."
 msgstr ""
 
 #. Title of the error dialog shown when converting a channel between a text channel and an announcement channel failed.
@@ -13056,6 +13148,11 @@ msgstr ""
 msgid "Couldn't export your favorites. Try again."
 msgstr ""
 
+#. Heading when the account made on the website could not be signed in. The reason is shown under it.
+#: src/features/auth/components/pages/StartPage.tsx
+msgid "Couldn't finish setting up your account"
+msgstr ""
+
 #. Status message shown when forgetting a trusted instance certificate from the instance selector fails.
 #: src/features/auth/flow/InstanceSelector.tsx
 msgid "Couldn't forget the trusted certificate. Try again."
@@ -13150,8 +13247,18 @@ msgstr ""
 msgid "Couldn't load posts. Try again later."
 msgstr ""
 
+#. DSA report page: title of the reason step when its questions could not be loaded. A Try again button follows.
+#: src/features/moderation/components/report/ReportStepReason.tsx
+msgid "Couldn't load questions"
+msgstr ""
+
 #: src/features/app/components/dialogs/LoadableSettingsModals.tsx
 msgid "Couldn't load settings"
+msgstr ""
+
+#. Report flow: error shown when the report questions could not be loaded. A Try again button follows.
+#: src/features/moderation/components/report_flow/ReportFlowCopy.ts
+msgid "Couldn't load the form. Check your connection."
 msgstr ""
 
 #. Notice when the incoming Operator Pass offer could not be loaded.
@@ -13162,11 +13269,6 @@ msgstr ""
 #. Error in the Operator Pass checkout dialog when the price could not be loaded.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Couldn't load the price. Try again."
-msgstr ""
-
-#. Report flow: error shown when the report questions could not be loaded. A Try again button follows.
-#: src/features/moderation/components/report_flow/ReportFlowCopy.ts
-msgid "Couldn't load the report form."
 msgstr ""
 
 #. Error text in the community soundboard settings when the sound list fails to load.
@@ -13441,6 +13543,11 @@ msgstr ""
 msgid "Couldn't send invite. Try again."
 msgstr ""
 
+#. Status on the new device or location screen when sending the approval email again failed.
+#: src/features/auth/flow/IpAuthorizationScreen.tsx
+msgid "Couldn't send the email again. Try again in a moment."
+msgstr ""
+
 #. Body of the generic fallback friend-request error modal.
 #. Generic error toast when sending a friend request fails with no recognized API error code.
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
@@ -13471,6 +13578,11 @@ msgstr ""
 #. Heading when a one-time sign-in link could not sign the person in.
 #: src/features/auth/components/pages/SignInLinkPage.tsx
 msgid "Couldn't sign you in"
+msgstr ""
+
+#. Heading on the SSO callback page when single sign-on failed. providerName is the organisation's sign-in provider, shown as typed by the admin.
+#: src/features/auth/components/pages/SsoCallbackPage.tsx
+msgid "Couldn't sign you in with {providerName}"
 msgstr ""
 
 #. Toast error shown when starting the OAuth flow for a connection provider fails. Preserve {providerName}; it is the provider name, inserted by code, and must appear verbatim in the translation.
@@ -13650,6 +13762,10 @@ msgstr ""
 msgid "Couldn't verify with passkey. Try again."
 msgstr ""
 
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+msgid "Couldn't verify your email"
+msgstr ""
+
 #. Error modal title shown when withdrawing an application to Explore fails.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
 msgid "Couldn't withdraw application"
@@ -13705,6 +13821,11 @@ msgstr ""
 msgid "Create & share"
 msgstr ""
 
+#. Heading of the step shown after someone types an email that no account uses yet. Nothing is created yet. productName is the app name, such as Fluxer.
+#: src/features/auth/flow/identifier_first/AuthIdentifierConfirmNewStep.tsx
+msgid "Create a {productName} account?"
+msgstr ""
+
 #. Action button label in the add community modal. Starts the create-community flow.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Create a community"
@@ -13740,6 +13861,13 @@ msgstr ""
 msgid "Create a new recovery kit?"
 msgstr ""
 
+#. Heading of the sign-up step where a new person picks a password.
+#. Heading of the sign-up step where people pick a password.
+#: src/features/auth/flow/AuthRegisterFormCore.tsx
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "Create a password"
+msgstr ""
+
 #. Title of the dialog for creating a poll.
 #: src/features/messaging/components/modals/poll/CreatePollModal.tsx
 msgid "Create a poll"
@@ -13765,14 +13893,11 @@ msgstr ""
 msgid "Create account to claim gift"
 msgstr ""
 
+#. Heading of the first sign-up step, where people type their email.
 #. Title of the registration step in the account switcher, used to add another saved account.
 #: src/features/auth/components/accounts/account_switcher_modal/AccountSwitcherRegisterStep.tsx
-#: src/features/auth/components/pages/RegisterPage.tsx
+#: src/features/auth/flow/AuthRegisterFormCore.tsx
 msgid "Create an account"
-msgstr ""
-
-#: src/features/auth/flow/GiftHeader.tsx
-msgid "Create an account to claim your gift"
 msgstr ""
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
@@ -13842,10 +13967,6 @@ msgstr ""
 #. Permission name: allows creating invite links.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Create invite links"
-msgstr ""
-
-#: src/features/auth/components/pages/VerifyEmailPage.tsx
-msgid "Create new account"
 msgstr ""
 
 #. Button or menu action label in the duplicate group confirm modal. Keep it concise.
@@ -14096,6 +14217,8 @@ msgid "Currency"
 msgstr ""
 
 #. Small tag next to the privacy setup option that matches the current setting.
+#. Tag at the end of the row for the method that is in use now, on a screen that lists ways to sign in.
+#: src/features/auth/flow/AuthStep.tsx
 #: src/features/user/components/modals/PrivacySetupModal.tsx
 msgid "Current"
 msgstr ""
@@ -14617,6 +14740,11 @@ msgstr ""
 #. Date format option that writes day/month/year. Keep it concise.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "Day first"
+msgstr ""
+
+#. Placeholder in the empty day box of the date of birth field. Shows the shape of a two-digit day.
+#: src/features/auth/flow/DateOfBirthField.tsx
+msgid "DD"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -15349,9 +15477,11 @@ msgstr ""
 
 #. Short label in the settings dialog permission components. Keep the tone plain and specific.
 #. Short label in the settings dialog permission components. Keep the tone plain and specific.
+#. Text button in the browser that refuses the sign-in request from the desktop or mobile app.
 #. Value in the unsaved changes summary, as in "Send messages set to Deny for Moderators".
 #: src/features/app/components/dialogs/shared/PermissionComponents.tsx
 #: src/features/app/components/dialogs/shared/PermissionComponentsRedesign.tsx
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
 #: src/features/channel/components/modals/channel_tabs/channel_permissions_tab/ChannelPermissionMessages.ts
 msgid "Deny"
 msgstr ""
@@ -15553,7 +15683,8 @@ msgstr ""
 msgid "Detail"
 msgstr ""
 
-#: src/features/moderation/components/report/ReportBreadcrumbs.tsx
+#. Link at the end of a notice from the server admin on the sign-in screen. Opens the page the admin added.
+#: src/features/auth/flow/identifier_first/AuthIdentifierEmailStep.tsx
 msgid "Details"
 msgstr ""
 
@@ -15683,6 +15814,42 @@ msgstr ""
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
 msgid "Dictionary"
+msgstr ""
+
+#. Line on the new account step when the typed email looks like a typo. suggestion is the corrected address. Pressing it switches to that address.
+#: src/features/auth/flow/identifier_first/AuthIdentifierConfirmNewStep.tsx
+msgid "Did you mean <0><1>{suggestion}</1></0>?"
+msgstr ""
+
+#. Hint on the new device or location screen while the approval email cannot be sent again yet. countdown is a time like 0:29.
+#. Hint under the email code boxes while a new code cannot be sent yet. countdown is a time like 0:29. The words inside the tag stay on one line.
+#. Shown on the reset link sent screen while another link cannot be sent yet. countdown is a time like 0:59. The words inside the tag stay on one line.
+#: src/features/auth/flow/ForgotPasswordForm.tsx
+#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
+#: src/features/auth/flow/IpAuthorizationScreen.tsx
+msgid "Didn't get it? Check spam, or <0>resend in {countdown}</0>."
+msgstr ""
+
+#. Hint under the code field on the report page once a new code can be sent. The button sends a new code.
+#. Hint under the email code boxes once a new code can be sent. The button sends a new code.
+#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
+#: src/features/moderation/components/report/ReportStepVerification.tsx
+msgid "Didn't get it? Check spam, or <0>send a new code</0>."
+msgstr ""
+
+#. Shown on the reset link sent screen once the link can be sent again. The text button sends it again.
+#: src/features/auth/flow/ForgotPasswordForm.tsx
+msgid "Didn't get it? Check spam, or <0>send it again</0>."
+msgstr ""
+
+#. Hint on the new device or location screen once the approval email can be sent again. The button sends it again.
+#: src/features/auth/flow/IpAuthorizationScreen.tsx
+msgid "Didn't get it? Check spam, or <0>send the email again</0>."
+msgstr ""
+
+#. Hint under the code field on the report page while a new code cannot be sent yet. countdown is a time like 0:29.
+#: src/features/moderation/components/report/ReportStepVerification.tsx
+msgid "Didn't get it? Check spam, or resend in {countdown}."
 msgstr ""
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx
@@ -16342,6 +16509,11 @@ msgstr ""
 msgid "Domain moved nagbar"
 msgstr ""
 
+#. Security settings: last paragraph of the explanation modal shown before adding a passkey.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Don't add one on a shared computer."
+msgstr ""
+
 #. Label in the inbox commands.
 #: src/features/inbox/commands/InboxCommands.tsx
 #: src/features/voice/components/modals/HideOwnCameraConfirmModal.tsx
@@ -16356,10 +16528,6 @@ msgstr ""
 #. Message-history-deletion option when banning a member. Keeps all of the member's messages.
 #: src/features/moderation/constants/BanDeleteMessageOptions.ts
 msgid "Don't delete any"
-msgstr ""
-
-#: src/features/auth/components/pages/ForgotPasswordPage.tsx
-msgid "Don't have an account?"
 msgstr ""
 
 #. Link under the Weblate line in the language settings. It opens a help article on fluxer.com about suggesting a new language and helping translate the app. Keep it a short question.
@@ -16414,12 +16582,16 @@ msgstr ""
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/input/components/KeybindRecorder.tsx
-#: src/features/moderation/components/report/ReportBreadcrumbs.tsx
 #: src/features/search/components/search/ChannelFilterSheet.tsx
 #: src/features/search/components/search/HasFilterSheet.tsx
 #: src/features/search/components/search/UserFilterSheet.tsx
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
 msgid "Done"
+msgstr ""
+
+#. Read out by screen readers before a password rule that the typed password meets.
+#: src/features/auth/flow/PasswordRules.tsx
+msgid "Done:"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -17159,7 +17331,6 @@ msgstr ""
 #. Review row label for the email service.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
-#: src/features/moderation/components/report/ReportBreadcrumbs.tsx
 msgid "Email"
 msgstr ""
 
@@ -17174,8 +17345,6 @@ msgid "Email added"
 msgstr ""
 
 #. Short label in the inputs tab. Keep it concise.
-#. Short label in the moderation report step email. Keep it concise. Keep the tone plain and specific.
-#: src/features/moderation/components/report/ReportStepEmail.tsx
 #: src/features/user/components/modals/tabs/account_security_tab/AccountTab.tsx
 #: src/features/user/components/modals/tabs/component_gallery_tab/ComponentGalleryTabInputsTab.tsx
 msgid "Email address"
@@ -17211,10 +17380,6 @@ msgstr ""
 msgid "Email me a code"
 msgstr ""
 
-#: src/features/moderation/components/report/ReportStepUnavailable.tsx
-msgid "Email reports aren't available here"
-msgstr ""
-
 #. Primary button in the help dialog opened from "My text didn't go through". Opens a new email to support with the account details filled in.
 #: src/features/user/components/modals/MessagingPausedHelpModal.tsx
 msgid "Email support"
@@ -17230,16 +17395,13 @@ msgid "Email verification required"
 msgstr ""
 
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
 #: src/features/channel/components/channel_header_components/developer_tools/DeveloperOptionLabels.ts
 msgid "Email verified"
 msgstr ""
 
 #: src/features/channel/components/channel_header_components/developer_tools/AccountPremiumMenu.tsx
 msgid "Email verified override"
-msgstr ""
-
-#: src/features/auth/components/pages/VerifyEmailPage.tsx
-msgid "Email verified successfully"
 msgstr ""
 
 #. Notice in the Operator Pass checkout dialog when emails to the account address bounced. The purchase confirmation is the email sent before the certificate is delivered. Operator Pass is a product name.
@@ -17818,6 +17980,16 @@ msgstr ""
 msgid "Enter a name, or turn off \"Show me on the Operators' wall\"."
 msgstr ""
 
+#. Error under the display name field when someone tries to create an account without typing a name.
+#: src/features/auth/flow/InstantAccountForm.tsx
+msgid "Enter a name."
+msgstr ""
+
+#. Error under the password field at sign-up when it was left empty.
+#: src/features/auth/flow/AuthRegisterFormCore.tsx
+msgid "Enter a password."
+msgstr ""
+
 #. Error under the SMTP port field.
 #: src/features/app/components/setup/SetupEmailSteps.tsx
 msgid "Enter a port between 1 and 65535."
@@ -17843,6 +18015,11 @@ msgstr ""
 msgid "Enter a site address like https://example.com."
 msgstr ""
 
+#. Error under the username field at sign-up when it was left empty.
+#: src/features/auth/flow/AuthRegisterFormCore.tsx
+msgid "Enter a username."
+msgstr ""
+
 #. Validation error in the import-template form when the entered URL or code is malformed. {theOtherPlatform} is a third-party product name placeholder.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Enter a valid {theOtherPlatform} template URL or code."
@@ -17853,8 +18030,10 @@ msgstr ""
 msgid "Enter a valid CNPJ, or leave the field empty."
 msgstr ""
 
+#. Error under the email field on the report page when the address is not a valid email.
 #. Inline validation error on the email step of the DSA report flow when the email is malformed.
 #: src/features/moderation/components/pages/ReportPage.tsx
+#: src/features/moderation/components/report/ReportStepEmail.tsx
 msgid "Enter a valid email address."
 msgstr ""
 
@@ -17871,6 +18050,21 @@ msgstr ""
 #. Error text in the add friend form on instances where people sign in with a username and have no tag.
 #: src/features/channel/components/direct_message/AddFriendForm.tsx
 msgid "Enter a valid username."
+msgstr ""
+
+#. Error under the code boxes on the browser page when the user submits before typing the whole code from the other device. count is the code length, such as 12.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "Enter all {count} characters of the code."
+msgstr ""
+
+#. Inline validation error on the verification step of the DSA report flow when the code is not complete yet.
+#: src/features/moderation/components/pages/ReportPage.tsx
+msgid "Enter all 8 characters."
+msgstr ""
+
+#. Error under an email field when the text is not an email address. Keep name@example.com as it is.
+#: src/features/auth/AuthMessageDescriptors.ts
+msgid "Enter an email address like name@example.com."
 msgstr ""
 
 #. Error under the from address field in the setup wizard.
@@ -17899,9 +18093,9 @@ msgstr ""
 msgid "Enter gift code…"
 msgstr ""
 
-#. MFA code entry instructions shown when the account uses passkeys as its second factor.
+#. Text under the heading of the two-factor sign-in step when a backup code is used. The words inside the tag stay on one line.
 #: src/features/auth/flow/MfaScreen.tsx
-msgid "Enter one of your backup codes if you can't use your passkey."
+msgid "Enter one of the backup codes you saved when you set up <0>two-step verification</0>."
 msgstr ""
 
 #. Body text in the authentication sudo verification modal, shown when the only code the account can enter is a backup code. Keep the tone plain and specific.
@@ -17924,29 +18118,26 @@ msgstr ""
 msgid "Enter text"
 msgstr ""
 
-#. MFA code entry instructions. digitCount is the expected authenticator-code length.
-#: src/features/auth/flow/MfaScreen.tsx
-msgid "Enter the {digitCount}-digit code from your authenticator app or a backup code."
-msgstr ""
-
 #. Helper text for the TOTP removal code field. digitCount is the expected authenticator-code length.
 #: src/features/auth/components/modals/MfaTotpDisableModal.tsx
 msgid "Enter the {digitCount}-digit code from your authenticator app or one of your backup codes."
 msgstr ""
 
 #. Helper text for the TOTP setup code field. digitCount is the expected authenticator-code length.
+#. Text under the heading of the two-factor sign-in step. digitCount is the expected authenticator-code length.
 #: src/features/auth/components/modals/MfaTotpEnableModal.tsx
+#: src/features/auth/flow/MfaScreen.tsx
 msgid "Enter the {digitCount}-digit code from your authenticator app."
+msgstr ""
+
+#. Error under the email code field when fewer than 6 digits were typed.
+#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
+msgid "Enter the 6-digit code from the email."
 msgstr ""
 
 #. Inline validation error on the verification step of the DSA report flow when the code field is empty.
 #: src/features/moderation/components/pages/ReportPage.tsx
 msgid "Enter the code before continuing."
-msgstr ""
-
-#. Title of the browser page where the user types the 12-character code the app shows under Signing in on another device. PRODUCT_NAME is the app name, such as Fluxer.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Enter the code from the {PRODUCT_NAME} app"
 msgstr ""
 
 #. Body text in the authentication sudo verification modal. Keep the tone plain and specific.
@@ -17969,9 +18160,7 @@ msgid "Enter the code we emailed to your new address."
 msgstr ""
 
 #. Text in the confirm-identity dialog after a code was emailed. email is the address it went to.
-#. Text under the heading of the email code step. email is the address the code went to.
 #: src/features/auth/components/modals/SudoVerificationModal.tsx
-#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
 msgid "Enter the code we sent to {email}."
 msgstr ""
 
@@ -17997,6 +18186,11 @@ msgstr ""
 msgid "Enter the new email you want to use. We'll send a code there next."
 msgstr ""
 
+#. Text under the heading of the password step of sign-in.
+#: src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx
+msgid "Enter the password for your account."
+msgstr ""
+
 #. Helper text in the security key PIN modal. Keep the tone plain and specific.
 #: src/features/auth/components/modals/PasskeyPinModal.tsx
 msgid "Enter the PIN for your security key to continue."
@@ -18012,14 +18206,6 @@ msgstr ""
 msgid "Enter this code in your browser"
 msgstr ""
 
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
-msgid "Enter this code in your browser to complete sign-in."
-msgstr ""
-
-#: src/features/auth/flow/BrowserLoginHandoffModal.tsx
-msgid "Enter this code in your old {PRODUCT_NAME} app to complete sign-in."
-msgstr ""
-
 #: src/features/channel/components/EditingMessageInput.tsx
 msgid "Enter to <0><1>save</1></0>"
 msgstr ""
@@ -18033,8 +18219,19 @@ msgstr ""
 msgid "Enter verification code"
 msgstr ""
 
-#: src/features/auth/flow/ForgotPasswordForm.tsx
-msgid "Enter your email address and we'll send you a link to reset your password."
+#. Title of the browser page where the user types the 12-character code shown on the device that is signing in.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "Enter your code"
+msgstr ""
+
+#. Error under the date of birth fields when a part is missing.
+#: src/features/auth/flow/DateOfBirthField.tsx
+msgid "Enter your date of birth."
+msgstr ""
+
+#. Error under an email field on a sign-in, sign-up or password reset screen when it was left empty.
+#: src/features/auth/AuthMessageDescriptors.ts
+msgid "Enter your email address."
 msgstr ""
 
 #. Inline validation error on the Full legal name field of the DSA report form, shown when the server requires the name for the chosen reason. The name is required for every reason except child sexual abuse.
@@ -18052,13 +18249,12 @@ msgstr ""
 msgid "Enter your name"
 msgstr ""
 
-#. Heading of the password sign-in step.
-#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
-msgid "Enter your password"
-msgstr ""
-
 #. Body text in the authentication sudo verification modal. Keep the tone plain and specific.
+#. Error under the password field when it was left empty.
+#. Error under the password field when it was left empty.
 #: src/features/auth/components/modals/SudoVerificationModal.tsx
+#: src/features/auth/flow/auth_login_core/AuthLoginCredentialStepPanel.tsx
+#: src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx
 msgid "Enter your password."
 msgstr ""
 
@@ -18079,6 +18275,11 @@ msgstr ""
 #. Second recovery step in the printed recovery kit.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 msgid "Enter your username and this recovery key."
+msgstr ""
+
+#. Error under the username field on the sign-in form when it was left empty.
+#: src/features/auth/flow/auth_login_core/AuthLoginCredentialStepPanel.tsx
+msgid "Enter your username."
 msgstr ""
 
 #. Community category in Explore tabs, search filters and community settings.
@@ -18506,12 +18707,13 @@ msgstr ""
 msgid "Expires between {earliest} and {latest}"
 msgstr ""
 
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
-msgid "Expires in {remaining}s"
-msgstr ""
-
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
 msgid "Expires in {remainingSeconds}s"
+msgstr ""
+
+#. Countdown next to a sign-in code on another device. time is minutes and seconds, such as 4:59.
+#: src/features/auth/flow/HandoffCodeDisplay.tsx
+msgid "Expires in {time}"
 msgstr ""
 
 #. Short label in the shared app expiry footnote. Preserve {date}; it is inserted by code.
@@ -18531,11 +18733,6 @@ msgstr ""
 #. Field label on the details step of the DSA report form. Required free text where the reporter explains what is wrong with the reported content.
 #: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "Explain the problem"
-msgstr ""
-
-#. Inline validation error on the details step of the DSA report flow when the Explain the problem field is empty.
-#: src/features/moderation/components/pages/ReportPage.tsx
-msgid "Explain the problem to send the report."
 msgstr ""
 
 #. Accessible label for the explicit content filter radio group in the community moderation settings tab.
@@ -18682,11 +18879,6 @@ msgid "Extra large"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
-msgid "Face recognition"
-msgstr ""
-
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Faded unread"
 msgstr ""
@@ -18713,11 +18905,6 @@ msgstr ""
 #. Developer tools debug menu label. Internal-only surface for developers; translators may keep this terse.
 #: src/features/channel/components/channel_header_components/developer_tools/ToolsMenu.tsx
 msgid "Failed to clear trusted domains."
-msgstr ""
-
-#. Short label in the authentication SSO callback page. Keep the tone plain and specific.
-#: src/features/auth/components/pages/SsoCallbackPage.tsx
-msgid "Failed to complete SSO sign-in"
 msgstr ""
 
 #. Error message in the add friends to group modal utils helper.
@@ -18925,11 +19112,6 @@ msgstr ""
 #. Generic error shown on the DSA report submission page when the report could not be sent.
 #: src/features/moderation/components/pages/ReportPage.tsx
 msgid "Failed to send report. Try again."
-msgstr ""
-
-#. Validation error shown when a password reset email request fails.
-#: src/features/auth/flow/useForgotPasswordForm.ts
-msgid "Failed to send reset link. Try again."
 msgstr ""
 
 #. Error text in the camera preview modal when the camera stream cannot be opened. Prompts user to check OS / browser permissions.
@@ -19293,11 +19475,6 @@ msgstr ""
 msgid "Find the perfect sticker"
 msgstr ""
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Fingerprint"
-msgstr ""
-
 #. Report flow: button in the account notice that opens the account setup screen.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Finish account setup"
@@ -19331,6 +19508,16 @@ msgstr ""
 #. Button on the review screen that saves every choice and finishes setup.
 #: src/features/app/components/setup/SelfHostedSetupWizardGate.tsx
 msgid "Finish setup"
+msgstr ""
+
+#. Second line of the Sign in with your browser row on the other ways to sign in screen.
+#: src/features/auth/flow/AuthLoginLayout.tsx
+msgid "Finish signing in from your web browser."
+msgstr ""
+
+#. Second line of the browser row in the list of two-factor methods.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Finish signing in with your browser"
 msgstr ""
 
 #. Body of the accept-friend-request error modal when the current account is an unclaimed (guest) account.
@@ -19449,11 +19636,6 @@ msgstr ""
 msgid "Fluxer couldn't connect to {host}. The server said: \"{error}\""
 msgstr ""
 
-#. Status shown in the desktop app when it stopped checking the browser sign-in because the instance could not be reached. instanceName is the server name, such as Fluxer. "Try again" is the label of the button below and must match its translation.
-#: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
-msgid "Fluxer couldn't connect to {instanceName} to check whether your browser approved this sign-in. Check your connection, then select \"Try again\"."
-msgstr ""
-
 #. Error shown in the desktop app when a passkey prompt starts but no security key is connected to the computer.
 #: src/features/auth/utils/PasskeyErrorMessages.ts
 msgid "Fluxer couldn't find a security key on this computer. Connect your security key and try again, or open Fluxer in your web browser and use your passkey there."
@@ -19519,11 +19701,6 @@ msgstr "Fluxer o open sin la ante ni li kama. toki kalama sina li pini."
 #. Value of the Limited by row in the voice connection details popout.
 #: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
 msgid "Fluxer staff"
-msgstr ""
-
-#. Status shown when browser sign-in status polling gives up after repeated failures.
-#: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
-msgid "Fluxer stopped checking whether the browser approved this sign-in. It didn't lose your code."
 msgstr ""
 
 #. Instance selector message shown after the person trusted a replacement certificate that parts of the app already refused. Domain is interpolated.
@@ -19765,9 +19942,19 @@ msgstr ""
 msgid "For British eyes only..."
 msgstr ""
 
+#. Placeholder in the Explain the problem field on the details step of the DSA report form.
+#: src/features/moderation/components/report/ReportStepDetails.tsx
+msgid "For example, this message links to a fake bank login page."
+msgstr ""
+
 #. Line on a gift that says only members of one community can claim it. communityName is the community name.
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "For members of {communityName}"
+msgstr ""
+
+#. Second line of the row that signs in with a passkey saved for the old web address.
+#: src/features/auth/flow/AuthLoginLayout.tsx
+msgid "For passkeys made before the address changed."
 msgstr ""
 
 #. Warning on GNOME when the push-to-mute shortcut uses a key combination. Letting go of a modifier key such as Ctrl before the main key can leave the microphone muted.
@@ -19792,6 +19979,11 @@ msgstr ""
 
 #: src/features/auth/components/modals/SudoVerificationModal.tsx
 msgid "For your security, please confirm it's you to continue."
+msgstr ""
+
+#. Text under the heading when the two-step verification step expired.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "For your security, this step only stays open for a few minutes. Sign in again to continue."
 msgstr ""
 
 #. Developer nagbar override status: the banner is forced to hide.
@@ -19906,8 +20098,10 @@ msgid "Forgot password"
 msgstr ""
 
 #. Action label that starts the password reset flow from a sign-in surface.
+#. Text button next to Sign in on the password step. It opens password reset.
 #: src/features/auth/AuthMessageDescriptors.ts
-msgid "Forgot your password?"
+#: src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx
+msgid "Forgot password?"
 msgstr ""
 
 #. Button in the quick CSS editor that tidies the indentation and spacing of the CSS.
@@ -20254,9 +20448,9 @@ msgstr ""
 msgid "Full dynamic range"
 msgstr ""
 
-#. Field label on the details step of the DSA report form. Legal name of the reporter for the formal declaration. The law lets people who report child sexual abuse material leave it empty. Keep the tone neutral.
+#. Field label on the details step of the DSA report form. Legal name of the reporter for the formal declaration.
 #: src/features/moderation/components/report/ReportStepDetails.tsx
-msgid "Full legal name (optional for child sexual abuse reports)"
+msgid "Full legal name"
 msgstr ""
 
 #. Label of the name field in the Operator Pass withdrawal and cancel dialogs. Consumer law asks for the name.
@@ -20415,14 +20609,6 @@ msgstr ""
 msgid "Generate invite link"
 msgstr ""
 
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
-msgid "Generate new code"
-msgstr ""
-
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
-msgid "Generating code…"
-msgstr ""
-
 #. Short label in the language and locale names. Keep it concise.
 #: src/features/user/utils/LocaleUtils.ts
 msgid "German"
@@ -20446,6 +20632,21 @@ msgstr ""
 #. Description text in the FluxerTag change modal. Preserve {premiumProductName}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/user/components/modals/FluxerTagChangeModal.tsx
 msgid "Get {premiumProductName} to customize your tag or keep it when changing your username"
+msgstr ""
+
+#. Second line of the Authenticator app row in the list of two-factor methods.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Get a code from your app"
+msgstr ""
+
+#. Primary button on the Sign in from another device screen after the code expired.
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
+msgid "Get a new code"
+msgstr ""
+
+#. Text under the Code expired heading on the Sign in from another device screen.
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
+msgid "Get a new code to keep going."
 msgstr ""
 
 #. Title of the first step of the Operator Pass checkout dialog, where the buyer picks how many passes and the names on the certificate. Operator Pass is a product name and stays untranslated.
@@ -20947,11 +21148,6 @@ msgstr ""
 msgid "Go to seventh community"
 msgstr ""
 
-#: src/features/auth/components/pages/AuthorizeIPPage.tsx
-#: src/features/auth/components/pages/VerifyEmailPage.tsx
-msgid "Go to sign-in"
-msgstr ""
-
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Go to sixth community"
@@ -21318,7 +21514,9 @@ msgstr ""
 msgid "Hello, {username}! Nice to have you here."
 msgstr ""
 
+#. Link in the footer of the sign-in screens to the help center.
 #. Top-level native menu bar title (Help menu).
+#: src/features/auth/flow/AuthFooter.tsx
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Help"
 msgstr ""
@@ -21925,6 +22123,11 @@ msgstr ""
 msgid "I understand"
 msgstr ""
 
+#. Security settings: confirm button of the explanation modal shown before adding a passkey. It opens the passkey prompt of the browser or device.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "I understand, add passkey"
+msgstr ""
+
 #. Required checkbox in the Operator Pass checkout dialog for every purchase, and in the dialog where a Visionary turns on the Operator Pass that comes with Visionary. The person confirms their age or that a parent or guardian allows it.
 #: src/features/premium/utils/PremiumMessageDescriptors.ts
 msgid "I'm 18 or older, or have a parent's or guardian's permission."
@@ -21982,8 +22185,9 @@ msgstr ""
 msgid "Idle timeout"
 msgstr ""
 
+#. Shown after a password reset link was requested. <0/> is the address that was typed. The same text shows whether or not an account uses it.
 #: src/features/auth/flow/ForgotPasswordForm.tsx
-msgid "If an account uses that address, we've sent it password reset instructions. Check your inbox for the reset link."
+msgid "If <0/> has an account, we sent a link. It expires in 1 hour."
 msgstr ""
 
 #. Advice shown after the user asks for the macOS Screen Recording or Input Monitoring permission. macOS then shows its own dialog with the buttons Quit & Reopen and Later. {productName} picks up the change without restarting, so the user should choose Later. Use the button name macOS shows in this language. {productName} is the app name.
@@ -22006,14 +22210,9 @@ msgstr ""
 msgid "If someone told you to paste something here, it is a scam that can hand them your {productName} account."
 msgstr ""
 
-#. Hint in the desktop app while it waits for the browser, for people with more than one Fluxer app installed. "Signing in on another device?" is the label of the button below and must match its translation.
+#. Hint in the desktop app while it waits for the browser, for people with more than one app installed. productName is the app name, such as Fluxer. "Signing in on another device?" is the label of the button below and must match its translation.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
-msgid "If the link opens a different Fluxer app, select \"Signing in on another device?\" and type the code in your browser instead."
-msgstr ""
-
-#. Helper text under the Explain the problem field on the details step of the DSA report form.
-#: src/features/moderation/components/report/ReportStepDetails.tsx
-msgid "If you believe it is illegal, say which law and why."
+msgid "If the link opens a different {productName} app, select \"Signing in on another device?\" and type the code in your browser instead."
 msgstr ""
 
 #. Line above the subscribe buttons at the end of the Plutonium page. productName is the app name.
@@ -22108,9 +22307,14 @@ msgstr ""
 msgid "If you share this network, for example at school, at work, on public Wi-Fi, through your mobile carrier or a VPN, this block may have nothing to do with you. The quickest fix is to switch networks, for example to mobile data instead of Wi-Fi, or to turn your VPN on or off."
 msgstr ""
 
+#. Helper text under the Explain the problem field on the details step of the DSA report form.
+#: src/features/moderation/components/report/ReportStepDetails.tsx
+msgid "If you think it's illegal, say which law and why."
+msgstr ""
+
 #. Line on the network blocked screen. The link is the contact email address and ip is the blocked IP address.
 #: src/features/auth/flow/AccountRestrictionScreen.tsx
-msgid "If you think this block is a mistake, email <0>{email}</0> and include your IP address, {ip}."
+msgid "If you think this block is a mistake, email <0>{email}</0> and include your IP address, <1>{ip}</1>."
 msgstr ""
 
 #. Appeal line for a restriction from before the team recorded decisions, with no appeal deadline. The link is the appeals email address.
@@ -22559,6 +22763,11 @@ msgstr ""
 #. Inline validation error on the details step of the DSA report flow (community report) when the community ID field is empty.
 #: src/features/moderation/components/pages/ReportPage.tsx
 msgid "Include the community ID."
+msgstr ""
+
+#. Hint under the username field on the sign-in form of an instance where usernames have tags.
+#: src/features/auth/flow/auth_login_core/AuthLoginCredentialStepPanel.tsx
+msgid "Include your tag, like alex#4821."
 msgstr ""
 
 #. Short note under the Send crash report button that says what a crash report contains.
@@ -23190,6 +23399,11 @@ msgstr ""
 msgid "Invites are currently paused in this community"
 msgstr ""
 
+#. Heading of the invite page notice shown when community admins have paused invites.
+#: src/features/invite/utils/InviteMessageDescriptors.ts
+msgid "Invites are paused"
+msgstr ""
+
 #. Community sidebar tooltip shown while invites are paused after a suspected raid.
 #: src/features/app/components/layout/sidebar_nav/GuildListItemTooltip.tsx
 msgid "Invites are paused after a suspected raid"
@@ -23245,10 +23459,6 @@ msgstr ""
 
 #: src/features/user/components/modals/tabs/DevicesTab.tsx
 msgid "IP address"
-msgstr ""
-
-#: src/features/auth/components/pages/AuthorizeIPPage.tsx
-msgid "IP address authorized"
 msgstr ""
 
 #. Country name. EU member state in the illegal-content report country dropdown.
@@ -23311,6 +23521,15 @@ msgstr ""
 #. Body of the confirmation before offering an Operator Pass to someone. It is the pass, they is the person you offer it to. Take the offer back means canceling your offer, which you can do until they accept.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
 msgid "It moves to them as soon as they accept. You can take the offer back until then."
+msgstr ""
+
+#. Security settings: second paragraph of the explanation modal shown before adding a passkey.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "It only works where it was saved. Name it so you'll recognise it later."
+msgstr ""
+
+#: src/features/auth/components/pages/RecoverAccountPage.tsx
+msgid "It's in your recovery kit."
 msgstr ""
 
 #. Label in the channel and chat active now sidebar.
@@ -23384,8 +23603,15 @@ msgid "Join {labsName}"
 msgstr ""
 
 #. Action button label in the add community modal. Starts the join-by-invite-code flow.
+#. Title of the bot scope row on the app consent screen.
+#: src/features/app/constants/AppConstants.ts
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Join a community"
+msgstr ""
+
+#. OAuth scope description shown on the consent screen for the bot scope.
+#: src/features/app/constants/AppConstants.ts
+msgid "Join a community you pick, with the permissions it asks for."
 msgstr ""
 
 #. Title of the dialog shown before joining a peer-to-peer call, where audio and video go directly between participants.
@@ -23505,6 +23731,11 @@ msgstr ""
 #. Permission description in the role/permission editor for the Connect permission at community scope.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Join voice channels and hear others."
+msgstr ""
+
+#. Row on the other ways to sign in screen that creates an account without an email address.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "Join without an email"
 msgstr ""
 
 #. Line under the Join without starting option that stage moderators see on a stage that has not started.
@@ -24129,6 +24360,11 @@ msgstr ""
 msgid "Leave this community? You won't see its messages anymore."
 msgstr ""
 
+#. Helper text under the Full legal name field on the DSA report form. The law lets people who report child sexual abuse material leave it empty. Keep the tone neutral.
+#: src/features/moderation/components/report/ReportStepDetails.tsx
+msgid "Leave this empty if you're reporting child sexual abuse."
+msgstr ""
+
 #. Body text in the leave-group confirmation modal.
 #: src/features/guild/hooks/useLeaveGroup.tsx
 msgid "Leave this group? You won't see its messages anymore."
@@ -24451,6 +24687,10 @@ msgstr ""
 msgid "Link a new device"
 msgstr ""
 
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+msgid "Link already used"
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ApplicationsIndex.ts
 msgid "Link builder"
@@ -24466,17 +24706,20 @@ msgstr ""
 msgid "Link copied."
 msgstr ""
 
+#. Heading when a password reset link was opened without its code.
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+msgid "Link didn't work"
+msgstr ""
+
+#. Heading shown when the emailed approval link for a sign-in from a new device or location timed out.
+#. Heading when a one-time link no longer works because it expired or was used.
 #. Line in the gift list when the gift link has stopped working. The gift itself can still be sent again.
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+#: src/features/auth/components/pages/SignInLinkPage.tsx
+#: src/features/auth/flow/IpAuthorizationScreen.tsx
 #: src/features/gift/utils/GiftMessageDescriptors.ts
 msgid "Link expired"
-msgstr ""
-
-#: src/features/auth/components/pages/VerifyEmailPage.tsx
-msgid "Link expired. Your email was likely already verified."
-msgstr ""
-
-#: src/features/auth/components/pages/AuthorizeIPPage.tsx
-msgid "Link expired. Your IP address was likely already authorized."
 msgstr ""
 
 #: src/features/user/components/modals/tabs/LinkedAccountsTab.tsx
@@ -24505,6 +24748,11 @@ msgstr ""
 #: src/features/invite/components/modals/InviteModal.tsx
 #: src/features/relationship/components/modals/AddFriendsToGroupModal.tsx
 msgid "Link hidden while sharing"
+msgstr ""
+
+#: src/features/auth/components/pages/EmailRevertPage.tsx
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Link no longer works"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -24830,6 +25078,10 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+msgid "Location approved"
+msgstr ""
+
 #. Settings search synonym for the lock shown on the reply @mention button. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "Lock"
@@ -24893,10 +25145,6 @@ msgstr ""
 #. placeholder {0}: externalProcessor.name
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
 msgid "Looks like you're using {0}. Stacking {PRODUCT_NAME}'s processing on top can cause pumping or distortion. Direct input passes your audio through untouched."
-msgstr ""
-
-#: src/features/auth/flow/IpAuthorizationScreen.tsx
-msgid "Lost connection while waiting for authorization. Try again."
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -25012,14 +25260,14 @@ msgstr ""
 msgid "Make it look like yours"
 msgstr ""
 
-#. Shown above the code on the browser approval page when the app cannot be signed in automatically. PRODUCT_NAME is the app name, such as Fluxer.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Make sure this code matches the one in the {PRODUCT_NAME} app."
-msgstr ""
-
 #. Report flow: subtitle of the summary screen. Asks the reporter to check their answers.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
 msgid "Make sure this looks right before you send it."
+msgstr ""
+
+#. Shown above the backup codes intro right after passkey two-factor authentication is turned on and the account already had backup codes.
+#: src/features/auth/components/modals/BackupCodesViewModal.tsx
+msgid "Make sure you've saved these."
 msgstr ""
 
 #. Country name. EU member state in the illegal-content report country dropdown.
@@ -26466,19 +26714,9 @@ msgstr ""
 msgid "Miscellaneous"
 msgstr ""
 
-#. Short label in the authentication authorize flow. Keep the tone plain and specific.
-#: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
-msgid "Missing client_id"
-msgstr ""
-
 #. Title of the banner in Favorites settings in the desktop app when original files of favorites are gone.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Missing files"
-msgstr ""
-
-#. SSO callback page error shown when the SSO callback is missing code or state parameters.
-#: src/features/auth/components/pages/SsoCallbackPage.tsx
-msgid "Missing SSO code. Sign in again."
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -26604,6 +26842,7 @@ msgstr ""
 msgid "Moderators can see anonymous votes"
 msgstr ""
 
+#. Placeholder in the empty month picker of the date of birth field.
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Month"
@@ -26730,6 +26969,10 @@ msgstr ""
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
 msgid "Morning time"
+msgstr ""
+
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Most people don't need this. Only set one up if you know what a passkey is."
 msgstr ""
 
 #. Sort mode option label in the mobile search sort sheet. Sort by relevance score.
@@ -27378,7 +27621,7 @@ msgstr ""
 
 #. Item in a list of changed role settings, as in "Name and color changed for Artists".
 #. Placeholder username used in the tag example on the sign-up profile step before the person types one.
-#: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
+#: src/features/auth/flow/SignUpProfileCopy.ts
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 msgid "name"
 msgstr ""
@@ -27857,9 +28100,19 @@ msgstr ""
 msgid "No accessible channels"
 msgstr ""
 
+#. Text under the heading of the new account step on a server where an admin must approve each new account before it can be used.
+#: src/features/auth/flow/identifier_first/AuthIdentifierConfirmNewStep.tsx
+msgid "No account uses this email yet. An admin approves new accounts before you can sign in."
+msgstr ""
+
+#. Text under the heading of the new account step, shown after someone types an email that no account uses.
+#: src/features/auth/flow/identifier_first/AuthIdentifierConfirmNewStep.tsx
+msgid "No account uses this email yet. It only takes a minute to set one up."
+msgstr ""
+
 #. Error under the email field when the address is new and the instance does not allow sign-ups.
-#: src/features/auth/flow/identifier_first/AuthIdentifierEmailStep.tsx
-msgid "No account uses this email, and this instance isn't taking new accounts right now."
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "No account uses this email. New sign-ups are closed."
 msgstr ""
 
 #. Shown in the account switcher when the account search finds nothing. query is what the user typed.
@@ -28265,7 +28518,7 @@ msgid "No part of {query} could be applied. Fix the underlined value or add some
 msgstr ""
 
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
-msgid "No passkeys yet. Add one to sign in with your fingerprint, face or a security key."
+msgid "No passkeys. Your password, authenticator app or emailed code are enough for most people."
 msgstr ""
 
 #: src/features/user/components/modals/tabs/account_security_tab/AccountTab.tsx
@@ -28341,7 +28594,7 @@ msgid "No recent mentions"
 msgstr ""
 
 #: src/features/auth/components/pages/RecoverAccountPage.tsx
-msgid "No recovery kit? Ask an admin of this instance for a password reset link."
+msgid "No recovery kit? Ask whoever runs this {PRODUCT_NAME} for a reset link."
 msgstr ""
 
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
@@ -28818,7 +29071,6 @@ msgstr ""
 #. Button in the bar above the message box that hides the send gift question. The gift stays ready to send.
 #. Button that cancels a subscription billing change.
 #. Button that closes the restart dialog without changing the tabs setting.
-#. Button that dismisses the optional passkey offer.
 #. Desktop tabs. Button that closes the restart dialog without turning tabs off.
 #. Quiet secondary button that skips one macOS permission for now.
 #. Secondary button on the voice-session-restore nagbar. Dismisses the reconnect prompt.
@@ -28832,7 +29084,6 @@ msgstr ""
 #: src/features/app/components/dialogs/components/plutonium/SubscriptionCard.tsx
 #: src/features/app/components/layout/app_layout/nagbars/VoiceSessionRestoreNagbar.tsx
 #: src/features/app/components/setup/SetupWizardSteps.tsx
-#: src/features/auth/components/modals/AuthenticatorOfferModal.tsx
 #: src/features/auth/passkey_migration/PasskeyUpdateModal.tsx
 #: src/features/auth/state/NewDeviceMonitoring.tsx
 #: src/features/gift/components/ChatGiftSendBar.tsx
@@ -28922,6 +29173,11 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
+#. Read out by screen readers before a password rule that the typed password does not meet yet.
+#: src/features/auth/flow/PasswordRules.tsx
+msgid "Not yet:"
+msgstr ""
+
 #. Markdown alert label for a note callout when copied as plaintext.
 #. Short label in the messaging block elements. Keep it concise. Keep the tone plain and specific.
 #. Short label in the user profile modal. Keep it concise.
@@ -28996,6 +29252,11 @@ msgstr ""
 #. Notice after setting many permissions at once when every one was skipped because the editor lacks it.
 #: src/features/channel/components/modals/channel_tabs/channel_permissions_tab/ChannelPermissionMessages.ts
 msgid "Nothing was changed. You don't have these permissions in this channel."
+msgstr ""
+
+#. Shown after the user cancelled the sign-in request in the browser. PRODUCT_NAME is the app name, such as Fluxer.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "Nothing was signed in. Start over to try again."
 msgstr ""
 
 #. Summary in the privacy setup modal when the user keeps the current setting.
@@ -29260,6 +29521,11 @@ msgstr ""
 msgid "On stage"
 msgstr ""
 
+#. Helper above the code on the Use another device screen, under the heading that asks for a device where the person is already signed in. productName is the app name, such as Fluxer.
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
+msgid "On that device, open {productName} and enter this code."
+msgstr ""
+
 #. Hint under the checkbox "I'm buying for a business" in the checkout dialogs. The payment page is the card payment page that opens after this dialog. VAT ID is the company's value-added tax number, use the usual local term.
 #: src/features/premium/components/BusinessPurchaseField.tsx
 msgid "On the payment page, add your company name, address and VAT ID."
@@ -29392,7 +29658,7 @@ msgstr ""
 
 #. Warning under the title of the browser approval page, so people do not approve a sign-in someone else started.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Only continue if you started this sign-in on a device you control."
+msgid "Only continue if you started signing in on a device you control."
 msgstr ""
 
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
@@ -29402,6 +29668,11 @@ msgstr ""
 #. Description for the inaccessible-only scope option.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "Only delete messages from communities and group DMs you have left or been removed from."
+msgstr ""
+
+#. Hint under the code field on the browser page where the user types the code from the device that is signing in.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "Only enter a code from a device you control."
 msgstr ""
 
 #. Privacy > Communication: select option allowing only friends to add the user to group chats.
@@ -29680,10 +29951,8 @@ msgstr ""
 msgid "Open {PRODUCT_NAME}"
 msgstr ""
 
-#. Button label that opens the desktop app. productName is the app name.
 #. Button that hands SSO sign-in back to the mobile app. productName is the app name.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
-#: src/features/auth/flow/DesktopDeepLinkPrompt.tsx
 msgid "Open {productName}"
 msgstr ""
 
@@ -29780,10 +30049,6 @@ msgstr ""
 #. Button or menu action label in the notifications page. Keep it concise.
 #: src/features/notification/components/pages/NotificationsPage.tsx
 msgid "Open bookmarks"
-msgstr ""
-
-#: src/features/auth/flow/BrowserLoginHandoffModal.tsx
-msgid "Open browser"
 msgstr ""
 
 #. Button in the desktop app that reopens the browser sign-in page while the app waits for the browser.
@@ -30161,11 +30426,6 @@ msgstr ""
 msgid "Open template JSON"
 msgstr ""
 
-#. Explains where the code comes from, under the title of the browser page where it is typed. The code is shown by the app the user is signing in to, not by an app that is already signed in. "Signing in on another device?" is the label of a button in that app and must match its translation exactly. PRODUCT_NAME is the app name, such as Fluxer.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Open the {PRODUCT_NAME} app you're signing in to, select \"Signing in on another device?\" and type the code it shows here. Only enter a code from a device you control."
-msgstr "o open e ilo {PRODUCT_NAME} pi kama sina. o luka e \"sina kama lon ilo ante anu seme?\". ilo li pana e nanpa. o sitelen e nanpa ni lon ni. nanpa li tan ilo sina taso la, o pana e ona."
-
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
 #: src/features/input/state/input_keybind/shared.ts
 msgid "Open the account switcher"
@@ -30190,13 +30450,21 @@ msgstr ""
 msgid "Open the link below in your browser, then copy the entire JSON response and paste it into the box."
 msgstr ""
 
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Open the link from your latest email again, or use your recovery kit."
+msgstr ""
+
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Open the link from your latest email, or ask for a new one."
+msgstr ""
+
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Open the menu and choose an option."
 msgstr ""
 
-#. Third install step. "Sign in with your old {productName} app" and "Link a new device" are button labels and must match their translations. productName is the app name.
+#. Third install step. "Other ways to sign in", "Sign in from another device" and "Link a new device" are button labels and must match their translations.
 #: src/features/app/domain_migration/DomainMovedStepsModal.tsx
-msgid "Open the new app and choose Sign in with your old {productName} app. Then choose Link a new device here and enter the code it shows."
+msgid "Open the new app and choose Other ways to sign in, then Sign in from another device. Then choose Link a new device here and enter the code it shows."
 msgstr ""
 
 #. Third install step in a desktop browser that already moved the account to the new domain.
@@ -30267,14 +30535,6 @@ msgstr ""
 #. Button in the invite accept modal that switches to another signed-in account and opens the invite there. instanceName is a server or instance domain.
 #: src/features/invite/components/modals/InviteAcceptModal.tsx
 msgid "Open with {accountName} on {instanceName}"
-msgstr ""
-
-#: src/features/auth/flow/BrowserLoginHandoffModal.tsx
-msgid "Open your browser, sign in, then enter the code below to link your account."
-msgstr ""
-
-#: src/features/auth/flow/BrowserLoginHandoffModal.tsx
-msgid "Open your old {PRODUCT_NAME} app and choose Link a new device, then enter the code below."
 msgstr ""
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
@@ -30544,6 +30804,11 @@ msgstr ""
 msgid "Other roles"
 msgstr ""
 
+#. Small heading above sign-in buttons other than email, such as single sign-on or signing in with a browser.
+#: src/features/auth/AuthMessageDescriptors.ts
+msgid "Other ways to sign in"
+msgstr ""
+
 #. Heading of the Plutonium page section about the Operator Pass, donations and gifts. productName is the app name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Other ways to support {productName}"
@@ -30557,6 +30822,11 @@ msgstr ""
 #. Purchase disclaimer when the instance links only its privacy policy. The linked text is the privacy policy document. People never agree to the privacy policy, it only informs.
 #: src/features/app/components/dialogs/components/PurchaseDisclaimer.tsx
 msgid "Our <0>privacy policy</0> explains how we handle your data."
+msgstr ""
+
+#. Notice right above the Create account button when the instance only has a privacy policy. It only informs, people never agree to it.
+#: src/features/auth/flow/RegistrationLegalNotice.tsx
+msgid "Our <0>Privacy Policy</0> explains how we handle your data."
 msgstr ""
 
 #. Notification sound setting label. The ringing tone you hear while a call you started waits for someone to answer.
@@ -30873,9 +31143,9 @@ msgstr ""
 msgid "Password set"
 msgstr ""
 
-#. Settings search synonym. Used to match this term when the user types it in the settings search bar.
-#: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-msgid "Passwordless"
+#. Heading after a new password was saved from a reset link.
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Password updated"
 msgstr ""
 
 #. Account recovery page error when the new password and its confirmation differ.
@@ -30931,6 +31201,11 @@ msgstr ""
 msgid "Paste a {theOtherPlatform} template URL to import its structure into a new community."
 msgstr ""
 
+#. Inline validation error on the details step of the DSA report flow (message report) when the message link is empty.
+#: src/features/moderation/components/pages/ReportPage.tsx
+msgid "Paste a link to the message."
+msgstr ""
+
 #. Native macOS Edit menu item that pastes the clipboard contents using the formatting of the surrounding text. Imperative verb.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Paste and match style"
@@ -30949,11 +31224,6 @@ msgstr ""
 #. Placeholder in the textarea where the user pastes the third-party template JSON document.
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Paste the JSON response here"
-msgstr ""
-
-#. Inline validation error on the details step of the DSA report flow (message report) when the message link is empty.
-#: src/features/moderation/components/pages/ReportPage.tsx
-msgid "Paste the message link."
 msgstr ""
 
 #. Button that pauses copying favorites to this computer.
@@ -31414,6 +31684,11 @@ msgstr ""
 msgid "Pick a child element while picking"
 msgstr ""
 
+#. OAuth authorization destination step title. The user chooses where a bot will be added.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
+msgid "Pick a community for {appName}"
+msgstr ""
+
 #. Text in the dialog where you pick who gets one of your Operator Passes. Only friends can get a pass. They means the friend you pick. Take it back means canceling your offer. It moves means the pass moves to their account. Never word it as a present.
 #: src/features/premium/components/operator_pass/OperatorPassPassItOnModal.tsx
 msgid "Pick a friend to pass it on to. They can accept or decline, and you can take it back until it moves."
@@ -31434,8 +31709,13 @@ msgid "Pick a translation provider"
 msgstr ""
 
 #. Hint under the username field at sign-up on instances where every username is unique.
-#: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
+#: src/features/auth/flow/SignUpProfileCopy.ts
 msgid "Pick a username nobody else has. You can change it later."
+msgstr ""
+
+#. Text under the heading of the list of two-factor methods during sign-in.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Pick a way to confirm it's you."
 msgstr ""
 
 #. Title of the picker modal when choosing a web search provider.
@@ -31503,6 +31783,11 @@ msgstr ""
 #. Row in the quick CSS editor shortcuts dialog.
 #: src/features/theme_settings/components/QuickCssShortcutsModal.tsx
 msgid "Pick the next or previous element while picking"
+msgstr ""
+
+#. Text under the heading of the screen that lists other ways to sign in.
+#: src/features/auth/flow/identifier_first/AuthIdentifierOtherWaysStep.tsx
+msgid "Pick the option that works for you."
 msgstr ""
 
 #. Row in the quick CSS editor shortcuts dialog.
@@ -32423,8 +32708,10 @@ msgstr ""
 msgid "Priority speaker"
 msgstr ""
 
+#. Link in the footer of the sign-in screens to the privacy policy.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Tab in the voice connection details that shows the call privacy code, stream codes and the people you can verify.
+#: src/features/auth/flow/AuthFooter.tsx
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 #: src/features/voice/e2ee/DAVEVerificationMessages.ts
 msgid "Privacy"
@@ -33248,10 +33535,8 @@ msgstr ""
 msgid "Ready to send"
 msgstr ""
 
-#. DSA report page: step indicator label for the step where the reporter picks why they are reporting.
 #: src/features/guild/components/modals/guild_tabs/GuildAuditLogTab.tsx
 #: src/features/moderation/components/modals/BanDetailsModal.tsx
-#: src/features/moderation/components/report/ReportBreadcrumbs.tsx
 msgid "Reason"
 msgstr ""
 
@@ -33631,11 +33916,6 @@ msgstr ""
 #. Generic authentication action label for opening or submitting account registration.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Register"
-msgstr ""
-
-#. Link label on the authentication method picker.
-#: src/features/auth/flow/auth_login_core/AuthLoginMethodStep.tsx
-msgid "Register an account"
 msgstr ""
 
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
@@ -34606,9 +34886,8 @@ msgctxt "crash-report"
 msgid "Report sent"
 msgstr ""
 
-#. Button or menu action label in the moderation report step selection. Keep it concise. Keep the tone plain and specific.
-#: src/features/moderation/components/report/ReportStepSelection.tsx
-msgid "Report type"
+#: src/features/moderation/components/report/ReportStepReason.tsx
+msgid "Report something else"
 msgstr ""
 
 #. Field label on the details step of the DSA report form (message report). Optional FluxerTag of the user who sent the message.
@@ -34621,12 +34900,12 @@ msgstr ""
 msgid "Reported user's username (optional)"
 msgstr ""
 
-#: src/features/channel/components/embeds/channel_embed/BlueskyEmbed.tsx
-msgid "Reposts: <0>{countLabel}</0>"
+#: src/features/moderation/components/report/ReportStepUnavailable.tsx
+msgid "Reports aren't available"
 msgstr ""
 
-#: src/features/auth/components/pages/ResetPasswordPage.tsx
-msgid "Request a new reset link"
+#: src/features/channel/components/embeds/channel_embed/BlueskyEmbed.tsx
+msgid "Reposts: <0>{countLabel}</0>"
 msgstr ""
 
 #. Footer submit button label on the confirm step of the data-export modal.
@@ -34637,10 +34916,6 @@ msgstr ""
 #. Permission name: allows members in the audience of a stage channel to ask to become a speaker. A stage channel is a voice channel where a few speakers talk and everyone else listens.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Request to speak"
-msgstr ""
-
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "Requested scopes"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -34654,9 +34929,12 @@ msgid "Require 2FA for moderation actions"
 msgstr ""
 
 #. Settings search entry label. Also used as a search synonym in the settings search bar.
-#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 #: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
 msgid "Require a passkey as your second factor"
+msgstr ""
+
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Require a passkey every time you sign in"
 msgstr ""
 
 #. Short label for an advanced voice-channel navigation preference.
@@ -34748,20 +35026,12 @@ msgstr ""
 msgid "Resend"
 msgstr ""
 
-#: src/features/moderation/components/report/ReportStepVerification.tsx
-msgid "Resend ({duration})"
-msgstr ""
-
 #: src/features/user/components/modals/EmailChangeModal.tsx
 msgid "Resend ({newSecondsRemaining}s)"
 msgstr ""
 
 #: src/features/user/components/modals/EmailChangeModal.tsx
 msgid "Resend ({originalSecondsRemaining}s)"
-msgstr ""
-
-#: src/features/moderation/components/report/ReportStepVerification.tsx
-msgid "Resend ({resendCooldownSeconds}s)"
 msgstr ""
 
 #: src/features/auth/components/modals/ClaimAccountModal.tsx
@@ -34774,19 +35044,10 @@ msgstr ""
 msgid "Resend ({secondsRemaining}s)"
 msgstr ""
 
-#: src/features/moderation/components/report/ReportStepVerification.tsx
-msgid "Resend code"
-msgstr ""
-
 #. Button label on prompts that ask the user to confirm their email, such as the add friend form and the email nagbar. A verification email was already sent when the account was created, so this sends another one. Keep it concise.
 #: src/features/app/components/dialogs/components/EmailVerificationAlert.tsx
-#: src/features/auth/flow/IpAuthorizationScreen.tsx
 #: src/features/auth/hooks/useVerifyEmailAction.tsx
 msgid "Resend email"
-msgstr ""
-
-#: src/features/auth/flow/IpAuthorizationScreen.tsx
-msgid "Resent"
 msgstr ""
 
 #. Button that resets the theme color to the default indigo in the setup wizard branding step.
@@ -34876,7 +35137,7 @@ msgid "Reset link"
 msgstr ""
 
 #: src/features/auth/components/pages/ResetPasswordPage.tsx
-msgid "Reset link invalid or expired"
+msgid "Reset links work for 1 hour. Ask for a new one and use the latest email."
 msgstr ""
 
 #. Developer tool action that forgets a local mature-content gate acknowledgement.
@@ -34964,6 +35225,11 @@ msgstr ""
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Reset voice and video settings"
+msgstr ""
+
+#. Heading of the screen where people ask for a password reset link.
+#: src/features/auth/flow/ForgotPasswordForm.tsx
+msgid "Reset your password"
 msgstr ""
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
@@ -35319,10 +35585,6 @@ msgstr ""
 #. Button in the desktop update window that tries the update again right away.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Retry now"
-msgstr ""
-
-#: src/features/auth/components/pages/ForgotPasswordPage.tsx
-msgid "Return to sign-in"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -35914,6 +36176,10 @@ msgstr ""
 #. Primary button label in the icon crop modal.
 #: src/features/expressions/components/modals/AssetCropModal.tsx
 msgid "Save icon"
+msgstr ""
+
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Save password"
 msgstr ""
 
 #. Row in the quick CSS editor shortcuts dialog.
@@ -36736,9 +37002,9 @@ msgstr ""
 msgid "Security key"
 msgstr ""
 
-#. MFA action button for authenticating with a hardware security key or passkey.
+#. Row in the list of two-factor methods during sign-in.
 #: src/features/auth/flow/MfaScreen.tsx
-msgid "Security key / passkey"
+msgid "Security key or passkey"
 msgstr ""
 
 #. Short label in the security key PIN modal. Keep the tone plain and specific.
@@ -36763,6 +37029,11 @@ msgstr ""
 
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/fields/GuildInviteSplashSettingsField.tsx
 msgid "See how your invite looks to visitors."
+msgstr ""
+
+#. Short label in the app constants.
+#: src/features/app/constants/AppConstants.ts
+msgid "See the communities you are a member of"
 msgstr ""
 
 #. Permission description in the role/permission editor for the View Channel Members permission at community scope. Covers all channels in the community.
@@ -36798,6 +37069,21 @@ msgstr ""
 #. Permission description in the role/permission editor for the See votes on anonymous polls permission at community scope. The quoted name "Moderators can see anonymous votes" is a channel setting. Reuse its translation.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "See who voted for each answer on anonymous polls, in channels where \"Moderators can see anonymous votes\" is on."
+msgstr ""
+
+#. Short label in the app constants.
+#: src/features/app/constants/AppConstants.ts
+msgid "See your connected accounts"
+msgstr ""
+
+#. OAuth scope description shown on the consent screen for the email scope.
+#: src/features/app/constants/AppConstants.ts
+msgid "See your email address"
+msgstr ""
+
+#. OAuth scope description shown on the consent screen for the identify scope.
+#: src/features/app/constants/AppConstants.ts
+msgid "See your name and avatar"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -36848,7 +37134,7 @@ msgstr ""
 msgid "Select a community where you have {permissionName} permission, or a group DM you belong to."
 msgstr ""
 
-#. Placeholder option label for the country dropdown in the EU illegal-content report flow.
+#. Placeholder of the empty country dropdown in the EU illegal-content report flow.
 #: src/features/moderation/components/report/OptionDescriptors.ts
 msgid "Select a country"
 msgstr ""
@@ -37107,18 +37393,20 @@ msgstr ""
 msgid "Send a message in \"{name}\""
 msgstr ""
 
-#. Quiet text button that emails a fresh sign-in code.
+#. Button that emails a fresh sign-in or sign-up code.
 #. Quiet text link under the code field that emails a fresh confirmation code.
+#: src/features/auth/AuthMessageDescriptors.ts
 #: src/features/auth/components/modals/ClaimAccountModal.tsx
-#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
 msgid "Send a new code"
 msgstr ""
 
 #. Disabled quiet text link while a new confirmation code cannot be sent yet. seconds counts down.
-#. Disabled text button while a new sign-in code cannot be sent yet. seconds counts down.
 #: src/features/auth/components/modals/ClaimAccountModal.tsx
-#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
 msgid "Send a new code in {seconds}s"
+msgstr ""
+
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "Send a new link"
 msgstr ""
 
 #. Slash-command description for /spoiler. Wraps the message in spoiler tags so recipients must click to reveal.
@@ -37177,13 +37465,14 @@ msgstr ""
 msgid "Send code"
 msgstr ""
 
+#. Main button on the report email step while a new code cannot be sent yet. countdown is a time like 4:59.
+#: src/features/moderation/components/report/ReportStepEmail.tsx
+msgid "Send code in {countdown}"
+msgstr ""
+
 #. Button on a crash screen that sends one crash report to the developers of the app. Pressing it is the consent to send.
 #: src/features/platform/crash_reports/CrashScreen.tsx
 msgid "Send crash report"
-msgstr ""
-
-#: src/features/moderation/components/report/ReportStepDetails.tsx
-msgid "Send DSA report"
 msgstr ""
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
@@ -37218,6 +37507,11 @@ msgstr ""
 #: src/features/expressions/components/modals/GiftSendToFriendModal.tsx
 #: src/features/user/components/settings_utils/search_index/GiftInventoryIndex.ts
 msgid "Send gift"
+msgstr ""
+
+#. Primary button on the password reset request screen. It emails a reset link.
+#: src/features/auth/flow/ForgotPasswordForm.tsx
+msgid "Send link"
 msgstr ""
 
 #. Button or menu action label in the channel and chat friend list item. Keep it concise.
@@ -37284,16 +37578,13 @@ msgstr ""
 
 #. Report flow: footer button on the summary screen that sends the report to the safety team.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
+#: src/features/moderation/components/report/ReportStepDetails.tsx
 msgid "Send report"
 msgstr ""
 
 #. Button or menu action label in the channel and chat add friend form. Keep it concise.
 #: src/features/channel/components/direct_message/AddFriendForm.tsx
 msgid "Send request"
-msgstr ""
-
-#: src/features/auth/flow/ForgotPasswordForm.tsx
-msgid "Send reset link"
 msgstr ""
 
 #. Button on a gift length in the gift inventory. Opens the send dialog to make links for several gifts of that length at once.
@@ -37402,6 +37693,11 @@ msgstr ""
 msgid "Sent"
 msgstr ""
 
+#. Hint on the new location screen right after the approval email was sent again. countdown is a time like 0:29.
+#: src/features/auth/flow/IpAuthorizationScreen.tsx
+msgid "Sent again. You can <0>resend in {countdown}</0>."
+msgstr ""
+
 #. DM list row preview text when the most recent message has only attachments.
 #: src/features/channel/components/direct_message/DMListItem.tsx
 msgid "Sent an attachment"
@@ -37434,6 +37730,11 @@ msgstr ""
 
 #: src/features/connection/components/modals/AddConnectionModal.tsx
 msgid "Serve the token file"
+msgstr ""
+
+#. Small text in the footer of the sign-in screens when signing in to a server other than the default one. instanceHost is its address, such as chat.example.com.
+#: src/features/auth/flow/AuthFooter.tsx
+msgid "Server: {instanceHost}"
 msgstr ""
 
 #. Developer / debug surface — keep terse and technical. Label in the developer Nagbar controls panel for the service incident banner.
@@ -37581,7 +37882,7 @@ msgstr ""
 
 #. Reason shown when someone whose account has no password or passkey yet tries to turn on two-factor authentication or add a passkey.
 #: src/features/user/utils/AccountGatePresentation.tsx
-msgid "Set a password to set up two-factor authentication and passkeys."
+msgid "Set a password to set up two-factor authentication."
 msgstr ""
 
 #. Text in the dialog where someone whose account has an email but no password sets one, on an instance that cannot send email codes.
@@ -37674,10 +37975,6 @@ msgstr ""
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/KeybindsIndex.ts
 msgid "Set mute keybind"
-msgstr ""
-
-#: src/features/auth/components/pages/ResetPasswordPage.tsx
-msgid "Set new password"
 msgstr ""
 
 #. Describes a CSS attribute in the "Reference" tab of the quick CSS editor.
@@ -37937,10 +38234,6 @@ msgstr ""
 msgid "Set voice region"
 msgstr ""
 
-#: src/features/auth/components/pages/ResetPasswordPage.tsx
-msgid "Set your new password."
-msgstr ""
-
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/MyProfileIndex.ts
 msgid "Set your pronouns"
@@ -38113,8 +38406,6 @@ msgid "Share your voice activity with friends"
 msgstr ""
 
 #. Button or menu action label in the channel and chat theme embed. Keep it concise.
-#. Button or menu action label in the theme login and register pages. Keep it concise. Keep the tone plain and specific.
-#: src/features/auth/flow/ThemeHeader.tsx
 #: src/features/channel/components/ThemeEmbed.tsx
 msgid "Shared theme"
 msgstr ""
@@ -38947,6 +39238,11 @@ msgstr ""
 msgid "Shown only when your Visionary badge is visible and not masked."
 msgstr ""
 
+#. Hint under the optional display name field at sign-up.
+#: src/features/auth/flow/SignUpProfileCopy.ts
+msgid "Shown to others. You can change it any time."
+msgstr ""
+
 #. Description of the switch Show Favorites button.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "Shows a star button next to the message box. Select it to open Favorites."
@@ -38972,10 +39268,10 @@ msgstr ""
 msgid "Sidebar"
 msgstr ""
 
-#. Button in the browser that approves signing in to the desktop or mobile app that asked for it.
 #. Desktop tabs. Tooltip of the rail entry for an account that is still signing in.
 #. Generic authentication action label. Use for buttons, links, page titles, and accessible labels.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
+#. Heading of the first sign-in screen. The same screen signs people in and creates new accounts.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Sign in"
@@ -38991,14 +39287,23 @@ msgstr ""
 msgid "Sign in again as {accountLabel}"
 msgstr ""
 
-#. Title of the optional, dismissible offer to add a passkey.
-#: src/features/auth/components/modals/AuthenticatorOfferModal.tsx
-msgid "Sign in faster next time"
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+#: src/features/auth/flow/IpAuthorizationScreen.tsx
+msgid "Sign in again to get a new link."
 msgstr ""
 
-#. Heading of the single sign-in screen. The same screen signs people in and creates new accounts.
-#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
-msgid "Sign in or create an account"
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+msgid "Sign in and we'll send you a new verification email."
+msgstr ""
+
+#. Invite page subtext shown when community admins pause invites. Explains that account actions still work.
+#: src/features/invite/utils/InviteMessageDescriptors.ts
+msgid "Sign in now and use this link once invites are back on."
+msgstr ""
+
+#. Quiet link on the location approved page for signing in on the device that opened the email.
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+msgid "Sign in on this device instead"
 msgstr ""
 
 #. Text under the expired link heading.
@@ -39021,13 +39326,9 @@ msgstr ""
 msgid "Sign in to {instanceName} in your browser, and check that it shows this code:"
 msgstr ""
 
-#. Quiet text button under the age notice that goes to sign-in for an account that already exists.
-#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+#. Button under the age notice that goes to sign-in for an account that already exists.
+#: src/features/auth/components/AgeBlockedNotice.tsx
 msgid "Sign in to an existing account"
-msgstr ""
-
-#: src/features/auth/flow/GiftHeader.tsx
-msgid "Sign in to claim your gift"
 msgstr ""
 
 #. Setup wizard title shown to someone signed out after the administrator account was created.
@@ -39035,19 +39336,13 @@ msgstr ""
 msgid "Sign in to finish setup"
 msgstr ""
 
-#. Title of the browser page where the user approves signing in to an app that asked for it. PRODUCT_NAME is the app name, such as Fluxer.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Sign in to the {PRODUCT_NAME} app"
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+msgid "Sign in to see if your email is verified."
 msgstr ""
 
-#. Title of the browser page where the user approves signing in to the desktop app that opened it. PRODUCT_NAME is the app name, such as Fluxer.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Sign in to the {PRODUCT_NAME} desktop app"
-msgstr ""
-
-#. Title of the browser page where the user approves signing in to the mobile app that asked for it. PRODUCT_NAME is the app name, such as Fluxer.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Sign in to the {PRODUCT_NAME} mobile app"
+#. Heading of the single sign-on step. providerName is the name of the organisation's sign-in provider, shown as typed by the admin, never translated.
+#: src/features/auth/flow/AuthSsoPanel.tsx
+msgid "Sign in with {providerName}"
 msgstr ""
 
 #. Action label that starts passkey authentication.
@@ -39055,29 +39350,9 @@ msgstr ""
 msgid "Sign in with a passkey"
 msgstr ""
 
-#. Button label on the authentication method picker.
-#: src/features/auth/flow/auth_login_core/AuthLoginMethodStep.tsx
-msgid "Sign in with email"
-msgstr ""
-
-#. Button label on the authentication method picker when the instance signs people in with a username.
-#: src/features/auth/flow/auth_login_core/AuthLoginMethodStep.tsx
-msgid "Sign in with username"
-msgstr ""
-
 #. Action label that hands sign-in off to the system web browser.
 #: src/features/auth/AuthMessageDescriptors.ts
 msgid "Sign in with your browser"
-msgstr ""
-
-#. Sign-in option and modal title on the new domain that pairs a newly installed app with the old installed app still signed in on the previous domain. productName is the app name.
-#: src/features/auth/flow/BrowserLoginHandoffModal.tsx
-msgid "Sign in with your old {productName} app"
-msgstr ""
-
-#. Description shown when sign-in is restricted to the configured SSO provider.
-#: src/features/auth/flow/AuthSsoPanel.tsx
-msgid "Sign in with your organization's single sign-on provider."
 msgstr ""
 
 #. Desktop tabs. Account rail menu item and confirm button that signs out of the account.
@@ -39187,6 +39462,11 @@ msgstr ""
 msgid "Sign-in page"
 msgstr ""
 
+#. Heading on the two-step verification screen when the sign-in attempt expired before a code was entered.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Sign-in timed out"
+msgstr ""
+
 #. SSO callback page error shown when the person cancelled the sign-in at their sign-in provider.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
 msgid "Sign-in was cancelled."
@@ -39212,15 +39492,15 @@ msgstr ""
 msgid "Signed-in devices"
 msgstr ""
 
-#. Shown on the browser approval page above the buttons. name is the display name of the account that will be signed in to the app.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Signing in as {name}"
-msgstr ""
-
 #. Text button in the desktop app that shows a code to type into a browser on a different device.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx
 msgid "Signing in on another device?"
 msgstr "sina kama lon ilo ante anu seme?"
+
+#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
+#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
+msgid "Signing in with your password or an emailed code will also need a passkey or a backup code. If you lose every passkey and your backup codes, you're locked out, and support can't always restore access."
+msgstr ""
 
 #. Title while the browser approves the sign-in to the app.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
@@ -39230,6 +39510,11 @@ msgstr ""
 #. Toast error shown when signing out from the account switcher fails.
 #: src/features/auth/utils/AccountSwitcherModalUtils.tsx
 msgid "Signing out failed. Try again in a moment."
+msgstr ""
+
+#: src/features/auth/components/pages/SignInLinkPage.tsx
+#: src/features/auth/components/pages/SsoCallbackPage.tsx
+msgid "Signing you in"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -39289,6 +39574,11 @@ msgstr ""
 #: src/features/user/components/modals/tabs/account_security_tab/SsoConnectRow.tsx
 msgid "Single sign-on"
 msgstr "nasin kama wan"
+
+#. Heading on the SSO callback page when single sign-on failed and the provider has no name.
+#: src/features/auth/components/pages/SsoCallbackPage.tsx
+msgid "Single sign-on didn't finish"
+msgstr ""
 
 #: src/features/user/components/modals/tabs/component_gallery_tab/IndicatorsTab.tsx
 msgid "Single user (all statuses)"
@@ -39654,19 +39944,41 @@ msgstr ""
 msgid "Someone is claiming this gift right now. Try again in a moment."
 msgstr ""
 
+#. Heading on the sign-in screen opened from a shared theme link.
+#: src/features/auth/flow/AuthResourceIdentity.tsx
+msgid "Someone shared a theme with you"
+msgstr ""
+
 #. Startup failure screen text when no crash report can be sent.
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "Something stopped the app from loading. Trying again usually fixes it."
 msgstr ""
 
 #. Generic error modal title for an unexpected failure.
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "Something went wrong"
 msgstr ""
 
 #: src/features/channel/components/guild_members_page/MembersTableEmptyState.tsx
 msgid "Something went wrong loading members. Try again later."
+msgstr ""
+
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+msgid "Something went wrong on our end"
+msgstr ""
+
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+msgid "Something went wrong on our end."
+msgstr ""
+
+#. Error above the buttons on the secure your account page when the server failed.
+#: src/features/auth/components/pages/EmailRevertPage.tsx
+msgid "Something went wrong on our end. Try again."
+msgstr ""
+
+#. Error on a sign-in or sign-up form when the server failed without saying why.
+#: src/features/auth/hooks/useAuthForm.ts
+msgid "Something went wrong on our side. Try again in a moment."
 msgstr ""
 
 #. Body of the generic fallback error modal shown when canceling a scheduled Plutonium billing cycle change fails.
@@ -39776,14 +40088,6 @@ msgstr ""
 #: src/features/ui/action_menu/items/CallMenuItems.tsx
 #: src/features/ui/action_menu/items/ChannelMenuData.tsx
 msgid "Something went wrong. Please try again in a moment."
-msgstr ""
-
-#: src/features/auth/components/pages/VerifyEmailPage.tsx
-msgid "Something went wrong. Reload the page or request a new verification email."
-msgstr ""
-
-#: src/features/auth/components/pages/AuthorizeIPPage.tsx
-msgid "Something went wrong. Reload the page or sign in again."
 msgstr ""
 
 #. Crash screen text when no crash report can be sent.
@@ -40179,10 +40483,6 @@ msgstr ""
 msgid "Square, at least 64 by 64 pixels."
 msgstr ""
 
-#: src/features/auth/components/pages/SsoCallbackPage.tsx
-msgid "SSO sign-in failed"
-msgstr ""
-
 #. SSO callback page error shown when the SSO sign-in timed out before the callback arrived.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
 msgid "SSO sign-in timed out. Try again."
@@ -40321,7 +40621,9 @@ msgstr ""
 msgid "Start a voice call?"
 msgstr ""
 
+#. Button that goes back to the email field of the sign-in screen after a sign-up attempt expired. The email is kept.
 #. Primary button in the Operator Pass checkout dialog after the payment page expired. It goes back to the step with the checkboxes to open a new payment page.
+#: src/features/auth/AuthMessageDescriptors.ts
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Start again"
 msgstr ""
@@ -40383,10 +40685,6 @@ msgstr ""
 #. Button in the Operator Pass checkout dialog while the app waits for the payment. It goes back to the step with the checkboxes so the person can start a new payment page. Nothing was charged on the old page unless they paid there.
 #. Button on the browser page after cancelling that goes back to choosing an account.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
-#: src/features/moderation/components/report/ReportStepDetails.tsx
-#: src/features/moderation/components/report/ReportStepEmail.tsx
-#: src/features/moderation/components/report/ReportStepReason.tsx
-#: src/features/moderation/components/report/ReportStepVerification.tsx
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Start over"
 msgstr ""
@@ -40545,29 +40843,11 @@ msgstr ""
 
 #. Screen reader text for the progress dots under a macOS permission screen in the desktop first-run setup. {current} and {total} are numbers.
 #. Setup wizard progress next to the Back button. current and total are numbers.
+#. Small caption next to the progress bar on sign-up steps, such as Step 2 of 4.
 #: src/features/app/components/setup/SelfHostedSetupWizardGate.tsx
+#: src/features/auth/flow/AuthStep.tsx
 #: src/features/auth/flow/client_intro/AuthClientPermissionStep.tsx
 msgid "Step {current} of {total}"
-msgstr ""
-
-#: src/features/moderation/components/report/ReportStepSelection.tsx
-msgid "Step 1"
-msgstr ""
-
-#: src/features/moderation/components/report/ReportStepEmail.tsx
-msgid "Step 2"
-msgstr ""
-
-#: src/features/moderation/components/report/ReportStepVerification.tsx
-msgid "Step 3"
-msgstr ""
-
-#: src/features/moderation/components/report/ReportStepReason.tsx
-msgid "Step 4"
-msgstr ""
-
-#: src/features/moderation/components/report/ReportStepDetails.tsx
-msgid "Step 5"
 msgstr ""
 
 #. Switch label in the voice settings that sends both channels of a stereo microphone. Keep it concise.
@@ -41787,6 +42067,11 @@ msgstr ""
 msgid "Tell members what these roles are for"
 msgstr ""
 
+#. Inline validation error on the details step of the DSA report flow when the Explain the problem field is empty.
+#: src/features/moderation/components/pages/ReportPage.tsx
+msgid "Tell us what's wrong."
+msgstr ""
+
 #: src/features/guild/components/modals/add_guild_modal/TemplateImportForm.tsx
 msgid "Template"
 msgstr ""
@@ -41828,6 +42113,11 @@ msgstr ""
 #. Switch label in the invite link settings. When enabled, members joining via this invite are kicked when they go offline unless given a role.
 #: src/features/invite/components/modals/InviteModal.tsx
 msgid "Temporary membership"
+msgstr ""
+
+#. Link in the footer of the sign-in screens to the terms of service.
+#: src/features/auth/flow/AuthFooter.tsx
+msgid "Terms"
 msgstr ""
 
 #. Developer control label for the terms-acceptance banner.
@@ -42004,6 +42294,21 @@ msgstr ""
 msgid "That code is not valid on {instanceHost}. Check the code in the {productName} app and try again."
 msgstr ""
 
+#. Inline error on the verification step of the DSA report flow when the entered code is rejected.
+#: src/features/moderation/components/pages/ReportPage.tsx
+msgid "That code isn't right or has expired."
+msgstr ""
+
+#. Error under the code field of the two-factor sign-in step when the authenticator or backup code is wrong.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "That code isn't right."
+msgstr ""
+
+#. Error under the email code field when the code is wrong.
+#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
+msgid "That code isn't right. Check the latest email."
+msgstr ""
+
 #. Calm error under the date of birth field when the date is less than 5 years ago, today or in the future, which usually means the wrong year was picked.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "That date of birth doesn't look right. Check the year."
@@ -42057,6 +42362,11 @@ msgstr ""
 msgid "That message is gone, or you lost access to the conversation."
 msgstr ""
 
+#. Error under the password field when the password is wrong. The typed password stays selected.
+#: src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx
+msgid "That password doesn't match this account."
+msgstr ""
+
 #. Error under the setup token field when the token is wrong.
 #: src/features/app/components/setup/SetupTokenStep.tsx
 msgid "That setup token doesn't match. Check that you copied all of it."
@@ -42067,14 +42377,14 @@ msgstr ""
 msgid "That's all of them."
 msgstr ""
 
+#. Button that confirms the date of birth shown above it is correct.
+#: src/features/auth/flow/DateOfBirthReadback.tsx
+msgid "That's right"
+msgstr ""
+
 #. Warning on the browser approval page when the app asked for a different account than the one chosen. requestedIdentifier is the email or username the app asked for, name is the chosen account's display name.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
 msgid "The {PRODUCT_NAME} app asked to sign in as {requestedIdentifier}, but you chose {name}."
-msgstr ""
-
-#. Shown after the user cancelled the sign-in request in the browser. PRODUCT_NAME is the app name, such as Fluxer.
-#: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "The {PRODUCT_NAME} app was not signed in. You can close this tab."
 msgstr ""
 
 #. Report flow: body of the final screen after a report was sent. {productName} is the name of the app. The second sentence promises the reported person is not told who reported them.
@@ -42100,11 +42410,6 @@ msgstr ""
 #. Sentence after the line that starts with By paying in the Operator Pass checkout dialog. Both linked texts name legal documents: the privacy policy and the Operator Pass privacy notice, which covers the certificate name, the checkout record and the name and avatar people send for the Operators' wall. People never agree to either, they only inform. {OPERATOR_PASS_NAME} is a product name and stays untranslated. Capitalize the linked texts the way your language does at their position in the sentence.
 #: src/features/app/components/dialogs/components/PurchaseDisclaimer.tsx
 msgid "The <0>privacy policy</0> and the <1>{OPERATOR_PASS_NAME} privacy notice</1> explain how we handle your data."
-msgstr ""
-
-#. Notice right above the Create account button when the instance only has a privacy policy. It only informs, people never agree to it.
-#: src/features/auth/flow/RegistrationLegalNotice.tsx
-msgid "The <0>privacy policy</0> explains how we handle your data."
 msgstr ""
 
 #. Report flow: body of the final screen after a report was sent, on a self-hosted instance whose own administrators handle reports. The second sentence promises the reported person is not told who reported them.
@@ -42615,11 +42920,6 @@ msgstr ""
 msgid "The username of the person who sent a message."
 msgstr ""
 
-#. Inline error on the verification step of the DSA report flow when the entered code is rejected.
-#: src/features/moderation/components/pages/ReportPage.tsx
-msgid "The verification code is invalid or expired."
-msgstr ""
-
 #. Activity log detail under a deleted webhook, used when someone other than the member who deleted it had created it. {user} is the member who created the webhook, shown as a clickable user chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
 msgid "The webhook was created by {user}"
@@ -42984,6 +43284,11 @@ msgstr ""
 msgid "This animation is too long or too large to crop. Try a shorter or smaller file."
 msgstr ""
 
+#. OAuth authorize page error shown when the authorization link asks for a permission scope the app does not offer. productName is the app name, such as Fluxer.
+#: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
+msgid "This app asked for something {productName} doesn't support. Try again from the app that sent you here."
+msgstr ""
+
 #. OAuth bot invite notice shown under the destination selector when the chosen community has banned this bot and the user can lift bans. Authorizing removes the ban.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthCommunityStep.tsx
 msgid "This app is banned from this community. Adding it again removes the ban."
@@ -43203,6 +43508,11 @@ msgstr ""
 msgid "This code doesn't exist."
 msgstr ""
 
+#. Status on the email code step when the code or the sign-in attempt timed out. A button to send a new code follows.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "This code has expired."
+msgstr ""
+
 #. Gift redemption error modal body for an invalid or already used code.
 #: src/features/gift/commands/GiftCommands.tsx
 msgid "This code is invalid or already used."
@@ -43254,11 +43564,6 @@ msgstr ""
 #. Empty state of the community soundboard settings.
 #: src/features/guild/components/modals/guild_tabs/GuildSoundboardTab.tsx
 msgid "This community has no sounds yet."
-msgstr ""
-
-#. Invite page notice shown when community admins have paused invites.
-#: src/features/invite/utils/InviteMessageDescriptors.ts
-msgid "This community has paused invites."
 msgstr ""
 
 #. Invite modal notice shown when community admins have paused invites.
@@ -43455,10 +43760,6 @@ msgstr ""
 msgid "This friends list needs more power"
 msgstr ""
 
-#: src/features/expressions/components/pages/GiftAuthPageConfig.tsx
-msgid "This gift code has already been claimed."
-msgstr ""
-
 #. Body shown on an unknown gift embed explaining why the code is invalid.
 #. Error body shown when a gift code is invalid or already claimed.
 #: src/features/channel/components/GiftEmbed.tsx
@@ -43466,8 +43767,9 @@ msgstr ""
 msgid "This gift code is invalid or already claimed."
 msgstr ""
 
+#. Heading on a gift link that can no longer be claimed because it expired.
 #: src/features/expressions/components/pages/GiftAuthPageConfig.tsx
-msgid "This gift code may be invalid, expired, or already redeemed."
+msgid "This gift expired"
 msgstr ""
 
 #. Status label shown when a gift code is already redeemed.
@@ -43490,6 +43792,25 @@ msgstr ""
 msgid "This gift link has expired."
 msgstr ""
 
+#: src/features/expressions/components/pages/GiftAuthPageConfig.tsx
+msgid "This gift link is invalid."
+msgstr ""
+
+#. Line under the heading on a gift link that expired, when the sender is unknown. duration is what the gift was, such as 1 month of Plutonium.
+#: src/features/expressions/components/pages/GiftAuthPageConfig.tsx
+msgid "This gift of {duration} expired before anyone claimed it."
+msgstr ""
+
+#. Line under the heading on a gift link that someone already claimed, when the sender is unknown. duration is what the gift was, such as 1 month of Plutonium.
+#: src/features/expressions/components/pages/GiftAuthPageConfig.tsx
+msgid "This gift of {duration} was already claimed."
+msgstr ""
+
+#. Heading on a gift link that someone already claimed.
+#: src/features/expressions/components/pages/GiftAuthPageConfig.tsx
+msgid "This gift was already claimed"
+msgstr ""
+
 #. Title of the error modal shown when a group DM would exceed the maximum number of recipients.
 #: src/features/app/components/alerts/DmActionErrorModal.tsx
 msgid "This group has too many people"
@@ -43505,8 +43826,9 @@ msgstr ""
 msgid "This group is not marked for mature content. The group owner can turn on Mature content in the group settings if everyone in the group is 18 or older."
 msgstr ""
 
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
-msgid "This handoff code has expired. Generate a new one to continue."
+#. Text under the heading of the sign-up date of birth step. productName is the app name, such as Fluxer.
+#: src/features/auth/flow/BirthdayFields.tsx
+msgid "This helps keep {productName} age-appropriate."
 msgstr ""
 
 #: src/features/messaging/commands/FavoritesCommands.tsx
@@ -43577,18 +43899,9 @@ msgstr ""
 msgid "This instance doesn't use email, and you're the only administrator. If you forget your password, your recovery kit is the only way back into your account."
 msgstr ""
 
-#: src/features/moderation/components/report/ReportStepUnavailable.tsx
-msgid "This instance doesn't use email, so it can't take reports through this form. Report content from inside the app, or contact the administrators of this instance."
-msgstr ""
-
 #. Title of the dialog shown when someone tries to use the microphone, camera or screen sharing on a self-hosted instance opened over plain HTTP. HTTPS is a technical term, keep it as is.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 msgid "This instance doesn't use HTTPS"
-msgstr ""
-
-#. Explanation shown in place of the single sign-on description when the instance offers no SSO provider.
-#: src/features/auth/flow/AuthSsoPanel.tsx
-msgid "This instance has not finished setting up single sign-on. Ask an administrator to enable it."
 msgstr ""
 
 #. Description of the account settings row for single sign-on when the instance requires it. providerName is the provider name typed by the admin.
@@ -43670,8 +43983,10 @@ msgid "This is how messages appear"
 msgstr ""
 
 #. Text under the heading of the sign-up step where a new person picks their display name and username.
-#: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
-msgid "This is how other people will see you."
+#. Text under the heading of the step that asks for a display name for an account made on the website.
+#: src/features/auth/components/pages/StartPage.tsx
+#: src/features/auth/flow/SignUpProfileCopy.ts
+msgid "This is how people see you in communities."
 msgstr ""
 
 #. Reason under a link that could not be added to Favorites because the address is not valid.
@@ -43760,9 +44075,18 @@ msgstr ""
 msgid "This link channel is marked for mature content and may open material that may be inappropriate for some users."
 msgstr ""
 
+#: src/features/auth/components/pages/EmailRevertPage.tsx
+msgid "This link expired or was already used. Open the latest email from us to try again."
+msgstr ""
+
 #. Heading when the link from the website that signs in a new account was already used or is too old.
 #: src/features/auth/components/pages/StartPage.tsx
 msgid "This link has expired"
+msgstr ""
+
+#. OAuth authorize page error shown when the link has no client ID, so the app that asks for access is unknown.
+#: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
+msgid "This link is missing information. Try again from the app that sent you here."
 msgstr ""
 
 #. Body of the link-unavailable alert.
@@ -43889,6 +44213,15 @@ msgstr ""
 msgid "This offer is no longer open."
 msgstr ""
 
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+#: src/features/auth/components/pages/SignInLinkPage.tsx
+#: src/features/auth/components/pages/SsoCallbackPage.tsx
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "This only takes a moment."
+msgstr ""
+
 #. Notice shown in the slash-command parameter bar when a required argument was left empty.
 #: src/features/channel/components/SlashCommandParamBar.tsx
 msgid "This option is required. Please provide a value."
@@ -43917,6 +44250,11 @@ msgstr ""
 #. Muted line in the Operator Pass settings when the Operator Pass that came with Visionary ended because the account no longer has Visionary.
 #: src/features/premium/components/operator_pass/OperatorPassHoldingsSection.tsx
 msgid "This pass ended because your Visionary ended."
+msgstr ""
+
+#. Error under a new password field when the password was found in a known data breach.
+#: src/features/auth/flow/PasswordRules.tsx
+msgid "This password was in a data breach. Pick another."
 msgstr ""
 
 #. Text in the Operator Pass checkout dialog when the payment page timed out before anyone paid. A Start again button follows it.
@@ -44050,10 +44388,6 @@ msgstr ""
 msgid "This reset link has expired or was already used. Ask an admin for a new one, or use your recovery kit."
 msgstr ""
 
-#: src/features/auth/components/pages/ResetPasswordPage.tsx
-msgid "This reset link has expired. Reset links last 1 hour. Please request a new one."
-msgstr ""
-
 #. Notice at the top of the role editor for a bot role whose bot is no longer in the community.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 msgid "This role belonged to a bot that has left the community. You can delete it."
@@ -44118,6 +44452,15 @@ msgstr ""
 msgid "This section has {count} roles, the most a section can hold."
 msgstr ""
 
+#: src/features/moderation/components/report/ReportStepUnavailable.tsx
+msgid "This server can't email you about a report. Report it from inside the app, or contact its admins."
+msgstr ""
+
+#. Explanation shown in place of the single sign-on description when the instance offers no SSO provider.
+#: src/features/auth/flow/AuthSsoPanel.tsx
+msgid "This server has not finished setting up single sign-on. Ask an administrator to turn it on."
+msgstr ""
+
 #. Body of the first setup wizard screen. An instance is one installation of Fluxer run by the person reading this.
 #: src/features/app/components/setup/SetupWizardSteps.tsx
 msgid "This sets up your instance, the copy of Fluxer you installed, and creates your account on it. It takes about five minutes. You can change most choices later in the admin panel, and a screen tells you when you can't."
@@ -44136,6 +44479,11 @@ msgstr ""
 #. Error in the browser when the sign-in request from the desktop app no longer exists, because it expired or the app cancelled it. productName is the app name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/useDesktopHandoffFlow.ts
 msgid "This sign-in request expired or was cancelled in the {productName} app. Start again from the app."
+msgstr ""
+
+#. Status on a sign-up step when the attempt timed out and could not be renewed. A button to start again follows.
+#: src/features/auth/AuthMessageDescriptors.ts
+msgid "This sign-up attempt expired. Start again."
 msgstr ""
 
 #. Body of the confirmation shown before clearing local app data from a crash screen. Drafts are kept.
@@ -44238,7 +44586,7 @@ msgid "This theme loads images from sites you haven't trusted. Check the sites y
 msgstr ""
 
 #: src/features/theme/components/pages/ThemeAuthPageConfig.tsx
-msgid "This theme may have been removed or the link is invalid."
+msgid "This theme was removed or the link is wrong."
 msgstr ""
 
 #. Tooltip on the disabled Edit message action, and error toast, when the user tries to edit a message in a closed thread.
@@ -44291,7 +44639,7 @@ msgstr ""
 
 #. Registration form message when the chosen username belongs to someone else.
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
-msgid "This username is already taken"
+msgid "This username is already taken."
 msgstr ""
 
 #. Registration form message when the chosen username is free to use.
@@ -44486,6 +44834,11 @@ msgstr ""
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/AccessibilityIndex.ts
 msgid "Thumbnail preview"
+msgstr ""
+
+#. DSA report page: error under a checklist when Next is pressed with nothing ticked.
+#: src/features/moderation/components/report/ReportStepReason.tsx
+msgid "Tick at least one."
 msgstr ""
 
 #. Label under "The results were tied" in the message posted when a poll ends. The share of the votes each tied answer got is shown next to it.
@@ -44820,6 +45173,21 @@ msgstr ""
 msgid "Too many attempts from your network. Try again in {minutes, plural, one {# minute} other {# minutes}}."
 msgstr ""
 
+#. Line under the field on a sign-in or sign-up screen after too many tries, while the main button is disabled. countdown is a time like 0:40 that counts down.
+#: src/features/auth/flow/AuthFormStatus.tsx
+msgid "Too many attempts. Try again in {countdown}."
+msgstr ""
+
+#. Status on a sign-in or sign-up screen after too many tries. duration is a short localized length of time, such as "2 minutes", and counts down.
+#: src/features/auth/flow/AuthFormStatus.tsx
+msgid "Too many attempts. Try again in {duration}."
+msgstr ""
+
+#. Error under the email field on the report page when too many codes were sent. The button under it counts down until another code can be sent.
+#: src/features/moderation/components/report/ReportStepEmail.tsx
+msgid "Too many codes sent."
+msgstr ""
+
 #. Inline error on the email or code step of the DSA report flow when the verification code send was rate limited. {duration} is a localized duration such as "45 seconds" or "12 minutes".
 #: src/features/moderation/components/pages/ReportPage.tsx
 msgid "Too many codes sent. Wait {duration} and try again."
@@ -44835,6 +45203,11 @@ msgstr ""
 msgid "Too many people are asking to speak right now."
 msgstr ""
 
+#. Error under the email field of the forgot password form after too many reset requests. duration is a short localized length of time, such as "2 minutes".
+#: src/features/auth/flow/useForgotPasswordForm.ts
+msgid "Too many requests. Try again in {duration}."
+msgstr ""
+
 #: src/features/platform/transport/RestTransport.ts
 msgid "Too many requests. Try again later."
 msgstr ""
@@ -44842,6 +45215,11 @@ msgstr ""
 #. Notice in the Operator Pass checkout dialog when checkout was rate limited.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Too many tries. Wait a minute and try again."
+msgstr ""
+
+#. Status on the email code step after too many wrong codes. A button to send a new code follows.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "Too many wrong codes."
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -45190,6 +45568,11 @@ msgstr ""
 msgid "Try another search term, or pick a different category or language."
 msgstr ""
 
+#. Text button on the two-factor sign-in step. It opens a list of other ways to verify.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Try another way"
+msgstr ""
+
 #. Text when a search in Favorites finds nothing while a type filter such as GIFs is on.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Try another word or show all types."
@@ -45226,11 +45609,6 @@ msgstr ""
 
 #: src/features/app/components/dialogs/components/AllSettingsRenderer.tsx
 msgid "Try searching for something like \"theme\", \"notifications\", or \"privacy\""
-msgstr ""
-
-#. Secondary MFA action that switches from code entry to passkey or security-key authentication.
-#: src/features/auth/flow/MfaScreen.tsx
-msgid "Try security key / passkey instead"
 msgstr ""
 
 #. Description text in the message send failed modal.
@@ -45293,10 +45671,6 @@ msgstr ""
 #. Bulk voice action that turns off the camera on every active device of the current user.
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgid "Turn off all device cameras"
-msgstr ""
-
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "Turn off anything you're not comfortable with. Some features may stop working."
 msgstr ""
 
 #. Error modal body shown after a native screen-share audio route fails to start.
@@ -45575,6 +45949,11 @@ msgstr ""
 msgid "Two-factor backup codes"
 msgstr ""
 
+#. Heading of the sign-in step that asks for a second factor, such as an authenticator code.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Two-step verification"
+msgstr ""
+
 #. Menu that filters favorites by type, such as only GIFs. Used on phones.
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Type"
@@ -45586,6 +45965,11 @@ msgstr ""
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleEditor.tsx
 #: src/features/ui/components/form/ColorPickerField.tsx
 msgid "Type a color (hex, rgb(), hsl(), or name) or use the picker."
+msgstr ""
+
+#. Text under the title of the browser page where the user types the code from the device that is signing in.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "Type the code from your other device."
 msgstr ""
 
 #. Label in the inputs tab.
@@ -45909,11 +46293,6 @@ msgstr ""
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/moderation/components/modals/BanDetailsModal.tsx
 msgid "Unknown"
-msgstr ""
-
-#. OAuth authorize page error shown when the application, session, or request is invalid.
-#: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
-msgid "Unknown application, expired session, or invalid authorization request."
 msgstr ""
 
 #. TTS substitution token spoken in place of a channel mention when the channel cannot be resolved. Lowercase, mid-sentence.
@@ -46932,9 +47311,9 @@ msgstr ""
 msgid "Use 80 characters or fewer."
 msgstr ""
 
-#. Text button on the browser approval page that goes back to choosing which account signs in to the app.
+#. Accessible name of the account chip on the browser approval page. name is the display name of the account that will be signed in.
 #: src/features/auth/flow/HandoffApprovalFlow.tsx
-msgid "Use a different account"
+msgid "Use a different account than {name}"
 msgstr ""
 
 #. Quiet text button that goes back to the email field of the sign-in screen.
@@ -46942,9 +47321,19 @@ msgstr ""
 msgid "Use a different email"
 msgstr ""
 
+#. Second line of the Security key or passkey row in the list of two-factor methods.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Use a key or this device"
+msgstr ""
+
 #. Action label on the sign-in screen that starts sign-in with a passkey or security key registered on the old web address. host is that address.
 #: src/features/auth/AuthMessageDescriptors.ts
 msgid "Use a passkey saved for {host}"
+msgstr ""
+
+#. Text under the heading of the Sign in from another device screen.
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
+msgid "Use a phone or computer where you're already signed in."
 msgstr ""
 
 #. Privacy > Voice encryption: switch. When on, this device keeps one encryption identity across calls, so verification codes stay the same from call to call.
@@ -46990,6 +47379,27 @@ msgstr ""
 #: src/features/app/components/BootstrapErrorScreen.tsx
 #: src/features/auth/components/accounts/account_switcher_modal/AccountPickerShared.ts
 msgid "Use another account"
+msgstr ""
+
+#. Heading of the screen that shows a code to approve this sign-in from a device that is already signed in.
+#. Row on the other ways to sign in screen. A device that is already signed in approves this one with a code.
+#: src/features/auth/flow/OtherDeviceSignInStep.tsx
+msgid "Use another device"
+msgstr ""
+
+#. Text button on the screen that says a new account waits for admin approval. It goes back to the email field.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "Use another email"
+msgstr ""
+
+#. Error under a new password field when the password is too short. count is the minimum length.
+#: src/features/auth/flow/PasswordRules.tsx
+msgid "Use at least {count} characters."
+msgstr ""
+
+#. Error under a new password field when the password is too long. count is the maximum length.
+#: src/features/auth/flow/PasswordRules.tsx
+msgid "Use at most {count} characters."
 msgstr ""
 
 #. Settings search entry label. Names the settings search entry in the settings UI.
@@ -47067,11 +47477,6 @@ msgstr ""
 msgid "Use direct input device access"
 msgstr ""
 
-#. Quiet text button that goes back from the sign-up step without an email to the email field.
-#: src/features/auth/flow/identifier_first/AuthIdentifierNameStep.tsx
-msgid "Use email instead"
-msgstr ""
-
 #. Permission description in the channel-scoped permissions editor for the Use External Emoji permission. "Other communities" means custom emoji uploaded in a different Fluxer community.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
 msgid "Use emoji from other communities in this channel."
@@ -47131,6 +47536,11 @@ msgstr ""
 msgid "Use native title bar"
 msgstr ""
 
+#. Second line of the Backup code row in the list of two-factor methods.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Use one of your saved codes"
+msgstr ""
+
 #. Security settings: confirm button for turning on passkey-based two-factor authentication. It opens the passkey prompt, and two-factor turns on once the passkey works.
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "Use passkey"
@@ -47141,15 +47551,14 @@ msgstr ""
 msgid "Use passkeys for two-factor authentication?"
 msgstr ""
 
-#. Settings search entry description. One-line summary of what the settings search entry controls.
-#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
-#: src/features/user/components/settings_utils/search_index/AccountSecurityIndex.ts
-msgid "Use passkeys to sign in without a password"
-msgstr ""
-
 #. Button in the member list order view that orders role groups in the member list by the role order again.
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 msgid "Use role order"
+msgstr ""
+
+#. Primary button on the two-factor sign-in step. It starts the security key or passkey prompt.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Use security key"
 msgstr ""
 
 #. Primary action button in the trimmer modal: accept the current selection and upload it.
@@ -47261,9 +47670,29 @@ msgstr ""
 msgid "Use Windows audio effects"
 msgstr ""
 
+#. Text under the heading of the sign-in form that asks for an email and a password.
+#: src/features/auth/flow/auth_login_core/AuthLoginCredentialStepPanel.tsx
+msgid "Use your email and password."
+msgstr ""
+
+#. Text under the heading of the first sign-in screen.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "Use your email to sign in or create an account."
+msgstr ""
+
+#. Second line of the Sign in with a passkey row on the other ways to sign in screen.
+#: src/features/auth/flow/AuthLoginLayout.tsx
+msgid "Use your fingerprint, face or screen lock."
+msgstr ""
+
 #. Description for the recommended spellcheck engine option in the language tab. Preserve {productName}; it is inserted by code and must appear verbatim in the translation.
 #: src/features/user/components/modals/tabs/LanguageTab.tsx
 msgid "Use your operating system's spellchecker when available. Otherwise, use {productName}'s in-app dictionaries."
+msgstr ""
+
+#. Second line of the single sign-on row on the other ways to sign in screen.
+#: src/features/auth/flow/AuthLoginLayout.tsx
+msgid "Use your organization's account."
 msgstr ""
 
 #. Heading of the page that asks the user to confirm with their passkey.
@@ -47273,6 +47702,16 @@ msgstr ""
 
 #: src/features/auth/components/pages/ResetPasswordPage.tsx
 msgid "Use your recovery kit"
+msgstr ""
+
+#. Text under the heading of the two-factor sign-in step when a security key or passkey is used.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "Use your security key or passkey to finish signing in."
+msgstr ""
+
+#. Text under the heading of the sign-in form that asks for a username and a password.
+#: src/features/auth/flow/auth_login_core/AuthLoginCredentialStepPanel.tsx
+msgid "Use your username and password."
 msgstr ""
 
 #. Description text in the entrance sound section.
@@ -47451,7 +47890,7 @@ msgstr ""
 
 #. Registration form validation error when the username exceeds the maximum length. Limit is interpolated.
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
-msgid "Username must be {maxUsernameLength} characters or fewer"
+msgid "Username must be {maxUsernameLength} characters or fewer."
 msgstr ""
 
 #. Label in the bot profile section.
@@ -47645,7 +48084,6 @@ msgid "Verification expired"
 msgstr ""
 
 #: src/features/auth/components/modals/SudoVerificationModal.tsx
-#: src/features/auth/components/pages/VerifyEmailPage.tsx
 msgid "Verification failed"
 msgstr ""
 
@@ -47654,14 +48092,14 @@ msgstr ""
 msgid "Verified"
 msgstr ""
 
-#. Label in the community badge.
-#: src/features/guild/components/GuildBadge.tsx
-msgid "Verified & partnered community"
-msgstr ""
-
 #. Tooltip on the 2FA-for-moderation switch in the community moderation settings tab when the community is verified or partnered, so the switch stays on and cannot be changed.
 #: src/features/guild/components/modals/guild_tabs/GuildModerationTab.tsx
 msgid "Verified and partnered communities always require 2FA for moderators"
+msgstr ""
+
+#. Label in the community badge.
+#: src/features/guild/components/GuildBadge.tsx
+msgid "Verified and partnered community"
 msgstr ""
 
 #. Short label in the community badge. Keep it concise.
@@ -47712,8 +48150,8 @@ msgstr ""
 msgid "Verifying files…"
 msgstr ""
 
-#: src/features/auth/components/pages/ResetPasswordPage.tsx
-msgid "Verifying your reset link…"
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+msgid "Verifying your email"
 msgstr ""
 
 #. Field label in the theme details modal in Settings > Themes.
@@ -48085,24 +48523,9 @@ msgstr ""
 msgid "View status page"
 msgstr ""
 
-#. Short label in the app constants.
-#: src/features/app/constants/AppConstants.ts
-msgid "View the communities you are a member of"
-msgstr ""
-
 #. Button or menu action label in the channel and chat textual attachment preview footer. Keep it concise.
 #: src/features/channel/components/embeds/attachments/TextualAttachmentPreviewFooter.tsx
 msgid "View whole file"
-msgstr ""
-
-#. Short label in the app constants.
-#: src/features/app/constants/AppConstants.ts
-msgid "View your connected accounts"
-msgstr ""
-
-#. Short label in the app constants.
-#: src/features/app/constants/AppConstants.ts
-msgid "View your email address"
 msgstr ""
 
 #. Notification sound setting label. Sound played when a viewer joins your screen share or stream.
@@ -48536,6 +48959,8 @@ msgstr ""
 
 #. Heading on the SSO callback page when the new account is waiting for an admin to approve it.
 #: src/features/auth/components/pages/SsoCallbackPage.tsx
+#: src/features/auth/flow/HandoffCodeDisplay.tsx
+#: src/features/auth/flow/IpAuthorizationScreen.tsx
 msgid "Waiting for approval"
 msgstr ""
 
@@ -48659,6 +49084,11 @@ msgstr ""
 msgid "Wayland's xdg-desktop-portal owns the picker and shows every window and display together. There is no flag that filters it to windows only. Press \"Open system picker\", then choose a window there to get per-app audio."
 msgstr ""
 
+#. Hint under the username field at sign-up on instances where usernames get a number tag. example is the username the person typed followed by a sample tag, such as anna#1234.
+#: src/features/auth/flow/SignUpProfileCopy.ts
+msgid "We add a number, like {example}."
+msgstr ""
+
 #. Hint under the checkbox "Welcome me in #operators" in the dialog where a Visionary turns on the Operator Pass that comes with Visionary. Turn on your pass means the button in that dialog that switches the pass on, nothing is bought. Fluxer Labs is the name of a community on Fluxer, keep it as is. #operators is a channel there, keep it as is. Left or were removed from Fluxer Labs before means the person left the Fluxer Labs community, or was removed from it, at any time in the past.
 #: src/features/premium/components/operator_pass/OperatorPassLabsGreetingField.tsx
 msgid "We add you to Fluxer Labs when you turn on your pass, unless you left or were removed from Fluxer Labs before. With this on, we welcome you by name in #operators soon after."
@@ -48753,6 +49183,11 @@ msgstr ""
 msgid "We couldn't find that {theOtherPlatform} template. Check the link and try again."
 msgstr ""
 
+#. OAuth authorize page error shown when the application, session, or request is invalid.
+#: src/features/auth/components/pages/oauth_authorize_page/state/useAuthorizeFlow.ts
+msgid "We couldn't find this app. Go back to the app that sent you and try again."
+msgstr ""
+
 #. Error message in the message forward failed modal.
 #: src/features/messaging/components/modals/ForwardModal.tsx
 msgid "We couldn't forward the message at this time."
@@ -48786,6 +49221,25 @@ msgstr ""
 #. Body of the dialog shown before removing the age that the Fluxer app for iPhone, iPad or Android sent from the Apple or Google account. App Attest is an Apple product name and stays in English.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/AgeRangeSection.tsx
 msgid "We delete what your Apple or Google account shared, the time we got it and the App Attest keys for your Apple devices. Images and videos in 18+ channels may start blurred again, and you can still click one to show it. The Fluxer app may send the age again later if your Apple or Google account still shares it with Fluxer."
+msgstr ""
+
+#: src/features/moderation/components/report/ReportStepVerification.tsx
+msgid "We emailed a code to {email}."
+msgstr ""
+
+#. Text under the heading of the email code step. minutes is how long the emailed code stays valid.
+#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
+msgid "We emailed you a 6-digit code that expires in {minutes, plural, one {# minute} other {# minutes}}."
+msgstr ""
+
+#. Text under the heading of the email code step when the code lifetime is unknown.
+#: src/features/auth/flow/identifier_first/AuthIdentifierCodeStep.tsx
+msgid "We emailed you a 6-digit code."
+msgstr ""
+
+#. Shown after signing in from a new device or location, under the heading. The email chip below shows the address.
+#: src/features/auth/flow/IpAuthorizationScreen.tsx
+msgid "We emailed you a link to approve this new location. The link works for 15 minutes."
 msgstr ""
 
 #. Modal body for existing-subscription block. Directs the user to the billing portal and addresses the just-paid race case. Keep plain and reassuring.
@@ -48852,10 +49306,6 @@ msgstr ""
 msgid "We resized and compressed this sticker to 320x320 pixels, but it is still {fileSize}. The limit is {maxSize}. Try a simpler image, fewer colors, or a smaller source file."
 msgstr ""
 
-#: src/features/moderation/components/report/ReportStepVerification.tsx
-msgid "We sent a code to {email}."
-msgstr ""
-
 #. Short status line after a fresh email code was sent.
 #: src/features/auth/AuthMessageDescriptors.ts
 msgid "We sent a new code."
@@ -48864,10 +49314,6 @@ msgstr ""
 #. Description under the switch "Welcome me in #operators" in the Operator Pass settings. #operators is a channel in the Fluxer Labs community, keep it as is. Turning the switch on after the pass is delivered still queues the one welcome. Operator Pass is a product name and stays untranslated. A limited profile means the profile privacy setting is anything other than "Friends and all communities". A welcome already sent is edited so it no longer mentions the person.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassLabsGreetingSetting.tsx
 msgid "We welcome you by name in #operators once, soon after your pass is delivered or you turn this on. While your Operator Pass badge is hidden or your profile is limited, we skip the welcome and take your name out of one we already sent."
-msgstr ""
-
-#: src/features/auth/flow/BrowserLoginHandoffModal.tsx
-msgid "We will prefill {prefillEmail} once browser sign-in opens."
 msgstr ""
 
 #: src/features/expressions/components/modals/GiftSendToFriendModal.tsx
@@ -48892,6 +49338,21 @@ msgstr ""
 #. Confirm-step copy in the data-export modal when scope is custom, when no email can reach the account.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "We'll build a downloadable archive that matches the filters below. You can download it from this page when it's ready. The download expires after 7 days."
+msgstr ""
+
+#. Text under the heading of the screen where people ask for a password reset link.
+#: src/features/auth/flow/ForgotPasswordForm.tsx
+msgid "We'll email you a link to reset it."
+msgstr ""
+
+#. Text under the heading of the first sign-up step, where people type their email.
+#: src/features/auth/flow/AuthRegisterFormCore.tsx
+msgid "We'll email you to confirm it."
+msgstr ""
+
+#. Quiet line under the date of birth fields at sign-up before a full date is typed. Once a date is typed, the date is shown in front of the same sentence.
+#: src/features/auth/flow/BirthdayFields.tsx
+msgid "We'll never show this publicly."
 msgstr ""
 
 #. Success toast shown after a data export job is queued when no email can reach the account.
@@ -48920,7 +49381,7 @@ msgid "We'll process this as soon as possible. Your messages will disappear as t
 msgstr ""
 
 #: src/features/auth/components/pages/EmailRevertPage.tsx
-msgid "We'll restore your previous email, sign out old sessions, disable MFA, and secure your account with a new password."
+msgid "We'll restore your previous email, sign out other sessions, turn off two-step verification and set a new password."
 msgstr ""
 
 #: src/features/moderation/components/report/ReportStepEmail.tsx
@@ -49094,8 +49555,8 @@ msgstr ""
 msgid "Welcome"
 msgstr ""
 
-#. Heading on the standard sign-in form.
-#: src/features/auth/flow/AuthLoginLayout.tsx
+#. Heading of the password step of sign-in.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
 msgid "Welcome back"
 msgstr ""
 
@@ -49190,11 +49651,6 @@ msgstr ""
 msgid "Welcome, {username}. We're happy to have you here."
 msgstr ""
 
-#. Heading of the sign-up step where a new person picks their display name and username, before their account is created.
-#: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
-msgid "Welcome! Let's set up your profile"
-msgstr ""
-
 #. Heading of the Plutonium page list of everything the paid tier changes on your account. premiumProductName is the paid tier name.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "What {premiumProductName} adds"
@@ -49225,11 +49681,6 @@ msgstr ""
 msgid "What should people call you?"
 msgstr ""
 
-#. Heading of the sign-up step without an email. The person types the name other people will see.
-#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
-msgid "What should we call you?"
-msgstr ""
-
 #. Heading of the first step in the data-request carousel modal asking the user to pick the scope.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
 msgid "What to include"
@@ -49238,6 +49689,11 @@ msgstr ""
 #. Description for a media search slash-command query.
 #: src/features/devtools/hooks/useCommands.ts
 msgid "What to search for."
+msgstr ""
+
+#. Heading on the network blocked screen above what the person can do to get access.
+#: src/features/auth/flow/AccountRestrictionScreen.tsx
+msgid "What you can do"
 msgstr ""
 
 #. Informational overlay on your own screen-share tile while the shared screen or window sends no new frames, for example when it is static or minimised. Not an error.
@@ -49255,9 +49711,9 @@ msgstr ""
 msgid "What's new"
 msgstr ""
 
-#. DSA report page: title of the reason step while its questions load or when they could not be loaded.
+#. DSA report page: title of the reason step while its questions load.
 #: src/features/moderation/components/report/ReportStepReason.tsx
-msgid "What's the reason for your report?"
+msgid "What's wrong with it?"
 msgstr ""
 
 #: src/features/guild/components/modals/guild_tabs/guild_overview_tab/sections/MessageHistoryThresholdContent.tsx
@@ -49365,6 +49821,16 @@ msgstr ""
 #. Description of the switch Show favorites in suggestions.
 #: src/features/favorites/components/FavoritesSettings.tsx
 msgid "When you type a colon and a word in the message box, matching favorites show up next to emojis."
+msgstr ""
+
+#. Text under the heading of the two-step sign-in step when a security key or passkey is used.
+#: src/features/auth/flow/MfaScreen.tsx
+msgid "When your browser asks, touch your key or use this device's screen lock."
+msgstr ""
+
+#. Heading of the sign-up step where people enter their date of birth.
+#: src/features/auth/flow/BirthdayFields.tsx
+msgid "When's your birthday?"
 msgstr ""
 
 #. Empty state body in the friends list when the user has no friends. Tone can be friendly and playful.
@@ -49755,6 +50221,16 @@ msgstr ""
 msgid "Write your own CSS to change anything in the app. The editor stays open while you use the app, and your CSS never applies to the editor itself, so you can always fix CSS that breaks the app."
 msgstr ""
 
+#. Error under the password field after the password was wrong three times. The Forgot password? button next to Sign in opens password reset.
+#: src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx
+msgid "Wrong password. Try again or reset it."
+msgstr ""
+
+#. Placeholder in the field for the 12-character sign-in code from another device. It shows the shape of the code: two groups of six characters joined by a dash. Keep the dash and the count of characters.
+#: src/features/auth/flow/HandoffApprovalFlow.tsx
+msgid "XXXXXX-XXXXXX"
+msgstr ""
+
 #. Short label in the authentication date of birth field. Keep the tone plain and specific.
 #: src/features/auth/flow/DateOfBirthField.tsx
 msgid "Year"
@@ -49915,9 +50391,9 @@ msgstr ""
 msgid "You blocked {userName}. You won't be able to send messages unless you unblock them."
 msgstr ""
 
-#. Text under the heading of the sign-up step without an email.
+#. Second line of the Join without an email row on the other ways to sign in screen.
 #: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
-msgid "You can add an email later to sign in on other devices."
+msgid "You can add an email later."
 msgstr ""
 
 #. Helper text in the upload drop modal during slowmode, when direct upload is disabled.
@@ -49964,6 +50440,10 @@ msgstr ""
 #. Line after a successful Operator Pass purchase. The linked text opens the Operator Pass tab in the user settings, where the person can change how they show on the Operators' wall and the welcome in #operators. The Operators' wall is the list of Operators on the homepage. Keep #operators as is, it is a channel name. {OPERATOR_PASS_NAME} is a product name and stays untranslated.
 #: src/features/premium/components/operator_pass/checkout/CheckoutDoneStage.tsx
 msgid "You can change your spot on the Operators' wall and your welcome in #operators in <0><1>your {OPERATOR_PASS_NAME} settings</1></0>."
+msgstr ""
+
+#: src/features/auth/components/pages/AuthorizeIPPage.tsx
+msgid "You can close this page and finish signing in where you started."
 msgstr ""
 
 #. Heading of the page shown after a passkey confirmation finished in a separate tab.
@@ -50082,6 +50562,11 @@ msgstr ""
 msgid "You can remove the <0>{readMessageHistoryPermissionLabel}</0> permission from the <1>{EVERYONE_MENTION}</1> role in <2>{rolesSettingsPath}</2> and grant it to one or more trusted roles instead."
 msgstr ""
 
+#. Read out by screen readers on the email code step when the wait before sending another code is over.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "You can send a new code now."
+msgstr ""
+
 #. Body of the dialog that asks before signing one saved account out of this device.
 #: src/features/app/components/dialogs/components/LogoutModal.tsx
 #: src/features/auth/components/accounts/AccountSwitcherModal.tsx
@@ -50103,11 +50588,6 @@ msgstr "sina ken kama lon lipu ni kepeken nasin kama wan."
 msgid "You can start another thread in {seconds, plural, one {# second} other {# seconds}}."
 msgstr ""
 
-#. Invite page subtext shown when community admins pause invites. Explains that account actions still work.
-#: src/features/invite/utils/InviteMessageDescriptors.ts
-msgid "You can still create an account or sign in. If invites are re-enabled later, you can use this same link to join."
-msgstr ""
-
 #. Line in the notice on the Roles page when the member can't pick roles yet but already has some roles from the page. Removing them still works.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolesVerificationNotice.tsx
 msgid "You can still remove roles you have."
@@ -50121,6 +50601,15 @@ msgstr ""
 #. Error under the "Site address" field in Settings > Themes when the list of trusted sites is full.
 #: src/features/theme_settings/components/TrustedSitesSettings.tsx
 msgid "You can trust up to {count} sites."
+msgstr ""
+
+#. Status on a sign-in or sign-up screen when the wait after too many tries is over.
+#: src/features/auth/flow/AuthFormStatus.tsx
+msgid "You can try again now."
+msgstr ""
+
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
+msgid "You can turn any of these off."
 msgstr ""
 
 #. Warning shown when direct messages are turned off in the setup wizard.
@@ -50486,6 +50975,11 @@ msgstr ""
 msgid "You don't have this permission."
 msgstr ""
 
+#. Read-back of the date of birth before it is saved. label is the formatted date, such as March 4, 2001. age is a whole number of years.
+#: src/features/auth/flow/DateOfBirthReadback.tsx
+msgid "You entered <0>{label}</0>. That makes you <1>{age}</1>."
+msgstr ""
+
 #. Sentence in the dialog that withdraws from one Operator Pass. The certificate page is the page for this pass in the Operator certificate PDF. "Withdraw" means using the consumer right of withdrawal on an Operator Pass purchase for a full refund, before the certificate is delivered or, where the law keeps the right after delivery such as in Brazil, within the days it gives. Never a word for taking money out.
 #: src/features/premium/components/operator_pass/OperatorPassWithdrawModal.tsx
 msgid "You get a full refund to your original payment method. The pass ends now, and our records show its certificate page as canceled."
@@ -50715,11 +51209,6 @@ msgstr ""
 msgid "You sign in with a code sent to your email. A password is optional."
 msgstr ""
 
-#. Note at the bottom of the sign-up profile step. Tells a new person how they sign in next time and where to add a password. email is their address.
-#: src/features/auth/flow/identifier_first/AuthIdentifierProfileStep.tsx
-msgid "You sign in with a code we email to {email}. You can set a password later in Settings, under Account."
-msgstr ""
-
 #. Helper text under the required username field when the instance uses usernames to sign in.
 #: src/features/auth/flow/AuthRegisterFormCore.tsx
 msgid "You sign in with this username. Pick one you will remember."
@@ -50733,11 +51222,6 @@ msgstr ""
 #. Voice chat status tooltip for the current user. A moderator deafened them so they cannot hear voice chat.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "You were deafened by moderators"
-msgstr ""
-
-#. OAuth authorization footer shown before submission. {redirectHostname} is the external redirect host.
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizeActions.tsx
-msgid "You will be taken to {redirectHostname} after authorizing."
 msgstr ""
 
 #. Warning shown before disconnecting single sign-on. providerName is the provider name typed by the admin.
@@ -50785,9 +51269,18 @@ msgstr ""
 msgid "You'll enter them right after you create your account."
 msgstr ""
 
-#. Security settings: confirmation modal body for turning on passkey-based two-factor authentication.
-#: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
-msgid "You'll need one of your passkeys to sign in on a new device. If you lose every passkey you can be locked out of your account. Backup codes will be saved for you so you still have a way in."
+#. OAuth authorization footer shown before submission. {redirectHostname} is the external redirect host.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizeActions.tsx
+msgid "You'll go to {redirectHostname} after this."
+msgstr ""
+
+#. Text under the heading of the screen where people choose a new password. productName is the app name, such as Fluxer.
+#. Text under the heading of the sign-up step where a new person picks a password. productName is the app name.
+#. Text under the heading of the sign-up step where a new person picks a password. productName is the app name.
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+#: src/features/auth/flow/AuthRegisterFormCore.tsx
+#: src/features/auth/flow/identifier_first/AuthIdentifierPasswordStep.tsx
+msgid "You'll use it to sign in to {productName}."
 msgstr ""
 
 #. Plutonium page text for members on a self-hosted instance. premiumProductName is the paid tier name set by the instance.
@@ -50820,6 +51313,10 @@ msgstr ""
 #: src/features/app/components/floating/UnreadChannelsContent.tsx
 #: src/features/messaging/components/pages/RecentMentionsPage.tsx
 msgid "You're all caught up."
+msgstr ""
+
+#: src/features/auth/components/pages/VerifyEmailPage.tsx
+msgid "You're all set."
 msgstr ""
 
 #. Body of the friend-request error modal when the users are already friends.
@@ -50999,6 +51496,11 @@ msgstr ""
 msgid "You're signed in as {current}. Do you want to switch to {created}?"
 msgstr ""
 
+#. Text under the heading after a new password was saved. The button under it opens the app signed in.
+#: src/features/auth/components/pages/ResetPasswordPage.tsx
+msgid "You're signed in with your new password."
+msgstr ""
+
 #. Status text on the screen-share hover popout shown to the local streamer. Lightly playful tone.
 #: src/features/voice/components/StreamWatchHoverPopout.tsx
 msgid "You're streaming!"
@@ -51053,21 +51555,24 @@ msgstr ""
 msgid "You've arrived, {username}! Let's get started."
 msgstr ""
 
+#. Small line above the group name on the sign-in screen opened from a group chat invite with no known sender.
+#: src/features/auth/flow/AuthResourceIdentity.tsx
+#: src/features/auth/flow/InviteHeader.tsx
+msgid "You've been invited to a group chat"
+msgstr ""
+
+#. Small line above the community name on the sign-in screen opened from an invite link.
+#: src/features/auth/flow/AuthResourceIdentity.tsx
 #: src/features/auth/flow/InviteHeader.tsx
 msgid "You've been invited to join"
 msgstr ""
 
-#: src/features/auth/flow/InviteHeader.tsx
-msgid "You've been invited to join a group DM by"
-msgstr ""
-
-#. Short label in the theme login and register pages. Keep it concise. Keep the tone plain and specific.
-#: src/features/auth/flow/ThemeHeader.tsx
 #: src/features/channel/components/ThemeEmbed.tsx
 msgid "You've got CSS!"
 msgstr ""
 
-#: src/features/auth/flow/GiftHeader.tsx
+#. Small line above the gift name on the sign-in screen opened from a gift link without a known sender.
+#: src/features/auth/flow/AuthResourceIdentity.tsx
 msgid "You've received a gift"
 msgstr ""
 
@@ -51164,6 +51669,11 @@ msgstr ""
 
 #: src/features/channel/components/barriers/BarrierComponents.tsx
 msgid "Your account is too new to send messages in this community."
+msgstr ""
+
+#. Heading shown after sign-up on instances where an admin approves new accounts.
+#: src/features/auth/flow/identifier_first/AuthIdentifierFirstStep.tsx
+msgid "Your account is waiting for approval"
 msgstr ""
 
 #. Notice after creating an account on an instance where admins approve new accounts.
@@ -51328,12 +51838,9 @@ msgstr ""
 msgid "Your chosen microphone isn't available, so this recording uses the default microphone."
 msgstr ""
 
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
-msgid "Your code"
-msgstr ""
-
-#: src/features/auth/flow/HandoffCodeDisplay.tsx
-msgid "Your code is ready"
+#. Title of the guilds scope row on the app consent screen.
+#: src/features/app/constants/AppConstants.ts
+msgid "Your communities"
 msgstr ""
 
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryTab.tsx
@@ -51348,6 +51855,11 @@ msgstr ""
 #. Shown in the Explore tab in community settings while applications to Explore are paused, for a community that is already listed.
 #: src/features/guild/components/modals/guild_tabs/GuildDiscoveryPausedSlate.tsx
 msgid "Your community stays listed in Explore. You can withdraw it, but you can't apply again while applications are paused."
+msgstr ""
+
+#. Title of the connections scope row on the app consent screen.
+#: src/features/app/constants/AppConstants.ts
+msgid "Your connected accounts"
 msgstr ""
 
 #. Value of the Limited by row in the voice connection details popout.
@@ -51430,8 +51942,9 @@ msgstr ""
 msgid "Your earlier entrance sounds"
 msgstr ""
 
-#: src/features/auth/components/pages/VerifyEmailPage.tsx
-msgid "Your email has been verified. You can now sign in to your account."
+#. Title of the email scope row on the app consent screen.
+#: src/features/app/constants/AppConstants.ts
+msgid "Your email address"
 msgstr ""
 
 #. Description text in the sounds.
@@ -51529,6 +52042,16 @@ msgstr ""
 msgid "Your highest role is {role}."
 msgstr ""
 
+#. Text under the heading on the SSO callback page when single sign-on could not be completed.
+#: src/features/auth/components/pages/SsoCallbackPage.tsx
+msgid "Your identity provider didn't finish signing you in."
+msgstr ""
+
+#. SSO callback page error shown when the SSO callback is missing code or state parameters.
+#: src/features/auth/components/pages/SsoCallbackPage.tsx
+msgid "Your identity provider sent you back too early."
+msgstr ""
+
 #. Critical nagbar body shown when the desktop installation appears corrupted. Keep the tone plain.
 #: src/features/app/components/layout/app_layout/nagbars/CorruptedInstallationNagbar.tsx
 msgid "Your installation is corrupted, and you need to reinstall the app for all functionality to work."
@@ -51541,10 +52064,6 @@ msgstr ""
 
 #: src/features/relationship/components/modals/AddFriendsToGroupModal.tsx
 msgid "Your invite expires in 24 hours"
-msgstr ""
-
-#: src/features/auth/components/pages/AuthorizeIPPage.tsx
-msgid "Your IP address has been successfully authorized. You can close this page or sign in again."
 msgstr ""
 
 #. Error message in the user ip banned from guild modal. Keep the tone plain and specific.
@@ -51656,6 +52175,11 @@ msgstr ""
 msgid "Your options"
 msgstr ""
 
+#. Text under the heading of the single sign-on step, shown when sign-in goes through the configured SSO provider.
+#: src/features/auth/flow/AuthSsoPanel.tsx
+msgid "Your organization manages sign-in on this server."
+msgstr ""
+
 #. Desktop tabs. Body shown in place of an account whose window part crashed.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Your other accounts are fine."
@@ -51722,12 +52246,21 @@ msgstr ""
 msgid "Your plan"
 msgstr ""
 
+#: src/features/auth/components/pages/EmailRevertPage.tsx
+msgid "Your previous email is back, other sessions are signed out and your new password is set."
+msgstr ""
+
 #: src/features/channel/components/bottomsheets/channel_details_bottom_sheet/ChannelInfoHeader.tsx
 msgid "Your private space"
 msgstr ""
 
 #: src/features/channel/components/direct_message/PersonalNotesWelcomeSection.tsx
 msgid "Your private space for thoughts and reminders"
+msgstr ""
+
+#. Title of the identify scope row on the app consent screen.
+#: src/features/app/constants/AppConstants.ts
+msgid "Your profile"
 msgstr ""
 
 #: src/features/connection/components/modals/EditConnectionModal.tsx
@@ -51947,11 +52480,6 @@ msgstr ""
 msgid "Your username comes from your sign-in provider."
 msgstr ""
 
-#. Hint under the username field on the sign-in form of an instance where usernames have tags.
-#: src/features/auth/flow/auth_login_core/AuthLoginEmailPasswordForm.tsx
-msgid "Your username, with the tag if it has one, like alex#4821"
-msgstr ""
-
 #. Success toast after removing a community vanity invite URL.
 #: src/features/guild/components/modals/guild_tabs/GuildVanityURLTab.tsx
 msgid "Your vanity URL has been removed."
@@ -52011,6 +52539,11 @@ msgstr ""
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
 msgid "YubiKey"
+msgstr ""
+
+#. Placeholder in the empty year box of the date of birth field. Shows the shape of a four-digit year.
+#: src/features/auth/flow/DateOfBirthField.tsx
+msgid "YYYY"
 msgstr ""
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.

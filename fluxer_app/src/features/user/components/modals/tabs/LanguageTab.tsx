@@ -222,6 +222,9 @@ interface LanguageSelectorProps {
 	openMenuOnFocus?: boolean;
 	maxMenuHeight?: number | null;
 	menuPlacement?: 'auto' | 'bottom' | 'top';
+	menuWidth?: 'content' | 'trigger';
+	menuMinWidth?: number;
+	showFocusRing?: boolean;
 }
 
 function renderLanguageMark(flag: string | null, flagImageUrl: string | undefined, flagLabel: string): ReactElement {
@@ -278,6 +281,9 @@ export const LanguageSelector = observer(function LanguageSelector({
 	openMenuOnFocus = true,
 	maxMenuHeight = null,
 	menuPlacement = 'auto',
+	menuWidth = 'content',
+	menuMinWidth,
+	showFocusRing = true,
 }: LanguageSelectorProps) {
 	const {i18n} = useLingui();
 	const availableLocales = LocaleUtils.getSortedLocales();
@@ -320,12 +326,14 @@ export const LanguageSelector = observer(function LanguageSelector({
 						className={styles.languageDetails}
 						data-flx="user.language-selector.render-language-content.language-details"
 					>
-						<span
-							className={styles.languageCode}
-							data-flx="user.language-selector.render-language-content.language-code"
-						>
-							{option.name}
-						</span>
+						{compact || option.name === option.nativeName ? null : (
+							<span
+								className={styles.languageCode}
+								data-flx="user.language-selector.render-language-content.language-code"
+							>
+								{option.name}
+							</span>
+						)}
 						{isEnGB ? (
 							<Tooltip
 								text={() => (
@@ -372,6 +380,9 @@ export const LanguageSelector = observer(function LanguageSelector({
 			density="compact"
 			maxMenuHeight={maxMenuHeight}
 			menuPlacement={menuPlacement}
+			menuWidth={menuWidth}
+			menuMinWidth={menuMinWidth}
+			showFocusRing={showFocusRing}
 			className={clsx(styles.languageSelect, className)}
 			aria-label={i18n._(SELECT_INTERFACE_LANGUAGE_DESCRIPTOR)}
 			data-flx="user.language-selector.locale-change"

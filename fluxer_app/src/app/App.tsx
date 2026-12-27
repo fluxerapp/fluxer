@@ -63,7 +63,6 @@ import {VoiceLiveKitRoot} from '@app/features/voice/components/VoiceLiveKitRoot'
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useNativeTitleBar} from '@app/features/window/hooks/useNativeTitleBar';
 import {useWindowEventListeners} from '@app/features/window/hooks/useWindowEventListeners';
-import {ThemeTypes} from '@fluxer/constants/src/UserConstants';
 import {i18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {IconContext} from '@phosphor-icons/react';
@@ -213,7 +212,7 @@ export const AppWrapper = observer(({children}: AppWrapperProps) => {
 	}, [quickCssEditorAllowed]);
 	const instanceBrandStyle = getInstanceBrandStyle();
 	useThemeCssVariables({
-		effectiveTheme: isAuthLayout ? ThemeTypes.DARK : Theme.effectiveTheme,
+		effectiveTheme: isAuthLayout ? Theme.authTheme : Theme.effectiveTheme,
 		saturationFactor: Accessibility.saturationFactor,
 		alwaysUnderlineLinks: Accessibility.alwaysUnderlineLinks,
 		dimStrikethroughText: Accessibility.dimStrikethroughText,

@@ -13,6 +13,7 @@ import {useMemo} from 'react';
 interface GuildAcronymProps {
 	readonly name: string;
 	readonly className?: string;
+	readonly maxLength?: number;
 	readonly 'data-flx'?: string;
 }
 
@@ -20,8 +21,11 @@ type GuildAcronymStyle = React.CSSProperties & {
 	'--guild-acronym-font-scale': string;
 };
 
-export function GuildAcronym({name, className, 'data-flx': dataFlx}: GuildAcronymProps) {
-	const acronym = useMemo(() => getGuildAcronym(name) || GUILD_ACRONYM_FALLBACK, [name]);
+export function GuildAcronym({name, className, maxLength, 'data-flx': dataFlx}: GuildAcronymProps) {
+	const acronym = useMemo(() => {
+		const full = getGuildAcronym(name) || GUILD_ACRONYM_FALLBACK;
+		return maxLength === undefined ? full : Array.from(full).slice(0, maxLength).join('');
+	}, [name, maxLength]);
 	const style = useMemo<GuildAcronymStyle>(
 		() => ({'--guild-acronym-font-scale': getFittedGuildAcronymFontScale(acronym).toFixed(4)}),
 		[acronym],

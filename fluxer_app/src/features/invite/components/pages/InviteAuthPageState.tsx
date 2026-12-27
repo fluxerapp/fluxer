@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {Routes} from '@app/app/Routes';
 import {getActiveInstanceProductName} from '@app/features/app/state/ActiveInstanceProductName';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
-import {AuthErrorState} from '@app/features/auth/flow/AuthErrorState';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import {CONTINUE_TO_APP_DESCRIPTOR} from '@app/features/auth/AuthMessageDescriptors';
 import {AuthLoadingState} from '@app/features/auth/flow/AuthLoadingState';
-import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
-import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
-import {AuthRuntimeTargetResetAction} from '@app/features/auth/flow/AuthRuntimeTargetResetAction';
-import {DesktopDeepLinkPrompt} from '@app/features/auth/flow/DesktopDeepLinkPrompt';
-import {GuildInviteHeader} from '@app/features/auth/flow/InviteHeader';
+import {guildInviteIdentity} from '@app/features/auth/flow/AuthResourceIdentity';
+import {AuthResourceMissingStep} from '@app/features/auth/flow/AuthResourceMissingStep';
+import {AuthActions, AuthCallout, AuthNote, AuthStep} from '@app/features/auth/flow/AuthStep';
 import {useAuthLayoutContext} from '@app/features/auth/state/AuthLayoutContext';
-import {CREATE_ACCOUNT_DESCRIPTOR, SIGN_IN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as InviteCommands from '@app/features/invite/commands/InviteCommands';
 import Invites from '@app/features/invite/state/Invites';
 import {isGroupDmInvite, isGuildInvite} from '@app/features/invite/types/InviteTypes';
@@ -23,6 +22,8 @@ import {
 	RAID_INVITES_PAUSED_ACCOUNT_ACTIONS_DESCRIPTOR,
 	RAID_INVITES_PAUSED_DESCRIPTOR,
 } from '@app/features/invite/utils/InviteMessageDescriptors';
+import {setPathQueryParams} from '@app/features/messaging/utils/MessagingUrlUtils';
+import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {instanceTargetFromSnapshot} from '@app/features/platform/transport/InstanceHTTP';
 import {Button} from '@app/features/ui/button/Button';
 import {getGuildSplashURL} from '@app/features/user/utils/AvatarUtils';
@@ -84,11 +85,10 @@ export function InviteAuthPageState({loading, prefix}: {loading: boolean; prefix
 	const {i18n} = useLingui();
 	if (loading) return <AuthLoadingState data-flx={`${prefix}.auth-loading-state`} />;
 	return (
-		<AuthErrorState
+		<AuthResourceMissingStep
 			title={i18n._(INVITE_NOT_FOUND_TITLE_DESCRIPTOR)}
 			text={i18n._(INVITE_NOT_FOUND_DESCRIPTION_DESCRIPTOR)}
-			action={<AuthRuntimeTargetResetAction data-flx={`${prefix}.auth-runtime-target-reset-action`} />}
-			data-flx={`${prefix}.auth-error-state`}
+			data-flx={`${prefix}.missing`}
 		/>
 	);
 }
@@ -96,7 +96,7 @@ export function InvitesPausedPanel({
 	code,
 	guildInvite,
 	isRaidDetected,
-	preferLogin,
+	preferLogin = false,
 	prefix,
 }: {
 	code: string;
@@ -106,47 +106,42 @@ export function InvitesPausedPanel({
 	prefix: string;
 }) {
 	const {i18n} = useLingui();
+	const identity = guildInvite === null ? null : guildInviteIdentity(i18n, guildInvite, code, preferLogin);
+	const pausedTitle = isRaidDetected
+		? i18n._(RAID_INVITES_PAUSED_DESCRIPTOR, {productName: getActiveInstanceProductName()})
+		: i18n._(INVITES_PAUSED_DESCRIPTOR);
+	const pausedText = isRaidDetected
+		? i18n._(RAID_INVITES_PAUSED_ACCOUNT_ACTIONS_DESCRIPTOR)
+		: i18n._(INVITES_PAUSED_ACCOUNT_ACTIONS_DESCRIPTOR);
 	return (
-		<div className={sharedStyles.container} data-flx={`${prefix}.div`}>
-			<DesktopDeepLinkPrompt
-				code={code}
-				kind="invite"
-				preferLogin={preferLogin}
-				data-flx={`${prefix}.desktop-deep-link-prompt`}
+		<AuthStep
+			media={identity?.media}
+			eyebrow={identity?.eyebrow}
+			title={identity?.title ?? pausedTitle}
+			subtitle={identity?.meta}
+			single
+			data-flx={`${prefix}.paused`}
+		>
+			{identity === null ? (
+				<AuthNote data-flx={`${prefix}.paused.text`}>{pausedText}</AuthNote>
+			) : (
+				<AuthCallout title={pausedTitle} data-flx={`${prefix}.paused.callout`}>
+					{pausedText}
+				</AuthCallout>
+			)}
+			<AuthActions
+				primary={
+					<Button
+						onClick={() =>
+							RouterUtils.transitionTo(setPathQueryParams(Routes.LOGIN, {redirect_to: Routes.inviteRegister(code)}))
+						}
+						data-flx={`${prefix}.paused.sign-in`}
+					>
+						{i18n._(CONTINUE_TO_APP_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+					</Button>
+				}
+				data-flx={`${prefix}.paused.actions`}
 			/>
-			{guildInvite ? <GuildInviteHeader invite={guildInvite} data-flx={`${prefix}.guild-invite-header`} /> : null}
-			<div className={sharedStyles.disabledContainer} data-flx={`${prefix}.div--2`}>
-				<p className={sharedStyles.disabledText} data-flx={`${prefix}.p`}>
-					{isRaidDetected
-						? i18n._(RAID_INVITES_PAUSED_DESCRIPTOR, {productName: getActiveInstanceProductName()})
-						: i18n._(INVITES_PAUSED_DESCRIPTOR)}
-				</p>
-				<p className={sharedStyles.disabledSubtext} data-flx={`${prefix}.p--2`}>
-					{isRaidDetected
-						? i18n._(RAID_INVITES_PAUSED_ACCOUNT_ACTIONS_DESCRIPTOR)
-						: i18n._(INVITES_PAUSED_ACCOUNT_ACTIONS_DESCRIPTOR)}
-				</p>
-			</div>
-			<div className={sharedStyles.disabledActions} data-flx={`${prefix}.div--3`}>
-				<AuthRouterLink
-					to="/register"
-					className={sharedStyles.disabledActionLink}
-					data-flx={`${prefix}.auth-router-link`}
-				>
-					<Button fitContainer data-flx={`${prefix}.button`}>
-						{i18n._(CREATE_ACCOUNT_DESCRIPTOR)}
-					</Button>
-				</AuthRouterLink>
-				<AuthRouterLink
-					to="/login"
-					className={sharedStyles.disabledActionLink}
-					data-flx={`${prefix}.auth-router-link--2`}
-				>
-					<Button fitContainer variant="secondary" data-flx={`${prefix}.button--2`}>
-						{i18n._(SIGN_IN_DESCRIPTOR)}
-					</Button>
-				</AuthRouterLink>
-			</div>
-		</div>
+		</AuthStep>
 	);
 }

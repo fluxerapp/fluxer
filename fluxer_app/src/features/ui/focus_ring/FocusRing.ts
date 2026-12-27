@@ -76,16 +76,16 @@ const FocusRing = React.forwardRef<HTMLElement, FluxerFocusRingProps>(function F
 	}, [ringContext]);
 	useEffect(() => {
 		const container = ringTarget?.current;
-		if (focused == null || container == null) return;
+		if (!enabled || focused == null || container == null) return;
 		focusedRef.current = focused;
 		if (focused) {
 			ringContext.showForElement(container, ringOptions);
 		} else if (focused === false) {
 			ringContext.hide();
 		}
-	}, [focused, ringOptions, ringContext, ringTarget]);
+	}, [enabled, focused, ringOptions, ringContext, ringTarget]);
 	useIsomorphicLayoutEffect(() => {
-		if (focused != null) return;
+		if (!enabled || focused != null) return;
 		const target = focusTarget?.current;
 		const container = ringTarget?.current;
 		if (target == null || container == null) return;
@@ -110,7 +110,7 @@ const FocusRing = React.forwardRef<HTMLElement, FluxerFocusRingProps>(function F
 			(target as HTMLElement).removeEventListener('focusin', onFocus, true);
 			(target as HTMLElement).removeEventListener('focusout', onBlur, true);
 		};
-	}, [within, ringOptions, focused, ringContext, focusTarget, ringTarget]);
+	}, [enabled, within, ringOptions, focused, ringContext, focusTarget, ringTarget]);
 	const updateBlurState = useCallback(() => {
 		ringContext.hide();
 		focusedRef.current = false;

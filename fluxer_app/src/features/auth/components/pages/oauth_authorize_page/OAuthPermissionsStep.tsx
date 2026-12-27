@@ -3,6 +3,7 @@
 import styles from '@app/features/auth/components/pages/OAuthAuthorizePage.module.css';
 import {OAuthAuthorizeActionSection} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizeActions';
 import type {AuthorizeParams} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthAuthorizePageShared';
+import {OAuthStepFrame} from '@app/features/auth/components/pages/oauth_authorize_page/OAuthStepFrame';
 import type {BotPermissionOption} from '@app/features/permissions/utils/PermissionUtils';
 import {Checkbox} from '@app/features/ui/checkbox/Checkbox';
 import {Scroller} from '@app/features/ui/components/Scroller';
@@ -49,20 +50,16 @@ export const OAuthPermissionsStep: React.FC<OAuthPermissionsStepProps> = ({
 	submitting,
 }) => {
 	return (
-		<div className={styles.page} data-flx="auth.o-auth-authorize-page.page--2">
-			<div className={styles.heroCard} data-flx="auth.o-auth-authorize-page.hero-card">
-				<div className={styles.heroCopy} data-flx="auth.o-auth-authorize-page.hero-copy">
-					<h1 className={styles.heroTitle} data-flx="auth.o-auth-authorize-page.hero-title">
-						<Trans>Configure bot permissions</Trans>
-					</h1>
-					<p className={styles.heroDescription} data-flx="auth.o-auth-authorize-page.hero-description">
-						<Trans>
-							Choose what {clientLabel} can do in your community. Uncheck any permissions you don't want to grant.
-						</Trans>
-					</p>
-				</div>
-			</div>
-			<div className={styles.sectionDivider} data-flx="auth.o-auth-authorize-page.section-divider--2" />
+		<OAuthStepFrame
+			inPage={showInlineActions}
+			title={<Trans>Configure bot permissions</Trans>}
+			subtitle={
+				<Trans>
+					Choose what {clientLabel} can do in your community. Uncheck any permissions you don't want to grant.
+				</Trans>
+			}
+			data-flx="auth.o-auth-authorize-page.page--2"
+		>
 			<div
 				className={styles.permissionScrollContainer}
 				data-flx="auth.o-auth-authorize-page.permission-scroll-container"
@@ -95,23 +92,17 @@ export const OAuthPermissionsStep: React.FC<OAuthPermissionsStepProps> = ({
 				</Scroller>
 			</div>
 			{requestsAdmin && (
-				<>
-					<div className={styles.sectionDivider} data-flx="auth.o-auth-authorize-page.section-divider--3" />
-					<div className={styles.dangerNotice} data-flx="auth.o-auth-authorize-page.danger-notice">
-						<Trans>
-							This bot requests the administrator permission. Only grant it if you fully trust the developer. Ask them
-							to request fewer permissions instead. Close this page if unsure.
-						</Trans>
-					</div>
-				</>
+				<div className={styles.dangerNotice} data-flx="auth.o-auth-authorize-page.danger-notice">
+					<Trans>
+						This bot requests the administrator permission. Only grant it if you fully trust the developer. Ask them to
+						request fewer permissions instead. Close this page if unsure.
+					</Trans>
+				</div>
 			)}
 			{permissionsAdjusted && (
-				<>
-					<div className={styles.sectionDivider} data-flx="auth.o-auth-authorize-page.section-divider--4" />
-					<div className={styles.caution} data-flx="auth.o-auth-authorize-page.caution">
-						<Trans>Removing permissions could limit the bot's features.</Trans>
-					</div>
-				</>
+				<div className={styles.caution} data-flx="auth.o-auth-authorize-page.caution">
+					<Trans>Removing permissions could limit the bot's features.</Trans>
+				</div>
 			)}
 			<OAuthAuthorizeActionSection
 				authParams={authParams}
@@ -134,6 +125,6 @@ export const OAuthPermissionsStep: React.FC<OAuthPermissionsStepProps> = ({
 				redirectHostnameDataFlx="auth.o-auth-authorize-page.redirect-hostname--2"
 				data-flx="auth.oauth-authorize-page.o-auth-permissions-step.o-auth-authorize-action-section"
 			/>
-		</div>
+		</OAuthStepFrame>
 	);
 };

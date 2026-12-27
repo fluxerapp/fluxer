@@ -15,8 +15,7 @@ interface AuthCardContainerProps {
 	className?: string;
 	cardClassName?: string;
 	contentClassName?: string;
-	brandPanel?: ReactNode;
-	isSplit?: boolean;
+	footer?: ReactNode;
 }
 
 const cardVariantClassNames: Record<AuthCardVariant, string | undefined> = {
@@ -36,19 +35,11 @@ function resolveSurfaceClassName(
 	isFullscreen: boolean,
 	variant: AuthCardVariant,
 	cardClassName: string | undefined,
-	isBranded: boolean,
-	isSplit: boolean,
 ): string {
 	if (isFullscreen) {
 		return authLayoutStyles.fullscreenPassthrough;
 	}
-	return clsx(
-		authLayoutStyles.card,
-		cardVariantClassNames[variant],
-		isBranded && authLayoutStyles.cardBranded,
-		isBranded && isSplit && authLayoutStyles.cardSplit,
-		cardClassName,
-	);
+	return clsx(authLayoutStyles.card, cardVariantClassNames[variant], cardClassName);
 }
 
 function resolveFormSideClassName(isFullscreen: boolean, contentClassName: string | undefined): string {
@@ -80,11 +71,9 @@ export function AuthCardContainer({
 	className,
 	cardClassName,
 	contentClassName,
-	brandPanel,
-	isSplit = false,
+	footer = null,
 }: AuthCardContainerProps) {
 	const isFullscreen = presentation === AuthLayoutContentMode.FULL;
-	const isBranded = brandPanel != null && !isFullscreen;
 	return (
 		<flx-auth-card
 			className={flxElementClassName(resolveContainerClassName(isFullscreen, className))}
@@ -92,17 +81,18 @@ export function AuthCardContainer({
 		>
 			<flx-auth-card-surface
 				className={flxElementClassName(
-					resolveSurfaceClassName(isFullscreen, variant, cardClassName, isBranded, isSplit),
+					resolveSurfaceClassName(isFullscreen, variant, cardClassName),
+					footer !== null && authLayoutStyles.cardWithFooter,
 				)}
 				data-flx="auth.flow.auth-card-container.div--2"
 			>
-				{isBranded ? brandPanel : null}
 				<flx-auth-card-form-side
 					className={flxElementClassName(resolveFormSideClassName(isFullscreen, contentClassName))}
 					data-flx="auth.flow.auth-card-container.div--4"
 				>
 					{renderCardContents(children, isInert)}
 				</flx-auth-card-form-side>
+				{footer}
 			</flx-auth-card-surface>
 		</flx-auth-card>
 	);

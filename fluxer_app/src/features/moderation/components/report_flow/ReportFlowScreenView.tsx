@@ -19,6 +19,8 @@ interface ReportFlowScreenViewProps {
 	onToggleItem: (itemId: string) => void;
 	previewHeading?: string;
 	preview?: React.ReactNode;
+	headingInTitle?: boolean;
+	afterUrgentScreen?: boolean;
 }
 
 export const ReportFlowScreenView: React.FC<ReportFlowScreenViewProps> = ({
@@ -28,6 +30,8 @@ export const ReportFlowScreenView: React.FC<ReportFlowScreenViewProps> = ({
 	onToggleItem,
 	previewHeading,
 	preview,
+	headingInTitle = false,
+	afterUrgentScreen = false,
 }) => {
 	const kind = getReportFlowScreenKind(screen);
 	return (
@@ -42,7 +46,7 @@ export const ReportFlowScreenView: React.FC<ReportFlowScreenViewProps> = ({
 					{preview}
 				</section>
 			)}
-			{screen.urgent && (
+			{screen.urgent && !(headingInTitle && (kind === 'info' || afterUrgentScreen)) && (
 				<ReportFlowBanner data-flx="moderation.report-flow.report-flow-screen-view.report-flow-banner" />
 			)}
 			{kind === 'checklist' && screen.checklist !== null && (
@@ -56,7 +60,7 @@ export const ReportFlowScreenView: React.FC<ReportFlowScreenViewProps> = ({
 			)}
 			{kind !== 'checklist' && screen.options.length > 0 && (
 				<section className={styles.section} data-flx="moderation.report-flow.report-flow-screen-view.section--2">
-					{screen.options_heading !== null && (
+					{screen.options_heading !== null && !(headingInTitle && screen.subtitle === null) && (
 						<h4 className={styles.heading} data-flx="moderation.report-flow.report-flow-screen-view.heading--2">
 							{screen.options_heading}
 						</h4>

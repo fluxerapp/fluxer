@@ -144,7 +144,8 @@ export const AccountSwitcherAuthFlow = observer(function AccountSwitcherAuthFlow
 	const [mfaChallengePurpose, setMfaChallengePurpose] = useState<AccountSwitcherAuthPurpose | null>(null);
 	const authRuntimeTarget = useMemo(() => createAuthRuntimeTarget(purpose), [purpose]);
 	const stepTitleChange = renderFrame == null ? null : setStepTitle;
-	const purposeTitle = getPurposeTitle(purpose, i18n);
+	const purposeTitle =
+		exitCancels && purpose.type === AccountSwitcherAuthPurposeType.ADD ? null : getPurposeTitle(purpose, i18n);
 	const setSplashUrl = useCallback(() => {}, []);
 	const setBrandSnapshot = useCallback(() => {}, []);
 	const authLayoutContextValue = useMemo<AuthLayoutContextType>(

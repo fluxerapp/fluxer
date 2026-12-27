@@ -18,20 +18,16 @@ import {
 	AUTHENTICATION_DESCRIPTOR,
 	AUTHENTICATOR_DESCRIPTOR,
 	BACKUP_CODES_DESCRIPTOR,
-	BIOMETRIC_DESCRIPTOR,
-	BIOMETRICS_DESCRIPTOR,
 	CHANGE_PASSWORD_DESCRIPTOR,
 	CLOSE_ACCOUNT_DESCRIPTOR,
 	CODES_DESCRIPTOR,
 	CONTACT_DESCRIPTOR,
 	CREDENTIALS_DESCRIPTOR,
 	DELETE_DESCRIPTOR,
-	FINGERPRINT_DESCRIPTOR,
 	LOGIN_DESCRIPTOR,
 	MAIL_DESCRIPTOR,
 	PASSKEY_DESCRIPTOR,
 	PASSKEYS_DESCRIPTOR,
-	PASSWORDLESS_DESCRIPTOR,
 	RECOVERY_DESCRIPTOR,
 	REMOVE_DESCRIPTOR,
 	SECURITY_DESCRIPTOR,
@@ -95,21 +91,12 @@ const WEB_AUTHENTICATION_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
-const FACE_RECOGNITION_DESCRIPTOR = msg({
-	message: 'Face recognition',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-
 const HARDWARE_KEY_DESCRIPTOR = msg({
 	message: 'Hardware key',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
-const ADD_PASSKEY_DESCRIPTOR = msg({
-	message: 'Add passkey',
-	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
-});
-const USE_PASSKEYS_TO_SIGN_IN_WITHOUT_A_PASSWORD_DESCRIPTOR = msg({
-	message: 'Use passkeys to sign in without a password',
+const ADVANCED_PASSKEYS_SEARCH_DESCRIPTOR = msg({
+	message: "Advanced. Most people don't need passkeys or security keys.",
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
 const PASSKEY_TWO_FACTOR_DESCRIPTOR = msg({
@@ -125,8 +112,8 @@ const REQUIRE_PASSKEY_DESCRIPTOR = msg({
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
 });
 
-const ASK_FOR_A_PASSKEY_AFTER_YOUR_PASSWORD_DESCRIPTOR = msg({
-	message: 'Ask for a passkey after your password when you sign in',
+const PASSKEY_OR_BACKUP_CODE_AFTER_PASSWORD_DESCRIPTOR = msg({
+	message: "After your password, you'll also need a passkey or a backup code.",
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
 const DISABLE_DESCRIPTOR = msg({
@@ -224,16 +211,10 @@ export const accountSecurityIndex: Array<SearchableSettingDescriptor> = [
 			PASSKEY_DESCRIPTOR,
 			PASSKEYS_DESCRIPTOR,
 			WEB_AUTHENTICATION_DESCRIPTOR,
-			PASSWORDLESS_DESCRIPTOR,
-			FACE_RECOGNITION_DESCRIPTOR,
-			BIOMETRIC_DESCRIPTOR,
-			BIOMETRICS_DESCRIPTOR,
-			FINGERPRINT_DESCRIPTOR,
 			SECURITY_KEY_DESCRIPTOR,
 			HARDWARE_KEY_DESCRIPTOR,
-			ADD_PASSKEY_DESCRIPTOR,
 		],
-		description: USE_PASSKEYS_TO_SIGN_IN_WITHOUT_A_PASSWORD_DESCRIPTOR,
+		description: ADVANCED_PASSKEYS_SEARCH_DESCRIPTOR,
 		isVisible: shouldShowClaimedAccountSettings,
 	},
 	{
@@ -252,7 +233,7 @@ export const accountSecurityIndex: Array<SearchableSettingDescriptor> = [
 			AUTHENTICATION_DESCRIPTOR,
 			SECURITY_DESCRIPTOR,
 		],
-		description: ASK_FOR_A_PASSKEY_AFTER_YOUR_PASSWORD_DESCRIPTOR,
+		description: PASSKEY_OR_BACKUP_CODE_AFTER_PASSWORD_DESCRIPTOR,
 		isVisible: shouldShowClaimedAccountSettings,
 	},
 	{

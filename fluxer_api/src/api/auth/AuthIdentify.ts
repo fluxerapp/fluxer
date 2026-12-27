@@ -489,12 +489,11 @@ async function completeCodeSignIn(
 	if (owner.traits.has(REGISTRATION_REJECTED_TRAIT)) throw new RegistrationRejectedError();
 	if (owner.traits.has(BELOW_MINIMUM_AGE_TRAIT)) throw new AccountBelowMinimumAgeError();
 	const allowed = await AuthUtility.assertSignInAllowed(ctx, owner);
-	const hasMfa =
-		allowed.authenticatorTypes.has(UserAuthenticatorTypes.TOTP) ||
-		allowed.authenticatorTypes.has(UserAuthenticatorTypes.WEBAUTHN);
+	const webauthnIsSecondFactor = await resolveWebAuthnSecondFactor(ctx, allowed);
+	const hasMfa = allowed.authenticatorTypes.has(UserAuthenticatorTypes.TOTP) || webauthnIsSecondFactor;
 	if (hasMfa) {
 		AuthUtility.assertMfaTicketAllowed(ctx, allowed);
-		const mfa = await createMfaTicketResponse(ctx, allowed, await resolveWebAuthnSecondFactor(ctx, allowed));
+		const mfa = await createMfaTicketResponse(ctx, allowed, webauthnIsSecondFactor);
 		return {kind: 'mfa', mfa};
 	}
 	const user = allowed.emailVerified ? allowed : await takeOverUnconfirmedAccount(ctx, allowed);

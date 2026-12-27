@@ -12,7 +12,6 @@ import {
 	COUNTRY_OPTIONS,
 	REPORT_TYPE_OPTION_DESCRIPTORS,
 } from '@app/features/moderation/components/report/OptionDescriptors';
-import {ReportBreadcrumbs} from '@app/features/moderation/components/report/ReportBreadcrumbs';
 import {
 	createReportSnapshot,
 	selectReportState,
@@ -21,6 +20,7 @@ import {
 import {ReportStepComplete} from '@app/features/moderation/components/report/ReportStepComplete';
 import {ReportStepDetails} from '@app/features/moderation/components/report/ReportStepDetails';
 import {ReportStepEmail} from '@app/features/moderation/components/report/ReportStepEmail';
+import {ReportProgressContext, reportProgress} from '@app/features/moderation/components/report/ReportStepFrame';
 import {ReportStepReason} from '@app/features/moderation/components/report/ReportStepReason';
 import {ReportStepSelection} from '@app/features/moderation/components/report/ReportStepSelection';
 import {ReportStepUnavailable} from '@app/features/moderation/components/report/ReportStepUnavailable';
@@ -28,13 +28,7 @@ import {
 	formatCooldownDuration,
 	ReportStepVerification,
 } from '@app/features/moderation/components/report/ReportStepVerification';
-import type {
-	Action,
-	FlowStep,
-	FormValues,
-	ReportField,
-	ReportType,
-} from '@app/features/moderation/components/report/ReportTypes';
+import type {Action, FormValues, ReportField, ReportType} from '@app/features/moderation/components/report/ReportTypes';
 import {
 	EMAIL_REGEX,
 	formatVerificationCodeInput,
@@ -109,13 +103,17 @@ const ENTER_A_CODE_IN_THE_FORMAT_ABCD_1234_DESCRIPTOR = msg({
 	comment:
 		'Inline validation error on the verification step of the DSA report flow when the code does not match the expected 4-letter-dash-4-digit format. "ABCD-1234" is a literal example pattern.',
 });
+const ENTER_ALL_CODE_CHARACTERS_DESCRIPTOR = msg({
+	message: 'Enter all 8 characters.',
+	comment: 'Inline validation error on the verification step of the DSA report flow when the code is not complete yet.',
+});
 const PLEASE_GO_BACK_AND_ENTER_A_VALID_EMAIL_DESCRIPTOR = msg({
 	message: 'Go back and enter a valid email.',
 	comment:
 		'Inline error on the verification step of the DSA report flow when the stored email is missing or malformed and the user must return to the email step.',
 });
 const THE_VERIFICATION_CODE_IS_INVALID_OR_EXPIRED_DESCRIPTOR = msg({
-	message: 'The verification code is invalid or expired.',
+	message: "That code isn't right or has expired.",
 	comment: 'Inline error on the verification step of the DSA report flow when the entered code is rejected.',
 });
 const YOU_MUST_VERIFY_YOUR_EMAIL_BEFORE_SENDING_A_DESCRIPTOR = msg({
@@ -124,7 +122,7 @@ const YOU_MUST_VERIFY_YOUR_EMAIL_BEFORE_SENDING_A_DESCRIPTOR = msg({
 		'Inline error on the details step of the DSA report flow when the user has not completed email verification.',
 });
 const EXPLAIN_THE_PROBLEM_TO_SEND_DESCRIPTOR = msg({
-	message: 'Explain the problem to send the report.',
+	message: "Tell us what's wrong.",
 	comment:
 		'Inline validation error on the details step of the DSA report flow when the Explain the problem field is empty.',
 });
@@ -144,7 +142,7 @@ const SELECT_YOUR_COUNTRY_OF_RESIDENCE_DESCRIPTOR = msg({
 		'Inline validation error on the details step of the DSA report flow when the country dropdown has no selection.',
 });
 const PLEASE_PASTE_THE_MESSAGE_LINK_YOU_ARE_REPORTING_DESCRIPTOR = msg({
-	message: 'Paste the message link.',
+	message: 'Paste a link to the message.',
 	comment:
 		'Inline validation error on the details step of the DSA report flow (message report) when the message link is empty.',
 });
@@ -455,7 +453,13 @@ export const ReportPage = observer(() => {
 			return;
 		}
 		if (!VERIFICATION_CODE_REGEX.test(code)) {
-			dispatch({type: 'SET_ERROR', message: i18n._(ENTER_A_CODE_IN_THE_FORMAT_ABCD_1234_DESCRIPTOR)});
+			const incomplete = code.replace(/-/g, '').length < 8;
+			dispatch({
+				type: 'SET_ERROR',
+				message: i18n._(
+					incomplete ? ENTER_ALL_CODE_CHARACTERS_DESCRIPTOR : ENTER_A_CODE_IN_THE_FORMAT_ABCD_1234_DESCRIPTOR,
+				),
+			});
 			return;
 		}
 		const normalizedEmail = state.email.trim();
@@ -502,18 +506,7 @@ export const ReportPage = observer(() => {
 		const reporterFullName = state.formValues.reporterFullName.trim();
 		const reporterCountry = state.formValues.reporterCountry;
 		const additionalInfo = state.formValues.additionalInfo.trim();
-		if (!additionalInfo) {
-			dispatch({type: 'SET_ERROR', message: i18n._(EXPLAIN_THE_PROBLEM_TO_SEND_DESCRIPTOR)});
-			return;
-		}
-		if (!state.goodFaithConfirmed) {
-			dispatch({type: 'SET_ERROR', message: i18n._(CONFIRM_THE_STATEMENT_TO_SEND_DESCRIPTOR)});
-			return;
-		}
-		if (!reporterCountry) {
-			dispatch({type: 'SET_ERROR', message: i18n._(SELECT_YOUR_COUNTRY_OF_RESIDENCE_DESCRIPTOR)});
-			return;
-		}
+		const errors: Partial<Record<ReportField, string>> = {};
 		const payload: Record<string, unknown> = {
 			ticket: state.ticket,
 			report_type: state.selectedType,
@@ -530,12 +523,9 @@ export const ReportPage = observer(() => {
 				const raw = state.formValues.messageLink;
 				const normalized = normalizeLikelyUrl(raw);
 				if (!raw.trim()) {
-					dispatch({type: 'SET_ERROR', message: i18n._(PLEASE_PASTE_THE_MESSAGE_LINK_YOU_ARE_REPORTING_DESCRIPTOR)});
-					return;
-				}
-				if (!isValidHttpUrl(normalized)) {
-					dispatch({type: 'SET_ERROR', message: i18n._(PLEASE_ENTER_A_VALID_MESSAGE_LINK_URL_DESCRIPTOR)});
-					return;
+					errors.messageLink = i18n._(PLEASE_PASTE_THE_MESSAGE_LINK_YOU_ARE_REPORTING_DESCRIPTOR);
+				} else if (!isValidHttpUrl(normalized)) {
+					errors.messageLink = i18n._(PLEASE_ENTER_A_VALID_MESSAGE_LINK_URL_DESCRIPTOR);
 				}
 				payload.message_link = normalized;
 				const reportedUserTag = state.formValues.messageUserTag.trim();
@@ -546,11 +536,7 @@ export const ReportPage = observer(() => {
 				const userId = state.formValues.userId.trim();
 				const userTag = state.formValues.userTag.trim();
 				if (!userId && !userTag) {
-					dispatch({
-						type: 'SET_ERROR',
-						message: i18n._(PROVIDE_EITHER_A_USER_ID_OR_A_USERNAME_DESCRIPTOR),
-					});
-					return;
+					errors.userId = i18n._(PROVIDE_EITHER_A_USER_ID_OR_A_USERNAME_DESCRIPTOR);
 				}
 				if (userId) payload.user_id = userId;
 				if (userTag) payload.user_tag = userTag;
@@ -560,13 +546,20 @@ export const ReportPage = observer(() => {
 				const guildId = state.formValues.guildId.trim();
 				const inviteCode = state.formValues.inviteCode.trim();
 				if (!guildId) {
-					dispatch({type: 'SET_ERROR', message: i18n._(PLEASE_INCLUDE_THE_COMMUNITY_ID_YOU_ARE_REPORTING_DESCRIPTOR)});
-					return;
+					errors.guildId = i18n._(PLEASE_INCLUDE_THE_COMMUNITY_ID_YOU_ARE_REPORTING_DESCRIPTOR);
 				}
 				payload.guild_id = guildId;
 				if (inviteCode) payload.invite_code = inviteCode;
 				break;
 			}
+		}
+		if (!additionalInfo) errors.additionalInfo = i18n._(EXPLAIN_THE_PROBLEM_TO_SEND_DESCRIPTOR);
+		if (!reporterCountry) errors.reporterCountry = i18n._(SELECT_YOUR_COUNTRY_OF_RESIDENCE_DESCRIPTOR);
+		if (!state.goodFaithConfirmed) errors.goodFaithConfirmed = i18n._(CONFIRM_THE_STATEMENT_TO_SEND_DESCRIPTOR);
+		if (Object.keys(errors).length > 0) {
+			dispatch({type: 'SET_ERROR', message: null});
+			dispatch({type: 'SET_FIELD_ERRORS', errors});
+			return;
 		}
 		dispatch({type: 'SET_ERROR', message: null});
 		dispatch({type: 'SUBMITTING', value: true});
@@ -595,42 +588,10 @@ export const ReportPage = observer(() => {
 		dispatch({type: 'GO_TO_REASON'});
 		loadFlow(state.selectedType, true);
 	}, [state.selectedType, loadFlow, dispatch]);
-	const reporterCountry = state.formValues.reporterCountry;
-	const additionalInfo = state.formValues.additionalInfo.trim();
 	const messageLinkNormalized = normalizeLikelyUrl(state.formValues.messageLink);
 	const messageLinkOk = state.selectedType !== 'message' ? true : isValidHttpUrl(messageLinkNormalized);
 	const userTargetOk =
 		state.selectedType !== 'user' ? true : Boolean(state.formValues.userId.trim() || state.formValues.userTag.trim());
-	const guildTargetOk = state.selectedType !== 'guild' ? true : Boolean(state.formValues.guildId.trim());
-	const canSubmit =
-		walkIsComplete(state.walk) &&
-		Boolean(additionalInfo) &&
-		state.goodFaithConfirmed &&
-		Boolean(reporterCountry) &&
-		messageLinkOk &&
-		userTargetOk &&
-		guildTargetOk;
-	const handleBreadcrumbSelect = (step: FlowStep) => {
-		switch (step) {
-			case 'selection':
-				dispatch({type: 'GO_TO_SELECTION'});
-				break;
-			case 'email':
-				dispatch({type: 'GO_TO_EMAIL'});
-				break;
-			case 'verification':
-				dispatch({type: 'GO_TO_VERIFICATION'});
-				break;
-			case 'reason':
-				dispatch({type: 'GO_TO_REASON'});
-				break;
-			case 'details':
-				dispatch({type: 'GO_TO_DETAILS'});
-				break;
-			default:
-				break;
-		}
-	};
 	const renderStep = () => {
 		switch (state.flowStep) {
 			case 'selection':
@@ -647,12 +608,13 @@ export const ReportPage = observer(() => {
 					<ReportStepEmail
 						email={state.email}
 						errorMessage={state.errorMessage}
+						errorIsRateLimit={state.errorIsRateLimit}
 						isSending={state.isSendingCode}
 						verified={Boolean(state.ticket)}
 						resendCooldownSeconds={state.resendCooldownSeconds}
 						onEmailChange={(value) => dispatch({type: 'SET_EMAIL', email: value})}
 						onSubmit={() => (state.ticket ? continueVerified() : void sendVerificationCode())}
-						onStartOver={() => dispatch({type: 'RESET_ALL'})}
+						onBack={() => dispatch({type: 'GO_TO_SELECTION'})}
 						data-flx="moderation.report-page.render-step.report-step-email"
 					/>
 				);
@@ -672,7 +634,6 @@ export const ReportPage = observer(() => {
 						onCodeChange={(value) =>
 							dispatch({type: 'SET_VERIFICATION_CODE', code: formatVerificationCodeInput(value)})
 						}
-						onStartOver={() => dispatch({type: 'RESET_ALL'})}
 						data-flx="moderation.report-page.render-step.report-step-verification"
 					/>
 				);
@@ -685,7 +646,6 @@ export const ReportPage = observer(() => {
 						onWalkChange={(walk) => dispatch({type: 'WALK_CHANGED', walk})}
 						onBack={() => dispatch({type: 'GO_TO_VERIFICATION'})}
 						onRetryLoad={() => state.selectedType && loadFlow(state.selectedType, true)}
-						onStartOver={() => dispatch({type: 'RESET_ALL'})}
 						data-flx="moderation.report-page.render-step.report-step-reason"
 					/>
 				);
@@ -702,17 +662,14 @@ export const ReportPage = observer(() => {
 						fieldErrors={state.fieldErrors}
 						errorMessage={state.errorMessage}
 						answersRejected={state.answersRejected}
-						canSubmit={canSubmit}
 						isSubmitting={state.isSubmitting}
 						onFieldChange={(field, value) => dispatch({type: 'SET_FORM_FIELD', field, value})}
 						onGoodFaithChange={(value) => dispatch({type: 'SET_GOOD_FAITH_CONFIRMED', value})}
 						onChooseReasonAgain={chooseReasonAgain}
 						onSubmit={() => void handleSubmit()}
-						onStartOver={() => dispatch({type: 'RESET_ALL'})}
 						onBack={() => dispatch({type: 'GO_TO_REASON'})}
 						messageLinkOk={messageLinkOk}
 						userTargetOk={userTargetOk}
-						guildTargetOk={guildTargetOk}
 						data-flx="moderation.report-page.render-step.report-step-details"
 					/>
 				) : null;
@@ -727,30 +684,7 @@ export const ReportPage = observer(() => {
 				return null;
 		}
 	};
-	const breadcrumbs =
-		state.flowStep === 'complete' ? null : (
-			<ReportBreadcrumbs
-				current={state.flowStep}
-				hasSelection={Boolean(state.selectedType)}
-				hasEmail={Boolean(state.selectedType && state.email.trim())}
-				hasTicket={Boolean(state.selectedType && state.ticket)}
-				hasAnswers={walkIsComplete(state.walk)}
-				onSelect={handleBreadcrumbSelect}
-				data-flx="moderation.report-page.report-breadcrumbs.breadcrumb-select"
-			/>
-		);
-	const breadcrumbShell =
-		state.flowStep === 'complete' ? null : (
-			<div className={styles.breadcrumbShell} data-flx="moderation.report-page.breadcrumb-shell">
-				{breadcrumbs ?? (
-					<span
-						className={styles.breadcrumbPlaceholder}
-						aria-hidden="true"
-						data-flx="moderation.report-page.breadcrumb-placeholder"
-					/>
-				)}
-			</div>
-		);
+	const progress = reportProgress(state.flowStep);
 	if (!RuntimeConfig.emailsEnabled) {
 		return (
 			<div className={styles.page} dir={getLocaleDirection(locale)} data-flx="moderation.report-page.page">
@@ -762,9 +696,8 @@ export const ReportPage = observer(() => {
 	}
 	return (
 		<div className={styles.page} dir={getLocaleDirection(locale)} data-flx="moderation.report-page.page">
-			{breadcrumbShell}
 			<div className={styles.mainColumn} data-flx="moderation.report-page.main-column">
-				{renderStep()}
+				<ReportProgressContext.Provider value={progress}>{renderStep()}</ReportProgressContext.Provider>
 			</div>
 		</div>
 	);

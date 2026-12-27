@@ -9,7 +9,8 @@ import {runtimeConfigSnapshotsAreSameInstance} from '@app/features/app/state/Ins
 import {useSetLayoutVariant} from '@app/features/app/state/LayoutVariantContext';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfigSnapshot';
-import {AuthBackdropScrim, AuthBackground} from '@app/features/auth/flow/AuthBackground';
+import {AuthBackground} from '@app/features/auth/flow/AuthBackground';
+import {AuthHeroShapes} from '@app/features/auth/flow/AuthHeroShapes';
 import {type AuthBrand, resolveAuthBrand} from '@app/features/auth/InstanceBranding';
 import {isDesktopTabsView} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import {Scroller, type ScrollerHandle} from '@app/features/ui/components/Scroller';
@@ -26,11 +27,10 @@ export function resolveLayoutAuthBrand(snapshot: RuntimeConfigSnapshot | null): 
 		return null;
 	}
 	if (!isDesktop()) {
-		return resolveAuthBrand(snapshot, {isDocumentInstance: true, documentHost: window.location.host});
+		return resolveAuthBrand(snapshot, {isDocumentInstance: true});
 	}
 	return resolveAuthBrand(snapshot, {
 		isDocumentInstance: runtimeConfigSnapshotsAreSameInstance(snapshot, RuntimeConfig.getSnapshotOrNull()),
-		documentHost: null,
 	});
 }
 
@@ -101,17 +101,10 @@ export function AuthShell({
 					<Scroller
 						ref={scrollerRef}
 						className={styles.mobileContainer}
-						fade={false}
+						showTrack={false}
 						key="auth-layout-mobile-scroller"
 						data-flx="app.auth-shell.mobile-container"
 					>
-						<AuthBackground
-							className={styles.splashBackdrop}
-							splashUrl={splashUrl}
-							backdropUrl={backdropUrl}
-							backdropScrim={AuthBackdropScrim.MOBILE}
-							data-flx="app.auth-shell.mobile-auth-background"
-						/>
 						<flx-app-auth-layout-mobile-main
 							ref={mainRef}
 							id="main-content"
@@ -144,6 +137,7 @@ export function AuthShell({
 						className={flxElementClassName(styles.characterBackground)}
 						data-flx="app.auth-shell.character-background"
 					>
+						<AuthHeroShapes data-flx="app.auth-shell.hero-shapes" />
 						<AuthBackground
 							className={styles.splashBackdrop}
 							splashUrl={splashUrl}

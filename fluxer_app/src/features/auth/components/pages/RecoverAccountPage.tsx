@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import {PRODUCT_NAME} from '@app/features/app/config/I18nDisplayConstants';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
 import {usesUsernameSignIn} from '@app/features/app/utils/AccountIdentityFeatures';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
 import {openRecoveryKitModal} from '@app/features/auth/components/modals/RecoveryKitModal';
 import styles from '@app/features/auth/components/pages/RecoverAccountPage.module.css';
 import FormField from '@app/features/auth/flow/AuthFormField';
+import {AuthFormStatus} from '@app/features/auth/flow/AuthFormStatus';
+import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
 import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
 import {AuthRuntimeTargetGate} from '@app/features/auth/flow/AuthRuntimeTargetGate';
+import {AuthActions, AuthStep, authStepStyles} from '@app/features/auth/flow/AuthStep';
 import MfaScreen from '@app/features/auth/flow/MfaScreen';
+import {PASSWORD_RULES_ATTRIBUTE, PasswordRules} from '@app/features/auth/flow/PasswordRules';
 import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
 import {type StepTitleChangeHandler, useReportStepTitle} from '@app/features/auth/flow/useReportStepTitle';
 import {resolveAuthBannerError, useAuthForm} from '@app/features/auth/hooks/useAuthForm';
@@ -116,6 +121,8 @@ export const RecoverAccountForm = observer(function RecoverAccountForm({
 	const keyId = useId();
 	const passwordId = useId();
 	const confirmPasswordId = useId();
+	const keyHintId = useId();
+	const rulesId = useId();
 	const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
 	const [pendingKit, setPendingKit] = useState<PendingRecoveryKit | null>(null);
 	useReportStepTitle(
@@ -188,21 +195,23 @@ export const RecoverAccountForm = observer(function RecoverAccountForm({
 	}
 	const bannerError = resolveAuthBannerError(error, fieldErrors, API_RENDERED_FIELDS);
 	return (
-		<>
-			{onStepTitleChange == null ? (
-				<h1 className={styles.title} data-flx="auth.recover-account-page.title">
-					{i18n._(RECOVER_ACCOUNT_DESCRIPTOR)}
-				</h1>
-			) : null}
-			<p className={styles.description} data-flx="auth.recover-account-page.description">
-				<Trans>Enter your username and the recovery key from your recovery kit, then choose a new password.</Trans>
-			</p>
-			{bannerError ? (
-				<div className={styles.formError} role="alert" data-flx="auth.recover-account-page.form-error">
-					{bannerError}
-				</div>
-			) : null}
-			<form className={styles.form} onSubmit={form.handleSubmit} data-flx="auth.recover-account-page.form.submit">
+		<AuthStep
+			title={i18n._(RECOVER_ACCOUNT_DESCRIPTOR)}
+			showTitle={onStepTitleChange == null}
+			subtitle={
+				<>
+					<p data-flx="auth.recover-account-page.intro">
+						<Trans>Enter your username and the recovery key from your recovery kit, then choose a new password.</Trans>
+					</p>
+					<p data-flx="auth.recover-account-page.no-kit-hint">
+						<Trans>No recovery kit? Ask whoever runs this {PRODUCT_NAME} for a reset link.</Trans>
+					</p>
+				</>
+			}
+			data-flx="auth.recover-account-page.step"
+		>
+			<AuthFormStatus message={bannerError || null} data-flx="auth.recover-account-page.form-error" />
+			<form onSubmit={form.handleSubmit} noValidate data-flx="auth.recover-account-page.form.submit">
 				<FormField
 					id={loginId}
 					name="login"
@@ -218,48 +227,64 @@ export const RecoverAccountForm = observer(function RecoverAccountForm({
 					error={form.getError('login') || fieldErrors?.get('login')}
 					data-flx="auth.recover-account-page.form-field.set-value.login"
 				/>
-				<FormField
-					id={keyId}
-					name="recovery_key"
-					type="text"
-					autoComplete="off"
-					autoCapitalize="characters"
-					autoCorrect="off"
-					spellCheck={false}
-					required
-					className={styles.keyInput}
-					placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-					label={i18n._(RECOVERY_KEY_DESCRIPTOR)}
-					value={form.getValue('recovery_key')}
-					onChange={(value) => form.setValue('recovery_key', value)}
-					onBlur={() => form.setValue('recovery_key', formatRecoveryKeyInput(form.getValue('recovery_key')))}
-					onPaste={(event) => {
-						const input = event.currentTarget;
-						const current = input.value;
-						const start = input.selectionStart ?? current.length;
-						const end = input.selectionEnd ?? current.length;
-						const pasted = event.clipboardData.getData('text');
-						event.preventDefault();
-						form.setValue(
-							'recovery_key',
-							formatRecoveryKeyInput(`${current.slice(0, start)}${pasted}${current.slice(end)}`),
-						);
-					}}
-					error={form.getError('recovery_key') || fieldErrors?.get('recovery_key')}
-					data-flx="auth.recover-account-page.form-field.set-value.recovery-key"
-				/>
-				<FormField
-					id={passwordId}
-					name="password"
-					type="password"
-					autoComplete="new-password"
-					required
-					label={i18n._(NEW_PASSWORD_DESCRIPTOR)}
-					value={form.getValue('password')}
-					onChange={(value) => form.setValue('password', value)}
-					error={form.getError('password') || fieldErrors?.get('password')}
-					data-flx="auth.recover-account-page.form-field.set-value.password"
-				/>
+				<div className={sharedStyles.fieldStack} data-flx="auth.recover-account-page.key-group">
+					<FormField
+						id={keyId}
+						name="recovery_key"
+						type="text"
+						autoComplete="off"
+						autoCapitalize="characters"
+						autoCorrect="off"
+						spellCheck={false}
+						required
+						className={styles.keyInput}
+						aria-describedby={form.getError('recovery_key') || fieldErrors?.get('recovery_key') ? undefined : keyHintId}
+						label={i18n._(RECOVERY_KEY_DESCRIPTOR)}
+						value={form.getValue('recovery_key')}
+						onChange={(value) => form.setValue('recovery_key', value)}
+						onBlur={() => form.setValue('recovery_key', formatRecoveryKeyInput(form.getValue('recovery_key')))}
+						onPaste={(event) => {
+							const input = event.currentTarget;
+							const current = input.value;
+							const start = input.selectionStart ?? current.length;
+							const end = input.selectionEnd ?? current.length;
+							const pasted = event.clipboardData.getData('text');
+							event.preventDefault();
+							form.setValue(
+								'recovery_key',
+								formatRecoveryKeyInput(`${current.slice(0, start)}${pasted}${current.slice(end)}`),
+							);
+						}}
+						error={form.getError('recovery_key') || fieldErrors?.get('recovery_key')}
+						data-flx="auth.recover-account-page.form-field.set-value.recovery-key"
+					/>
+					{form.getError('recovery_key') || fieldErrors?.get('recovery_key') ? null : (
+						<p id={keyHintId} className={sharedStyles.fieldHint} data-flx="auth.recover-account-page.key-hint">
+							<Trans>It's in your recovery kit.</Trans>
+						</p>
+					)}
+				</div>
+				<div className={sharedStyles.fieldStack} data-flx="auth.recover-account-page.password-group">
+					<FormField
+						id={passwordId}
+						name="password"
+						type="password"
+						autoComplete="new-password"
+						passwordrules={PASSWORD_RULES_ATTRIBUTE}
+						required
+						label={i18n._(NEW_PASSWORD_DESCRIPTOR)}
+						value={form.getValue('password')}
+						onChange={(value) => form.setValue('password', value)}
+						aria-describedby={rulesId}
+						error={form.getError('password') || fieldErrors?.get('password')}
+						data-flx="auth.recover-account-page.form-field.set-value.password"
+					/>
+					<PasswordRules
+						id={rulesId}
+						value={form.getValue('password')}
+						data-flx="auth.recover-account-page.password-rules"
+					/>
+				</div>
 				<FormField
 					id={confirmPasswordId}
 					name="confirm_password"
@@ -272,22 +297,21 @@ export const RecoverAccountForm = observer(function RecoverAccountForm({
 					error={form.getError('confirm_password')}
 					data-flx="auth.recover-account-page.form-field.set-value.confirm-password"
 				/>
-				<Button
-					type="submit"
-					fitContainer
-					disabled={isLoading || form.isSubmitting}
-					data-flx="auth.recover-account-page.button.submit"
-				>
-					<Trans>Reset password</Trans>
-				</Button>
+				<AuthActions
+					primary={
+						<Button
+							type="submit"
+							submitting={isLoading || form.isSubmitting}
+							data-flx="auth.recover-account-page.button.submit"
+						>
+							<Trans>Reset password</Trans>
+						</Button>
+					}
+					secondary={footerLink ?? null}
+					data-flx="auth.recover-account-page.actions"
+				/>
 			</form>
-			<div className={styles.footer} data-flx="auth.recover-account-page.footer">
-				<p className={styles.hint} data-flx="auth.recover-account-page.no-kit-hint">
-					<Trans>No recovery kit? Ask an admin of this instance for a password reset link.</Trans>
-				</p>
-				{footerLink}
-			</div>
-		</>
+		</AuthStep>
 	);
 });
 
@@ -318,7 +342,11 @@ const RecoverAccountPageContent = observer(function RecoverAccountPageContent({
 			runtimeSnapshot={runtimeSnapshot}
 			fragment={fragment}
 			footerLink={
-				<AuthRouterLink to={Routes.LOGIN} className={styles.link} data-flx="auth.recover-account-page.link">
+				<AuthRouterLink
+					to={Routes.LOGIN}
+					className={authStepStyles.textButton}
+					data-flx="auth.recover-account-page.link"
+				>
 					{i18n._(BACK_TO_SIGN_IN_DESCRIPTOR)}
 				</AuthRouterLink>
 			}

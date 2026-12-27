@@ -3,20 +3,23 @@
 import {Routes} from '@app/app/Routes';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import styles from '@app/features/auth/flow/DesktopDeepLinkPrompt.module.css';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {Platform} from '@app/features/platform/types/Platform';
-import {remFromPx} from '@app/features/theme/layout/RemFromPx';
-import {Button} from '@app/features/ui/button/Button';
 import {buildAppProtocolUrl} from '@app/features/ui/utils/AppProtocol';
 import {isDesktop, openExternalUrl} from '@app/features/ui/utils/NativeUtils';
+import Window from '@app/features/window/state/Window';
 import {msg} from '@lingui/core/macro';
-import {Trans, useLingui} from '@lingui/react/macro';
+import {useLingui} from '@lingui/react/macro';
 import {ArrowSquareOutIcon} from '@phosphor-icons/react';
+import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useState} from 'react';
 
+export type DesktopDeepLinkKind = 'invite' | 'gift' | 'theme';
+
 interface DesktopDeepLinkPromptProps {
 	code: string;
-	kind: 'invite' | 'gift' | 'theme';
+	kind: DesktopDeepLinkKind;
 	preferLogin?: boolean;
 }
 
@@ -24,20 +27,34 @@ const OPEN_IN_DESKTOP_PRODUCT_DESCRIPTOR = msg({
 	message: 'Open in {productName} for desktop',
 	comment: 'Title in a web prompt that opens the same flow in the desktop app. productName is the app name.',
 });
-const OPEN_PRODUCT_DESCRIPTOR = msg({
-	message: 'Open {productName}',
-	comment: 'Button label that opens the desktop app. productName is the app name.',
-});
 const FAILED_TO_OPEN_IN_DESKTOP_APP_DESCRIPTOR = msg({
 	message: 'Something went wrong. Try again.',
 	comment: 'Inline error in the web deep-link prompt when opening the desktop app fails.',
 });
-export const DesktopDeepLinkPrompt: React.FC<DesktopDeepLinkPromptProps> = ({code, kind, preferLogin = false}) => {
+const DESKTOP_PROMPT_MIN_WIDTH = 880;
+
+function isTouchDevice(): boolean {
+	if (Platform.isMobileBrowser) return true;
+	if (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) return true;
+	return window.matchMedia?.('(pointer: coarse)').matches === true;
+}
+
+export const DesktopDeepLinkPrompt: React.FC<DesktopDeepLinkPromptProps> = observer(function DesktopDeepLinkPrompt({
+	code,
+	kind,
+	preferLogin = false,
+}) {
 	const {i18n} = useLingui();
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const isMobileBrowser = Platform.isMobileBrowser;
-	if (isDesktop() || isMobileBrowser || RuntimeConfig.isSelfHosted()) return null;
+	if (
+		isDesktop() ||
+		RuntimeConfig.isSelfHosted() ||
+		isTouchDevice() ||
+		Window.designSize.width < DESKTOP_PROMPT_MIN_WIDTH
+	) {
+		return null;
+	}
 	const getPath = (): string => {
 		switch (kind) {
 			case 'invite':
@@ -61,37 +78,20 @@ export const DesktopDeepLinkPrompt: React.FC<DesktopDeepLinkPromptProps> = ({cod
 		}
 	};
 	return (
-		<div className={styles.banner} data-flx="auth.flow.desktop-deep-link-prompt.banner">
-			<div className={styles.copy} data-flx="auth.flow.desktop-deep-link-prompt.copy">
-				<p className={styles.title} data-flx="auth.flow.desktop-deep-link-prompt.title">
-					{i18n._(OPEN_IN_DESKTOP_PRODUCT_DESCRIPTOR, {productName: RuntimeConfig.productName})}
-				</p>
-				{error ? (
-					<p className={styles.notInstalled} data-flx="auth.flow.desktop-deep-link-prompt.not-installed">
-						{error}
-					</p>
-				) : (
-					<p className={styles.body} data-flx="auth.flow.desktop-deep-link-prompt.body">
-						<Trans>Continue in the desktop app.</Trans>
-					</p>
-				)}
-			</div>
-			<Button
-				variant="primary"
-				onClick={handleOpen}
-				className={styles.cta}
-				submitting={isLoading}
+		<div className={styles.prompt} data-flx="auth.flow.desktop-deep-link-prompt.prompt">
+			<QuietButton
+				disabled={isLoading}
+				onClick={() => void handleOpen()}
 				data-flx="auth.flow.desktop-deep-link-prompt.cta.open"
 			>
-				<ArrowSquareOutIcon
-					size={remFromPx(18)}
-					weight="fill"
-					data-flx="auth.flow.desktop-deep-link-prompt.arrow-square-out-icon"
-				/>
-				<span className={styles.ctaLabel} data-flx="auth.flow.desktop-deep-link-prompt.span">
-					{i18n._(OPEN_PRODUCT_DESCRIPTOR, {productName: RuntimeConfig.productName})}
-				</span>
-			</Button>
+				<ArrowSquareOutIcon weight="bold" className={styles.icon} data-flx="auth.flow.desktop-deep-link-prompt.icon" />
+				{i18n._(OPEN_IN_DESKTOP_PRODUCT_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+			</QuietButton>
+			{error ? (
+				<p className={styles.error} role="alert" data-flx="auth.flow.desktop-deep-link-prompt.error">
+					{error}
+				</p>
+			) : null}
 		</div>
 	);
-};
+});

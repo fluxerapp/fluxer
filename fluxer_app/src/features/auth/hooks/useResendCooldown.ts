@@ -3,6 +3,11 @@
 import {secondsUntil} from '@app/features/auth/flow/identifier_first/IdentifierFirstState';
 import {useEffect, useState} from 'react';
 
+export function formatCountdown(seconds: number): string {
+	const clamped = Math.max(0, Math.ceil(seconds));
+	return `${Math.floor(clamped / 60)}:${String(clamped % 60).padStart(2, '0')}`;
+}
+
 export function useResendCooldown(resendAvailableAt: number | null): number {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {

@@ -1,0 +1,182 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem 1rem;
+	inline-size: 100%;
+	margin-block-start: 1rem;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--auth-backdrop-text, hsl(258 7% 68%));
+	container: auth-footer / inline-size;
+}
+
+:global(.theme-light) .footer {
+	color: var(--auth-backdrop-text, hsl(258 8% 36%));
+}
+
+.start {
+	display: contents;
+}
+
+.server {
+	order: 1;
+	flex: 1 0 100%;
+	overflow-wrap: anywhere;
+}
+
+.language {
+	display: flex;
+	flex: 0 1 12rem;
+	min-width: 0;
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+}
+
+.language > * {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.languageSelect {
+	inline-size: 100%;
+}
+
+.languageSelect [data-flx='ui.form.combobox.input-group'] {
+	transition: border-color 150ms ease;
+}
+
+@media (hover: hover) {
+	.footer:not(.attached) .languageSelect [data-flx='ui.form.combobox.input-group']:hover {
+		border-color: rgb(255 255 255 / 0.28);
+	}
+
+	:global(.theme-light) .footer:not(.attached) .languageSelect [data-flx='ui.form.combobox.input-group']:hover {
+		border-color: hsl(258 10% 70%);
+	}
+
+	.attached .languageSelect [data-flx='ui.form.combobox.input-group']:hover {
+		border-color: color-mix(in srgb, var(--text-primary) 28%, transparent);
+	}
+}
+
+.languageSelect [data-flx='ui.form.combobox.input-group']:has(input:focus-visible) {
+	outline: 0.125rem solid var(--auth-backdrop-focus, var(--brand-primary-light));
+	outline-offset: 0.125rem;
+	box-shadow: none;
+}
+
+.links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 0.25rem;
+	min-block-size: 2.125rem;
+	margin-inline-end: -0.5rem;
+}
+
+.link {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 2rem;
+	padding-inline: 0.5rem;
+	border-radius: 0.5rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+@media (hover: hover) {
+	.link:hover {
+		color: var(--auth-backdrop-text-strong, var(--text-primary));
+		background: var(--auth-backdrop-hover, var(--background-modifier-hover));
+	}
+}
+
+.link:focus-visible {
+	outline: 0.125rem solid var(--auth-backdrop-focus, var(--brand-primary-light));
+	outline-offset: 0.125rem;
+}
+
+.attached {
+	--auth-backdrop-text: hsl(258 7% 68%);
+	--auth-backdrop-text-strong: var(--text-primary);
+	--auth-backdrop-hover: var(--background-modifier-hover);
+	--auth-backdrop-focus: var(--brand-primary-light);
+	flex-wrap: nowrap;
+	align-items: flex-start;
+	margin: 0;
+	padding-block: 1rem;
+	padding-inline: var(--auth-card-padding, 2.5rem);
+	border-block-start: 0.0625rem solid rgb(255 255 255 / 0.08);
+	background: transparent;
+}
+
+:global(.theme-light) .attached {
+	--auth-backdrop-text: hsl(258 8% 36%);
+	--auth-backdrop-focus: var(--brand-primary);
+	border-block-start-color: hsl(258 10% 90%);
+}
+
+.attached .start {
+	display: flex;
+	flex: 0 1 12rem;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.attached .language {
+	flex: 0 0 auto;
+}
+
+.attached .server {
+	order: 0;
+	flex: 0 0 auto;
+	line-height: 1rem;
+}
+
+.attached .links {
+	flex-wrap: nowrap;
+}
+
+@container auth-footer (max-width: 22rem) {
+	.footer:not(.attached) .language {
+		flex: 1 1 100%;
+	}
+
+	.attached {
+		flex-wrap: wrap;
+	}
+
+	.attached .start {
+		flex: 1 1 100%;
+	}
+
+	.attached .links {
+		margin-inline: -0.5rem 0;
+	}
+}
+
+@container app-viewport (max-width: 37.4375rem) {
+	.footer {
+		justify-content: flex-start;
+		gap: 0 0.5rem;
+		padding-block-end: env(safe-area-inset-bottom, 0px);
+		text-align: start;
+	}
+
+	.language {
+		flex: 1 1 100%;
+	}
+
+	.links {
+		margin-inline: -0.5rem 0;
+	}
+}
+
+:global(.theme-light) .link:focus-visible {
+	outline-color: var(--auth-backdrop-focus, var(--brand-primary));
+}

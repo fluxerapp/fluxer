@@ -17,9 +17,9 @@ const REPORT_A_COMMUNITY_DESCRIPTOR = msg({
 	comment:
 		'Report flow target option. Selects reporting an entire community (server). Use the localized term for community, not server.',
 });
-const SELECT_A_COUNTRY_DESCRIPTOR = msg({
+export const SELECT_A_COUNTRY_DESCRIPTOR = msg({
 	message: 'Select a country',
-	comment: 'Placeholder option label for the country dropdown in the EU illegal-content report flow.',
+	comment: 'Placeholder of the empty country dropdown in the EU illegal-content report flow.',
 });
 const AUSTRIA_DESCRIPTOR = msg({
 	message: 'Austria',
@@ -146,7 +146,6 @@ export const REPORT_TYPE_OPTION_DESCRIPTORS: ReadonlyArray<RadioDescriptor<Repor
 	{value: 'guild', name: REPORT_A_COMMUNITY_DESCRIPTOR},
 ];
 export const COUNTRY_OPTIONS: ReadonlyArray<SelectDescriptor> = [
-	{value: '', label: SELECT_A_COUNTRY_DESCRIPTOR},
 	{value: 'AT', label: AUSTRIA_DESCRIPTOR},
 	{value: 'BE', label: BELGIUM_DESCRIPTOR},
 	{value: 'BG', label: BULGARIA_DESCRIPTOR},

@@ -112,11 +112,20 @@ export const GlobalNameType = z
 		const lowerValue = value.toLowerCase();
 		return !lowerValue.includes('system message');
 	}, ValidationErrorCodes.GLOBAL_NAME_CANNOT_CONTAIN_RESERVED_TERMS);
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 256;
 export const PasswordType = withOpenApiType(
 	z
 		.string()
 		.overwrite(normalizeString)
-		.pipe(withStringLengthRangeValidation(z.string(), 8, 256, ValidationErrorCodes.PASSWORD_LENGTH_INVALID)),
+		.pipe(
+			withStringLengthRangeValidation(
+				z.string(),
+				PASSWORD_MIN_LENGTH,
+				PASSWORD_MAX_LENGTH,
+				ValidationErrorCodes.PASSWORD_LENGTH_INVALID,
+			),
+		),
 	'PasswordType',
 );
 export const WebhookNameType = z

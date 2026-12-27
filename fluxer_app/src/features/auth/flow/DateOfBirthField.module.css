@@ -1,18 +1,17 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 .fieldset {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-}
-
-.labelContainer {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
+	display: block;
+	margin: 0;
+	padding: 0;
+	border: none;
+	min-inline-size: 0;
 }
 
 .legend {
+	display: block;
+	margin-block-end: 0.5rem;
+	padding: 0;
 	font-weight: 500;
 	font-size: 0.875rem;
 	line-height: 1.25rem;
@@ -32,44 +31,32 @@
 
 .monthField {
 	flex: 2 1 0%;
+	min-width: 0;
 }
 
-.dayField {
-	flex: 1.5 1 0%;
+.dayField,
+.yearField {
+	flex: 1 1 0%;
+	min-width: 0;
 }
 
 .yearField {
-	flex: 1.5 1 0%;
+	min-inline-size: 4.5rem;
+}
+
+@media (max-width: 400px) {
+	.dayField input,
+	.yearField input {
+		padding-inline: 0.75rem;
+	}
+
+	.monthField {
+		flex: 1.6 1 0%;
+	}
 }
 
 .errorText {
 	font-size: 0.875rem;
 	line-height: 1.25rem;
 	color: var(--status-danger);
-}
-
-@container app-viewport (max-width: 45rem) {
-	.fieldsRow {
-		flex-wrap: wrap;
-	}
-
-	.monthField,
-	.dayField,
-	.yearField {
-		flex: 1 1 calc(50% - 0.5rem);
-		min-width: 10rem;
-	}
-
-	.yearField {
-		flex-basis: 100%;
-	}
-}
-
-@container app-viewport (max-width: 32.5rem) {
-	.monthField,
-	.dayField,
-	.yearField {
-		flex: 1 1 100%;
-		min-width: 0;
-	}
 }

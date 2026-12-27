@@ -31,8 +31,8 @@ export const INVITES_PAUSED_BECAUSE_RAID_DESCRIPTOR = msg({
 		'Invite settings notice shown when automated raid protection pauses invites. productName is the Fluxer product name.',
 });
 export const INVITES_PAUSED_DESCRIPTOR = msg({
-	message: 'This community has paused invites.',
-	comment: 'Invite page notice shown when community admins have paused invites.',
+	message: 'Invites are paused',
+	comment: 'Heading of the invite page notice shown when community admins have paused invites.',
 });
 export const INVITES_PAUSED_TRY_AGAIN_DESCRIPTOR = msg({
 	message: 'This community has paused invites. You can try again later.',
@@ -45,8 +45,7 @@ export const RAID_INVITES_PAUSED_ACCOUNT_ACTIONS_DESCRIPTOR = msg({
 		'Invite page subtext shown during raid protection. Explains that account actions still work, but joining is paused.',
 });
 export const INVITES_PAUSED_ACCOUNT_ACTIONS_DESCRIPTOR = msg({
-	message:
-		'You can still create an account or sign in. If invites are re-enabled later, you can use this same link to join.',
+	message: 'Sign in now and use this link once invites are back on.',
 	comment: 'Invite page subtext shown when community admins pause invites. Explains that account actions still work.',
 });
 export const PREVIEW_COMMUNITY_DESCRIPTOR = msg({

@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {AuthFormStatus} from '@app/features/auth/flow/AuthFormStatus';
+import {AuthActions} from '@app/features/auth/flow/AuthStep';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {
 	BACK_DESCRIPTOR,
 	NEXT_DESCRIPTOR,
 	TRY_AGAIN_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
-import styles from '@app/features/moderation/components/pages/ReportPage.module.css';
+import {ReportStepFrame} from '@app/features/moderation/components/report/ReportStepFrame';
 import type {ReportFlowStatus} from '@app/features/moderation/components/report/ReportTypes';
-import {LOAD_FAILED_DESCRIPTOR} from '@app/features/moderation/components/report_flow/ReportFlowCopy';
-import {ReportFlowNotice} from '@app/features/moderation/components/report_flow/ReportFlowNotice';
 import {ReportFlowScreenView} from '@app/features/moderation/components/report_flow/ReportFlowScreenView';
 import {
 	backReportFlowWalk,
@@ -26,17 +27,30 @@ import {
 } from '@app/features/moderation/components/report_flow/ReportFlowWalk';
 import {Button} from '@app/features/ui/button/Button';
 import {Spinner} from '@app/features/ui/components/Spinner';
-import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {SteppedCarousel} from '@app/features/ui/stepped_carousel/SteppedCarousel';
 import {openExternalUrl} from '@app/features/ui/utils/NativeUtils';
 import type {ReportFlowOption, ReportFlowResponse} from '@fluxer/schema/src/domains/report/ReportFlowSchemas';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import type React from 'react';
+import {useState} from 'react';
 
+const TICK_AT_LEAST_ONE_DESCRIPTOR = msg({
+	message: 'Tick at least one.',
+	comment: 'DSA report page: error under a checklist when Next is pressed with nothing ticked.',
+});
 const WHAT_ARE_YOU_REPORTING_DESCRIPTOR = msg({
-	message: "What's the reason for your report?",
-	comment: 'DSA report page: title of the reason step while its questions load or when they could not be loaded.',
+	message: "What's wrong with it?",
+	comment: 'DSA report page: title of the reason step while its questions load.',
+});
+const QUESTIONS_LOAD_FAILED_TITLE_DESCRIPTOR = msg({
+	message: "Couldn't load questions",
+	comment:
+		'DSA report page: title of the reason step when its questions could not be loaded. A Try again button follows.',
+});
+const QUESTIONS_LOAD_FAILED_BODY_DESCRIPTOR = msg({
+	message: 'Check your connection and try again.',
+	comment: 'DSA report page: text under the title when the report questions could not be loaded.',
 });
 
 interface Props {
@@ -46,18 +60,9 @@ interface Props {
 	onWalkChange: (walk: ReportFlowWalk) => void;
 	onBack: () => void;
 	onRetryLoad: () => void;
-	onStartOver: () => void;
 }
 
-export const ReportStepReason: React.FC<Props> = ({
-	flow,
-	flowStatus,
-	walk,
-	onWalkChange,
-	onBack,
-	onRetryLoad,
-	onStartOver,
-}) => {
+export const ReportStepReason: React.FC<Props> = ({flow, flowStatus, walk, onWalkChange, onBack, onRetryLoad}) => {
 	const {i18n} = useLingui();
 	const ready = flowStatus === 'loaded' && flow !== null && walk !== null;
 	const screen = ready ? getReportFlowScreen(flow, walk.screenId) : null;
@@ -72,11 +77,18 @@ export const ReportStepReason: React.FC<Props> = ({
 		}
 		onWalkChange(chooseReportFlowOption(flow, walk, option.id));
 	};
+	const [checklistError, setChecklistError] = useState(false);
 	const handleToggleItem = (itemId: string) => {
+		setChecklistError(false);
 		if (ready) onWalkChange(toggleReportFlowItem(flow, walk, itemId));
 	};
 	const handleNext = () => {
 		if (!ready) return;
+		if (kind === 'checklist' && !canContinueReportFlowChecklist(flow, walk)) {
+			setChecklistError(true);
+			return;
+		}
+		setChecklistError(false);
 		onWalkChange(kind === 'checklist' ? continueReportFlowChecklist(flow, walk) : continueReportFlowInfo(flow, walk));
 	};
 	const handleBack = () => {
@@ -91,48 +103,40 @@ export const ReportStepReason: React.FC<Props> = ({
 	};
 	let title = i18n._(WHAT_ARE_YOU_REPORTING_DESCRIPTOR);
 	let description: string | null = null;
-	if (notice !== null) {
+	if (flowStatus === 'unavailable') {
+		title = i18n._(QUESTIONS_LOAD_FAILED_TITLE_DESCRIPTOR);
+		description = i18n._(QUESTIONS_LOAD_FAILED_BODY_DESCRIPTOR);
+	} else if (notice !== null) {
 		title = notice.title;
+		description = notice.body;
 	} else if (screen !== null && walk?.phase === 'screen') {
 		title = screen.title;
 		description = screen.subtitle;
 	}
+	const previousStep = walk?.steps.at(-1) ?? null;
+	const afterUrgentScreen =
+		ready && previousStep !== null && getReportFlowScreen(flow, previousStep.screen_id)?.urgent === true;
 	const backButton = (
-		<Button
-			variant="secondary"
-			fitContent
-			type="button"
-			onClick={handleBack}
-			data-flx="moderation.report.report-step-reason.button.back"
-		>
+		<QuietButton onClick={handleBack} data-flx="moderation.report.report-step-reason.button.back">
 			{i18n._(BACK_DESCRIPTOR)}
-		</Button>
+		</QuietButton>
 	);
 	const renderBody = (): React.ReactNode => {
 		if (flowStatus === 'unavailable') {
 			return (
-				<>
-					<div
-						className={styles.errorBox}
-						role="alert"
-						aria-live="polite"
-						data-flx="moderation.report.report-step-reason.error-box"
-					>
-						{i18n._(LOAD_FAILED_DESCRIPTOR)}
-					</div>
-					<div className={styles.actionRow} data-flx="moderation.report.report-step-reason.action-row">
+				<AuthActions
+					primary={
 						<Button
-							fitContent
 							type="button"
 							onClick={onRetryLoad}
-							className={styles.actionButton}
 							data-flx="moderation.report.report-step-reason.action-button.retry-load"
 						>
 							{i18n._(TRY_AGAIN_DESCRIPTOR)}
 						</Button>
-						{backButton}
-					</div>
-				</>
+					}
+					secondary={backButton}
+					data-flx="moderation.report.report-step-reason.action-row"
+				/>
 			);
 		}
 		if (!ready) {
@@ -140,92 +144,71 @@ export const ReportStepReason: React.FC<Props> = ({
 		}
 		if (notice !== null) {
 			return (
-				<>
-					<ReportFlowNotice notice={notice} data-flx="moderation.report.report-step-reason.report-flow-notice" />
-					<div className={styles.actionRow} data-flx="moderation.report.report-step-reason.action-row--2">
+				<AuthActions
+					primary={
 						<Button
-							fitContent
 							type="button"
 							onClick={handleRestart}
-							className={styles.actionButton}
 							data-flx="moderation.report.report-step-reason.action-button.restart"
 						>
-							<Trans>Start over</Trans>
+							<Trans>Report something else</Trans>
 						</Button>
-					</div>
-				</>
+					}
+					secondary={backButton}
+					data-flx="moderation.report.report-step-reason.action-row--2"
+				/>
 			);
 		}
 		if (screen === null || walk.phase !== 'screen') return null;
+		const hasScreenBody = kind !== 'info' || screen.options.length > 0;
 		return (
 			<>
-				<SteppedCarousel
-					step={getReportFlowStepKey(walk)}
-					steps={[getReportFlowStepKey(walk)]}
-					direction={walk.direction}
-					focusOnStepChange
-					data-flx="moderation.report.report-step-reason.stepped-carousel"
-				>
-					<ReportFlowScreenView
-						screen={screen}
-						walk={walk}
-						onChooseOption={handleChooseOption}
-						onToggleItem={handleToggleItem}
-						data-flx="moderation.report.report-step-reason.report-flow-screen-view"
+				{hasScreenBody ? (
+					<SteppedCarousel
+						step={getReportFlowStepKey(walk)}
+						steps={[getReportFlowStepKey(walk)]}
+						direction={walk.direction}
+						focusOnStepChange
+						data-flx="moderation.report.report-step-reason.stepped-carousel"
+					>
+						<ReportFlowScreenView
+							screen={screen}
+							walk={walk}
+							onChooseOption={handleChooseOption}
+							onToggleItem={handleToggleItem}
+							headingInTitle
+							afterUrgentScreen={afterUrgentScreen}
+							data-flx="moderation.report.report-step-reason.report-flow-screen-view"
+						/>
+					</SteppedCarousel>
+				) : null}
+				{checklistError && kind === 'checklist' ? (
+					<AuthFormStatus
+						message={i18n._(TICK_AT_LEAST_ONE_DESCRIPTOR)}
+						data-flx="moderation.report.report-step-reason.checklist-error"
 					/>
-				</SteppedCarousel>
-				<div className={styles.actionRow} data-flx="moderation.report.report-step-reason.action-row--3">
-					{kind !== 'choice' && (
-						<Button
-							fitContent
-							type="button"
-							onClick={handleNext}
-							disabled={kind === 'checklist' && !canContinueReportFlowChecklist(flow, walk)}
-							className={styles.actionButton}
-							data-flx="moderation.report.report-step-reason.action-button.next"
-						>
-							{i18n._(NEXT_DESCRIPTOR)}
-						</Button>
-					)}
-					{backButton}
-				</div>
+				) : null}
+				<AuthActions
+					primary={
+						kind === 'choice' ? null : (
+							<Button
+								type="button"
+								onClick={handleNext}
+								data-flx="moderation.report.report-step-reason.action-button.next"
+							>
+								{i18n._(NEXT_DESCRIPTOR)}
+							</Button>
+						)
+					}
+					secondary={backButton}
+					data-flx="moderation.report.report-step-reason.action-row--3"
+				/>
 			</>
 		);
 	};
 	return (
-		<div className={styles.card} data-flx="moderation.report.report-step-reason.card">
-			<header className={styles.cardHeader} data-flx="moderation.report.report-step-reason.card-header">
-				<p className={styles.eyebrow} data-flx="moderation.report.report-step-reason.eyebrow">
-					<Trans>Step 4</Trans>
-				</p>
-				<h1 className={styles.title} data-flx="moderation.report.report-step-reason.title">
-					{title}
-				</h1>
-				{description !== null && (
-					<p className={styles.description} data-flx="moderation.report.report-step-reason.description">
-						{description}
-					</p>
-				)}
-			</header>
-			<div className={styles.cardBody} data-flx="moderation.report.report-step-reason.card-body">
-				{renderBody()}
-			</div>
-			{notice === null && (
-				<footer className={styles.footerLinks} data-flx="moderation.report.report-step-reason.footer-links">
-					<p className={styles.linkRow} data-flx="moderation.report.report-step-reason.link-row">
-						<FocusRing offset={-2} data-flx="moderation.report.report-step-reason.focus-ring.start-over">
-							<button
-								type="button"
-								className={styles.linkButton}
-								onClick={onStartOver}
-								data-flx="moderation.report.report-step-reason.link-button.start-over"
-							>
-								<Trans>Start over</Trans>
-							</button>
-						</FocusRing>
-					</p>
-				</footer>
-			)}
-		</div>
+		<ReportStepFrame title={title} subtitle={description} data-flx="moderation.report.report-step-reason.card">
+			{renderBody()}
+		</ReportStepFrame>
 	);
 };

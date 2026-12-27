@@ -53,6 +53,7 @@ import {
 	DotsThreeIcon,
 	SignInIcon,
 	SignOutIcon,
+	UserPlusIcon,
 	WarningCircleIcon,
 } from '@phosphor-icons/react';
 import clsx from 'clsx';
@@ -115,6 +116,7 @@ interface AccountListRowProps {
 	readonly isCurrent: boolean;
 	readonly isSelected: boolean;
 	readonly isSelectable: boolean;
+	readonly showActiveStatus: boolean;
 	readonly isConfirming: boolean;
 	readonly isSigningOut: boolean;
 	readonly disabled: boolean;
@@ -135,6 +137,7 @@ const AccountListRow = observer(function AccountListRow({
 	isCurrent,
 	isSelected,
 	isSelectable,
+	showActiveStatus,
 	isConfirming,
 	isSigningOut,
 	disabled,
@@ -275,7 +278,7 @@ const AccountListRow = observer(function AccountListRow({
 				</span>
 			);
 		}
-		if (!isCurrent || isSelectable) {
+		if (!isCurrent || isSelectable || !showActiveStatus) {
 			return null;
 		}
 		return (
@@ -294,12 +297,7 @@ const AccountListRow = observer(function AccountListRow({
 	return (
 		<li
 			ref={avatarHoverRef}
-			className={clsx(
-				styles.row,
-				isSelected && styles.rowSelected,
-				isExpired && styles.rowExpired,
-				isConfirming && styles.rowConfirming,
-			)}
+			className={clsx(styles.row, isExpired && styles.rowExpired, isConfirming && styles.rowConfirming)}
 			data-flx="auth.accounts.account-list.row"
 		>
 			<FocusRing offset={-2} data-flx="auth.accounts.account-list.row.focus-ring">
@@ -477,6 +475,11 @@ export interface AccountListProps {
 	readonly onSelect: (account: Account) => void;
 	readonly onSignOut: ((account: Account) => Promise<void>) | null;
 	readonly canSignOut?: (account: Account, isCurrent: boolean) => boolean;
+	readonly addAccount?: {
+		readonly label: React.ReactNode;
+		readonly onSelect: () => void;
+		readonly buttonRef?: React.Ref<HTMLButtonElement>;
+	} | null;
 }
 
 interface FocusAfterSignOut {
@@ -500,6 +503,7 @@ export const AccountList = observer(function AccountList({
 	onSelect,
 	onSignOut,
 	canSignOut = allowEverySignOut,
+	addAccount = null,
 }: AccountListProps): React.ReactElement {
 	const {i18n} = useLingui();
 	const listRef = useRef<HTMLUListElement | null>(null);
@@ -633,6 +637,7 @@ export const AccountList = observer(function AccountList({
 							isCurrent={isCurrent}
 							isSelected={accountKey === effectiveSelectedKey}
 							isSelectable={isSelectable}
+							showActiveStatus={accounts.length > 1}
 							isConfirming={confirmingKey === accountKey}
 							isSigningOut={signingOutKeys.has(accountKey)}
 							disabled={disabled}
@@ -647,6 +652,27 @@ export const AccountList = observer(function AccountList({
 						/>
 					);
 				})}
+				{addAccount === null ? null : (
+					<li className={styles.row} data-flx="auth.accounts.account-list.add-row">
+						<FocusRing offset={-2} data-flx="auth.accounts.account-list.add-row.focus-ring">
+							<button
+								ref={addAccount.buttonRef}
+								type="button"
+								className={styles.main}
+								disabled={disabled}
+								onClick={addAccount.onSelect}
+								data-flx="auth.accounts.account-list.add-row.button"
+							>
+								<span className={styles.addIcon} aria-hidden="true" data-flx="auth.accounts.account-list.add-row.icon">
+									<UserPlusIcon weight="bold" data-flx="auth.accounts.account-list.add-row.icon.svg" />
+								</span>
+								<span className={styles.name} data-flx="auth.accounts.account-list.add-row.label">
+									{addAccount.label}
+								</span>
+							</button>
+						</FocusRing>
+					</li>
+				)}
 			</ul>
 			{onSignOut != null && signOutCandidates.length > 1 ? (
 				<Button

@@ -7,10 +7,12 @@ import {
 	readDomainMigrationSide,
 } from '@app/features/app/domain_migration/DomainMigrationBrowser';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
-import RuntimeConfig, {describeAPIEndpoint, type InstanceSsoConfig} from '@app/features/app/state/RuntimeConfig';
+import {describeAPIEndpoint} from '@app/features/app/state/RuntimeConfig';
+import {usesUsernameSignIn} from '@app/features/app/utils/AccountIdentityFeatures';
 import {getAccountDisplayLabels} from '@app/features/auth/AccountDisplayUtils';
 import {
 	FORGOT_YOUR_PASSWORD_DESCRIPTOR,
+	SIGN_IN_WITH_A_PASSKEY_DESCRIPTOR,
 	SIGN_IN_WITH_BROWSER_DESCRIPTOR,
 	USE_A_PASSKEY_SAVED_FOR_HOST_DESCRIPTOR,
 } from '@app/features/auth/AuthMessageDescriptors';
@@ -18,7 +20,6 @@ import * as AuthenticationCommands from '@app/features/auth/commands/Authenticat
 import {AgeBlockedRemovalGate} from '@app/features/auth/components/AgeBlockedRemovalGate';
 import {SIGN_IN_AGAIN_AS_DESCRIPTOR} from '@app/features/auth/components/accounts/AccountList';
 import {AccountSelector} from '@app/features/auth/components/accounts/AccountSelector';
-import styles from '@app/features/auth/components/pages/LoginPage.module.css';
 import {AuthRouteLoadError} from '@app/features/auth/flow/AuthRouteLoadError';
 import {AuthRouterLink} from '@app/features/auth/flow/AuthRouterLink';
 import {
@@ -28,6 +29,7 @@ import {
 	resolveAuthPanelSso,
 	SsoButtonLabel,
 } from '@app/features/auth/flow/AuthSsoPanel';
+import {type AuthStepIdentity, authStepStyles} from '@app/features/auth/flow/AuthStep';
 import {
 	AuthLoginBrowserStep,
 	resolveShouldOfferBrowserStep,
@@ -38,10 +40,6 @@ import {
 	shouldRenderInstanceStep,
 } from '@app/features/auth/flow/auth_login_core/AuthLoginInstanceStep';
 import {
-	AuthLoginMethodStep,
-	type AuthLoginSsoAction,
-} from '@app/features/auth/flow/auth_login_core/AuthLoginMethodStep';
-import {
 	AUTH_LOGIN_STEP_ORDER,
 	AuthLoginStep,
 	DesktopHandoffMode,
@@ -49,10 +47,6 @@ import {
 } from '@app/features/auth/flow/auth_login_core/AuthLoginStepTypes';
 import {hasInitialIdentifier, useAuthLoginFlow} from '@app/features/auth/flow/auth_login_core/useAuthLoginFlow';
 import {useDesktopHandoffFlow} from '@app/features/auth/flow/auth_login_core/useDesktopHandoffFlow';
-import {
-	SIGN_IN_WITH_OLD_APP_DESCRIPTOR,
-	showBrowserLoginHandoffModal,
-} from '@app/features/auth/flow/BrowserLoginHandoffModal';
 import {AuthClientPermissionStep} from '@app/features/auth/flow/client_intro/AuthClientPermissionStep';
 import {AuthClientPreferencesStep} from '@app/features/auth/flow/client_intro/AuthClientPreferencesStep';
 import {AuthClientWelcomeStep} from '@app/features/auth/flow/client_intro/AuthClientWelcomeStep';
@@ -61,6 +55,15 @@ import DesktopHandoffAccountSelector from '@app/features/auth/flow/DesktopHandof
 import {HandoffApprovalFlow} from '@app/features/auth/flow/HandoffApprovalFlow';
 import IpAuthorizationScreen from '@app/features/auth/flow/IpAuthorizationScreen';
 import {AuthIdentifierFirstStep} from '@app/features/auth/flow/identifier_first/AuthIdentifierFirstStep';
+import {
+	AuthIdentifierOtherWaysStep,
+	type AuthSignInOption,
+} from '@app/features/auth/flow/identifier_first/AuthIdentifierOtherWaysStep';
+import {
+	OtherDeviceSignInStep,
+	SIGN_IN_FROM_ANOTHER_DEVICE_DESCRIPTOR,
+	SIGN_IN_FROM_ANOTHER_DEVICE_HINT_DESCRIPTOR,
+} from '@app/features/auth/flow/OtherDeviceSignInStep';
 import {
 	isSsoStartRequested,
 	markSsoAutoStartSpent,
@@ -93,14 +96,13 @@ import {logoutStoredAccountFromSwitcher} from '@app/features/auth/utils/AccountS
 import {shouldOfferOldAppSignIn} from '@app/features/auth/utils/OldAppSignIn';
 import {describePasskeyPromptEnded} from '@app/features/auth/utils/PasskeyErrorMessages';
 import {
-	BACK_DESCRIPTOR,
 	COULDN_T_VERIFY_WITH_PASSKEY_DESCRIPTOR,
+	CREATE_ACCOUNT_DESCRIPTOR,
 	SIGN_IN_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import type {Account} from '@app/features/platform/state/AuthSession';
-import {Button, ButtonVariant} from '@app/features/ui/button/Button';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {SteppedCarousel} from '@app/features/ui/stepped_carousel/SteppedCarousel';
 import {isDesktop, navigateToExternalURL} from '@app/features/ui/utils/NativeUtils';
@@ -108,25 +110,33 @@ import type {GuildEntryResult} from '@fluxer/schema/src/domains/user/AccountSche
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {BrowserIcon, BuildingsIcon, DevicesIcon, FingerprintIcon, UserPlusIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import {type ReactElement, type ReactNode, useCallback, useEffect, useMemo, useState} from 'react';
 
+const PASSKEY_OPTION_HINT_DESCRIPTOR = msg({
+	message: 'Use your fingerprint, face or screen lock.',
+	comment: 'Second line of the Sign in with a passkey row on the other ways to sign in screen.',
+});
+const LEGACY_PASSKEY_OPTION_HINT_DESCRIPTOR = msg({
+	message: 'For passkeys made before the address changed.',
+	comment: 'Second line of the row that signs in with a passkey saved for the old web address.',
+});
+const BROWSER_OPTION_HINT_DESCRIPTOR = msg({
+	message: 'Finish signing in from your web browser.',
+	comment: 'Second line of the Sign in with your browser row on the other ways to sign in screen.',
+});
+const SSO_OPTION_HINT_DESCRIPTOR = msg({
+	message: "Use your organization's account.",
+	comment: 'Second line of the single sign-on row on the other ways to sign in screen.',
+});
 const SIGN_IN_FLOW_DESCRIPTOR = msg({
 	message: 'Sign-in flow',
 	comment: 'Accessible label for the stepped sign-in panel.',
 });
-const WELCOME_BACK_DESCRIPTOR = msg({
-	message: 'Welcome back',
-	comment: 'Heading on the standard sign-in form.',
-});
 const CHOOSE_INSTANCE_DESCRIPTOR = msg({
 	message: 'Choose your instance',
 	comment: 'Heading for the login step that lets a user choose the instance before signing in.',
-});
-const OLD_APP_SIGN_IN_HINT_DESCRIPTOR = msg({
-	message: 'Approve this app from the {productName} app you already use. No password needed.',
-	comment:
-		'Hint under the sign-in option on the new domain that pairs a newly installed app with the old installed app. productName is the app name.',
 });
 
 export interface AuthLoginLayoutProps {
@@ -134,7 +144,7 @@ export interface AuthLoginLayoutProps {
 	readonly inviteCode?: string | null;
 	readonly desktopHandoff: boolean;
 	readonly excludeCurrentUser?: boolean;
-	readonly extraTopContent?: ReactNode;
+	readonly identity?: AuthStepIdentity | null;
 	readonly forgotPasswordAction?: ReactNode;
 	readonly showTitle?: boolean;
 	readonly title?: ReactNode;
@@ -176,19 +186,11 @@ interface DesktopClientSetupRequest {
 	readonly startWithAddAccount: boolean;
 }
 
-interface MethodSsoActionRequest {
-	readonly ssoConfig: InstanceSsoConfig | null;
-	readonly label: ReactNode;
-	readonly isStarting: boolean;
-	readonly onStart: () => void;
-}
-
 interface AuthBackActionRequest {
 	readonly accountListBackAction: (() => void) | null;
 	readonly authLoginStep: AuthLoginStep;
 	readonly browserBackAction: (() => void) | null;
 	readonly handleBackToMethodStep: () => void;
-	readonly handleBackFromIpAuthorization: () => void;
 	readonly handleChangeInstance: () => void;
 	readonly hasReloginAccount: boolean;
 	readonly instanceBackAction: (() => void) | null;
@@ -203,7 +205,7 @@ function getInitialInstanceUrl(snapshot: RuntimeConfigSnapshot | null): string |
 }
 
 function usesIdentifierFirst(snapshot: RuntimeConfigSnapshot | null): boolean {
-	return snapshot?.features.identifier_first === true;
+	return snapshot != null && snapshot.features.identifier_first === true && !usesUsernameSignIn(snapshot.features);
 }
 
 function resolveEmailsEnabled(snapshot: RuntimeConfigSnapshot | null): boolean {
@@ -377,24 +379,11 @@ function resolveForgotPasswordLink(
 	return forgotPasswordAction;
 }
 
-function resolveMethodSsoAction({
-	ssoConfig,
-	label,
-	isStarting,
-	onStart,
-}: MethodSsoActionRequest): AuthLoginSsoAction | null {
-	if (!isInstanceSsoAvailable(ssoConfig)) {
-		return null;
-	}
-	return {isStarting, label, onStart};
-}
-
 function resolveAuthBackAction({
 	accountListBackAction,
 	authLoginStep,
 	browserBackAction,
 	handleBackToMethodStep,
-	handleBackFromIpAuthorization,
 	handleChangeInstance,
 	hasReloginAccount,
 	instanceBackAction,
@@ -407,9 +396,6 @@ function resolveAuthBackAction({
 			}
 			return handleBackToMethodStep;
 		case AuthLoginStep.CREDENTIALS:
-			return handleBackToMethodStep;
-		case AuthLoginStep.IP_AUTHORIZATION:
-			return handleBackFromIpAuthorization;
 		case AuthLoginStep.METHOD:
 			if (hasReloginAccount && accountListBackAction != null) {
 				return accountListBackAction;
@@ -433,7 +419,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 	inviteCode = null,
 	desktopHandoff,
 	excludeCurrentUser = false,
-	extraTopContent = null,
+	identity = null,
 	forgotPasswordAction = null,
 	showTitle = true,
 	title = null,
@@ -480,6 +466,8 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 		initialMode: resolveHandoffInitialMode(desktopHandoff, offersHandoffAccounts),
 	});
 	const [ipAuthChallenge, setIpAuthChallenge] = useState<IpAuthorizationChallenge | null>(null);
+	const [otherDeviceOpen, setOtherDeviceOpen] = useState(false);
+	const [otherWaysOpen, setOtherWaysOpen] = useState(false);
 	const flow = useAuthLoginFlow({
 		startWithAddAccount,
 		relogin,
@@ -503,7 +491,6 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 		backToAccountList,
 		changeInstance,
 		continueFromInstance,
-		selectEmailMethod,
 		enterBrowserStep,
 		backToMethodStep,
 		setError: setSwitchError,
@@ -710,18 +697,16 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 			}),
 		[desktopHandoff, hasStoredAccounts],
 	);
-	const handleOldAppSignIn = useCallback(() => {
-		showBrowserLoginHandoffModal(
-			async (payload) => {
-				await handleLoginSuccess(payload);
-				if (redirectPath != null && redirectPath !== '') {
-					RouterUtils.replaceWith(redirectPath);
-				}
-			},
-			undefined,
-			'old_app',
-		);
-	}, [handleLoginSuccess, redirectPath]);
+	const offerOtherDeviceSignIn = offerOldAppSignIn || (!desktopHandoff && !isDesktop());
+	const handleOtherDeviceSuccess = useCallback(
+		async (payload: LoginSuccessPayload) => {
+			await handleLoginSuccess(payload);
+			if (redirectPath != null && redirectPath !== '') {
+				RouterUtils.replaceWith(redirectPath);
+			}
+		},
+		[handleLoginSuccess, redirectPath],
+	);
 	const handleBrowserBackActionChange = useCallback((action: (() => void) | null) => {
 		setBrowserBackAction(() => action);
 	}, []);
@@ -878,7 +863,6 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 				authLoginStep,
 				browserBackAction,
 				handleBackToMethodStep,
-				handleBackFromIpAuthorization,
 				handleChangeInstance,
 				hasReloginAccount: reloginAccount != null,
 				instanceBackAction,
@@ -889,7 +873,6 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 			authLoginStep,
 			browserBackAction,
 			handleBackToMethodStep,
-			handleBackFromIpAuthorization,
 			handleChangeInstance,
 			instanceBackAction,
 			reloginAccount,
@@ -918,65 +901,6 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 	);
 	const formTitle =
 		title ?? resolveReloginTitle(reloginAccount, (accountLabel) => i18n._(SIGN_IN_AGAIN_AS_DESCRIPTOR, {accountLabel}));
-	const renderOldAppSignIn = (): ReactNode => {
-		if (!offerOldAppSignIn) {
-			return null;
-		}
-		return (
-			<div className={styles.ssoBlock} data-flx="auth.flow.auth-login-layout.old-app-block">
-				<Button
-					fitContainer
-					onClick={handleOldAppSignIn}
-					type="button"
-					data-flx="auth.flow.auth-login-layout.button.old-app-sign-in"
-				>
-					{i18n._(SIGN_IN_WITH_OLD_APP_DESCRIPTOR, {productName: RuntimeConfig.productName})}
-				</Button>
-				<div className={styles.ssoSubtitle} data-flx="auth.flow.auth-login-layout.old-app-subtitle">
-					{i18n._(OLD_APP_SIGN_IN_HINT_DESCRIPTOR, {productName: RuntimeConfig.productName})}
-				</div>
-			</div>
-		);
-	};
-	const renderMethodStep = (): ReactNode => {
-		let inlineInstanceBackAction: (() => void) | null = null;
-		if (!suppressInlineBackButtons && shouldShowInstanceSelector) {
-			inlineInstanceBackAction = handleChangeInstance;
-		}
-		return (
-			<AuthLoginMethodStep
-				extraTopContent={extraTopContent}
-				identifierField={identifierField}
-				showTitle={showTitle}
-				title={resolveAuthStepTitle(formTitle, i18n._(WELCOME_BACK_DESCRIPTOR))}
-				switchError={resolveStepError(showAccountSelector, switchError)}
-				leadingAction={renderOldAppSignIn()}
-				legacyPasskeyHost={legacyPasskeyHost}
-				disabled={passkeyControlsDisabled || isStartingSso}
-				passkeyAvailableForInstance={isPasskeyAvailableForCurrentClient(resolvedAuthRuntimeSnapshot)}
-				registerLink={registerLink}
-				showBrowserOption={resolveShouldOfferBrowserStep() && resolvedAuthRuntimeSnapshot != null}
-				showPasskeyOption={showPasskeyOption}
-				onBrowserLogin={handleShowBrowserStep}
-				onEmailLogin={selectEmailMethod}
-				onPasskeyLogin={handlePasskeyLogin}
-				onLegacyPasskeyLogin={handleLegacyPasskeyLogin}
-				onBackToInstance={inlineInstanceBackAction}
-				ssoAction={resolveMethodSsoAction({
-					ssoConfig,
-					label: (
-						<SsoButtonLabel
-							ssoConfig={ssoConfig}
-							data-flx="auth.flow.auth-login-layout.render-method-step.sso-button-label"
-						/>
-					),
-					isStarting: isStartingSso,
-					onStart: handleStartSso,
-				})}
-				data-flx="auth.flow.auth-login-layout.auth-login-method-step"
-			/>
-		);
-	};
 	const handleIdentifierFirstSignedIn = async (payload: LoginSuccessPayload, entry: GuildEntryResult | null) => {
 		await handleLoginSuccess(payload);
 		if (desktopHandoff) {
@@ -990,77 +914,88 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 			RouterUtils.replaceWith(redirectPath);
 		}
 	};
-	const renderIdentifierFirstAlternatives = (): ReactNode => {
-		const actions: Array<ReactNode> = [];
-		const oldAppSignIn = renderOldAppSignIn();
-		if (oldAppSignIn !== null) {
-			actions.push(oldAppSignIn);
+	const buildSignInOptions = (): ReadonlyArray<AuthSignInOption> => {
+		const options: Array<AuthSignInOption> = [];
+		if (showPasskeyOption && isPasskeyAvailableForCurrentClient(resolvedAuthRuntimeSnapshot)) {
+			options.push({
+				key: 'passkey',
+				icon: <FingerprintIcon weight="bold" data-flx="auth.flow.auth-login-layout.option.passkey.icon" />,
+				label: i18n._(SIGN_IN_WITH_A_PASSKEY_DESCRIPTOR),
+				description: i18n._(PASSKEY_OPTION_HINT_DESCRIPTOR),
+				disabled: passkeyControlsDisabled,
+				onSelect: handlePasskeyLogin,
+			});
+			if (legacyPasskeyHost !== null) {
+				options.push({
+					key: 'legacy-passkey',
+					icon: <FingerprintIcon weight="bold" data-flx="auth.flow.auth-login-layout.option.legacy-passkey.icon" />,
+					label: i18n._(USE_A_PASSKEY_SAVED_FOR_HOST_DESCRIPTOR, {host: legacyPasskeyHost}),
+					description: i18n._(LEGACY_PASSKEY_OPTION_HINT_DESCRIPTOR),
+					disabled: passkeyControlsDisabled,
+					onSelect: handleLegacyPasskeyLogin,
+				});
+			}
 		}
-		if (
-			legacyPasskeyHost !== null &&
-			showPasskeyOption &&
-			isPasskeyAvailableForCurrentClient(resolvedAuthRuntimeSnapshot)
-		) {
-			actions.push(
-				<Button
-					key="legacy-passkey"
-					fitContainer
-					variant={ButtonVariant.SECONDARY}
-					disabled={passkeyControlsDisabled}
-					onClick={handleLegacyPasskeyLogin}
-					data-flx="auth.flow.auth-login-layout.identifier-first.button.legacy-passkey"
-				>
-					{i18n._(USE_A_PASSKEY_SAVED_FOR_HOST_DESCRIPTOR, {host: legacyPasskeyHost})}
-				</Button>,
-			);
+		if (resolveShouldOfferBrowserStep() && resolvedAuthRuntimeSnapshot != null) {
+			options.push({
+				key: 'browser',
+				icon: <BrowserIcon weight="bold" data-flx="auth.flow.auth-login-layout.option.browser.icon" />,
+				label: i18n._(SIGN_IN_WITH_BROWSER_DESCRIPTOR),
+				description: i18n._(BROWSER_OPTION_HINT_DESCRIPTOR),
+				disabled: passkeyControlsDisabled,
+				onSelect: handleShowBrowserStep,
+			});
 		}
 		if (isInstanceSsoAvailable(ssoConfig)) {
-			actions.push(
-				<Button
-					key="sso"
-					fitContainer
-					variant={ButtonVariant.SECONDARY}
-					submitting={isStartingSso}
-					disabled={passkeyControlsDisabled}
-					onClick={handleStartSso}
-					data-flx="auth.flow.auth-login-layout.identifier-first.button.sso"
-				>
+			options.push({
+				key: 'sso',
+				icon: <BuildingsIcon weight="bold" data-flx="auth.flow.auth-login-layout.option.sso.icon" />,
+				label: (
 					<SsoButtonLabel
 						ssoConfig={ssoConfig}
 						data-flx="auth.flow.auth-login-layout.render-identifier-first-alternatives.sso-button-label"
 					/>
-				</Button>,
-			);
+				),
+				description: i18n._(SSO_OPTION_HINT_DESCRIPTOR),
+				disabled: passkeyControlsDisabled || isStartingSso,
+				onSelect: () => void handleStartSso(),
+			});
 		}
-		if (resolveShouldOfferBrowserStep() && resolvedAuthRuntimeSnapshot != null) {
-			actions.push(
-				<Button
-					key="browser"
-					fitContainer
-					variant={ButtonVariant.SECONDARY}
-					disabled={passkeyControlsDisabled}
-					onClick={handleShowBrowserStep}
-					data-flx="auth.flow.auth-login-layout.identifier-first.button.browser"
-				>
-					{i18n._(SIGN_IN_WITH_BROWSER_DESCRIPTOR)}
-				</Button>,
-			);
+		if (offerOtherDeviceSignIn) {
+			options.push({
+				key: 'other-device',
+				icon: <DevicesIcon weight="bold" data-flx="auth.flow.auth-login-layout.option.other-device.icon" />,
+				label: i18n._(SIGN_IN_FROM_ANOTHER_DEVICE_DESCRIPTOR),
+				description: i18n._(SIGN_IN_FROM_ANOTHER_DEVICE_HINT_DESCRIPTOR),
+				onSelect: () => setOtherDeviceOpen(true),
+			});
 		}
-		return actions.length === 0 ? null : actions;
+		return options;
 	};
+	const signInOptions = buildSignInOptions();
+	const classicOptions: ReadonlyArray<AuthSignInOption> =
+		resolvedAuthRuntimeSnapshot?.registration.mode === 'closed'
+			? signInOptions
+			: [
+					...signInOptions,
+					{
+						key: 'register',
+						icon: <UserPlusIcon weight="bold" data-flx="auth.flow.auth-login-layout.option.register.icon" />,
+						label: i18n._(CREATE_ACCOUNT_DESCRIPTOR),
+						link: registerLink,
+					},
+				];
 	const renderIdentifierFirstStep = (): ReactNode => (
 		<AuthIdentifierFirstStep
 			runtimeSnapshot={requireAuthInstanceSnapshot(resolvedAuthRuntimeSnapshot)}
 			title={formTitle}
 			showTitle={showTitle}
-			extraTopContent={extraTopContent}
+			identity={identity}
 			notice={resolveStepError(showAccountSelector, switchError)}
 			initialEmail={prefillIdentifier ?? initialIdentifier}
 			inviteCode={inviteCode}
 			passkeyAvailable={showPasskeyOption && isPasskeyAvailableForCurrentClient(resolvedAuthRuntimeSnapshot)}
-			passkeyDisabled={passkeyControlsDisabled}
-			onPasskeyLogin={handlePasskeyLogin}
-			alternativeActions={renderIdentifierFirstAlternatives()}
+			signInOptions={signInOptions}
 			onSignedIn={handleIdentifierFirstSignedIn}
 			onRequireMfa={(challenge) => {
 				AuthenticationCommands.setMfaTicket({
@@ -1072,29 +1007,13 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 			data-flx="auth.flow.auth-login-layout.identifier-first-step"
 		/>
 	);
-	const renderCredentialFooterStart = (): ReactNode => {
-		if (suppressInlineBackButtons) {
-			return null;
-		}
-		return (
-			<Button
-				type="button"
-				variant={ButtonVariant.SECONDARY}
-				onClick={handleBackToMethodStep}
-				disabled={isLoading}
-				data-flx="auth.flow.auth-login-layout.button.back-from-credentials"
-			>
-				{i18n._(BACK_DESCRIPTOR)}
-			</Button>
-		);
-	};
 	const renderCredentialStep = (): ReactNode => {
 		const forgotPasswordLink =
 			identifierField === 'login'
 				? (forgotPasswordAction ?? (
 						<AuthRouterLink
 							to={Routes.RECOVER_ACCOUNT}
-							className={styles.link}
+							className={authStepStyles.textButton}
 							data-flx="auth.flow.auth-login-layout.link.recover"
 						>
 							{i18n._(FORGOT_YOUR_PASSWORD_DESCRIPTOR)}
@@ -1103,15 +1022,19 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 				: resolveForgotPasswordLink(
 						emailsEnabled,
 						forgotPasswordAction,
-						<AuthRouterLink to="/forgot" className={styles.link} data-flx="auth.flow.auth-login-layout.link">
+						<AuthRouterLink
+							to="/forgot"
+							className={authStepStyles.textButton}
+							data-flx="auth.flow.auth-login-layout.link"
+						>
 							{i18n._(FORGOT_YOUR_PASSWORD_DESCRIPTOR)}
 						</AuthRouterLink>,
 					);
 		return (
 			<AuthLoginCredentialStepPanel
-				extraTopContent={extraTopContent}
+				identity={identity}
 				showTitle={showTitle}
-				title={resolveAuthStepTitle(formTitle, i18n._(WELCOME_BACK_DESCRIPTOR))}
+				title={resolveAuthStepTitle(formTitle, i18n._(SIGN_IN_DESCRIPTOR))}
 				switchError={resolveStepError(showAccountSelector, switchError)}
 				form={form}
 				isLoading={isLoading}
@@ -1121,13 +1044,22 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 				identifierField={identifierField}
 				identifierHasTag={identifierHasTag}
 				disableSubmit={isPasskeyLoading || isPasskeyBridgeRedeeming}
-				footerStart={renderCredentialFooterStart()}
 				statusMessage={connectingMessage}
+				onOtherWays={classicOptions.length > 0 ? () => setOtherWaysOpen(true) : null}
 				data-flx="auth.flow.auth-login-layout.auth-login-credential-step-panel"
 			/>
 		);
 	};
 	const renderAuthLoginStep = (): ReactNode => {
+		if (otherDeviceOpen) {
+			return (
+				<OtherDeviceSignInStep
+					onSuccess={handleOtherDeviceSuccess}
+					onBack={() => setOtherDeviceOpen(false)}
+					data-flx="auth.flow.auth-login-layout.other-device-sign-in"
+				/>
+			);
+		}
 		if (authLoginStep === AuthLoginStep.DESKTOP_HANDOFF_ACCOUNT) {
 			return (
 				<DesktopHandoffAccountSelector
@@ -1176,7 +1108,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 					challenge={ipAuthChallenge}
 					runtimeSnapshot={runtimeSnapshot}
 					onAuthorized={handleIpAuthorizationComplete}
-					onBack={suppressInlineBackButtons ? undefined : handleBackFromIpAuthorization}
+					onBack={handleBackFromIpAuthorization}
 					onStepTitleChange={childStepTitleChange}
 					data-flx="auth.flow.auth-login-layout.ip-authorization-screen"
 				/>
@@ -1185,7 +1117,6 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 		if (authLoginStep === AuthLoginStep.INSTANCE) {
 			return (
 				<AuthLoginInstanceStep
-					extraTopContent={extraTopContent}
 					showTitle={onStepTitleChange == null}
 					title={i18n._(CHOOSE_INSTANCE_DESCRIPTOR)}
 					initialInstanceUrl={getInitialInstanceUrl(resolvedAuthRuntimeSnapshot)}
@@ -1216,16 +1147,22 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 				/>
 			);
 		}
-		if (
-			usesIdentifierFirst(resolvedAuthRuntimeSnapshot) &&
-			(authLoginStep === AuthLoginStep.METHOD || authLoginStep === AuthLoginStep.CREDENTIALS)
-		) {
-			return renderIdentifierFirstStep();
-		}
-		if (authLoginStep === AuthLoginStep.METHOD) {
+		if (authLoginStep === AuthLoginStep.METHOD || authLoginStep === AuthLoginStep.CREDENTIALS) {
+			if (usesIdentifierFirst(resolvedAuthRuntimeSnapshot)) {
+				return renderIdentifierFirstStep();
+			}
+			if (otherWaysOpen) {
+				return (
+					<AuthIdentifierOtherWaysStep
+						options={classicOptions}
+						onBack={() => setOtherWaysOpen(false)}
+						data-flx="auth.flow.auth-login-layout.other-ways"
+					/>
+				);
+			}
 			return (
 				<AgeBlockedRemovalGate data-flx="auth.flow.auth-login-layout.age-blocked-removal-gate">
-					{renderMethodStep()}
+					{renderCredentialStep()}
 				</AgeBlockedRemovalGate>
 			);
 		}
@@ -1237,7 +1174,6 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 			}
 			return (
 				<AuthLoginBrowserStep
-					extraTopContent={extraTopContent}
 					prefillIdentifier={resolveBrowserPrefillIdentifier(prefillIdentifier, form.getValue(identifierField))}
 					showTitle={showTitle}
 					title={i18n._(SIGN_IN_WITH_BROWSER_DESCRIPTOR)}
@@ -1267,6 +1203,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 			step={authLoginStep}
 			steps={AUTH_LOGIN_STEP_ORDER}
 			focusOnStepChange
+			crossfade
 			ariaLabel={i18n._(SIGN_IN_FLOW_DESCRIPTOR)}
 			data-flx="auth.flow.auth-login-layout.carousel"
 		>

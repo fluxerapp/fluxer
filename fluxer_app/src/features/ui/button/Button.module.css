@@ -132,6 +132,11 @@
 	background-color: var(--brand-primary-pressed);
 }
 
+:global(html.auth-page) .button.primary,
+:global(html.auth-page) .button.primary:hover:not(:disabled):not([data-disabled]) {
+	border-color: transparent;
+}
+
 .button.secondary {
 	background-color: var(--form-surface-background);
 	border-color: var(--background-modifier-accent);

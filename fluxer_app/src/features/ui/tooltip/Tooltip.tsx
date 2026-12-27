@@ -124,6 +124,8 @@ const TooltipTypeToStyle: Record<TooltipType, string> = {
 	error: styles.tooltipRed,
 };
 
+const TAP_TOOLTIP_DURATION_MS = 2500;
+
 interface TooltipProps {
 	text: string | (() => React.ReactNode);
 	type?: TooltipType;
@@ -137,6 +139,7 @@ interface TooltipProps {
 	openOnMountHover?: boolean;
 	allowWhenContextMenuOpen?: boolean;
 	ariaHidden?: boolean;
+	openOnTap?: boolean;
 	children?: React.ReactElement;
 }
 
@@ -257,6 +260,7 @@ export const Tooltip = observer(
 		openOnMountHover = true,
 		allowWhenContextMenuOpen = false,
 		ariaHidden = false,
+		openOnTap = false,
 		children,
 	}: TooltipProps) => {
 		const tooltipId = useId();
@@ -316,7 +320,8 @@ export const Tooltip = observer(
 		const [tooltipSnapshot, setTooltipSnapshot] = useState(() => initialTooltipSnapshot(tooltipEnvironment));
 		const tooltipModel = selectTooltipModel(tooltipSnapshot);
 		const tooltipStateValue = getTooltipStateValue(tooltipSnapshot);
-		const shouldRenderTooltip = tooltipModel.shouldRender;
+		const [tapOpen, setTapOpen] = useState(false);
+		const shouldRenderTooltip = tooltipModel.shouldRender || tapOpen;
 		const hasActiveVisibilityState = tooltipStateValue !== 'hidden' || tooltipModel.hasVisibilityDriver;
 		const portalRoot = useTooltipPortalRoot(shouldRenderTooltip, getTooltipOwnerDocument());
 		const timerRef = useRef<number | null>(null);
@@ -417,6 +422,7 @@ export const Tooltip = observer(
 		const dismissTooltip = useCallback(() => {
 			clearDelayTimer();
 			cancelRaf();
+			setTapOpen(false);
 			const model = tooltipModelRef.current;
 			if (model.state === 'hidden' && !model.hasVisibilityDriver && !model.delayPending) return;
 			sendTooltipEvent({type: 'tooltip.dismiss'});
@@ -570,6 +576,24 @@ export const Tooltip = observer(
 				longPressTimeoutRef.current = null;
 			}
 		}, []);
+		useEffect(() => {
+			if (!tapOpen) return;
+			const ownerDocument = getTooltipOwnerDocument();
+			const ownerWindow = getTooltipOwnerWindow();
+			const close = () => setTapOpen(false);
+			const handlePointerDown = (event: PointerEvent) => {
+				if (event.target instanceof Node && targetRef.current?.contains(event.target)) return;
+				close();
+			};
+			const timer = ownerWindow.setTimeout(close, TAP_TOOLTIP_DURATION_MS);
+			ownerDocument.addEventListener('pointerdown', handlePointerDown, true);
+			ownerWindow.addEventListener('scroll', close, true);
+			return () => {
+				ownerWindow.clearTimeout(timer);
+				ownerDocument.removeEventListener('pointerdown', handlePointerDown, true);
+				ownerWindow.removeEventListener('scroll', close, true);
+			};
+		}, [getTooltipOwnerDocument, getTooltipOwnerWindow, tapOpen]);
 		const mountEnvironmentRef = useRef<TooltipEnvironment | null>(tooltipEnvironment);
 		useEffect(() => {
 			const mountEnvironment = mountEnvironmentRef.current;
@@ -753,6 +777,9 @@ export const Tooltip = observer(
 						childTouchCancel?.(event);
 					},
 					onClick: (event: React.MouseEvent<HTMLElement>) => {
+						if (openOnTap && hasRenderableContent && !isDisabled) {
+							setTapOpen((open) => !open);
+						}
 						childClick?.(event);
 					},
 				}

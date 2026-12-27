@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import loginStyles from '@app/features/auth/components/pages/LoginPage.module.css';
-import styles from '@app/features/auth/flow/identifier_first/AuthIdentifierFirstStep.module.css';
+import {AuthActions, AuthStep} from '@app/features/auth/flow/AuthStep';
+import {Button} from '@app/features/ui/button/Button';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
 
@@ -23,16 +23,29 @@ const AGE_BLOCKED_DELETION_DESCRIPTOR = msg({
 		'Text under the heading shown right after someone enters a date of birth below the minimum age. Calm and neutral.',
 });
 
-export function AgeBlockedNotice({accountDeleted = false}: {accountDeleted?: boolean}) {
+const SIGN_IN_TO_EXISTING_ACCOUNT_DESCRIPTOR = msg({
+	message: 'Sign in to an existing account',
+	comment: 'Button under the age notice that goes to sign-in for an account that already exists.',
+});
+
+export function AgeBlockedNotice({accountDeleted = false, onSignIn}: {accountDeleted?: boolean; onSignIn: () => void}) {
 	const {i18n} = useLingui();
 	return (
-		<flx-auth-age-blocked-notice className="flx-element" role="status" data-flx="auth.age-blocked-notice">
-			<h1 className={loginStyles.title} dir="auto" data-flx="auth.age-blocked-notice.title">
-				{i18n._(AGE_BLOCKED_TITLE_DESCRIPTOR, {productName: RuntimeConfig.productName})}
-			</h1>
-			<p className={styles.description} dir="auto" data-flx="auth.age-blocked-notice.body">
-				{i18n._(accountDeleted ? AGE_BLOCKED_DELETION_DESCRIPTOR : AGE_BLOCKED_BODY_DESCRIPTOR)}
-			</p>
-		</flx-auth-age-blocked-notice>
+		<AuthStep
+			title={i18n._(AGE_BLOCKED_TITLE_DESCRIPTOR, {productName: RuntimeConfig.productName})}
+			subtitle={i18n._(accountDeleted ? AGE_BLOCKED_DELETION_DESCRIPTOR : AGE_BLOCKED_BODY_DESCRIPTOR)}
+			subtitleRole="status"
+			focusHeading
+			data-flx="auth.age-blocked-notice"
+		>
+			<AuthActions
+				primary={
+					<Button onClick={onSignIn} data-flx="auth.age-blocked-notice.sign-in">
+						{i18n._(SIGN_IN_TO_EXISTING_ACCOUNT_DESCRIPTOR)}
+					</Button>
+				}
+				data-flx="auth.age-blocked-notice.actions"
+			/>
+		</AuthStep>
 	);
 }

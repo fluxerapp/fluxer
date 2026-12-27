@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {StatusSlate} from '@app/features/app/components/dialogs/shared/StatusSlate';
+import {AuthActions, AuthStep} from '@app/features/auth/flow/AuthStep';
+import {OpenAppButton} from '@app/features/moderation/components/report/ReportStepComplete';
 import {Trans} from '@lingui/react/macro';
-import {EnvelopeSimpleIcon} from '@phosphor-icons/react';
 import type React from 'react';
 
 export const ReportStepUnavailable: React.FC = () => (
-	<StatusSlate
-		Icon={EnvelopeSimpleIcon}
-		title={<Trans>Email reports aren't available here</Trans>}
-		description={
-			<Trans>
-				This instance doesn't use email, so it can't take reports through this form. Report content from inside the app,
-				or contact the administrators of this instance.
-			</Trans>
+	<AuthStep
+		title={<Trans>Reports aren't available</Trans>}
+		subtitle={
+			<Trans>This server can't email you about a report. Report it from inside the app, or contact its admins.</Trans>
 		}
 		data-flx="moderation.report.report-step-unavailable.status-slate"
-	/>
+	>
+		<AuthActions
+			primary={<OpenAppButton data-flx="moderation.report.report-step-unavailable.open-app" />}
+			data-flx="moderation.report.report-step-unavailable.actions"
+		/>
+	</AuthStep>
 );

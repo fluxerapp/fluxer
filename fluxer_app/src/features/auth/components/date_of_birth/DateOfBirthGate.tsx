@@ -8,12 +8,18 @@ import KeybindManager from '@app/features/app/keybindings/KeybindManager';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
 import styles from '@app/features/auth/components/date_of_birth/DateOfBirthGate.module.css';
-import {DateOfBirthField} from '@app/features/auth/flow/DateOfBirthField';
-import {isPlausibleDateOfBirthInput} from '@app/features/auth/flow/DateOfBirthRules';
+import sharedStyles from '@app/features/auth/flow/AuthPageStyles.module.css';
+import {
+	CHECK_YOUR_DATE_OF_BIRTH_DESCRIPTOR,
+	DateOfBirthField,
+	ENTER_YOUR_DATE_OF_BIRTH_DESCRIPTOR,
+} from '@app/features/auth/flow/DateOfBirthField';
+import {DateOfBirthReadback} from '@app/features/auth/flow/DateOfBirthReadback';
+import {isPlausibleDateOfBirthInput, readBackDateOfBirth} from '@app/features/auth/flow/DateOfBirthRules';
 import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import {getAuthErrorMessage} from '@app/features/auth/hooks/useAuthForm';
 import {markAgeBlocked} from '@app/features/auth/state/AccountEntryStorage';
-import {setDateOfBirthStepOpen} from '@app/features/auth/state/DateOfBirthStep';
+import {setDateOfBirthStepOpen, takePendingSignUpDateOfBirth} from '@app/features/auth/state/DateOfBirthStep';
 import {openGuildWhenAvailable} from '@app/features/guild/commands/GuildVisitCommands';
 import {CONTINUE_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
@@ -28,6 +34,7 @@ import {
 	UNSTACKED_MODAL_CONTEXT,
 } from '@app/features/ui/utils/ModalStackContext';
 import * as AccountTierCommands from '@app/features/user/commands/AccountTierCommands';
+import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -78,13 +85,27 @@ export const DateOfBirthGate = observer(({skippable}: {skippable: boolean}) => {
 		KeybindManager.suspend();
 		return () => KeybindManager.resume();
 	}, []);
-	const [month, setMonth] = useState('');
-	const [day, setDay] = useState('');
-	const [year, setYear] = useState('');
+	const [pendingDateOfBirth] = useState(() => takePendingSignUpDateOfBirth());
+	const [month, setMonth] = useState(() =>
+		pendingDateOfBirth === null ? '' : String(Number(pendingDateOfBirth.slice(5, 7))),
+	);
+	const [day, setDay] = useState(() =>
+		pendingDateOfBirth === null ? '' : String(Number(pendingDateOfBirth.slice(8, 10))),
+	);
+	const [year, setYear] = useState(() => (pendingDateOfBirth === null ? '' : pendingDateOfBirth.slice(0, 4)));
+	const [applyingPending, setApplyingPending] = useState(pendingDateOfBirth !== null);
 	const [submitting, setSubmitting] = useState(false);
 	const [skipping, setSkipping] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [confirming, setConfirming] = useState(false);
+	const fieldsRef = useRef<HTMLDivElement | null>(null);
 	const dateOfBirth = formatDateOfBirth(year, month, day);
+	const readback = readBackDateOfBirth(year, month, day, getFormattingLocale());
+	const focusFirstField = () => fieldsRef.current?.querySelector<HTMLElement>('input')?.focus();
+	const editDate = () => {
+		setConfirming(false);
+		window.requestAnimationFrame(focusFirstField);
+	};
 	const handleSkip = async () => {
 		if (submitting || skipping) return;
 		setSkipping(true);
@@ -100,9 +121,42 @@ export const DateOfBirthGate = observer(({skippable}: {skippable: boolean}) => {
 			setSkipping(false);
 		}
 	};
+	useEffect(() => {
+		if (pendingDateOfBirth === null) return;
+		let cancelled = false;
+		AccountTierCommands.setDateOfBirth(pendingDateOfBirth)
+			.then((entry) => {
+				if (entry !== null) void openGuildWhenAvailable(entry.guild_id);
+			})
+			.catch((caught: unknown) => {
+				if (failureCode(caught) === APIErrorCodes.ACCOUNT_BELOW_MINIMUM_AGE) {
+					markAgeBlocked({accountRemoved: true});
+					void AuthenticationCommands.logout({notifyServer: false});
+					return;
+				}
+				if (cancelled) return;
+				setError(getAuthErrorMessage(caught, i18n));
+				setApplyingPending(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [i18n, pendingDateOfBirth]);
 	const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (dateOfBirth === null || submitting || skipping) return;
+		if (submitting || skipping) return;
+		if (dateOfBirth === null) {
+			setError(
+				i18n._(year && month && day ? CHECK_YOUR_DATE_OF_BIRTH_DESCRIPTOR : ENTER_YOUR_DATE_OF_BIRTH_DESCRIPTOR),
+			);
+			focusFirstField();
+			return;
+		}
+		if (!confirming) {
+			setError(null);
+			setConfirming(true);
+			return;
+		}
 		setSubmitting(true);
 		setError(null);
 		try {
@@ -117,10 +171,12 @@ export const DateOfBirthGate = observer(({skippable}: {skippable: boolean}) => {
 				return;
 			}
 			setError(getAuthErrorMessage(caught, i18n));
+			setConfirming(false);
 		} finally {
 			setSubmitting(false);
 		}
 	};
+	if (applyingPending) return null;
 	const title = i18n._(DATE_OF_BIRTH_TITLE_DESCRIPTOR);
 	const whyUrl = HelpCenterUtils.getURL(HelpCenterArticleSlug.WhyDateOfBirth);
 	const stackPlacement = ModalState.hasModalOpen() ? BEHIND_STACKED_MODAL_PLACEMENT : UNSTACKED_MODAL_CONTEXT;
@@ -158,25 +214,46 @@ export const DateOfBirthGate = observer(({skippable}: {skippable: boolean}) => {
 								</>
 							)}
 						</p>
-						<DateOfBirthField
-							selectedMonth={month}
-							selectedDay={day}
-							selectedYear={year}
-							onMonthChange={setMonth}
-							onDayChange={setDay}
-							onYearChange={setYear}
-							error={error ?? undefined}
-							data-flx="auth.date-of-birth-gate.date-of-birth-field"
-						/>
-						<Button
-							type="submit"
-							fitContainer
-							submitting={submitting}
-							disabled={dateOfBirth === null || skipping}
-							data-flx="auth.date-of-birth-gate.button.submit"
-						>
-							{i18n._(CONTINUE_DESCRIPTOR)}
-						</Button>
+						<div ref={fieldsRef} hidden={confirming} data-flx="auth.date-of-birth-gate.fields">
+							<DateOfBirthField
+								selectedMonth={month}
+								selectedDay={day}
+								selectedYear={year}
+								onMonthChange={(value) => {
+									setError(null);
+									setMonth(value);
+								}}
+								onDayChange={(value) => {
+									setError(null);
+									setDay(value);
+								}}
+								onYearChange={(value) => {
+									setError(null);
+									setYear(value);
+								}}
+								error={error ?? undefined}
+								data-flx="auth.date-of-birth-gate.date-of-birth-field"
+							/>
+						</div>
+						{confirming && readback !== null ? (
+							<DateOfBirthReadback
+								value={readback}
+								submitting={submitting}
+								confirmType="submit"
+								onChange={editDate}
+								data-flx="auth.date-of-birth-gate.readback"
+							/>
+						) : (
+							<Button
+								type="submit"
+								fitContainer
+								className={sharedStyles.authAction}
+								disabled={skipping}
+								data-flx="auth.date-of-birth-gate.button.submit"
+							>
+								{i18n._(CONTINUE_DESCRIPTOR)}
+							</Button>
+						)}
 						{skippable && (
 							<Button
 								variant="secondary"

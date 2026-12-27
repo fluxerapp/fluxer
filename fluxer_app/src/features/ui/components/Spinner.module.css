@@ -80,3 +80,8 @@
 		opacity: 0.6;
 	}
 }
+
+:global(html.reduced-motion) .spinnerItem {
+	animation: none;
+	opacity: 0.6;
+}

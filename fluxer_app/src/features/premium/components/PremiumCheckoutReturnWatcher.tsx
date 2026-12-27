@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
-import {offerAuthenticatorCalmly} from '@app/features/auth/components/modals/AuthenticatorOfferModal';
 import Accounts from '@app/features/auth/state/Accounts';
 import {detectPurchasedChatGift, hasPendingChatGiftSend} from '@app/features/gift/state/ChatGiftSend';
 import * as OperatorPassModalCommands from '@app/features/premium/commands/OperatorPassModalCommands';
@@ -67,7 +66,6 @@ const ActivePremiumCheckoutReturnWatcher = observer(function ActivePremiumChecko
 		const intent = consumeCompletedPremiumCheckoutReturnIntent();
 		if (!intent) return;
 		PlutoniumPageCommands.openPlutoniumPage();
-		void offerAuthenticatorCalmly();
 	}, [isPremium, currentUserId, showPremiumFeatures]);
 	useEffect(() => {
 		if (!isFocused || !isVisible || !hasPendingChatGiftSend()) return;

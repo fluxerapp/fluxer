@@ -1561,10 +1561,33 @@ html #fluxer-boot-shell.fluxer-boot-auth {
 	min-height: 0;
 	padding: 0;
 	overflow: hidden;
-	background: linear-gradient(145deg, #05040d 0%, #080616 48%, #0d0a1c 100%);
+	background-color: oklch(0.33 0.165 279);
+	background-image:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E"),
+		linear-gradient(to bottom in oklch, #4641d9 0%, oklch(0.4 0.19 276.5) 50%, oklch(0.28 0.13 277) 100%);
+	background-size:
+		128px 128px,
+		100% 100%;
+	background-repeat: repeat, no-repeat;
 }
 html #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
-	background: linear-gradient(145deg, #05040d 0%, #080616 46%, #0d0a1c 100%);
+	background: var(--background-secondary);
+}
+html.theme-light #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
+	background: #fff;
+}
+@container app-viewport (max-width: 40rem) {
+	html #fluxer-boot-shell.fluxer-boot-auth {
+		background: var(--background-secondary);
+	}
+	html.theme-light #fluxer-boot-shell.fluxer-boot-auth {
+		background: #fff;
+	}
+	.fluxer-boot-auth-card {
+		border-color: transparent;
+		border-radius: 0;
+		box-shadow: none;
+	}
 }
 .fluxer-boot-auth-center {
 	box-sizing: border-box;
@@ -1648,34 +1671,6 @@ html #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 .fluxer-boot-auth-mbrand {
 	flex: 0 0 4rem;
 }
-.fluxer-boot-auth-title {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	height: 1.875rem;
-	margin-bottom: 1.25rem;
-	flex-shrink: 0;
-}
-.fluxer-boot-auth-list {
-	display: flex;
-	flex-direction: column;
-	gap: 0.625rem;
-	min-height: 0;
-}
-.fluxer-boot-auth-primary {
-	background-color: var(--brand-primary);
-}
-.fluxer-boot-auth-load {
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	width: 100%;
-	min-height: 0;
-	overflow: hidden;
-}
-.fluxer-boot-auth-load[data-mobile='1'] {
-	justify-content: flex-start;
-}
 .fluxer-boot-auth-full {
 	box-sizing: border-box;
 	display: flex;
@@ -1708,4 +1703,61 @@ html #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
 	display: flex;
 	justify-content: center;
 	margin-top: 0.5rem;
+}
+.fluxer-boot-auth-center {
+	place-items: start center;
+	padding-block: max(2rem, calc(50svh - 17.5rem)) 2rem;
+}
+.fluxer-boot-auth-cont {
+	width: min(100%, 30rem);
+}
+html #fluxer-boot-shell .fluxer-boot-auth-card,
+html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] {
+	flex-direction: column;
+	max-width: 30rem;
+	min-height: 0;
+	border-color: hsl(258 9% 16%);
+	border-radius: 1rem;
+	box-shadow: 0 1.5rem 4rem -1.5rem rgb(0 0 0 / 0.6);
+}
+html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-brand {
+	flex: 0 0 auto;
+	height: calc(clamp(2rem, 4vw, 2.75rem) + 1.5rem);
+	border-inline-end: none;
+}
+html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] .fluxer-boot-auth-form {
+	width: 100%;
+	padding-top: 1.25rem;
+}
+@media (prefers-color-scheme: light) {
+	html #fluxer-boot-shell.fluxer-boot-auth[data-mobile='1'] {
+		background: #fff;
+	}
+	html #fluxer-boot-shell .fluxer-boot-auth-card,
+	html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] {
+		border-color: hsl(258 10% 82%);
+		background-color: #fff;
+		box-shadow:
+			0 0.0625rem 0.1875rem rgb(20 16 60 / 0.08),
+			0 1.25rem 3rem -1.25rem rgb(20 16 60 / 0.3);
+	}
+	html #fluxer-boot-shell.fluxer-boot-auth .fluxer-boot-block {
+		background-color: hsl(258 10% 88%);
+	}
+}
+@container app-viewport (max-width: 40rem) {
+	.fluxer-boot-auth-center {
+		padding: 0;
+	}
+	html #fluxer-boot-shell .fluxer-boot-auth-card,
+	html #fluxer-boot-shell .fluxer-boot-auth-card[data-split='1'] {
+		border-color: transparent;
+		border-radius: 0;
+		box-shadow: none;
+	}
+}
+@media (prefers-color-scheme: light) and (max-width: 40rem) {
+	html #fluxer-boot-shell.fluxer-boot-auth {
+		background: #fff;
+	}
 }

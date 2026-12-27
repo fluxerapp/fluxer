@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {resolveSnapshotInstanceDomain} from '@app/features/auth/AccountDisplayUtils';
 import {InstanceBrandMark} from '@app/features/auth/components/InstanceBrandMark';
-import loginStyles from '@app/features/auth/components/pages/LoginPage.module.css';
+import {AuthStep} from '@app/features/auth/flow/AuthStep';
 import styles from '@app/features/auth/flow/auth_login_core/AuthLoginBrowserStep.module.css';
 import {
 	BrowserLoginHandoffAction,
@@ -57,20 +58,21 @@ const OPEN_BROWSER_AGAIN_DESCRIPTOR = msg({
 	comment: 'Button in the desktop app that reopens the browser sign-in page while the app waits for the browser.',
 });
 const BROWSER_WAIT_STOPPED_DESCRIPTOR = msg({
-	message: "Fluxer stopped checking whether the browser approved this sign-in. It didn't lose your code.",
-	comment: 'Status shown when browser sign-in status polling gives up after repeated failures.',
+	message: "{productName} stopped checking whether the browser approved this sign-in. It didn't lose your code.",
+	comment:
+		'Status shown when browser sign-in status polling gives up after repeated failures. productName is the app name, such as Fluxer.',
 });
 const BROWSER_WAIT_UNREACHABLE_DESCRIPTOR = msg({
 	message:
-		'Fluxer couldn\'t connect to {instanceName} to check whether your browser approved this sign-in. Check your connection, then select "Try again".',
+		'{productName} couldn\'t connect to {instanceName} to check whether your browser approved this sign-in. Check your connection, then select "Try again".',
 	comment:
-		'Status shown in the desktop app when it stopped checking the browser sign-in because the instance could not be reached. instanceName is the server name, such as Fluxer. "Try again" is the label of the button below and must match its translation.',
+		'Status shown in the desktop app when it stopped checking the browser sign-in because the instance could not be reached. productName is the app name, such as Fluxer. instanceName is the server name. "Try again" is the label of the button below and must match its translation.',
 });
 const BROWSER_WRONG_APP_HINT_DESCRIPTOR = msg({
 	message:
-		'If the link opens a different Fluxer app, select "Signing in on another device?" and type the code in your browser instead.',
+		'If the link opens a different {productName} app, select "Signing in on another device?" and type the code in your browser instead.',
 	comment:
-		'Hint in the desktop app while it waits for the browser, for people with more than one Fluxer app installed. "Signing in on another device?" is the label of the button below and must match its translation.',
+		'Hint in the desktop app while it waits for the browser, for people with more than one app installed. productName is the app name, such as Fluxer. "Signing in on another device?" is the label of the button below and must match its translation.',
 });
 const BROWSER_HANDOFF_UNSUPPORTED_INSTANCE_DESCRIPTOR = msg({
 	message: '{instanceName} does not publish a web address, so sign-in cannot be handed to a browser.',
@@ -148,7 +150,7 @@ function resolveBrowserInstanceIdentity({
 	};
 }
 
-function resolveSignInAddress(webAppEndpoint: string): string {
+export function resolveSignInAddress(webAppEndpoint: string): string {
 	try {
 		const url = new URL(webAppEndpoint);
 		return `${url.host}${url.pathname.replace(/\/+$/u, '')}/login?handoff=1`;
@@ -272,7 +274,7 @@ function WaitingContent({handoff, instanceName, onOtherDevice}: WaitingContentPr
 					className={textClassName}
 					data-flx="auth.flow.auth-login-core.auth-login-browser-step.wrong-app-hint"
 				>
-					{i18n._(BROWSER_WRONG_APP_HINT_DESCRIPTOR)}
+					{i18n._(BROWSER_WRONG_APP_HINT_DESCRIPTOR, {productName: RuntimeConfig.productName})}
 				</flx-auth-login-browser-step-status-text>
 			) : null}
 			<FocusRing offset={-2} data-flx="auth.flow.auth-login-core.auth-login-browser-step.focus-ring.other-device">
@@ -301,11 +303,11 @@ function StoppedWaitingText({
 }): ReactElement {
 	const {i18n} = useLingui();
 	if (handoff.stopReason === BrowserLoginHandoffStopReason.UNREACHABLE) {
-		return <>{i18n._(BROWSER_WAIT_UNREACHABLE_DESCRIPTOR, {instanceName})}</>;
+		return <>{i18n._(BROWSER_WAIT_UNREACHABLE_DESCRIPTOR, {instanceName, productName: RuntimeConfig.productName})}</>;
 	}
 	return (
 		<>
-			{i18n._(BROWSER_WAIT_STOPPED_DESCRIPTOR)}
+			{i18n._(BROWSER_WAIT_STOPPED_DESCRIPTOR, {productName: RuntimeConfig.productName})}
 			{handoff.error ? (
 				<>
 					<br data-flx="auth.flow.auth-login-core.auth-login-browser-step.stopped-waiting-text.br" />
@@ -418,7 +420,6 @@ function ButtonIcon({icon}: {icon: 'open' | 'retry' | 'back' | 'copy' | 'copied'
 }
 
 interface AuthLoginBrowserStepProps {
-	readonly extraTopContent?: ReactNode;
 	readonly prefillIdentifier?: string | null;
 	readonly showTitle: boolean;
 	readonly title: ReactNode;
@@ -432,7 +433,6 @@ interface AuthLoginBrowserStepProps {
 }
 
 export const AuthLoginBrowserStep = observer(function AuthLoginBrowserStep({
-	extraTopContent,
 	prefillIdentifier,
 	showTitle,
 	title,
@@ -670,16 +670,7 @@ export const AuthLoginBrowserStep = observer(function AuthLoginBrowserStep({
 		);
 	}
 	return (
-		<flx-auth-login-browser-step
-			className="flx-element"
-			data-flx="auth.flow.auth-login-core.auth-login-browser-step.flx-element"
-		>
-			{extraTopContent}
-			{showTitle ? (
-				<h1 className={loginStyles.title} data-flx="auth.flow.auth-login-core.auth-login-browser-step.h1">
-					{title}
-				</h1>
-			) : null}
+		<AuthStep title={title} showTitle={showTitle} data-flx="auth.flow.auth-login-core.auth-login-browser-step">
 			<flx-auth-login-browser-step-pane
 				className={flxElementClassName(styles.browserPane)}
 				data-flx="auth.flow.auth-login-core.auth-login-browser-step.browser-pane"
@@ -762,6 +753,7 @@ export const AuthLoginBrowserStep = observer(function AuthLoginBrowserStep({
 					step={step}
 					steps={BROWSER_STEPS}
 					focusOnStepChange
+					crossfade
 					data-flx="auth.flow.auth-login-core.auth-login-browser-step.carousel"
 				>
 					{content}
@@ -773,6 +765,6 @@ export const AuthLoginBrowserStep = observer(function AuthLoginBrowserStep({
 					</SteppedCarouselActions>
 				</SteppedCarousel>
 			</flx-auth-login-browser-step-pane>
-		</flx-auth-login-browser-step>
+		</AuthStep>
 	);
 });

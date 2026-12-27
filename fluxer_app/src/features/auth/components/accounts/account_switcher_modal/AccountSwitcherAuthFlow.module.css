@@ -13,6 +13,10 @@
 	margin-inline-start: calc(-1 * var(--spacing-2));
 }
 
+.shell:has([data-auth-step]) > .backButton {
+	display: none;
+}
+
 .inlineLink {
 	align-self: flex-start;
 	padding: 0;

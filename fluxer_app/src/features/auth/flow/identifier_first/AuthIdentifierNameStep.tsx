@@ -2,6 +2,7 @@
 
 import type {AccountEntryResult} from '@app/features/auth/commands/AccountEntryCommands';
 import * as AccountEntryCommands from '@app/features/auth/commands/AccountEntryCommands';
+import {AuthStep, type AuthStepDirection} from '@app/features/auth/flow/AuthStep';
 import {
 	InstantAccountForm,
 	type InstantAccountFormErrors,
@@ -9,19 +10,13 @@ import {
 	NO_INSTANT_ACCOUNT_ERRORS,
 } from '@app/features/auth/flow/InstantAccountForm';
 import type {AuthIdentifierFirstStepProps} from '@app/features/auth/flow/identifier_first/AuthIdentifierFirstStep';
-import styles from '@app/features/auth/flow/identifier_first/AuthIdentifierFirstStep.module.css';
 import {QuietButton} from '@app/features/auth/flow/QuietButton';
 import type {RegistrationLegalConsentConfig} from '@app/features/auth/flow/RegistrationLegalNotice';
-import {msg} from '@lingui/core/macro';
+import {BACK_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {useLingui} from '@lingui/react/macro';
 import {makeAutoObservable, observableRef} from 'mobx';
 import {observer} from 'mobx-react-lite';
 import type {ReactNode} from 'react';
-
-const USE_EMAIL_INSTEAD_DESCRIPTOR = msg({
-	message: 'Use email instead',
-	comment: 'Quiet text button that goes back from the sign-up step without an email to the email field.',
-});
 
 export class IdentifierNameDraft {
 	lastSubmittedName = '';
@@ -44,6 +39,9 @@ interface AuthIdentifierNameStepProps extends Pick<AuthIdentifierFirstStepProps,
 	readonly draft: IdentifierNameDraft;
 	readonly registrationUrlCode: string | null;
 	readonly heading: ReactNode;
+	readonly subtitle: ReactNode;
+	readonly hint: string;
+	readonly direction: AuthStepDirection;
 	readonly consentConfig: RegistrationLegalConsentConfig;
 	readonly submitting: boolean;
 	readonly setSubmitting: (value: boolean) => void;
@@ -57,6 +55,9 @@ export const AuthIdentifierNameStep = observer(function AuthIdentifierNameStep({
 	draft,
 	registrationUrlCode,
 	heading,
+	subtitle,
+	hint,
+	direction,
 	consentConfig,
 	submitting,
 	setSubmitting,
@@ -87,25 +88,25 @@ export const AuthIdentifierNameStep = observer(function AuthIdentifierNameStep({
 	};
 
 	return (
-		<flx-auth-identifier-first className="flx-element" data-flx="auth.flow.identifier-first.name-step">
-			{heading}
+		<AuthStep title={heading} subtitle={subtitle} direction={direction} data-flx="auth.flow.identifier-first.name-step">
 			<InstantAccountForm
 				initialName={lastSubmittedName}
+				hint={hint}
 				consentConfig={consentConfig}
 				submitting={submitting}
 				errors={errors}
 				onEdit={() => setErrors(NO_INSTANT_ACCOUNT_ERRORS)}
 				onSubmit={(globalName) => void handleNameSubmit(globalName)}
+				secondaryAction={
+					<QuietButton
+						onClick={onBack}
+						data-flx="auth.flow.identifier-first.auth-identifier-first-step.quiet-button.go-to--3"
+					>
+						{i18n._(BACK_DESCRIPTOR)}
+					</QuietButton>
+				}
 				data-flx="auth.flow.identifier-first.name-form"
 			/>
-			<div className={styles.quietActions} data-flx="auth.flow.identifier-first.name-actions">
-				<QuietButton
-					onClick={onBack}
-					data-flx="auth.flow.identifier-first.auth-identifier-first-step.quiet-button.go-to--3"
-				>
-					{i18n._(USE_EMAIL_INSTEAD_DESCRIPTOR)}
-				</QuietButton>
-			</div>
-		</flx-auth-identifier-first>
+		</AuthStep>
 	);
 });

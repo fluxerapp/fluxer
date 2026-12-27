@@ -18,28 +18,19 @@ const getSplashObjectPosition = (alignment: ValueOf<typeof GuildSplashCardAlignm
 	}
 };
 
-export const AuthBackdropScrim = Object.freeze({
-	CARD: 'card',
-	MOBILE: 'mobile',
-} as const);
-
-export type AuthBackdropScrim = (typeof AuthBackdropScrim)[keyof typeof AuthBackdropScrim];
-
 export interface AuthBackgroundProps {
 	splashUrl: string | null;
 	splashDimensions?: {width: number; height: number} | null;
 	backdropUrl?: string | null;
-	backdropScrim?: AuthBackdropScrim;
 	className?: string;
 	splashAlignment?: ValueOf<typeof GuildSplashCardAlignment>;
 }
 
 interface AuthBackdropProps {
 	url: string;
-	scrim: AuthBackdropScrim;
 }
 
-function AuthBackdrop({url, scrim}: AuthBackdropProps): React.ReactElement | null {
+function AuthBackdrop({url}: AuthBackdropProps): React.ReactElement | null {
 	const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
 	if (status === 'failed') {
 		return null;
@@ -60,10 +51,7 @@ function AuthBackdrop({url, scrim}: AuthBackdropProps): React.ReactElement | nul
 				onError={() => setStatus('failed')}
 				data-flx="auth.flow.auth-background.backdrop-image"
 			/>
-			<div
-				className={clsx(styles.backdropScrim, scrim === AuthBackdropScrim.MOBILE && styles.backdropScrimMobile)}
-				data-flx="auth.flow.auth-background.backdrop-scrim"
-			/>
+			<div className={styles.backdropScrim} data-flx="auth.flow.auth-background.backdrop-scrim" />
 		</div>
 	);
 }
@@ -72,7 +60,6 @@ export const AuthBackground: React.FC<AuthBackgroundProps> = ({
 	splashUrl,
 	splashDimensions,
 	backdropUrl = null,
-	backdropScrim = AuthBackdropScrim.CARD,
 	className,
 	splashAlignment = GuildSplashCardAlignment.CENTER,
 }) => {
@@ -99,12 +86,7 @@ export const AuthBackground: React.FC<AuthBackgroundProps> = ({
 	if (splashUrl == null && backdropUrl != null) {
 		return (
 			<div className={clsx(className, styles.operatorBackdrop)} data-flx="auth.flow.auth-background.operator-backdrop">
-				<AuthBackdrop
-					key={backdropUrl}
-					url={backdropUrl}
-					scrim={backdropScrim}
-					data-flx="auth.flow.auth-background.auth-backdrop"
-				/>
+				<AuthBackdrop key={backdropUrl} url={backdropUrl} data-flx="auth.flow.auth-background.auth-backdrop" />
 			</div>
 		);
 	}

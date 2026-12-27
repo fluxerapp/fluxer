@@ -16,7 +16,7 @@ export function credentialRegisterFields(usernameSignIn: boolean): RegisterFormF
 	return {
 		showEmail: !usernameSignIn,
 		showPassword: true,
-		showPasswordConfirmation: true,
+		showPasswordConfirmation: usernameSignIn,
 		showUsernameValidation: true,
 		requireUsername: usernameSignIn,
 	};

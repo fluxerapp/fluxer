@@ -71,7 +71,6 @@ export function AccountSwitcherLoginStep({
 			inviteCode={null}
 			desktopHandoff={false}
 			excludeCurrentUser={false}
-			extraTopContent={null}
 			completeLoginRedirectPath={redirectAfterLogin}
 			forgotPasswordAction={forgotPasswordAction}
 			showTitle={onStepTitleChange == null}

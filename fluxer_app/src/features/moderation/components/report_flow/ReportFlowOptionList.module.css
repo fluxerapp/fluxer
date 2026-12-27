@@ -77,3 +77,34 @@
 	white-space: nowrap;
 	border: 0;
 }
+
+:global(flx-auth-step) .list {
+	border-color: var(--auth-surface-border);
+	border-radius: 0.75rem;
+	background-color: transparent;
+}
+
+:global(flx-auth-step) .item:not(:last-child) {
+	border-bottom-color: var(--background-modifier-accent);
+}
+
+:global(flx-auth-step) .row {
+	min-height: 3.5rem;
+	padding-block: 0.625rem;
+}
+
+:global(flx-auth-step) .label {
+	font-size: 0.9375rem;
+	font-weight: 600;
+	text-wrap: pretty;
+}
+
+:global(flx-auth-step) .icon {
+	color: var(--text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	:global(html:not(.theme-light)) :global(flx-auth-step) .row:not(:disabled):hover {
+		background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+	}
+}

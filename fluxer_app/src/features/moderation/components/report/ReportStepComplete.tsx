@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {StatusSlate} from '@app/features/app/components/dialogs/shared/StatusSlate';
+import {Routes} from '@app/app/Routes';
 import {getActiveInstanceProductName} from '@app/features/app/state/ActiveInstanceProductName';
+import {CONTINUE_TO_APP_DESCRIPTOR} from '@app/features/auth/AuthMessageDescriptors';
+import {AuthActions, AuthStep} from '@app/features/auth/flow/AuthStep';
+import {QuietButton} from '@app/features/auth/flow/QuietButton';
+import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
+import {Button} from '@app/features/ui/button/Button';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {CheckCircleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-
-const FilledCheckCircleIcon: React.FC<React.ComponentProps<typeof CheckCircleIcon>> = (props) => (
-	<CheckCircleIcon
-		weight="fill"
-		data-flx="moderation.report.report-step-complete.filled-check-circle-icon.check-circle-icon"
-		{...props}
-	/>
-);
 
 interface Props {
 	onStartOver: () => void;
@@ -24,22 +20,34 @@ const REPORT_COMPLETE_DESCRIPTION_DESCRIPTOR = msg({
 	message: "Thank you for helping keep {productName} safe. We'll review your report as soon as possible.",
 	comment: 'Confirmation text shown after a user submits a moderation report.',
 });
+export function OpenAppButton({'data-flx': dataFlx}: {readonly 'data-flx': string}) {
+	const {i18n} = useLingui();
+	return (
+		<Button onClick={() => RouterUtils.transitionTo(Routes.ME)} data-flx={dataFlx}>
+			{i18n._(CONTINUE_TO_APP_DESCRIPTOR, {productName: getActiveInstanceProductName()})}
+		</Button>
+	);
+}
+
 export const ReportStepComplete: React.FC<Props> = observer(({onStartOver}) => {
 	const {i18n} = useLingui();
 	return (
-		<StatusSlate
-			Icon={FilledCheckCircleIcon}
+		<AuthStep
 			title={<Trans>Report sent</Trans>}
-			description={i18n._(REPORT_COMPLETE_DESCRIPTION_DESCRIPTOR, {productName: getActiveInstanceProductName()})}
-			iconStyle={{color: 'var(--status-online)'}}
-			actions={[
-				{
-					text: <Trans>Send another report</Trans>,
-					onClick: onStartOver,
-					variant: 'secondary',
-				},
-			]}
+			subtitle={i18n._(REPORT_COMPLETE_DESCRIPTION_DESCRIPTOR, {productName: getActiveInstanceProductName()})}
+			subtitleRole="status"
+			focusHeading
 			data-flx="moderation.report.report-step-complete.status-slate"
-		/>
+		>
+			<AuthActions
+				primary={<OpenAppButton data-flx="moderation.report.report-step-complete.open-app" />}
+				secondary={
+					<QuietButton onClick={onStartOver} data-flx="moderation.report.report-step-complete.start-over">
+						<Trans>Send another report</Trans>
+					</QuietButton>
+				}
+				data-flx="moderation.report.report-step-complete.actions"
+			/>
+		</AuthStep>
 	);
 });

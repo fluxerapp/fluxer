@@ -15,3 +15,15 @@ export function isDateOfBirthStepOpen(): boolean {
 export function whenDateOfBirthStepClosed(): Promise<void> {
 	return when(() => !open.get());
 }
+
+let pendingSignUpDateOfBirth: string | null = null;
+
+export function setPendingSignUpDateOfBirth(value: string | null): void {
+	pendingSignUpDateOfBirth = value;
+}
+
+export function takePendingSignUpDateOfBirth(): string | null {
+	const value = pendingSignUpDateOfBirth;
+	pendingSignUpDateOfBirth = null;
+	return value;
+}

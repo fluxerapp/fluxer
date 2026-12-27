@@ -6,6 +6,7 @@ import {type RuntimeConfigSnapshot, runtimeInstanceKey} from '@app/features/app/
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {resolveSnapshotInstanceDomain} from '@app/features/auth/AccountDisplayUtils';
 import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
+import {useAuthRateLimit} from '@app/features/auth/flow/AuthFormStatus';
 import {
 	CONNECTING_TO_INSTANCE_DESCRIPTOR,
 	INSTANCE_CONNECT_FAILED_DESCRIPTOR,
@@ -463,20 +464,28 @@ export function useMfaController({ticket, methods, inviteCode, onLoginSuccess}: 
 	const {i18n} = useLingui();
 	const [isWebAuthnLoading, setIsWebAuthnLoading] = useState(false);
 	const preferLegacyRef = useRef(false);
-	const {form, isLoading, fieldErrors} = useAuthForm({
+	const rateLimit = useAuthRateLimit();
+	const {form, isLoading, fieldErrors, error} = useAuthForm({
 		initialValues: {code: ''},
+		rateLimitAsFormError: true,
 		onSubmit: async (values) => {
 			if (!methods.totp && !methods.backupCodes) {
 				return;
 			}
 			const normalizedCode = values.code.replace(/[\s-]/g, '');
-			const response = await loginWithMfaCode({
-				code: normalizedCode,
-				ticket,
-				inviteCode,
-				runtimeSnapshot: currentMfaRuntimeSnapshot(),
-			});
-			await onLoginSuccess?.(response);
+			try {
+				const response = await loginWithMfaCode({
+					code: normalizedCode,
+					ticket,
+					inviteCode,
+					runtimeSnapshot: currentMfaRuntimeSnapshot(),
+				});
+				await onLoginSuccess?.(response);
+			} catch (caught) {
+				if (rateLimit.absorb(caught)) return false;
+				throw caught;
+			}
+			return undefined;
 		},
 		firstFieldName: 'code',
 		redirectPath: undefined,
@@ -546,8 +555,10 @@ export function useMfaController({ticket, methods, inviteCode, onLoginSuccess}: 
 		form,
 		isLoading,
 		fieldErrors,
+		error,
 		handleWebAuthn,
 		isWebAuthnLoading,
 		supports,
+		rateLimit,
 	};
 }
