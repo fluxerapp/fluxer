@@ -32352,6 +32352,10 @@
 						],
 						"description": "Information about a pending bulk message deletion request. Only populated when the legacy delayed-deletion flow is in progress; the new immediate-deletion flow does not surface a pending state here."
 					},
+					"pending_deletion_at": {
+						"description": "ISO8601 timestamp of when the account is scheduled to be permanently deleted, if a deletion is pending",
+						"type": ["string", "null"]
+					},
 					"mature_content_unlocked": {
 						"description": "Whether media in 18+ channels shows without blur for the account in regions where it is blurred by default. It is true when the iOS or Android app confirmed the account's age, when staff set it, or when the account already had it before. The app confirmation never applies on a self-hosted instance",
 						"type": "boolean"
@@ -36423,6 +36427,10 @@
 							{"type": "null"}
 						],
 						"description": "Information about a pending bulk message deletion request. Only populated when the legacy delayed-deletion flow is in progress; the new immediate-deletion flow does not surface a pending state here."
+					},
+					"pending_deletion_at": {
+						"description": "ISO8601 timestamp of when the account is scheduled to be permanently deleted, if a deletion is pending",
+						"type": ["string", "null"]
 					},
 					"mature_content_unlocked": {
 						"description": "Whether media in 18+ channels shows without blur for the account in regions where it is blurred by default. It is true when the iOS or Android app confirmed the account's age, when staff set it, or when the account already had it before. The app confirmation never applies on a self-hosted instance",
