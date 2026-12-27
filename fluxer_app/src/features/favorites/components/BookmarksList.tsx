@@ -273,7 +273,6 @@ export const BookmarksList = observer(({mobile, page = false, onJump}: Bookmarks
 											key={item.id}
 											item={item}
 											mobile={mobile}
-											page={page}
 											onJump={onJump}
 											onOpenMenu={setMenuItem}
 											editingLabel={editingId === item.id}
