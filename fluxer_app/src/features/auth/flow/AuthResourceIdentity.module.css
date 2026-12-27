@@ -72,7 +72,7 @@
 }
 
 .guildIcon:not(:has(img)) {
-	background: var(--auth-tile-soft-bg);
+	background-color: var(--auth-tile-soft-bg);
 	color: color-mix(in srgb, var(--auth-accent) 80%, transparent);
 }
 

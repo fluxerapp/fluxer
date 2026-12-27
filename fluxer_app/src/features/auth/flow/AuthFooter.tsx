@@ -6,15 +6,18 @@ import type {RuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfigS
 import styles from '@app/features/auth/flow/AuthFooter.module.css';
 import {authInstanceHost} from '@app/features/auth/flow/AuthInstanceHost';
 import {getRegistrationLegalConsentConfig} from '@app/features/auth/flow/RegistrationLegalNotice';
+import {useAppZoomPositionerSpacing} from '@app/features/ui/hooks/useAppRemScale';
+import {usePortalHost} from '@app/features/ui/overlay/PortalHostContext';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
-import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
-import {LanguageSelector} from '@app/features/user/components/modals/tabs/LanguageTab';
+import {SELECT_INTERFACE_LANGUAGE_DESCRIPTOR} from '@app/features/user/components/modals/tabs/LanguageTab';
 import * as LocaleUtils from '@app/features/user/utils/LocaleUtils';
 import {flxElementClassName} from '@app/lib/react';
+import {Select} from '@base-ui/react/select';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
+import {CaretDownIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
-import {useMemo} from 'react';
+import {useMemo, useRef} from 'react';
 
 const HELP_LINK_DESCRIPTOR = msg({
 	message: 'Help',
@@ -34,8 +37,79 @@ const TERMS_LINK_DESCRIPTOR = msg({
 	comment: 'Link in the footer of the sign-in screens to the terms of service.',
 });
 
-const LANGUAGE_MENU_MAX_HEIGHT = 320;
-const LANGUAGE_MENU_MIN_WIDTH = 384;
+const LANGUAGE_MENU_SIDE_OFFSET_PX = 4;
+const LANGUAGE_MENU_COLLISION_PADDING_PX = 12;
+
+const AuthLanguagePicker = observer(function AuthLanguagePicker() {
+	const {i18n} = useLingui();
+	const current = LocaleUtils.getCurrentOrDetectedLocale();
+	const locales = LocaleUtils.getSortedLocales();
+	const items = useMemo(() => locales.map((locale) => ({value: locale.code, label: locale.nativeName})), [locales]);
+	const popupRef = useRef<HTMLDivElement | null>(null);
+	const portalHost = usePortalHost();
+	const spacing = useAppZoomPositionerSpacing(
+		LANGUAGE_MENU_SIDE_OFFSET_PX,
+		LANGUAGE_MENU_COLLISION_PADDING_PX,
+		portalHost?.ownerDocument,
+	);
+	return (
+		<Select.Root
+			items={items}
+			value={current}
+			onValueChange={(code) => {
+				if (code !== null) LocaleUtils.setLocalLocale(code);
+			}}
+			onOpenChange={(open) => {
+				if (!open) return;
+				window.requestAnimationFrame(() => {
+					popupRef.current?.querySelector<HTMLElement>('[data-selected]')?.scrollIntoView({block: 'center'});
+				});
+			}}
+			modal={false}
+			data-flx="auth.flow.auth-footer.auth-language-picker.select-root"
+		>
+			<Select.Trigger
+				className={styles.languageTrigger}
+				aria-label={i18n._(SELECT_INTERFACE_LANGUAGE_DESCRIPTOR)}
+				data-flx="auth.flow.auth-footer.language-trigger"
+			>
+				<Select.Value className={styles.languageValue} data-flx="auth.flow.auth-footer.language-value" />
+				<Select.Icon className={styles.languageCaret} data-flx="auth.flow.auth-footer.language-caret">
+					<CaretDownIcon weight="fill" aria-hidden data-flx="auth.flow.auth-footer.language-caret-icon" />
+				</Select.Icon>
+			</Select.Trigger>
+			<Select.Portal container={portalHost ?? undefined} data-flx="auth.flow.auth-footer.language-portal">
+				<Select.Positioner
+					className={styles.languagePositioner}
+					alignItemWithTrigger={false}
+					side="top"
+					align="start"
+					sideOffset={spacing.sideOffset}
+					collisionPadding={spacing.collisionPadding}
+					data-flx="auth.flow.auth-footer.language-positioner"
+				>
+					<Select.Popup ref={popupRef} className={styles.languagePopup} data-flx="auth.flow.auth-footer.language-popup">
+						<Select.List className={styles.languageList} data-flx="auth.flow.auth-footer.language-list">
+							{locales.map((locale) => (
+								<Select.Item
+									key={locale.code}
+									value={locale.code}
+									className={styles.languageOption}
+									lang={locale.code}
+									data-flx="auth.flow.auth-footer.language-option"
+								>
+									<Select.ItemText dir="auto" data-flx="auth.flow.auth-footer.language-option-text">
+										{locale.nativeName}
+									</Select.ItemText>
+								</Select.Item>
+							))}
+						</Select.List>
+					</Select.Popup>
+				</Select.Positioner>
+			</Select.Portal>
+		</Select.Root>
+	);
+});
 
 export const AuthFooter = observer(function AuthFooter({
 	snapshot,
@@ -46,10 +120,8 @@ export const AuthFooter = observer(function AuthFooter({
 }) {
 	const {i18n} = useLingui();
 	const legal = useMemo(() => (snapshot === null ? null : getRegistrationLegalConsentConfig(snapshot)), [snapshot]);
-	const current = LocaleUtils.getCurrentOrDetectedLocale();
 	const helpUrl = Routes.help();
 	const instance = useMemo(() => (snapshot === null ? null : authInstanceHost(snapshot)), [snapshot]);
-	const narrow = isMobileExperienceEnabled();
 	return (
 		<flx-auth-footer
 			className={flxElementClassName(
@@ -61,17 +133,7 @@ export const AuthFooter = observer(function AuthFooter({
 		>
 			<div className={styles.start} data-flx="auth.flow.auth-footer.start">
 				<div className={styles.language} data-flx="auth.flow.auth-footer.language">
-					<LanguageSelector
-						value={current}
-						onChange={LocaleUtils.setLocalLocale}
-						openMenuOnFocus={false}
-						maxMenuHeight={LANGUAGE_MENU_MAX_HEIGHT}
-						menuWidth={narrow ? 'trigger' : 'content'}
-						menuMinWidth={narrow ? undefined : LANGUAGE_MENU_MIN_WIDTH}
-						showFocusRing={false}
-						className={styles.languageSelect}
-						data-flx="auth.flow.auth-footer.language-select"
-					/>
+					<AuthLanguagePicker data-flx="auth.flow.auth-footer.auth-language-picker" />
 				</div>
 				{instance === null || instance.official ? null : (
 					<span className={styles.server} dir="auto" data-flx="auth.flow.auth-footer.server">
