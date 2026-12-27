@@ -194,6 +194,11 @@ export const UserPrivateResponse = UserPartialResponse.extend({
 		.describe(
 			'Information about a pending bulk message deletion request. Only populated when the legacy delayed-deletion flow is in progress; the new immediate-deletion flow does not surface a pending state here.',
 		),
+	pending_deletion_at: z
+		.string()
+		.nullable()
+		.optional()
+		.describe('ISO8601 timestamp of when the account is scheduled to be permanently deleted, if a deletion is pending'),
 	mature_content_unlocked: z
 		.boolean()
 		.optional()
@@ -607,6 +612,7 @@ export interface UserPrivate extends UserPartial, UserProfile {
 	readonly required_actions: ReadonlyArray<string>;
 	readonly nsfw_allowed: boolean;
 	readonly pending_bulk_message_deletion: PendingBulkMessageDeletion | null;
+	readonly pending_deletion_at?: string | null;
 	readonly has_dismissed_premium_onboarding: boolean;
 	readonly has_ever_purchased: boolean;
 	readonly has_unread_gift_inventory: boolean;

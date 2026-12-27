@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {Routes} from '@app/app/Routes';
 import * as Modal from '@app/features/app/components/dialogs/Modal';
+import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
 import {DISABLE_ACCOUNT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
+import LayerManager from '@app/features/ui/state/LayerManager';
 import * as UserCommands from '@app/features/user/commands/UserCommands';
 import * as FormUtils from '@app/lib/forms';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -19,13 +19,13 @@ export const AccountDisableModal = observer(() => {
 		setIsSubmitting(true);
 		try {
 			await UserCommands.disableAccount();
-			ModalCommands.pop();
-			RouterUtils.transitionTo(Routes.LOGIN);
 		} catch (error) {
-			FormUtils.pushApiErrorModal(i18n, error);
-		} finally {
 			setIsSubmitting(false);
+			FormUtils.pushApiErrorModal(i18n, error);
+			return;
 		}
+		LayerManager.closeAll();
+		await AuthenticationCommands.logout({notifyServer: false});
 	};
 	return (
 		<Modal.Root size="small" centered data-flx="auth.account-disable-modal.modal-root">

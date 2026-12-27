@@ -12,6 +12,7 @@ import {
 	propagateUserUpdate,
 } from '@app/api/user/services/PartialUserChangePropagation';
 import {isPendingDeletionBlocked, reschedulePendingDeletion} from '@app/api/user/services/PendingDeletionCoordinator';
+import {runAllInOrder} from '@app/api/utils/ConcurrencyUtils';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {UserOwnsGuildsError} from '@fluxer/errors/src/domains/guild/UserOwnsGuildsError';
@@ -76,18 +77,23 @@ export class UserAccountLifecycleService {
 			deletionReasonCode: DeletionReasons.USER_REQUESTED,
 			deletionQueue: this.deps.kvDeletionQueue,
 		});
-		await revokeAllAuthSessions(this.deps.apiContext.services, userId);
-		if (user.email && !options.immediate) {
-			await this.deps.emailService.send(
-				'self_deletion_scheduled',
-				user.email,
-				{deletionDate: pendingDeletionAt},
-				user.locale,
-			);
-		}
-		if (updatedUser) {
-			await propagateUserUpdate(this.deps.userUpdateDeps, user, updatedUser);
-		}
+		await runAllInOrder(
+			[
+				() => propagateUserUpdate(this.deps.userUpdateDeps, user, updatedUser),
+				() => revokeAllAuthSessions(this.deps.apiContext.services, userId),
+				async () => {
+					if (user.email && !options.immediate) {
+						await this.deps.emailService.send(
+							'self_deletion_scheduled',
+							user.email,
+							{deletionDate: pendingDeletionAt},
+							user.locale,
+						);
+					}
+				},
+			],
+			'Failed to finish self deletion',
+		);
 		return pendingDeletionAt;
 	}
 }

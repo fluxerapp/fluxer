@@ -944,7 +944,10 @@ fn on_control(state: State, message: Control) -> Step {
         })
       process.send(reply, matched)
       case matched {
-        True -> revoke(state)
+        True -> {
+          st.close_socket(state, error.AuthenticationFailed, "Session revoked")
+          revoke(state)
+        }
         False -> Go(state)
       }
     }

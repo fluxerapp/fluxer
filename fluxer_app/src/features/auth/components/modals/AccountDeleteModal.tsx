@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
+import * as AuthenticationCommands from '@app/features/auth/commands/AuthenticationCommands';
 import styles from '@app/features/auth/components/modals/AccountDeleteModal.module.css';
+import Accounts from '@app/features/auth/state/Accounts';
 import {DELETE_ACCOUNT_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
+import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {TimelineList} from '@app/features/ui/timeline_list/TimelineList';
 import * as UserCommands from '@app/features/user/commands/UserCommands';
 import {formatUserSettingsPath} from '@app/features/user/components/settings_utils/SettingsConstants';
 import * as FormUtils from '@app/lib/forms';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
 import {useState} from 'react';
@@ -19,16 +22,18 @@ export const AccountDeleteModal = observer(() => {
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const privacyDashboardPath = formatUserSettingsPath(i18n, 'privacy_safety');
 	const handleConfirm = async () => {
+		const accountKey = Accounts.currentAccountKey;
 		setIsSubmitting(true);
 		try {
 			await UserCommands.deleteAccount();
-			ModalCommands.pop();
-			RouterUtils.transitionTo('/login');
 		} catch (error) {
-			FormUtils.pushApiErrorModal(i18n, error);
-		} finally {
-			setIsSubmitting(false);
+			if (failureCode(error) !== APIErrorCodes.UNAUTHORIZED) {
+				setIsSubmitting(false);
+				FormUtils.pushApiErrorModal(i18n, error);
+				return;
+			}
 		}
+		if (accountKey !== null) await AuthenticationCommands.forgetDeletedAccount(accountKey);
 	};
 	return (
 		<Modal.Root size="small" centered data-flx="auth.account-delete-modal.modal-root">

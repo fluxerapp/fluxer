@@ -216,6 +216,7 @@ export function mapUserToPrivateResponse(user: User): UserPrivateResponse {
 						message_count: user.pendingBulkMessageDeletionMessageCount ?? 0,
 					}
 				: null,
+		pending_deletion_at: user.pendingDeletionAt?.toISOString() ?? null,
 	};
 }
 
