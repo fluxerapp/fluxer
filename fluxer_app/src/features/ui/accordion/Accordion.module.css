@@ -13,7 +13,7 @@
 	border-top: none;
 }
 
-.accordion:last-child {
+:global(html.auth-page) .accordion:last-child {
 	padding-bottom: 0;
 }
 
