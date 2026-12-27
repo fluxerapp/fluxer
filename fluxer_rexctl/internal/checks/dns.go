@@ -21,6 +21,25 @@ import (
 
 func init() {
 	Register(Check{ID: "dns", Phases: Preinstall | Installed, Run: runDNS})
+	Register(Check{ID: "admin-dns", Phases: Installed, Run: runAdminDNS})
+}
+
+func runAdminDNS(ctx context.Context, e *Env) Result {
+	host := e.adminHost()
+	if host == "" || e.mode() != modeBundled {
+		return skip("")
+	}
+	switch a := LookupDomain(ctx, host); a.Points {
+	case PointsHere:
+		return pass(fmt.Sprintf("%s points to this machine (%s).", host, a.Addr))
+	case PointsNowhere:
+		return fail(fmt.Sprintf("%s doesn't point to this machine yet, so the admin panel doesn't load there.", host),
+			fmt.Sprintf("Add a DNS record for it that points to the same place as %s, then run rexctl doctor.", e.Domain))
+	case PointsElsewhere:
+		return warn(fmt.Sprintf("%s points to %s and this machine is %s.", host, a.Addr, a.Public),
+			fmt.Sprintf("If %s passes ports 80 and 443 through to this machine, you can ignore this. Otherwise change the record to %s, then run rexctl doctor.", a.Addr, a.Public))
+	}
+	return skip("")
 }
 
 func runDNS(ctx context.Context, e *Env) Result {

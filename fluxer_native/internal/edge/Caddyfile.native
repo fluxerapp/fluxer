@@ -1,3 +1,27 @@
+{{define "admin"}}
+
+	handle {{.AdminBasePath}} {
+		rewrite * /
+		import upstream {{.Admin}}
+	}
+
+	handle_path {{.AdminBasePath}}/* {
+		import upstream {{.Admin}}
+	}
+{{- end -}}
+{{define "down"}}
+{{- if .Maintenance}}
+
+	header Cache-Control no-store
+	header Retry-After 30
+	respond "Fluxer is down for maintenance and will be back shortly" 503
+{{- else}}
+
+	header Cache-Control no-store
+	header Retry-After 5
+	respond "Fluxer is starting" 503
+{{- end}}
+{{- end -}}
 {
 	admin off
 	log default {
@@ -121,15 +145,18 @@
 		import stream {{.LiveKitAddr}}
 	}
 	{{- end}}
+	{{- if .AdminSite}}
 
-	handle {{.AdminBasePath}} {
-		rewrite * /
-		import upstream {{.Admin}}
+	handle {{or .AdminBasePath "/admin"}} {
+		redir {{.AdminEndpoint}} 308
 	}
 
-	handle_path {{.AdminBasePath}}/* {
-		import upstream {{.Admin}}
+	handle_path {{or .AdminBasePath "/admin"}}/* {
+		redir {{.AdminEndpoint}}{uri} 308
 	}
+	{{- else}}
+	{{- template "admin" .}}
+	{{- end}}
 
 	@staticAssets path /web/* /emoji/* /libs/* /avatars/* /badges/* /desktop/*
 	handle @staticAssets {
@@ -156,16 +183,8 @@
 	handle {
 		import upstream {{.AppProxy}}
 	}
-{{- else if .Maintenance}}
-
-	header Cache-Control no-store
-	header Retry-After 30
-	respond "Fluxer is down for maintenance and will be back shortly" 503
 {{- else}}
-
-	header Cache-Control no-store
-	header Retry-After 5
-	respond "Fluxer is starting" 503
+{{- template "down" .}}
 {{- end}}
 }
 {{- if .RootSite}}
@@ -182,6 +201,34 @@
 	handle {
 		redir {{.RedirectTo}}{uri} 308
 	}
+}
+{{- end}}
+{{- if .AdminSite}}
+
+{{.AdminSite}} {
+	{{.TLS}}
+{{- if .Ready}}
+	encode {{.Encode}}
+
+	@dotfiles path */.*
+	handle @dotfiles {
+		respond 404
+	}
+	{{- if .AdminBasePath}}
+	{{- template "admin" .}}
+
+	handle {
+		redir * {{.AdminBasePath}} 308
+	}
+	{{- else}}
+
+	handle {
+		import upstream {{.Admin}}
+	}
+	{{- end}}
+{{- else}}
+{{- template "down" .}}
+{{- end}}
 }
 {{- end}}
 {{- if and .Ready .SiteDropIns}}

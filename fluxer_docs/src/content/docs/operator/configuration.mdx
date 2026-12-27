@@ -296,6 +296,17 @@ Fluxer can move people from the old address of the web app to a new one. Their s
 
 People who open the old domain then move to the new one. Turning the domain migration off stops new moves at once. Web apps installed on a computer move too once you turn on standalone forwarding there, which needs the new origin in [`FLUXER_APP_PROXY_MANIFEST_SCOPE_EXTENSIONS`](/operator/settings/#fluxer_app_proxy_manifest_scope_extensions) and a `/.well-known/web-app-origin-association` file on the new domain.
 
+## Serve the admin panel on its own address
+
+The admin panel is at `/admin` on your domain. To serve it on a host of its own instead, such as `https://admin.example.com`:
+
+1. Add a DNS record for the host that points to the same place as your domain, such as a CNAME to your domain.
+2. Set [`FLUXER_ADMIN_ENDPOINT`](/operator/settings/#fluxer_admin_endpoint) to the new address. With rexctl, run `rexctl config set FLUXER_ADMIN_ENDPOINT https://admin.example.com`.
+
+The edge then serves the admin panel at the root of that host, and `/admin` on your domain redirects there. It gets a certificate for the host the same way as for your domain, so ports 80 and 443 have to be open on this machine for both, and `rexctl doctor` checks that the host points here. With your own certificate in [`FLUXER_EDGE_TLS`](/operator/settings/#fluxer_edge_tls), the certificate has to cover both hosts. Behind your own proxy or a tunnel, send the host to Fluxer too, and give it a certificate there. If you sign in to the admin panel through single sign-on, also register the new address followed by `/sso/callback` with your provider.
+
+To keep a path on the new host, add it to the address, such as `https://admin.example.com/panel`.
+
 ## Share public statistics
 
 Your instance can share how many people use it at `/.well-known/fluxer-stats` on your domain, in the same format as fluxer.com. It needs the Postgres database. On an instance that uses Cassandra the setting can't be turned on. Anyone can read it, so it stays off until you turn it on in the admin panel under Public statistics. With rexctl, run `rexctl config set public_stats.enabled=true`.
