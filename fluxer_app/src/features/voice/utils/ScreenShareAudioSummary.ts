@@ -8,6 +8,7 @@ import type {DisplayShareEnvironment} from '@app/features/voice/utils/ScreenShar
 import {
 	resolveWindowShareAudioScope,
 	type ScreenShareAudioSourceMode,
+	type ScreenShareDeviceAudioSource,
 	type StreamSettingsShareContext,
 	selectAppShareAudioRoute,
 	supportsWindowShareAudioScope,
@@ -96,11 +97,10 @@ export interface ScreenShareAudioSummaryInput {
 	includeSources: ReadonlyArray<VirtmicNode>;
 	shareContext: StreamSettingsShareContext;
 	microphoneLabel?: string | null;
-	chosenAudioDeviceId?: string;
+	deviceAudioSource?: ScreenShareDeviceAudioSource;
 	deviceAudioPairing?: DeviceShareAudioPairing;
 	displayShareEnvironment?: DisplayShareEnvironment;
 	windowAudioScope?: WindowShareAudioScope;
-	usesDeviceMicrophone?: boolean;
 }
 
 type ScreenShareAudioSummary =
@@ -126,14 +126,13 @@ function summariseMicrophone(microphoneLabel?: string | null): ScreenShareAudioS
 	return {kind: 'message', descriptor: MICROPHONE_WITH_DEVICE_DESCRIPTOR, values: {deviceLabel: microphoneLabel}};
 }
 
-function publishesTheMicrophone(input: ScreenShareAudioSummaryInput): boolean {
-	const chosenAudioDeviceId = input.chosenAudioDeviceId ?? '';
-	if (chosenAudioDeviceId !== '' && chosenAudioDeviceId !== 'default') return true;
-	return input.usesDeviceMicrophone === true;
-}
-
-function summariseDeviceShareAudio(input: ScreenShareAudioSummaryInput): ScreenShareAudioSummary {
-	if (publishesTheMicrophone(input)) return summariseMicrophone(input.microphoneLabel);
+function summariseDeviceShareAudio(
+	input: ScreenShareAudioSummaryInput,
+	selected: ReadonlyArray<VirtmicNode>,
+): ScreenShareAudioSummary {
+	if (input.deviceAudioSource === 'microphone') return summariseMicrophone(input.microphoneLabel);
+	if (input.deviceAudioSource === 'system') return {kind: 'message', descriptor: ENTIRE_SYSTEM_DESCRIPTOR};
+	if (input.deviceAudioSource === 'apps' && selected.length > 0) return summariseSelectedSources(selected);
 	const pairing = input.deviceAudioPairing;
 	if (pairing?.kind === 'none') return {kind: 'message', descriptor: NO_DEVICE_AUDIO_DESCRIPTOR};
 	if (pairing?.kind === 'paired' && pairing.label !== '') {
@@ -144,12 +143,8 @@ function summariseDeviceShareAudio(input: ScreenShareAudioSummaryInput): ScreenS
 
 function resolveScreenShareAudioSummary(input: ScreenShareAudioSummaryInput): ScreenShareAudioSummary {
 	const selected = filterRoutableLinuxAudioSources(input.includeSources);
+	if (input.shareContext === 'device') return summariseDeviceShareAudio(input, selected);
 	const routesSelectedSources = input.sourceMode === 'specific' && selected.length > 0;
-	if (input.shareContext === 'device') {
-		return routesSelectedSources && input.usesDeviceMicrophone !== true
-			? summariseSelectedSources(selected)
-			: summariseDeviceShareAudio(input);
-	}
 	if (supportsWindowShareAudioScope(input)) {
 		const route = selectAppShareAudioRoute({
 			audioSourceMode: input.sourceMode,

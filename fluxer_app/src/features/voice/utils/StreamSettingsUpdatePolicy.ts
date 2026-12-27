@@ -5,6 +5,7 @@ import type {NativeAudioAvailability} from '@app/types/electron.d';
 
 export type StreamSettingsShareContext = 'app' | 'device' | 'display';
 export type ScreenShareAudioSourceMode = 'none' | 'system' | 'specific';
+export type ScreenShareDeviceAudioSource = 'device' | 'microphone' | 'system' | 'apps';
 export type WindowShareAudioScope = 'window' | 'system';
 export type AppShareAudioRoute = 'none' | 'window' | 'apps' | 'system';
 
@@ -18,9 +19,8 @@ export interface ManualAudioSourceSelectionInput {
 	platform?: string | null;
 	shareContext: StreamSettingsShareContext;
 	nativeAudioAvailability?: NativeAudioAvailability | null;
-	audioSourceMode?: ScreenShareAudioSourceMode;
 	selectedSourceCount?: number;
-	usesDeviceMicrophone?: boolean;
+	deviceAudioSource?: ScreenShareDeviceAudioSource;
 }
 
 export interface WindowShareAudioScopeInput {
@@ -82,11 +82,11 @@ export function canSelectWindowsDesktopAudioSource(
 	return availability?.available === true && availability.capabilities?.endpointSelect === true;
 }
 
-export function routesManualAudioSources(input: ManualAudioSourceSelectionInput): boolean {
-	if (input.shareContext === 'device' && input.usesDeviceMicrophone === true) return false;
-	return (
-		canSelectManualAudioSources(input) && input.audioSourceMode === 'specific' && (input.selectedSourceCount ?? 0) > 0
-	);
+export function selectDeviceShareLinuxSourceMode(input: ManualAudioSourceSelectionInput): 'system' | 'specific' | null {
+	if (!canSelectManualAudioSources(input)) return null;
+	if (input.deviceAudioSource === 'system') return 'system';
+	if (input.deviceAudioSource === 'apps' && (input.selectedSourceCount ?? 0) > 0) return 'specific';
+	return null;
 }
 
 export function shouldReconfigureAudioForActiveStreamSettings(input: StreamSettingsUpdatePolicyInput): boolean {

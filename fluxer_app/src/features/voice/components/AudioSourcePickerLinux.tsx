@@ -135,9 +135,14 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 	const offersWindowScope = supportsWindowShareAudioScope(scopeInput);
 	const resolvedScope = resolveWindowShareAudioScope(scopeInput);
 	const sourceMode = VoiceSettings.getScreenShareAudioSourceMode();
-	const includeSources = VoiceSettings.getScreenShareAudioIncludeSources();
-	const excludeSources = VoiceSettings.getScreenShareAudioExcludeSources();
-	const usesDeviceMicrophone = VoiceSettings.getScreenShareDeviceAudioUsesMicrophone();
+	const deviceAudioSource = VoiceSettings.getScreenShareDeviceAudioSource();
+	const includeSources = isDeviceShare
+		? VoiceSettings.getScreenShareDeviceAudioIncludeSources()
+		: VoiceSettings.getScreenShareAudioIncludeSources();
+	const excludeSources = isDeviceShare
+		? VoiceSettings.getScreenShareDeviceAudioExcludeSources()
+		: VoiceSettings.getScreenShareAudioExcludeSources();
+	const activeIncludeSources = isDeviceShare && deviceAudioSource !== 'apps' ? [] : includeSources;
 	const {inputDevices, videoDevices} = useMediaDevices({autoRefresh: true, requestPermissions: false});
 	const granular = VoiceSettings.getLinuxAudioCaptureGranularSelect();
 	const deviceSelect = VoiceSettings.getLinuxAudioCaptureDeviceSelect();
@@ -166,11 +171,19 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 	const handlePickSystem = useCallback(() => {
 		VoiceSettingsCommands.update(
 			isDeviceShare
-				? {screenShareDeviceAudioUsesMicrophone: true}
+				? {screenShareDeviceAudioSource: 'system'}
 				: {screenShareAudioSourceMode: 'system', screenShareAudioIncludeSources: []},
 		);
 		onSelectionChange?.(widenedScope);
 	}, [isDeviceShare, onSelectionChange, widenedScope]);
+	const handlePickDeviceAudio = useCallback(() => {
+		VoiceSettingsCommands.update({screenShareDeviceAudioSource: 'device'});
+		onSelectionChange?.();
+	}, [onSelectionChange]);
+	const handlePickMicrophone = useCallback(() => {
+		VoiceSettingsCommands.update({screenShareDeviceAudioSource: 'microphone'});
+		onSelectionChange?.();
+	}, [onSelectionChange]);
 	const handlePickNone = useCallback(() => {
 		VoiceSettingsCommands.update({
 			screenShareAudioSourceMode: 'none',
@@ -180,18 +193,24 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 	}, [onSelectionChange]);
 	const handleToggleApp = useCallback(
 		(item: LinuxAudioSourceItem) => {
-			const isSelected = isItemSelected(item.value, includeSources);
+			const isSelected = isItemSelected(item.value, activeIncludeSources);
 			const nextSources = isSelected
-				? includeSources.filter((source) => !linuxAudioSourcePatternsEqual(source, item.value))
-				: [...includeSources, item.value];
-			VoiceSettingsCommands.update({
-				screenShareAudioSourceMode: nextSources.length > 0 ? 'specific' : 'system',
-				screenShareAudioIncludeSources: nextSources,
-				...(isDeviceShare ? {screenShareDeviceAudioUsesMicrophone: false} : {}),
-			});
+				? activeIncludeSources.filter((source) => !linuxAudioSourcePatternsEqual(source, item.value))
+				: [...activeIncludeSources, item.value];
+			VoiceSettingsCommands.update(
+				isDeviceShare
+					? {
+							screenShareDeviceAudioSource: nextSources.length > 0 ? 'apps' : 'device',
+							screenShareDeviceAudioIncludeSources: nextSources,
+						}
+					: {
+							screenShareAudioSourceMode: nextSources.length > 0 ? 'specific' : 'system',
+							screenShareAudioIncludeSources: nextSources,
+						},
+			);
 			onSelectionChange?.(widenedScope);
 		},
-		[includeSources, isDeviceShare, onSelectionChange, widenedScope],
+		[activeIncludeSources, isDeviceShare, onSelectionChange, widenedScope],
 	);
 	const handleToggleExcludeApp = useCallback(
 		(item: LinuxAudioSourceItem) => {
@@ -199,14 +218,16 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 			const nextSources = isSelected
 				? excludeSources.filter((source) => !linuxAudioSourcePatternsEqual(source, item.value))
 				: [...excludeSources, item.value];
-			VoiceSettingsCommands.update({
-				screenShareAudioExcludeSources: nextSources,
-			});
+			VoiceSettingsCommands.update(
+				isDeviceShare
+					? {screenShareDeviceAudioExcludeSources: nextSources}
+					: {screenShareAudioExcludeSources: nextSources},
+			);
 			onSelectionChange?.();
 		},
-		[excludeSources, onSelectionChange],
+		[excludeSources, isDeviceShare, onSelectionChange],
 	);
-	const deviceSourceLabel = i18n._(MICROPHONE_WITH_DEVICE_DESCRIPTOR, {
+	const microphoneSourceLabel = i18n._(MICROPHONE_WITH_DEVICE_DESCRIPTOR, {
 		deviceLabel: microphoneLabel ?? i18n._(MICROPHONE_DESCRIPTOR),
 	});
 	const summaryLabel = formatScreenShareAudioSummary(i18n, {
@@ -214,19 +235,18 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 		includeSources,
 		shareContext,
 		microphoneLabel,
-		chosenAudioDeviceId: VoiceSettings.getScreenShareAudioDeviceId(),
+		deviceAudioSource,
 		deviceAudioPairing: resolveDeviceShareAudioPairing(
 			[...videoDevices, ...inputDevices],
 			MediaEngine.getActiveScreenShareVideoDeviceId(),
 		),
 		displayShareEnvironment,
 		windowAudioScope,
-		usesDeviceMicrophone,
 	});
 	const showsWideSourceLists = !offersWindowScope || resolvedScope === 'system';
-	const includeItems = withSelectedLinuxAudioSources(snapshot.items, includeSources);
+	const includeItems = withSelectedLinuxAudioSources(snapshot.items, activeIncludeSources);
 	const excludeItems = withSelectedLinuxAudioSources(snapshot.items, excludeSources);
-	const wideSourceIsSelected = isDeviceShare ? usesDeviceMicrophone : sourceMode === 'system';
+	const systemIsSelected = isDeviceShare ? deviceAudioSource === 'system' : sourceMode === 'system';
 	if (!snapshot.available && !snapshot.loading) {
 		return null;
 	}
@@ -248,12 +268,30 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 								{i18n._(SHARED_WINDOW_AUDIO_DESCRIPTOR)}
 							</MenuItemRadio>
 						)}
+						{isDeviceShare && (
+							<>
+								<MenuItemRadio
+									selected={deviceAudioSource === 'device'}
+									onSelect={handlePickDeviceAudio}
+									data-flx="voice.audio-source-picker-linux.audio-source-picker-linux-submenu.menu-item-radio.pick-device-audio"
+								>
+									<Trans>Device audio only</Trans>
+								</MenuItemRadio>
+								<MenuItemRadio
+									selected={deviceAudioSource === 'microphone'}
+									onSelect={handlePickMicrophone}
+									data-flx="voice.audio-source-picker-linux.audio-source-picker-linux-submenu.menu-item-radio.pick-microphone"
+								>
+									{microphoneSourceLabel}
+								</MenuItemRadio>
+							</>
+						)}
 						<MenuItemRadio
-							selected={showsWideSourceLists && wideSourceIsSelected}
+							selected={showsWideSourceLists && systemIsSelected}
 							onSelect={handlePickSystem}
 							data-flx="voice.audio-source-picker-linux.audio-source-picker-linux-submenu.menu-item-radio.pick-system"
 						>
-							{isDeviceShare ? deviceSourceLabel : <Trans>Entire system audio</Trans>}
+							<Trans>Entire system audio</Trans>
 						</MenuItemRadio>
 						{!isDeviceShare && !offersWindowScope && (
 							<MenuItemRadio
@@ -273,7 +311,7 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 							{includeItems.map((item) => (
 								<CheckboxItem
 									key={linuxAudioSourceItemKey(item)}
-									checked={isItemSelected(item.value, includeSources)}
+									checked={isItemSelected(item.value, activeIncludeSources)}
 									onCheckedChange={() => handleToggleApp(item)}
 									data-flx="voice.audio-source-picker-linux.audio-source-picker-linux-submenu.checkbox-item"
 								>
@@ -282,7 +320,7 @@ export const AudioSourcePickerLinuxSubmenu = observer((props: AudioSourcePickerL
 							))}
 						</MenuGroup>
 					)}
-					{!isDeviceShare && showsWideSourceLists && sourceMode === 'system' && excludeItems.length > 0 && (
+					{showsWideSourceLists && systemIsSelected && excludeItems.length > 0 && (
 						<MenuGroup data-flx="voice.audio-source-picker-linux.audio-source-picker-linux-submenu.menu-group--3">
 							<MenuGroupLabel data-flx="voice.audio-source-picker-linux.audio-source-picker-linux-submenu.group-label.exclude-from-system">
 								{i18n._(EXCLUDE_FROM_SYSTEM_DESCRIPTOR)}

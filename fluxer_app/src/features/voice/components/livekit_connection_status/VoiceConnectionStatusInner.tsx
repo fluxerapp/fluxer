@@ -8,9 +8,6 @@ import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
 import Permission from '@app/features/permissions/state/Permission';
 import {Link} from '@app/features/platform/components/router/RouterReact';
-import {CheckboxItem} from '@app/features/ui/action_menu/ContextMenu';
-import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
-import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
@@ -19,12 +16,7 @@ import {usePopout} from '@app/features/ui/hooks/usePopout';
 import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {leaveVoiceChannelAsUser} from '@app/features/voice/commands/VoiceLeaveCommands';
-import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import styles from '@app/features/voice/components/livekit_connection_status/LiveKitConnectionStatus.module.css';
-import {
-	useVoiceParticipantAvatarEntries,
-	VoiceParticipantSpeakingAvatarStack,
-} from '@app/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList';
 import {LocalParticipantControls} from '@app/features/voice/components/livekit_connection_status/LocalParticipantControls';
 import {
 	getAudioProcessingTooltip,
@@ -34,8 +26,13 @@ import {VoiceDetailsPopout} from '@app/features/voice/components/livekit_connect
 import {SignalStrengthIcon} from '@app/features/voice/components/SignalStrengthIcon';
 import {StageMusicToggle} from '@app/features/voice/components/stage/StageMusicToggle';
 import {StageAcceptInviteButton} from '@app/features/voice/components/stage/StageRoleControls';
+import {
+	useVoiceParticipantAvatarEntries,
+	VoiceParticipantSpeakingAvatarStack,
+} from '@app/features/voice/components/VoiceParticipantAvatarList';
 import {AudioProcessingButton} from '@app/features/voice/components/voice_connection_status/AudioProcessingButton';
 import {AudioProcessingModal} from '@app/features/voice/components/voice_connection_status/AudioProcessingModal';
+import {openVoiceConnectionStatusContextMenu} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusContextMenu';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
@@ -47,7 +44,7 @@ import {getActiveVoiceProcessingMode} from '@app/features/voice/utils/VoiceProce
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {ArrowClockwiseIcon, DesktopIcon, DeviceMobileIcon, PhoneXIcon, UsersIcon, XIcon} from '@phosphor-icons/react';
+import {ArrowClockwiseIcon, DesktopIcon, DeviceMobileIcon, PhoneXIcon, XIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type MouseEvent as ReactMouseEvent, useCallback} from 'react';
@@ -76,14 +73,6 @@ const DISMISS_DESCRIPTOR = msg({
 	message: 'Dismiss',
 	comment: 'Button that dismisses the failed voice connection status banner.',
 	context: 'voice-connection-status',
-});
-const SHOW_CALL_AVATARS_DESCRIPTOR = msg({
-	message: 'Show call avatars',
-	comment: 'Developer voice status menu option for displaying participant avatars.',
-});
-const SHOW_CONNECTION_ID_DESCRIPTOR = msg({
-	message: 'Show connection ID',
-	comment: 'Developer voice status menu option for displaying the voice connection identifier.',
 });
 const PING_MS_DESCRIPTOR = msg({
 	message: 'Ping: {currentLatency}ms',
@@ -142,42 +131,8 @@ const ResolvedVoiceConnectionStatusInner = observer(function ResolvedVoiceConnec
 	const {openProps: popoutProps} = usePopout('voice-details-popout');
 	const isConnected = storeIsConnected;
 	const handleVoiceConnectionStatusContextMenu = useCallback(
-		(event: ReactMouseEvent<HTMLElement>) => {
-			event.preventDefault();
-			event.stopPropagation();
-			ContextMenuCommands.openFromEvent(event, ({onClose}) => (
-				<MenuGroup data-flx="voice.voice-connection-status.handle-voice-connection-status-context-menu.menu-group">
-					<CheckboxItem
-						icon={
-							<UsersIcon
-								weight="fill"
-								className={styles.icon}
-								data-flx="voice.voice-connection-status.handle-voice-connection-status-context-menu.icon"
-							/>
-						}
-						checked={showVoiceConnectionAvatarStack}
-						onCheckedChange={(checked) => {
-							VoiceSettingsCommands.update({showVoiceConnectionAvatarStack: checked});
-							onClose();
-						}}
-						data-flx="voice.voice-connection-status.handle-voice-connection-status-context-menu.checkbox-item"
-					>
-						{i18n._(SHOW_CALL_AVATARS_DESCRIPTOR)}
-					</CheckboxItem>
-					<CheckboxItem
-						checked={showVoiceConnectionId}
-						onCheckedChange={(checked) => {
-							VoiceSettingsCommands.update({showVoiceConnectionId: checked});
-							onClose();
-						}}
-						data-flx="voice.voice-connection-status.handle-voice-connection-status-context-menu.checkbox-item--2"
-					>
-						{i18n._(SHOW_CONNECTION_ID_DESCRIPTOR)}
-					</CheckboxItem>
-				</MenuGroup>
-			));
-		},
-		[showVoiceConnectionAvatarStack, showVoiceConnectionId, i18n],
+		(event: ReactMouseEvent<HTMLElement>) => openVoiceConnectionStatusContextMenu(event, i18n),
+		[i18n],
 	);
 	const isPrivateChannel = channel.isPrivate();
 	const isStage = channel.isStage();

@@ -15629,6 +15629,7 @@ msgid "Device audio ({deviceLabel})"
 msgstr "Áudio do dispositivo ({deviceLabel})"
 
 #. Screen-share audio summary on a video device share that publishes only the audio of the capture device itself.
+#: src/features/voice/components/AudioSourcePickerLinux.tsx
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 #: src/features/voice/utils/ScreenShareAudioSummary.ts
 msgid "Device audio only"
@@ -38356,7 +38357,7 @@ msgid "Show back and forward buttons in the title bar to move through the places
 msgstr "Mostre botões de recuar e avançar na barra de título para percorrer os sítios que visitou."
 
 #. Developer voice status menu option for displaying participant avatars.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show call avatars"
 msgstr "Mostrar avatares na chamada"
 
@@ -38396,7 +38397,7 @@ msgid "Show completions as you type"
 msgstr "Mostrar sugestões enquanto escreves"
 
 #. Developer voice status menu option for displaying the voice connection identifier.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show connection ID"
 msgstr "Mostrar ID da ligação"
 
@@ -48397,7 +48398,7 @@ msgid "Voice mute"
 msgstr "Silenciar microfone"
 
 #. Aria label on the voice participants avatar list container.
-#: src/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList.tsx
+#: src/features/voice/components/VoiceParticipantAvatarList.tsx
 msgid "Voice participants"
 msgstr "Participantes na voz"
 

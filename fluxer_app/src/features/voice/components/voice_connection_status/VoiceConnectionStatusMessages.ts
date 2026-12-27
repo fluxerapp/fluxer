@@ -66,3 +66,13 @@ export const VOICE_CONNECTION_FAILED_STATUS_DESCRIPTORS: Readonly<
 	stopped: VOICE_CONNECTION_STOPPED_DESCRIPTOR,
 	disconnected: VOICE_CONNECTION_DISCONNECTED_DESCRIPTOR,
 });
+
+export const SHOW_CALL_AVATARS_DESCRIPTOR = msg({
+	message: 'Show call avatars',
+	comment: 'Developer voice status menu option for displaying participant avatars.',
+});
+
+export const SHOW_CONNECTION_ID_DESCRIPTOR = msg({
+	message: 'Show connection ID',
+	comment: 'Developer voice status menu option for displaying the voice connection identifier.',
+});

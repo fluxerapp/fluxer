@@ -70,9 +70,9 @@ import {executeScreenShareOperation, handleScreenShareError} from '@app/features
 import {
 	type AppShareAudioRoute,
 	resolveWindowShareAudioScope,
-	routesManualAudioSources,
 	type StreamSettingsShareContext,
 	selectAppShareAudioRoute,
+	selectDeviceShareLinuxSourceMode,
 	type WindowShareAudioScope,
 } from '@app/features/voice/utils/StreamSettingsUpdatePolicy';
 import {getFluxerVoiceMediaCaps} from '@app/features/voice/utils/VideoQualityEntitlement';
@@ -183,15 +183,26 @@ function buildLinuxNativeAudioRule(
 	};
 }
 
-export async function reconfigureActiveLinuxScreenShareAudioLink(): Promise<boolean> {
+export async function reconfigureActiveLinuxScreenShareAudioLink(
+	deviceShareSourceMode?: 'system' | 'specific',
+): Promise<boolean> {
 	const electronApi = getElectronAPI();
 	const virtmicApi = electronApi?.virtmic;
 	if (electronApi?.platform !== 'linux') {
 		return false;
 	}
-	const sourceMode = VoiceSettings.getEffectiveScreenShareAudioSourceMode();
-	const userIncludeSources = VoiceSettings.getEffectiveScreenShareAudioIncludeSources().map((entry) => ({...entry}));
-	const userExcludeSources = VoiceSettings.getEffectiveScreenShareAudioExcludeSources().map((entry) => ({...entry}));
+	const isDeviceShare = deviceShareSourceMode !== undefined;
+	const sourceMode = deviceShareSourceMode ?? VoiceSettings.getEffectiveScreenShareAudioSourceMode();
+	const userIncludeSources = (
+		isDeviceShare
+			? VoiceSettings.getScreenShareDeviceAudioIncludeSources()
+			: VoiceSettings.getEffectiveScreenShareAudioIncludeSources()
+	).map((entry) => ({...entry}));
+	const userExcludeSources = (
+		isDeviceShare
+			? VoiceSettings.getScreenShareDeviceAudioExcludeSources()
+			: VoiceSettings.getEffectiveScreenShareAudioExcludeSources()
+	).map((entry) => ({...entry}));
 	if (sourceMode === 'none') {
 		disarmNativeAudio();
 		await MediaEngine.releaseNativeScreenShareAudio();
@@ -207,20 +218,16 @@ export async function reconfigureActiveLinuxScreenShareAudioLink(): Promise<bool
 	return false;
 }
 
-async function getManualAudioSourceSelectionInput(shareContext: StreamSettingsShareContext) {
+async function selectConfiguredDeviceShareLinuxSourceMode(): Promise<'system' | 'specific' | null> {
 	const platform = getElectronAPI()?.platform;
-	return {
+	const selectedSources = filterRoutableLinuxAudioSources(VoiceSettings.getScreenShareDeviceAudioIncludeSources());
+	return selectDeviceShareLinuxSourceMode({
 		platform,
-		shareContext,
+		shareContext: 'device',
 		nativeAudioAvailability: platform === 'linux' ? await getNativeAudioAvailabilityCached() : null,
-		audioSourceMode: VoiceSettings.getScreenShareAudioSourceMode(),
-		selectedSourceCount: countRoutableAudioSources(),
-		usesDeviceMicrophone: VoiceSettings.getScreenShareDeviceAudioUsesMicrophone(),
-	};
-}
-
-async function shouldRouteManualAudioSourcesForShare(shareContext: StreamSettingsShareContext): Promise<boolean> {
-	return routesManualAudioSources(await getManualAudioSourceSelectionInput(shareContext));
+		selectedSourceCount: selectedSources.length,
+		deviceAudioSource: VoiceSettings.getScreenShareDeviceAudioSource(),
+	});
 }
 
 function appShareAudioRouteToSourceMode(route: AppShareAudioRoute | null): 'none' | 'system' | 'specific' | null {
@@ -1223,25 +1230,28 @@ export async function restartActiveScreenShareCapture(): Promise<boolean> {
 	}
 }
 
-async function linkManualAudioSourcesForDeviceShare(mode: 'start' | 'switch'): Promise<void> {
-	const linked = await reconfigureActiveLinuxScreenShareAudioLink().catch((error) => {
-		logger.warn('Failed to link the selected application audio to the device share', {mode, error});
+async function linkManualAudioSourcesForDeviceShare(
+	mode: 'start' | 'switch',
+	sourceMode: 'system' | 'specific',
+): Promise<void> {
+	const linked = await reconfigureActiveLinuxScreenShareAudioLink(sourceMode).catch((error) => {
+		logger.warn('Failed to link the selected desktop audio to the device share', {mode, sourceMode, error});
 		return false;
 	});
 	if (linked) return;
 	logger.warn(
-		'Device screen share is running without the selected application audio',
+		'Device screen share is running without the selected desktop audio',
 		buildAudioCaptureFailureDebug({
-			sourceMode: VoiceSettings.getEffectiveScreenShareAudioSourceMode(),
+			sourceMode,
 			reason: getLastNativeAudioArmFailure()?.reason ?? 'manual-audio-route-unavailable',
 		}),
 	);
 }
 
 async function resolveDeviceShareAudioDeviceId(videoDeviceId: string): Promise<string | undefined> {
-	const chosenAudioDeviceId = VoiceSettings.getScreenShareAudioDeviceId();
-	if (chosenAudioDeviceId && chosenAudioDeviceId !== 'default') return chosenAudioDeviceId;
-	if (VoiceSettings.getScreenShareDeviceAudioUsesMicrophone()) return VoiceSettings.getInputDeviceId() || undefined;
+	if (VoiceSettings.getScreenShareDeviceAudioSource() === 'microphone') {
+		return VoiceSettings.getEffectiveScreenShareAudioDeviceId();
+	}
 	if (!videoDeviceId || videoDeviceId === 'default') return undefined;
 	try {
 		const devices = await navigator.mediaDevices.enumerateDevices();
@@ -1265,9 +1275,8 @@ async function resolveDeviceShareAudioDeviceId(videoDeviceId: string): Promise<s
 
 export async function reconfigureActiveDeviceShareAudio(): Promise<boolean> {
 	if (!VoiceSettings.getShareDeviceAudio()) return false;
-	if (await shouldRouteManualAudioSourcesForShare('device')) {
-		return reconfigureActiveLinuxScreenShareAudioLink();
-	}
+	const linuxSourceMode = await selectConfiguredDeviceShareLinuxSourceMode();
+	if (linuxSourceMode !== null) return reconfigureActiveLinuxScreenShareAudioLink(linuxSourceMode);
 	await stopActiveLinuxScreenShareAudioLink();
 	const audioDeviceId = await resolveDeviceShareAudioDeviceId(MediaEngine.getActiveScreenShareVideoDeviceId());
 	if (audioDeviceId === undefined) {
@@ -1278,14 +1287,13 @@ export async function reconfigureActiveDeviceShareAudio(): Promise<boolean> {
 }
 
 async function getConfiguredDeviceScreenShareAudio(videoDeviceId: string): Promise<{
-	routeManualAudioSources: boolean;
+	linuxSourceMode: 'system' | 'specific' | null;
 	audioDeviceId: string | undefined;
 }> {
-	if (!VoiceSettings.getShareDeviceAudio()) return {routeManualAudioSources: false, audioDeviceId: undefined};
-	if (await shouldRouteManualAudioSourcesForShare('device')) {
-		return {routeManualAudioSources: true, audioDeviceId: undefined};
-	}
-	return {routeManualAudioSources: false, audioDeviceId: await resolveDeviceShareAudioDeviceId(videoDeviceId)};
+	if (!VoiceSettings.getShareDeviceAudio()) return {linuxSourceMode: null, audioDeviceId: undefined};
+	const linuxSourceMode = await selectConfiguredDeviceShareLinuxSourceMode();
+	if (linuxSourceMode !== null) return {linuxSourceMode, audioDeviceId: undefined};
+	return {linuxSourceMode: null, audioDeviceId: await resolveDeviceShareAudioDeviceId(videoDeviceId)};
 }
 
 export async function startConfiguredDeviceScreenShare(
@@ -1298,7 +1306,7 @@ export async function startConfiguredDeviceScreenShare(
 			shareContext: 'device',
 			displayShareEnvironment: 'desktop-custom',
 		});
-		const {routeManualAudioSources, audioDeviceId} = await getConfiguredDeviceScreenShareAudio(videoDeviceId);
+		const {linuxSourceMode, audioDeviceId} = await getConfiguredDeviceScreenShareAudio(videoDeviceId);
 		try {
 			await MediaEngine.startDeviceScreenShare(
 				{
@@ -1319,7 +1327,7 @@ export async function startConfiguredDeviceScreenShare(
 			ActiveScreenShareSource.setPublishedSource('device', null, {sourceName});
 			ActiveScreenShareSource.setSourceDimensions(null);
 		}
-		if (didStart && routeManualAudioSources) await linkManualAudioSourcesForDeviceShare('start');
+		if (didStart && linuxSourceMode !== null) await linkManualAudioSourcesForDeviceShare('start', linuxSourceMode);
 		return didStart;
 	});
 }
@@ -1334,7 +1342,7 @@ export async function switchConfiguredDeviceScreenShare(
 			shareContext: 'device',
 			displayShareEnvironment: 'desktop-custom',
 		});
-		const {routeManualAudioSources, audioDeviceId} = await getConfiguredDeviceScreenShareAudio(videoDeviceId);
+		const {linuxSourceMode, audioDeviceId} = await getConfiguredDeviceScreenShareAudio(videoDeviceId);
 		try {
 			const didSwitch = await MediaEngine.replaceActiveDeviceScreenShare(
 				{
@@ -1348,7 +1356,7 @@ export async function switchConfiguredDeviceScreenShare(
 				ActiveScreenShareSource.setPublishedSource('device', null, {sourceName});
 				ActiveScreenShareSource.setSourceDimensions(null);
 			}
-			if (didSwitch && routeManualAudioSources) await linkManualAudioSourcesForDeviceShare('switch');
+			if (didSwitch && linuxSourceMode !== null) await linkManualAudioSourcesForDeviceShare('switch', linuxSourceMode);
 			return didSwitch;
 		} catch (error) {
 			logger.error('Failed to switch device screen share source', {

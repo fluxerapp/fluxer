@@ -15631,6 +15631,7 @@ msgid "Device audio ({deviceLabel})"
 msgstr "डिवाइस ऑडियो ({deviceLabel})"
 
 #. Screen-share audio summary on a video device share that publishes only the audio of the capture device itself.
+#: src/features/voice/components/AudioSourcePickerLinux.tsx
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 #: src/features/voice/utils/ScreenShareAudioSummary.ts
 msgid "Device audio only"
@@ -38358,7 +38359,7 @@ msgid "Show back and forward buttons in the title bar to move through the places
 msgstr "टाइटल बार में पीछे और आगे के बटन दिखाएँ, ताकि आप देखी गई जगहों के बीच आ-जा सकें।"
 
 #. Developer voice status menu option for displaying participant avatars.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show call avatars"
 msgstr "कॉल अवतार दिखाएँ"
 
@@ -38398,7 +38399,7 @@ msgid "Show completions as you type"
 msgstr "टाइप करते समय सुझाव दिखाएँ"
 
 #. Developer voice status menu option for displaying the voice connection identifier.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show connection ID"
 msgstr "कनेक्शन ID दिखाएँ"
 
@@ -48399,7 +48400,7 @@ msgid "Voice mute"
 msgstr "वॉइस म्यूट"
 
 #. Aria label on the voice participants avatar list container.
-#: src/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList.tsx
+#: src/features/voice/components/VoiceParticipantAvatarList.tsx
 msgid "Voice participants"
 msgstr "वॉइस प्रतिभागी"
 
