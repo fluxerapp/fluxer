@@ -3,13 +3,12 @@
 .badgeWrapper {
 	display: inline-flex;
 	align-items: center;
-	justify-content: center;
 }
 
 .badgeRow {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.375rem;
+	gap: var(--guild-badge-row-gap, 0.25rem);
 }
 
 .badgeRow > .badgeRow {
@@ -40,8 +39,8 @@
 
 .badgeOnLightSurface {
 	flex-shrink: 0;
-	--guild-badge-seal: var(--brand-primary-light);
-	--guild-badge-icon: var(--auth-surface, var(--background-secondary));
+	--guild-badge-seal: var(--guild-badge-seal-override, var(--brand-primary-fill));
+	--guild-badge-icon: var(--guild-badge-icon-override, var(--brand-primary));
 }
 
 :global(.theme-light) .badgeOnLightSurface {

@@ -244,6 +244,10 @@
 }
 
 .triggerIcon {
+	transition: transform 0.2s ease;
+}
+
+:global(html.auth-page) .triggerIcon {
 	transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -285,27 +289,30 @@
 	box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 0.24);
 	overflow: hidden;
 	color: var(--text-primary);
+}
+
+:global(html.auth-page) .popup {
 	transform-origin: var(--transform-origin);
 	transition:
 		opacity 120ms cubic-bezier(0.2, 0, 0, 1),
 		transform 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.popup[data-starting-style] {
+:global(html.auth-page) .popup[data-starting-style] {
 	opacity: 0;
 	transform: translateY(0.25rem) scale(0.98);
 }
 
-.popup[data-ending-style] {
+:global(html.auth-page) .popup[data-ending-style] {
 	opacity: 0;
 	transform: translateY(0.25rem);
 }
 
-.positioner[data-side='top'] .popup[data-starting-style] {
+:global(html.auth-page) .positioner[data-side='top'] .popup[data-starting-style] {
 	transform: translateY(-0.25rem) scale(0.98);
 }
 
-.positioner[data-side='top'] .popup[data-ending-style] {
+:global(html.auth-page) .positioner[data-side='top'] .popup[data-ending-style] {
 	transform: translateY(-0.25rem);
 }
 

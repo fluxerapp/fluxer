@@ -13,6 +13,9 @@
 	align-items: center;
 	column-gap: 0.5rem;
 	max-inline-size: 100%;
+	--guild-badge-row-gap: 0.375rem;
+	--guild-badge-seal-override: var(--brand-primary-light);
+	--guild-badge-icon-override: var(--auth-surface, var(--background-secondary));
 }
 
 .titleRow > bdi {
