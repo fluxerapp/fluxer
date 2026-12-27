@@ -19,8 +19,7 @@ import {presentVoiceStageEntries, type VoiceStage} from '@app/features/voice/eng
 import {selectVoiceStagePhaseFor, useVoiceStage} from '@app/features/voice/engine/VoiceStageSelectors';
 import type {VoiceStagePhase} from '@app/features/voice/presentation/VoiceStagePhase';
 import {getCompactCallHeightKey} from '@app/features/voice/state/CompactVoiceCallHeight';
-import FluxerVoiceRollout from '@app/features/voice/state/FluxerVoiceRollout';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import {useStageCounts} from '@app/features/voice/state/StageChannels';
 import {DISCONNECTED_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {useLingui} from '@lingui/react/macro';
@@ -49,7 +48,7 @@ export function useVoiceStageSurface(channel: Channel): VoiceStageSurface {
 	const stageCounts = useStageCounts(isStage ? guildId : null, isStage ? channel.id : null);
 	const statusText = useConnectionLabel(connectionState, stageCounts.speakers + stageCounts.listeners);
 	let ariaLabel = i18n._(isStage ? STAGE_LABEL_DESCRIPTOR : VOICE_STAGE_LABEL_DESCRIPTOR, {channelName});
-	if (isStage && !(isFluxerVoiceSwitchOn() && FluxerVoiceRollout.enabled)) {
+	if (isStage && !isFluxerVoiceUiIn(channel.id)) {
 		if (!phase.isCallTarget) {
 			ariaLabel = i18n._(STAGE_CALL_DESCRIPTOR, {statusText: i18n._(DISCONNECTED_DESCRIPTOR)});
 		} else if (asVoiceEngineConnectionState(connectionState) !== VoiceEngineConnectionState.Connected) {

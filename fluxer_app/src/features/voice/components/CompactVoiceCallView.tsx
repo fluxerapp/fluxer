@@ -5,7 +5,7 @@ import {LazyCompactVoiceCallViewInner} from '@app/features/voice/components/Lazy
 import {LiveKitCompactVoiceCallPlaceholderView} from '@app/features/voice/components/livekit_compact_call_view/LiveKitCompactVoiceCallPlaceholderView';
 import {useVoiceCallViewPresence} from '@app/features/voice/components/useVoiceCallViewPresence';
 import {selectVoiceStagePhaseFor} from '@app/features/voice/engine/VoiceStageSelectors';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
@@ -44,7 +44,7 @@ const FluxerCompactVoiceCallView: React.FC<CompactVoiceCallViewProps> = observer
 );
 
 export const CompactVoiceCallView: React.FC<CompactVoiceCallViewProps> = observer(function CompactVoiceCallView(props) {
-	return isFluxerVoiceSwitchOn() ? (
+	return isFluxerVoiceUiIn(props.channel.id) ? (
 		<FluxerCompactVoiceCallView {...props} data-flx="voice.compact-voice-call-view.fluxer-compact-voice-call-view" />
 	) : (
 		<LiveKitCompactVoiceCallView {...props} data-flx="voice.compact-voice-call-view.live-kit-compact-voice-call-view" />

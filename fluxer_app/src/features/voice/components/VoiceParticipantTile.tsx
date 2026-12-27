@@ -154,6 +154,7 @@ import {
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiActive} from '@app/features/voice/state/FluxerVoiceUi';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import ParticipantVolume, {isStreamAudioPlaybackEnabled} from '@app/features/voice/state/ParticipantVolume';
 import PopoutWindowManager, {getVoiceTilePopoutKey} from '@app/features/voice/state/PopoutWindowManager';
@@ -223,7 +224,7 @@ function getVoiceMediaGraphSnapshotForTile() {
 }
 
 export const VoiceParticipantTile = observer((props: VoiceParticipantTileProps) =>
-	isFluxerVoiceSwitchOn() ? (
+	isFluxerVoiceUiActive() ? (
 		<FluxerVoiceParticipantTile {...props} data-flx="voice.voice-participant-tile.fluxer-voice-participant-tile" />
 	) : (
 		<LiveKitVoiceParticipantTile {...props} data-flx="voice.voice-participant-tile.live-kit-voice-participant-tile" />

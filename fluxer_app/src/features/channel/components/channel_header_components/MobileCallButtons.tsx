@@ -20,7 +20,7 @@ import {accountGateReason, openAccountGateFlow} from '@app/features/user/utils/A
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import CallState from '@app/features/voice/state/CallState';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import * as CallUtils from '@app/features/voice/utils/CallUtils';
@@ -193,7 +193,7 @@ export const MobileCallButtons = observer(function MobileCallButtons({
 	channel: Channel;
 	recipient: User | null | undefined;
 }) {
-	if (!isFluxerVoiceSwitchOn())
+	if (!isFluxerVoiceUiIn(channel.id))
 		return (
 			<LiveKitMobileCallButtons
 				channel={channel}

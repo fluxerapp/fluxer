@@ -11,7 +11,7 @@ import {
 	isScreenShareAudioPublicationLike,
 	VoiceTrackSource,
 } from '@app/features/voice/engine/VoiceTrackSource';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiActive} from '@app/features/voice/state/FluxerVoiceUi';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {clampRemoteVoiceVolumePercent, voiceVolumeMaxPercent} from '@app/features/voice/utils/VoiceVolumeUtils';
@@ -65,7 +65,7 @@ const FocusedStreamVolumeControlUnscoped: React.FC<FocusedStreamVolumeControlPro
 					clampRemoteVoiceVolumePercent(StreamAudioPrefs.getVolume(streamKey, userId), fluxerVoiceRoomActive) / 100
 				}
 				isMuted={isMuted}
-				mutedDisplay={isFluxerVoiceSwitchOn() ? 'dimmed' : 'zero'}
+				mutedDisplay={isFluxerVoiceUiActive() ? 'dimmed' : 'zero'}
 				maxVolume={voiceVolumeMaxPercent(fluxerVoiceRoomActive) / 100}
 				onVolumeChange={handleVolumeChange}
 				onToggleMute={handleToggleMute}

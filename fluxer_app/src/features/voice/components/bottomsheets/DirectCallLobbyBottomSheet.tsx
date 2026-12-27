@@ -31,7 +31,7 @@ import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/Med
 import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuards';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useVoiceCameraControlSignals} from '@app/features/voice/hooks/useVoiceCameraControlSignals';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {getVoiceCameraControlLabel} from '@app/features/voice/utils/VoiceCameraControlLabel';
@@ -377,7 +377,7 @@ const FluxerDirectCallLobbyBottomSheet = observer(function FluxerDirectCallLobby
 export const DirectCallLobbyBottomSheet = observer(function DirectCallLobbyBottomSheet(
 	props: DirectCallLobbyBottomSheetProps,
 ) {
-	return isFluxerVoiceSwitchOn() ? (
+	return isFluxerVoiceUiIn(props.channel.id) ? (
 		<FluxerDirectCallLobbyBottomSheet
 			{...props}
 			data-flx="voice.direct-call-lobby-bottom-sheet.fluxer-direct-call-lobby-bottom-sheet"

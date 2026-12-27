@@ -9,6 +9,7 @@ import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {
 	noteConnectedCallCaptureEngine,
+	setConfirmedCallRoomEngine,
 	setFluxerVoiceCaptureActive,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {
@@ -653,10 +654,17 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			previousRoom: context.hotSwap.previousRoom as Room | null,
 			inProgress: context.hotSwap.inProgress,
 		};
-		const fluxerVoiceRoom =
-			this.currentRoomEngine(context.connectionAttemptId, this.connectionState.room) === VoiceRoomEngine.FLUXER_VOICE;
+		const roomEngine = this.currentRoomEngine(context.connectionAttemptId, this.connectionState.room);
+		const fluxerVoiceRoom = roomEngine === VoiceRoomEngine.FLUXER_VOICE;
 		voiceCallPriorityHold.set((context.connected || context.reconnecting) && fluxerVoiceRoom);
 		setFluxerVoiceCaptureActive((context.connecting || context.connected) && fluxerVoiceRoom);
+		setConfirmedCallRoomEngine(
+			roomEngine === null ||
+				context.channelId === null ||
+				!(context.connecting || context.connected || context.reconnecting)
+				? null
+				: {channelId: context.channelId, engine: fluxerVoiceRoom ? 'fluxerVoice' : 'livekit'},
+		);
 		if (context.connected && this.connectionState.room !== null) {
 			noteConnectedCallCaptureEngine(fluxerVoiceRoom ? 'fluxerVoice' : 'livekit');
 		}

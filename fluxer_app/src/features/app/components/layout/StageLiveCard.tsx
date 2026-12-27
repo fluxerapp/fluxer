@@ -22,8 +22,7 @@ import {openStageTopicModal, openStartStageDraft} from '@app/features/voice/comp
 import {useVoiceParticipantAvatarEntries} from '@app/features/voice/components/VoiceParticipantAvatarList';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
-import FluxerVoiceRollout from '@app/features/voice/state/FluxerVoiceRollout';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import StageChannels, {type StageInstance, useStageCounts} from '@app/features/voice/state/StageChannels';
 import StageLiveCardDismissals from '@app/features/voice/state/StageLiveCardDismissals';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
@@ -364,7 +363,7 @@ const StageLiveCard = observer(function StageLiveCard({guild, selectedChannelId}
 		? pickLiveStage(
 				guild,
 				connected?.id ?? null,
-				isFluxerVoiceSwitchOn() && FluxerVoiceRollout.enabled ? selectedChannelId : null,
+				selectedChannelId !== null && isFluxerVoiceUiIn(selectedChannelId) ? selectedChannelId : null,
 			)
 		: null;
 	let desired: CardState | null = null;

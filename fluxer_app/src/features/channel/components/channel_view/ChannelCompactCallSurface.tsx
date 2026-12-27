@@ -4,7 +4,7 @@ import styles from '@app/features/channel/components/ChannelIndexPage.module.css
 import type {Channel} from '@app/features/channel/models/Channel';
 import {CompactVoiceCallView} from '@app/features/voice/components/CompactVoiceCallView';
 import type {CompactVoiceCallStageSlot} from '@app/features/voice/components/compact_voice_call_view/shared';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -41,7 +41,7 @@ export const ChannelCompactCallSurface = observer(function ChannelCompactCallSur
 	return (
 		<div
 			className={clsx(styles.compactCallWrapper, isExpanded && styles.compactCallWrapperExpanded)}
-			data-jump-section={isFluxerVoiceSwitchOn() ? 'call' : undefined}
+			data-jump-section={isFluxerVoiceUiIn(channel.id) ? 'call' : undefined}
 			data-flx="channel.channel-view.channel-compact-call-surface.compact-call-wrapper"
 		>
 			<CompactVoiceCallView

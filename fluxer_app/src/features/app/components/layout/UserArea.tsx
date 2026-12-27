@@ -43,8 +43,7 @@ import {isPushToTalkActiveFromAppState} from '@app/features/voice/engine/VoiceAu
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
-import FluxerVoiceRollout from '@app/features/voice/state/FluxerVoiceRollout';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiActive} from '@app/features/voice/state/FluxerVoiceUi';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
@@ -165,7 +164,7 @@ const UserAreaInner = observer(
 		const settingsLabel = privacySetupPending
 			? i18n._(USER_SETTINGS_PRIVACY_REVIEW_NEEDED_DESCRIPTOR)
 			: i18n._(USER_SETTINGS_LABEL_DESCRIPTOR);
-		const fluxerVoicePanel = isFluxerVoiceSwitchOn() && FluxerVoiceRollout.enabled;
+		const fluxerVoicePanel = isFluxerVoiceUiActive();
 		let panelChannelId: string | null = null;
 		if (!MobileLayout.enabled) {
 			panelChannelId = fluxerVoicePanel ? (VoiceRuntime.panelTarget?.channelId ?? null) : VoiceRuntime.channelId;

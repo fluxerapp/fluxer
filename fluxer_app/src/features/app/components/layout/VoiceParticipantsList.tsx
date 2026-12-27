@@ -16,7 +16,7 @@ import {
 import {isVoiceSpeakingShown, selectChannelVoiceMembers} from '@app/features/voice/engine/ChannelVoiceMembers';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import {useVoiceSpeakingVersion} from '@app/features/voice/engine/VoiceSpeakingStore';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import {voiceParticipantRowKey} from '@app/features/voice/utils/VoiceParticipantRows';
@@ -43,7 +43,7 @@ function hasUserWithSeveralConnections(voiceStates: Readonly<Record<string, {use
 }
 
 export const VoiceParticipantsList = observer(({guild, channel}: {guild: Guild; channel: Channel}) =>
-	isFluxerVoiceSwitchOn() ? (
+	isFluxerVoiceUiIn(channel.id) ? (
 		<FluxerVoiceParticipantsList
 			guild={guild}
 			channel={channel}

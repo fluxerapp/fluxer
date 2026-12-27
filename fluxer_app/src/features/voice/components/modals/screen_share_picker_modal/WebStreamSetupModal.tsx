@@ -18,7 +18,7 @@ import {
 	selectStreamSettingsQualityMenuState,
 } from '@app/features/voice/components/StreamSettingsMenuContentStateMachine';
 import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiActive} from '@app/features/voice/state/FluxerVoiceUi';
 import ScreenSharePreviewSession from '@app/features/voice/state/ScreenSharePreviewSession';
 import VoiceSettings, {type StreamingMode} from '@app/features/voice/state/VoiceSettings';
 import {
@@ -313,7 +313,7 @@ export const WebStreamSetupModal = observer(() => {
 								data-flx="voice.web-stream-setup-modal.share-audio"
 							/>
 						)}
-						{isFluxerVoiceSwitchOn() ? (
+						{isFluxerVoiceUiActive() ? (
 							<div className={styles.previewSwitch} data-flx="voice.web-stream-setup-modal.preview-switch">
 								{previewSwitch}
 								{ScreenSharePreviewSession.appliesPerStream() && (
