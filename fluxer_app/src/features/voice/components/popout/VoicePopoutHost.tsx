@@ -14,7 +14,7 @@ import {
 	asVoiceEngineConnectionState,
 	VoiceEngineConnectionState,
 } from '@app/features/voice/engine/VoiceConnectionStateMachine';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import PopoutWindowManager, {
 	isVoicePopoutAlwaysOnTopSupported,
 	VOICE_CALL_POPOUT_DEFAULT_HEIGHT,
@@ -54,7 +54,7 @@ const VoiceCallPopoutContent = observer(function VoiceCallPopoutContent({
 	return (
 		<div className={styles.callContent} data-flx="voice.voice-popout-host.call-content">
 			<div
-				className={clsx(styles.callMain, isFluxerVoiceSwitchOn() && voiceCallStyles.popoutCallContainer)}
+				className={clsx(styles.callMain, isFluxerVoiceUiIn(channel.id) && voiceCallStyles.popoutCallContainer)}
 				data-flx="voice.voice-popout-host.call-main"
 			>
 				<VoiceCallView channel={channel} inPopout data-flx="voice.voice-popout-host.voice-call-view" />

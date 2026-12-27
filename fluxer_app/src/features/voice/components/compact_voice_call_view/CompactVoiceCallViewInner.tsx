@@ -34,7 +34,7 @@ import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import OwnCameraHandoff from '@app/features/voice/engine/OwnCameraHandoff';
 import {SELF_VOICE_MEMBER_KEY} from '@app/features/voice/engine/PendingSelfVoiceState';
 import {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import PopoutWindowManager, {
 	getVoiceCallPopoutKey,
 	isVoicePopoutSupported,
@@ -438,7 +438,7 @@ const FluxerCompactVoiceCallViewInner: React.FC<CompactVoiceCallViewProps> = obs
 );
 
 const CompactVoiceCallViewInnerUnscoped: React.FC<CompactVoiceCallViewProps> = observer((props) =>
-	isFluxerVoiceSwitchOn() ? (
+	isFluxerVoiceUiIn(props.channel.id) ? (
 		<FluxerCompactVoiceCallViewInner
 			{...props}
 			data-flx="voice.compact-voice-call-view.compact-voice-call-view-inner.fluxer-compact-voice-call-view-inner"

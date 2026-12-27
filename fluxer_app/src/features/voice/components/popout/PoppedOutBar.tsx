@@ -8,7 +8,7 @@ import {
 	FOCUS_WINDOW_DESCRIPTOR,
 	STAGE_POPPED_OUT_DESCRIPTOR,
 } from '@app/features/voice/components/popout/PoppedOutOverlay';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import PopoutWindowManager, {getVoiceCallPopoutKey} from '@app/features/voice/state/PopoutWindowManager';
 import {POP_BACK_IN_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {useLingui} from '@lingui/react/macro';
@@ -21,7 +21,7 @@ export const PoppedOutBar = observer(function PoppedOutBar({channelId, stage}: {
 	return (
 		<div
 			className={styles.bar}
-			data-jump-section={isFluxerVoiceSwitchOn() ? 'call' : undefined}
+			data-jump-section={isFluxerVoiceUiIn(channelId) ? 'call' : undefined}
 			data-flx="voice.popped-out-bar.bar"
 		>
 			<div className={styles.status} role="status" data-flx="voice.popped-out-bar.status">

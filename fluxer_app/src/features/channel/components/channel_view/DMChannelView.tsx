@@ -66,7 +66,7 @@ import type {VoiceJoinInputEvent} from '@app/features/voice/engine/VoiceJoinGuar
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {useCompactCallExpansionState} from '@app/features/voice/hooks/useCompactCallExpansionState';
 import {COMPACT_VOICE_CALL_HEIGHT_MIN, getCompactCallHeightKey} from '@app/features/voice/state/CompactVoiceCallHeight';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import PopoutWindowManager from '@app/features/voice/state/PopoutWindowManager';
 import {VOICE_CALL_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {useFluxerDocumentTitle} from '@app/features/window/hooks/useFluxerDocumentTitle';
@@ -631,7 +631,7 @@ const FluxerDMChannelView = observer(({channelId}: DMChannelViewProps) => {
 });
 
 export const DMChannelView = observer(function DMChannelView({channelId}: DMChannelViewProps) {
-	return isFluxerVoiceSwitchOn() ? (
+	return isFluxerVoiceUiIn(channelId) ? (
 		<FluxerDMChannelView channelId={channelId} data-flx="channel.channel-view.dm-channel-view.fluxer-dm-channel-view" />
 	) : (
 		<LiveKitDMChannelView

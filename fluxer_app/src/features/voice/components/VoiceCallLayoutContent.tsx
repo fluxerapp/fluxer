@@ -24,7 +24,7 @@ import type {VoiceGridEntry, VoiceGridTrackEntry} from '@app/features/voice/comp
 import {VoiceParticipantTile} from '@app/features/voice/components/VoiceParticipantTile';
 import {isActiveRoomFluxerVoice} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import VoiceGalleryView from '@app/features/voice/state/VoiceGalleryView';
 import {voiceGalleryOnScreenVideo} from '@app/features/voice/utils/VoiceGalleryPaging';
@@ -743,13 +743,14 @@ export const VoiceCallLayoutContent = observer(function VoiceCallLayoutContent({
 		onGridCapacityChange,
 		shouldWrapScreenShareGrid,
 	]);
+	const fluxerVoiceUi = isFluxerVoiceUiIn(channel.id);
 	const mainContentNode = useMemo(() => {
 		switch (mainLayout) {
 			case 'focus':
 				return focusLayoutNode;
 			default:
-				return isFluxerVoiceSwitchOn() ? gridLayoutNode : liveKitGridLayoutNode;
+				return fluxerVoiceUi ? gridLayoutNode : liveKitGridLayoutNode;
 		}
-	}, [focusLayoutNode, gridLayoutNode, liveKitGridLayoutNode, mainLayout]);
+	}, [fluxerVoiceUi, focusLayoutNode, gridLayoutNode, liveKitGridLayoutNode, mainLayout]);
 	return <>{mainContentNode}</>;
 });

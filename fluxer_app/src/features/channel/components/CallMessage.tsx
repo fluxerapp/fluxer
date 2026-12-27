@@ -19,7 +19,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {getCurrentLocale, getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
 import * as CallCommands from '@app/features/voice/commands/CallCommands';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -183,7 +183,7 @@ const LiveKitCallMessage = observer(({message}: {message: Message}) => {
 });
 
 export const CallMessage = observer(({message}: {message: Message}) =>
-	isFluxerVoiceSwitchOn() ? (
+	isFluxerVoiceUiIn(message.channelId) ? (
 		<FluxerVoiceCallMessage message={message} data-flx="channel.call-message.fluxer-voice-call-message" />
 	) : (
 		<LiveKitCallMessage message={message} data-flx="channel.call-message.live-kit-call-message" />

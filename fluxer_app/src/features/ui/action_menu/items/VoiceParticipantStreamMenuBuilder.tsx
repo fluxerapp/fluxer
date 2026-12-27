@@ -50,7 +50,7 @@ import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiActive} from '@app/features/voice/state/FluxerVoiceUi';
 import PopoutWindowManager, {isVoicePopoutSupported} from '@app/features/voice/state/PopoutWindowManager';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
@@ -179,7 +179,7 @@ function buildStreamAudioActions(
 			value: streamVolume,
 			minValue: 0,
 			maxValue: streamVolumeMax,
-			dimmed: isStreamMuted && isFluxerVoiceSwitchOn(),
+			dimmed: isStreamMuted && isFluxerVoiceUiActive(),
 			onChange: (value: number) => {
 				StreamAudioPrefs.setVolume(source.streamKey, userId, value);
 				VoiceRuntime.engine?.applyLocalAudioPreferencesForUser(userId);
@@ -232,7 +232,7 @@ function buildStreamPopoutAction(options: VoiceParticipantStreamMenuBuilderOptio
 function buildStreamHideTileAction(options: VoiceParticipantStreamMenuBuilderOptions): MenuItemType | null {
 	const {i18n, source, participantIdentity, userId, isCurrentUserConnectedToVoice, onClose} = options;
 	const callId = VoiceRuntime.connectionId;
-	if (!isFluxerVoiceSwitchOn()) return null;
+	if (!isFluxerVoiceUiActive()) return null;
 	if (source.state.kind !== 'remote-watched' || !participantIdentity || !callId || !isCurrentUserConnectedToVoice) {
 		return null;
 	}

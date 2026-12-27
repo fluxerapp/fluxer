@@ -55,8 +55,7 @@ import {selectVoiceStagePhaseFor} from '@app/features/voice/engine/VoiceStageSel
 import {useCompactCallExpansionState} from '@app/features/voice/hooks/useCompactCallExpansionState';
 import {usePendingVoiceConnection} from '@app/features/voice/hooks/usePendingVoiceConnection';
 import {getGuildVoiceCallExpansionKey} from '@app/features/voice/state/CompactVoiceCallHeight';
-import FluxerVoiceRollout from '@app/features/voice/state/FluxerVoiceRollout';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import PopoutWindowManager from '@app/features/voice/state/PopoutWindowManager';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import StagePanel, {type StagePanelKind} from '@app/features/voice/state/StagePanel';
@@ -300,8 +299,7 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 	const stagePhase = isVoiceChannel ? selectVoiceStagePhaseFor(channel?.guildId ?? null, channelId) : null;
 	const isCallTargetThisChannel = stagePhase?.isCallTarget === true && !stageDraftHidden;
 	const isCallRevealedHere = stagePhase?.revealed === true && VoiceRuntime.room !== null && !stageDraftHidden;
-	const fluxerVoiceSwitch = isFluxerVoiceSwitchOn();
-	const fluxerVoice = fluxerVoiceSwitch && FluxerVoiceRollout.enabled;
+	const fluxerVoice = isFluxerVoiceUiIn(channelId);
 	const isConnectedToThisChannel = Boolean(
 		isVoiceChannel &&
 			VoiceRuntime.channelId === channelId &&
@@ -309,11 +307,11 @@ export const GuildChannelView = observer(({channelId, guildId}: GuildChannelView
 			(VoiceRuntime.room || channel?.isStage()) &&
 			!stageDraftHidden,
 	);
-	const callShownHere = fluxerVoiceSwitch ? isCallTargetThisChannel : isConnectedToThisChannel;
-	const callMediaShownHere = fluxerVoiceSwitch ? isCallRevealedHere : isConnectedToThisChannel;
+	const callShownHere = fluxerVoice ? isCallTargetThisChannel : isConnectedToThisChannel;
+	const callMediaShownHere = fluxerVoice ? isCallRevealedHere : isConnectedToThisChannel;
 	let compactCallMediaMode: 'live' | 'placeholder' | undefined;
-	if (!fluxerVoiceSwitch) compactCallMediaMode = isConnectedToThisChannel ? 'live' : 'placeholder';
-	const compactCallAudioOnly = fluxerVoiceSwitch ? undefined : !isConnectedToThisChannel;
+	if (!fluxerVoice) compactCallMediaMode = isConnectedToThisChannel ? 'live' : 'placeholder';
+	const compactCallAudioOnly = fluxerVoice ? undefined : !isConnectedToThisChannel;
 	const showPoppedOutChat =
 		callShownHere &&
 		!isMobileLayout &&

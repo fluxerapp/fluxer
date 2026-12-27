@@ -80,6 +80,7 @@ import {useMediaDevices} from '@app/features/voice/hooks/useMediaDevices';
 import {useVoiceCameraControlSignals} from '@app/features/voice/hooks/useVoiceCameraControlSignals';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiActive} from '@app/features/voice/state/FluxerVoiceUi';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
@@ -1256,7 +1257,7 @@ function StageControlSlot({shown, children}: {shown: boolean; children: React.Re
 }
 
 export const VoiceControlBar = observer(() =>
-	isFluxerVoiceSwitchOn() ? (
+	isFluxerVoiceUiActive() ? (
 		<FluxerVoiceControlBar data-flx="voice.voice-control-bar.fluxer-voice-control-bar" />
 	) : (
 		<LiveKitVoiceControlBar data-flx="voice.voice-control-bar.live-kit-voice-control-bar" />

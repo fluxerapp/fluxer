@@ -86,6 +86,7 @@ import {selectVoiceStagePhaseFor} from '@app/features/voice/engine/VoiceStageSel
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import PopoutWindowManager, {
 	getVoiceCallPopoutKey,
 	isVoicePopoutSupported,
@@ -188,7 +189,8 @@ const VoiceCallViewInner = observer(
 		const [isMobileStatsSheetOpen, setIsMobileStatsSheetOpen] = useState(false);
 		const {isOpen: isStatsPopoutOpen, openProps: statsPopoutProps} = usePopout(VOICE_CALL_STATS_POPOUT_ID);
 		const isStatsOpen = isMobile ? isMobileStatsSheetOpen : isStatsPopoutOpen;
-		const VoiceDetailsPopout = isFluxerVoiceSwitchOn() ? FluxerVoiceDetailsPopout : LiveKitVoiceDetailsPopout;
+		const fluxerVoiceUi = isFluxerVoiceUiIn(channel.id);
+		const VoiceDetailsPopout = fluxerVoiceUi ? FluxerVoiceDetailsPopout : LiveKitVoiceDetailsPopout;
 		const [isCallSheetOpen, setIsCallSheetOpen] = useState(false);
 		const [isSpectatorsPopoutOpen, setIsSpectatorsPopoutOpen] = useState(false);
 		const {
@@ -420,17 +422,16 @@ const VoiceCallViewInner = observer(
 				clearHudPointerTimeout();
 				setIsPointerHudActive(false);
 			};
-			const blursHud = isFluxerVoiceSwitchOn();
 			container.addEventListener('focusin', handleFocusIn);
 			container.addEventListener('focusout', handleFocusOut);
-			if (blursHud) ownerWindow.addEventListener('blur', handleWindowBlur);
+			if (fluxerVoiceUi) ownerWindow.addEventListener('blur', handleWindowBlur);
 			return () => {
 				container.removeEventListener('focusin', handleFocusIn);
 				container.removeEventListener('focusout', handleFocusOut);
 				ownerWindow.removeEventListener('blur', handleWindowBlur);
 				clearHudPointerTimeout();
 			};
-		}, [clearHudPointerTimeout]);
+		}, [clearHudPointerTimeout, fluxerVoiceUi]);
 		const isHudVisible = isVoiceHudVisible({
 			pointerActive: isPointerHudActive,
 			pinned: isChromePinned,
@@ -532,22 +533,22 @@ const VoiceCallViewInner = observer(
 					ref={containerRef}
 					data-voice-call-root
 					data-voice-call-popped-out={isPoppedOut ? 'true' : undefined}
-					data-voice-stage-reconnecting={fluxerVoice && stagePhase.status === 'reconnecting' ? 'true' : undefined}
-					aria-busy={fluxerVoice && stagePhase.busy ? 'true' : undefined}
+					data-voice-stage-reconnecting={fluxerVoiceUi && stagePhase.status === 'reconnecting' ? 'true' : undefined}
+					aria-busy={fluxerVoiceUi && stagePhase.busy ? 'true' : undefined}
 					className={clsx(
 						styles.root,
 						styles.voiceRoot,
 						isStage && stageTokens.tokens,
 						isStage && styles.stageHud,
-						fluxerVoice && stageStyles.stageRoot,
+						fluxerVoiceUi && stageStyles.stageRoot,
 						isFocusFullscreenLayout && styles.rootFocused,
 						isVoiceCallAppFullscreen && styles.voiceCallFullscreen,
 						mobileFocusMembersVisible && styles.mobileFocusMembersVisible,
-						fluxerVoice && isHudVisible && styles.hudVisible,
-						!fluxerVoice && styles.liveKitHud,
-						!fluxerVoice && isPointerHudActive && styles.pointerActive,
-						!fluxerVoice && isChromePinned && styles.contextMenuActive,
-						!fluxerVoice && keyboardModeEnabled && styles.keyboardModeActive,
+						fluxerVoiceUi && isHudVisible && styles.hudVisible,
+						!fluxerVoiceUi && styles.liveKitHud,
+						!fluxerVoiceUi && isPointerHudActive && styles.pointerActive,
+						!fluxerVoiceUi && isChromePinned && styles.contextMenuActive,
+						!fluxerVoiceUi && keyboardModeEnabled && styles.keyboardModeActive,
 						stageHudPinned && styles.stageHudPinned,
 					)}
 					style={{'--voice-call-corner-lift': `${cornerLift}px`} as React.CSSProperties}
@@ -649,7 +650,7 @@ const VoiceCallViewInner = observer(
 										>
 											{channel.name ?? ''}
 										</span>
-										{fluxerVoice && (
+										{fluxerVoiceUi && (
 											<VoiceStageStatusLine
 												guildId={channel.guildId ?? null}
 												channelId={channel.id}
@@ -695,7 +696,7 @@ const VoiceCallViewInner = observer(
 										data-flx="voice.voice-call-view.voice-call-view-inner.channel-header-icon.toggle-favorite"
 									/>
 								)}
-								{!fluxerVoice && connectionStateText && (
+								{!fluxerVoiceUi && connectionStateText && (
 									<div
 										className={clsx(
 											styles.connectionStatusContainer,
@@ -784,7 +785,7 @@ const VoiceCallViewInner = observer(
 							CALL_SURFACE_CLASS_NAME,
 							isStage ? styles.stageControlBar : [styles.voiceChrome, styles.voiceEdgeFadeBottom],
 							isStage && (isFocusFullscreenLayout ? styles.stageHudItem : styles.stageHudBar),
-							isStage && !fluxerVoice && styles.stageHudItem,
+							isStage && !fluxerVoiceUi && styles.stageHudItem,
 						)}
 						data-flx="voice.voice-call-view.voice-call-view-inner.control-bar-container"
 					>
@@ -931,7 +932,7 @@ const VoiceCallPendingView = observer(function VoiceCallPendingView({
 				isVoiceCallAppFullscreen && styles.voiceCallFullscreen,
 			)}
 			aria-busy={
-				!isFluxerVoiceSwitchOn() || selectVoiceStagePhaseFor(channel.guildId ?? null, channel.id).busy
+				!isFluxerVoiceUiIn(channel.id) || selectVoiceStagePhaseFor(channel.guildId ?? null, channel.id).busy
 					? 'true'
 					: undefined
 			}
@@ -985,7 +986,7 @@ const VoiceCallPendingView = observer(function VoiceCallPendingView({
 							<span className={channelHeaderStyles.channelName} data-flx="voice.voice-call-view.pending.channel-name">
 								{channel.name ?? ''}
 							</span>
-							{isFluxerVoiceSwitchOn() && (
+							{isFluxerVoiceUiIn(channel.id) && (
 								<VoiceStageStatusLine
 									guildId={channel.guildId ?? null}
 									channelId={channel.id}

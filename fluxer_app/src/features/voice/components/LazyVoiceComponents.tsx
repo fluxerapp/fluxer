@@ -10,14 +10,14 @@ import {VoiceStageFrame} from '@app/features/voice/components/stage/VoiceStageFr
 import type {VoiceCallView} from '@app/features/voice/components/VoiceCallView';
 import type {VoiceAudioSettingsMenu} from '@app/features/voice/components/VoiceSettingsMenus';
 import type {VoiceDetailsPopout} from '@app/features/voice/components/voice_connection_status/VoiceDetailsPopout';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
 type NoProps = Record<string, never>;
 
 const CompactVoiceCallLoadingFrame = observer(function CompactVoiceCallLoadingFrame(props: CompactVoiceCallViewProps) {
-	if (!isFluxerVoiceSwitchOn()) return null;
+	if (!isFluxerVoiceUiIn(props.channel.id)) return null;
 	return (
 		<VoiceStageFrame
 			{...props}

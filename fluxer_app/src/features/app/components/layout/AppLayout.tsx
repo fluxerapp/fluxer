@@ -14,7 +14,7 @@ import {NewDeviceMonitoringManager} from '@app/features/voice/components/NewDevi
 import {StageSessionManager} from '@app/features/voice/components/stage/StageSessionManager';
 import {VoiceCallAnnouncer} from '@app/features/voice/components/VoiceCallAnnouncer';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
-import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isFluxerVoiceUiActive} from '@app/features/voice/state/FluxerVoiceUi';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -38,7 +38,7 @@ export const AppLayout = observer(({children}: {children: React.ReactNode}) => {
 			{managersEnabled && <StageSessionManager data-flx="app.app-layout.stage-session-manager" />}
 			{managersEnabled && <RecoveryKitReminderGate data-flx="app.app-layout.recovery-kit-reminder-gate" />}
 			{managersEnabled && <LinuxAppMenuEntryPromptGate data-flx="app.app-layout.linux-app-menu-entry-prompt-gate" />}
-			{isAuthenticated && isFluxerVoiceSwitchOn() && (
+			{isAuthenticated && isFluxerVoiceUiActive() && (
 				<VoiceCallAnnouncer data-flx="app.app-layout.voice-call-announcer" />
 			)}
 			<div

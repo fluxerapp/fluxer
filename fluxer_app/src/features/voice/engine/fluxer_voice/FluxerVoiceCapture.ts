@@ -3,7 +3,7 @@
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {fluxerVoiceJoinGate} from '@fluxer/voice_client/support';
-import {observable, runInAction} from 'mobx';
+import {compareStructural, observable, runInAction} from 'mobx';
 
 const fluxerVoiceCaptureActive = observable.box(false);
 
@@ -21,6 +21,21 @@ export function subscribeFluxerVoiceCaptureActive(listener: () => void): () => v
 }
 
 export type CallCaptureEngine = 'fluxerVoice' | 'livekit';
+
+export interface CallRoomEngine {
+	readonly channelId: string;
+	readonly engine: CallCaptureEngine;
+}
+
+const callRoomEngine = observable.box<CallRoomEngine | null>(null, {equals: compareStructural});
+
+export function confirmedCallRoomEngine(): CallRoomEngine | null {
+	return callRoomEngine.get();
+}
+
+export function setConfirmedCallRoomEngine(value: CallRoomEngine | null): void {
+	runInAction(() => callRoomEngine.set(value));
+}
 
 const LAST_CALL_CAPTURE_ENGINE_KEY = 'voice.last_call_capture_engine';
 
