@@ -38358,7 +38358,7 @@ msgid "Show back and forward buttons in the title bar to move through the places
 msgstr "Показувати кнопки «Назад» і «Вперед» у заголовку вікна, щоб переходити між місцями, де ви вже були."
 
 #. Developer voice status menu option for displaying participant avatars.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show call avatars"
 msgstr "Показувати аватари в дзвінку"
 
@@ -38398,7 +38398,7 @@ msgid "Show completions as you type"
 msgstr "Показувати підказки під час введення"
 
 #. Developer voice status menu option for displaying the voice connection identifier.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show connection ID"
 msgstr "Показати ідентифікатор підключення"
 
@@ -48399,7 +48399,7 @@ msgid "Voice mute"
 msgstr "Вимкнення мікрофона"
 
 #. Aria label on the voice participants avatar list container.
-#: src/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList.tsx
+#: src/features/voice/components/VoiceParticipantAvatarList.tsx
 msgid "Voice participants"
 msgstr "Учасники голосового чату"
 

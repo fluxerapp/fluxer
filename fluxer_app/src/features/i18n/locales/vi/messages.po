@@ -38358,7 +38358,7 @@ msgid "Show back and forward buttons in the title bar to move through the places
 msgstr "Hiện nút quay lại và tiến tới trên thanh tiêu đề để di chuyển giữa các nơi bạn đã ghé."
 
 #. Developer voice status menu option for displaying participant avatars.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show call avatars"
 msgstr "Hiện ảnh đại diện cuộc gọi"
 
@@ -38398,7 +38398,7 @@ msgid "Show completions as you type"
 msgstr "Hiện gợi ý hoàn thành khi bạn gõ"
 
 #. Developer voice status menu option for displaying the voice connection identifier.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show connection ID"
 msgstr "Hiện ID kết nối"
 
@@ -48399,7 +48399,7 @@ msgid "Voice mute"
 msgstr "Tắt micrô"
 
 #. Aria label on the voice participants avatar list container.
-#: src/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList.tsx
+#: src/features/voice/components/VoiceParticipantAvatarList.tsx
 msgid "Voice participants"
 msgstr "Người tham gia trò chuyện thoại"
 

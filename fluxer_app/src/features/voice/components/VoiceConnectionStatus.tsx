@@ -18,6 +18,10 @@ import {StageMusicToggle} from '@app/features/voice/components/stage/StageMusicT
 import {StageAcceptInviteButton} from '@app/features/voice/components/stage/StageRoleControls';
 import styles from '@app/features/voice/components/VoiceConnectionStatus.module.css';
 import {
+	useVoiceParticipantAvatarEntries,
+	VoiceParticipantSpeakingAvatarStack,
+} from '@app/features/voice/components/VoiceParticipantAvatarList';
+import {
 	getAudioProcessingTooltip,
 	isAudioProcessingActive,
 } from '@app/features/voice/components/voice_connection_status/shared';
@@ -25,8 +29,10 @@ import {
 	VoiceConnectionMediaRowPlaceholder,
 	VoiceConnectionPanel,
 	type VoiceConnectionPanelChannel,
+	type VoiceConnectionPanelConnectionId,
 } from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanel';
 import {selectVoiceConnectionPanelView} from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
+import {openVoiceConnectionStatusContextMenu} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusContextMenu';
 import {isSameVoiceCallTarget, type VoiceCallTarget} from '@app/features/voice/engine/VoiceCallSlot';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
@@ -39,9 +45,11 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {VoiceConnectStep, voiceConnectTimeline} from '@fluxer/voice_client/support';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
-import {useCallback, useEffect} from 'react';
+import type React from 'react';
+import {useCallback, useEffect, useLayoutEffect} from 'react';
 
 const LATENCY_HISTORY_SAMPLES = 30;
+const PANEL_ROWS_ATTRIBUTE = 'data-voice-panel-rows';
 
 function resolveChannel(target: VoiceCallTarget): VoiceConnectionPanelChannel {
 	const channel = Channels.getChannel(target.channelId);
@@ -53,6 +61,49 @@ function resolveChannel(target: VoiceCallTarget): VoiceConnectionPanelChannel {
 	const guild = target.guildId === null ? null : (Guilds.getGuild(target.guildId) ?? null);
 	if (guild === null) return {label: channelName, route: null};
 	return {label: `${channelName} / ${guild.name}`, route: Routes.guildChannel(guild.id, channel.id)};
+}
+
+interface VoiceConnectionPanelRows {
+	readonly connectionId: VoiceConnectionPanelConnectionId | null;
+	readonly avatars: boolean;
+}
+
+const NO_PANEL_ROWS: VoiceConnectionPanelRows = Object.freeze({connectionId: null, avatars: false});
+
+function selectVoiceConnectionPanelRows(target: VoiceCallTarget): VoiceConnectionPanelRows {
+	if (Channels.getChannel(target.channelId)?.isStage()) return NO_PANEL_ROWS;
+	const presentation = VoiceRuntime.presentation;
+	if (!isSameVoiceCallTarget(presentation.target, target)) return NO_PANEL_ROWS;
+	const view = selectVoiceConnectionPanelView({
+		presentation,
+		targetIsCurrent: true,
+		audible: VoiceRuntime.audibleInput,
+	});
+	const connectionId = VoiceRuntime.connectionId;
+	return {
+		connectionId:
+			VoiceSettings.showVoiceConnectionId && connectionId
+				? {id: connectionId, mobile: VoiceRuntime.engine?.getCurrentUserVoiceState()?.is_mobile ?? false}
+				: null,
+		avatars: VoiceSettings.showVoiceConnectionAvatarStack && view.status === 'connected',
+	};
+}
+
+function formatPanelRowsAttribute(rows: VoiceConnectionPanelRows): string {
+	const tokens: Array<string> = [];
+	if (rows.connectionId !== null) tokens.push('connection-id');
+	if (rows.avatars) tokens.push('avatars');
+	return tokens.join(' ');
+}
+
+function usePanelRowsAttribute(rows: VoiceConnectionPanelRows): void {
+	const value = formatPanelRowsAttribute(rows);
+	useLayoutEffect(() => {
+		if (value === '') return;
+		const root = document.documentElement;
+		root.setAttribute(PANEL_ROWS_ATTRIBUTE, value);
+		return () => root.removeAttribute(PANEL_ROWS_ATTRIBUTE);
+	}, [value]);
 }
 
 function openAudioProcessingModal(): void {
@@ -148,6 +199,13 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 				};
 	useEffect(() => preloadDetailsPopoutWhenIdle(), []);
 	useEffect(() => voiceConnectTimeline.mark(VoiceConnectStep.PANEL_MOUNTED), [target.guildId, target.channelId]);
+	const rows = selectVoiceConnectionPanelRows(target);
+	usePanelRowsAttribute(rows);
+	const avatarEntries = useVoiceParticipantAvatarEntries({guildId: target.guildId, channelId: target.channelId});
+	const onContextMenu = useCallback(
+		(event: React.MouseEvent<HTMLElement>) => openVoiceConnectionStatusContextMenu(event, i18n),
+		[i18n],
+	);
 	const onOpenProcessing = useCallback(openAudioProcessingModal, []);
 	const onDisconnect = useCallback(() => leaveVoiceChannelAsUser({fromLeaveButton: true}), []);
 	return (
@@ -159,6 +217,21 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 			processing={processing}
 			streaming={formatActiveScreenShareLabel(i18n, readActiveScreenShareLabel())}
 			stage={stage}
+			connectionId={rows.connectionId}
+			avatars={
+				rows.avatars ? (
+					<VoiceParticipantSpeakingAvatarStack
+						entries={avatarEntries}
+						guildId={target.guildId}
+						channelId={target.channelId}
+						size={32}
+						maxVisible={4}
+						deduplicateUsers
+						data-flx="voice.voice-connection-status.voice-participant-speaking-avatar-stack"
+					/>
+				) : null
+			}
+			onContextMenu={onContextMenu}
 			mediaRow={
 				MediaRow === null ? (
 					<VoiceConnectionMediaRowPlaceholder data-flx="voice.voice-connection-status.media-row-placeholder" />

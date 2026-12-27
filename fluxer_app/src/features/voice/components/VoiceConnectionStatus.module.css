@@ -182,6 +182,43 @@
 	flex-shrink: 0;
 }
 
+.connectionIdRow {
+	display: grid;
+	grid-template-columns: 1.25rem minmax(0, 1fr);
+	align-items: center;
+	column-gap: var(--spacing-1);
+	height: 1rem;
+	min-width: 0;
+	flex-shrink: 0;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-secondary);
+}
+
+.connectionIdIcon {
+	justify-self: center;
+	height: 0.875rem;
+	width: 0.875rem;
+	color: var(--text-tertiary);
+}
+
+.connectionIdValue {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.avatarRow {
+	display: flex;
+	align-items: center;
+	height: 2rem;
+	min-width: 0;
+	padding-inline-start: calc(1.25rem + var(--spacing-1));
+	flex-shrink: 0;
+}
+
 .mediaSection {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

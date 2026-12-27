@@ -37,6 +37,8 @@ import {useLingui} from '@lingui/react/macro';
 import {
 	ArrowClockwiseIcon,
 	CameraSlashIcon,
+	DesktopIcon,
+	DeviceMobileIcon,
 	LockSimpleIcon,
 	LockSimpleOpenIcon,
 	MonitorPlayIcon,
@@ -104,6 +106,11 @@ export interface VoiceConnectionPanelProcessing {
 	readonly label: string;
 }
 
+export interface VoiceConnectionPanelConnectionId {
+	readonly id: string;
+	readonly mobile: boolean;
+}
+
 interface VoiceConnectionPanelProps {
 	readonly view: VoiceConnectionPanelView;
 	readonly latency: number | null;
@@ -113,6 +120,9 @@ interface VoiceConnectionPanelProps {
 	readonly mediaRow: React.ReactNode;
 	readonly streaming: string | null;
 	readonly stage: VoiceConnectionPanelStage | null;
+	readonly connectionId: VoiceConnectionPanelConnectionId | null;
+	readonly avatars: React.ReactNode;
+	readonly onContextMenu: (event: React.MouseEvent<HTMLElement>) => void;
 	readonly onOpenProcessing: () => void;
 	readonly onDisconnect: () => void;
 	readonly onRetry: () => void;
@@ -132,6 +142,9 @@ export function VoiceConnectionPanel({
 	mediaRow,
 	streaming,
 	stage,
+	connectionId,
+	avatars,
+	onContextMenu,
 	onOpenProcessing,
 	onDisconnect,
 	onRetry,
@@ -231,6 +244,7 @@ export function VoiceConnectionPanel({
 								className={clsx(styles.statusButton, STATUS_CLASS_NAMES[view.status])}
 								aria-label={statusName}
 								aria-haspopup="dialog"
+								onContextMenu={onContextMenu}
 								onPointerEnter={preloadDetailsPopout}
 								onFocus={preloadDetailsPopout}
 								data-flx="voice.voice-connection-status.voice-connection-panel.status-button"
@@ -239,7 +253,11 @@ export function VoiceConnectionPanel({
 							</button>
 						</FocusRingWrapper>
 					</Popout>
-					<ChannelLine channel={channel} data-flx="voice.voice-connection-status.voice-connection-panel.channel-line" />
+					<ChannelLine
+						channel={channel}
+						onContextMenu={onContextMenu}
+						data-flx="voice.voice-connection-status.voice-connection-panel.channel-line"
+					/>
 				</div>
 				<LockSlot lock={view.lock} data-flx="voice.voice-connection-status.voice-connection-panel.lock-slot" />
 				{primaryControl}
@@ -274,6 +292,17 @@ export function VoiceConnectionPanel({
 					/>
 				)}
 			</div>
+			{connectionId !== null && (
+				<ConnectionIdRow
+					connectionId={connectionId}
+					data-flx="voice.voice-connection-status.voice-connection-panel.connection-id-row"
+				/>
+			)}
+			{avatars !== null && (
+				<div className={styles.avatarRow} data-flx="voice.voice-connection-status.voice-connection-panel.avatar-row">
+					{avatars}
+				</div>
+			)}
 			{streaming !== null && (
 				<Tooltip
 					text={streamingOverflowing ? streaming : ''}
@@ -295,7 +324,42 @@ export function VoiceConnectionPanel({
 	);
 }
 
-function ChannelLine({channel}: {channel: VoiceConnectionPanelChannel}) {
+function ConnectionIdRow({connectionId}: {connectionId: VoiceConnectionPanelConnectionId}) {
+	const Icon = connectionId.mobile ? DeviceMobileIcon : DesktopIcon;
+	return (
+		<div
+			className={styles.connectionIdRow}
+			data-flx="voice.voice-connection-status.voice-connection-panel.connection-id-row"
+		>
+			<Icon
+				weight="bold"
+				className={styles.connectionIdIcon}
+				data-flx="voice.voice-connection-status.voice-connection-panel.connection-id-icon"
+			/>
+			<Tooltip
+				text={connectionId.id}
+				position="top"
+				align="center"
+				data-flx="voice.voice-connection-status.voice-connection-panel.connection-id-tooltip"
+			>
+				<span
+					className={styles.connectionIdValue}
+					data-flx="voice.voice-connection-status.voice-connection-panel.connection-id-value"
+				>
+					{connectionId.id}
+				</span>
+			</Tooltip>
+		</div>
+	);
+}
+
+function ChannelLine({
+	channel,
+	onContextMenu,
+}: {
+	channel: VoiceConnectionPanelChannel;
+	onContextMenu: (event: React.MouseEvent<HTMLElement>) => void;
+}) {
 	const {i18n} = useLingui();
 	const labelRef = useRef<HTMLSpanElement | null>(null);
 	const linkRef = useRef<HTMLAnchorElement | null>(null);
@@ -328,6 +392,7 @@ function ChannelLine({channel}: {channel: VoiceConnectionPanelChannel}) {
 					to={channel.route}
 					className={styles.channelSourceLink}
 					aria-label={i18n._(JUMP_TO_DESCRIPTOR, {channelSourceLabel: channel.label})}
+					onContextMenu={onContextMenu}
 					data-flx="voice.voice-connection-status.voice-connection-panel.channel-line"
 				>
 					{channel.label}

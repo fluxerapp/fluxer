@@ -348,11 +348,27 @@ var {
 }
 
 :root[data-voice-panel] {
+	--voice-connection-panel-height: calc(
+		var(--voice-connection-padding-y) *
+		2 +
+		4.625rem +
+		var(--voice-connection-streaming-row, 0rem) +
+		var(--voice-connection-id-row, 0rem) +
+		var(--voice-connection-avatar-row, 0rem)
+	);
 	--layout-voice-connection-height: calc(var(--voice-connection-panel-height) + 0.0625rem);
 }
 
-:root[data-voice-panel='streaming'] {
-	--voice-connection-panel-height: calc(var(--voice-connection-padding-y) * 2 + 5.625rem + var(--spacing-2));
+:root[data-voice-panel~='streaming'] {
+	--voice-connection-streaming-row: calc(1rem + var(--spacing-2));
+}
+
+:root[data-voice-panel-rows~='connection-id'] {
+	--voice-connection-id-row: calc(1rem + var(--spacing-2));
+}
+
+:root[data-voice-panel-rows~='avatars'] {
+	--voice-connection-avatar-row: calc(2rem + var(--spacing-2));
 }
 
 html.platform-native.platform-macos {

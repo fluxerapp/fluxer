@@ -38352,7 +38352,7 @@ msgid "Show back and forward buttons in the title bar to move through the places
 msgstr "Rādīt pogas “Atpakaļ” un “Uz priekšu” virsrakstjoslā, lai pārvietotos starp apmeklētajām vietām."
 
 #. Developer voice status menu option for displaying participant avatars.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show call avatars"
 msgstr "Rādīt zvana avatārus"
 
@@ -38392,7 +38392,7 @@ msgid "Show completions as you type"
 msgstr "Rādīt pabeigšanas ieteikumus rakstīšanas laikā"
 
 #. Developer voice status menu option for displaying the voice connection identifier.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show connection ID"
 msgstr "Rādīt savienojuma ID"
 
@@ -48393,7 +48393,7 @@ msgid "Voice mute"
 msgstr "Mikrofons izslēgts"
 
 #. Aria label on the voice participants avatar list container.
-#: src/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList.tsx
+#: src/features/voice/components/VoiceParticipantAvatarList.tsx
 msgid "Voice participants"
 msgstr "Balss dalībnieki"
 

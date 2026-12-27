@@ -38356,7 +38356,7 @@ msgid "Show back and forward buttons in the title bar to move through the places
 msgstr "o lukin e nena pi tawa monsi en tawa sinpin lon palisa nimi, la sina ken tawa ma sina pi tenpo pini."
 
 #. Developer voice status menu option for displaying participant avatars.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show call avatars"
 msgstr ""
 
@@ -38396,7 +38396,7 @@ msgid "Show completions as you type"
 msgstr ""
 
 #. Developer voice status menu option for displaying the voice connection identifier.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show connection ID"
 msgstr ""
 
@@ -48397,7 +48397,7 @@ msgid "Voice mute"
 msgstr ""
 
 #. Aria label on the voice participants avatar list container.
-#: src/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList.tsx
+#: src/features/voice/components/VoiceParticipantAvatarList.tsx
 msgid "Voice participants"
 msgstr ""
 

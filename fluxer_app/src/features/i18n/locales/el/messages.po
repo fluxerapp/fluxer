@@ -38358,7 +38358,7 @@ msgid "Show back and forward buttons in the title bar to move through the places
 msgstr "Εμφάνιση κουμπιών πίσω και εμπρός στη γραμμή τίτλου για μετακίνηση στα μέρη που έχετε επισκεφθεί."
 
 #. Developer voice status menu option for displaying participant avatars.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show call avatars"
 msgstr "Εμφάνιση εικόνων προφίλ στην κλήση"
 
@@ -38398,7 +38398,7 @@ msgid "Show completions as you type"
 msgstr "Εμφάνιση προτάσεων καθώς πληκτρολογείτε"
 
 #. Developer voice status menu option for displaying the voice connection identifier.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show connection ID"
 msgstr "Εμφάνιση αναγνωριστικού σύνδεσης"
 
@@ -48399,7 +48399,7 @@ msgid "Voice mute"
 msgstr "Σίγαση μικροφώνου"
 
 #. Aria label on the voice participants avatar list container.
-#: src/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList.tsx
+#: src/features/voice/components/VoiceParticipantAvatarList.tsx
 msgid "Voice participants"
 msgstr "Συμμετέχοντες φωνητικής συνομιλίας"
 

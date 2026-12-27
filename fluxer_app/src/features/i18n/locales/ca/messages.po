@@ -38352,7 +38352,7 @@ msgid "Show back and forward buttons in the title bar to move through the places
 msgstr "Mostra botons d'enrere i endavant a la barra de títol per moure't pels llocs que has visitat."
 
 #. Developer voice status menu option for displaying participant avatars.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show call avatars"
 msgstr "Mostra els avatars de la trucada"
 
@@ -38392,7 +38392,7 @@ msgid "Show completions as you type"
 msgstr "Mostra les complecions mentre escrius"
 
 #. Developer voice status menu option for displaying the voice connection identifier.
-#: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Show connection ID"
 msgstr "Mostra l'ID de la connexió"
 
@@ -48393,7 +48393,7 @@ msgid "Voice mute"
 msgstr "Silenci del micròfon"
 
 #. Aria label on the voice participants avatar list container.
-#: src/features/voice/components/livekit_connection_status/LiveKitParticipantAvatarList.tsx
+#: src/features/voice/components/VoiceParticipantAvatarList.tsx
 msgid "Voice participants"
 msgstr "Participants de veu"
 
