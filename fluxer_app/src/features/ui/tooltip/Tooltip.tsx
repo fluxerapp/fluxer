@@ -36,7 +36,7 @@ import {
 import {elementSupportsRef} from '@app/lib/react';
 import type {ExtendedDocument} from '@app/types/browser.d';
 import {FloatingPortal} from '@floating-ui/react';
-import {arrow, autoUpdate, computePosition, flip, offset, shift} from '@floating-ui/react-dom';
+import {arrow, autoUpdate, computePosition, flip, hide, offset, shift} from '@floating-ui/react-dom';
 import {clsx} from 'clsx';
 import {AnimatePresence, motion} from 'framer-motion';
 import {observer} from 'mobx-react-lite';
@@ -461,6 +461,7 @@ export const Tooltip = observer(
 						padding: {top: titlebarInset + edgePadding, right: edgePadding, bottom: edgePadding, left: edgePadding},
 					}),
 					...(arrowRef.current ? [arrow({element: arrowRef.current})] : []),
+					hide(boundaryOptions),
 				];
 				const {x, y, placement, middlewareData} = await computePosition(target, tooltip, {
 					placement: toDocumentPlacement(position, target),
@@ -476,15 +477,18 @@ export const Tooltip = observer(
 				) {
 					return;
 				}
+				const referenceHidden = middlewareData.hide?.referenceHidden === true;
 				requestTooltipState({
 					x,
 					y,
 					arrowX: middlewareData.arrow?.x ?? 0,
 					arrowY: middlewareData.arrow?.y ?? 0,
-					isReady: true,
+					isReady: !referenceHidden,
 					actualPlacement: placement.split('-')[0] as TooltipPosition,
 				});
-				Object.assign(tooltip.style, {left: `${x}px`, top: `${y}px`} as CSSStyleDeclaration);
+				if (!referenceHidden) {
+					Object.assign(tooltip.style, {left: `${x}px`, top: `${y}px`} as CSSStyleDeclaration);
+				}
 			} catch (error) {
 				logger.error('Error positioning tooltip:', error);
 				if (tooltipRef.current) {

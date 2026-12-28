@@ -7,7 +7,17 @@ import {subscribeTooltipScrollHide} from '@app/features/ui/tooltip/TooltipScroll
 import {appZoomSafePolygon} from '@app/features/ui/utils/AppZoomSafePolygon';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {Placement, ReferenceType} from '@floating-ui/react';
-import {autoUpdate, flip, offset, shift, useFloating, useFocus, useHover, useInteractions} from '@floating-ui/react';
+import {
+	autoUpdate,
+	flip,
+	offset,
+	hide as referenceHidden,
+	shift,
+	useFloating,
+	useFocus,
+	useHover,
+	useInteractions,
+} from '@floating-ui/react';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 
@@ -57,10 +67,11 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 			offset(({elements}) => appZoomPx(TOOLTIP_OFFSET_PX, elements.floating.ownerDocument)),
 			flip(),
 			shift(({elements}) => ({padding: appZoomPx(TOOLTIP_EDGE_PADDING_PX, elements.floating.ownerDocument)})),
+			referenceHidden(),
 		],
 		[],
 	);
-	const {x, y, refs, context, update, isPositioned} = useFloating({
+	const {x, y, refs, context, update, isPositioned, middlewareData} = useFloating({
 		open: isOpen,
 		onOpenChange: setIsOpen,
 		placement,
@@ -84,14 +95,15 @@ export function useHoverFloatingTooltip(hoverDelay = 500, placement: Placement =
 		() => omitRef(getReferenceProps() as React.HTMLProps<HTMLElement>) as Record<string, unknown>,
 		[getReferenceProps],
 	);
+	const isReferenceHidden = middlewareData.hide?.referenceHidden === true;
 	const state = useMemo(
 		(): HoverFloatingTooltipState => ({
-			x: x == null ? 0 : x,
-			y: y == null ? 0 : y,
+			x,
+			y,
 			isOpen,
-			isReady: isOpen && isPositioned && x != null && y != null,
+			isReady: isOpen && isPositioned && !isReferenceHidden,
 		}),
-		[isOpen, isPositioned, x, y],
+		[isOpen, isPositioned, isReferenceHidden, x, y],
 	);
 	const updatePosition = useCallback(() => {
 		void update();
