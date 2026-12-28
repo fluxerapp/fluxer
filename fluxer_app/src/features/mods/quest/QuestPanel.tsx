@@ -1,19 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import Channels from '@app/features/channel/state/Channels';
-import * as MessageCommands from '@app/features/messaging/commands/MessageCommands';
-import {formatElapsed} from '@app/features/mods/extras/ExtraRules';
 import {Bar} from '@app/features/mods/quest/Bar';
-import {BOSS_XP} from '@app/features/mods/quest/BossRules';
-import CallBossFight from '@app/features/mods/quest/CallBossFight';
+import {CallBossCard} from '@app/features/mods/quest/CallBossCard';
+import Clan from '@app/features/mods/quest/Clan';
+import {ClanCard} from '@app/features/mods/quest/ClanCard';
+import {ENEMY_TRAITS, TRAIT_INFO} from '@app/features/mods/quest/EnemyTraits';
 import {levelProgress, rankOf} from '@app/features/mods/quest/LevelRules';
+import {PrestigeBadge} from '@app/features/mods/quest/PrestigeBadge';
+import {
+	canPrestige,
+	isMaster,
+	MASTER_PRESTIGE,
+	PRESTIGE_LEVEL,
+	prestigeName,
+} from '@app/features/mods/quest/PrestigeRules';
 import Progress from '@app/features/mods/quest/Progress';
 import {MAX_ENERGY} from '@app/features/mods/quest/ProgressState';
 import styles from '@app/features/mods/quest/Quest.module.css';
 import {HeroArt, MonsterArt} from '@app/features/mods/quest/QuestArt';
 import {
 	type Action,
-	bossName,
 	canAct,
 	type Fight,
 	GEAR_SLOTS,
@@ -25,49 +31,108 @@ import {
 	heroStats,
 	INTENT_INFO,
 	MAX_FOCUS,
+	monsterIn,
 	monsterOn,
 } from '@app/features/mods/quest/QuestRules';
-import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
-import SessionManager from '@app/features/platform/state/AuthSession';
+import {shareInChat, useShareChannel} from '@app/features/mods/quest/ShareInChat';
+import {TeamCard} from '@app/features/mods/quest/TeamCard';
+import TeamGame from '@app/features/mods/quest/TeamGame';
+import {useNow} from '@app/features/mods/quest/UseNow';
 import {Button} from '@app/features/ui/button/Button';
-import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
-import Users from '@app/features/user/state/Users';
-import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
-import * as SnowflakeUtils from '@fluxer/snowflake/src/SnowflakeUtils';
+import {type SegmentedTab, SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import {useEffect, useState} from 'react';
-
-const TOP_FIGHTERS = 5;
-
-function useNow(everyMs: number): number {
-	const [now, setNow] = useState(Date.now);
-	useEffect(() => {
-		const timer = setInterval(() => setNow(Date.now()), everyMs);
-		return () => clearInterval(timer);
-	}, [everyMs]);
-	return now;
-}
+import {useState} from 'react';
 
 const LevelHeader = observer(function LevelHeader() {
-	const {level, gained, needed} = levelProgress(Progress.state.xp);
+	const {xp, prestige} = Progress.state;
+	const {level, gained, needed} = levelProgress(xp);
+	const title = prestigeName(prestige, level);
+	const bonus = Math.round(Progress.bonus * 100);
 	return (
 		<div className={styles.header} data-flx="mods.quest.quest-panel.level-header">
-			<span className={clsx(styles.levelBadge, styles.bigBadge)} data-flx="mods.quest.quest-panel.level-badge">
-				{level}
-			</span>
+			<PrestigeBadge level={level} prestige={prestige} isBig data-flx="mods.quest.quest-panel.prestige-badge" />
 			<div className={styles.levelText} data-flx="mods.quest.quest-panel.level-text">
 				<div className={styles.levelNames} data-flx="mods.quest.quest-panel.level-names">
-					<strong data-flx="mods.quest.quest-panel.rank">{rankOf(level)}</strong>
+					<strong data-flx="mods.quest.quest-panel.rank">{title ? `${title}, ${rankOf(level)}` : rankOf(level)}</strong>
 					<span className={styles.muted} data-flx="mods.quest.quest-panel.xp">
 						{gained} / {needed} XP to level {level + 1}
 					</span>
 				</div>
 				<Bar label={`Level ${level}`} value={gained} max={needed} data-flx="mods.quest.quest-panel.level-bar" />
+				{bonus > 0 ? (
+					<span className={styles.muted} data-flx="mods.quest.quest-panel.bonus">
+						{`You earn ${bonus}% more XP`}
+					</span>
+				) : null}
 			</div>
 		</div>
 	);
 });
+
+const PrestigeCard = observer(function PrestigeCard() {
+	const {level} = Progress;
+	const {prestige} = Progress.state;
+	const [isAsking, setIsAsking] = useState(false);
+	if (isMaster(prestige)) return null;
+	const next = prestigeName(prestige + 1, 1);
+	const isReady = canPrestige(level, prestige);
+	let text = `Reach level ${PRESTIGE_LEVEL} to go for ${next}. ${MASTER_PRESTIGE - prestige} to go until Master Prestige, where levels never end.`;
+	if (isReady) {
+		text = `You can go for ${next} now. You start again at level 1 and floor 1, but keep your gear, potions and clan. You get 10% more XP and stronger heroes for good.`;
+	}
+	return (
+		<section className={clsx(styles.card, isReady && styles.ready)} data-flx="mods.quest.quest-panel.prestige">
+			<h3 className={styles.cardTitle} data-flx="mods.quest.quest-panel.prestige-title">
+				Prestige
+			</h3>
+			<p data-flx="mods.quest.quest-panel.prestige-text">{text}</p>
+			{isReady ? (
+				<div className={styles.actions} data-flx="mods.quest.quest-panel.prestige-actions">
+					<Button
+						variant="primary"
+						small
+						onClick={() => {
+							if (isAsking) Progress.goPrestige();
+							setIsAsking(!isAsking);
+						}}
+						data-flx="mods.quest.quest-panel.prestige-button.go"
+					>
+						{isAsking ? 'Yes, start over' : `Go for ${next}`}
+					</Button>
+					{isAsking ? (
+						<Button
+							variant="secondary"
+							small
+							onClick={() => setIsAsking(false)}
+							data-flx="mods.quest.quest-panel.prestige-button.cancel"
+						>
+							Not yet
+						</Button>
+					) : null}
+				</div>
+			) : null}
+		</section>
+	);
+});
+
+function EnemyGuide() {
+	return (
+		<details className={styles.guide} data-flx="mods.quest.quest-panel.enemy-guide">
+			<summary data-flx="mods.quest.quest-panel.enemy-guide.summary">Special enemies</summary>
+			<ul className={styles.gear} data-flx="mods.quest.quest-panel.enemy-guide.list">
+				{ENEMY_TRAITS.map((trait) => (
+					<li key={trait} data-flx="mods.quest.quest-panel.enemy-guide.item">
+						<strong style={{color: TRAIT_INFO[trait].color}} data-flx="mods.quest.quest-panel.enemy-guide.name">
+							{TRAIT_INFO[trait].name}
+						</strong>
+						<span data-flx="mods.quest.quest-panel.enemy-guide.hint">{` ${TRAIT_INFO[trait].hint}`}</span>
+					</li>
+				))}
+			</ul>
+		</details>
+	);
+}
 
 const Challenges = observer(function Challenges() {
 	const now = useNow(30_000);
@@ -132,8 +197,8 @@ function actionLabel(action: Action, hero: Hero, fight: Fight): string {
 }
 
 const Arena = observer(function Arena({hero, fight}: {hero: Hero; fight: Fight}) {
-	const monster = monsterOn(fight.floor);
-	const {maxHealth} = heroStats(hero, Progress.level);
+	const monster = monsterIn(fight);
+	const {maxHealth} = heroStats(hero, Progress.strength);
 	const actions: ReadonlyArray<Action> = ['strike', 'guard', 'special', 'potion'];
 	return (
 		<>
@@ -159,6 +224,7 @@ const Arena = observer(function Arena({hero, fight}: {hero: Hero; fight: Fight})
 						key={fight.turn}
 						look={monster.look}
 						isBoss={monster.isBoss}
+						glow={fight.trait === null ? undefined : TRAIT_INFO[fight.trait].color}
 						className={clsx(styles.art, fight.turn > 0 && styles.shake, fight.intent === 'heavy' && styles.angry)}
 						data-flx="mods.quest.quest-panel.arena.monster-art"
 					/>
@@ -195,23 +261,19 @@ const Arena = observer(function Arena({hero, fight}: {hero: Hero; fight: Fight})
 	);
 });
 
-async function shareProgress(channelId: string, hero: Hero): Promise<void> {
-	const {level} = Progress;
+function progressText(hero: Hero): string {
+	const {level, state} = Progress;
 	const kind = HERO_INFO[hero.kind].name.toLowerCase();
-	const content = `⚔️ I'm level ${level} (${rankOf(level)}) and my ${kind} made it to floor ${hero.floor}.`;
-	try {
-		await MessageCommands.send(channelId, {content, nonce: SnowflakeUtils.fromTimestamp(Date.now())});
-	} catch {
-		ToastCommands.error("Fluxer couldn't send your progress. Try again.");
-	}
+	const title = prestigeName(state.prestige, level);
+	const rank = [title, `level ${level}`, rankOf(level)].filter(Boolean).join(', ');
+	const clan = Clan.mine ? ` for [${Clan.mine.tag}] ${Clan.mine.name}` : '';
+	return `⚔️ ${rank}. My ${kind} made it to floor ${hero.floor}${clan}.`;
 }
 
 const ShareButton = observer(function ShareButton({hero}: {hero: Hero}) {
-	const channelId = SelectedChannel.currentChannelId;
-	const channel = channelId ? Channels.getChannel(channelId) : undefined;
+	const channel = useShareChannel();
 	const [sharedIn, setSharedIn] = useState<string | null>(null);
 	if (!channel) return null;
-	const place = channel.name ? `#${channel.name}` : 'this chat';
 	const isShared = sharedIn === `${channel.id}:${hero.floor}`;
 	return (
 		<Button
@@ -220,11 +282,11 @@ const ShareButton = observer(function ShareButton({hero}: {hero: Hero}) {
 			disabled={isShared}
 			onClick={() => {
 				setSharedIn(`${channel.id}:${hero.floor}`);
-				void shareProgress(channel.id, hero);
+				void shareInChat(channel.id, progressText(hero));
 			}}
 			data-flx="mods.quest.quest-panel.button.share"
 		>
-			{isShared ? 'Shared' : `Share in ${place}`}
+			{isShared ? 'Shared' : `Share in ${channel.place}`}
 		</Button>
 	);
 });
@@ -305,90 +367,44 @@ const Quest = observer(function Quest() {
 			) : null}
 			{hero && fight ? <Arena hero={hero} fight={fight} data-flx="mods.quest.quest-panel.quest-arena" /> : null}
 			{hero && !fight ? <Camp hero={hero} data-flx="mods.quest.quest-panel.quest-camp" /> : null}
+			{hero ? <EnemyGuide data-flx="mods.quest.quest-panel.quest-enemy-guide" /> : null}
 		</section>
 	);
 });
 
-const CallBossCard = observer(function CallBossCard() {
-	const now = useNow(250);
-	const [lastHit, setLastHit] = useState({count: 0, dealt: 0});
-	useEffect(() => CallBossFight.refresh(), [now]);
-	const {boss, damage, healthLeft, isShared, nextHitAt} = CallBossFight;
-	if (!boss) return null;
-	const name = bossName(boss.look);
-	const isBeaten = healthLeft === 0;
-	const fighters = [...damage].sort(([, a], [, b]) => b - a).slice(0, TOP_FIGHTERS);
-	const hit = () => {
-		const dealt = CallBossFight.hit();
-		if (dealt > 0) setLastHit({count: lastHit.count + 1, dealt});
-	};
-	const lastDamage = lastHit.dealt > 0 ? `, you hit for ${lastHit.dealt}` : '';
-	let status = isShared
-		? `Everyone in the call fights ${name} together. Winning is worth ${BOSS_XP} XP each.`
-		: `This call can't share the fight, so ${name} is all yours. Winning is worth ${BOSS_XP} XP.`;
-	if (isBeaten) status = `${name} is beaten! The next boss shows up in ${formatElapsed(boss.endsAt - now)}.`;
-	return (
-		<section className={styles.card} data-flx="mods.quest.quest-panel.call-boss">
-			<h3 className={styles.cardTitle} data-flx="mods.quest.quest-panel.call-boss.title">
-				Call boss: {name}
-			</h3>
-			<div className={styles.camp} data-flx="mods.quest.quest-panel.call-boss.stage">
-				<MonsterArt
-					key={lastHit.count}
-					look={boss.look}
-					isBoss
-					className={clsx(styles.art, lastHit.count > 0 && styles.shake, isBeaten && styles.beaten)}
-					data-flx="mods.quest.quest-panel.call-boss.art"
-				/>
-				<div className={styles.levelText} data-flx="mods.quest.quest-panel.call-boss.numbers">
-					<Bar
-						label={`Health of ${name}`}
-						value={healthLeft}
-						max={boss.maxHealth}
-						className={styles.enemyHealth}
-						data-flx="mods.quest.quest-panel.call-boss.health"
-					/>
-					<span className={styles.muted} data-flx="mods.quest.quest-panel.call-boss.health-numbers">
-						{`${healthLeft} / ${boss.maxHealth}${lastDamage}`}
-					</span>
-					<ol className={styles.gear} data-flx="mods.quest.quest-panel.call-boss.fighters">
-						{fighters.map(([userId, dealt]) => (
-							<li key={userId} data-flx="mods.quest.quest-panel.call-boss.fighter">
-								{fighterName(userId)}: {dealt}
-							</li>
-						))}
-					</ol>
-				</div>
-			</div>
-			<p data-flx="mods.quest.quest-panel.call-boss.status">{status}</p>
-			<div className={styles.actions} data-flx="mods.quest.quest-panel.call-boss.actions">
-				<Button
-					variant="primary"
-					small
-					disabled={isBeaten || now < nextHitAt}
-					onClick={hit}
-					data-flx="mods.quest.quest-panel.call-boss.button.hit"
-				>
-					Hit
-				</Button>
-			</div>
-		</section>
-	);
-});
-
-function fighterName(userId: string): string {
-	if (userId === SessionManager.userId) return 'You';
-	const user = Users.getUser(userId);
-	return user ? NicknameUtils.getNickname(user) : 'Someone';
-}
+type QuestTab = 'solo' | 'team' | 'clan';
+const TABS: Array<SegmentedTab<QuestTab>> = [
+	{id: 'solo', label: 'Solo'},
+	{id: 'team', label: 'Team'},
+	{id: 'clan', label: 'Clan'},
+];
 
 export const QuestPanel = observer(function QuestPanel() {
+	const [tab, setTab] = useState<QuestTab>(TeamGame.run ? 'team' : 'solo');
 	return (
 		<div className={styles.panel} data-flx="mods.quest.quest-panel.panel">
 			<LevelHeader data-flx="mods.quest.quest-panel.header" />
-			<CallBossCard data-flx="mods.quest.quest-panel.call-boss-card" />
-			<Quest data-flx="mods.quest.quest-panel.quest-card" />
-			<Challenges data-flx="mods.quest.quest-panel.challenges-card" />
+			<SegmentedTabs
+				tabs={TABS}
+				selectedTab={tab}
+				onTabChange={setTab}
+				ariaLabel="Ways to play"
+				data-flx="mods.quest.quest-panel.tabs"
+			/>
+			{tab === 'solo' ? (
+				<>
+					<Quest data-flx="mods.quest.quest-panel.quest-card" />
+					<Challenges data-flx="mods.quest.quest-panel.challenges-card" />
+					<PrestigeCard data-flx="mods.quest.quest-panel.prestige-card" />
+				</>
+			) : null}
+			{tab === 'team' ? (
+				<>
+					<TeamCard data-flx="mods.quest.quest-panel.team-card" />
+					<CallBossCard data-flx="mods.quest.quest-panel.call-boss-card" />
+				</>
+			) : null}
+			{tab === 'clan' ? <ClanCard data-flx="mods.quest.quest-panel.clan-card" /> : null}
 			<p className={styles.muted} data-flx="mods.quest.quest-panel.note">
 				You earn XP for messages (at most one every 20 seconds counts), minutes in a call with someone, fights and
 				challenges. Your progress is kept on this device.

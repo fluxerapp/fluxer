@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {seededRandom} from '@app/features/mods/garden/GardenGenes';
+import {
+	ARMORED_DAMAGE,
+	BLOCKED_DAMAGE,
+	type EnemyTrait,
+	nameWithTrait,
+	rollTrait,
+	THORN_DAMAGE,
+	TRAIT_INFO,
+	VAMPIRE_HEALING,
+} from '@app/features/mods/quest/EnemyTraits';
 
 export const HERO_KINDS = ['knight', 'mage', 'ranger'] as const;
 export type HeroKind = (typeof HERO_KINDS)[number];
@@ -45,6 +55,7 @@ export const INTENT_INFO: Record<Intent, string> = {
 };
 
 export interface Fight {
+	trait: EnemyTrait | null;
 	floor: number;
 	seed: number;
 	turn: number;
@@ -98,7 +109,7 @@ export function gearEffect(slot: GearSlot): string {
 	return GEAR_INFO[slot].effect;
 }
 
-export function heroStats(hero: Hero, level: number): HeroStats {
+export function heroStats(hero: Pick<Hero, 'kind' | 'gear'>, level: number): HeroStats {
 	const health = 42 + level * 4 + hero.gear.armor * 9;
 	const critChance = BASE_CRIT + hero.gear.charm * 0.02 + (hero.kind === 'ranger' ? 0.2 : 0);
 	return {
@@ -134,9 +145,25 @@ function nextIntent(random: () => number, previous: Intent | null): Intent {
 	return 'attack';
 }
 
-export function startFight(hero: Hero, level: number, seed: number): Fight {
-	const monster = monsterOn(hero.floor);
+/** The monster of a fight, with whatever makes this one special. */
+export function monsterIn({floor, trait}: Pick<Fight, 'floor' | 'trait'>): Monster {
+	const monster = monsterOn(floor);
+	if (trait === null) return monster;
+	const {health, power} = TRAIT_INFO[trait];
 	return {
+		...monster,
+		name: nameWithTrait(monster.name, trait),
+		maxHealth: Math.round(monster.maxHealth * health),
+		power: monster.power * power,
+	};
+}
+
+export function startFight(hero: Hero, level: number, seed: number): Fight {
+	const trait = rollTrait(seed);
+	const monster = monsterIn({floor: hero.floor, trait});
+	const warning = trait === null ? '' : ` ${TRAIT_INFO[trait].hint}`;
+	return {
+		trait,
 		floor: hero.floor,
 		seed,
 		turn: 0,
@@ -144,7 +171,7 @@ export function startFight(hero: Hero, level: number, seed: number): Fight {
 		monsterHealth: monster.maxHealth,
 		focus: 0,
 		intent: nextIntent(seededRandom(seed), 'heavy'),
-		log: `${monster.name} blocks the way.`,
+		log: `${monster.name} blocks the way.${warning}`,
 	};
 }
 
@@ -170,7 +197,7 @@ function hitWith(stats: HeroStats, strength: number, random: () => number): {dam
 export function playTurn(fight: Fight, action: Action, hero: Hero, level: number): Turn {
 	const random = seededRandom(fight.seed + (fight.turn + 1) * 101);
 	const stats = heroStats(hero, level);
-	const monster = monsterOn(fight.floor);
+	const monster = monsterIn(fight);
 	const said: Array<string> = [];
 	let {heroHealth, monsterHealth, focus} = fight;
 	if (action === 'strike' || action === 'special') {
@@ -178,11 +205,17 @@ export function playTurn(fight: Fight, action: Action, hero: Hero, level: number
 		const specialStrength = hero.kind === 'mage' ? 3.6 : 2.6;
 		const {damage, isCrit} = hitWith(stats, isSpecial ? specialStrength : 1, random);
 		const isBlocked = fight.intent === 'guard' && !isSpecial;
-		const dealt = isBlocked ? Math.max(1, Math.round(damage * 0.35)) : damage;
+		const armor = fight.trait === 'armored' && !isSpecial ? ARMORED_DAMAGE : 1;
+		const dealt = Math.max(1, Math.round(damage * (isBlocked ? BLOCKED_DAMAGE : 1) * armor));
 		monsterHealth = Math.max(0, monsterHealth - dealt);
 		focus = isSpecial ? 0 : Math.min(MAX_FOCUS, focus + 1);
 		const move = isSpecial ? HERO_INFO[hero.kind].special : 'You hit';
 		said.push(`${move} for ${dealt}${isCrit ? ', a critical hit' : ''}${isBlocked ? ', mostly blocked' : ''}.`);
+		if (fight.trait === 'thorny') {
+			const pricked = Math.min(heroHealth - 1, Math.round(stats.maxHealth * THORN_DAMAGE));
+			heroHealth -= pricked;
+			if (pricked > 0) said.push(`Its thorns prick you for ${pricked}.`);
+		}
 	} else if (action === 'guard') {
 		focus = Math.min(MAX_FOCUS, focus + 2);
 		if (hero.kind === 'knight') {
@@ -201,6 +234,9 @@ export function playTurn(fight: Fight, action: Action, hero: Hero, level: number
 		const taken = Math.max(1, Math.round(monster.power * strength));
 		heroHealth = Math.max(0, heroHealth - taken);
 		said.push(`${monster.name} ${isHeavy ? 'slams' : 'hits'} you for ${taken}.`);
+		if (fight.trait === 'vampiric') {
+			monsterHealth = Math.min(monster.maxHealth, monsterHealth + Math.round(taken * VAMPIRE_HEALING));
+		}
 	}
 	let outcome: Turn['outcome'] = 'going';
 	if (monsterHealth === 0) outcome = 'won';
@@ -220,11 +256,11 @@ export function playTurn(fight: Fight, action: Action, hero: Hero, level: number
 	};
 }
 
-export function lootFor(hero: Hero, floor: number, seed: number): Loot {
+export function lootFor(hero: Hero, {floor, seed, trait}: Pick<Fight, 'floor' | 'seed' | 'trait'>): Loot {
 	const random = seededRandom(seed ^ 0x5bd1e995);
 	const {isBoss} = monsterOn(floor);
-	const xp = Math.min(80, 15 + floor) * (isBoss ? 2 : 1);
-	if (!isBoss && random() > 0.45) return {slot: null, tier: 0, xp};
+	const xp = Math.round(Math.min(80, 15 + floor) * (isBoss ? 2 : 1) * (trait === null ? 1 : TRAIT_INFO[trait].xp));
+	if (!isBoss && trait !== 'golden' && random() > 0.45) return {slot: null, tier: 0, xp};
 	const lowest = [...GEAR_SLOTS].sort((a, b) => hero.gear[a] - hero.gear[b])[0];
 	const slot = random() < 0.5 ? lowest : GEAR_SLOTS[Math.floor(random() * GEAR_SLOTS.length)];
 	return {slot, tier: Math.min(MAX_TIER, hero.gear[slot] + 1), xp};
@@ -240,4 +276,11 @@ export function takeLoot(hero: Hero, loot: Loot): Hero {
 		potions: loot.slot === null ? Math.min(MAX_POTIONS, hero.potions + 1) : hero.potions,
 		gear: loot.slot === null ? hero.gear : {...hero.gear, [loot.slot]: loot.tier},
 	};
+}
+
+/** Loot from fighting together. It makes the weakest piece of gear better, or refills a potion. */
+export function takeTeamLoot(hero: Hero, hasGear: boolean): Hero {
+	if (!hasGear) return {...hero, potions: Math.min(MAX_POTIONS, hero.potions + 1)};
+	const slot = [...GEAR_SLOTS].sort((a, b) => hero.gear[a] - hero.gear[b])[0];
+	return {...hero, gear: {...hero.gear, [slot]: Math.min(MAX_TIER, hero.gear[slot] + 1)}};
 }

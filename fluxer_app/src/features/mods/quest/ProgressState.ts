@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ENEMY_TRAITS} from '@app/features/mods/quest/EnemyTraits';
 import {DEEDS, type DeedCounts, NO_DEEDS} from '@app/features/mods/quest/LevelRules';
+import {MASTER_PRESTIGE} from '@app/features/mods/quest/PrestigeRules';
 import {
 	type Fight,
 	GEAR_SLOTS,
@@ -20,6 +22,8 @@ const FIRST_ENERGY = 5;
 
 export interface ProgressState {
 	xp: number;
+	/** How often you started over at the top. See PrestigeRules. */
+	prestige: number;
 	/** Fights cost one each. Messages and time in calls bring it back. */
 	energy: number;
 	callMinutes: number;
@@ -36,6 +40,7 @@ export interface ProgressState {
 export function newProgress(): ProgressState {
 	return {
 		xp: 0,
+		prestige: 0,
 		energy: FIRST_ENERGY,
 		callMinutes: 0,
 		lastMessageId: '',
@@ -74,6 +79,7 @@ function parseFight(value: unknown): Fight | null {
 	const intent = INTENTS.find((candidate) => candidate === value.intent);
 	if (!intent) return null;
 	return {
+		trait: ENEMY_TRAITS.find((candidate) => candidate === value.trait) ?? null,
 		floor: whole(value.floor, 1, MAX_FLOOR, 1),
 		seed: whole(value.seed, 1),
 		turn: whole(value.turn, 0),
@@ -92,6 +98,7 @@ export function parseProgress(value: unknown): ProgressState {
 	const hero = parseHero(value.hero);
 	return {
 		xp: whole(value.xp, 0),
+		prestige: whole(value.prestige, 0, MASTER_PRESTIGE),
 		energy: whole(value.energy, fresh.energy, MAX_ENERGY),
 		callMinutes: whole(value.callMinutes, 0),
 		lastMessageId: typeof value.lastMessageId === 'string' ? value.lastMessageId : '',

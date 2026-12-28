@@ -2,6 +2,8 @@
 
 import {Bar} from '@app/features/mods/quest/Bar';
 import {levelProgress, rankOf} from '@app/features/mods/quest/LevelRules';
+import {PrestigeBadge} from '@app/features/mods/quest/PrestigeBadge';
+import {prestigeName} from '@app/features/mods/quest/PrestigeRules';
 import Progress, {type Celebration} from '@app/features/mods/quest/Progress';
 import styles from '@app/features/mods/quest/Quest.module.css';
 import {openQuest} from '@app/features/mods/quest/QuestButton';
@@ -46,12 +48,16 @@ export const LevelRow = observer(function LevelRow({onOpen}: {onOpen?: () => voi
 				onClick={open}
 				data-flx="mods.quest.level-views.level-row.button"
 			>
-				<span className={styles.levelBadge} data-flx="mods.quest.level-views.level-row.badge">
-					{level}
-				</span>
+				<PrestigeBadge
+					level={level}
+					prestige={Progress.state.prestige}
+					data-flx="mods.quest.level-views.level-row.badge"
+				/>
 				<span className={styles.levelText} data-flx="mods.quest.level-views.level-row.text">
 					<span className={styles.levelNames} data-flx="mods.quest.level-views.level-row.names">
-						<span data-flx="mods.quest.level-views.level-row.rank">{rankOf(level)}</span>
+						<span data-flx="mods.quest.level-views.level-row.rank">
+							{prestigeName(Progress.state.prestige, level) || rankOf(level)}
+						</span>
 						<span className={styles.muted} data-flx="mods.quest.level-views.level-row.xp">
 							{gained} / {needed} XP
 						</span>
@@ -76,10 +82,10 @@ function CelebrationCard({celebration, isCalm}: {celebration: Celebration; isCal
 	}, [id]);
 	return (
 		<div
-			className={clsx(styles.celebration, kind === 'level' && styles.levelUp, isCalm && styles.calm)}
+			className={clsx(styles.celebration, kind !== 'challenge' && styles.levelUp, isCalm && styles.calm)}
 			data-flx="mods.quest.level-views.celebration-card.card"
 		>
-			{kind === 'level' && !isCalm
+			{kind !== 'challenge' && !isCalm
 				? SPARKS.map((spark) => (
 						<span
 							key={spark}

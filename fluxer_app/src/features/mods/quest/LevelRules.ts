@@ -45,11 +45,11 @@ export function levelProgress(xp: number): LevelProgress {
 	return {level, gained: Math.floor(xp - start), needed: xpToReach(level + 1) - start};
 }
 
-export const DEEDS = ['messages', 'callMinutes', 'wins', 'plants', 'bossHits'] as const;
+export const DEEDS = ['messages', 'callMinutes', 'wins', 'plants', 'bossHits', 'teamWins'] as const;
 export type Deed = (typeof DEEDS)[number];
 export type DeedCounts = Record<Deed, number>;
 
-export const NO_DEEDS: DeedCounts = {messages: 0, callMinutes: 0, wins: 0, plants: 0, bossHits: 0};
+export const NO_DEEDS: DeedCounts = {messages: 0, callMinutes: 0, wins: 0, plants: 0, bossHits: 0, teamWins: 0};
 
 export interface Challenge {
 	deed: Deed;
@@ -65,6 +65,7 @@ const CHALLENGE_KINDS: Record<Deed, {goals: ReadonlyArray<number>; label: (goal:
 	wins: {goals: [2, 3, 5], label: (goal) => `Win ${goal} fights`},
 	plants: {goals: [3, 5, 8], label: (goal) => `Plant ${goal} things in a call garden`},
 	bossHits: {goals: [10, 20, 30], label: (goal) => `Hit a call boss ${goal} times`},
+	teamWins: {goals: [1, 2, 3], label: (goal) => (goal === 1 ? 'Win a party or raid' : `Win ${goal} parties or raids`)},
 };
 const CHALLENGE_XP = [60, 90, 140];
 

@@ -87,7 +87,7 @@ class CallBossFight {
 		const {userId} = SessionManager;
 		if (!this.boss || userId === null || now < this.nextHitAt || this.healthLeft === 0) return 0;
 		this.nextHitAt = now + HIT_COOLDOWN_MS;
-		const stats = heroStats(Progress.state.hero ?? newHero('knight'), Progress.level);
+		const stats = heroStats(Progress.state.hero ?? newHero('knight'), Progress.strength);
 		const isCrit = Math.random() < stats.critChance;
 		const dealt = Math.max(1, Math.round(stats.power * (0.9 + Math.random() * 0.2) * (isCrit ? CRIT_DAMAGE : 1)));
 		const mine = (this.damage.get(userId) ?? 0) + dealt;

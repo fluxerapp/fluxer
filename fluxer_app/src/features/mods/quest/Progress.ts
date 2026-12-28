@@ -12,6 +12,7 @@ import {
 	MESSAGE_XP,
 	rankOf,
 } from '@app/features/mods/quest/LevelRules';
+import {canPrestige, prestigeBonus, prestigeName, strengthOf} from '@app/features/mods/quest/PrestigeRules';
 import {MAX_ENERGY, newProgress, type ProgressState, parseProgress} from '@app/features/mods/quest/ProgressState';
 import {
 	type Action,
@@ -24,6 +25,7 @@ import {
 	playTurn,
 	startFight,
 	takeLoot,
+	takeTeamLoot,
 } from '@app/features/mods/quest/QuestRules';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import AppStorage from '@app/features/platform/state/PersistentStorage';
@@ -32,13 +34,14 @@ import {isRecord} from '@fluxer/record_utils/src/RecordGuards';
 import {makeAutoObservable, observableRef, runInAction} from 'mobx';
 
 const PROGRESS_KEY = 'fluxer:mods:progress';
-const KEPT_BOSS_REWARDS = 20;
+const KEPT_REWARDS = 60;
+const CLAN_REWARD = 'clan:';
 const MOST_CELEBRATIONS = 5;
 const logger = new Logger('Progress');
 
 export interface Celebration {
 	id: number;
-	kind: 'level' | 'challenge';
+	kind: 'level' | 'challenge' | 'prestige';
 	title: string;
 	detail: string;
 }
@@ -75,17 +78,21 @@ function readSaved(): SavedProgress {
 class Progress {
 	celebrations: ReadonlyArray<Celebration> = [];
 	lastFight: FightResult | null = null;
+	/** Extra XP from your clan, as a share: 0.1 is 10% more. */
+	clanBonus = 0;
+	private readonly earners = new Set<(xp: number) => void>();
 	private saved = readSaved();
 	private lastPaidMessageAt = 0;
 	private nextCelebrationId = 1;
 
 	constructor() {
-		makeAutoObservable<this, 'saved' | 'lastPaidMessageAt' | 'nextCelebrationId'>(
+		makeAutoObservable<this, 'saved' | 'earners' | 'lastPaidMessageAt' | 'nextCelebrationId'>(
 			this,
 			{
 				saved: observableRef,
 				celebrations: observableRef,
 				lastFight: observableRef,
+				earners: false,
 				lastPaidMessageAt: false,
 				nextCelebrationId: false,
 			},
@@ -113,6 +120,24 @@ class Progress {
 
 	get level(): number {
 		return levelProgress(this.state.xp).level;
+	}
+
+	/** Level and prestige together: what counts in a fight. */
+	get strength(): number {
+		return strengthOf(this.level, this.state.prestige);
+	}
+
+	get bonus(): number {
+		return prestigeBonus(this.state.prestige) + this.clanBonus;
+	}
+
+	setClanBonus(bonus: number): void {
+		this.clanBonus = bonus;
+	}
+
+	/** Calls back with all XP as it is earned. */
+	onEarned(listener: (xp: number) => void): void {
+		this.earners.add(listener);
 	}
 
 	setShown(shown: boolean): void {
@@ -161,10 +186,44 @@ class Progress {
 		if (this.isShown) this.reward(0, deed);
 	}
 
+	spendEnergy(amount: number): boolean {
+		const {energy} = this.state;
+		if (energy < amount) return false;
+		this.change({energy: energy - amount});
+		return true;
+	}
+
+	/** Starts over from level 1 and floor 1, but stronger. Gear, potions and clan stay. */
+	goPrestige(): void {
+		const {prestige, hero} = this.state;
+		if (!canPrestige(this.level, prestige)) return;
+		this.lastFight = null;
+		this.change({prestige: prestige + 1, xp: 0, fight: null, hero: hero && {...hero, floor: 1}});
+		this.celebrate('prestige', prestigeName(prestige + 1, 1), 'A new beginning, and you are stronger for it');
+	}
+
+	/** The prize for a fight you won or lost together. */
+	claimTeamFight(key: string, xp: number, loot: 'gear' | 'potion' | null): boolean {
+		if (!this.claimBoss(key, xp)) return false;
+		const {hero} = this.state;
+		if (hero && loot) this.change({hero: takeTeamLoot(hero, loot === 'gear')});
+		if (loot) this.reward(0, 'teamWins');
+		return true;
+	}
+
+	/** The prize for reaching the weekly goal of your clan. */
+	claimClanGoal(goal: string, xp: number): void {
+		if (this.claimBoss(`${CLAN_REWARD}${goal}`, xp))
+			this.celebrate('challenge', 'Weekly clan goal reached', `+${xp} XP for everyone`);
+	}
+
 	claimBoss(key: string, xp: number): boolean {
 		const {bosses} = this.state;
 		if (!this.isShown || bosses.includes(key)) return false;
-		this.change({bosses: [...bosses, key].slice(-KEPT_BOSS_REWARDS)});
+		// A clan goal lasts all week, so it can't be pushed out by the fights since.
+		const goals = bosses.filter((other) => other.startsWith(CLAN_REWARD)).slice(-KEPT_REWARDS);
+		const fights = bosses.filter((other) => !other.startsWith(CLAN_REWARD)).slice(-KEPT_REWARDS);
+		this.change({bosses: [...goals, ...fights, key]});
 		this.reward(xp, null);
 		return true;
 	}
@@ -179,20 +238,20 @@ class Progress {
 		const {hero, energy, fight} = this.state;
 		if (!hero || fight || energy < 1) return;
 		this.lastFight = null;
-		this.change({energy: energy - 1, fight: startFight(hero, this.level, randomSeed())});
+		this.change({energy: energy - 1, fight: startFight(hero, this.strength, randomSeed())});
 	}
 
 	act(action: Action): void {
 		const {hero, fight} = this.state;
 		if (!hero || !fight || !canAct(action, fight, hero)) return;
-		const turn = playTurn(fight, action, hero, this.level);
+		const turn = playTurn(fight, action, hero, this.strength);
 		const tired = turn.potionUsed ? {...hero, potions: hero.potions - 1} : hero;
 		if (turn.outcome === 'going') {
 			this.change({hero: tired, fight: turn.fight});
 			return;
 		}
 		const won = turn.outcome === 'won';
-		const loot = won ? lootFor(tired, fight.floor, fight.seed) : null;
+		const loot = won ? lootFor(tired, fight) : null;
 		this.lastFight = {won, floor: fight.floor, loot};
 		this.change({hero: loot ? takeLoot(tired, loot) : tired, fight: null});
 		this.reward(loot?.xp ?? LOSS_XP, won ? 'wins' : null);
@@ -212,10 +271,13 @@ class Progress {
 		const finished = challengesFor(SessionManager.userId ?? '', day).filter(
 			(challenge) => today[challenge.deed] < challenge.goal && counts[challenge.deed] >= challenge.goal,
 		);
-		const total = finished.reduce((sum, challenge) => sum + challenge.xp, before.xp + xp);
+		const base = finished.reduce((sum, challenge) => sum + challenge.xp, xp);
+		const earned = Math.round(base * (1 + this.bonus));
+		const total = before.xp + earned;
 		this.change({day, counts, xp: total});
 		for (const challenge of finished)
 			this.celebrate('challenge', challenge.label, `Challenge done: +${challenge.xp} XP`);
+		if (earned > 0) for (const listener of this.earners) listener(earned);
 		const {level} = levelProgress(total);
 		if (level > levelProgress(before.xp).level) this.celebrate('level', `Level ${level}`, rankOf(level));
 	}

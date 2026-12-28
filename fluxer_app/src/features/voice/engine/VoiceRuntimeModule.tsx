@@ -3,6 +3,8 @@
 import CallClock from '@app/features/mods/extras/CallClock';
 import CallGarden from '@app/features/mods/garden/CallGarden';
 import CallBossFight from '@app/features/mods/quest/CallBossFight';
+import Clan from '@app/features/mods/quest/Clan';
+import TeamGame from '@app/features/mods/quest/TeamGame';
 import {startSoundboardPickerKeybind} from '@app/features/voice/components/soundboard/SoundboardPickerModal';
 import {startVoiceViewerWakeLock} from '@app/features/voice/engine/VoiceViewerWakeLockBinding';
 import {useElectronScreenSharePicker} from '@app/features/voice/hooks/useElectronScreenSharePicker';
@@ -52,5 +54,7 @@ export function VoiceRuntimeEffects(): null {
 	useEffect(() => CallGarden.start(), []);
 	useEffect(() => CallClock.start(), []);
 	useEffect(() => CallBossFight.start(), []);
+	useEffect(() => TeamGame.start(), []);
+	useEffect(() => Clan.start(), []);
 	return null;
 }

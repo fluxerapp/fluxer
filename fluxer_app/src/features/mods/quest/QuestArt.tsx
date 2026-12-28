@@ -17,7 +17,17 @@ const HORNS = [
 const CROWN = 'M38 30 L34 8 L48 20 L60 4 L72 20 L86 8 L82 30Z';
 
 /** A monster that always looks the same for the same number. */
-export function MonsterArt({look, isBoss, className}: {look: number; isBoss: boolean; className?: string}) {
+export function MonsterArt({
+	look,
+	isBoss,
+	glow,
+	className,
+}: {
+	look: number;
+	isBoss: boolean;
+	glow?: string;
+	className?: string;
+}) {
 	const random = seededRandom(look + 1);
 	const pick = <T,>(options: ReadonlyArray<T>): T => options[Math.floor(random() * options.length)];
 	const hue = Math.floor(random() * 360);
@@ -40,8 +50,8 @@ export function MonsterArt({look, isBoss, className}: {look: number; isBoss: boo
 			<path
 				d={body}
 				fill={`hsl(${hue} 48% 42%)`}
-				stroke={`hsl(${hue} 50% 24%)`}
-				strokeWidth="3"
+				stroke={glow ?? `hsl(${hue} 50% 24%)`}
+				strokeWidth={glow ? 5 : 3}
 				strokeLinejoin="round"
 				data-flx="mods.quest.quest-art.monster-art.body"
 			/>

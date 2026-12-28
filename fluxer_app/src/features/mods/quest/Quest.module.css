@@ -332,3 +332,143 @@
 :global(html.reduced-motion) .shake {
 	animation: none;
 }
+
+.smallTitle {
+	margin: 0;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.ready {
+	box-shadow: inset 0 0 0 0.125rem #e0b13c;
+}
+
+.master {
+	background: linear-gradient(135deg, #7a1fa2, #c62f4b 55%, #e0b13c);
+	box-shadow: 0 0 0 0.1875rem #e0b13c;
+	color: #fff;
+}
+
+.guide {
+	font-size: 0.875rem;
+}
+
+.guide summary {
+	cursor: pointer;
+	color: var(--text-secondary);
+}
+
+.players,
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+}
+
+.player {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--spacing-2) var(--spacing-3);
+}
+
+.modes,
+.team {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+	gap: var(--spacing-3);
+}
+
+.team {
+	grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+}
+
+.mode {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--spacing-2);
+	padding: var(--spacing-3);
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: var(--radius-md);
+}
+
+.fighter,
+.enemy {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--spacing-1);
+	min-width: 0;
+}
+
+.fighter {
+	padding: var(--spacing-2);
+	border: 0.125rem solid transparent;
+	border-radius: var(--radius-md);
+	text-align: center;
+}
+
+.fighter .bar,
+.enemy .bar {
+	width: 100%;
+}
+
+.target {
+	border-color: var(--status-danger);
+}
+
+.raidArt {
+	width: 11rem;
+}
+
+.outcome {
+	font-size: 1.25rem;
+}
+
+.clanTag {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	min-width: 3rem;
+	height: 2.25rem;
+	padding-inline: var(--spacing-2);
+	border-radius: var(--radius-md);
+	color: #16181d;
+	font-weight: 700;
+}
+
+.colors {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-3);
+}
+
+.color input {
+	width: 1.5rem;
+	height: 1.5rem;
+	margin: 0;
+	border-radius: 50%;
+	appearance: none;
+	cursor: pointer;
+}
+
+.color input:checked {
+	outline: 0.1875rem solid var(--text-primary);
+	outline-offset: 0.125rem;
+}
+
+.color input:focus-visible {
+	outline: 0.1875rem solid var(--brand-primary);
+	outline-offset: 0.125rem;
+}
+
+.members {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
