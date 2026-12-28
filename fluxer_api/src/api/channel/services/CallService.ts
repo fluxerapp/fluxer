@@ -11,7 +11,11 @@ import type {CallCaller, CallData, IGatewayService} from '@app/api/infrastructur
 import type {ISnowflakeService} from '@app/api/infrastructure/ISnowflakeService';
 import type {IVoiceRoomStore} from '@app/api/infrastructure/IVoiceRoomStore';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
+import {voiceRoomName} from '@app/api/infrastructure/VoiceRoomContext';
+import {Logger} from '@app/api/Logger';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import {getFluxerVoiceResources} from '@app/api/middleware/ServiceRegistry';
+import {getInstanceConfigRepository} from '@app/api/middleware/ServiceSingletons';
 import type {Channel} from '@app/api/models/Channel';
 import type {ReadStateService} from '@app/api/read_state/ReadStateService';
 import {canTierPerform, NO_TIER_CONTEXT} from '@app/api/user/AccountTier';
@@ -38,7 +42,10 @@ import {InvalidChannelTypeForCallError} from '@fluxer/errors/src/domains/channel
 import {NoActiveCallError} from '@fluxer/errors/src/domains/channel/NoActiveCallError';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {isDirectOn} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 import * as BucketUtils from '@fluxer/snowflake/src/SnowflakeBuckets';
+
+const DIRECT_RING_HOLD_MS = 30_000;
 
 export class CallService {
 	private async requireCallChannel(channelId: ChannelID, userId: UserID): Promise<Channel> {
@@ -520,6 +527,9 @@ export class CallService {
 				});
 			}
 		} else {
+			if (channel.type === ChannelTypes.GROUP_DM && fluxerVoiceEnabledNow()) {
+				void this.holdDirectForRing(channelId, existingCall, userId, recipientsToRing);
+			}
 			const caller = await this.userCacheService.getUserPartialResponse(userId, requestCache);
 			await this.gatewayService.ringCallRecipients(
 				channelId,
@@ -534,6 +544,37 @@ export class CallService {
 					}),
 					avatar: caller.avatar,
 				},
+			);
+		}
+	}
+
+	private async holdDirectForRing(
+		channelId: ChannelID,
+		call: CallData,
+		userId: UserID,
+		ringing: ReadonlyArray<UserID>,
+	): Promise<void> {
+		const present = new Set(call.voice_states.map((state) => state.user_id));
+		if (present.size !== 2) return;
+		const third = !present.has(userId.toString()) || ringing.some((id) => !present.has(id.toString()));
+		if (!third) return;
+		const tokens = getFluxerVoiceResources()?.tokens;
+		if (tokens === undefined) return;
+		const room = voiceRoomName(undefined, channelId);
+		try {
+			if (!isDirectOn(await getInstanceConfigRepository().getFluxerVoiceConfig())) return;
+			const servers = await this.voiceRoomStore.resolveRoomServers(undefined, channelId);
+			await Promise.all(
+				servers
+					.filter((server) => server.backend === 'fluxer_voice')
+					.map((server) =>
+						tokens.setDirectRing({regionId: server.regionId, serverId: server.serverId}, room, DIRECT_RING_HOLD_MS),
+					),
+			);
+		} catch (error) {
+			Logger.warn(
+				{error, channelId: channelId.toString()},
+				'fluxer_voice direct ring hold did not reach the voice server',
 			);
 		}
 	}

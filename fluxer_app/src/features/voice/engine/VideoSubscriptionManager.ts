@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {
+	type RemoteParticipant,
+	type RemoteTrackPublication,
+	type Room,
+	VideoQuality,
+} from '@app/features/voice/call/CallModel';
 import {PublicationSubscriptionManager} from '@app/features/voice/engine/PublicationSubscriptionManager';
 import type {
 	VoiceMediaGraphSubscriptionCommand,
 	VoiceMediaGraphVideoQuality,
 } from '@app/features/voice/engine/VoiceMediaGraph';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import type {RemoteParticipant, RemoteTrackPublication, Room} from 'livekit-client';
-import {VideoQuality} from 'livekit-client';
 
 const logger = new Logger('VideoSubscriptionManager');
 

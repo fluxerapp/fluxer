@@ -14,17 +14,34 @@ use ::quinn::{
     SendStream, TokioRuntime, VarInt,
 };
 use bytes::Bytes;
+#[cfg(feature = "direct")]
+use bytes::BytesMut;
+#[cfg(feature = "direct")]
+use fluxer_voice_protocol::direct::{
+    DirectControlMessage, DirectHello, encode_direct_control_framed,
+    try_decode_direct_control_framed,
+};
+#[cfg(feature = "direct")]
+use fluxer_voice_protocol::quic::endpoint::{
+    ALPN_DIRECT, DIRECT_SERVER_NAME, SelfSignedCert, direct_client_config, direct_endpoint_config,
+};
 use fluxer_voice_protocol::quic::endpoint::{
     ALPN_NATIVE, EndpointError, QuicConnectionEnd, QuicTlsAuthentication,
     classify_quic_connection_end, client_config_pinned, client_config_web_pki,
 };
+#[cfg(feature = "direct")]
+use fluxer_voice_protocol::quic::framing::negotiate_media_capabilities;
 use fluxer_voice_protocol::quic::media_window::{
     MediaWindowLink, MediaWindowSignals, connection_lane_datagram_room, connection_media_window,
 };
 use fluxer_voice_protocol::quic::protocol::MEDIA_DATAGRAM_TRANSPORT_LEN_MIN;
+#[cfg(feature = "direct")]
+use fluxer_voice_protocol::signalling::VOICE_CERTIFICATE_SHA256_BYTES;
 use tokio::task::JoinSet;
 use zeroize::{Zeroize, Zeroizing};
 
+#[cfg(feature = "direct")]
+use super::ice_socket::{IceSocket, VIRTUAL_PEER};
 use super::priority::{ClassTracker, ConnectionSocket, DatagramMedia, PacketClass, datagram_media};
 use super::{
     EcnCounts, KEYFRAME_STREAMS_CONCURRENT_MAX, MediaTransport, PathInfo, SendError, TransportEnd,
@@ -171,6 +188,10 @@ pub enum ConnectError {
     DatagramCapacity { capacity: Option<usize> },
     #[error("early client setup write failed")]
     EarlySetup,
+    #[error("direct link hello failed")]
+    DirectHello,
+    #[error("direct link peer did not connect")]
+    DirectIncoming,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -291,6 +312,7 @@ pub struct QuinnTransport {
     endpoint: Endpoint,
     connection: Connection,
     marking: Option<Marking>,
+    rebindable: bool,
     control_send: Option<SendStream>,
     control_buffer: SendBuffer,
     control_recv: Option<RecvStream>,
@@ -335,6 +357,7 @@ impl QuinnTransport {
                 endpoint,
                 connection,
                 marked: None,
+                rebindable: false,
                 control_send,
                 control_recv,
             })),
@@ -372,6 +395,7 @@ impl QuinnTransport {
             ecn_seen: MediaWindowSignals::default(),
             endpoint: dialled.endpoint,
             connection: dialled.connection,
+            rebindable: dialled.rebindable,
             marking: dialled.marked.map(|socket| Marking {
                 socket,
                 tracker: ClassTracker::new(),
@@ -399,6 +423,31 @@ impl QuinnTransport {
             .await
             .map_err(|_| ConnectError::EarlySetup)?;
         Ok(transport)
+    }
+
+    pub fn rebind_hosted(&mut self) -> std::io::Result<bool> {
+        if !self.rebindable {
+            return Ok(false);
+        }
+        let remote = self.connection.remote_address();
+        let class = self.marking.as_ref().map(|_| PacketClass::Voice);
+        let socket = Arc::new(ConnectionSocket::bind(
+            unspecified_for(remote),
+            remote,
+            class,
+        )?);
+        self.endpoint
+            .rebind_abstract(Arc::clone(&socket) as Arc<dyn ::quinn::AsyncUdpSocket>)?;
+        if let Some(marking) = self.marking.as_mut() {
+            marking.socket = socket;
+            marking.tracker = ClassTracker::new();
+        }
+        Ok(true)
+    }
+
+    #[must_use]
+    pub fn datagrams_received(&self) -> u64 {
+        self.connection.stats().udp_rx.datagrams
     }
 
     #[must_use]
@@ -806,6 +855,7 @@ struct Dialled {
     endpoint: Endpoint,
     connection: Connection,
     marked: Option<Arc<ConnectionSocket>>,
+    rebindable: bool,
     control_send: SendStream,
     control_recv: RecvStream,
 }
@@ -898,6 +948,7 @@ async fn dial(
             endpoint,
             connection,
             marked,
+            rebindable: true,
             control_send,
             control_recv,
         }),
@@ -930,4 +981,163 @@ async fn open(
     }
     let (send, recv) = connection.open_bi().await?;
     Ok((connection, send, recv))
+}
+
+#[cfg(feature = "direct")]
+impl QuinnTransport {
+    pub fn direct_endpoint(
+        socket: Arc<IceSocket>,
+        server: Option<::quinn::ServerConfig>,
+    ) -> Result<Endpoint, ConnectError> {
+        Endpoint::new_with_abstract_socket(
+            direct_endpoint_config(),
+            server,
+            socket,
+            Arc::new(TokioRuntime),
+        )
+        .map_err(ConnectError::Endpoint)
+    }
+
+    pub async fn connect_direct(
+        endpoint: Endpoint,
+        peer_sha256: [u8; VOICE_CERTIFICATE_SHA256_BYTES],
+        own: &SelfSignedCert,
+        hello: DirectHello,
+    ) -> Result<Self, ConnectError> {
+        let config = direct_client_config(peer_sha256, own)?;
+        let opened = async {
+            let connection = endpoint
+                .connect_with(config, VIRTUAL_PEER, DIRECT_SERVER_NAME)?
+                .await?;
+            direct_checks(&connection)?;
+            let (mut send, mut recv) = connection.open_bi().await?;
+            write_direct(&mut send, &DirectControlMessage::Hello(hello)).await?;
+            match read_direct(&mut recv).await? {
+                DirectControlMessage::HelloAck(ack) if hello_matches(&ack, &hello) => {}
+                _ => {
+                    connection.close(VarInt::from_u32(DIRECT_HELLO_CLOSE_CODE), b"hello");
+                    return Err(ConnectError::DirectHello);
+                }
+            }
+            Ok((connection, send, recv))
+        };
+        match opened.await {
+            Ok((connection, control_send, control_recv)) => Ok(Self::dialled(Dialled {
+                endpoint,
+                connection,
+                marked: None,
+                rebindable: false,
+                control_send,
+                control_recv,
+            })),
+            Err(error) => {
+                endpoint.close(VarInt::from_u32(DIRECT_HELLO_CLOSE_CODE), b"");
+                Err(error)
+            }
+        }
+    }
+
+    pub async fn accept_direct(
+        endpoint: Endpoint,
+        hello: DirectHello,
+    ) -> Result<Self, ConnectError> {
+        let accepted = async {
+            let incoming = endpoint
+                .accept()
+                .await
+                .ok_or(ConnectError::DirectIncoming)?;
+            if incoming.remote_address() != VIRTUAL_PEER {
+                incoming.refuse();
+                return Err(ConnectError::DirectIncoming);
+            }
+            endpoint.set_server_config(None);
+            let connection = incoming.accept()?.await?;
+            direct_checks(&connection)?;
+            let (mut send, mut recv) = connection.accept_bi().await?;
+            match read_direct(&mut recv).await? {
+                DirectControlMessage::Hello(offered) if hello_matches(&offered, &hello) => {}
+                _ => {
+                    connection.close(VarInt::from_u32(DIRECT_HELLO_CLOSE_CODE), b"hello");
+                    return Err(ConnectError::DirectHello);
+                }
+            }
+            write_direct(&mut send, &DirectControlMessage::HelloAck(hello)).await?;
+            Ok((connection, send, recv))
+        };
+        match accepted.await {
+            Ok((connection, control_send, control_recv)) => Ok(Self::dialled(Dialled {
+                endpoint,
+                connection,
+                marked: None,
+                rebindable: false,
+                control_send,
+                control_recv,
+            })),
+            Err(error) => {
+                endpoint.close(VarInt::from_u32(DIRECT_HELLO_CLOSE_CODE), b"");
+                Err(error)
+            }
+        }
+    }
+}
+#[cfg(feature = "direct")]
+pub const DIRECT_HELLO_CLOSE_CODE: u32 = 1;
+pub const DIRECT_HELLO_BYTES_MAX: usize = 256;
+
+#[cfg(feature = "direct")]
+fn hello_matches(received: &DirectHello, expected: &DirectHello) -> bool {
+    received.direct_id == expected.direct_id
+        && received.generation == expected.generation
+        && negotiate_media_capabilities(received.capabilities).is_some()
+}
+
+#[cfg(feature = "direct")]
+fn direct_checks(connection: &Connection) -> Result<(), ConnectError> {
+    let negotiated = connection
+        .handshake_data()
+        .and_then(|data| data.downcast::<HandshakeData>().ok())
+        .and_then(|data| data.protocol);
+    if negotiated.as_deref() != Some(ALPN_DIRECT) {
+        connection.close(VarInt::from_u32(DIRECT_HELLO_CLOSE_CODE), b"");
+        return Err(ConnectError::Alpn);
+    }
+    let capacity = connection.max_datagram_size();
+    if capacity.is_none_or(|size| size < MEDIA_DATAGRAM_TRANSPORT_LEN_MIN) {
+        connection.close(VarInt::from_u32(DIRECT_HELLO_CLOSE_CODE), b"");
+        return Err(ConnectError::DatagramCapacity { capacity });
+    }
+    Ok(())
+}
+
+#[cfg(feature = "direct")]
+async fn write_direct(
+    send: &mut SendStream,
+    message: &DirectControlMessage,
+) -> Result<(), ConnectError> {
+    let mut frame = BytesMut::new();
+    encode_direct_control_framed(&mut frame, message);
+    send.write_all(&frame)
+        .await
+        .map_err(|_| ConnectError::DirectHello)
+}
+
+#[cfg(feature = "direct")]
+async fn read_direct(recv: &mut RecvStream) -> Result<DirectControlMessage, ConnectError> {
+    let mut buffer = BytesMut::with_capacity(DIRECT_HELLO_BYTES_MAX);
+    let mut chunk = [0u8; DIRECT_HELLO_BYTES_MAX];
+    loop {
+        if let Some(message) =
+            try_decode_direct_control_framed(&mut buffer).map_err(|_| ConnectError::DirectHello)?
+        {
+            return Ok(message);
+        }
+        if buffer.len() >= DIRECT_HELLO_BYTES_MAX {
+            return Err(ConnectError::DirectHello);
+        }
+        let room = DIRECT_HELLO_BYTES_MAX - buffer.len();
+        match recv.read(&mut chunk[..room.min(1)]).await {
+            Ok(Some(read)) => buffer.extend_from_slice(&chunk[..read]),
+            Ok(None) | Err(_) => return Err(ConnectError::DirectHello),
+        }
+    }
 }

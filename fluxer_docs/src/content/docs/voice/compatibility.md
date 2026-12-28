@@ -30,7 +30,7 @@ A client that can't join a call on the Fluxer voice server is refused with a cle
 | Firefox for Android | yes | refused | "Firefox for Android can't join this call yet. Try Chrome or the desktop app." |
 | Fluxer apps for iOS and Android, and Fluxer "Oxygen" | yes | refused | "This call uses Fluxer's new voice system, which isn't available in the mobile app yet." Older versions of these apps show "This client must be updated before joining this encrypted call." An update doesn't fix it, because these apps can't join calls on the Fluxer voice server. |
 | Old versions of the web app or desktop app that are still open | yes | refused | On the Fluxer voice server, these show "This voice channel uses end-to-end encryption, and this browser can't join encrypted calls." Reloading the page or restarting the desktop app fixes it. |
-| Bots and third-party clients | partial, features are up to the bot library | refused, every bot, including one that sends `fluxer_voice: true` | A [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) with `VOICE_E2EE_REQUIRED` |
+| Bots and third-party clients | partial, features are up to the bot library | yes, when the library sends `fluxer_voice: true` and implements the Fluxer voice connection with QUIC and DAVE v2, and refused otherwise | A [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) with `VOICE_E2EE_REQUIRED` when the join doesn't send `fluxer_voice: true` |
 | Self-hosted instance over HTTPS | yes | no, self-hosted instances use LiveKit until the self-host preview | |
 | Self-hosted instance opened over `http:` on a local network | partial, listen only, because browsers allow the microphone and camera only on secure origins | no, self-hosted instances use LiveKit until the self-host preview, and from then on an `http:` origin is refused | |
 | Any client that can join, on a network that blocks UDP | yes, over TCP port 7881 or TURN over TLS on port 443 | fails with a clear error | "Your network blocks the connection voice needs (UDP)." |
@@ -52,7 +52,7 @@ These tables cover the clients that can join. Rows for the desktop app describe 
 | Room size | yes, up to `user_limit` (0 is no limit), and up to 25 people while anyone has a camera on | yes, up to the limit each host measures from its memory and cores, and about 3,000 members in one encryption group, not yet checked. `user_limit` and `voice_connection_limit` still apply. The limit of 25 people while anyone has a camera on doesn't apply, and video quality drops instead as more cameras come on. The connection past the limit gets the usual "This voice channel is at its user limit. Try again later or join a different channel." |
 | Ringing for DM calls | yes | partial, ringing works as on LiveKit. A DM call uses the Fluxer voice server only when Fluxer picked it, and switching from one DM call to another is a fresh join. |
 | Group DM calls | yes, up to 50 members | yes, Fluxer can pick a group DM call of any size |
-| Peer-to-peer calls | yes, a direct connection between up to 4 people | no, a peer-to-peer call never runs on the Fluxer voice server, even in an enrolled community |
+| Peer-to-peer calls | yes, a direct connection between up to 4 people | a call that asks for peer-to-peer runs end-to-end encrypted on the Fluxer voice server when `fluxer_voice.scope_p2p` is on and the call is picked, and stays peer-to-peer otherwise. Channels with `rtc_p2p` run on it only as a direct mesh of up to 4 people on the desktop app while `fluxer_voice.direct_mesh` is on |
 
 ### Audio
 

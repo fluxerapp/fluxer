@@ -8,16 +8,24 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {
+	type LocalTrack,
+	type Room,
+	type RoomConnectOptions,
+	RoomEvent,
+	Track,
+	type TrackPublishOptions,
+} from '@app/features/voice/call/CallModel';
+import {voiceRoomEngine} from '@app/features/voice/call/CallRoomEngine';
+import {createFluxerVoiceCallRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCallRoom';
+import {
 	noteConnectedCallCaptureEngine,
 	setConfirmedCallRoomEngine,
 	setFluxerVoiceCaptureActive,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {
-	createFluxerVoiceRoom,
 	type FluxerVoiceRoomStage,
 	type FluxerVoiceRoomTarget,
 	fluxerVoiceCaptureTargetOptions,
-	voiceRoomEngine,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
 import {
 	claimFluxerVoiceRoomNoiseState,
@@ -31,6 +39,14 @@ import {
 	voiceServerUpdateEngine,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import {checkFluxerVoiceServer} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceServerCheck';
+import {
+	createLiveKitRoom,
+	createLiveKitRoomSetup,
+	createRegionHotSwapRoomOptions,
+	type LiveKitRoomSetup,
+	loadLiveKitDecoderExclusions,
+} from '@app/features/voice/engine/livekit/LiveKitRoomFactory';
+import {ownE2EEWorker, releaseE2EEWorker} from '@app/features/voice/engine/livekit/VoiceE2EEKeyProvider';
 import {
 	createVoiceMeshRoom,
 	holdVoiceMeshConversion,
@@ -60,12 +76,6 @@ import {
 	type VoiceConnectionSnapshot,
 } from '@app/features/voice/engine/VoiceConnectionStateMachine';
 import {VoiceConnectionThrottle} from '@app/features/voice/engine/VoiceConnectionThrottle';
-import {
-	createE2EEKeyProvider,
-	createE2EEWorker,
-	ownE2EEWorker,
-	releaseE2EEWorker,
-} from '@app/features/voice/engine/VoiceE2EEKeyProvider';
 import {voiceInputContexts} from '@app/features/voice/engine/VoiceInputAudioContext';
 import {
 	getSharedVoiceAudioContext,
@@ -94,18 +104,9 @@ import voiceEngineV2AppVoiceStateAdapter from '@app/features/voice/engine/v2/Voi
 import {AUDIBLE_DEADLINE_MS} from '@app/features/voice/presentation/VoicePresentationTimings';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import VoiceRegionTeleport from '@app/features/voice/state/VoiceRegionTeleport';
-import {
-	findVideoPublishCodecPolicyViolation,
-	getRoomVideoPublishDefaults,
-} from '@app/features/voice/utils/CodecCapabilityDetector';
-import {getH264HardwareProfilesSync} from '@app/features/voice/utils/GpuEncoderCapabilities';
+import {findVideoPublishCodecPolicyViolation} from '@app/features/voice/utils/CodecCapabilityDetector';
 import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
-import {
-	clearScreenShareDecodeFailures,
-	getVideoDecoderExclusionsSync,
-	loadVideoDecoderExclusions,
-} from '@app/features/voice/utils/VideoDecoderCapabilities';
-import {getScreenShareBitrateCeilingBps} from '@app/features/voice/utils/VideoQualityEntitlement';
+import {clearScreenShareDecodeFailures} from '@app/features/voice/utils/VideoDecoderCapabilities';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {
 	FluxerVoiceStageListenerSwitch,
@@ -119,15 +120,6 @@ import {
 	VoiceConnectStep,
 	voiceConnectTimeline,
 } from '@fluxer/voice_client/support';
-import type {
-	ExternalE2EEKeyProvider,
-	LocalTrack,
-	Room,
-	RoomConnectOptions,
-	RoomOptions,
-	TrackPublishOptions,
-} from 'livekit-client';
-import {Room as LiveKitRoom, RoomEvent, Track} from 'livekit-client';
 import {makeObservable, observableRef} from 'mobx';
 import type {Subscription} from 'rxjs';
 import {timer} from 'rxjs';
@@ -143,7 +135,6 @@ const QUEUED_JOIN_MIN_JITTER_MS = 250;
 const QUEUED_JOIN_MAX_RETRIES = 30;
 
 export type VoiceAudibleTimeoutHandler = (attemptId: number, guildId: string | null, channelId: string) => void;
-const VIDEO_DECODER_EXCLUSION_TIMEOUT_MS = 500;
 
 export interface VoiceServerUpdateData {
 	token: string;
@@ -221,7 +212,7 @@ function fluxerVoiceRoomStage(
 	channelId: string,
 	raw: VoiceServerUpdateData,
 	handlers: Pick<FluxerVoiceHandlers, 'stagePromoted' | 'stageDemoted'> | undefined,
-): FluxerVoiceRoomStage | null {
+): FluxerVoiceRoomStage<Room> | null {
 	const connectionId = raw.connection_id;
 	const join = fluxerVoiceStageJoin(isStageChannelId(channelId), fluxerVoiceOwnStageRole(connectionId));
 	if (join === null) return null;
@@ -310,73 +301,9 @@ interface StageListenerSwitchFlight {
 	readonly previousRoom: Room;
 }
 
-async function getRoomVideoDecoderExclusions(): Promise<RoomOptions['subscriberVideoCodecExclusions']> {
-	let timeoutId: NodeJS.Timeout | undefined;
-	const timeout = new Promise<null>((resolve) => {
-		timeoutId = setTimeout(() => resolve(null), VIDEO_DECODER_EXCLUSION_TIMEOUT_MS);
-	});
-	try {
-		await Promise.race([loadVideoDecoderExclusions(), timeout]);
-	} finally {
-		if (timeoutId !== undefined) {
-			clearTimeout(timeoutId);
-		}
-	}
-	const exclusions = getVideoDecoderExclusionsSync();
-	return exclusions && exclusions.length > 0 ? exclusions : undefined;
-}
-
-function createWebAudioMixOption(): RoomOptions['webAudioMix'] {
-	const audioContext = getSharedVoiceAudioContext();
-	if (audioContext) {
-		assert.notEqual(audioContext.state, 'closed', 'shared voice AudioContext handed to LiveKit must not be closed');
-		return {audioContext};
-	}
-	return true;
-}
-
-function createRoomPublishDefaults(): RoomOptions['publishDefaults'] {
-	return {
-		screenShareEncoding: {
-			maxBitrate: getScreenShareBitrateCeilingBps(),
-			maxFramerate: 30,
-			priority: 'high',
-		},
-		...getRoomVideoPublishDefaults(),
-	};
-}
-
-function createRoomOptions(
-	e2eeKey: string | null,
-	subscriberVideoCodecExclusions: RoomOptions['subscriberVideoCodecExclusions'],
-): {
-	roomOptions: RoomOptions;
-	e2eeKeyProvider: ExternalE2EEKeyProvider | null;
-	e2eeWorker: Worker | null;
-} {
-	const roomOptions: RoomOptions = {
-		adaptiveStream: false,
-		dynacast: true,
-		webAudioMix: createWebAudioMixOption(),
-		publishDefaults: createRoomPublishDefaults(),
-		subscriberVideoCodecExclusions,
-		h264HardwareProfiles: getH264HardwareProfilesSync()?.profiles,
-	};
-	let e2eeKeyProvider: ExternalE2EEKeyProvider | null = null;
-	let e2eeWorker: Worker | null = null;
-	if (e2eeKey) {
-		try {
-			e2eeKeyProvider = createE2EEKeyProvider();
-			e2eeWorker = createE2EEWorker();
-			roomOptions.e2ee = {keyProvider: e2eeKeyProvider, worker: e2eeWorker};
-		} catch (error) {
-			logger.error('Failed to construct E2EE key provider/worker', error);
-			e2eeWorker?.terminate();
-			e2eeKeyProvider = null;
-			e2eeWorker = null;
-		}
-	}
-	return {roomOptions, e2eeKeyProvider, e2eeWorker};
+function requireLiveKitSetup(setup: LiveKitRoomSetup | null): LiveKitRoomSetup {
+	assert.ok(setup !== null, 'a LiveKit or mesh room needs its LiveKit room setup');
+	return setup;
 }
 
 function requireCurrentUserId(): string {
@@ -793,8 +720,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 		};
 		let room: Room;
 		try {
-			room = await createFluxerVoiceRoom(
-				createRoomOptions(null, undefined).roomOptions,
+			room = await createFluxerVoiceCallRoom(
 				fluxerVoiceRoomTarget(raw, guildId, channelId, handlers, () => (prepared.adopted ? prepared.room : null)),
 				{
 					regionId: raw.region_id ?? null,
@@ -1135,7 +1061,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 		this.throttle.setInFlightConnect(true);
 		const e2eeKey = raw.e2ee_key ?? null;
 		clearScreenShareDecodeFailures();
-		const subscriberVideoCodecExclusions = fluxerVoice ? undefined : await getRoomVideoDecoderExclusions();
+		const subscriberVideoCodecExclusions = fluxerVoice ? undefined : await loadLiveKitDecoderExclusions();
 		if (
 			roomAttempt.superseded ||
 			!this.isLatestConnectionAttempt(attemptId) ||
@@ -1146,7 +1072,8 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			this.abandonRoomAttempt(roomAttempt);
 			return;
 		}
-		const {roomOptions, e2eeKeyProvider, e2eeWorker} = createRoomOptions(e2eeKey, subscriberVideoCodecExclusions);
+		const liveKitSetup = fluxerVoice ? null : createLiveKitRoomSetup(e2eeKey, subscriberVideoCodecExclusions);
+		const e2eeKeyProvider = liveKitSetup?.e2eeKeyProvider ?? null;
 		let room: Room;
 		const prepared = fluxerVoice ? this.takePreparedServerMove(raw) : null;
 		const preparedRoom = prepared?.room ?? null;
@@ -1156,7 +1083,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			let fluxerVoiceRoom: Room | null = null;
 			const target = fluxerVoiceRoomTarget(raw, guildId, resolvedChannelId, fluxerVoiceHandlers, () => fluxerVoiceRoom);
 			try {
-				fluxerVoiceRoom = await createFluxerVoiceRoom(roomOptions, target, {
+				fluxerVoiceRoom = await createFluxerVoiceCallRoom(target, {
 					regionId: raw.region_id ?? null,
 					nativeDesktop: raw.native_desktop === true,
 					stage: fluxerVoiceRoomStage(resolvedChannelId, raw, fluxerVoiceHandlers),
@@ -1182,7 +1109,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 			}
 			room = fluxerVoiceRoom;
 		} else if (raw.ice_servers) {
-			room = createVoiceMeshRoom(roomOptions, {
+			room = createVoiceMeshRoom(requireLiveKitSetup(liveKitSetup).roomOptions, {
 				iceServers: raw.ice_servers,
 				guildId,
 				channelId: resolvedChannelId,
@@ -1190,9 +1117,9 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 				userId: requireCurrentUserId(),
 			});
 		} else {
-			room = new LiveKitRoom(roomOptions);
+			room = createLiveKitRoom(requireLiveKitSetup(liveKitSetup).roomOptions);
 		}
-		ownE2EEWorker(room, e2eeWorker);
+		ownE2EEWorker(room, liveKitSetup?.e2eeWorker ?? null);
 		ownSharedVoiceAudioContext(room);
 		let roomClosed = false;
 		const closeRoom = () => {
@@ -1340,19 +1267,12 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 		const token = raw.token!;
 		const connectionId = raw.connection_id ?? null;
 		this.abortHotSwap();
-		const cachedExclusions = getVideoDecoderExclusionsSync();
-		const roomOptions: RoomOptions = {
-			adaptiveStream: false,
-			dynacast: true,
-			webAudioMix: createWebAudioMixOption(),
-			publishDefaults: createRoomPublishDefaults(),
-			subscriberVideoCodecExclusions: cachedExclusions && cachedExclusions.length > 0 ? cachedExclusions : undefined,
-		};
+		const roomOptions = createRegionHotSwapRoomOptions();
 		if (!this.isLatestConnectionAttempt(attemptId) || this.connectionState.room !== existingRoom) {
 			logger.warn('Region hot-swap: aborted before room creation because attempt is stale', {attemptId});
 			return;
 		}
-		const newRoom = new LiveKitRoom(roomOptions);
+		const newRoom = createLiveKitRoom(roomOptions);
 		ownSharedVoiceAudioContext(newRoom);
 		this.update(() => {
 			this.transitionConnection({type: 'hotSwap.start', pendingRoom: newRoom, previousRoom: existingRoom});
@@ -1501,8 +1421,7 @@ class VoiceEngineV2AppConnectionHostAdapter extends Store {
 					};
 		const control: FluxerVoiceStageListenerSwitch<Room> = new FluxerVoiceStageListenerSwitch<Room>({
 			open: () =>
-				createFluxerVoiceRoom(
-					createRoomOptions(null, undefined).roomOptions,
+				createFluxerVoiceCallRoom(
 					fluxerVoiceRoomTarget(raw, guildId, channelId, stageHandlers, () => control.nextRoom ?? control.switchedRoom),
 					{
 						regionId: raw.region_id ?? null,

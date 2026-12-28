@@ -50,6 +50,7 @@ import type {InstanceAppPublic} from '@fluxer/instance_bootstrap/src/Types';
 import type {AccountsConfig, AuthConfig} from '@fluxer/schema/src/domains/admin/AccountsConfigSchemas';
 import type {CaptchaConfig} from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import {toDomainMigrationDiscovery} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
+import {isSoundboardOn} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 import type {GeoEntry} from '@fluxer/schema/src/domains/geolocation/GeolocationSchemas';
 import {
 	InstanceAccountIdentityResponse,
@@ -308,7 +309,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 						auth,
 						accounts,
 						instantAccountAvailability,
-						soundboard: fluxerVoiceConfig.soundboard_enabled,
+						soundboard: isSoundboardOn(fluxerVoiceConfig),
 						fluxerVoice: fluxerVoiceConfig.enabled,
 					},
 				),

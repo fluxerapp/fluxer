@@ -15,10 +15,10 @@
 		".": "./src/index.ts",
 		"./e2ee": "./src/e2ee/index.ts",
 		"./support": "./src/support/index.ts",
-		"./livekit": "./src/livekit/index.ts",
 		"./media": "./src/media/index.ts",
 		"./policy": "./src/policy/index.ts",
 		"./protocol": "./src/protocol/index.ts",
+		"./room": "./src/room/index.ts",
 		"./session": "./src/session/index.ts",
 		"./worker": "./src/media/worker.ts"
 	},
@@ -29,7 +29,6 @@
 		"@fluxer/desktop_ipc": "workspace:*",
 		"@noble/hashes": "catalog:",
 		"eventemitter3": "catalog:",
-		"livekit-client": "workspace:*",
 		"tiny-invariant": "catalog:"
 	},
 	"devDependencies": {

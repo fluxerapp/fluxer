@@ -25,6 +25,8 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
+import {localTracksForCall} from '@app/features/voice/call/CallLocalTracks';
+import {type LocalParticipant, type LocalVideoTrack, type Room, RoomEvent} from '@app/features/voice/call/CallModel';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import styles from '@app/features/voice/components/modals/CameraPreviewModal.module.css';
 import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
@@ -61,8 +63,6 @@ import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {CameraIcon, ImageIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
-import type {LocalParticipant, LocalVideoTrack, Room} from 'livekit-client';
-import {createLocalVideoTrack, RoomEvent} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useRef, useState} from 'react';
@@ -273,7 +273,7 @@ async function setupPreviewTrackAndProcessor(args: CameraPreviewTrackSetupArgs):
 		args.processorRef.current = null;
 	}
 	const captureDimensions = getCameraCaptureDimensions(args.cameraResolution);
-	const track = await createLocalVideoTrack({
+	const track = await localTracksForCall().createLocalVideoTrack({
 		deviceId:
 			args.effectiveVideoDeviceId && args.effectiveVideoDeviceId !== 'default'
 				? args.effectiveVideoDeviceId

@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {fluxerVoiceRoomVideoPaused} from '@fluxer/voice_client/livekit';
-import {type Participant, ParticipantEvent, type RemoteTrackPublication, type Room} from 'livekit-client';
+import {
+	type Participant,
+	ParticipantEvent,
+	type RemoteTrackPublication,
+	type Room,
+} from '@app/features/voice/call/CallModel';
+import {fluxerVoiceRoomVideoPaused} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCallRoom';
 import {useCallback, useSyncExternalStore} from 'react';
 
 export function useBudgetPausedVideo({

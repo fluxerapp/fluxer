@@ -857,9 +857,41 @@ pub enum PumpCommand {
     StopMicTest {
         generation: i64,
     },
+    DirectPrepare {
+        payload: String,
+    },
+    DirectRemoteOffer {
+        payload: String,
+    },
+    DirectRemoteCandidate {
+        payload: String,
+    },
+    DirectIceServers {
+        payload: String,
+    },
+    DirectGrant {
+        payload: String,
+    },
+    DirectSwitch {
+        payload: String,
+    },
+    DirectEnd {
+        payload: String,
+    },
+    DirectConsent {
+        consent: bool,
+        relay_only: bool,
+    },
+    DirectClose {
+        direct_id: String,
+        generation: u32,
+    },
+    DirectWants {
+        payload: String,
+    },
 }
 
-pub const PUMP_COMMAND_KINDS: [&str; 69] = [
+pub const PUMP_COMMAND_KINDS: [&str; 79] = [
     "connect",
     "earlyConnect",
     "setSessionDescription",
@@ -929,6 +961,16 @@ pub const PUMP_COMMAND_KINDS: [&str; 69] = [
     "startMicTest",
     "setMicTestMonitor",
     "stopMicTest",
+    "directPrepare",
+    "directRemoteOffer",
+    "directRemoteCandidate",
+    "directIceServers",
+    "directGrant",
+    "directSwitch",
+    "directEnd",
+    "directConsent",
+    "directClose",
+    "directWants",
 ];
 
 impl PumpCommand {
@@ -1004,6 +1046,16 @@ impl PumpCommand {
             Self::StartMicTest { .. } => "startMicTest",
             Self::SetMicTestMonitor { .. } => "setMicTestMonitor",
             Self::StopMicTest { .. } => "stopMicTest",
+            Self::DirectPrepare { .. } => "directPrepare",
+            Self::DirectRemoteOffer { .. } => "directRemoteOffer",
+            Self::DirectRemoteCandidate { .. } => "directRemoteCandidate",
+            Self::DirectIceServers { .. } => "directIceServers",
+            Self::DirectGrant { .. } => "directGrant",
+            Self::DirectSwitch { .. } => "directSwitch",
+            Self::DirectEnd { .. } => "directEnd",
+            Self::DirectConsent { .. } => "directConsent",
+            Self::DirectClose { .. } => "directClose",
+            Self::DirectWants { .. } => "directWants",
         }
     }
 }
@@ -1609,5 +1661,17 @@ pub enum PumpEvent {
     MoveRefused {
         move_id: String,
         error: String,
+    },
+    DirectLocalOffer {
+        payload: String,
+    },
+    DirectLocalCandidate {
+        payload: String,
+    },
+    DirectStatus {
+        payload: String,
+    },
+    DirectSupported {
+        supported: bool,
     },
 }

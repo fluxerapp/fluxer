@@ -164,7 +164,15 @@ import {
 	type DomainMigrationConfig,
 	DomainMigrationConfigSchema,
 } from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
-import {type FluxerVoiceConfig, FluxerVoiceConfigSchema} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
+import {
+	type FluxerVoiceConfig,
+	FluxerVoiceConfigSchema,
+	isDirectMeshOn,
+	isDirectOn,
+	isSoundboardOn,
+	meshGuildIds,
+	soundboardGuildIds,
+} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 import {
 	type GatewayRolloutConfig,
 	GatewayRolloutConfigSchema,
@@ -2431,8 +2439,12 @@ export class InstanceConfigRepository {
 		const [rollout, fluxerVoice] = await Promise.all([this.getGatewayRolloutConfig(), this.getFluxerVoiceConfig()]);
 		return {
 			...rollout,
-			soundboard_enabled: fluxerVoice.soundboard_enabled,
+			soundboard_enabled: isSoundboardOn(fluxerVoice),
+			soundboard_guild_ids: soundboardGuildIds(fluxerVoice),
 			fluxer_voice_enabled: fluxerVoice.enabled,
+			fluxer_voice_direct: isDirectOn(fluxerVoice),
+			fluxer_voice_direct_mesh: isDirectMeshOn(fluxerVoice),
+			fluxer_voice_mesh_guild_ids: meshGuildIds(fluxerVoice),
 		};
 	}
 

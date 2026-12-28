@@ -55,7 +55,7 @@ const EMPTY_TAGS = new Set<SettingsCategoryTag>();
 const AdvancedSettingsList = observer(({query}: {query: string}) => {
 	const {i18n} = useLingui();
 	const currentUserCreatedAt = Users.currentUser?.createdAt ?? null;
-	const allItems = useMemo(() => getAdvancedSettingItems(), []);
+	const allItems = getAdvancedSettingItems();
 	const tagLabels = useMemo(
 		() =>
 			ADVANCED_SETTINGS_TAG_ORDER.reduce(

@@ -22,10 +22,14 @@ const CALL_INTERRUPTIONS_PER_MINUTE = 'fluxer_api_fluxer_voice_call_interruption
 const CALL_FREEZES_PER_MINUTE = 'fluxer_api_fluxer_voice_call_freezes_per_minute';
 const CALL_HARMONIC_FPS = 'fluxer_api_fluxer_voice_call_harmonic_fps';
 const CALL_AV_OUT_OF_SYNC_RATIO = 'fluxer_api_fluxer_voice_call_av_out_of_sync_ratio';
+const P2P_FALLBACKS_TOTAL = 'fluxer_api_fluxer_voice_p2p_fallbacks_total';
 
 export type FluxerVoiceRefusal =
 	| {reason: 'not_capable'}
 	| {reason: 'unavailable'}
+	| {reason: 'native_required'}
+	| {reason: 'p2p_unavailable'}
+	| {reason: 'consent_required'}
 	| {reason: 'room_full'; limit: VoiceRoomLimit | 'node_sessions'};
 
 export type FluxerVoiceRoomKind = 'guild' | 'call';
@@ -70,6 +74,10 @@ const sessionOutcomesReplacedTotal = new DeferredCounter(
 const nativeHostStopsTotal = new DeferredCounter(
 	NATIVE_HOST_STOPS_TOTAL,
 	'Native desktop voice hosts that stopped, by how they stopped, the class of their exit code and operating system',
+);
+const p2pFallbacksTotal = new DeferredCounter(
+	P2P_FALLBACKS_TOTAL,
+	"Peer-to-peer joins that were to start on Fluxer's new voice system and went to the older peer-to-peer path because no voice server could take them, by room kind",
 );
 const roomNearCeilingTotal = new DeferredCounter(
 	ROOM_NEAR_CEILING_TOTAL,
@@ -166,6 +174,10 @@ export function countFluxerVoiceRoomNearCeiling(
 	outcome: FluxerVoiceNearCeilingOutcome,
 ): void {
 	roomNearCeilingTotal.inc(`ceiling="${ceiling}",outcome="${outcome}"`);
+}
+
+export function countFluxerVoiceP2pFallback(kind: FluxerVoiceRoomKind): void {
+	p2pFallbacksTotal.inc(`kind="${kind}"`);
 }
 
 export function countOldGatewayRequest(outcome: OldGatewayOutcome): void {

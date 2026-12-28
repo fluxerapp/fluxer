@@ -2,39 +2,22 @@
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {
+	type LocalTrack,
+	type LocalTrackPublication,
+	type Room,
+	RoomEvent,
+	type Track,
+	TrackEvent,
+	type TrackSender,
+} from '@app/features/voice/call/CallModel';
+import {
 	isFluxerVoiceRoom,
 	silenceFluxerVoiceOutbound,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
-import {type Room, RoomEvent, TrackEvent} from 'livekit-client';
 
 const logger = new Logger('VoiceOutboundSilence');
 
-interface SilenceableTrack {
-	readonly kind: string;
-	readonly mediaStreamTrack: MediaStreamTrack;
-	readonly sender?: RTCRtpSender;
-	on(event: TrackEvent.Unmuted, listener: () => void): unknown;
-	off(event: TrackEvent.Unmuted, listener: () => void): unknown;
-}
-
-interface SilenceablePublication {
-	readonly track?: SilenceableTrack;
-}
-
-interface SilenceableParticipant {
-	readonly trackPublications: ReadonlyMap<string, SilenceablePublication>;
-}
-
-export interface SilenceableRoom {
-	readonly localParticipant: SilenceableParticipant;
-	readonly remoteParticipants: ReadonlyMap<string, SilenceableParticipant>;
-	on(event: RoomEvent.LocalTrackPublished, listener: (publication: SilenceablePublication) => void): unknown;
-	on(event: RoomEvent.TrackSubscribed, listener: (track: SilenceableTrack) => void): unknown;
-	off(event: RoomEvent.LocalTrackPublished, listener: (publication: SilenceablePublication) => void): unknown;
-	off(event: RoomEvent.TrackSubscribed, listener: (track: SilenceableTrack) => void): unknown;
-}
-
-function pauseSender(sender: RTCRtpSender, attempt = 0): void {
+function pauseSender(sender: TrackSender, attempt = 0): void {
 	const parameters = sender.getParameters();
 	if (parameters.encodings.every((encoding) => encoding.active === false)) return;
 	for (const encoding of parameters.encodings) encoding.active = false;
@@ -50,9 +33,9 @@ function pauseSender(sender: RTCRtpSender, attempt = 0): void {
 
 const RELEASED: () => void = () => {};
 
-export function silenceLiveKitRoomOutbound(room: SilenceableRoom): () => void {
-	const unmuteListeners = new Map<SilenceableTrack, () => void>();
-	const silenceTrack = (track: SilenceableTrack): void => {
+function silenceLiveKitRoomOutbound(room: Room): () => void {
+	const unmuteListeners = new Map<Track, () => void>();
+	const silenceTrack = (track: Track): void => {
 		if (unmuteListeners.has(track)) return;
 		const keepDisabled = () => {
 			track.mediaStreamTrack.enabled = false;
@@ -60,12 +43,13 @@ export function silenceLiveKitRoomOutbound(room: SilenceableRoom): () => void {
 		unmuteListeners.set(track, keepDisabled);
 		track.on(TrackEvent.Unmuted, keepDisabled);
 		keepDisabled();
-		if (track.sender !== undefined) pauseSender(track.sender);
+		const sender = track.isLocal ? (track as LocalTrack).sender : undefined;
+		if (sender !== undefined) pauseSender(sender);
 	};
-	const onLocalTrackPublished = (publication: SilenceablePublication) => {
+	const onLocalTrackPublished = (publication: LocalTrackPublication) => {
 		if (publication.track !== undefined) silenceTrack(publication.track);
 	};
-	const onTrackSubscribed = (track: SilenceableTrack) => {
+	const onTrackSubscribed = (track: Track) => {
 		if (track.kind === 'audio') silenceTrack(track);
 	};
 	for (const publication of room.localParticipant.trackPublications.values()) onLocalTrackPublished(publication);

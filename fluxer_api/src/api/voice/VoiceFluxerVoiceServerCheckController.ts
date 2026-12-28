@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
+import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getKVClient, getVoiceServerHealth, getVoiceTopology} from '@app/api/middleware/ServiceRegistry';
@@ -21,7 +21,6 @@ export function VoiceFluxerVoiceServerCheckController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.VOICE_FLUXER_VOICE_SERVER_CHECKS),
 		FluxerVoiceRouteGate,
 		LoginRequired,
-		DefaultUserOnly,
 		Validator('json', VoiceFluxerVoiceServerCheckRequest),
 		OpenAPI({
 			operationId: 'create_voice_fluxer_voice_server_check',
@@ -31,7 +30,7 @@ export function VoiceFluxerVoiceServerCheckController(app: HonoApp) {
 			requestSchema: VoiceFluxerVoiceServerCheckRequest,
 			responseSchema: VoiceFluxerVoiceServerCheckResponse,
 			statusCode: 200,
-			security: ['sessionToken'],
+			security: ['botToken', 'sessionToken'],
 			tags: ['Voice'],
 		}),
 		async (ctx) => {

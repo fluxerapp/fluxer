@@ -104,6 +104,7 @@ pub fn fields(request: Request, stage: Bool) -> List(#(String, Json)) {
     optional("token_nonce", request.nonce),
     optional("rtc_region", request.region),
     p2p.token_fields(request.decision, request.country_code),
+    p2p.consent_fields(request.decision, rollout.fluxer_voice_direct()),
     stage_role(stage),
     case request.facts {
       Some(facts) -> engine.fact_fields(facts)
@@ -191,7 +192,16 @@ pub fn api_read(
 }
 
 pub fn fetch(request: Request, stage: Bool) -> Result(Outcome, GatewayError) {
-  case api_read("voice_get_token", fields(request, stage), outcome()) {
+  fetch_with(request, stage, [])
+}
+
+pub fn fetch_with(
+  request: Request,
+  stage: Bool,
+  extra: List(#(String, Json)),
+) -> Result(Outcome, GatewayError) {
+  let body = list.append(fields(request, stage), extra)
+  case api_read("voice_get_token", body, outcome()) {
     Ok(Ok(outcome)) -> outcome
     Ok(Error(Nil)) -> Error(error.VoiceTokenFailed)
     Error(reason) -> Error(error_for(reason))

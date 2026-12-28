@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {DefaultUserOnly, LoginRequired} from '@app/api/middleware/AuthMiddleware';
+import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getKVClient} from '@app/api/middleware/ServiceRegistry';
@@ -22,7 +22,6 @@ export function VoiceFluxerVoiceOutcomeReportController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.VOICE_FLUXER_VOICE_OUTCOME_REPORTS),
 		FluxerVoiceRouteGate,
 		LoginRequired,
-		DefaultUserOnly,
 		Validator('json', VoiceFluxerVoiceOutcomeReportRequest),
 		OpenAPI({
 			operationId: 'create_voice_fluxer_voice_outcome_report',
@@ -32,7 +31,7 @@ export function VoiceFluxerVoiceOutcomeReportController(app: HonoApp) {
 			requestSchema: VoiceFluxerVoiceOutcomeReportRequest,
 			responseSchema: null,
 			statusCode: 204,
-			security: ['sessionToken'],
+			security: ['botToken', 'sessionToken'],
 			tags: ['Voice'],
 		}),
 		async (ctx) => {

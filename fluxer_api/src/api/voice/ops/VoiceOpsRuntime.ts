@@ -497,6 +497,9 @@ function hooksFor(parts: VoiceOpsParts): VoiceOpsRuntimeHooks {
 		async nativeDesktopOf(connectionId) {
 			return (await parts.grants.read(connectionId))?.nativeDesktop ?? null;
 		},
+		async grantServerOf(connectionId) {
+			return (await parts.grants.read(connectionId))?.server ?? null;
+		},
 		replaceResult: (result) => parts.legacyReplace.result(result),
 		legacyReplaceReady: () => parts.legacyReplace.capable(),
 		tokenRpc: (durationMs, minted) => recordVoiceOpsTokenRpc(parts.kv, durationMs, minted, Date.now()),

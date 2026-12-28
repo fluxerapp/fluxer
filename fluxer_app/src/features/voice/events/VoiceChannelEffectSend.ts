@@ -5,6 +5,7 @@ import Users from '@app/features/user/state/Users';
 import SoundboardPlaybackEngine from '@app/features/voice/engine/SoundboardPlaybackEngine';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import type {VoiceChannelEffectEmoji} from '@app/features/voice/state/SoundboardEffects';
+import {isSoundboardCallActive} from '@app/features/voice/state/SoundboardSwitch';
 
 interface VoiceChannelEffectSendPayload {
 	channel_id: string;
@@ -23,6 +24,7 @@ export function handleVoiceChannelEffectSend(
 ): void {
 	if (data.sound_id == null) return;
 	if (!VoiceRuntime.connected || VoiceRuntime.channelId !== data.channel_id) return;
+	if (!isSoundboardCallActive()) return;
 	const effect = {
 		userId: data.user_id,
 		channelId: data.channel_id,

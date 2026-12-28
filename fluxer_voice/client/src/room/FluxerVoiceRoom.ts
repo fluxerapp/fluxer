@@ -1,44 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {EventEmitter} from 'eventemitter3';
-import {
-	type AddTrackRequest,
-	ConnectionQuality,
-	ConnectionQualityInfo,
-	ConnectionQualityUpdate,
-	DisconnectReason,
-	EngineEvent,
-	type InternalRoomOptions,
-	JoinResponse,
-	type LocalTrack,
-	LocalVideoTrack,
-	ParticipantInfo,
-	ParticipantInfo_State,
-	ParticipantPermission,
-	type PCTransportManager,
-	PCTransportState,
-	ProtoConnectionQuality,
-	ProtoStreamState,
-	type RemoteParticipant,
-	type Room,
-	RoomEvent,
-	RTCEngine,
-	type SignalOptions,
-	SpeakerInfo,
-	StreamStateInfo,
-	StreamStateUpdate,
-	Track,
-	TrackInfo,
-	TrackInvalidError,
-	type TrackPublishOptions,
-	VideoQuality,
-} from 'livekit-client';
+import {EventEmitter} from 'eventemitter3';
 import {getErrorDiagnosticType} from '../internal/ErrorDiagnostic';
 import {MediaEngineVideoSource} from '../internal/MediaBridgeProtocolTypes';
 import {AudioSource, VideoTrack} from '../media/core/ClientCoreBinding';
 import {workerAnimationFrames} from '../media/DisplayFrameClock';
 import {DisplayFrameInterval} from '../media/DisplayFrameInterval';
 import {
+	type FluxerVoiceMediaPump,
 	type FluxerVoiceMediaPumpEvents,
 	FluxerVoiceMediaPumpUnavailableError,
 	FluxerVoicePublicationSupersededError,
@@ -107,7 +76,6 @@ import {
 	type FluxerVoiceRemoteVideo,
 } from './FluxerVoiceRemoteMedia';
 import {FluxerVoiceSender, fluxerVoiceVideoEncoding} from './FluxerVoiceSender';
-import {FluxerVoiceSignalClient, type FluxerVoiceTrackSettings} from './FluxerVoiceSignalClient';
 import {
 	cameraQualityForPixels,
 	type EarlyCameraCandidate,
@@ -126,27 +94,89 @@ import {
 	sameFluxerVoiceCaptureProcessing,
 } from './FluxerVoiceStats';
 
-export const FLUXER_VOICE_SERVER_VERSION = 'fluxer-voice';
-
 export const FLUXER_VOICE_EARLY_SINK_WANTS_GRACE_MS = 2_000;
 export const FLUXER_VOICE_STREAM_RELOCATE_WINDOW_MS = 30_000;
 export const FLUXER_VOICE_STREAM_RELOCATE_RETRY_MS = 2_000;
 const EMPTY_SIDS: ReadonlySet<string> = new Set();
-const LIVEKIT_QUALITY_RUNG: Readonly<Record<VideoQuality, number>> = Object.freeze({
-	[VideoQuality.LOW]: 0,
-	[VideoQuality.MEDIUM]: 1,
-	[VideoQuality.HIGH]: 2,
-});
 export const PRIORITY_SPEAKER_ATTENUATION_GAIN = 0.25;
 const UNPUBLISHED_MIC_GATE: PumpMicGate = Object.freeze({published: false, selfMuted: true, speakingIntent: false});
-const FAKE_RECEIVER = Object.freeze({}) as RTCRtpReceiver;
+const PUBLISH_SOURCES: ReadonlyArray<FluxerVoicePublishSource> = Object.values(FluxerVoicePublishSource);
 
-const PUBLISH_SOURCES: ReadonlyArray<readonly [Track.Source, FluxerVoicePublishSource]> = [
-	[Track.Source.Microphone, FluxerVoicePublishSource.MICROPHONE],
-	[Track.Source.Camera, FluxerVoicePublishSource.CAMERA],
-	[Track.Source.ScreenShare, FluxerVoicePublishSource.SCREEN],
-	[Track.Source.ScreenShareAudio, FluxerVoicePublishSource.SCREEN_AUDIO],
-];
+const FluxerVoiceVideoQuality = Object.freeze({
+	LOW: 0,
+	MEDIUM: 1,
+	HIGH: 2,
+} as const);
+
+const VIDEO_QUALITY_RUNG: Readonly<Record<number, number>> = Object.freeze({
+	[FluxerVoiceVideoQuality.LOW]: 0,
+	[FluxerVoiceVideoQuality.MEDIUM]: 1,
+	[FluxerVoiceVideoQuality.HIGH]: 2,
+});
+
+export interface FluxerVoiceTrackSettings {
+	readonly trackSids: ReadonlyArray<string>;
+	readonly disabled: boolean;
+	readonly quality: number;
+	readonly width: number;
+	readonly height: number;
+}
+
+export interface FluxerVoiceRoomTrackInfo {
+	readonly sid: string;
+	readonly source: FluxerVoicePublishSource;
+	readonly kind: 'audio' | 'video';
+	readonly muted: boolean;
+}
+
+export interface FluxerVoiceRoomParticipantInfo {
+	readonly sid: string;
+	readonly identity: string;
+	readonly version: number;
+	readonly connected: boolean;
+	readonly tracks: ReadonlyArray<FluxerVoiceRoomTrackInfo>;
+}
+
+export interface FluxerVoiceRoomJoin {
+	readonly local: FluxerVoiceRoomParticipantInfo;
+	readonly remotes: ReadonlyArray<FluxerVoiceRoomParticipantInfo>;
+	readonly participantCount: number;
+}
+
+export interface FluxerVoiceRoomConnectionQuality {
+	readonly participantSid: string;
+	readonly quality: MeasuredConnectionQuality;
+	readonly score: number;
+}
+
+export interface FluxerVoiceRoomStreamState {
+	readonly participantSid: string;
+	readonly trackSid: string;
+	readonly paused: boolean;
+}
+
+export interface FluxerVoiceRoomEvents {
+	participantsUpdated: (participants: ReadonlyArray<FluxerVoiceRoomParticipantInfo>) => void;
+	participantCount: (count: number) => void;
+	activeSpeakers: (participantSids: ReadonlyArray<string>) => void;
+	connectionQuality: (updates: ReadonlyArray<FluxerVoiceRoomConnectionQuality>) => void;
+	streamStates: (states: ReadonlyArray<FluxerVoiceRoomStreamState>) => void;
+	rtt: (rttMs: number) => void;
+	reconnecting: () => void;
+	reconnected: () => void;
+	disconnected: (outcome: FluxerVoiceOutcome | null) => void;
+	closing: () => void;
+}
+
+export interface FluxerVoiceRoomSubscriber {
+	hasParticipant(identity: string): boolean;
+	remoteTrackDesired(identity: string, sid: string): boolean;
+	remoteTrackAttached(identity: string, sid: string, track: MediaStreamTrack): void;
+	remoteTrackDetached(identity: string, sid: string, track: MediaStreamTrack): void;
+	localTrackWithdrawn(sid: string, source: FluxerVoicePublishSource): Promise<void>;
+}
+
+export type FluxerVoiceRoomLifecycle = 'new' | 'joining' | 'joined' | 'closed';
 
 const RemoteSource = Object.freeze({
 	MICROPHONE: 'microphone',
@@ -225,6 +255,7 @@ export interface FluxerVoiceEnginePump
 	on(event: 'remoteVideoRefused', listener: FluxerVoiceMediaPumpEvents['remoteVideoRefused']): unknown;
 	on(event: 'remoteVideoRestored', listener: FluxerVoiceMediaPumpEvents['remoteVideoRestored']): unknown;
 	on(event: 'move', listener: FluxerVoiceMediaPumpEvents['move']): unknown;
+	on(event: 'direct', listener: FluxerVoiceMediaPumpEvents['direct']): unknown;
 	on(event: 'videoDecodeFailed', listener: FluxerVoiceMediaPumpEvents['videoDecodeFailed']): unknown;
 	on(event: 'videoDecodeRecovered', listener: FluxerVoiceMediaPumpEvents['videoDecodeRecovered']): unknown;
 	on(event: 'remoteVideoFrozen', listener: FluxerVoiceMediaPumpEvents['remoteVideoFrozen']): unknown;
@@ -237,6 +268,7 @@ export interface FluxerVoiceEngineSession<Pump extends FluxerVoiceEnginePump> {
 	readonly videoCodec: VoiceVideoCodecInternalName | null;
 	readonly diagnostics: FluxerVoiceSessionDiagnostics;
 	readonly receiveOnly: boolean;
+	readonly screenOnMain: boolean;
 	connect(): Promise<void>;
 	close(): void;
 	grantedFramerate(source: FluxerVoicePublishSource): number | null;
@@ -365,15 +397,13 @@ export interface FluxerVoiceScreenEncoderReport {
 	readonly hardware: boolean;
 }
 
-type EngineLifecycle = 'new' | 'joining' | 'joined' | 'closed';
-
 interface LocalPublication {
 	readonly source: FluxerVoicePublishSource;
 	readonly cid: string;
 	sid: string | null;
 	muted: boolean;
 	sender: FluxerVoiceSender | null;
-	localTrack: LocalTrack | null;
+	capture: (() => MediaStreamTrack | null) | null;
 }
 
 interface PublishedLocal {
@@ -492,70 +522,12 @@ interface SentInputDevice {
 	readonly inputChannels: PumpInputChannels;
 }
 
-function captureTrackOf(track: LocalTrack | null): MediaStreamTrack | null {
-	return track?.mediaStream?.getAudioTracks()[0] ?? null;
-}
-
-export function fluxerVoiceDisconnectReason(outcome: FluxerVoiceOutcome | null): DisconnectReason {
-	switch (outcome) {
-		case null:
-			return DisconnectReason.CLIENT_INITIATED;
-		case FluxerVoiceOutcome.MEDIA_UNREACHABLE:
-		case FluxerVoiceOutcome.CSP_BLOCKED:
-		case FluxerVoiceOutcome.VOICE_ENGINE_STOPPED:
-			return DisconnectReason.MEDIA_FAILURE;
-		case FluxerVoiceOutcome.DAVE_CONTROL:
-			return DisconnectReason.STATE_MISMATCH;
-		case FluxerVoiceOutcome.REMOVED:
-		case FluxerVoiceOutcome.OVER_LIMIT:
-		case FluxerVoiceOutcome.STREAM_INGRESS_FULL:
-		case FluxerVoiceOutcome.STREAM_QOS_LIMIT:
-			return DisconnectReason.PARTICIPANT_REMOVED;
-		case FluxerVoiceOutcome.TOKEN_REJECTED:
-		case FluxerVoiceOutcome.CHUNK_LOAD_FAILED:
-		case FluxerVoiceOutcome.ENGINE_UNAVAILABLE:
-		case FluxerVoiceOutcome.CHANNEL_FULL:
-			return DisconnectReason.JOIN_FAILURE;
-		case FluxerVoiceOutcome.SERVER_SHUTDOWN:
-		case FluxerVoiceOutcome.SESSION_EXPIRED:
-		case FluxerVoiceOutcome.MEDIA_STALLED:
-			return DisconnectReason.SERVER_SHUTDOWN;
-		case FluxerVoiceOutcome.TRANSPORT_LOST:
-			return DisconnectReason.SIGNAL_CLOSE;
-	}
-}
-
 function participantSid(key: ParticipantKey): string {
 	return `PA_${key.userId}_${key.sessionId}`;
 }
 
-const PROTO_CONNECTION_QUALITY: Readonly<Record<MeasuredConnectionQuality, ProtoConnectionQuality>> = Object.freeze({
-	[ConnectionQuality.Excellent]: ProtoConnectionQuality.EXCELLENT,
-	[ConnectionQuality.Good]: ProtoConnectionQuality.GOOD,
-	[ConnectionQuality.Poor]: ProtoConnectionQuality.POOR,
-	[ConnectionQuality.Lost]: ProtoConnectionQuality.LOST,
-});
-
-type FluxerVoiceRoomInfo = NonNullable<JoinResponse['room']>;
-
-function fluxerVoiceRoomInfo(numParticipants: number): FluxerVoiceRoomInfo {
-	const room = new JoinResponse({room: {numParticipants}}).room;
-	if (room == null) {
-		throw new Error('Fluxer voice room info was not built');
-	}
-	return room;
-}
-
 function trackSid(key: ParticipantKey, source: string): string {
 	return `TR_${key.userId}_${key.sessionId}_${source}`;
-}
-
-function publishSourceOf(source: Track.Source): FluxerVoicePublishSource {
-	const entry = PUBLISH_SOURCES.find(([candidate]) => candidate === source);
-	if (entry == null) {
-		throw new TrackInvalidError(`Fluxer voice cannot publish a ${source} track`);
-	}
-	return entry[1];
 }
 
 function videoMuted(video: FluxerVoiceParticipantVideo): boolean {
@@ -638,15 +610,14 @@ function cameraSinkWantQuality(
 	if (settings.width > 0 && settings.height > 0) {
 		return cameraQualityForPixels(rungs, settings.width * settings.height);
 	}
-	const rung = LIVEKIT_QUALITY_RUNG[settings.quality as VideoQuality];
+	const rung = VIDEO_QUALITY_RUNG[settings.quality];
 	if (rung == null || rung >= rungs.length - 1) {
 		return SINK_WANT_QUALITY_FULL;
 	}
 	return rungs[rung] ?? SINK_WANT_QUALITY_FULL;
 }
 
-export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEngine {
-	private readonly signal: FluxerVoiceSignalClient;
+export class FluxerVoiceRoom<Pump extends FluxerVoiceEnginePump> extends EventEmitter<FluxerVoiceRoomEvents> {
 	private readonly localKey: ParticipantKey;
 	private readonly publications: Array<LocalPublication> = [];
 	private readonly localPreviews = new FluxerVoiceLocalPreviews();
@@ -692,15 +663,18 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	private outboundSilenced = false;
 	private captureHeld = false;
 	private localTrackSequence = 0;
-	private lifecycle: EngineLifecycle = 'new';
+	private lifecycle: FluxerVoiceRoomLifecycle = 'new';
 	private session: FluxerVoiceEngineSession<Pump> | null = null;
 	private binding: PumpBinding<Pump> | null = null;
 	private keyedPump: Pump | null = null;
 	private readonly links = new Map<string, StreamLink<Pump>>();
+	private readonly mainStreams = new Set<string>();
+	private readonly watchedOnMain = new Set<string>();
 	private readonly failedLinks = new Set<string>();
 	private readonly relocations = new Map<string, StreamRelocation>();
 	private unsubscribeStreams: (() => void) | null = null;
-	private room: Room | null = null;
+	private subscriber: FluxerVoiceRoomSubscriber | null = null;
+	private rttMs = 0;
 	private reconnecting = false;
 	private outcomeValue: FluxerVoiceOutcome | null = null;
 	private statsSample: FluxerVoiceStatsSample | null = null;
@@ -712,45 +686,34 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	private roomParticipantCount = 0;
 
 	constructor(
-		options: InternalRoomOptions,
 		private readonly target: FluxerVoiceEngineTarget<Pump>,
 		private readonly hooks: FluxerVoiceEngineHooks,
 	) {
-		super(options);
+		super();
 		this.localKey = {userId: target.userId, sessionId: target.connectionId};
 		this.connectionQuality = new FluxerVoiceConnectionQuality(participantKeyId(this.localKey));
-		this.signal = new FluxerVoiceSignalClient({
-			subscriptionChanged: (trackSids) => {
-				for (const sid of trackSids) {
-					this.subscriptionDecided.add(sid);
-				}
-				this.syncAllRemote();
-			},
-			trackSettingsChanged: (settings) => {
-				for (const sid of settings.trackSids) {
-					this.trackSettings.set(sid, settings);
-				}
-				this.syncAllRemote();
-			},
-		});
-		this.client = this.signal;
-		this.pcManager = this.createTransportManager();
 	}
 
-	override get isClosed(): boolean {
-		return this.lifecycle !== 'joined';
+	get state(): FluxerVoiceRoomLifecycle {
+		return this.lifecycle;
 	}
 
-	override get isNewlyCreated(): boolean {
-		return this.lifecycle === 'new';
+	get signallingRttMs(): number {
+		return this.rttMs;
 	}
 
-	override get pendingReconnect(): boolean {
-		return false;
+	noteSubscriptionChanged(trackSids: ReadonlyArray<string>): void {
+		for (const sid of trackSids) {
+			this.subscriptionDecided.add(sid);
+		}
+		this.syncAllRemote();
 	}
 
-	override get serverVersion(): string | undefined {
-		return FLUXER_VOICE_SERVER_VERSION;
+	setTrackSettings(settings: FluxerVoiceTrackSettings): void {
+		for (const sid of settings.trackSids) {
+			this.trackSettings.set(sid, settings);
+		}
+		this.syncAllRemote();
 	}
 
 	get fluxerVoiceOutcome(): FluxerVoiceOutcome | null {
@@ -780,7 +743,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	}
 
 	get fluxerVoiceScreenCodec(): VoiceVideoCodecInternalName | null {
-		return this.ownLink()?.session.videoCodec ?? null;
+		return (this.screenOnMain() ? this.session : this.ownLink()?.session)?.videoCodec ?? null;
 	}
 
 	get fluxerVoiceStats(): FluxerVoiceStatsBlock | null {
@@ -860,7 +823,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			return;
 		}
 		this.outboundSilenced = true;
-		for (const [, source] of PUBLISH_SOURCES) {
+		for (const source of PUBLISH_SOURCES) {
 			this.applyLocal(source);
 		}
 		this.syncSelfDeaf();
@@ -894,20 +857,21 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		}
 	}
 
-	override async join(
-		_url: string,
-		_token: string,
-		opts: SignalOptions,
-		abortSignal?: AbortSignal,
-	): ReturnType<RTCEngine['join']> {
+	async connect(abortSignal?: AbortSignal): Promise<FluxerVoiceRoomJoin> {
 		if (this.lifecycle !== 'new') {
 			throw new Error(`Fluxer voice engine cannot join while ${this.lifecycle}`);
 		}
 		this.lifecycle = 'joining';
 		const session = this.target.createSession(() => this.deafened());
 		this.session = session;
-		session.on('participantUpdated', (participant) => this.onParticipantUpdated(this.withStream(participant)));
-		session.on('participantLeft', (participant) => this.onParticipantLeft(participant));
+		session.on('participantUpdated', (participant) => {
+			this.onParticipantUpdated(this.withStream(participant));
+			this.syncStreamLinks();
+		});
+		session.on('participantLeft', (participant) => {
+			this.onParticipantLeft(participant);
+			this.syncStreamLinks();
+		});
 		this.unsubscribeCallView = this.hooks.callView.subscribe(() => this.syncSinkWants());
 		this.displayInterval.start();
 		session.setLiveVideoCap(this.hooks.liveVideoCap.current());
@@ -918,9 +882,11 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		session.on('media', (pump) => this.onKeyed(pump));
 		session.on('stateChanged', (state) => this.onSessionState(state));
 		session.on('ping', (rttMs) => {
-			this.signal.rtt = rttMs;
+			this.rttMs = rttMs;
+			this.emit('rtt', rttMs);
 		});
 		session.on('localGrantsChanged', () => this.onLocalGrantsChanged());
+		session.on('mainScreenRefused', (reason) => this.onMainScreenRefused(reason));
 		session.on('localIdentityUnsaved', () => this.hooks.onLocalIdentityUnsaved());
 		session.on('closed', (outcome) => this.onSessionClosed(outcome));
 		const abort = (): void => session.close();
@@ -941,31 +907,27 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			throw new Error('Fluxer voice engine closed while joining');
 		}
 		this.lifecycle = 'joined';
-		this.signal.open(opts);
 		this.unsubscribeStreams = this.hooks.streams.subscribe(() => this.syncStreamLinks());
 		this.syncStreamLinks();
 		this.roomParticipantCount = this.participantCount();
-		const joinResponse = new JoinResponse({
-			room: fluxerVoiceRoomInfo(this.roomParticipantCount),
-			participant: new ParticipantInfo({
+		return {
+			local: {
 				sid: participantSid(this.localKey),
 				identity: this.identityOf(this.localKey),
-				state: ParticipantInfo_State.ACTIVE,
-				permission: new ParticipantPermission({canPublish: true, canSubscribe: true}),
-			}),
-			otherParticipants: this.remoteParticipants().map((participant) =>
-				this.participantInfo(participant, ParticipantInfo_State.ACTIVE),
-			),
-		});
-		this.emit(EngineEvent.SignalConnected, joinResponse);
-		return {joinResponse, serverInfo: {version: FLUXER_VOICE_SERVER_VERSION}};
+				version: 0,
+				connected: true,
+				tracks: [],
+			},
+			remotes: this.remoteParticipants().map((participant) => this.participantInfo(participant, true)),
+			participantCount: this.roomParticipantCount,
+		};
 	}
 
-	start(room: Room): void {
-		if (this.lifecycle !== 'joined' || this.room != null) {
+	start(subscriber: FluxerVoiceRoomSubscriber): void {
+		if (this.lifecycle !== 'joined' || this.subscriber != null) {
 			return;
 		}
-		this.room = room;
+		this.subscriber = subscriber;
 		this.earlySinkWantsGrace = setTimeout(() => {
 			this.earlySinkWantsGrace = null;
 			this.earlySinkWantsSettled = true;
@@ -974,93 +936,63 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		this.syncAllRemote();
 	}
 
-	override async close(): Promise<void> {
+	close(): void {
 		if (this.lifecycle === 'closed') {
 			return;
 		}
 		this.lifecycle = 'closed';
-		this.emit(EngineEvent.Closing);
+		this.emit('closing');
 		this.removeAllListeners();
 		this.teardown();
 		this.session?.close();
 		this.session = null;
-		await this.signal.close();
 	}
 
-	override async createSender(
-		track: LocalTrack,
-		opts: TrackPublishOptions,
-		encodings?: Array<RTCRtpEncodingParameters>,
-	): Promise<RTCRtpSender> {
-		const source = publishSourceOf(track.source);
-		if (track instanceof LocalVideoTrack) {
-			track.codec = opts.videoCodec;
-		}
-		const publication = this.pendingPublication(source, track.mediaStreamTrack.id, (candidate) => candidate.sender);
-		const sender = new FluxerVoiceSender(track.mediaStreamTrack, encodings ?? [], {
-			kind: track.kind === Track.Kind.Audio ? 'audio' : 'video',
+	createSender(
+		source: FluxerVoicePublishSource,
+		track: MediaStreamTrack,
+		kind: 'audio' | 'video',
+		capture: () => MediaStreamTrack | null,
+		encodings: ReadonlyArray<RTCRtpEncodingParameters>,
+	): FluxerVoiceSender {
+		const publication = this.pendingPublication(source, track.id, (candidate) => candidate.sender);
+		const sender = new FluxerVoiceSender(track, encodings, {
+			kind,
 			videoCodec: () => this.sessionFor(source)?.videoCodec ?? null,
 			replaced: () => this.applyLocal(source),
 			sourceSwapped: () => this.syncInputDevice(source),
 			parametersChanged: () => this.reconfigureLocal(publication),
 		});
 		publication.sender = sender;
-		publication.localTrack = track;
+		publication.capture = capture;
 		this.applyLocal(source);
-		return sender as unknown as RTCRtpSender;
+		return sender;
 	}
 
-	override async addTrack(req: AddTrackRequest): Promise<TrackInfo> {
-		const source = publishSourceOf(Track.sourceFromProto(req.source));
-		const publication = this.pendingPublication(source, req.cid, (candidate) => candidate.sid);
+	addTrack(source: FluxerVoicePublishSource, cid: string, muted: boolean): string {
+		const publication = this.pendingPublication(source, cid, (candidate) => candidate.sid);
 		this.localTrackSequence += 1;
 		const sid = `${trackSid(this.localKey, source)}_${this.localTrackSequence}`;
 		publication.sid = sid;
-		publication.muted = req.muted;
+		publication.muted = muted;
 		this.applyLocal(source);
-		return new TrackInfo({
-			sid,
-			type: req.type,
-			source: req.source,
-			name: req.name,
-			muted: req.muted,
-			width: req.width,
-			height: req.height,
-			stream: req.stream,
-		});
+		return sid;
 	}
 
-	override removeTrack(sender: RTCRtpSender): boolean {
-		const index = this.publications.findIndex((publication) => (publication.sender as unknown) === sender);
+	removeSender(sender: unknown): void {
+		const index = this.publications.findIndex((publication) => publication.sender === sender);
 		const [removed] = index < 0 ? [] : this.publications.splice(index, 1);
 		if (removed != null) {
 			this.applyLocal(removed.source);
 		}
-		return false;
 	}
 
-	override updateMuteStatus(sid: string, muted: boolean): void {
+	setTrackMuted(sid: string, muted: boolean): void {
 		const publication = this.publications.find((candidate) => candidate.sid === sid);
 		if (publication != null && publication.muted !== muted) {
 			publication.muted = muted;
 			this.applyLocal(publication.source);
 		}
-	}
-
-	override negotiate(): Promise<void> {
-		return Promise.resolve();
-	}
-
-	override waitForPCInitialConnection(): Promise<void> {
-		return Promise.resolve();
-	}
-
-	override verifyTransport(): boolean {
-		return !this.isClosed;
-	}
-
-	override sendDataPacket(): Promise<void> {
-		return Promise.resolve();
 	}
 
 	private pendingPublication(
@@ -1074,7 +1006,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		if (pending != null) {
 			return pending;
 		}
-		const created: LocalPublication = {source, cid, sid: null, muted: false, sender: null, localTrack: null};
+		const created: LocalPublication = {source, cid, sid: null, muted: false, sender: null, capture: null};
 		this.publications.push(created);
 		return created;
 	}
@@ -1187,7 +1119,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	}
 
 	private sendInputDevice(binding: PumpBinding<Pump>, publication: LocalPublication): void {
-		const capture = captureTrackOf(publication.localTrack);
+		const capture = publication.capture?.() ?? null;
 		if (capture == null) {
 			return;
 		}
@@ -1220,6 +1152,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 				}
 			}
 		}
+		this.syncSinkWants();
 	}
 
 	private syncMembersExpected(): void {
@@ -1237,11 +1170,33 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	}
 
 	private bindingFor(source: FluxerVoicePublishSource): MediaBinding<Pump> | null {
-		return isStreamSource(source) ? (this.ownLink()?.binding ?? null) : this.binding;
+		return isStreamSource(source) && !this.screenOnMain() ? (this.ownLink()?.binding ?? null) : this.binding;
 	}
 
 	private sessionFor(source: FluxerVoicePublishSource): FluxerVoiceEngineSession<Pump> | null {
-		return isStreamSource(source) ? (this.ownLink()?.session ?? null) : this.session;
+		return isStreamSource(source) && !this.screenOnMain() ? (this.ownLink()?.session ?? null) : this.session;
+	}
+
+	private screenOnMain(): boolean {
+		return this.session?.screenOnMain === true;
+	}
+
+	private ownerScreenOnMain(key: ParticipantKey): boolean {
+		const member = this.session?.participants.find((candidate) => sameParticipantKey(candidate.key, key));
+		return member != null && (member.screen != null || member.screenAudioSsrc !== 0);
+	}
+
+	private streamOnMain(target: FluxerVoiceStreamTarget): boolean {
+		if (target.own) {
+			return this.screenOnMain();
+		}
+		return this.mainStreams.has(target.streamKey) || this.ownerScreenOnMain(target.owner);
+	}
+
+	private watchesOnMain(key: ParticipantKey): boolean {
+		return this.hooks.streams
+			.current()
+			.some((target) => !target.own && sameParticipantKey(target.owner, key) && this.streamOnMain(target));
 	}
 
 	private bindingOfPump(pump: Pump): MediaBinding<Pump> | null {
@@ -1275,9 +1230,11 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	}
 
 	private withStream(participant: FluxerVoiceParticipant): FluxerVoiceParticipant {
-		const streamer = this.viewerLink(participant.key)?.session.participants.find((candidate) =>
-			sameParticipantKey(candidate.key, participant.key),
-		);
+		const link = this.viewerLink(participant.key);
+		if (link == null) {
+			return this.watchesOnMain(participant.key) ? participant : {...participant, screen: null, screenAudioSsrc: 0};
+		}
+		const streamer = link.session.participants.find((candidate) => sameParticipantKey(candidate.key, participant.key));
 		return {...participant, screen: streamer?.screen ?? null, screenAudioSsrc: streamer?.screenAudioSsrc ?? 0};
 	}
 
@@ -1291,8 +1248,10 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		}
 		const wanted = new Map<string, FluxerVoiceStreamTarget>();
 		const offered = new Set<string>();
+		const onMainTargets = this.hooks.streams.current().filter((target) => this.streamOnMain(target));
+		const mainKeys = new Set(onMainTargets.map((target) => target.streamKey));
 		for (const target of this.hooks.streams.current()) {
-			if (target.connection == null || wanted.has(target.streamKey)) {
+			if (target.connection == null || wanted.has(target.streamKey) || mainKeys.has(target.streamKey)) {
 				continue;
 			}
 			const id = streamLinkId(target.streamKey, target.connection);
@@ -1310,15 +1269,19 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		const lost = new Set(
 			this.hooks.streams
 				.current()
-				.filter((target) => target.connection == null)
+				.filter((target) => target.connection == null && !mainKeys.has(target.streamKey))
 				.map((target) => target.streamKey),
 		);
 		for (const streamKey of [...this.relocations.keys()]) {
-			if (!listed.has(streamKey)) {
+			if (!listed.has(streamKey) || mainKeys.has(streamKey)) {
 				this.settleRelocation(streamKey);
 			}
 		}
 		for (const link of [...this.links.values()]) {
+			if (mainKeys.has(link.target.streamKey)) {
+				this.closeLink(link);
+				continue;
+			}
 			const next = wanted.get(link.target.streamKey);
 			if (next == null && lost.has(link.target.streamKey)) {
 				this.closeLink(link);
@@ -1348,6 +1311,38 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			if (target.connection != null && !this.links.has(target.streamKey)) {
 				this.openLink(target, target.connection);
 			}
+		}
+		this.syncMainStreams(mainKeys);
+	}
+
+	private syncMainStreams(mainKeys: ReadonlySet<string>): void {
+		const binding = this.binding;
+		const keyed = binding?.live === true && binding.pump === this.keyedPump;
+		const state = keyed ? FluxerVoiceStreamWatchState.KEYED : FluxerVoiceStreamWatchState.SECURING;
+		for (const streamKey of [...this.mainStreams]) {
+			if (!mainKeys.has(streamKey)) {
+				this.mainStreams.delete(streamKey);
+				if (!this.links.has(streamKey)) {
+					this.hooks.streams.linkState(streamKey, FluxerVoiceStreamWatchState.IDLE);
+				}
+			}
+		}
+		for (const streamKey of mainKeys) {
+			this.mainStreams.add(streamKey);
+			this.hooks.streams.linkState(streamKey, state);
+		}
+		for (const member of this.session?.participants ?? []) {
+			const id = participantKeyId(member.key);
+			const watched = this.watchesOnMain(member.key);
+			if (watched === this.watchedOnMain.has(id)) {
+				continue;
+			}
+			if (watched) {
+				this.watchedOnMain.add(id);
+			} else {
+				this.watchedOnMain.delete(id);
+			}
+			this.onParticipantUpdated(this.withStream(member));
 		}
 	}
 
@@ -1720,8 +1715,14 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		}
 	}
 
+	private onMainScreenRefused(reason: FluxerVoiceOwnStreamEndReason): void {
+		if (this.screenOnMain()) {
+			this.onOwnStreamFailed(reason);
+		}
+	}
+
 	private onOwnStreamFailed(reason: FluxerVoiceOwnStreamEndReason | null): void {
-		const participant = this.room?.localParticipant;
+		const subscriber = this.subscriber;
 		for (const source of [FluxerVoicePublishSource.SCREEN, FluxerVoicePublishSource.SCREEN_AUDIO]) {
 			const withdrawn = this.publications.filter((publication) => publication.source === source);
 			for (const publication of withdrawn) {
@@ -1729,11 +1730,10 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			}
 			this.applyLocal(source);
 			for (const publication of withdrawn) {
-				const track = publication.sid == null ? null : participant?.trackPublications.get(publication.sid)?.track;
-				if (participant == null || track == null) {
+				if (publication.sid == null || subscriber == null) {
 					continue;
 				}
-				participant.unpublishTrack(track).catch((error: unknown) => {
+				subscriber.localTrackWithdrawn(publication.sid, source).catch((error: unknown) => {
 					this.target.logger.warn('voice.fluxer_voice_share_withdraw.failed', {
 						source,
 						errorType: getErrorDiagnosticType(error),
@@ -1801,6 +1801,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	private onKeyed(pump: Pump | null): void {
 		this.keyedPump = pump;
 		this.syncMicrophoneSpeaking();
+		this.syncStreamLinks();
 	}
 
 	private onMedia(pump: Pump | null): void {
@@ -1848,6 +1849,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			this.applyLocal(source);
 		}
 		this.syncAllRemote();
+		this.syncStreamLinks();
 	}
 
 	private onVideoDecodeFailed(pump: Pump, failure: FluxerVoiceVideoDecodeFailure): void {
@@ -1975,7 +1977,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		const sample: FluxerVoiceStatsSample = {
 			atMs: performance.now(),
 			engine: stats,
-			rttMs: this.signal.rtt > 0 ? this.signal.rtt : null,
+			rttMs: this.rttMs > 0 ? this.rttMs : null,
 			videoCodec: this.session?.videoCodec ?? null,
 			output: stats.output == null ? playoutContextOutput(this.playoutContext) : null,
 		};
@@ -2032,21 +2034,15 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		for (const participant of this.session?.participants ?? []) {
 			keys.set(participantKeyId(participant.key), participant.key);
 		}
-		const updates: Array<ConnectionQualityInfo> = [];
+		const updates: Array<FluxerVoiceRoomConnectionQuality> = [];
 		for (const {id, quality, mos} of qualities) {
 			const key = keys.get(id);
 			if (key !== undefined) {
-				updates.push(
-					new ConnectionQualityInfo({
-						participantSid: participantSid(key),
-						quality: PROTO_CONNECTION_QUALITY[quality],
-						score: mos,
-					}),
-				);
+				updates.push({participantSid: participantSid(key), quality, score: mos});
 			}
 		}
 		if (updates.length > 0) {
-			this.emit(EngineEvent.ConnectionQualityUpdate, new ConnectionQualityUpdate({updates}));
+			this.emit('connectionQuality', updates);
 		}
 	}
 
@@ -2056,14 +2052,14 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		}
 		if (state === FluxerVoiceSessionState.RESUMING && !this.reconnecting) {
 			this.reconnecting = true;
-			this.emit(EngineEvent.Offline);
+			this.emit('reconnecting');
 			this.emitConnectionQuality(this.connectionQuality.markOffline());
 			return;
 		}
 		if (state === FluxerVoiceSessionState.CONNECTED && this.reconnecting) {
 			this.reconnecting = false;
 			this.connectionQuality.markOnline();
-			this.emit(EngineEvent.Resumed);
+			this.emit('reconnected');
 		}
 	}
 
@@ -2072,8 +2068,8 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		if (this.lifecycle !== 'joined') {
 			return;
 		}
-		this.emit(EngineEvent.Disconnected, fluxerVoiceDisconnectReason(outcome));
-		void this.close();
+		this.emit('disconnected', outcome);
+		this.close();
 	}
 
 	private onParticipantUpdated(participant: FluxerVoiceParticipant): void {
@@ -2083,7 +2079,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		if (this.lifecycle !== 'joined') {
 			return;
 		}
-		this.emit(EngineEvent.ParticipantUpdate, [this.participantInfo(participant, ParticipantInfo_State.ACTIVE)]);
+		this.emit('participantsUpdated', [this.participantInfo(participant, true)]);
 		this.syncRoomInfo();
 		this.syncRemote(participant);
 		this.syncSinkWants();
@@ -2099,7 +2095,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			return;
 		}
 		this.roomParticipantCount = count;
-		this.emit(EngineEvent.RoomUpdate, fluxerVoiceRoomInfo(count));
+		this.emit('participantCount', count);
 	}
 
 	private onParticipantLeft(participant: FluxerVoiceParticipant): void {
@@ -2109,6 +2105,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			this.subscriptionDecided.delete(trackSid(participant.key, source));
 		}
 		this.signalledSpeaking.delete(id);
+		this.watchedOnMain.delete(id);
 		this.playoutSpeaking.delete(id);
 		this.playedBack.delete(id);
 		if (this.speaking.delete(id)) {
@@ -2116,11 +2113,8 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		}
 		this.spokeAt.delete(id);
 		if (this.lifecycle === 'joined') {
-			this.emit(EngineEvent.ParticipantUpdate, [
-				this.participantInfo(
-					{...participant, microphoneSsrc: 0, video: null, screenAudioSsrc: 0, screen: null},
-					ParticipantInfo_State.DISCONNECTED,
-				),
+			this.emit('participantsUpdated', [
+				this.participantInfo({...participant, microphoneSsrc: 0, video: null, screenAudioSsrc: 0, screen: null}, false),
 			]);
 			this.syncRoomInfo();
 		}
@@ -2244,65 +2238,56 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	}
 
 	private emitSpeakers(): void {
-		const speakers = [...this.speaking.values()].map(
-			(key) => new SpeakerInfo({sid: participantSid(key), level: 1, active: true}),
+		this.emit(
+			'activeSpeakers',
+			[...this.speaking.values()].map((key) => participantSid(key)),
 		);
-		this.emit(EngineEvent.ActiveSpeakersUpdate, speakers);
 	}
 
-	private participantInfo(participant: FluxerVoiceParticipant, state: ParticipantInfo_State): ParticipantInfo {
+	private participantInfo(participant: FluxerVoiceParticipant, connected: boolean): FluxerVoiceRoomParticipantInfo {
 		const id = participantKeyId(participant.key);
 		const version = (this.infoVersions.get(id) ?? 0) + 1;
 		this.infoVersions.set(id, version);
-		const tracks: Array<TrackInfo> = [];
+		const tracks: Array<FluxerVoiceRoomTrackInfo> = [];
 		if (participant.microphoneSsrc !== 0) {
-			tracks.push(
-				new TrackInfo({
-					sid: trackSid(participant.key, RemoteSource.MICROPHONE),
-					type: Track.kindToProto(Track.Kind.Audio),
-					source: Track.sourceToProto(Track.Source.Microphone),
-					muted: false,
-				}),
-			);
+			tracks.push({
+				sid: trackSid(participant.key, RemoteSource.MICROPHONE),
+				source: FluxerVoicePublishSource.MICROPHONE,
+				kind: 'audio',
+				muted: false,
+			});
 		}
 		if (participant.video != null) {
-			tracks.push(
-				new TrackInfo({
-					sid: trackSid(participant.key, RemoteSource.CAMERA),
-					type: Track.kindToProto(Track.Kind.Video),
-					source: Track.sourceToProto(Track.Source.Camera),
-					muted: videoMuted(participant.video),
-				}),
-			);
+			tracks.push({
+				sid: trackSid(participant.key, RemoteSource.CAMERA),
+				source: FluxerVoicePublishSource.CAMERA,
+				kind: 'video',
+				muted: videoMuted(participant.video),
+			});
 		}
 		if (participant.screen != null) {
-			tracks.push(
-				new TrackInfo({
-					sid: trackSid(participant.key, RemoteSource.SCREEN),
-					type: Track.kindToProto(Track.Kind.Video),
-					source: Track.sourceToProto(Track.Source.ScreenShare),
-					muted: videoMuted(participant.screen),
-				}),
-			);
+			tracks.push({
+				sid: trackSid(participant.key, RemoteSource.SCREEN),
+				source: FluxerVoicePublishSource.SCREEN,
+				kind: 'video',
+				muted: videoMuted(participant.screen),
+			});
 		}
 		if (participant.screenAudioSsrc !== 0) {
-			tracks.push(
-				new TrackInfo({
-					sid: trackSid(participant.key, RemoteSource.SCREEN_AUDIO),
-					type: Track.kindToProto(Track.Kind.Audio),
-					source: Track.sourceToProto(Track.Source.ScreenShareAudio),
-					muted: false,
-				}),
-			);
+			tracks.push({
+				sid: trackSid(participant.key, RemoteSource.SCREEN_AUDIO),
+				source: FluxerVoicePublishSource.SCREEN_AUDIO,
+				kind: 'audio',
+				muted: false,
+			});
 		}
-		return new ParticipantInfo({
+		return {
 			sid: participantSid(participant.key),
 			identity: this.identityOf(participant.key),
-			state,
 			version,
-			permission: new ParticipantPermission({canPublish: true, canSubscribe: true}),
+			connected,
 			tracks,
-		});
+		};
 	}
 
 	private identityOf(key: ParticipantKey): string {
@@ -2317,57 +2302,59 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 	}
 
 	private syncRemote(participant: FluxerVoiceParticipant): void {
-		const remoteParticipant = this.room?.remoteParticipants.get(this.identityOf(participant.key));
-		this.syncRemoteSource(participant, RemoteSource.MICROPHONE, participant.microphoneSsrc !== 0, remoteParticipant);
-		this.syncRemoteSource(participant, RemoteSource.CAMERA, participant.video != null, remoteParticipant);
-		this.syncRemoteSource(participant, RemoteSource.SCREEN, participant.screen != null, remoteParticipant);
-		this.syncRemoteSource(participant, RemoteSource.SCREEN_AUDIO, participant.screenAudioSsrc !== 0, remoteParticipant);
+		const identity = this.identityOf(participant.key);
+		const subscriber = this.subscriber?.hasParticipant(identity) === true ? this.subscriber : null;
+		this.syncRemoteSource(participant, RemoteSource.MICROPHONE, participant.microphoneSsrc !== 0, subscriber);
+		this.syncRemoteSource(participant, RemoteSource.CAMERA, participant.video != null, subscriber);
+		this.syncRemoteSource(participant, RemoteSource.SCREEN, participant.screen != null, subscriber);
+		this.syncRemoteSource(participant, RemoteSource.SCREEN_AUDIO, participant.screenAudioSsrc !== 0, subscriber);
 	}
 
 	private syncRemoteSource(
 		participant: FluxerVoiceParticipant,
 		source: RemoteSource,
 		published: boolean,
-		remoteParticipant: RemoteParticipant | undefined,
+		subscriber: FluxerVoiceRoomSubscriber | null,
 	): void {
 		const sid = trackSid(participant.key, source);
-		const publication = remoteParticipant?.getTrackPublicationBySid(sid);
-		const binding = isStreamRemote(source) ? (this.viewerLink(participant.key)?.binding ?? null) : this.binding;
+		const identity = this.identityOf(participant.key);
+		const link = isStreamRemote(source) ? this.viewerLink(participant.key) : null;
+		const binding = link == null ? this.binding : link.binding;
 		const wanted =
 			this.lifecycle === 'joined' &&
 			binding != null &&
 			binding.live &&
 			published &&
-			publication?.isDesired === true &&
+			subscriber?.remoteTrackDesired(identity, sid) === true &&
 			this.trackSettings.get(sid)?.disabled !== true;
 		const attached = this.remote.get(sid);
 		if (attached != null && (!wanted || attached.pump !== binding?.pump)) {
 			this.detachRemote(sid);
 		}
-		if (!wanted || this.remote.has(sid) || remoteParticipant == null || binding == null) {
+		if (!wanted || this.remote.has(sid) || subscriber == null || binding == null) {
 			return;
 		}
 		const attachment: RemoteAttachment = {participant, source, pump: binding.pump, media: null};
 		this.remote.set(sid, attachment);
 		const video = remoteVideoSource(source);
 		if (video != null) {
-			this.attachRemoteVideo(attachment, sid, binding, remoteParticipant, video);
+			this.attachRemoteVideo(attachment, sid, binding, subscriber, video);
 			return;
 		}
-		this.attachRemoteAudio(attachment, sid, binding, remoteParticipant, remoteAudioSource(source));
+		this.attachRemoteAudio(attachment, sid, binding, subscriber, remoteAudioSource(source));
 	}
 
 	private attachRemoteVideo(
 		attachment: RemoteAttachment,
 		sid: string,
 		binding: MediaBinding<Pump>,
-		remoteParticipant: RemoteParticipant,
+		subscriber: FluxerVoiceRoomSubscriber,
 		source: MediaEngineVideoSource,
 	): void {
 		try {
 			const video = binding.remoteMedia.attachRemoteVideoCanvas(attachment.participant.key, source);
 			attachment.media = video;
-			remoteParticipant.addSubscribedMediaTrack(video.track, sid, new MediaStream([video.track]), FAKE_RECEIVER);
+			subscriber.remoteTrackAttached(this.identityOf(attachment.participant.key), sid, video.track);
 		} catch (error) {
 			this.remote.delete(sid);
 			attachment.media?.dispose();
@@ -2385,13 +2372,14 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		if (session == null || this.lifecycle !== 'joined') {
 			return;
 		}
-		const streamStates: Array<StreamStateInfo> = [];
+		const streamStates: Array<FluxerVoiceRoomStreamState> = [];
 		for (const [sid, attachment] of this.remote) {
 			const track = remoteVideoTrack(attachment.source);
 			if (track == null || attachment.media == null) {
 				continue;
 			}
-			const owner = track === VideoTrack.SCREEN ? this.viewerLink(attachment.participant.key)?.session : session;
+			const owner =
+				track === VideoTrack.SCREEN ? (this.viewerLink(attachment.participant.key)?.session ?? session) : session;
 			const paused =
 				owner?.remoteVideoPaused(attachment.participant.key, track) === true || this.decodeFailedTrackSids.has(sid);
 			if (paused === this.pausedTrackSids.has(sid)) {
@@ -2402,16 +2390,10 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			} else {
 				this.pausedTrackSids.delete(sid);
 			}
-			streamStates.push(
-				new StreamStateInfo({
-					participantSid: participantSid(attachment.participant.key),
-					trackSid: sid,
-					state: paused ? ProtoStreamState.PAUSED : ProtoStreamState.ACTIVE,
-				}),
-			);
+			streamStates.push({participantSid: participantSid(attachment.participant.key), trackSid: sid, paused});
 		}
 		if (streamStates.length > 0) {
-			this.emit(EngineEvent.StreamStateChanged, new StreamStateUpdate({streamStates}));
+			this.emit('streamStates', streamStates);
 		}
 	}
 
@@ -2472,7 +2454,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		attachment: RemoteAttachment,
 		sid: string,
 		binding: MediaBinding<Pump>,
-		remoteParticipant: RemoteParticipant,
+		subscriber: FluxerVoiceRoomSubscriber,
 		source: AudioSource,
 	): void {
 		const context = this.target.audioContext();
@@ -2496,7 +2478,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 				if (source === AudioSource.MICROPHONE) {
 					this.setPlayedBack(attachment.participant.key, true);
 				}
-				remoteParticipant.addSubscribedMediaTrack(audio.track, sid, new MediaStream([audio.track]), FAKE_RECEIVER);
+				subscriber.remoteTrackAttached(identity, sid, audio.track);
 			},
 			(error: unknown) => {
 				if (this.remote.get(sid) === attachment) {
@@ -2523,12 +2505,9 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 				this.hidePresentation(presentation, true);
 			}
 		}
-		const publication = this.room?.remoteParticipants
-			.get(this.identityOf(attachment.participant.key))
-			?.getTrackPublicationBySid(sid);
-		if (publication?.track != null && publication.track.mediaStreamTrack === attachment.media?.track) {
-			publication.track.stop();
-			publication.setTrack(undefined);
+		const media = attachment.media;
+		if (media != null) {
+			this.subscriber?.remoteTrackDetached(this.identityOf(attachment.participant.key), sid, media.track);
 		}
 		if (attachment.source === RemoteSource.MICROPHONE && attachment.media != null) {
 			this.setPlayedBack(attachment.participant.key, false);
@@ -2561,9 +2540,10 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 			] as const) {
 				const sid = trackSid(participant.key, source);
 				const link = source === RemoteSource.SCREEN ? this.viewerLink(participant.key) : null;
+				const onMain = source === RemoteSource.SCREEN && link == null;
 				if (
 					video == null ||
-					(source === RemoteSource.SCREEN && link?.binding?.live !== true) ||
+					(source === RemoteSource.SCREEN && !onMain && link?.binding?.live !== true) ||
 					!this.sinkWanted(identity, sid, source, early)
 				) {
 					continue;
@@ -2589,6 +2569,16 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 					});
 					continue;
 				}
+				if (onMain) {
+					const layers: Array<VoiceMediaSinkWantLayer> = [
+						{ssrc: video.videoSsrc, quality: SINK_WANT_QUALITY_FULL, pixelCount, maxFps},
+					];
+					if (participant.screenAudioSsrc !== 0) {
+						layers.push({ssrc: participant.screenAudioSsrc, quality: SINK_WANT_QUALITY_FULL, pixelCount: null});
+					}
+					candidates.push({tier: focused ? SinkWantTier.FOCUSED : SinkWantTier.WATCHED, pixelCount, order, layers});
+					continue;
+				}
 				candidates.push({
 					tier: focused ? SinkWantTier.FOCUSED : SinkWantTier.CAMERA,
 					pixelCount,
@@ -2597,6 +2587,19 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 						{ssrc: video.videoSsrc, quality: cameraSinkWantQuality(video, settings, focused), pixelCount, maxFps},
 					],
 				});
+			}
+		}
+		const wantedSsrcs = new Set(candidates.flatMap((candidate) => candidate.layers.map((layer) => layer.ssrc)));
+		for (const [order, member] of session.participants.entries()) {
+			const screen = member.screen;
+			if (screen == null || this.viewerLink(member.key) != null) {
+				continue;
+			}
+			const layers = [screen.videoSsrc, member.screenAudioSsrc]
+				.filter((ssrc) => ssrc !== 0 && !wantedSsrcs.has(ssrc))
+				.map((ssrc) => ({ssrc, quality: 0, pixelCount: null}));
+			if (layers.length > 0) {
+				candidates.push({tier: SinkWantTier.CAMERA, pixelCount: null, order, layers});
 			}
 		}
 		session.setMediaSinkWants(orderSinkWants(candidates));
@@ -2650,8 +2653,7 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		if (this.trackSettings.get(sid)?.disabled === true) {
 			return false;
 		}
-		const publication = this.room?.remoteParticipants.get(identity)?.getTrackPublicationBySid(sid);
-		if (publication?.isDesired === true) {
+		if (this.subscriber?.remoteTrackDesired(identity, sid) === true) {
 			return true;
 		}
 		if (this.earlySinkWantsSettled || this.subscriptionDecided.has(sid)) {
@@ -2781,6 +2783,11 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		for (const streamKey of [...this.relocations.keys()]) {
 			this.settleRelocation(streamKey);
 		}
+		for (const streamKey of this.mainStreams) {
+			this.hooks.streams.linkState(streamKey, FluxerVoiceStreamWatchState.IDLE);
+		}
+		this.mainStreams.clear();
+		this.watchedOnMain.clear();
 		this.failedLinks.clear();
 		this.releaseBinding();
 		this.keyedPump = null;
@@ -2807,96 +2814,36 @@ export class FluxerVoiceEngine<Pump extends FluxerVoiceEnginePump> extends RTCEn
 		this.outputDeviceLabel = null;
 		this.streamsOutputRequest += 1;
 		this.streamsOutput = null;
-		this.room = null;
-	}
-
-	private createTransportManager(): PCTransportManager {
-		const isClosed = (): boolean => this.isClosed;
-		return {
-			publisher: {
-				getStats: () => Promise.resolve(new Map() as RTCStatsReport),
-				getTransceivers: () => [],
-				setTrackCodecBitrate: () => undefined,
-				removeTrack: () => undefined,
-			},
-			mode: 'publisher-only',
-			get currentState() {
-				return isClosed() ? PCTransportState.CLOSED : PCTransportState.CONNECTED;
-			},
-		} as unknown as PCTransportManager;
+		this.subscriber = null;
 	}
 }
 
-export interface FluxerVoiceEngineFactory {
-	readonly createEngine: (options: InternalRoomOptions) => RTCEngine;
-	readonly outcome: () => FluxerVoiceOutcome | null;
+export interface FluxerVoiceRoomFactory<Pump extends FluxerVoiceEnginePump> {
+	create(): FluxerVoiceRoom<Pump>;
+	current(): FluxerVoiceRoom<Pump> | null;
+	outcome(): FluxerVoiceOutcome | null;
 }
 
-export function fluxerVoiceEngineFactory<Pump extends FluxerVoiceEnginePump>(
+export function fluxerVoiceRoomFactory<Pump extends FluxerVoiceEnginePump>(
 	target: FluxerVoiceEngineTarget<Pump>,
 	hooks: FluxerVoiceEngineHooks,
-): FluxerVoiceEngineFactory {
-	let current: FluxerVoiceEngine<Pump> | null = null;
+): FluxerVoiceRoomFactory<Pump> {
+	let current: FluxerVoiceRoom<Pump> | null = null;
 	let ended: FluxerVoiceOutcome | null = null;
 	return {
-		createEngine: (options) => {
+		create: () => {
 			ended ??= current?.fluxerVoiceOutcome ?? null;
-			current = new FluxerVoiceEngine(options, target, hooks);
+			current = new FluxerVoiceRoom(target, hooks);
 			return current;
 		},
+		current: () => current,
 		outcome: () => ended ?? current?.fluxerVoiceOutcome ?? null,
 	};
 }
 
-export function attachFluxerVoiceRoom(room: Room): void {
-	room.on(RoomEvent.Connected, () => {
-		if (room.engine instanceof FluxerVoiceEngine) {
-			room.engine.start(room);
-		}
-	});
-}
+export type FluxerVoiceMediaRoom = FluxerVoiceRoom<FluxerVoiceMediaPump>;
 
-export function fluxerVoiceRoomVideoPaused(room: Room, track: Track | undefined): boolean {
-	return (
-		room.engine instanceof FluxerVoiceEngine &&
-		track?.streamState === Track.StreamState.Paused &&
-		!fluxerVoiceRoomVideoDecodeFailed(room, track)
-	);
-}
-
-export function fluxerVoiceRoomVideoDecodeFailed(room: Room, track: Track | undefined): boolean {
-	const sid = track?.sid;
-	return room.engine instanceof FluxerVoiceEngine && sid !== undefined && room.engine.remoteVideoDecodeFailed(sid);
-}
-
-export function fluxerVoiceRoomVideoFrozen(room: Room, track: Track | undefined): boolean {
-	const sid = track?.sid;
-	return room.engine instanceof FluxerVoiceEngine && sid !== undefined && room.engine.remoteVideoFrozen(sid);
-}
-
-export function watchFluxerVoiceRoomVideoFrozen(
-	room: Room,
-	track: Track | undefined,
-	listener: () => void,
-): () => void {
-	const sid = track?.sid;
-	if (!(room.engine instanceof FluxerVoiceEngine) || sid === undefined) {
-		return () => {};
-	}
-	return room.engine.onRemoteVideoFrozenChanged((changed) => {
-		if (changed === sid) {
-			listener();
-		}
-	});
-}
-
-export function fluxerVoiceRoomStats(room: Room): FluxerVoiceStatsBlock | null {
-	return room.engine instanceof FluxerVoiceEngine ? room.engine.fluxerVoiceStats : null;
-}
-
-export function fluxerVoiceRoomCallQoe(room: Room): CallQoeSummary | null {
-	return room.engine instanceof FluxerVoiceEngine ? room.engine.fluxerVoiceCallQoe : null;
-}
+export type FluxerVoiceMediaRoomFactory = FluxerVoiceRoomFactory<FluxerVoiceMediaPump>;
 
 interface PlaybackStatsSource {
 	readonly underrunDuration?: unknown;
@@ -2919,85 +2866,4 @@ function playoutContextOutput(context: AudioContext | null): FluxerVoiceOutputSa
 		underrunMs: underrun === null ? null : underrun * 1000,
 		underrunEvents: events,
 	};
-}
-
-export function fluxerVoiceRoomSessionDiagnostics(room: Room): FluxerVoiceSessionDiagnostics | null {
-	return room.engine instanceof FluxerVoiceEngine ? room.engine.fluxerVoiceSessionDiagnostics : null;
-}
-
-export function setFluxerVoiceRoomReceiveOnly(room: Room, receiveOnly: boolean): void {
-	if (room.engine instanceof FluxerVoiceEngine) {
-		room.engine.setReceiveOnly(receiveOnly);
-	}
-}
-
-export function fluxerVoiceRoomLocalSpeaking(room: Room): boolean {
-	return room.engine instanceof FluxerVoiceEngine && room.engine.localMicrophoneSpeaking;
-}
-
-export function showFluxerVoiceRoomLocalPreviews(room: Room, video: HTMLMediaElement): () => void {
-	return room.engine instanceof FluxerVoiceEngine ? room.engine.showLocalPreviews(video) : () => {};
-}
-
-export function presentFluxerVoiceRoomRemoteVideo(
-	room: Room,
-	identity: string,
-	source: MediaEngineVideoSource,
-	ownerDocument: Document,
-	listener: FluxerVoiceRemoteVideoPresentationListener,
-): () => void {
-	return room.engine instanceof FluxerVoiceEngine
-		? room.engine.presentRemoteVideo(identity, source, ownerDocument, listener)
-		: () => {};
-}
-
-export function fluxerVoiceRoomScreenCodec(room: Room): VoiceVideoCodecInternalName | null {
-	return room.engine instanceof FluxerVoiceEngine ? room.engine.fluxerVoiceScreenCodec : null;
-}
-
-export function setFluxerVoiceRoomPan(room: Room, identity: string, pan: number): void {
-	if (room.engine instanceof FluxerVoiceEngine) {
-		room.engine.setRemotePan(identity, pan);
-	}
-}
-
-export function setFluxerVoiceRoomRemoteVolume(
-	room: Room,
-	identity: string,
-	screenAudio: boolean,
-	volume: number,
-	muted: boolean,
-): void {
-	if (room.engine instanceof FluxerVoiceEngine) {
-		const source = screenAudio ? AudioSource.SCREEN_AUDIO : AudioSource.MICROPHONE;
-		room.engine.setRemoteVolume(identity, source, volume, muted);
-	}
-}
-
-export function holdFluxerVoiceRoomCapture(room: Room, held: boolean): void {
-	if (room.engine instanceof FluxerVoiceEngine) {
-		room.engine.setCaptureHeld(held);
-	}
-}
-
-export function fluxerVoiceRoomLivePump(room: Room): FluxerVoiceEnginePump | null {
-	return room.engine instanceof FluxerVoiceEngine ? room.engine.livePump : null;
-}
-
-export function silenceFluxerVoiceRoomOutbound(room: Room): void {
-	if (room.engine instanceof FluxerVoiceEngine) {
-		room.engine.silenceOutbound();
-	}
-}
-
-export function rejoinFluxerVoiceRoom(room: Room): void {
-	if (room.engine instanceof FluxerVoiceEngine) room.engine.requestRejoin();
-}
-
-export function setFluxerVoiceRoomOutputDevice(room: Room, deviceId: string): Promise<void> {
-	return room.engine instanceof FluxerVoiceEngine ? room.engine.setOutputDevice(deviceId) : Promise.resolve();
-}
-
-export function setFluxerVoiceRoomStreamsOutputDevice(room: Room, deviceId: string | null): Promise<void> {
-	return room.engine instanceof FluxerVoiceEngine ? room.engine.setStreamsOutputDevice(deviceId) : Promise.resolve();
 }

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {LocalVideoTrack, Room} from '@app/features/voice/call/CallModel';
 import {Store} from '@app/features/voice/engine/Store';
 import {
 	reconcileLocalAudioFromMediaEngine,
@@ -26,7 +27,6 @@ import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/V
 import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {clearCameraVideoProcessor} from '@app/features/voice/utils/VideoBackgroundProcessor';
 import {getVoiceChannelPermissions, type VoiceChannelPermissions} from '@app/features/voice/utils/VoicePermissionUtils';
-import type {LocalVideoTrack, Room} from 'livekit-client';
 import {reaction} from 'mobx';
 
 const logger = new Logger('VoiceEngineV2AppPermissionAdapter');

@@ -2,7 +2,7 @@
 
 import type {StatsForNerdsData} from '@app/features/voice/utils/VoiceStatsForNerdsPresenter';
 import type {AppMetricsSnapshot} from '@app/types/electron.d';
-import type {FluxerVoiceStatsBlock} from '@fluxer/voice_client/livekit';
+import type {FluxerVoiceStatsBlock} from '@fluxer/voice_client/room';
 import type {VoiceEngineV2PerTrackStats} from '@fluxer/voice_engine_v2/src/protocol/types';
 import type {ReactElement} from 'react';
 

@@ -2,6 +2,7 @@
 
 import {isPendingMigratedDeviceId} from '@app/features/app/domain_migration/DomainMigrationDeviceRemap';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {RemoteAudioTrack, Room} from '@app/features/voice/call/CallModel';
 import {
 	setFluxerVoiceOutputDevice,
 	setFluxerVoiceStreamsOutputDevice,
@@ -19,7 +20,6 @@ import {
 import {VoiceTrackKind} from '@app/features/voice/engine/VoiceTrackSource';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {voiceDeviceManager} from '@app/features/voice/utils/VoiceDeviceManager';
-import type {RemoteAudioTrack, Room} from 'livekit-client';
 
 const logger = new Logger('VoiceOutputDeviceSync');
 

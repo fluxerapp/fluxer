@@ -2,7 +2,8 @@
 
 import {isDesktopLocalAppDocument} from '@app/features/platform/DesktopLocalAppRuntime';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import type {VideoCodec} from 'livekit-client';
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
+import {webRtcVideoReceiveCapabilities} from '@app/features/voice/engine/livekit/LiveKitCapabilities';
 
 const logger = new Logger('VideoDecoderCapabilities');
 
@@ -63,10 +64,7 @@ function getVideoDecoderApi(): VideoDecoderLike | null {
 }
 
 export function getRtcReceiverCodecSupport(codec: VideoCodec): boolean | null {
-	const receiver = (globalThis as Record<string, unknown>).RTCRtpReceiver as
-		| {getCapabilities?: (kind: 'video') => RTCRtpCapabilities | null}
-		| undefined;
-	const caps = receiver?.getCapabilities?.('video');
+	const caps = webRtcVideoReceiveCapabilities();
 	if (!caps) return null;
 	const lower = `video/${codec}`.toLowerCase();
 	return caps.codecs.some((c) => {

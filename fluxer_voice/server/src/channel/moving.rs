@@ -239,7 +239,7 @@ impl Room {
         }
     }
 
-    fn local_by_conn(&self, conn: &str) -> Option<RosterKey> {
+    pub(super) fn local_by_conn(&self, conn: &str) -> Option<RosterKey> {
         self.roster
             .peers()
             .map(|peer| &peer.entry.key)
@@ -269,6 +269,9 @@ impl Room {
 
     fn move_deliver(&mut self, conn: &str, op: VoiceOpcode, d: Value) {
         if let Some(key) = self.local_by_conn(conn) {
+            if op == VoiceOpcode::Move {
+                self.direct_moving(&key);
+            }
             self.deliver_to(&key, op, d);
             return;
         }
@@ -448,6 +451,7 @@ impl Room {
             return;
         };
         self.moves.held.remove(&key);
+        self.direct_moving(&key);
         self.deliver_now(&key, ServerFrame::text(VoiceOpcode::Move, redirect));
         let Some(mut peer) = self.roster.remove(&key) else {
             return;

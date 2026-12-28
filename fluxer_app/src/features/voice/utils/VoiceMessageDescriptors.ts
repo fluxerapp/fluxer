@@ -475,6 +475,11 @@ export const VOICE_P2P_CONSENT_REQUIRED_DESCRIPTOR = msg({
 	message: "Couldn't join the P2P call. Try again.",
 	comment: 'Error shown when the server refused to join a peer-to-peer call even though the user agreed to it.',
 });
+export const VOICE_P2P_NATIVE_REQUIRED_DESCRIPTOR = msg({
+	message: 'This channel connects people directly. Join it from the desktop app.',
+	comment:
+		'Error shown when someone on the web app tries to join a voice channel that is set to peer-to-peer on the new voice server. Browsers cannot connect directly to other people, so only the desktop app can join.',
+});
 export const CHANNEL_RTC_P2P_SETTING_DESCRIPTOR = msg({
 	message: 'P2P calls only',
 	comment:

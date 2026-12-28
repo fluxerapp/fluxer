@@ -36,7 +36,7 @@ import {
 } from '@app/features/voice/utils/VoicePrivacyModel';
 import {voicePrivacyStreamCellOf} from '@app/features/voice/utils/VoicePrivacyStreams';
 import type {ParticipantKey} from '@fluxer/voice_client';
-import type {FluxerVoicePrivacy, FluxerVoicePrivacyPeer, FluxerVoicePrivacyStream} from '@fluxer/voice_client/livekit';
+import type {FluxerVoicePrivacy, FluxerVoicePrivacyPeer, FluxerVoicePrivacyStream} from '@fluxer/voice_client/room';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';

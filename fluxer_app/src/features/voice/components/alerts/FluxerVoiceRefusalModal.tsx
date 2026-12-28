@@ -80,6 +80,12 @@ const OVER_LIMIT_DESCRIPTOR = msg({
 	comment:
 		'Shown when the voice server ended the call for this app because it kept sending more video or audio than its limits, even after being asked to send less. Usually a modified or outdated app. A call is a voice channel or a direct call.',
 });
+const DIRECT_UNAVAILABLE_DESCRIPTOR = msg({
+	message:
+		'Calls that connect people directly are turned off right now, so this channel disconnected you. You can join again once they are back on.',
+	comment:
+		'Shown when the voice server ended a call in a channel that connects people directly (peer to peer), because the instance turned that kind of call off. A channel here is a voice channel in a community.',
+});
 const VOICE_START_FAILED_DESCRIPTOR = msg({
 	message: "Couldn't start voice. Try again.",
 	comment: 'Shown when the voice part of the app could not be loaded, for example after a network error.',
@@ -108,6 +114,7 @@ function fluxerVoiceRefusalDescriptor(
 		case 'FIREFOX_ANDROID':
 			return FIREFOX_ANDROID_DESCRIPTOR;
 		case 'DESKTOP_SHELL_TOO_OLD':
+		case 'directRequired':
 			return DESKTOP_APP_TOO_OLD_DESCRIPTOR;
 		case 'INSECURE_ORIGIN':
 			return INSECURE_ORIGIN_DESCRIPTOR;
@@ -125,6 +132,8 @@ function fluxerVoiceRefusalDescriptor(
 			return ENCRYPTION_SETUP_FAILED_DESCRIPTOR;
 		case 'overLimit':
 			return OVER_LIMIT_DESCRIPTOR;
+		case 'directUnavailable':
+			return DIRECT_UNAVAILABLE_DESCRIPTOR;
 		case 'chunkLoadFailed':
 			return VOICE_START_FAILED_DESCRIPTOR;
 	}
@@ -135,6 +144,7 @@ function fluxerVoiceRefusalTitle(refusal: FluxerVoiceRefusal): MessageDescriptor
 		case 'mediaUnreachable':
 			return MEDIA_UNREACHABLE_TITLE_DESCRIPTOR;
 		case 'overLimit':
+		case 'directUnavailable':
 			return OVER_LIMIT_TITLE_DESCRIPTOR;
 		default:
 			return SOMETHING_WENT_WRONG_DESCRIPTOR;

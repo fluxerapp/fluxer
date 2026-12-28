@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
-import type {AdminAccessMode, CachePurgeAdapterName, VoiceTurnServerConfig} from '@fluxer/config/src/MasterConfig';
+import type {
+	AdminAccessMode,
+	CachePurgeAdapterName,
+	VoiceDirectTurnConfig,
+	VoiceTurnServerConfig,
+} from '@fluxer/config/src/MasterConfig';
 import type {AccountIdentityMode, TagStyle} from '@fluxer/constants/src/AccountIdentityConstants';
 import type {SmtpTlsMode} from '@fluxer/constants/src/SmtpConstants';
 import type {GeoEntry} from '@fluxer/schema/src/domains/geolocation/GeolocationSchemas';
@@ -246,6 +251,7 @@ export interface APIConfig {
 		};
 		p2pStunUrls?: Array<string>;
 		turnServers: Array<VoiceTurnServerConfig>;
+		directTurn: VoiceDirectTurnConfig | null;
 		joinAllowPrivateEndpoints: boolean;
 		healthIntervalMs: number;
 		participantSweepEnabled: boolean;

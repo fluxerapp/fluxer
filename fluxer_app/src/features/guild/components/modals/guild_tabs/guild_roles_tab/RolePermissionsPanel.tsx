@@ -24,6 +24,7 @@ import ThreadGuilds from '@app/features/threads/state/ThreadGuilds';
 import {Button} from '@app/features/ui/button/Button';
 import {InfoAlert} from '@app/features/ui/info_alert/InfoAlert';
 import {SegmentedTabs} from '@app/features/ui/segmented_tabs/SegmentedTabs';
+import {isSoundboardGuildActive} from '@app/features/voice/state/SoundboardSwitch';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {getSelfAssignableDangerousPermissions} from '@fluxer/constants/src/SelfAssignableRoleRules';
@@ -61,14 +62,15 @@ export const RolePermissionsPanel = observer(function RolePermissionsPanel({
 	const [onSnapshot, setOnSnapshot] = useState<bigint>(0n);
 	const threads = ThreadGuilds.isActive(guild.id);
 	const stages = StageChannels.isGuildEnabled(guild.id);
+	const soundboard = isSoundboardGuildActive(guild.id);
 	const specs = useMemo(
 		() =>
 			withScopedPermissionDescriptions(
 				i18n,
-				PermissionUtils.generatePermissionSpec(i18n, {threads, stages}),
+				PermissionUtils.generatePermissionSpec(i18n, {threads, stages, soundboard}),
 				'community',
 			),
-		[i18n.locale, threads, stages],
+		[i18n.locale, threads, stages, soundboard],
 	);
 	const current = roleWithUpdates.permissions;
 	const searching = query.trim() !== '';

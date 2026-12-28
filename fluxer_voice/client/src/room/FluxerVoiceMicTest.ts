@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {Room} from 'livekit-client';
 import type {ClientCoreAssets} from '../media/core/ClientCoreBinding';
 import {FluxerVoiceEngineKind, openFluxerVoiceMicTestEngine} from '../media/EngineSelection';
 import {FluxerVoiceMediaPump, nativeDeviceLabel} from '../media/FluxerVoiceMediaPump';
@@ -13,7 +12,6 @@ import {
 import {createMediaWorker} from '../media/MediaWorkerPrewarm';
 import type {VoiceInputContexts} from '../media/VoiceAudioContexts';
 import type {VoiceClientLogger} from '../signalling/VoiceClientLogger';
-import {fluxerVoiceRoomLivePump} from './FluxerVoiceEngine';
 import {fluxerVoiceCoreAssets} from './FluxerVoiceTarget';
 
 export const FluxerVoiceMicTestHost = Object.freeze({
@@ -36,9 +34,13 @@ export interface FluxerVoiceMicTestDevice {
 	readonly label: string;
 }
 
+export interface FluxerVoiceMicTestCallRoom {
+	readonly livePump: unknown;
+}
+
 export interface FluxerVoiceMicTestPumpRequest {
 	readonly electron: unknown;
-	readonly room: Room | null;
+	readonly room: FluxerVoiceMicTestCallRoom | null;
 	readonly callCaptureActive: boolean;
 	readonly inputContexts: VoiceInputContexts;
 	readonly logger: VoiceClientLogger;
@@ -56,7 +58,7 @@ export async function openFluxerVoiceMicTestPump(
 	request: FluxerVoiceMicTestPumpRequest,
 ): Promise<FluxerVoiceMicTestPumpLease> {
 	const assets = fluxerVoiceCoreAssets();
-	const callPump = request.room === null ? null : fluxerVoiceRoomLivePump(request.room);
+	const callPump = request.room?.livePump ?? null;
 	if (callPump instanceof FluxerVoiceMediaPump && callPump.native) {
 		return {pump: callPump, host: FluxerVoiceMicTestHost.CALL, assets, release: () => {}};
 	}

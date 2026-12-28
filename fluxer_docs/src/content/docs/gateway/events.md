@@ -208,7 +208,8 @@ The guild state in Ready, [Guild Create](#guild-create) and [Guild Sync](#guild-
 | channels | array[[channel](/http-api/channels/#channel-object) object] | Channels the session can view |
 | emojis | array[[guild emoji](/http-api/guild-emojis/#guild-emoji-object) object] | Every emoji in the guild |
 | stickers | array[[guild sticker](/http-api/guild-stickers/#guild-sticker-object) object] | Every sticker in the guild |
-| soundboard_sounds | array[[soundboard sound](/http-api/soundboard/#soundboard-sound-object) object] | Every soundboard sound in the guild |
+| soundboard? | boolean | `true` when the soundboard is on for the guild through [the Fluxer voice rollout](/admin-api/fluxer-voice/#soundboard), absent otherwise |
+| soundboard_sounds? | array[[soundboard sound](/http-api/soundboard/#soundboard-sound-object) object] | Every soundboard sound in the guild, sent only when `soundboard` is `true` and the guild has sounds |
 | members<sup>1</sup> | array[[guild member](/http-api/guild-members/#guild-member-object) object] | The members the session needs immediately |
 | member_count | integer | Total member count |
 | online_count | integer | Members with a live session and a status other than `offline` or `invisible` |
@@ -459,7 +460,7 @@ The guild's full state again, sent after a [Lazy Request](/gateway/commands/#laz
 
 ### <span id="guild-update"></span>GUILD_UPDATE
 
-A guild's settings changed. The payload is the [guild object](/http-api/guilds/#guild-object) with `guild_id` added. A guild with the `UNAVAILABLE_FOR_EVERYONE` or `UNAVAILABLE_FOR_EVERYONE_BUT_STAFF` feature sends no other event.
+A guild's settings changed. The payload is the [guild object](/http-api/guilds/#guild-object) with `guild_id` added, and `soundboard`, `true` when the soundboard is on for the guild through [the Fluxer voice rollout](/admin-api/fluxer-voice/#soundboard) and `false` otherwise. A guild with the `UNAVAILABLE_FOR_EVERYONE` or `UNAVAILABLE_FOR_EVERYONE_BUT_STAFF` feature sends no other event.
 
 ### <span id="guild-delete"></span>GUILD_DELETE
 
@@ -558,7 +559,7 @@ A soundboard sound was deleted from a guild.
 
 ### <span id="guild-soundboard-sounds-update"></span>GUILD_SOUNDBOARD_SOUNDS_UPDATE
 
-Several guild soundboard sounds changed at once. Fluxer sends it when a guild's [sound limit](/http-api/soundboard/#sound-limits) changes and `available` flips for some sounds, and about 30 seconds after the instance turns `soundboard_enabled` on, with every sound the guild has. Update the listed sounds in your stored list, and keep the others.
+Several guild soundboard sounds changed at once. Fluxer sends it when a guild's [sound limit](/http-api/soundboard/#sound-limits) changes and `available` flips for some sounds, and about 30 seconds after the soundboard turns on or the guild is added to `forced_guild_ids` in [the Fluxer voice rollout](/admin-api/fluxer-voice/#soundboard), with every sound the guild has. Only guilds with the soundboard on get the Guild Soundboard Sound events, so treat this event as the soundboard being on for the guild. Update the listed sounds in your stored list, and keep the others.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -567,7 +568,7 @@ Several guild soundboard sounds changed at once. Fluxer sends it when a guild's 
 
 ### <span id="soundboard-sounds"></span>SOUNDBOARD_SOUNDS
 
-The answer to [Request Soundboard Sounds](/gateway/commands/#request-soundboard-sounds), sent once for each requested guild you are a member of.
+The answer to [Request Soundboard Sounds](/gateway/commands/#request-soundboard-sounds), sent once for each requested guild you are a member of. `soundboard_sounds` is empty for a guild without the soundboard.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -1091,13 +1092,13 @@ A refusal arrives as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway
 
 A peer-to-peer voice channel or call switches to LiveKit only when a participant sends `p2p: false` for its own connection or the region changes through [Modify call region](/http-api/calls/#modify-call-region) or [Modify channel](/http-api/channels/#modify-channel). It stays on LiveKit until it empties. A guild voice channel with `rtc_p2p` set never switches.
 
-The `FLUXER_VOICE` feature and Fluxer's enrolment never move a peer-to-peer call or an `rtc_p2p` channel to the Fluxer voice server. A peer-to-peer call that converts to a standard call goes to LiveKit.
+The `FLUXER_VOICE` feature and Fluxer's enrolment never move an `rtc_p2p` channel to the Fluxer voice server. A call that asks to start peer-to-peer starts on the Fluxer voice server only when the instance setting `fluxer_voice.scope_p2p` is true and the enrolment picks it. When no Fluxer voice server can take that call, it starts peer-to-peer. A peer-to-peer call that converts to a standard call goes to LiveKit.
 
 #### Fluxer voice
 
 A voice channel or call is on the [Fluxer voice server](/voice/#fluxer-voice) when every voice state in it has `fluxer_voice: true`. The connection to the Fluxer voice server is a separate WebSocket, and no media goes through LiveKit.
 
-Fluxer handles each join based on the channel's state and the `fluxer_voice` value in the [Voice State Update](/gateway/commands/#voice-state-update) command. A bot always counts as not sending `fluxer_voice: true`.
+Fluxer handles each join based on the channel's state and the `fluxer_voice` value in the [Voice State Update](/gateway/commands/#voice-state-update) command.
 
 | Channel or call | The command sent `fluxer_voice: true` | Any other `fluxer_voice` value |
 | --- | --- | --- |
@@ -1111,7 +1112,7 @@ Fluxer handles each join based on the channel's state and the `fluxer_voice` val
 
 <sup>2</sup> Only while the instance setting `fluxer_voice.enabled` is true. Otherwise the join follows the row for every other case
 
-A refusal arrives as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) and changes nothing. A room on the Fluxer voice server never switches to LiveKit, and a room on LiveKit never switches to the Fluxer voice server. A channel with `rtc_p2p` never starts on the Fluxer voice server, and neither does an empty channel or call that Fluxer can start peer-to-peer for a command with `p2p: true`.
+A refusal arrives as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) and changes nothing. A room on the Fluxer voice server never switches to LiveKit, and a room on LiveKit never switches to the Fluxer voice server. A channel with `rtc_p2p` never starts on the Fluxer voice server. An empty channel or call that Fluxer can start peer-to-peer for a command with `p2p: true` starts on the Fluxer voice server only when the instance setting `fluxer_voice.scope_p2p` is true and the enrolment picks it.
 
 ### <span id="voice-signal"></span>VOICE_SIGNAL
 
@@ -1155,7 +1156,7 @@ A participant played their entrance sound in the voice channel they are in. Ever
 
 ### <span id="voice-channel-effect-send"></span>VOICE_CHANNEL_EFFECT_SEND
 
-Sent only while the instance has `soundboard_enabled` on in its Fluxer voice configuration. Someone played a sound with [Send soundboard sound](/http-api/soundboard/#send-soundboard-sound) or [Send custom call sound](/http-api/soundboard/#send-custom-call-sound) in the voice channel you are connected to. Everyone with a voice state in the channel receives it, the sender included. Fetch the clip from the Media Proxy at `/soundboard-sounds/{sound_id}` and play it locally, unless you are deafened.
+Sent only in a call where every connection is on the Fluxer voice server, while the soundboard is on through [the Fluxer voice rollout](/admin-api/fluxer-voice/#soundboard). Someone played a sound with [Send soundboard sound](/http-api/soundboard/#send-soundboard-sound) or [Send custom call sound](/http-api/soundboard/#send-custom-call-sound) in the voice channel you are connected to. Everyone with a voice state in the channel receives it, the sender included. Fetch the clip from the Media Proxy at `/soundboard-sounds/{sound_id}` and play it locally, unless you are deafened.
 
 | Field | Type | Description |
 | --- | --- | --- |

@@ -5,6 +5,15 @@ import type {MediaEngineQUICTLSAuthentication} from '../internal/MediaBridgeType
 import type {MediaProtection} from '../media/core/ClientCoreBinding';
 import type {SessionId, SSRC, UserId} from '../protocol/MediaEngineTypes';
 import type {CodecParameters} from '../protocol/VoiceCodecConfig';
+import type {
+	VoiceDirectAvailability,
+	VoiceDirectEnd,
+	VoiceDirectGrant,
+	VoiceDirectIceMessage,
+	VoiceDirectIceServers,
+	VoiceDirectPrepare,
+	VoiceDirectSwitch,
+} from '../protocol/VoiceDirect';
 import type {VoiceIdentifyMove, VoiceMove, VoiceMoveSwitch, VoiceReadyMove} from '../protocol/VoiceMigrate';
 import type {VoiceMediaTransportMode} from '../protocol/VoiceOpcode.generated';
 import type {
@@ -75,6 +84,7 @@ export interface VoiceIdentifyParams {
 	readonly nativeEngine: boolean;
 	readonly earlyMediaBinding: string | null;
 	readonly qosLimits: boolean;
+	readonly direct?: boolean;
 	readonly migrate?: boolean;
 	readonly move?: VoiceIdentifyMove | null;
 	readonly grantDeadline?: VoiceGrantDeadline | null;
@@ -152,6 +162,7 @@ export interface VoiceParticipantVideoEvent {
 	readonly videoSsrc: SSRC;
 	readonly rtxSsrc: SSRC | null;
 	readonly streams: ReadonlyArray<VideoStream>;
+	readonly refused?: string;
 }
 
 export interface VoiceParticipantKeyEvent {
@@ -240,6 +251,14 @@ export type VoiceGatewaySocketEvents = {
 	move: (move: VoiceMove) => void;
 	moveSwitch: (moveSwitch: VoiceMoveSwitch) => void;
 	moved: () => void;
+	directPrepare: (prepare: VoiceDirectPrepare) => void;
+	directOffer: (offer: VoiceDirectIceMessage) => void;
+	directCandidate: (candidate: VoiceDirectIceMessage) => void;
+	directSwitch: (directSwitch: VoiceDirectSwitch) => void;
+	directEnd: (end: VoiceDirectEnd) => void;
+	directIceServers: (servers: VoiceDirectIceServers) => void;
+	directGrant: (grant: VoiceDirectGrant) => void;
+	directAvailability: (availability: VoiceDirectAvailability) => void;
 	migrateNegotiationRefused: () => void;
 	connectFailed: (attempts: number, conclusive: boolean, timedOut: boolean) => void;
 	openStalled: (attempt: number) => void;

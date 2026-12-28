@@ -440,7 +440,7 @@ export function isVoiceMoveFailure(value: unknown): value is VoiceMoveFailure {
 	return typeof value === 'string' && MOVE_FAILURES.has(value);
 }
 
-function jwtPayload(token: string): Record<string, unknown> | null {
+export function jwtPayload(token: string): Record<string, unknown> | null {
 	const segments = token.split('.');
 	if (segments.length !== JWT_SEGMENTS || segments[1] == null || segments[1].length === 0) {
 		return null;

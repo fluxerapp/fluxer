@@ -43,6 +43,7 @@ export interface FluxerVoicePlacementRequest {
 	connectionId?: string;
 	rejoin?: boolean;
 	roomConnections?: number;
+	meshRoom?: () => Promise<boolean>;
 }
 
 export interface FluxerVoicePlacementResult {
@@ -199,7 +200,7 @@ export class FluxerVoicePlacement {
 		const {target, stored, source} = resolved;
 		if (target === null) return {...resolved, members: []};
 		const home = (stored === null ? null : this.affinityServer(stored, target.view)) ?? target.server;
-		if (this.ops === null || !this.spanCapable(home, target.view)) {
+		if (this.ops === null || !this.spanCapable(home, target.view) || (await request.meshRoom?.()) === true) {
 			this.countNearCeiling(request, home, [home], false);
 			return {...resolved, members: [home]};
 		}

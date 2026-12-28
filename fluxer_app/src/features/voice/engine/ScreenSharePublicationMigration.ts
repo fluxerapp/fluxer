@@ -3,16 +3,6 @@
 import assert from 'node:assert/strict';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {
-	type ScreenShareRemoteMigrationEvent,
-	type ScreenShareRemoteMigrationState,
-	transitionRemoteScreenShareMigrationState,
-} from '@app/features/voice/engine/ScreenSharePublicationMigrationStateMachine';
-import {Store} from '@app/features/voice/engine/Store';
-import {selectVoiceMediaGraphViewerStreamKeys} from '@app/features/voice/engine/VoiceMediaGraph';
-import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
-import {getStreamKeyForParticipantIdentity} from '@app/features/voice/engine/VoiceStreamWatchState';
-import {isScreenShareVideoCodecValue} from '@app/features/voice/engine/v2/VoiceEngineV2AppScreenShareNativePublishOptions';
-import {
 	type LocalParticipant,
 	type Participant,
 	type RemoteParticipant,
@@ -23,7 +13,17 @@ import {
 	Track,
 	TrackEvent,
 	type VideoCodec,
-} from 'livekit-client';
+} from '@app/features/voice/call/CallModel';
+import {
+	type ScreenShareRemoteMigrationEvent,
+	type ScreenShareRemoteMigrationState,
+	transitionRemoteScreenShareMigrationState,
+} from '@app/features/voice/engine/ScreenSharePublicationMigrationStateMachine';
+import {Store} from '@app/features/voice/engine/Store';
+import {selectVoiceMediaGraphViewerStreamKeys} from '@app/features/voice/engine/VoiceMediaGraph';
+import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
+import {getStreamKeyForParticipantIdentity} from '@app/features/voice/engine/VoiceStreamWatchState';
+import {isScreenShareVideoCodecValue} from '@app/features/voice/engine/v2/VoiceEngineV2AppScreenShareNativePublishOptions';
 
 const logger = new Logger('ScreenSharePublicationMigration');
 

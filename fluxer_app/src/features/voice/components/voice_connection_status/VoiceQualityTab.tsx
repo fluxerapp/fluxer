@@ -11,7 +11,7 @@ import type {
 	FluxerVoiceSourceQuality,
 	VoiceQosReason,
 	VoiceQosTier,
-} from '@fluxer/voice_client/livekit';
+} from '@fluxer/voice_client/room';
 import type {I18n, MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';

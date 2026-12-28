@@ -7,6 +7,7 @@ import * as PiPCommands from '@app/features/ui/commands/PiPCommands';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import PiP from '@app/features/ui/state/PiP';
 import Users from '@app/features/user/state/Users';
+import {type Participant, type Room, RoomEvent, Track} from '@app/features/voice/call/CallModel';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import {selectVoiceMediaGraphViewerStreamKeys} from '@app/features/voice/engine/VoiceMediaGraph';
@@ -37,7 +38,6 @@ import {
 	buildVoiceParticipantIdentity,
 	parseVoiceParticipantIdentity,
 } from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {type Participant, type Room, RoomEvent, Track} from 'livekit-client';
 import {reaction} from 'mobx';
 
 const logger = new Logger('ScreenSharePiPController');

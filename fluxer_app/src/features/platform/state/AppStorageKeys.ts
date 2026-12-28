@@ -50,6 +50,7 @@ export const AppStorageKey = Object.freeze({
 	UI_INCOMING_CALL_POSITION: 'fluxer:ui:incoming-call-position',
 	UI_INBOX_POPOUT_SIZE: 'fluxer:ui:inbox-popout-size',
 	UI_SIDEBAR_WIDTH: 'fluxer:ui:sidebar-width',
+	VOICE_DIRECT_RELAY_ONLY: 'fluxer:voice:direct-relay-only',
 	VOICE_SETTINGS: 'VoiceSettings',
 	WINDOWS_FONT_LEGACY: 'WindowsFont',
 } as const);

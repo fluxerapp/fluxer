@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
 import {dedupeTrackRefsByParticipantAndSource} from '@app/features/voice/components/VoiceParticipantRenderUtils';
 import ScreenSharePublicationMigration, {
 	isScreenShareMigrationCandidatePublication,
 } from '@app/features/voice/engine/ScreenSharePublicationMigration';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 
 interface VoiceCallRenderableTrackGroups {
 	screenShareTracks: Array<TrackReferenceOrPlaceholder>;

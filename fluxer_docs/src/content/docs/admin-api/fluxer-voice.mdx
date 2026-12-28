@@ -7,7 +7,7 @@ draft: true
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-The Fluxer voice server is a second voice backend next to LiveKit. [Voice](/voice/#fluxer-voice) describes what clients see. This page covers the `fluxer_voice` section of the [instance configuration](/admin-api/instance/), which picks the calls that start on the Fluxer voice server, the voice servers those calls run on and the route that checks a guild before you move it. [Fluxer voice server](/operator/fluxer-voice/) covers running one.
+The Fluxer voice server is a second voice backend next to LiveKit. [Voice](/voice/#fluxer-voice) describes what clients see. This page covers the `fluxer_voice` section of the [instance configuration](/admin-api/instance/), which picks the calls that start on the Fluxer voice server and the voice servers those calls run on. [Fluxer voice server](/operator/fluxer-voice/) covers running one.
 
 ## How a call gets the Fluxer voice server
 
@@ -25,7 +25,43 @@ On an instance with no LiveKit server at all, every new call, stages included, s
 
 `enabled` set to false overrides every basis. While it's false, a granted `FLUXER_VOICE` feature, the guilds in `forced_guild_ids` and every selected account do nothing, and new calls use LiveKit or peer-to-peer voice. A call already on the Fluxer voice server keeps going, and people who join it are still placed on it, until everyone has left.
 
-A channel with `rtc_p2p` never starts on the Fluxer voice server, and neither does a call that Fluxer can start peer-to-peer for a join that requests it. When a call is picked and no Fluxer voice server can take it, the join is refused with `VOICE_ENGINE_UNAVAILABLE`, and the call doesn't move to LiveKit. [Fluxer voice](/gateway/events/#fluxer-voice) lists the rules for clients that can't join.
+A channel with `rtc_p2p` never starts on the Fluxer voice server, except as a direct mesh while `direct_mesh` is true, see [peer-to-peer channels](#peer-to-peer-channels). While `scope_p2p` is false, neither does a call that Fluxer can start peer-to-peer for a join that requests it. While `scope_p2p` is true, such a call starts on the Fluxer voice server when a basis above picks it, end-to-end encrypted like every other call there, and starts peer-to-peer only when the caller's client can't join the Fluxer voice server or no Fluxer voice server can take it. When a call is picked and no Fluxer voice server can take it, the join is refused with `VOICE_ENGINE_UNAVAILABLE`, and the call doesn't move to LiveKit. [Fluxer voice](/gateway/events/#fluxer-voice) lists the rules for clients that can't join.
+
+### Direct media
+
+While `scope_p2p` and `direct_enabled` are both true, a call on the Fluxer voice server with exactly two people on the desktop app can send its media directly between them. This covers 1:1 direct message calls and group direct message calls with two people present. Both must have agreed to peer-to-peer for the join, and at least one must be assigned to the peer-to-peer experiment. The call always starts on the voice server, and the voice server opens a direct path only once the call has been settled for 5 seconds. Media stays end-to-end encrypted on the direct path: the direct link is a QUIC connection between the two apps, authenticated by certificate fingerprints the voice server relays, and it sends only frames that DAVE already encrypted. A relay (TURN) server sees only that ciphertext. No WebRTC is involved.
+
+The call goes back to the voice server on its own, keeping mute, deafen, volumes, devices, screen share and the encryption group, when a third person starts to join, the direct path can't connect within `direct_probe_ms` or breaks, either person withdraws their agreement, a moderator mutes, deafens or takes a permission from either person, or the voice server moves or drains the call. It goes direct again when it is two people again. A call that fails `direct_attempts_max` times stays on the voice server. Screen share in a call like this goes on the direct path with the call.
+
+Addresses are exchanged only while both people agree, and agreement can be withdrawn during the call, which closes the direct path at once. With `direct_relay_only`, or the person's own privacy setting, the direct path goes through the relay server only, so neither person learns the IP address of the other. Addresses on the same local network are shared once both agree, so a call on one network stays on that network.
+
+Browsers have no way to open a direct path: they can't send raw UDP, and WebTransport only connects a browser to a server. A call with someone on the web always stays on the voice server, and both apps show that it does.
+
+### Peer-to-peer channels
+
+While `direct_mesh` is also true, a guild voice channel with `rtc_p2p` in a guild with the `FLUXER_VOICE` feature, or in `forced_guild_ids` while `scope_guild_voice` is on, starts on the Fluxer voice server as a direct mesh. Every member connects directly to every other member, up to the participant cap of the peer-to-peer configuration (at most 4), and media never goes through the voice server. Signalling and the encryption group still run on the voice server. A link that can't connect even through the relay server is retried, then each person is told which person they can't reach. Once a call runs as a direct mesh, a person on the web is refused with `VOICE_P2P_NATIVE_REQUIRED` and asked to join from the desktop app. When the first person to join can't use the mesh, such as a person on the web or an app without Fluxer voice, or no voice server can take the call, the call starts on the older peer-to-peer path instead. A person who hasn't agreed to peer-to-peer is refused with `VOICE_P2P_CONSENT_REQUIRED`. A pinned channel whose call already runs on the voice server without the mesh, or on the older peer-to-peer path, stays that way until everyone has left.
+
+`direct_enabled` is the kill switch for both. Turning it off moves every direct call back to the voice server at once and closes the voice connections of members of pinned peer-to-peer channels with 4014 `direct_unavailable`. New joins there are refused with `VOICE_P2P_UNAVAILABLE` until it is back on.
+
+### Relay server
+
+A direct path needs a relay (TURN) server for people behind networks that block a direct connection, and for `direct_relay_only`. It is set with `FLUXER_VOICE_DIRECT_TURN_URLS`, `FLUXER_VOICE_DIRECT_TURN_SECRET` and `FLUXER_VOICE_DIRECT_TURN_STUN_URLS` (`integrations.voice.direct_turn`), which are separate from `FLUXER_LIVEKIT_TURN_SERVERS`: the API hands both to voice servers, and apps only ever get short-lived credentials that a voice server mints for one attempt with the shared secret (coturn `use-auth-secret`). The URLs are IP literals with a port, separated by commas, so apps never look up a name. List an IPv4 and an IPv6 address for each listener when the relay server has both. With one family only, people whose network has only the other family can't use the relay. The API hands the relay to voice servers only when both the URLs and the secret are set.
+
+```sh
+FLUXER_VOICE_DIRECT_TURN_URLS=turn:203.0.113.10:3478,turn:203.0.113.10:443,turn:[2001:db8::10]:3478,turn:[2001:db8::10]:443
+FLUXER_VOICE_DIRECT_TURN_SECRET=<a long random secret shared with the relay server>
+FLUXER_VOICE_DIRECT_TURN_STUN_URLS=stun:203.0.113.10:3478,stun:[2001:db8::10]:3478
+```
+
+The relay server must:
+
+- listen on UDP 3478 and UDP 443 of its own IP address. TURN over TCP or TLS is not used, so `turns:` and `?transport=tcp` URLs are refused;
+- set `no-tcp-relay` and `no-multicast-peers`;
+- deny private, loopback, link-local and carrier-grade NAT ranges and the public addresses of the voice servers with `denied-peer-ip`;
+- relay from an IP address separate from the listening address where possible, with the relay range in `allowed-peer-ip` so two people who both need the relay can reach each other, and the listening address denied;
+- set `user-quota=2` (the live allocation and the one that replaces it when credentials renew), `total-quota` sized to the number of calls, and `max-bps`.
+
+Credentials live from 30 minutes to 24 hours (one hour by default, `FLUXER_VOICE_SERVER_DIRECT_ICE_TTL_S` on the voice server) and are renewed 5 minutes before they expire without dropping the call.
 
 ### Selected accounts
 
@@ -45,6 +81,12 @@ The `fluxer_voice` section of the instance configuration. A setting that was nev
 | scope_guild_voice_by_user | boolean | Whether voice channel calls started by selected accounts do (default false) |
 | scope_dm | boolean | Whether direct message calls between selected accounts do (default false) |
 | scope_group_dm | boolean | Whether group direct message calls of selected accounts do (default false) |
+| scope_p2p | boolean | Whether a call that a join asks to start peer-to-peer follows the other bases, where false keeps it peer-to-peer. With `direct_enabled`, such a call between two people on the desktop app then sends its media directly between them. A call with someone on the web stays on the voice server, and the peer-to-peer experiment assignment still applies (default false) |
+| direct_enabled | boolean | Kill switch for [direct media](#direct-media): whether a call with two people on the desktop app who agreed to peer-to-peer sends media directly between them. Calls with someone on the web stay on the voice server. Needs `scope_p2p`, and the peer-to-peer experiment assignment still applies (default false) |
+| direct_mesh | boolean | Whether voice channels with `rtc_p2p` connect their members directly, see [peer-to-peer channels](#peer-to-peer-channels). People on the web are refused. Needs `direct_enabled` (default false) |
+| direct_relay_only | boolean | Whether every direct path only uses the relay server, so nobody learns another person's IP address (default false) |
+| direct_probe_ms | integer | How long a direct path may take to connect before the call stays on the voice server (3000-20000, default 8000) |
+| direct_attempts_max | integer | Failed direct path attempts one call may make before it stays on the voice server (1-5, default 3) |
 | forced_guild_ids | array[snowflake] | Guilds picked while `scope_guild_voice` is true (up to 1000 entries, default empty) |
 | excluded_guild_ids | array[snowflake] | Guilds that `forced_guild_ids` never picks, which takes precedence over that list. It doesn't stop the `FLUXER_VOICE` feature (up to 1000 entries, default empty) |
 | forced_user_ids | array[snowflake] | Accounts always selected (up to 1000 entries, default empty) |
@@ -53,7 +95,7 @@ The `fluxer_voice` section of the instance configuration. A setting that was nev
 | excluded_user_ids | array[snowflake] | Accounts never selected, which takes precedence over every other rule for accounts (up to 1000 entries, default empty) |
 | room_users_max? | ?integer | Most people in one room on the Fluxer voice server, or null or absent for no limit of its own (2-16384) |
 | room_connections_max? | ?integer | Most connections in one room on the Fluxer voice server, or null or absent for no limit of its own (2-16384) |
-| soundboard_enabled | boolean | Whether the guild soundboard and join sounds are on for every guild, on both voice systems. While it is off, [entrance sounds](/http-api/entrance-sounds/) work as before (default false) |
+| soundboard_enabled | boolean | Whether the guild soundboard and join sounds are on inside the Fluxer voice server rollout. Needs `enabled`. See [Soundboard](#soundboard). Where the soundboard is off, [entrance sounds](/http-api/entrance-sounds/) work as before (default false) |
 | stage_link_share | number | Share of a Fluxer voice server's egress budget that its links to other servers of the same stage may use. A lower share spreads a large stage audience over more servers (0.01-1, default 0.25) |
 | desktop_native | [desktop native configuration](#desktop-native-configuration-object) object | Which desktop apps use their built-in voice engine for calls on the Fluxer voice server |
 
@@ -64,7 +106,17 @@ The API sends `enabled` and `soundboard_enabled` to every Gateway node as soon a
 [Instance discovery](/http-api/instance/#instance-features-object) has `fluxer_voice` and `soundboard` in its features while each switch is on. While either is on, or always on a self-hosted instance, open clients check discovery again every 5 minutes while the app is visible, so a switch turning off applies within about 5 minutes. On other instances, a client that loaded with both switches off applies one turning on only after a reload.
 
 - While `enabled` is off, no new call starts on the Fluxer voice server. The Gateway closes a connection that sends opcodes `18` to `22` with `4001`, ignores the `STAGE_VOICE_STATES` [session flag](/gateway/commands/#session-flags) and leaves `static_client_session_id` out of [Ready](/gateway/events/#ready-object).
-- While `soundboard_enabled` is off, the [soundboard routes](/http-api/soundboard/) answer 404, the Gateway closes a connection that sends opcode `31` with `4001`, and Guild Create has no `soundboard_sounds`. About 30 seconds after it turns on, Fluxer sends the stored sounds of each guild in a [Guild Soundboard Sounds Update](/gateway/events/#guild-soundboard-sounds-update).
+- While `enabled` or `soundboard_enabled` is off, the [soundboard routes](/http-api/soundboard/) answer 404, the Gateway closes a connection that sends opcode `31` with `4001`, and Guild Create has no `soundboard` or `soundboard_sounds`.
+
+### Soundboard
+
+With `enabled` and `soundboard_enabled` both on, the soundboard is on in three places, and hidden and refused everywhere else. Stored sounds are never deleted, so a guild that leaves the rollout gets them back when it returns.
+
+- **Guilds:** a guild with the `FLUXER_VOICE` feature, or one in `forced_guild_ids` and not in `excluded_guild_ids` while `scope_guild_voice` is on. Only these guilds answer the guild soundboard routes, get `soundboard: true` and their `soundboard_sounds` in Guild Create, get the Guild Soundboard Sound events and get their sounds back from opcode `31`. Other guilds answer 404 and get an empty list from opcode `31`.
+- **Users:** a forced user while `scope_guild_voice_by_user`, `scope_dm` or `scope_group_dm` is on, or a member of a guild above. Only these users can list the default sounds and their legacy sounds and set a join sound for no guild. A join sound for one guild needs that guild to be on. The experiment assignment `fluxer_voice` has `soundboard: true` for a forced user.
+- **Calls:** a sound plays only in a call where every connection is on the Fluxer voice server, and a guild sound only when its guild is one of the guilds above. Any other call answers 404 and keeps the old entrance sounds.
+
+When `forced_guild_ids`, `excluded_guild_ids` or `scope_guild_voice` change the guilds above, the API sends the new list to every Gateway node. About 30 seconds after the soundboard turns on or a guild is added to `forced_guild_ids`, Fluxer sends the stored sounds of the guilds above in a [Guild Soundboard Sounds Update](/gateway/events/#guild-soundboard-sounds-update). When a guild gets or loses the `FLUXER_VOICE` feature, its [Guild Update](/gateway/events/#guild-update) says whether its soundboard is on.
 
 ### Room limits
 
@@ -82,6 +134,12 @@ Every room also stops at the limits its Fluxer voice servers report. A room on o
   "scope_guild_voice_by_user": false,
   "scope_dm": false,
   "scope_group_dm": false,
+  "scope_p2p": false,
+  "direct_enabled": false,
+  "direct_mesh": false,
+  "direct_relay_only": false,
+  "direct_probe_ms": 8000,
+  "direct_attempts_max": 3,
   "forced_guild_ids": ["1240089126418694144"],
   "excluded_guild_ids": [],
   "forced_user_ids": [],
@@ -154,34 +212,10 @@ A Fluxer voice server is an [Admin voice server](/admin-api/voice/#admin-voice-s
 | Read the `fluxer_voice` section | `instance:config:view` | `get_instance_config` |
 | Change the `fluxer_voice` section | `instance:config:update` | `update_instance_config` |
 | Grant or remove `FLUXER_VOICE` with [Update guild](/admin-api/guilds/#update-guild) | `guild:update:features` | `update_features` |
-| [Check a guild](#get-guild-fluxer-voice-readiness) | `guild:lookup` | `get_guild_fluxer_voice_readiness` |
 | Register a Fluxer voice server | `voice:server:create` | `create_voice_server` |
 | Change `backend`, `media_origin` or `draining` | `voice:server:update` | `update_voice_server` |
 | Remove a Fluxer voice server | `voice:server:delete` | `delete_voice_server` |
 | Create a join token for a Fluxer voice server | `voice:join_token:create` | `create_voice_join_token` |
-
-## Get guild Fluxer voice readiness
-
-<RouteHeader method="GET" path="/v1/admin/guilds/{guild_id}/fluxer-voice-readiness" auditReason />
-
-Counts the members and bot members of a guild before you grant `FLUXER_VOICE` or add the guild to `forced_guild_ids`. Bots can't join calls on the Fluxer voice server. Requires `guild:lookup`.
-
-### Response body
-
-| Field | Type | Description |
-| --- | --- | --- |
-| member_count | integer | The members of the guild |
-| bot_member_count | integer | The bot members the scan found |
-| bot_count_complete | boolean | Whether the scan read every member. It stops at 50,000 members and then returns false |
-
-### Response
-
-| Status | Body | Condition |
-| --- | --- | --- |
-| 200 | response body | The counts were returned |
-| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_GUILD` when the guild doesn't exist |
-
-The rate limit is 200 requests per minute, on the `admin:lookup` bucket.
 
 ## Voice quality
 

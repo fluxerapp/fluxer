@@ -4,21 +4,21 @@ import assert from 'node:assert/strict';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import {
+	type LocalTrackPublication,
+	type Participant,
+	type RemoteTrack,
+	type RemoteTrackPublication,
+	type Room,
+	RoomEvent,
+	type TrackPublication,
+} from '@app/features/voice/call/CallModel';
+import {
 	appendBrowserVoiceDebugEventSinkEntries,
 	openBrowserVoiceDebugEventSinkPopout,
 } from '@app/features/voice/diagnostics/VoiceDebugBrowserEventSinkPopout';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import {assertNonNullObject, assertString} from '@app/features/voice/engine/v2/VoiceEngineV2AppAdapterAssertions';
 import type {DesktopVoiceDebugEventSinkEntry} from '@app/types/electron.d';
-import type {
-	LocalTrackPublication,
-	Participant,
-	RemoteTrack,
-	RemoteTrackPublication,
-	Room,
-	TrackPublication,
-} from 'livekit-client';
-import {RoomEvent} from 'livekit-client';
 
 const logger = new Logger('VoiceEngineV2AppDebugEventSinkHostAdapter');
 

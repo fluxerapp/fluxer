@@ -3,6 +3,7 @@
 import {type ChannelID, createChannelID, createGuildID, createUserID, type UserID} from '@app/api/BrandedTypes';
 import type {
 	FluxerVoiceCreateTokenParams,
+	FluxerVoiceDirectClaim,
 	FluxerVoiceMigrateClaim,
 	FluxerVoiceService,
 } from '@app/api/infrastructure/FluxerVoiceService';
@@ -44,6 +45,27 @@ interface StoredGrant {
 	stage_role?: StageParticipantRole;
 	region_id?: string;
 	server_id?: string;
+	direct?: FluxerVoiceDirectClaim;
+}
+
+function directField(value: unknown): {direct?: FluxerVoiceDirectClaim} {
+	if (typeof value !== 'object' || value === null) return {};
+	const claim = value as Partial<FluxerVoiceDirectClaim>;
+	if (typeof claim.consent !== 'boolean' || typeof claim.eligible !== 'boolean') return {};
+	return {
+		direct: {
+			consent: claim.consent,
+			eligible: claim.eligible,
+			assigned: claim.assigned === true,
+			native: claim.native === true,
+			...(claim.relay_only === true && {relay_only: true}),
+			...(claim.mesh === true && {mesh: true}),
+			...(typeof claim.mesh_max === 'number' && Number.isSafeInteger(claim.mesh_max) && {mesh_max: claim.mesh_max}),
+			...(typeof claim.probe_ms === 'number' && Number.isSafeInteger(claim.probe_ms) && {probe_ms: claim.probe_ms}),
+			...(typeof claim.attempts_max === 'number' &&
+				Number.isSafeInteger(claim.attempts_max) && {attempts_max: claim.attempts_max}),
+		},
+	};
 }
 
 function stageRoleOf(value: unknown): StageParticipantRole | null {
@@ -98,6 +120,7 @@ export class VoiceOpsConnGrants {
 			native_desktop: inputs.nativeDesktop,
 			...(inputs.stageRole !== undefined && {stage_role: inputs.stageRole}),
 			...(inputs.server !== undefined && {region_id: inputs.server.regionId, server_id: inputs.server.serverId}),
+			...(inputs.direct !== undefined && {direct: inputs.direct}),
 		};
 		await this.write(inputs.connectionId, stored);
 		await this.kvClient.setex(fluxerVoiceUserGrantKey(stored.user_id), VOICE_OPS_CONN_GRANT_TTL_SECONDS, '1');
@@ -129,6 +152,7 @@ export class VoiceOpsConnGrants {
 			...(stored.qos !== null && {qos: stored.qos}),
 			nativeDesktop: stored.native_desktop === true,
 			...stageRoleField(stored.stage_role),
+			...directField(stored.direct),
 			...(typeof stored.region_id === 'string' &&
 				typeof stored.server_id === 'string' && {server: {regionId: stored.region_id, serverId: stored.server_id}}),
 		};

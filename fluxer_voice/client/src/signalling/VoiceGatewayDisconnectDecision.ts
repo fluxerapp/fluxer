@@ -20,6 +20,8 @@ export const VoiceGatewayFailureReason = Object.freeze({
 	DAVE_UNSUPPORTED: 'daveUnsupported',
 	STREAM_INGRESS_FULL: 'streamIngressFull',
 	STREAM_QOS_LIMIT: 'streamQosLimit',
+	DIRECT_UNAVAILABLE: 'directUnavailable',
+	DIRECT_REQUIRED: 'directRequired',
 } as const);
 
 const VoiceDisconnectedCloseReason = Object.freeze({
@@ -28,6 +30,8 @@ const VoiceDisconnectedCloseReason = Object.freeze({
 	MEDIA_UNREACHABLE: 'media_unreachable',
 	INGRESS_FULL: 'ingress_full',
 	QOS_LIMIT: 'qos_limit',
+	DIRECT_UNAVAILABLE: 'direct_unavailable',
+	DIRECT_REQUIRED: 'direct_required',
 } as const);
 
 export type VoiceGatewayFailureReason = (typeof VoiceGatewayFailureReason)[keyof typeof VoiceGatewayFailureReason];
@@ -77,6 +81,14 @@ export class VoiceGatewayDisconnectDecision {
 	);
 	private static readonly STREAM_QOS_LIMIT = new VoiceGatewayDisconnectDecision(
 		VoiceGatewayFailureReason.STREAM_QOS_LIMIT,
+		null,
+	);
+	private static readonly DIRECT_UNAVAILABLE = new VoiceGatewayDisconnectDecision(
+		VoiceGatewayFailureReason.DIRECT_UNAVAILABLE,
+		null,
+	);
+	private static readonly DIRECT_REQUIRED = new VoiceGatewayDisconnectDecision(
+		VoiceGatewayFailureReason.DIRECT_REQUIRED,
 		null,
 	);
 	private static readonly CALL_ENDED = new VoiceGatewayDisconnectDecision(VoiceGatewayFailureReason.CALL_ENDED, null);
@@ -149,6 +161,10 @@ export class VoiceGatewayDisconnectDecision {
 				return VoiceGatewayDisconnectDecision.STREAM_INGRESS_FULL;
 			case VoiceDisconnectedCloseReason.QOS_LIMIT:
 				return VoiceGatewayDisconnectDecision.STREAM_QOS_LIMIT;
+			case VoiceDisconnectedCloseReason.DIRECT_UNAVAILABLE:
+				return VoiceGatewayDisconnectDecision.DIRECT_UNAVAILABLE;
+			case VoiceDisconnectedCloseReason.DIRECT_REQUIRED:
+				return VoiceGatewayDisconnectDecision.DIRECT_REQUIRED;
 			default:
 				return VoiceGatewayDisconnectDecision.REMOVED_FROM_CHANNEL;
 		}

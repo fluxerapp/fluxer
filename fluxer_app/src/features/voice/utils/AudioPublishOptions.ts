@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {ScreenShareCaptureOptions, TrackPublishOptions} from '@app/features/voice/call/CallModel';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import type {ScreenShareCaptureOptions, TrackPublishOptions} from 'livekit-client';
 
 const OPUS_MAX_AUDIO_BITRATE_BPS = 510000;
 const VOICE_CHANNEL_MIN_AUDIO_BITRATE_BPS = 8000;

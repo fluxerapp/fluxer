@@ -8,7 +8,7 @@ import {
 	type FluxerVoicePrivacyStream,
 	fluxerVoiceStreamHasViewers,
 	fluxerVoiceStreamRowState,
-} from '@fluxer/voice_client/livekit';
+} from '@fluxer/voice_client/room';
 
 function ownStreamHasViewers(publisherConnectionId: string): boolean {
 	const channelId = MediaEngine.channelId;

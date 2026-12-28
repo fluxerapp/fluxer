@@ -2,6 +2,7 @@
 
 import {PRODUCT_NAME} from '@app/features/app/config/I18nDisplayConstants';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
+import {shouldShowLiveKitScreenShareEncoderSettings} from '@app/features/user/components/settings_utils/SettingsVisibility';
 import type {SearchableSettingDescriptor} from '@app/features/user/components/settings_utils/search_index/SearchIndexTypes';
 import {
 	ALLOW_AV1_SCREEN_SHARE_DESCRIPTOR,
@@ -170,6 +171,10 @@ const TUNE_LOW_LEVEL_SCREEN_SHARE_ENCODER_BEHAVIOR_FOR_THE_NEXT_STREAM_DESCRIPTO
 	message: 'Encoder path, SVC mode, and content hint',
 	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
 });
+const ENCODER_PATH_AND_CONTENT_HINT_DESCRIPTOR = msg({
+	message: 'Encoder path and content hint',
+	comment: 'Settings search entry description. One-line summary of what the settings search entry controls.',
+});
 const PEER_TO_PEER_DESCRIPTOR = msg({
 	message: 'Peer-to-peer',
 	comment: 'Settings search synonym. Used to match this term when the user types it in the settings search bar.',
@@ -237,6 +242,7 @@ export const voiceVideoIndex: Array<SearchableSettingDescriptor> = [
 		description: CHOOSE_THE_VIDEO_CODEC_FOR_SCREEN_SHARING_DESCRIPTOR,
 		audience: 'advanced',
 		tags: ['media', 'voice'],
+		isVisible: shouldShowLiveKitScreenShareEncoderSettings,
 	},
 	{
 		id: 'voice-video-screen-share-av1-opt-in',
@@ -247,6 +253,7 @@ export const voiceVideoIndex: Array<SearchableSettingDescriptor> = [
 		description: ADVANCED_CODEC_COMPATIBILITY_NOTE_DESCRIPTOR,
 		audience: 'advanced',
 		tags: ['media', 'voice'],
+		isVisible: shouldShowLiveKitScreenShareEncoderSettings,
 	},
 	{
 		id: 'voice-video-screen-share-hevc-opt-in',
@@ -257,6 +264,7 @@ export const voiceVideoIndex: Array<SearchableSettingDescriptor> = [
 		description: ADVANCED_CODEC_COMPATIBILITY_NOTE_DESCRIPTOR,
 		audience: 'advanced',
 		tags: ['media', 'voice'],
+		isVisible: shouldShowLiveKitScreenShareEncoderSettings,
 	},
 	{
 		id: 'voice-video-screen-share-preview-behavior',
@@ -278,14 +286,20 @@ export const voiceVideoIndex: Array<SearchableSettingDescriptor> = [
 		tabType: 'voice_video',
 		sectionId: 'video',
 		label: SCREEN_SHARE_ENCODER_CONTROLS_DESCRIPTOR,
-		keywords: [
-			ENCODER_PATH_DESCRIPTOR,
-			SOFTWARE_ENCODER_DESCRIPTOR,
-			HARDWARE_ENCODER_DESCRIPTOR,
-			SVC_DESCRIPTOR,
-			PRODUCT_NAME,
-		],
-		description: TUNE_LOW_LEVEL_SCREEN_SHARE_ENCODER_BEHAVIOR_FOR_THE_NEXT_STREAM_DESCRIPTOR,
+		get keywords() {
+			return [
+				ENCODER_PATH_DESCRIPTOR,
+				SOFTWARE_ENCODER_DESCRIPTOR,
+				HARDWARE_ENCODER_DESCRIPTOR,
+				...(shouldShowLiveKitScreenShareEncoderSettings() ? [SVC_DESCRIPTOR] : []),
+				PRODUCT_NAME,
+			];
+		},
+		get description() {
+			return shouldShowLiveKitScreenShareEncoderSettings()
+				? TUNE_LOW_LEVEL_SCREEN_SHARE_ENCODER_BEHAVIOR_FOR_THE_NEXT_STREAM_DESCRIPTOR
+				: ENCODER_PATH_AND_CONTENT_HINT_DESCRIPTOR;
+		},
 		audience: 'advanced',
 		tags: ['media', 'voice'],
 	},

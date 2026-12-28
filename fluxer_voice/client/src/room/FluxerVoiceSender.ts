@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {EventEmitter} from 'eventemitter3';
-import type {MuteGatingSender} from 'livekit-client';
 import {MAX_VIDEO_FRAME_RATE} from '../internal/VideoCaptureLimits';
 import type {PumpVideoEncoding} from '../media/MediaPumpProtocol';
 import {videoContentHintOf, videoScalabilityModeOf} from '../media/WebCodecsVideoConfig';
@@ -36,6 +35,8 @@ function copyParameters(parameters: RTCRtpSendParameters): RTCRtpSendParameters 
 	};
 }
 
+type ScalableEncodingParameters = RTCRtpEncodingParameters & {readonly scalabilityMode?: string};
+
 function positiveOrNull(value: number | undefined): number | null {
 	return value != null && Number.isFinite(value) && value > 0 ? value : null;
 }
@@ -45,7 +46,7 @@ export function fluxerVoiceVideoEncoding(
 	track: Pick<MediaStreamTrack, 'contentHint'> | null,
 	grantedFramerate: number | null,
 ): PumpVideoEncoding {
-	const encoding = parameters.encodings[0];
+	const encoding: ScalableEncodingParameters | undefined = parameters.encodings[0];
 	const ceiling = Math.min(grantedFramerate ?? MAX_VIDEO_FRAME_RATE, MAX_VIDEO_FRAME_RATE);
 	const requested = positiveOrNull(encoding?.maxFramerate);
 	const scale = positiveOrNull(encoding?.scaleResolutionDownBy);
@@ -58,7 +59,9 @@ export function fluxerVoiceVideoEncoding(
 	};
 }
 
-export class FluxerVoiceSender extends EventEmitter<FluxerVoiceSenderEvents> implements MuteGatingSender {
+export type FluxerVoiceSenderHandle = Pick<FluxerVoiceSender, 'on' | 'off'>;
+
+export class FluxerVoiceSender extends EventEmitter<FluxerVoiceSenderEvents> {
 	readonly gatesMutedCapture = true;
 	private parameters: RTCRtpSendParameters;
 

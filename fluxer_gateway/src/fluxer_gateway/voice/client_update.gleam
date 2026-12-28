@@ -32,6 +32,7 @@ pub type Update {
     bot: Bool,
     adult: Option(Bool),
     p2p: Option(Bool),
+    p2p_seq: Option(Int),
     country_code: Option(String),
     fluxer_voice: Bool,
     client_os: Option(ClientOs),
@@ -76,10 +77,20 @@ pub fn empty() -> Update {
     bot: False,
     adult: None,
     p2p: None,
+    p2p_seq: None,
     country_code: None,
     fluxer_voice: False,
     client_os: None,
   )
+}
+
+const consent_seq_max = 9_007_199_254_740_991
+
+fn consent_seq(seq: Int) -> Option(Int) {
+  case seq >= 1 && seq <= consent_seq_max {
+    True -> Some(seq)
+    False -> None
+  }
 }
 
 pub fn decoder() -> Decoder(Update) {
@@ -104,6 +115,7 @@ pub fn decoder() -> Decoder(Update) {
   use bot <- flag("bot")
   use adult <- decode.optional_field(adult_field, None, lenient(decode.bool))
   use p2p <- decode.optional_field("p2p", None, lenient(decode.bool))
+  use p2p_seq <- decode.optional_field("p2p_seq", None, lenient(decode.int))
   use country_code <- decode.optional_field(
     "country_code",
     None,
@@ -132,8 +144,9 @@ pub fn decoder() -> Decoder(Update) {
     bot:,
     adult:,
     p2p:,
+    p2p_seq: option.then(p2p_seq, consent_seq),
     country_code:,
-    fluxer_voice: engine.capable(option.unwrap(fluxer_voice, False), bot),
+    fluxer_voice: option.unwrap(fluxer_voice, False),
     client_os:,
   ))
 }

@@ -33,6 +33,7 @@ const (
 	FluxerVoiceComposeFile = "fluxer-voice.compose.yml"
 	FluxerVoiceSecretFile  = "api-secret"
 	FluxerVoiceMetricsFile = "metrics-token"
+	FluxerVoiceDirectFile  = "direct-turn-secret"
 	FluxerVoiceBinary      = "fluxer-voice"
 	FluxerVoiceImageBinary = "/opt/fluxer/current/bin/fluxer-voice"
 	FluxerVoiceEventsPath  = "/webhooks/fluxer-voice"
@@ -143,6 +144,14 @@ func (e Env) FluxerVoiceValues() map[string]string {
 		"ADMIN_BIND":         net.JoinHostPort(NativeLoopback, strconv.Itoa(e.AdminPort)),
 		"PRODUCTION":         strconv.FormatBool(e.EventsURL != "" && e.NodeURL != ""),
 	}
+	if e.DirectTurnURLs != "" || e.DirectStunURLs != "" {
+		out["DIRECT_ENABLED"] = "true"
+		out["DIRECT_TURN_URLS"] = e.DirectTurnURLs
+		out["DIRECT_STUN_URLS"] = e.DirectStunURLs
+	}
+	if e.DirectTurnURLs != "" && e.DirectTurnSecret != "" {
+		out["DIRECT_TURN_SECRET_FILE"] = FluxerVoiceDirectFile
+	}
 	switch {
 	case e.Compose:
 		out["HTTP_BIND"] = net.JoinHostPort("0.0.0.0", strconv.Itoa(FluxerVoiceComposeHTTP))
@@ -195,6 +204,7 @@ var fluxerVoiceManaged = []string{
 	"SERVER_ID", "REGION_ID", "API_KEY", "API_SECRET", "API_SECRET_FILE", "API_SECRET_PREVIOUS", "METRICS_TOKEN", "METRICS_TOKEN_FILE",
 	"EVENTS_URL", "NODE_URL", "CLIENT_IP_SOURCE", "TRUSTED_PROXIES", "QUIC_BIND", "QUIC_PUBLIC_HOST", "QUIC_PUBLIC_PORT",
 	"DRAIN_TIMEOUT", "MIGRATE_MODE", "HTTP_BIND", "HTTP_ALLOW_PUBLIC", "ADMIN_BIND", "PRODUCTION",
+	"DIRECT_ENABLED", "DIRECT_TURN_URLS", "DIRECT_STUN_URLS", "DIRECT_TURN_SECRET", "DIRECT_TURN_SECRET_FILE",
 }
 
 func MergeFluxerVoiceFile(have, want []byte) []byte {
@@ -218,10 +228,14 @@ func MergeFluxerVoiceFile(have, want []byte) []byte {
 }
 
 func (e Env) FluxerVoiceSecrets() map[string][]byte {
-	return map[string][]byte{
+	files := map[string][]byte{
 		FluxerVoiceSecretFile:  []byte(e.Secret + "\n"),
 		FluxerVoiceMetricsFile: []byte(e.MetricsToken + "\n"),
 	}
+	if e.DirectTurnURLs != "" && e.DirectTurnSecret != "" {
+		files[FluxerVoiceDirectFile] = []byte(e.DirectTurnSecret + "\n")
+	}
+	return files
 }
 
 func (e Env) FluxerVoiceComposeValues(image string) map[string]string {

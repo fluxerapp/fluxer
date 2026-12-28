@@ -9,10 +9,10 @@ use fluxer_voice_protocol::link::snapshot::{
 
 use fluxer_voice_protocol::signalling::{
     VOICE_RTP_RID_BYTES_MAX, VOICE_SPEAKING_DELAY_FIELD, VOICE_VIDEO_LAYERS_PER_SOURCE_MAX,
-    VOICE_VIDEO_STREAM_DECLARED_FIELDS, VOICE_VIDEO_STREAM_FIELDS, VOICE_VIDEO_STREAM_TYPE,
-    VoiceCloseCode, VoiceMediaSource, VoiceOpcode, voice_camera_backup_rid,
-    voice_video_fields_valid, voice_video_frame_without_granted_limits,
-    voice_video_stream_fields_valid,
+    VOICE_VIDEO_REFUSED_FIELD, VOICE_VIDEO_SOURCE_FIELD, VOICE_VIDEO_STREAM_DECLARED_FIELDS,
+    VOICE_VIDEO_STREAM_FIELDS, VOICE_VIDEO_STREAM_TYPE, VoiceCloseCode, VoiceMediaSource,
+    VoiceOpcode, voice_camera_backup_rid, voice_video_fields_valid,
+    voice_video_frame_without_granted_limits, voice_video_stream_fields_valid,
 };
 use serde_json::{Map, Value, json};
 use tokio::time::Instant;
@@ -370,11 +370,24 @@ pub struct VideoDeclaration {
     pub streams: Vec<StreamState>,
 }
 
-pub fn parse_video(d: &Value) -> Result<VideoDeclaration, MediaRefusal> {
-    let object = d
-        .as_object()
-        .filter(|object| voice_video_fields_valid(object.keys().map(String::as_str)))
-        .ok_or(MediaRefusal::BadRequest)?;
+pub fn parse_video(d: &Value, screen_main: bool) -> Result<VideoDeclaration, MediaRefusal> {
+    let object = d.as_object().ok_or(MediaRefusal::BadRequest)?;
+    let source = match object.get(VOICE_VIDEO_SOURCE_FIELD) {
+        None => VoiceMediaSource::Camera,
+        Some(value) if screen_main => value
+            .as_str()
+            .and_then(VoiceMediaSource::from_wire_value)
+            .ok_or(MediaRefusal::BadRequest)?,
+        Some(_) => return Err(MediaRefusal::BadRequest),
+    };
+    if !voice_video_fields_valid(
+        object
+            .keys()
+            .map(String::as_str)
+            .filter(|field| *field != VOICE_VIDEO_SOURCE_FIELD),
+    ) {
+        return Err(MediaRefusal::BadRequest);
+    }
     let streams = object
         .get("streams")
         .and_then(Value::as_array)
@@ -388,7 +401,7 @@ pub fn parse_video(d: &Value) -> Result<VideoDeclaration, MediaRefusal> {
     ) {
         (Some(audio_ssrc), Some(video_ssrc), Some(rtx_ssrc), Some(streams)) => {
             Ok(VideoDeclaration {
-                source: VoiceMediaSource::Camera,
+                source,
                 audio_ssrc,
                 video_ssrc,
                 rtx_ssrc,
@@ -399,7 +412,11 @@ pub fn parse_video(d: &Value) -> Result<VideoDeclaration, MediaRefusal> {
     }
 }
 
-fn mirrored_declaration(d: &Value, source: VoiceMediaSource) -> Option<VideoDeclaration> {
+fn mirrored_declaration(d: &Value, room_source: VoiceMediaSource) -> Option<VideoDeclaration> {
+    let source = match d.get(VOICE_VIDEO_SOURCE_FIELD) {
+        None => room_source,
+        Some(value) => VoiceMediaSource::from_wire_value(value.as_str()?)?,
+    };
     let audio_ssrc = u32::try_from(d.get("audio_ssrc")?.as_u64()?).ok()?;
     let streams = d
         .get("streams")?
@@ -572,6 +589,30 @@ pub(super) fn video_frame(key: &RosterKey, state: &SourceState) -> Value {
     })
 }
 
+pub(super) fn mark_main_screen(peer: &Peer, source: VoiceMediaSource, frame: &mut Value) {
+    if peer.screen_main
+        && source == VoiceMediaSource::Screen
+        && let Some(object) = frame.as_object_mut()
+    {
+        object.insert(
+            VOICE_VIDEO_SOURCE_FIELD.to_owned(),
+            Value::from(source.wire_value()),
+        );
+    }
+}
+
+pub(super) fn main_screen_frame(op: VoiceOpcode, d: &Value) -> bool {
+    op == VoiceOpcode::Video
+        && d.get(VOICE_VIDEO_SOURCE_FIELD).and_then(Value::as_str)
+            == Some(VoiceMediaSource::Screen.wire_value())
+}
+
+impl Room {
+    pub(super) fn reads_video_source(&self, key: &RosterKey) -> bool {
+        self.roster.get(key).is_some_and(|peer| peer.video_source)
+    }
+}
+
 pub(super) fn state_frames(
     key: &RosterKey,
     peer: &Peer,
@@ -592,6 +633,7 @@ pub(super) fn state_frames(
             .filter_map(|&source| {
                 let state = published.declared(source)?;
                 let mut frame = video_frame(key, &state.gated(source, permissions));
+                mark_main_screen(peer, source, &mut frame);
                 if qos_fields {
                     video_qos_fields(peer, source, &mut frame);
                 }
@@ -1027,6 +1069,7 @@ impl Room {
         }
         let mut frame = video_frame(key, &gated);
         if let Some(peer) = self.roster.get(key) {
+            mark_main_screen(peer, source, &mut frame);
             video_qos_fields(peer, source, &mut frame);
         }
         self.broadcast(Some(key), VoiceOpcode::Video, frame);
@@ -1116,6 +1159,21 @@ impl Room {
             );
         }
         self.publish_video(key, VoiceMediaSource::Screen);
+        if let Some(peer) = self.roster.get(key)
+            && peer.screen_main
+        {
+            let mut frame = video_frame(key, &SourceState::default());
+            mark_main_screen(peer, VoiceMediaSource::Screen, &mut frame);
+            frame[VOICE_VIDEO_REFUSED_FIELD] = Value::from(refusal);
+            self.deliver_to(key, VoiceOpcode::Video, frame);
+            tracing::info!(
+                event = "voice_channel_main_screen_refused",
+                room = self.id.0.as_str(),
+                refusal,
+                "voice channel cleared a screen share on a voice connection"
+            );
+            return;
+        }
         self.close_into_grace(key, VoiceCloseCode::Disconnected, refusal);
     }
 

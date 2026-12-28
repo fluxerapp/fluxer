@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {
+	Room,
+	ScreenShareCaptureOptions,
+	TrackPublishOptions,
+	VideoCodec,
+} from '@app/features/voice/call/CallModel';
 import {buildVoiceEngineV2AppCameraPermissionDeniedError} from '@app/features/voice/engine/v2/VoiceEngineV2AppCameraPermissionDeniedError';
 import type {VoiceEngineV2AppCameraTransitionOutcome} from '@app/features/voice/engine/v2/VoiceEngineV2AppCameraTransition';
 import {beginMicrophoneSession} from '@app/features/voice/utils/noise_suppression/DeepFilter';
@@ -21,7 +27,6 @@ import type {
 	VoiceEngineV2ScreenEncodingOptions,
 	VoiceEngineV2ScreenOptions,
 } from '@fluxer/voice_engine_v2/src/protocol/types';
-import type {Room, ScreenShareCaptureOptions, TrackPublishOptions, VideoCodec} from 'livekit-client';
 
 export interface VoiceEngineV2AppLiveKitMediaDelegate {
 	enableMicrophone(room: Room, channelId: string | null, options?: VoiceEngineV2MicrophoneOptions): Promise<void>;

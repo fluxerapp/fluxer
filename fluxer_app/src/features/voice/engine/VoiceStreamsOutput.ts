@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import NativePermission from '@app/features/permissions/system/state/NativePermission';
+import type {Room} from '@app/features/voice/call/CallModel';
 import {fluxerVoiceRoomNativeCapture} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import VoiceSettings, {STREAMS_OUTPUT_SAME_AS_VOICE} from '@app/features/voice/state/VoiceSettings';
-import type {Room} from 'livekit-client';
 
 function streamsOutputPlatform(): boolean {
 	return NativePermission.isWindowsDesktop || NativePermission.isLinuxDesktop;

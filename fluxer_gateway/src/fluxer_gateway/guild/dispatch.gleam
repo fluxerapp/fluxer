@@ -117,12 +117,24 @@ fn handle(
     Ok(name) -> {
       let features = core_guild.features(guild_state.facts(state))
       let full =
-        name == "GUILD_UPDATE" || !list.any(features, event.unavailable_feature)
+        {
+          name == "GUILD_UPDATE"
+          || !list.any(features, event.unavailable_feature)
+        }
+        && delivers(state, name)
       let began = clock.monotonic_ms()
       let found = run(state, name, data, full, origin)
       guild_metrics.event_handled(name, clock.monotonic_ms() - began)
       found
     }
+  }
+}
+
+fn delivers(state: GuildState, name: String) -> Bool {
+  case name {
+    "GUILD_SOUNDBOARD_" <> _ ->
+      data.soundboard_visible(guild_state.guild_data(state))
+    _ -> True
   }
 }
 
@@ -437,8 +449,11 @@ pub fn catch_up(
         Ok(name) -> {
           let features = core_guild.features(guild_state.facts(state))
           let full =
-            name == "GUILD_UPDATE"
-            || !list.any(features, event.unavailable_feature)
+            {
+              name == "GUILD_UPDATE"
+              || !list.any(features, event.unavailable_feature)
+            }
+            && delivers(state, name)
           let data = json_tree.from_term(pair.1)
           case full, thread_dispatch.handles(name) {
             False, _ -> acc

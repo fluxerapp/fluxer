@@ -20,6 +20,7 @@ import {TooltipWithKeybind} from '@app/features/ui/keybind_hint/KeybindHint';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
+import {type LocalParticipant, type Room, RoomEvent} from '@app/features/voice/call/CallModel';
 import {leaveVoiceChannelAsUser} from '@app/features/voice/commands/VoiceLeaveCommands';
 import {ActiveScreenShareMenu} from '@app/features/voice/components/ActiveScreenShareMenu';
 import {
@@ -115,7 +116,6 @@ import {
 	VideoCameraSlashIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
-import {type LocalParticipant, type Room, RoomEvent} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';

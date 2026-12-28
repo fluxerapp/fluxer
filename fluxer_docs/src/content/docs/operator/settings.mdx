@@ -354,6 +354,18 @@ Calls connect to the machine on `FLUXER_LIVEKIT_TCP_PORT` and `FLUXER_LIVEKIT_UD
 <dd class="flx-setting-default">Default `true`</dd>
 <dd>Whether LiveKit finds its public IP address through STUN. Use `true` or `false`. Set it to `false` when you set `FLUXER_LIVEKIT_NODE_IP`.</dd>
 </div>
+<div class="flx-setting" id="fluxer_voice_direct_turn_secret">
+<dt>`FLUXER_VOICE_DIRECT_TURN_SECRET`</dt>
+<dd>The secret Fluxer voice servers make relay credentials with for `FLUXER_VOICE_DIRECT_TURN_URLS`. Use the same value as `static-auth-secret` with `use-auth-secret` on the relay server, such as the output of `openssl rand -hex 32`. Keep it secret.</dd>
+</div>
+<div class="flx-setting" id="fluxer_voice_direct_turn_stun_urls">
+<dt>`FLUXER_VOICE_DIRECT_TURN_STUN_URLS`</dt>
+<dd>STUN URLs for direct calls between apps on the Fluxer voice server, as `stun:` URLs with an IP address and a port, separated by commas, such as `stun:203.0.113.10:3478`. It's used only with `FLUXER_VOICE_DIRECT_TURN_URLS`.</dd>
+</div>
+<div class="flx-setting" id="fluxer_voice_direct_turn_urls">
+<dt>`FLUXER_VOICE_DIRECT_TURN_URLS`</dt>
+<dd>The relay (TURN) server for direct calls between apps on the Fluxer voice server, as `turn:` URLs with an IP address and a port, separated by commas, such as `turn:203.0.113.10:3478,turn:[2001:db8::10]:3478`. Only UDP is used. The API hands the relay to Fluxer voice servers, and apps only get short-lived credentials a voice server makes for one attempt. It's separate from `FLUXER_LIVEKIT_TURN_SERVERS`. When it or `FLUXER_VOICE_DIRECT_TURN_SECRET` is empty, the API hands no relay to voice servers, and the voice servers rexctl manages don't offer direct calls.</dd>
+</div>
 <div class="flx-setting" id="fluxer_voice_health_interval_ms">
 <dt>`FLUXER_VOICE_HEALTH_INTERVAL_MS`</dt>
 <dd>How often each API node checks every active voice server, in milliseconds. A server that fails two checks in a row gets no new calls until a check passes. Set it to `0` to turn the checks off. When it's empty, the API checks every 15 seconds.</dd>

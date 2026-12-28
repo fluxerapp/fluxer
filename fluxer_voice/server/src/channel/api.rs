@@ -96,6 +96,10 @@ pub struct AttachMedia {
     pub qos: Option<Box<AttachQos>>,
     pub audio_dtx: bool,
     pub platform: u64,
+    pub direct: Option<crate::auth::DirectClaim>,
+    pub direct_negotiated: bool,
+    pub screen_main: bool,
+    pub video_source: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -117,6 +121,8 @@ pub struct MediaReservation {
     pub authorized_us: u64,
     pub streams: Vec<OfferedStream>,
     pub pinned: Option<Box<PinnedSsrcs>>,
+    pub direct_mesh: Option<u32>,
+    pub direct_relay_only: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -351,6 +357,12 @@ pub enum ChannelCommand {
         sinks: Vec<crate::sfu::control::proto::SinkStateWire>,
     },
     Qos(QosCommand),
+    Direct {
+        key: RosterKey,
+        owner: OwnerToken,
+        message: crate::channel::direct::DirectInbound,
+    },
+    DirectControl(crate::channel::direct::DirectControl),
     Migrate(crate::channel::migrate::MigRoomCommand),
     Span(crate::channel::span::SpanCommand),
     Move(crate::channel::moving::MoveCommand),
@@ -377,6 +389,8 @@ pub struct Resumed {
     pub video_codec: String,
     pub media_connected: bool,
     pub migrate: Option<u16>,
+    pub direct: bool,
+    pub screen_main: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -420,6 +434,10 @@ pub enum ChannelError {
     RoomKindMismatch,
     #[error("the claim contains stage facts that do not fit it")]
     StageFacts,
+    #[error("the claim asks for a direct mode the room was not created with")]
+    DirectMode,
+    #[error("direct calls are turned off for this mesh room")]
+    DirectUnavailable,
 }
 
 #[derive(Debug)]
@@ -608,6 +626,19 @@ impl ChannelHandle {
             owner,
             control,
             credit,
+        })
+    }
+
+    pub fn direct(
+        &self,
+        key: RosterKey,
+        owner: OwnerToken,
+        message: crate::channel::direct::DirectInbound,
+    ) -> Result<(), ChannelError> {
+        self.try_send(ChannelCommand::Direct {
+            key,
+            owner,
+            message,
         })
     }
 

@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {
+	type LocalParticipant,
+	type LocalTrack,
+	type LocalTrackPublication,
+	ParticipantEvent,
+} from '@app/features/voice/call/CallModel';
+import {
 	asVoiceTrackSource,
 	type VoiceTrackSource,
 	VoiceTrackSource as VoiceTrackSourceValue,
 } from '@app/features/voice/engine/VoiceTrackSource';
-import type {LocalParticipant, LocalTrack, LocalTrackPublication} from 'livekit-client';
-import {ParticipantEvent} from 'livekit-client';
 
 interface LocalParticipantWithAudioPublications extends Pick<LocalParticipant, 'audioTrackPublications'> {}
 interface LocalParticipantWithTrackPublications extends Pick<LocalParticipant, 'trackPublications'> {}

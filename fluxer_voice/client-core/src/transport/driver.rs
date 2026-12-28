@@ -20,7 +20,9 @@ use super::quinn::{ConnectError, QuinnTarget, QuinnTransport, Route, StreamInput
 use super::{MediaTransport, SendError, TransportEnd, drive, drive_path};
 use crate::clock::Micros;
 use crate::dave::{DaveBackendFactory, DaveHostThread, HostPoll};
-use crate::migrate::{MoveEvent, PathSlot};
+use crate::migrate::{LINK_SLOTS, MoveEvent, PathSlot};
+#[cfg(feature = "direct")]
+use crate::session::direct::{DirectController, DirectInput, DirectOutput, LinkTransport};
 use crate::session::{
     AudioSource, CLIENT_CLOSE_CODE, ClientSession, MediaSession, SessionEvent, client_close_code,
 };
@@ -169,6 +171,12 @@ pub trait DriverHost {
     fn take_move_dial(&mut self) -> Option<MoveDial> {
         None
     }
+
+    #[cfg(feature = "direct")]
+    fn take_direct_inputs(&mut self, _inputs: &mut Vec<DirectInput>) {}
+
+    #[cfg(feature = "direct")]
+    fn on_direct_output(&mut self, _output: DirectOutput) {}
 }
 
 pub struct MoveDial {
@@ -367,6 +375,51 @@ struct Moving {
     transport: Box<QuinnTransport>,
 }
 
+#[cfg(not(feature = "direct"))]
+enum LinkTransport {}
+
+const LINK_CLOSE_CODE: u32 = 0;
+
+fn retire_link(transport: Box<QuinnTransport>) {
+    drop(tokio::spawn(transport.shut_down(
+        LINK_CLOSE_CODE,
+        b"",
+        CLOSE_DRAIN_TIMEOUT,
+    )));
+}
+
+type Links = [Option<LinkTransport>; LINK_SLOTS];
+
+#[cfg(feature = "direct")]
+fn link_connections(links: &Links) -> [Option<::quinn::Connection>; LINK_SLOTS] {
+    links.each_ref().map(|link| {
+        link.as_ref()
+            .map(|link| link.transport.connection().clone())
+    })
+}
+
+#[cfg(not(feature = "direct"))]
+fn link_connections(_links: &Links) -> [Option<::quinn::Connection>; LINK_SLOTS] {
+    [const { None }; LINK_SLOTS]
+}
+
+#[cfg(feature = "direct")]
+fn poll_link_streams(links: &mut Links, cx: &mut Context<'_>) -> Poll<(usize, StreamInput)> {
+    for (index, link) in links.iter_mut().enumerate() {
+        if let Some(link) = link.as_mut()
+            && let Poll::Ready(input) = link.transport.poll_streams(cx)
+        {
+            return Poll::Ready((index, input));
+        }
+    }
+    Poll::Pending
+}
+
+#[cfg(not(feature = "direct"))]
+fn poll_link_streams(_links: &mut Links, _cx: &mut Context<'_>) -> Poll<(usize, StreamInput)> {
+    Poll::Pending
+}
+
 struct Dialing {
     slot: PathSlot,
     generation: u64,
@@ -417,9 +470,272 @@ struct Driver<'h, H: ?Sized> {
     released: Vec<Released>,
     detached: bool,
     dave_host: Option<DaveHostThread>,
+    #[cfg(feature = "direct")]
+    direct: DirectController,
+    #[cfg(not(feature = "direct"))]
+    direct: (),
+    #[cfg(feature = "direct")]
+    direct_inputs: Vec<DirectInput>,
+    #[cfg(feature = "direct")]
+    network: HostedNetwork,
+    #[cfg(not(feature = "direct"))]
+    network: (),
+}
+
+#[cfg(feature = "direct")]
+#[derive(Debug, Default)]
+struct HostedNetwork {
+    monitor: Option<crate::direct::netmon::NetworkSubscription>,
+    route: Option<(SocketAddr, Option<std::net::IpAddr>)>,
 }
 
 impl<H: DriverHost + ?Sized> Driver<'_, H> {
+    #[cfg(feature = "direct")]
+    fn take_direct(&mut self) {
+        self.host.take_direct_inputs(&mut self.direct_inputs);
+        let mut inputs = std::mem::take(&mut self.direct_inputs);
+        for input in inputs.drain(..) {
+            let now = self.clock.now();
+            self.direct.apply(input, &mut self.session, now);
+        }
+        self.direct_inputs = inputs;
+        if self.network.monitor.is_none() && self.direct.engaged() {
+            let monitor = crate::direct::netmon::NetworkSubscription::subscribe();
+            if monitor.active() {
+                self.network.monitor = Some(monitor);
+            }
+        }
+        self.emit_direct();
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn take_direct(&mut self) {}
+
+    #[cfg(feature = "direct")]
+    fn track_hosted_route(&mut self, transport: &QuinnTransport) {
+        if self.network.monitor.is_none() {
+            return;
+        }
+        let remote = transport.connection().remote_address();
+        if self.network.route.is_none_or(|(known, _)| known != remote) {
+            self.network.route = Some((
+                remote,
+                crate::direct::interfaces::default_route_source(remote),
+            ));
+        }
+        if self.direct.rebind_deadline().is_some() {
+            self.direct.check_rebound(transport.datagrams_received());
+            self.emit_direct();
+        }
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn track_hosted_route(&mut self, _transport: &QuinnTransport) {}
+
+    #[cfg(feature = "direct")]
+    fn on_network_change(&mut self, changed: bool, transport: &mut QuinnTransport) {
+        if !changed {
+            self.network.monitor = None;
+            return;
+        }
+        self.direct.on_network_change();
+        let remote = transport.connection().remote_address();
+        let source = crate::direct::interfaces::default_route_source(remote);
+        let known = self
+            .network
+            .route
+            .filter(|(known, _)| *known == remote)
+            .and_then(|(_, source)| source);
+        if source.is_some() && source != known {
+            let received = transport.datagrams_received();
+            if transport.rebind_hosted().unwrap_or(false) {
+                self.network.route = Some((remote, source));
+                self.direct.hosted_rebinding(received);
+            }
+        }
+        self.emit_direct();
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn on_network_change(&mut self, _changed: bool, _transport: &mut QuinnTransport) {}
+
+    #[cfg(feature = "direct")]
+    fn emit_direct(&mut self) {
+        while let Some(output) = self.direct.poll_output() {
+            self.host.on_direct_output(output);
+        }
+    }
+
+    #[cfg(feature = "direct")]
+    fn on_direct_event(
+        &mut self,
+        event: Option<(crate::direct::link::LinkKey, crate::direct::link::LinkEvent)>,
+    ) {
+        if let Some((key, event)) = event {
+            let now = self.clock.now();
+            self.direct.on_event(key, event, &mut self.session, now);
+        }
+        self.emit_direct();
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn on_direct_event(&mut self, _event: Option<((), ())>) {}
+
+    #[cfg(feature = "direct")]
+    fn settle_links(&mut self, links: &mut Links) {
+        while let Some((token, failure)) = self.session.take_link_failure() {
+            let now = self.clock.now();
+            self.direct
+                .on_link_failure(token, failure, &mut self.session, now);
+        }
+        while let Some(token) = self.direct.take_released() {
+            for link in links.iter_mut() {
+                if link.as_ref().is_some_and(|held| held.token == token)
+                    && let Some(released) = link.take()
+                {
+                    retire_link(released.transport);
+                }
+            }
+        }
+        while let Some(adopted) = self.direct.take_handoff() {
+            if !self.session.link_live(adopted.token) {
+                retire_link(adopted.transport);
+                continue;
+            }
+            match links.iter_mut().find(|link| link.is_none()) {
+                Some(free) => *free = Some(adopted),
+                None => retire_link(adopted.transport),
+            }
+        }
+        for link in links.iter_mut() {
+            if link
+                .as_ref()
+                .is_some_and(|held| !self.session.link_live(held.token))
+                && let Some(stale) = link.take()
+            {
+                retire_link(stale.transport);
+            }
+        }
+        self.emit_direct();
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn settle_links(&mut self, _links: &mut Links) {}
+
+    #[cfg(feature = "direct")]
+    fn link_lost(&mut self, links: &mut Links, index: usize) {
+        let Some(lost) = links[index].take() else {
+            return;
+        };
+        let now = self.clock.now();
+        self.direct
+            .on_link_transport_closed(lost.token, &mut self.session, now);
+        retire_link(lost.transport);
+        self.settle_links(links);
+    }
+
+    #[cfg(feature = "direct")]
+    fn drive_links(&mut self, links: &mut Links) {
+        for index in 0..LINK_SLOTS {
+            let Some(held) = links[index].as_mut() else {
+                continue;
+            };
+            let token = held.token;
+            self.session
+                .set_link_rtt(token, held.transport.connection().rtt());
+            if drive_link(&mut self.session, token, &mut held.transport) == Err(SendError::Closed) {
+                self.link_lost(links, index);
+            }
+        }
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn drive_links(&mut self, _links: &mut Links) {}
+
+    #[cfg(feature = "direct")]
+    fn on_link_datagram(
+        &mut self,
+        links: &mut Links,
+        index: usize,
+        datagram: Result<bytes::Bytes, ::quinn::ConnectionError>,
+    ) {
+        let Some(token) = links[index].as_ref().map(|held| held.token) else {
+            return;
+        };
+        match datagram {
+            Ok(bytes) => {
+                let now = self.clock.now();
+                self.session.on_link_datagram(token, &bytes, now);
+            }
+            Err(_) => self.link_lost(links, index),
+        }
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn on_link_datagram(
+        &mut self,
+        _links: &mut Links,
+        _index: usize,
+        _datagram: Result<bytes::Bytes, ::quinn::ConnectionError>,
+    ) {
+    }
+
+    #[cfg(feature = "direct")]
+    fn on_link_uni(
+        &mut self,
+        links: &mut Links,
+        index: usize,
+        stream: Result<::quinn::RecvStream, ::quinn::ConnectionError>,
+    ) {
+        match stream {
+            Ok(stream) => {
+                if let Some(held) = links[index].as_mut() {
+                    held.transport.accept_keyframe_stream(stream);
+                }
+            }
+            Err(_) => self.link_lost(links, index),
+        }
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn on_link_uni(
+        &mut self,
+        _links: &mut Links,
+        _index: usize,
+        _stream: Result<::quinn::RecvStream, ::quinn::ConnectionError>,
+    ) {
+    }
+
+    #[cfg(feature = "direct")]
+    fn on_link_input(&mut self, links: &mut Links, index: usize, input: StreamInput) {
+        let Some(held) = links[index].as_mut() else {
+            return;
+        };
+        let token = held.token;
+        let now = self.clock.now();
+        match input {
+            StreamInput::Control(_) => {
+                self.session
+                    .on_link_control_bytes(token, held.transport.received(), now);
+            }
+            StreamInput::Keyframe { id, fin, .. } => {
+                self.session.on_link_keyframe_stream(
+                    token,
+                    id,
+                    held.transport.received(),
+                    fin,
+                    now,
+                );
+            }
+            StreamInput::Flushed => {}
+            StreamInput::ControlEnded => self.link_lost(links, index),
+        }
+        self.settle_links(links);
+    }
+
+    #[cfg(not(feature = "direct"))]
+    fn on_link_input(&mut self, _links: &mut Links, _index: usize, _input: StreamInput) {}
+
     fn take_inputs(&mut self) {
         if self.shared.close.swap(false, Ordering::AcqRel) {
             self.session.close(self.clock.now());
@@ -440,6 +756,7 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
             command(&mut self.session, now);
         }
         self.take_dave_effects();
+        self.take_direct();
         let now = self.clock.now();
         let host_audio = self.host.on_inputs(&mut self.session, now);
         if taken > 0 || host_audio {
@@ -755,10 +1072,52 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
     ) -> Run {
         let mut moving: Option<Moving> = None;
         let mut dialing: Option<Dialing> = None;
+        let mut links: Links = [const { None }; LINK_SLOTS];
+        let run = self
+            .run_paths_with(
+                transport,
+                early,
+                retiring,
+                &mut moving,
+                &mut dialing,
+                &mut links,
+            )
+            .await;
+        for released in links.iter_mut().filter_map(Option::take) {
+            #[cfg(feature = "direct")]
+            {
+                let now = self.clock.now();
+                if !matches!(run, Run::Ended) {
+                    self.direct.on_link_failure(
+                        released.token,
+                        crate::session::LinkFailure::Transport,
+                        &mut self.session,
+                        now,
+                    );
+                    self.emit_direct();
+                }
+                self.session.close_link(released.token, now);
+                retire_link(released.transport);
+            }
+            #[cfg(not(feature = "direct"))]
+            match released {}
+        }
+        run
+    }
+
+    async fn run_paths_with(
+        &mut self,
+        transport: &mut QuinnTransport,
+        early: bool,
+        retiring: &mut Option<Moving>,
+        moving: &mut Option<Moving>,
+        dialing: &mut Option<Dialing>,
+        links: &mut Links,
+    ) -> Run {
         let mut audio_sleep = pin!(tokio::time::sleep_until(Instant::now()));
         let mut deadline_sleep = pin!(tokio::time::sleep_until(Instant::now()));
         loop {
-            self.settle_paths(transport, &mut moving, &mut dialing, retiring);
+            self.settle_paths(transport, moving, dialing, retiring);
             if self.ended.is_none() && std::mem::take(&mut self.detached) {
                 return Run::Detached;
             }
@@ -766,9 +1125,10 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
             if self.session.primary_slot() != self.primary {
                 continue;
             }
-            self.start_move_dial(&mut dialing, &moving);
+            self.start_move_dial(dialing, moving);
+            self.track_hosted_route(transport);
             let connection = transport.connection().clone();
-            self.report_rtts(&connection, &moving);
+            self.report_rtts(&connection, moving);
             match drive(&mut self.session, transport) {
                 Ok(()) | Err(SendError::Full) => {}
                 Err(SendError::Closed) => {
@@ -778,9 +1138,11 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
                     }
                 }
             }
-            self.drive_moving(&mut moving);
+            self.drive_moving(moving);
+            self.settle_links(links);
+            self.drive_links(links);
             self.drive_retiring(retiring);
-            self.settle_paths(transport, &mut moving, &mut dialing, retiring);
+            self.settle_paths(transport, moving, dialing, retiring);
             if self.ended.is_some() {
                 return Run::Ended;
             }
@@ -797,6 +1159,8 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
             let retiring_connection = retiring
                 .as_ref()
                 .map(|path| path.transport.connection().clone());
+            let [link_a, link_b, link_c] = link_connections(links);
+            let rebind_at = rebind_deadline(&self.direct);
             audio_sleep.as_mut().reset(self.next_audio_poll());
             deadline_sleep.as_mut().reset(
                 self.deadline()
@@ -838,14 +1202,14 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
                         }
                     }
                 },
-                dialled = poll_fn(|cx| poll_dialing(&mut dialing, cx)) => {
+                dialled = poll_fn(|cx| poll_dialing(dialing, cx)) => {
                     let Dialing { slot, generation, .. } = dialing.take().expect("a finished dial was running");
                     let now = self.clock.now();
                     match dialled {
                         Ok(dialled) => {
                             self.host.on_dialled(dialled.connection().remote_address());
                             self.session.on_path_connected(slot, dialled.path_info(), now);
-                            moving = Some(Moving { slot, generation, transport: Box::new(dialled) });
+                            *moving = Some(Moving { slot, generation, transport: Box::new(dialled) });
                         }
                         Err(_) => self.session.on_path_closed(slot, TransportEnd::MediaUnreachable, now),
                     }
@@ -885,7 +1249,7 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
                     }
                     false
                 },
-                input = poll_fn(|cx| poll_moving_streams(&mut moving, cx)) => {
+                input = poll_fn(|cx| poll_moving_streams(moving, cx)) => {
                     let path = moving.as_mut().expect("a moving connection was polled");
                     let now = self.clock.now();
                     match input {
@@ -904,7 +1268,44 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
                     }
                     false
                 },
+                datagram = read_moving_datagram(link_a.as_ref()) => {
+                    self.on_link_datagram(links, 0, datagram);
+                    false
+                },
+                datagram = read_moving_datagram(link_b.as_ref()) => {
+                    self.on_link_datagram(links, 1, datagram);
+                    false
+                },
+                datagram = read_moving_datagram(link_c.as_ref()) => {
+                    self.on_link_datagram(links, 2, datagram);
+                    false
+                },
+                stream = accept_moving_uni(link_a.as_ref()) => {
+                    self.on_link_uni(links, 0, stream);
+                    false
+                },
+                stream = accept_moving_uni(link_b.as_ref()) => {
+                    self.on_link_uni(links, 1, stream);
+                    false
+                },
+                stream = accept_moving_uni(link_c.as_ref()) => {
+                    self.on_link_uni(links, 2, stream);
+                    false
+                },
+                (index, input) = poll_fn(|cx| poll_link_streams(links, cx)) => {
+                    self.on_link_input(links, index, input);
+                    false
+                },
                 () = self.shared.wake.notified() => false,
+                event = direct_event(&mut self.direct) => {
+                    self.on_direct_event(event);
+                    false
+                },
+                changed = network_event(&mut self.network) => {
+                    self.on_network_change(changed, transport);
+                    false
+                },
+                () = sleep_until(rebind_at) => false,
                 () = &mut audio_sleep => false,
                 () = &mut deadline_sleep => {
                     self.on_timeout();
@@ -915,6 +1316,52 @@ impl<H: DriverHost + ?Sized> Driver<'_, H> {
                 return Run::EarlyLost;
             }
         }
+    }
+}
+
+#[cfg(feature = "direct")]
+fn drive_link(
+    session: &mut ClientSession,
+    token: u64,
+    transport: &mut QuinnTransport,
+) -> Result<(), SendError> {
+    if let Some(pacing_bps) = session.link_pacing_bps(token) {
+        transport.set_pacing_bps(pacing_bps);
+    }
+    if let Some(ecn) = transport.take_ecn() {
+        session.on_link_ecn(token, ecn);
+    }
+    session.set_link_datagram_room(token, transport.datagram_room());
+    loop {
+        let Some(transmit) = session.poll_link_transmit(token) else {
+            return Ok(());
+        };
+        let (result, datagram) = match transmit {
+            super::Transmit::Datagram { bytes, .. } => (transport.send_datagram(bytes), true),
+            super::Transmit::Control(bytes) => (transport.write_control(bytes), false),
+            super::Transmit::OpenKeyframeStream { id, send_order } => {
+                (transport.open_keyframe_stream(id, send_order), false)
+            }
+            super::Transmit::KeyframeChunk { id, bytes, fin } => {
+                (transport.write_keyframe(id, bytes, fin), false)
+            }
+            super::Transmit::StopKeyframeStream { id } => {
+                transport.stop_keyframe_stream(id);
+                (Ok(()), false)
+            }
+            super::Transmit::Close { code, reason } => {
+                transport.close(code, reason);
+                return Ok(());
+            }
+        };
+        let Err(error) = result else {
+            continue;
+        };
+        session.report_link_send_failure(token, error);
+        if datagram && error == SendError::Full {
+            continue;
+        }
+        return Err(error);
     }
 }
 
@@ -954,6 +1401,41 @@ async fn accept_moving_uni(
         Some(connection) => connection.accept_uni().await,
         None => pending().await,
     }
+}
+
+#[cfg(feature = "direct")]
+async fn direct_event(
+    direct: &mut DirectController,
+) -> Option<(crate::direct::link::LinkKey, crate::direct::link::LinkEvent)> {
+    direct.next_event().await
+}
+
+#[cfg(not(feature = "direct"))]
+async fn direct_event(_direct: &mut ()) -> Option<((), ())> {
+    pending().await
+}
+
+#[cfg(feature = "direct")]
+async fn network_event(network: &mut HostedNetwork) -> bool {
+    match network.monitor.as_mut() {
+        Some(monitor) => monitor.changed().await,
+        None => pending().await,
+    }
+}
+
+#[cfg(not(feature = "direct"))]
+async fn network_event(_network: &mut ()) -> bool {
+    pending().await
+}
+
+#[cfg(feature = "direct")]
+fn rebind_deadline(direct: &DirectController) -> Option<Instant> {
+    direct.rebind_deadline()
+}
+
+#[cfg(not(feature = "direct"))]
+fn rebind_deadline(_direct: &()) -> Option<Instant> {
+    None
 }
 
 async fn sleep_until(deadline: Option<Instant>) {
@@ -1017,6 +1499,16 @@ where
         released: Vec::new(),
         detached: false,
         dave_host,
+        #[cfg(feature = "direct")]
+        direct: DirectController::new(),
+        #[cfg(not(feature = "direct"))]
+        direct: (),
+        #[cfg(feature = "direct")]
+        direct_inputs: Vec::new(),
+        #[cfg(feature = "direct")]
+        network: HostedNetwork::default(),
+        #[cfg(not(feature = "direct"))]
+        network: (),
     };
     let mut early = match early {
         Some(dial) if dial.target.same_node(&target) => Some(dial),

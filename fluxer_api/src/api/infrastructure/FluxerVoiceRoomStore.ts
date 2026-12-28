@@ -19,6 +19,9 @@ const KEY_PREFIX = 'voice:room:fv';
 const MINT_KEY_PREFIX = 'voice:fv:minted';
 const VERSION_KEY_PREFIX = 'voice:fv:version';
 const SUBSCRIBE_VERSION_KEY_PREFIX = 'voice:fv:subscribe-version';
+const MODE_KEY_PREFIX = 'voice:fv:mode';
+const MODE_MESH = 'mesh';
+const MODE_HOSTED = 'hosted';
 const SEEDED_VERSION_FLOOR = 1e12;
 const SEED_ATTEMPTS = 4;
 const AFFINITY_TTL_SECONDS = 24 * 60 * 60;
@@ -91,7 +94,10 @@ export class FluxerVoiceRoomStore {
 	}
 
 	async refresh(guildId: GuildID | undefined, channelId: ChannelID): Promise<void> {
-		await this.kvClient.expire(fluxerVoiceAffinityKey(guildId, channelId), AFFINITY_TTL_SECONDS);
+		await Promise.all([
+			this.kvClient.expire(fluxerVoiceAffinityKey(guildId, channelId), AFFINITY_TTL_SECONDS),
+			this.kvClient.expire(`${MODE_KEY_PREFIX}:${voiceRoomName(guildId, channelId)}`, AFFINITY_TTL_SECONDS),
+		]);
 	}
 
 	async get(guildId: GuildID | undefined, channelId: ChannelID): Promise<FluxerVoiceAffinity | null> {
@@ -130,6 +136,18 @@ export class FluxerVoiceRoomStore {
 			await this.kvClient.expire(key, MINT_TTL_SECONDS);
 		};
 		await Promise.all([mint(), this.refresh(guildId, channelId)]);
+	}
+
+	async recordMode(guildId: GuildID | undefined, channelId: ChannelID, mesh: boolean): Promise<void> {
+		await this.kvClient.setex(
+			`${MODE_KEY_PREFIX}:${voiceRoomName(guildId, channelId)}`,
+			AFFINITY_TTL_SECONDS,
+			mesh ? MODE_MESH : MODE_HOSTED,
+		);
+	}
+
+	async isMesh(guildId: GuildID | undefined, channelId: ChannelID): Promise<boolean> {
+		return (await this.kvClient.get(`${MODE_KEY_PREFIX}:${voiceRoomName(guildId, channelId)}`)) === MODE_MESH;
 	}
 
 	async wasMinted(roomName: string, serverId: string): Promise<boolean> {
@@ -176,6 +194,8 @@ export type IFluxerVoiceRoomStore = Pick<
 	| 'replace'
 	| 'delete'
 	| 'recordGrant'
+	| 'recordMode'
+	| 'isMesh'
 	| 'wasMinted'
 	| 'isConnecting'
 	| 'nextControlVersion'

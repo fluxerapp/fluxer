@@ -62,10 +62,6 @@ pub type Grant {
   NotFluxerVoice
 }
 
-pub fn capable(declared: Bool, bot: Bool) -> Bool {
-  declared && !bot
-}
-
 pub fn capable_entry(value: Entry) -> Bool {
   entry.fluxer_voice_capable(value) || entry.is_fluxer_voice(value)
 }
@@ -142,13 +138,6 @@ pub fn join_decision(
   }
 }
 
-pub fn refusal(bot: Bool) -> GatewayError {
-  case bot {
-    True -> error.VoiceEngineUnsupportedBot
-    False -> error.VoiceEngineUnsupported
-  }
-}
-
 pub fn invariant_violation(entries: List(Entry)) -> Result(Nil, GatewayError) {
   case room_engine(entries) {
     Mixed -> Error(error.VoiceEngineUnsupported)
@@ -171,11 +160,11 @@ pub fn reports_rejection(reason: GatewayError) -> Bool {
     | error.VoiceTokenFailed
     | error.VoiceP2pConsentRequired
     | error.VoiceP2pUnavailable
+    | error.VoiceP2pNativeRequired
     | error.VoiceStageFull
     | error.VoiceStageClientUnsupported
     | error.VoiceStageUnavailable
     | error.VoiceEngineUnsupported
-    | error.VoiceEngineUnsupportedBot
     | error.VoiceEngineUnavailable
     | error.VoiceNotConfigured -> True
     _ -> False
@@ -403,6 +392,9 @@ fn decline_reason(reason: Option(Dynamic)) -> GatewayError {
     Ok("engine_unsupported") -> error.VoiceEngineUnsupported
     Ok("channel_full") -> error.VoiceChannelFull
     Ok("not_configured") -> error.VoiceNotConfigured
+    Ok("p2p_native_required") -> error.VoiceP2pNativeRequired
+    Ok("p2p_unavailable") -> error.VoiceP2pUnavailable
+    Ok("p2p_consent_required") -> error.VoiceP2pConsentRequired
     _ -> error.VoiceEngineUnavailable
   }
 }

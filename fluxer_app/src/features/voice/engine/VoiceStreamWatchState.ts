@@ -21,7 +21,7 @@ import {ScreenShareWatchFailures} from '@app/features/voice/state/ScreenShareWat
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import type {FluxerVoiceStreamWatchEndReason} from '@fluxer/voice_client/livekit';
+import type {FluxerVoiceStreamWatchEndReason} from '@fluxer/voice_client/room';
 
 interface StopWatchingStreamKeyOptions {
 	guildId?: string | null;

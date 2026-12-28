@@ -20,6 +20,13 @@ import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {isTrackReference} from '@app/features/voice/call/CallHooks';
+import {
+	isLocalVideoTrack,
+	type Participant,
+	type RemoteTrackPublication,
+	type Track,
+} from '@app/features/voice/call/CallModel';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import {VoiceParticipantBottomSheet} from '@app/features/voice/components/bottomsheets/VoiceParticipantBottomSheet';
@@ -190,7 +197,6 @@ import {DEFAULT_ACCENT_COLOR} from '@fluxer/constants/src/AppConstants';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {plural} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {isTrackReference} from '@livekit/components-react';
 import {
 	DesktopIcon,
 	DeviceMobileIcon,
@@ -204,7 +210,6 @@ import {
 	WarningIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
-import {LocalVideoTrack, type Participant, type RemoteTrackPublication, type Track} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
@@ -619,7 +624,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	});
 	const publishedTrack = hasVideo && isTrackReference(trackRef) ? (trackRef.publication.track ?? null) : null;
 	const publishedVideoTrack = publishedTrack?.mediaStreamTrack ?? null;
-	const ownPublishedCameraTrack = publishedTrack instanceof LocalVideoTrack ? publishedTrack : null;
+	const ownPublishedCameraTrack = isLocalVideoTrack(publishedTrack) ? publishedTrack : null;
 	const ownCameraVideoTrack =
 		isCameraTile && isOwnContent && !isOwnCameraHidden ? (ownPublishedCameraTrack ?? ownCameraHandoffTrack) : null;
 	const shownRemoteVideoTrack = presentedVideoRoom === null ? publishedVideoTrack : presentedVideoTrack;

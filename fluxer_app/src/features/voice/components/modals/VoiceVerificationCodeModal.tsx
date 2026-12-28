@@ -31,7 +31,7 @@ import {
 	voiceVerificationModalState,
 } from '@app/features/voice/utils/VoicePrivacyModel';
 import type {ParticipantKey} from '@fluxer/voice_client';
-import type {FluxerVoicePrivacy} from '@fluxer/voice_client/livekit';
+import type {FluxerVoicePrivacy} from '@fluxer/voice_client/room';
 import type {MessageDescriptor} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
 import {CheckIcon} from '@phosphor-icons/react';

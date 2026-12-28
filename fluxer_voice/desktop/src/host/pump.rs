@@ -12,6 +12,7 @@ use fluxer_voice_client_core::playout::{
     DECODER_COMPLEXITY_DESKTOP, PlayoutStreamConfig, SpeakingEdge,
 };
 use fluxer_voice_client_core::qoe::AudioPlayoutStats;
+use fluxer_voice_client_core::session::direct::{DirectInput, DirectOutput};
 use fluxer_voice_client_core::transport::driver::{EarlyOutcome, MoveDial, OPUS_PACKET_BYTES_MAX};
 use fluxer_voice_client_core::transport::quinn::QuinnTarget;
 pub use fluxer_voice_client_core::voice::audio_level_dbov;
@@ -81,6 +82,8 @@ const SPENT_FRAMES_MAX: usize = 8;
 const REMOTE_AUDIO_GAIN_MAX: f64 = 8.0;
 const OPUS_STEREO_FLAG: u8 = 0x04;
 pub const REMOTE_VIDEO_SURFACES_MAX: usize = 4_096;
+pub const DIRECT_INPUTS_QUEUED_MAX: usize = 256;
+pub const DIRECT_MEDIA_SUPPORTED: bool = true;
 pub const REMOTE_VIDEO_SURFACES_PER_TARGET_MAX: usize = 32;
 pub const DAVE_IDENTITY: IdentityHandle = IdentityHandle(1);
 pub const DAVE_PERSISTENT_KEY_VERSION: u32 = 2;
@@ -600,6 +603,7 @@ pub struct Pump {
     preview_endpoint: Option<String>,
     preview_enabled: bool,
     move_dial: Option<MoveDial>,
+    direct_inputs: VecDeque<DirectInput>,
     standby: Option<moving::Standby>,
     rescue_slot: Option<PathSlot>,
     packet_priority: bool,
@@ -708,6 +712,7 @@ impl Pump {
             preview_endpoint: None,
             preview_enabled: false,
             move_dial: None,
+            direct_inputs: VecDeque::new(),
             standby: None,
             packet_priority: PACKET_PRIORITY_DEFAULT,
             rescue_slot: None,
@@ -873,6 +878,9 @@ impl Pump {
         if session.is_some() && self.connection == Connection::Connecting && !self.session_opened {
             self.session_opened = true;
             self.post(PumpEvent::SessionOpened);
+            self.post(PumpEvent::DirectSupported {
+                supported: DIRECT_MEDIA_SUPPORTED,
+            });
         }
         if let Some(session) = session.as_deref_mut() {
             for frame in self.spent_frames.drain(..) {
@@ -1119,6 +1127,7 @@ impl Pump {
         }
         self.connection = Connection::Idle;
         self.session_opened = false;
+        self.direct_inputs.clear();
         self.described = false;
         self.milestones = 0;
         self.plan = None;
@@ -1177,6 +1186,27 @@ impl Pump {
         if !self.sink.post(event) {
             self.counters.events_dropped_full += 1;
         }
+    }
+
+    fn queue_direct(&mut self, input: DirectInput) {
+        if self.direct_inputs.len() >= DIRECT_INPUTS_QUEUED_MAX {
+            self.counters.events_dropped_full += 1;
+            return;
+        }
+        self.direct_inputs.push_back(input);
+    }
+
+    pub fn take_direct_inputs(&mut self, inputs: &mut Vec<DirectInput>) {
+        inputs.extend(self.direct_inputs.drain(..));
+    }
+
+    pub fn direct_output(&mut self, output: DirectOutput) {
+        let event = match output {
+            DirectOutput::Offer(payload) => PumpEvent::DirectLocalOffer { payload },
+            DirectOutput::Candidate(payload) => PumpEvent::DirectLocalCandidate { payload },
+            DirectOutput::Status(payload) => PumpEvent::DirectStatus { payload },
+        };
+        self.post(event);
     }
 
     fn warn(&mut self, operation: WarningOperation) {
@@ -1412,6 +1442,38 @@ impl Pump {
                 }
             }
             PumpCommand::StopMicTest { generation } => self.stop_mic_test(generation),
+            PumpCommand::DirectPrepare { payload } => {
+                self.queue_direct(DirectInput::Prepare(payload))
+            }
+            PumpCommand::DirectRemoteOffer { payload } => {
+                self.queue_direct(DirectInput::RemoteOffer(payload));
+            }
+            PumpCommand::DirectRemoteCandidate { payload } => {
+                self.queue_direct(DirectInput::RemoteCandidate(payload));
+            }
+            PumpCommand::DirectIceServers { payload } => {
+                self.queue_direct(DirectInput::IceServers(payload));
+            }
+            PumpCommand::DirectGrant { payload } => self.queue_direct(DirectInput::Grant(payload)),
+            PumpCommand::DirectSwitch { payload } => {
+                self.queue_direct(DirectInput::Switch(payload))
+            }
+            PumpCommand::DirectEnd { payload } => self.queue_direct(DirectInput::End(payload)),
+            PumpCommand::DirectConsent {
+                consent,
+                relay_only,
+            } => self.queue_direct(DirectInput::Consent {
+                consent,
+                relay_only,
+            }),
+            PumpCommand::DirectClose {
+                direct_id,
+                generation,
+            } => self.queue_direct(DirectInput::Close {
+                direct_id,
+                generation,
+            }),
+            PumpCommand::DirectWants { payload } => self.queue_direct(DirectInput::Wants(payload)),
             PumpCommand::SetMicGate { gate } => {
                 self.mic_gate = gate;
                 self.sync_gate_mode();

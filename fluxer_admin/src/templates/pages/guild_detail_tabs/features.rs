@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::admin_flags::{
-    DEPRECATED_GUILD_FEATURES, FLUXER_VOICE, FLUXER_VOICE_CONFIRM_BOTS_FIELD, GUILD_FEATURES,
-    PLANNED_JOIN_WAVES,
+    DEPRECATED_GUILD_FEATURES, FLUXER_VOICE, GUILD_FEATURES, PLANNED_JOIN_WAVES,
 };
 use crate::{
     acl,
@@ -10,8 +9,7 @@ use crate::{
     config::AdminConfig,
     templates::components::{
         form::{
-            Checkbox, FORM_INPUT_CLASS, csrf_input, form_actions, form_field_group,
-            refusal_confirmation, submit_button,
+            Checkbox, FORM_INPUT_CLASS, csrf_input, form_actions, form_field_group, submit_button,
         },
         page_container::card_with_header,
     },
@@ -22,11 +20,10 @@ const HOSTED_ONLY: &[&str] = &["VIP_VOICE"];
 
 const FLUXER_VOICE_DESCRIPTION: &str = "Needs a registered Fluxer voice server. New calls in every \
      voice channel of this community use it while its master switch is on in the instance config, \
-     except peer-to-peer calls. The mobile apps, Fluxer Oxygen, old desktop app versions, Safari \
-     before 26.4, Firefox for Android and bots can't join them.";
-
-const FLUXER_VOICE_BOT_CHECK: &str = "Bots can't join its voice channels on the new voice system. \
-     Saving with FLUXER_VOICE selected counts this community's bots first and stops if it finds any.";
+     except channels pinned to peer-to-peer. Other peer-to-peer calls use it only while the \
+     peer-to-peer scope is on there. The mobile apps, Fluxer Oxygen, old desktop app versions, Safari \
+     before 26.4 and Firefox for Android can't join them. Bots join them only when their library \
+     supports the new voice system.";
 
 #[derive(Default)]
 pub struct FluxerVoiceFeatureContext {
@@ -44,8 +41,7 @@ fn fluxer_voice_room_limit(config: &FluxerVoiceConfigResponse) -> String {
     }
 }
 
-fn fluxer_voice_details(guild: &GuildDetailInfo, context: &FluxerVoiceFeatureContext) -> Markup {
-    let granted = guild.features.iter().any(|f| f == FLUXER_VOICE);
+fn fluxer_voice_details(context: &FluxerVoiceFeatureContext) -> Markup {
     html! {
         div class="ml-6 space-y-2" {
             p class="text-xs text-neutral-500" { (FLUXER_VOICE_DESCRIPTION) }
@@ -53,13 +49,6 @@ fn fluxer_voice_details(guild: &GuildDetailInfo, context: &FluxerVoiceFeatureCon
                 p class="text-xs text-neutral-700" {
                     "Room limit: " (fluxer_voice_room_limit(config))
                 }
-            }
-            @if !granted {
-                p class="text-sm text-amber-700" { (FLUXER_VOICE_BOT_CHECK) }
-                (refusal_confirmation(
-                    FLUXER_VOICE_CONFIRM_BOTS_FIELD,
-                    "Grant it anyway. Bots in this community lose voice.",
-                ))
             }
         }
     }
@@ -138,7 +127,7 @@ pub fn features_tab(
                                 enabled: true,
                             }.render())
                             @if feature == FLUXER_VOICE {
-                                (fluxer_voice_details(guild, fluxer_voice))
+                                (fluxer_voice_details(fluxer_voice))
                             }
                         }
                     }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {ScreenShareCaptureOptions, TrackPublishOptions, VideoCodec} from '@app/features/voice/call/CallModel';
 import {
 	activeFluxerVoiceNativeScreenShare,
 	isActiveRoomFluxerVoice,
@@ -22,7 +23,6 @@ import {
 	type FluxerVoiceScreenRateOption,
 	type FluxerVoiceScreenSize,
 } from '@fluxer/voice_client';
-import type {ScreenShareCaptureOptions, TrackPublishOptions, VideoCodec} from 'livekit-client';
 
 const DIMENSIONS: Record<
 	ScreenshareResolution,

@@ -33,7 +33,7 @@ interface FluxerVoiceRosterChange {
 const SSRC_MAX = 0xffffffff;
 const EARLY_MICROPHONES_MAX = 64;
 
-function screenAudioSsrcOf(microphoneSsrc: SSRC): SSRC {
+export function screenAudioSsrcOf(microphoneSsrc: SSRC): SSRC {
 	return microphoneSsrc === SSRC_MAX ? microphoneSsrc - 1 : microphoneSsrc + 1;
 }
 

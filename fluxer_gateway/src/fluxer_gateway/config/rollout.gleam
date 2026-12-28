@@ -22,6 +22,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import gleam/otp/supervision.{type ChildSpecification}
 import gleam/result
+import gleam/set.{type Set}
 import gleam/string
 import logging
 
@@ -52,7 +53,11 @@ pub opaque type RolloutConfig {
     relay_max_queue: Int,
     voice_e2ee_scope: VoiceE2eeScope,
     soundboard_enabled: Bool,
+    soundboard_guild_ids: Set(String),
     fluxer_voice_enabled: Bool,
+    fluxer_voice_direct: Bool,
+    fluxer_voice_direct_mesh: Bool,
+    fluxer_voice_mesh_guild_ids: Set(String),
   )
 }
 
@@ -181,7 +186,11 @@ pub fn default_config() -> RolloutConfig {
     relay_max_queue: 50_000,
     voice_e2ee_scope: GuildFeatureOnly,
     soundboard_enabled: False,
+    soundboard_guild_ids: set.new(),
     fluxer_voice_enabled: False,
+    fluxer_voice_direct: False,
+    fluxer_voice_direct_mesh: False,
+    fluxer_voice_mesh_guild_ids: set.new(),
   )
 }
 
@@ -220,8 +229,36 @@ pub fn soundboard_enabled() -> Bool {
   current().soundboard_enabled
 }
 
+pub fn soundboard_guild(guild: GuildId, features: List(String)) -> Bool {
+  let config = current()
+  config.soundboard_enabled
+  && {
+    list.contains(features, "FLUXER_VOICE")
+    || set.contains(config.soundboard_guild_ids, id.guild_id_to_string(guild))
+  }
+}
+
 pub fn fluxer_voice_enabled() -> Bool {
   current().fluxer_voice_enabled
+}
+
+pub fn fluxer_voice_direct() -> Bool {
+  let config = current()
+  config.fluxer_voice_enabled && config.fluxer_voice_direct
+}
+
+pub fn fluxer_voice_mesh_guild(guild: GuildId, features: List(String)) -> Bool {
+  let config = current()
+  config.fluxer_voice_enabled
+  && config.fluxer_voice_direct
+  && config.fluxer_voice_direct_mesh
+  && {
+    list.contains(features, "FLUXER_VOICE")
+    || set.contains(
+      config.fluxer_voice_mesh_guild_ids,
+      id.guild_id_to_string(guild),
+    )
+  }
 }
 
 pub fn max_concurrent_session_starts() -> Int {
@@ -328,11 +365,35 @@ pub fn validate(
     d.soundboard_enabled,
     decode.bool,
   ))
+  use soundboard_guild_ids <- result.try(field(
+    fields,
+    "soundboard_guild_ids",
+    d.soundboard_guild_ids,
+    decode.list(decode.string) |> decode.map(set.from_list),
+  ))
   use fluxer_voice_enabled <- result.try(field(
     fields,
     "fluxer_voice_enabled",
     d.fluxer_voice_enabled,
     decode.bool,
+  ))
+  use fluxer_voice_direct <- result.try(field(
+    fields,
+    "fluxer_voice_direct",
+    d.fluxer_voice_direct,
+    decode.bool,
+  ))
+  use fluxer_voice_direct_mesh <- result.try(field(
+    fields,
+    "fluxer_voice_direct_mesh",
+    d.fluxer_voice_direct_mesh,
+    decode.bool,
+  ))
+  use fluxer_voice_mesh_guild_ids <- result.try(field(
+    fields,
+    "fluxer_voice_mesh_guild_ids",
+    d.fluxer_voice_mesh_guild_ids,
+    decode.list(decode.string) |> decode.map(set.from_list),
   ))
   Ok(RolloutConfig(
     session_percentage:,
@@ -345,7 +406,11 @@ pub fn validate(
     relay_max_queue:,
     voice_e2ee_scope:,
     soundboard_enabled:,
+    soundboard_guild_ids:,
     fluxer_voice_enabled:,
+    fluxer_voice_direct:,
+    fluxer_voice_direct_mesh:,
+    fluxer_voice_mesh_guild_ids:,
   ))
 }
 

@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import {
+	type RemoteParticipant,
+	type RemoteTrackPublication,
+	type Room,
+	VideoQuality,
+} from '@app/features/voice/call/CallModel';
 import {PublicationSubscriptionManager} from '@app/features/voice/engine/PublicationSubscriptionManager';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
 import type {
@@ -14,8 +20,6 @@ import {
 	clearScreenShareViewerDemand,
 	resolveScreenSharePublicationVideoRequest,
 } from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
-import type {RemoteParticipant, RemoteTrackPublication, Room} from 'livekit-client';
-import {VideoQuality} from 'livekit-client';
 
 const logger = new Logger('ScreenShareSubscriptionManager');
 const SCREEN_SHARE_REPUBLISH_RESUBSCRIBE_DELAY_MS = 100;

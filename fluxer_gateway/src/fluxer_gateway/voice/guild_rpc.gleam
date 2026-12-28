@@ -109,7 +109,7 @@ fn move_device(
       !engine_admits(step.state, user, target, [
         engine.capable_entry(pair.1),
       ]),
-      Error(engine.refusal(False)),
+      Error(error.VoiceEngineUnsupported),
     )
     case guild_state.join_decision(step.state, False, target) {
       p2p.Reject(reason) -> Error(reason)
@@ -263,11 +263,11 @@ fn atom_name(reason: GatewayError) -> String {
     error.VoiceE2eeRequired -> "voice_e2ee_required"
     error.VoiceP2pConsentRequired -> "voice_p2p_consent_required"
     error.VoiceP2pUnavailable -> "voice_p2p_unavailable"
+    error.VoiceP2pNativeRequired -> "voice_p2p_native_required"
     error.VoiceStageFull -> "stage_full"
     error.VoiceStageClientUnsupported -> "stage_client_unsupported"
     error.VoiceStageUnavailable -> "stage_channels_unavailable"
     error.VoiceEngineUnsupported -> "voice_engine_unsupported"
-    error.VoiceEngineUnsupportedBot -> "voice_engine_unsupported_bot"
     error.VoiceEngineUnavailable -> "voice_engine_unavailable"
     error.VoiceNotConfigured -> "voice_not_configured"
     error.VoiceMoveEngineRefused -> "voice_move_engine_refused"
@@ -651,7 +651,14 @@ pub fn channel_states(step: Step, channel: ChannelId) -> Json {
           None -> Error(Nil)
         }
       })
-    json.object(list.flatten([base, routing, entry.mute_fields(value)]))
+    json.object(
+      list.flatten([
+        base,
+        routing,
+        entry.mute_fields(value),
+        [#("fluxer_voice", json.bool(entry.is_fluxer_voice(value)))],
+      ]),
+    )
   })
 }
 

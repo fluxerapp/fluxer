@@ -213,6 +213,20 @@ type Preview struct {
 	Release           string                `json:"release"`
 	ExpiresAt         string                `json:"expires_at"`
 	TurnServers       []settings.TurnServer `json:"turn_servers"`
+	DirectTurn        *DirectTurn           `json:"direct_turn"`
+}
+
+type DirectTurn struct {
+	URLs     []string `json:"urls"`
+	Secret   string   `json:"secret"`
+	StunURLs []string `json:"stun_urls"`
+}
+
+func (d *DirectTurn) Values() (turnURLs, stunURLs, secret string) {
+	if d == nil || len(d.URLs) == 0 && len(d.StunURLs) == 0 {
+		return "", "", ""
+	}
+	return strings.Join(d.URLs, ","), strings.Join(d.StunURLs, ","), d.Secret
 }
 
 type JoinRequest struct {
@@ -248,6 +262,7 @@ type Node struct {
 	Draining   bool                   `json:"draining"`
 	SoftLimit  *int                   `json:"soft_connection_limit"`
 	Turn       *[]settings.TurnServer `json:"turn_servers"`
+	DirectTurn *DirectTurn            `json:"direct_turn"`
 	PublicIPv4 *string                `json:"public_ipv4"`
 	PublicIPv6 *string                `json:"public_ipv6"`
 	Features   []string               `json:"features"`

@@ -4,6 +4,8 @@ pub(crate) mod control;
 pub(crate) mod datagram_priority;
 #[cfg(feature = "quic")]
 pub mod driver;
+#[cfg(feature = "direct")]
+pub mod ice_socket;
 pub(crate) mod keyframe;
 #[cfg(feature = "quic")]
 pub mod priority;

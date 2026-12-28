@@ -50,7 +50,7 @@ import {
 	type NativeScreenAudioRetarget,
 	type NativeScreenAudioSession,
 	NativeScreenAudioSlot,
-} from '@fluxer/voice_client/livekit';
+} from '@fluxer/voice_client/room';
 
 const logger = new Logger('NativeAudioCaptureBridge');
 

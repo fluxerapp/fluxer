@@ -13,6 +13,8 @@ export class InMemoryVoiceRoomStore {
 		replace: async () => false,
 		delete: async () => {},
 		recordGrant: async () => {},
+		recordMode: async () => {},
+		isMesh: async () => false,
 		wasMinted: async () => false,
 		isConnecting: async () => false,
 		nextControlVersion: async () => 0,

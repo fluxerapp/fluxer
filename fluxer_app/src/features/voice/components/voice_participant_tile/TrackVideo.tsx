@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {Track} from 'livekit-client';
+import type {Track} from '@app/features/voice/call/CallModel';
 import type React from 'react';
 import {useLayoutEffect} from 'react';
 

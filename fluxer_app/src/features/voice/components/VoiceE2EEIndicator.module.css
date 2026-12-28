@@ -30,3 +30,10 @@
 	width: fit-content;
 	margin-inline: auto;
 }
+
+.indicatorHosted {
+	composes: indicatorBase;
+	color: var(--text-secondary);
+	width: fit-content;
+	margin-inline: auto;
+}

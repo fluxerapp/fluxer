@@ -55,13 +55,11 @@ use self::received::ReceivedWindow;
 use self::sync::{
     SYNC_INTERVAL, StreamSynchronization, SyncDelays, SyncMeasurements, compute_relative_delay,
 };
-use self::video::{
-    AssembledFrame, VideoPacket, VideoStream, codec_for_payload_type, media_payload_type_for_rtx,
-    packet_marks_keyframe,
-};
+use self::video::{AssembledFrame, VideoPacket, VideoStream, packet_marks_keyframe};
+pub(crate) use self::video::{codec_for_payload_type, media_payload_type_for_rtx};
 use crate::clock::{Micros, deadline_after};
-use crate::migrate::PathRole;
 use crate::migrate::merge::MediaClass;
+use crate::migrate::{LINK_SLOTS, PathRole};
 use crate::session::{
     AudioSource, PeerConnection, PlayoutStream, SsrcAssignment, SsrcKind, VideoTrack,
 };
@@ -224,6 +222,7 @@ pub enum RecvOutput {
     },
     Rtcp(Bytes),
     MovingRtcp(Bytes),
+    LinkRtcp(u8, Bytes),
     KeyframeRequest {
         ssrc: u32,
     },
@@ -354,6 +353,7 @@ pub struct Receiver {
     nack: NackScheduler,
     transport_cc: TransportCcReceiver,
     moving_transport_cc: Option<TransportCcReceiver>,
+    link_transport_cc: [Option<Box<TransportCcReceiver>>; LINK_SLOTS],
     jitter_floor: usize,
     jitter_floor_target: usize,
     jitter_floor_stepped: Option<Micros>,
@@ -392,6 +392,7 @@ impl Receiver {
             nack: NackScheduler::default(),
             transport_cc: TransportCcReceiver::new(),
             moving_transport_cc: None,
+            link_transport_cc: [const { None }; LINK_SLOTS],
             jitter_floor: 0,
             jitter_floor_target: 0,
             jitter_floor_stepped: None,
@@ -656,6 +657,7 @@ impl Receiver {
         self.nack.clear();
         self.transport_cc = TransportCcReceiver::new();
         self.moving_transport_cc = None;
+        self.link_transport_cc = [const { None }; LINK_SLOTS];
         self.jitter_floor = 0;
         self.jitter_floor_target = 0;
         self.jitter_floor_stepped = None;
@@ -842,6 +844,37 @@ impl Receiver {
             .expect("a cut promotes an open moving path");
     }
 
+    pub fn open_link_path(&mut self, slot: usize) {
+        if let Some(recorder) = self.link_transport_cc.get_mut(slot) {
+            *recorder = Some(Box::new(TransportCcReceiver::new()));
+        }
+    }
+
+    pub fn close_link_path(&mut self, slot: usize) {
+        if let Some(recorder) = self.link_transport_cc.get_mut(slot) {
+            *recorder = None;
+        }
+    }
+
+    fn link_feedback_pending(&self) -> bool {
+        self.link_transport_cc
+            .iter()
+            .flatten()
+            .any(|recorder| recorder.has_feedback())
+    }
+
+    pub(crate) fn rebase_video(&mut self, ssrc: u32) {
+        if self.video.remove(&ssrc).is_some() {
+            self.nack.forget(ssrc);
+        }
+        self.fec.remove(&ssrc);
+        self.video_due.set(ssrc, None);
+        self.reception.remove(&ssrc);
+        if self.reception.is_empty() {
+            self.next_report = None;
+        }
+    }
+
     pub fn reset_primary_path(&mut self) {
         self.feedback_base_rtt = None;
         self.transport_cc = TransportCcReceiver::new();
@@ -1003,6 +1036,13 @@ impl Receiver {
 
     pub fn next_playout_round(&mut self) {
         self.playout_round += 1;
+    }
+
+    pub(crate) fn ssrc_owner(&self, ssrc: u32, rtx: bool) -> Option<(PeerConnection, SsrcKind)> {
+        let media = if rtx { *self.rtx.get(&ssrc)? } else { ssrc };
+        self.routes
+            .get(&media)
+            .map(|route| (route.peer, route.kind))
     }
 
     pub(crate) fn media_class(&self, ssrc: u32, rtx: bool) -> MediaClass {
@@ -1185,7 +1225,8 @@ impl Receiver {
             || self
                 .moving_transport_cc
                 .as_ref()
-                .is_some_and(TransportCcReceiver::has_feedback);
+                .is_some_and(TransportCcReceiver::has_feedback)
+            || self.link_feedback_pending();
         let feedback = pending.then(|| self.feedback_deadline(now));
         let recovery = if self.nack.has_keyframe_requests() {
             Some(now)
@@ -1920,7 +1961,8 @@ impl Receiver {
             || self
                 .moving_transport_cc
                 .as_ref()
-                .is_some_and(TransportCcReceiver::has_feedback);
+                .is_some_and(TransportCcReceiver::has_feedback)
+            || self.link_feedback_pending();
         if !pending {
             return;
         }
@@ -1934,6 +1976,10 @@ impl Receiver {
         }
         self.send_transport_cc_feedback(PathRole::Primary, now, out);
         self.send_transport_cc_feedback(PathRole::Moving, now, out);
+        for slot in 0..LINK_SLOTS {
+            let slot = u8::try_from(slot).expect("link slots fit u8");
+            self.send_transport_cc_feedback(PathRole::Link(slot), now, out);
+        }
     }
 
     fn flush_recovery(&mut self, now: Micros, out: &mut impl FnMut(RecvOutput)) {
@@ -1986,6 +2032,14 @@ impl Receiver {
                 Some(recorder) => recorder,
                 None => return,
             },
+            PathRole::Link(slot) => match self
+                .link_transport_cc
+                .get_mut(usize::from(slot))
+                .and_then(Option::as_mut)
+            {
+                Some(recorder) => &mut **recorder,
+                None => return,
+            },
         };
         recorder.observe_at_us(sequence, now.0);
         if recorder.wants_flush() {
@@ -2005,6 +2059,14 @@ impl Receiver {
                 Some(recorder) => recorder,
                 None => return,
             },
+            PathRole::Link(slot) => match self
+                .link_transport_cc
+                .get_mut(usize::from(slot))
+                .and_then(Option::as_mut)
+            {
+                Some(recorder) => &mut **recorder,
+                None => return,
+            },
         };
         while let Some(feedback) = recorder.build_feedback_at_us(self.reporter_ssrc, now.0) {
             self.stats.transport_cc_feedback_sent += 1;
@@ -2012,6 +2074,7 @@ impl Receiver {
             out(match path {
                 PathRole::Primary => RecvOutput::Rtcp(packet),
                 PathRole::Moving => RecvOutput::MovingRtcp(packet),
+                PathRole::Link(slot) => RecvOutput::LinkRtcp(slot, packet),
             });
         }
     }

@@ -7,6 +7,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use fluxer_voice_client_core::dave::{DaveBackendFactory, NativeDaveFactory};
+use fluxer_voice_client_core::session::direct::{DirectInput, DirectOutput};
 use fluxer_voice_client_core::transport::driver::{
     self, DriverHandle, DriverHost, EarlyDial, EarlyOutcome, HostRuntime, HostUnpark, MoveDial,
 };
@@ -146,6 +147,14 @@ impl DriverHost for Hosted<'_> {
 
     fn take_move_dial(&mut self) -> Option<MoveDial> {
         self.pump.take_move_dial()
+    }
+
+    fn take_direct_inputs(&mut self, inputs: &mut Vec<DirectInput>) {
+        self.pump.take_direct_inputs(inputs);
+    }
+
+    fn on_direct_output(&mut self, output: DirectOutput) {
+        self.pump.direct_output(output);
     }
 }
 

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
 import ActiveScreenShareSource, {
 	type PublishedScreenShareSource,
 } from '@app/features/voice/state/ActiveScreenShareSource';
-import type {VideoCodec} from 'livekit-client';
 
 const MAX_RETAINED_SCREEN_SHARES = 8;
 

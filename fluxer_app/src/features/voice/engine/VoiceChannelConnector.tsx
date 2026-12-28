@@ -132,7 +132,7 @@ function sendVoiceStateConnectWithGate(
 		self_stream: false,
 		viewer_stream_keys: viewerStreamKeys,
 		connection_id: connectionId,
-		...(VoiceP2pConsent.isAgreed(channelId) ? {p2p: true} : {}),
+		...(VoiceP2pConsent.isAgreed(channelId) ? {p2p: true, p2p_seq: VoiceP2pConsent.seq} : {}),
 		...(decision.withField ? {fluxer_voice: true} : {}),
 	});
 	voiceConnectTimeline.mark(VoiceConnectStep.OP4_SENT);

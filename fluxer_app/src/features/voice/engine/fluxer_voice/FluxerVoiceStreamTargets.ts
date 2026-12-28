@@ -5,7 +5,7 @@ import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import voiceEngineV2AppVoiceStateAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppVoiceStateAdapter';
 import GoLiveStreams, {type GoLiveStream} from '@app/features/voice/state/GoLiveStreams';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import type {FluxerVoiceStreamConnection, FluxerVoiceStreamTarget} from '@fluxer/voice_client/livekit';
+import type {FluxerVoiceStreamConnection, FluxerVoiceStreamTarget} from '@fluxer/voice_client/room';
 import {compareStructural} from 'mobx';
 
 export interface FluxerVoiceStreamTargetScope {

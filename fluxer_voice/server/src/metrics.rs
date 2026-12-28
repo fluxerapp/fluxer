@@ -10,6 +10,9 @@ use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use fluxer_voice_protocol::direct::{
+    DirectEndReason, DirectFamily, DirectMode, DirectPath, DirectRoomMode,
+};
 use sha2::{Digest as _, Sha256};
 use subtle::ConstantTimeEq as _;
 use tokio::time::Instant;
@@ -998,6 +1001,10 @@ fn render_worker_drops(out: &mut Exposition, workers: &[WorkerMetrics]) {
         "counter",
         QuicMediaDropReason::ALL.map(|reason| (vec![("reason", reason.label())], media(reason).1)),
     );
+    out.counter(
+        DIRECT_MESH_INGRESS_DROPPED_TOTAL,
+        media(QuicMediaDropReason::MeshRoom).0,
+    );
     out.labelled(
         INGRESS_DROPPED_PACKETS_TOTAL,
         "counter",
@@ -1070,4 +1077,180 @@ fn connection_mean(means: impl Iterator<Item = u64>, connections: &[u64]) -> u64
         return 0;
     }
     u64::try_from(weighted / total).expect("a mean of u64 values fits u64")
+}
+
+pub const DIRECT_ATTEMPTS_TOTAL: &str = "fluxer_voice_direct_attempts_total";
+pub const DIRECT_CONNECTED_TOTAL: &str = "fluxer_voice_direct_connected_total";
+pub const DIRECT_SWITCHES_TOTAL: &str = "fluxer_voice_direct_switches_total";
+pub const DIRECT_ENDS_TOTAL: &str = "fluxer_voice_direct_ends_total";
+pub const DIRECT_PATHS_TOTAL: &str = "fluxer_voice_direct_paths_total";
+pub const DIRECT_SECONDS_TOTAL: &str = "fluxer_voice_direct_seconds_total";
+pub const DIRECT_ICE_RESTARTS_TOTAL: &str = "fluxer_voice_direct_ice_restarts_total";
+pub const DIRECT_RENEWALS_TOTAL: &str = "fluxer_voice_direct_renewals_total";
+pub const DIRECT_INGRESS_VIOLATIONS_TOTAL: &str = "fluxer_voice_direct_ingress_violations_total";
+pub const DIRECT_MESH_LINK_FAILURES_TOTAL: &str = "fluxer_voice_direct_mesh_link_failures_total";
+pub const DIRECT_MESH_INGRESS_DROPPED_TOTAL: &str = "fluxer_voice_mesh_ingress_dropped_total";
+pub const DIRECT_DROPPED_TOTAL: &str = "fluxer_voice_direct_dropped_total";
+pub const DIRECT_DROP_REASONS: [&str; 11] = [
+    "stale",
+    "phase",
+    "role",
+    "repeat",
+    "candidates",
+    "relay_only",
+    "rate",
+    "busy",
+    "invalid",
+    "consent",
+    "consent_seq",
+];
+
+const DIRECT_END_REASONS: usize = DirectEndReason::ALL.len();
+const DIRECT_PATHS: usize = DirectPath::ALL.len();
+const DIRECT_FAMILIES: usize = DirectFamily::ALL.len();
+const DIRECT_MODES: usize = DirectMode::ALL.len();
+const DIRECT_ROOM_MODES: usize = DirectRoomMode::ALL.len();
+
+#[derive(Debug, Default)]
+pub struct DirectMetrics {
+    attempts: [[AtomicU64; 2]; DIRECT_ROOM_MODES],
+    connected: [AtomicU64; DIRECT_ROOM_MODES],
+    switches: [AtomicU64; DIRECT_MODES],
+    ends: [AtomicU64; DIRECT_END_REASONS],
+    paths: [[AtomicU64; DIRECT_FAMILIES]; DIRECT_PATHS],
+    direct_ms: AtomicU64,
+    ice_restarts: AtomicU64,
+    renewals: AtomicU64,
+    ingress_violations: AtomicU64,
+    mesh_link_failures: AtomicU64,
+    dropped: [AtomicU64; DIRECT_DROP_REASONS.len()],
+}
+
+impl DirectMetrics {
+    pub fn attempt(&self, mode: DirectRoomMode, relay_only: bool) {
+        add(&self.attempts[slot(DirectRoomMode::ALL, mode)][usize::from(relay_only)]);
+    }
+
+    pub fn connected(&self, mode: DirectRoomMode) {
+        add(&self.connected[slot(DirectRoomMode::ALL, mode)]);
+    }
+
+    pub fn switch(&self, mode: DirectMode) {
+        add(&self.switches[slot(DirectMode::ALL, mode)]);
+    }
+
+    pub fn end(&self, reason: DirectEndReason) {
+        add(&self.ends[slot(DirectEndReason::ALL, reason)]);
+    }
+
+    pub fn path(&self, path: DirectPath, family: DirectFamily) {
+        add(&self.paths[slot(DirectPath::ALL, path)][slot(DirectFamily::ALL, family)]);
+    }
+
+    pub fn direct_time(&self, spent: Duration) {
+        let ms = u64::try_from(spent.as_millis()).unwrap_or(u64::MAX);
+        self.direct_ms.fetch_add(ms, Ordering::Relaxed);
+    }
+
+    pub fn ice_restart(&self) {
+        add(&self.ice_restarts);
+    }
+
+    pub fn renewal(&self) {
+        add(&self.renewals);
+    }
+
+    pub fn ingress_violation(&self) {
+        add(&self.ingress_violations);
+    }
+
+    pub fn mesh_link_failure(&self) {
+        add(&self.mesh_link_failures);
+    }
+
+    pub fn dropped(&self, reason: &'static str) {
+        add(&self.dropped[slot(&DIRECT_DROP_REASONS, reason)]);
+    }
+
+    pub fn render(&self, out: &mut Exposition) {
+        let load = |counter: &AtomicU64| counter.load(Ordering::Relaxed);
+        out.labelled(
+            DIRECT_ATTEMPTS_TOTAL,
+            "counter",
+            DirectRoomMode::ALL
+                .iter()
+                .zip(&self.attempts)
+                .flat_map(|(mode, counts)| {
+                    [("false", 0usize), ("true", 1)]
+                        .into_iter()
+                        .map(move |(label, index)| {
+                            (
+                                vec![("mode", mode.wire_value()), ("relay_only", label)],
+                                load(&counts[index]),
+                            )
+                        })
+                }),
+        );
+        out.labelled(
+            DIRECT_CONNECTED_TOTAL,
+            "counter",
+            DirectRoomMode::ALL
+                .iter()
+                .zip(&self.connected)
+                .map(|(mode, count)| (vec![("mode", mode.wire_value())], load(count))),
+        );
+        out.labelled(
+            DIRECT_SWITCHES_TOTAL,
+            "counter",
+            DirectMode::ALL
+                .iter()
+                .zip(&self.switches)
+                .map(|(mode, count)| (vec![("mode", mode.wire_value())], load(count))),
+        );
+        out.labelled(
+            DIRECT_ENDS_TOTAL,
+            "counter",
+            DirectEndReason::ALL
+                .iter()
+                .zip(&self.ends)
+                .map(|(reason, count)| (vec![("reason", reason.wire_value())], load(count))),
+        );
+        out.labelled(
+            DIRECT_PATHS_TOTAL,
+            "counter",
+            DirectPath::ALL
+                .iter()
+                .zip(&self.paths)
+                .flat_map(|(path, counts)| {
+                    DirectFamily::ALL
+                        .iter()
+                        .zip(counts)
+                        .map(move |(family, count)| {
+                            (
+                                vec![("path", path.wire_value()), ("family", family.wire_value())],
+                                load(count),
+                            )
+                        })
+                }),
+        );
+        out.counter(DIRECT_SECONDS_TOTAL, load(&self.direct_ms) / 1_000);
+        out.counter(DIRECT_ICE_RESTARTS_TOTAL, load(&self.ice_restarts));
+        out.counter(DIRECT_RENEWALS_TOTAL, load(&self.renewals));
+        out.counter(
+            DIRECT_INGRESS_VIOLATIONS_TOTAL,
+            load(&self.ingress_violations),
+        );
+        out.counter(
+            DIRECT_MESH_LINK_FAILURES_TOTAL,
+            load(&self.mesh_link_failures),
+        );
+        out.labelled(
+            DIRECT_DROPPED_TOTAL,
+            "counter",
+            DIRECT_DROP_REASONS
+                .iter()
+                .zip(&self.dropped)
+                .map(|(reason, count)| (vec![("reason", *reason)], load(count))),
+        );
+    }
 }

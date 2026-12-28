@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {RemoteTrackPublication} from '@app/features/voice/call/CallModel';
 import {
 	selectVoiceMediaGraphAttempt,
 	selectVoiceMediaGraphFailure,
@@ -10,7 +11,6 @@ import {
 } from '@app/features/voice/engine/VoiceMediaGraph';
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
 import type {ScreenSharePublicationOperation} from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
-import type {RemoteTrackPublication} from 'livekit-client';
 import {runInAction} from 'mobx';
 
 export type {ScreenSharePublicationOperation};

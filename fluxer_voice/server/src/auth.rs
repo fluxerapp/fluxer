@@ -130,6 +130,72 @@ pub struct MediaCaps {
     pub screen_max_height: u32,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirectClaim {
+    #[serde(default)]
+    pub consent: bool,
+    #[serde(default)]
+    pub eligible: bool,
+    #[serde(default)]
+    pub assigned: bool,
+    #[serde(default)]
+    pub native: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub relay_only: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mesh: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mesh_max: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub probe_ms: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempts_max: Option<u32>,
+}
+
+impl DirectClaim {
+    pub const fn pair_capable(self) -> bool {
+        self.eligible && self.native && !self.mesh
+    }
+
+    pub const fn mesh_capable(self) -> bool {
+        self.eligible && self.native && self.mesh
+    }
+}
+
+pub struct TurnCredential {
+    pub username: String,
+    pub credential: String,
+}
+
+impl std::fmt::Debug for TurnCredential {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("TurnCredential")
+            .finish_non_exhaustive()
+    }
+}
+
+pub fn turn_rest_credential(
+    secret: &[u8],
+    expires_unix: u64,
+    connection_id: &str,
+    direct_id: &str,
+) -> TurnCredential {
+    let mut hasher = Sha256::new();
+    hasher.update(connection_id.as_bytes());
+    hasher.update(direct_id.as_bytes());
+    let digest = hasher.finalize();
+    let username = format!("{expires_unix}:{}", hex::encode(&digest[..8]));
+    let mut mac = <Hmac<sha1::Sha1> as KeyInit>::new_from_slice(secret)
+        .expect("HMAC accepts a key of any length");
+    mac.update(username.as_bytes());
+    let credential = STANDARD.encode(mac.finalize().into_bytes());
+    TurnCredential {
+        username,
+        credential,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConnectClaims {
     pub aud: String,
@@ -140,6 +206,8 @@ pub struct ConnectClaims {
     pub cid: String,
     pub conn: String,
     pub deaf: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direct: Option<DirectClaim>,
     pub entity_key: String,
     pub exp: u64,
     pub grants: Grants,

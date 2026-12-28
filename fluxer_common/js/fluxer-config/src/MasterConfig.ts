@@ -19,6 +19,12 @@ export const TAG_STYLE_NAMES = ['none', 'random'] as const;
 type TagStyleName = (typeof TAG_STYLE_NAMES)[number];
 type SmtpTlsModeName = 'implicit' | 'starttls' | 'opportunistic' | 'none';
 
+export interface VoiceDirectTurnConfig {
+	urls: Array<string>;
+	secret: string;
+	stun_urls?: Array<string>;
+}
+
 export interface VoiceTurnServerConfig {
 	host: string;
 	port: number;
@@ -309,6 +315,7 @@ export interface MasterConfig {
 			};
 			p2p_stun_urls?: Array<string>;
 			turn_servers?: Array<VoiceTurnServerConfig>;
+			direct_turn?: VoiceDirectTurnConfig;
 			join_allow_private_endpoints?: boolean;
 			health_interval_ms?: number;
 			participant_sweep_enabled?: boolean;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {VideoQuality} from '@app/features/voice/call/CallModel';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
-import {VideoQuality} from 'livekit-client';
 
 export interface ScreenShareViewerDemandDimensions {
 	width: number;

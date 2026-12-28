@@ -9,6 +9,7 @@ import {
 	isGamescopeDesktopSession,
 	supportsDesktopScreenShareAudioCapture,
 } from '@app/features/ui/utils/NativeUtils';
+import type {ScreenShareCaptureOptions, VideoCodec} from '@app/features/voice/call/CallModel';
 import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {activeFluxerVoiceNativeScreenShare} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import {watchFluxerVoiceScreenCaptureNotices} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceScreenCaptureNotice';
@@ -16,6 +17,7 @@ import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
 import {
 	type DisplayScreenShareCaptureContext,
+	getPreferredScreenShareCodec,
 	probeConfiguredFluxerVoiceScreenRate,
 	resolveConfiguredScreenShareTarget,
 } from '@app/features/voice/engine/voice_screen_share_manager/shared';
@@ -83,8 +85,7 @@ import {
 	type NativeScreenShareFactory,
 	NativeScreenShareStartError,
 	NativeScreenStartErrorKind,
-} from '@fluxer/voice_client/livekit';
-import type {ScreenShareCaptureOptions, VideoCodec} from 'livekit-client';
+} from '@fluxer/voice_client/room';
 
 const logger = new Logger('ScreenShareStartFlow');
 
@@ -484,9 +485,7 @@ async function getConfiguredScreenShareOptions(
 		target,
 		sourceDimensions,
 		includeAudio,
-		videoCodec:
-			request.videoCodec ??
-			ScreenShareCodecNegotiation.selectScreenShareCodec(VoiceSettings.getPreferredScreenShareCodec()),
+		videoCodec: request.videoCodec ?? getPreferredScreenShareCodec(),
 		preferredDisplaySurface: request.preferredDisplaySurface,
 		useBrowserAudioPicker: request.displayShareEnvironment === 'web',
 	});

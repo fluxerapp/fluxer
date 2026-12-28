@@ -4888,70 +4888,6 @@
 				]
 			}
 		},
-		"/admin/guilds/{guild_id}/fluxer-voice-readiness": {
-			"get": {
-				"operationId": "get_admin_guild_fluxer_voice_readiness",
-				"tags": ["Admin"],
-				"responses": {
-					"200": {
-						"description": "Success",
-						"content": {
-							"application/json": {"schema": {"$ref": "#/components/schemas/GuildFluxerVoiceReadinessResponse"}}
-						}
-					},
-					"400": {
-						"description": "Bad Request - The request was malformed or contained invalid data",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"401": {
-						"description": "Unauthorized - Authentication is required or the token is invalid",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"403": {
-						"description": "Forbidden - You do not have permission to perform this action",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					},
-					"429": {
-						"description": "Too Many Requests - You are being rate limited",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/ThrottledError"}}},
-						"headers": {
-							"Retry-After": {
-								"description": "Number of seconds to wait before retrying (only on 429)",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Limit": {
-								"description": "The number of requests that can be made in the current window",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Remaining": {
-								"description": "The number of remaining requests that can be made",
-								"schema": {"type": "integer"}
-							},
-							"X-RateLimit-Reset": {
-								"description": "Unix timestamp when the rate limit resets",
-								"schema": {"type": "integer"}
-							}
-						}
-					},
-					"500": {
-						"description": "Internal Server Error - An unexpected error occurred",
-						"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
-					}
-				},
-				"summary": "Get guild readiness for the new voice system",
-				"description": "Counts the members and the bot members of a guild before staff grant FLUXER_VOICE or force the guild into the fluxer_voice experiment. Bots cannot join voice channels on the new voice system. The bot count stops at 50,000 members and then sets bot_count_complete to false. Requires GUILD_LOOKUP permission.",
-				"security": [{"adminApiKey": []}],
-				"parameters": [
-					{
-						"name": "guild_id",
-						"in": "path",
-						"required": true,
-						"schema": {"description": "The ID of the guild", "allOf": [{"$ref": "#/components/schemas/SnowflakeType"}]},
-						"description": "The ID of the guild"
-					}
-				]
-			}
-		},
 		"/admin/guilds/{guild_id}/members": {
 			"get": {
 				"operationId": "list_admin_guild_members",
@@ -23119,25 +23055,6 @@
 				"required": ["members", "total", "limit", "offset"],
 				"additionalProperties": false
 			},
-			"GuildFluxerVoiceReadinessResponse": {
-				"type": "object",
-				"properties": {
-					"member_count": {
-						"description": "Members of the guild",
-						"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
-					},
-					"bot_member_count": {
-						"description": "Bot members found by the scan",
-						"allOf": [{"$ref": "#/components/schemas/Int32Type"}]
-					},
-					"bot_count_complete": {
-						"type": "boolean",
-						"description": "Whether the scan read every member, false when it stopped at 50,000 members"
-					}
-				},
-				"required": ["member_count", "bot_member_count", "bot_count_complete"],
-				"additionalProperties": false
-			},
 			"ListGuildEmojisResponse": {
 				"type": "object",
 				"properties": {
@@ -29380,6 +29297,34 @@
 						"type": "boolean",
 						"description": "Whether a group direct message call starts on the Fluxer voice server when every member is a forced user and the caller has a capable app"
 					},
+					"scope_p2p": {
+						"type": "boolean",
+						"description": "Whether a call that asks for peer-to-peer follows the other scopes and can start on the Fluxer voice server, end-to-end encrypted, where off keeps it on the older peer-to-peer path. With direct_enabled, two people on the desktop app who agreed to peer-to-peer then send their media directly to each other. A call with someone on the web always stays on the voice server, because browsers cannot open a direct path. The peer-to-peer experiment assignment still applies"
+					},
+					"direct_enabled": {
+						"type": "boolean",
+						"description": "Kill switch for direct media on the Fluxer voice server. When on, a call with exactly two people on the desktop app who both agreed to peer-to-peer sends its media directly between them, still end-to-end encrypted, and moves back to the voice server without anyone doing anything when a third person joins, the direct path fails or the server moves the call. A call with someone on the web stays on the voice server and shows that it does. Turning it off moves every direct call back to the voice server at once and disconnects members of channels pinned to peer-to-peer. Needs scope_p2p, and the peer-to-peer experiment assignment still applies"
+					},
+					"direct_mesh": {
+						"type": "boolean",
+						"description": "Whether voice channels pinned to peer-to-peer in guilds on the Fluxer voice server connect every member directly to every other member, up to the peer-to-peer participant cap, with only signalling and encryption keys going through the voice server. People on the web are refused with a request to join from the desktop app. Needs direct_enabled, and the peer-to-peer experiment assignment still applies"
+					},
+					"direct_relay_only": {
+						"type": "boolean",
+						"description": "Whether every direct path uses only the relay (TURN) server, so neither person learns the IP address of the other. People can also turn this on for themselves in their privacy settings"
+					},
+					"direct_probe_ms": {
+						"type": "integer",
+						"minimum": 3000,
+						"maximum": 20000,
+						"description": "How long, in milliseconds from 3000 to 20000, a direct path may take to connect before the call stays on the voice server"
+					},
+					"direct_attempts_max": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 5,
+						"description": "How many failed direct path attempts, from 1 to 5, one call may make before it stays on the voice server"
+					},
 					"forced_guild_ids": {
 						"maxItems": 1000,
 						"type": "array",
@@ -29433,7 +29378,7 @@
 					},
 					"soundboard_enabled": {
 						"type": "boolean",
-						"description": "Whether the guild soundboard and join sounds are on for every guild on both voice engines, where off keeps the old entrance sounds"
+						"description": "Whether the guild soundboard and join sounds are on inside the Fluxer voice server rollout: for guilds with the FLUXER_VOICE feature or in forced_guild_ids while scope_guild_voice is on, for forced users while a user scope is on, and for calls on the Fluxer voice server. Needs enabled. Everywhere else soundboards are hidden and refused, stored sounds are kept, and the old entrance sounds stay"
 					},
 					"stage_link_share": {
 						"type": "number",
@@ -30546,6 +30491,40 @@
 						"type": "boolean",
 						"description": "Whether a group direct message call starts on the Fluxer voice server when every member is a forced user and the caller has a capable app"
 					},
+					"scope_p2p": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether a call that asks for peer-to-peer follows the other scopes and can start on the Fluxer voice server, end-to-end encrypted, where off keeps it on the older peer-to-peer path. With direct_enabled, two people on the desktop app who agreed to peer-to-peer then send their media directly to each other. A call with someone on the web always stays on the voice server, because browsers cannot open a direct path. The peer-to-peer experiment assignment still applies"
+					},
+					"direct_enabled": {
+						"default": false,
+						"type": "boolean",
+						"description": "Kill switch for direct media on the Fluxer voice server. When on, a call with exactly two people on the desktop app who both agreed to peer-to-peer sends its media directly between them, still end-to-end encrypted, and moves back to the voice server without anyone doing anything when a third person joins, the direct path fails or the server moves the call. A call with someone on the web stays on the voice server and shows that it does. Turning it off moves every direct call back to the voice server at once and disconnects members of channels pinned to peer-to-peer. Needs scope_p2p, and the peer-to-peer experiment assignment still applies"
+					},
+					"direct_mesh": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether voice channels pinned to peer-to-peer in guilds on the Fluxer voice server connect every member directly to every other member, up to the peer-to-peer participant cap, with only signalling and encryption keys going through the voice server. People on the web are refused with a request to join from the desktop app. Needs direct_enabled, and the peer-to-peer experiment assignment still applies"
+					},
+					"direct_relay_only": {
+						"default": false,
+						"type": "boolean",
+						"description": "Whether every direct path uses only the relay (TURN) server, so neither person learns the IP address of the other. People can also turn this on for themselves in their privacy settings"
+					},
+					"direct_probe_ms": {
+						"default": 8000,
+						"type": "integer",
+						"minimum": 3000,
+						"maximum": 20000,
+						"description": "How long, in milliseconds from 3000 to 20000, a direct path may take to connect before the call stays on the voice server"
+					},
+					"direct_attempts_max": {
+						"default": 3,
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 5,
+						"description": "How many failed direct path attempts, from 1 to 5, one call may make before it stays on the voice server"
+					},
 					"forced_guild_ids": {
 						"default": [],
 						"maxItems": 1000,
@@ -30606,7 +30585,7 @@
 					"soundboard_enabled": {
 						"default": false,
 						"type": "boolean",
-						"description": "Whether the guild soundboard and join sounds are on for every guild on both voice engines, where off keeps the old entrance sounds"
+						"description": "Whether the guild soundboard and join sounds are on inside the Fluxer voice server rollout: for guilds with the FLUXER_VOICE feature or in forced_guild_ids while scope_guild_voice is on, for forced users while a user scope is on, and for calls on the Fluxer voice server. Needs enabled. Everywhere else soundboards are hidden and refused, stored sounds are kept, and the old entrance sounds stay"
 					},
 					"stage_link_share": {
 						"default": 0.25,
@@ -30664,6 +30643,12 @@
 					"scope_guild_voice_by_user",
 					"scope_dm",
 					"scope_group_dm",
+					"scope_p2p",
+					"direct_enabled",
+					"direct_mesh",
+					"direct_relay_only",
+					"direct_probe_ms",
+					"direct_attempts_max",
 					"forced_guild_ids",
 					"excluded_guild_ids",
 					"forced_user_ids",

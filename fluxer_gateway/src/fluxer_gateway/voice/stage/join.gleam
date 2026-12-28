@@ -411,7 +411,7 @@ fn engine_admission(
   update: Update,
 ) -> Result(Nil, GatewayError) {
   case stage_env.stage_engine(run, env, channel), update.fluxer_voice {
-    engine.FluxerVoiceRoom, False -> Error(engine.refusal(update.bot))
+    engine.FluxerVoiceRoom, False -> Error(error.VoiceEngineUnsupported)
     engine.Mixed, _ -> Error(error.VoiceEngineUnavailable)
     _, _ -> Ok(Nil)
   }

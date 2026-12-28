@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use fluxer_voice_protocol::signalling::VoiceCloseCode;
 
-use crate::metrics::{Exposition, Histogram, add, slot};
+use crate::metrics::{DirectMetrics, Exposition, Histogram, add, slot};
 use crate::signalling::client_class::ClientClass;
 use crate::signalling::session::{Close, reason};
 
@@ -115,6 +115,7 @@ pub struct SignallingMetrics {
     media_unreachable: [AtomicU64; CLASSES],
     no_route: [AtomicU64; CLASSES],
     time_to_first_media: [Histogram; CLASSES],
+    pub direct: DirectMetrics,
 }
 
 impl Default for SignallingMetrics {
@@ -128,6 +129,7 @@ impl Default for SignallingMetrics {
             media_unreachable: Default::default(),
             no_route: Default::default(),
             time_to_first_media: array::from_fn(|_| Histogram::seconds()),
+            direct: DirectMetrics::default(),
         }
     }
 }
@@ -268,6 +270,7 @@ impl SignallingMetrics {
                 .zip(&self.time_to_first_media)
                 .map(|(class, histogram)| (vec![("client_class", class.label())], histogram)),
         );
+        self.direct.render(out);
     }
 }
 

@@ -5,6 +5,12 @@ import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
+import {
+	ParticipantContext,
+	TrackRefContext,
+	type TrackReferenceOrPlaceholder,
+} from '@app/features/voice/call/CallHooks';
+import type {Participant} from '@app/features/voice/call/CallModel';
 import {FocusMembersRowDivider} from '@app/features/voice/components/FocusMembersRowDivider';
 import {LiveKitVoiceGridLayout} from '@app/features/voice/components/livekit_call_layout/LiveKitVoiceGridLayout';
 import type {VoiceGridCapacityInfo} from '@app/features/voice/components/stage/VoiceStageGrid';
@@ -30,10 +36,8 @@ import VoiceGalleryView from '@app/features/voice/state/VoiceGalleryView';
 import {voiceGalleryOnScreenVideo} from '@app/features/voice/utils/VoiceGalleryPaging';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {ParticipantContext, TrackRefContext, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {CaretDownIcon, CaretUpIcon, UsersIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
-import type {Participant} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';

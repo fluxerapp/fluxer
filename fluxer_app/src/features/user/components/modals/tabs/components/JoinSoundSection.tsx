@@ -27,6 +27,7 @@ import SoundboardSounds, {
 	type SoundboardSound,
 	soundboardSoundGuildKey,
 } from '@app/features/voice/state/SoundboardSounds';
+import {isSoundboardGuildActive} from '@app/features/voice/state/SoundboardSwitch';
 import type {JoinSound} from '@fluxer/schema/src/domains/user/JoinSoundSchemas';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -177,7 +178,7 @@ const EntranceSoundPicker = observer(function EntranceSoundPicker() {
 	const [saving, setSaving] = useState(false);
 	const hasGlobalExpressions = hasGlobalExpressionsEnabled();
 	const guilds = Guilds.getGuilds()
-		.filter((guild) => !guild.visiting)
+		.filter((guild) => !guild.visiting && isSoundboardGuildActive(guild.id))
 		.sort((a, b) => a.name.localeCompare(b.name));
 	const scopeGuildId = scopeValue === ALL_SCOPE_VALUE ? null : scopeValue;
 	const allGuildIds = guilds.map((guild) => guild.id);

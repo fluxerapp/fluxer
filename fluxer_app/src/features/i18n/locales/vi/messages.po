@@ -3981,6 +3981,11 @@ msgstr "Một biểu tượng cảm xúc mặc định. Bạn có thể sử d�
 msgid "A description is required."
 msgstr "Cần có mô tả."
 
+#. Explains why a call goes through the voice server: connecting directly to the other person did not work.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "A direct connection couldn't be made. The app will try again."
+msgstr ""
+
 #. Body of the dialog shown when a direct connection to a participant of a peer-to-peer call failed.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "A direct connection couldn't be made. You can't hear or see each other."
@@ -4030,6 +4035,11 @@ msgstr "một phút"
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "A moderator moved you back to listening."
 msgstr "Người kiểm duyệt đã chuyển bạn về lại làm người nghe."
+
+#. Explains why a call goes through the voice server: someone in the call was server muted, deafened or had video turned off by a moderator.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "A moderator setting keeps this call on the voice server."
+msgstr ""
 
 #. Title of the invite dialog and message of the strip at the top of the stage when a stage moderator asks you to come on stage. Shown at the same time as the invite dialog. Both have the Go on stage and Keep listening buttons.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -8658,6 +8668,11 @@ msgstr "Đã bắt đầu cuộc gọi mà không đổ chuông"
 msgid "Calls"
 msgstr "Cuộc gọi"
 
+#. Shown when the voice server ended a call in a channel that connects people directly (peer to peer), because the instance turned that kind of call off. A channel here is a voice channel in a community.
+#: src/features/voice/components/alerts/FluxerVoiceRefusalModal.tsx
+msgid "Calls that connect people directly are turned off right now, so this channel disconnected you. You can join again once they are back on."
+msgstr ""
+
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 msgid "Calls you allow still come through, but they don't ring."
 msgstr "Cuộc gọi bạn cho phép vẫn được nhận, nhưng sẽ không đổ chuông."
@@ -8840,6 +8855,11 @@ msgstr "Không thể dán ảnh vào đây"
 #: src/features/voice/components/voice_participant_tile/shared.ts
 msgid "Can't play this video on your device. Switching to a format that works."
 msgstr "Không thể phát video này trên thiết bị của bạn. Đang chuyển sang định dạng phù hợp."
+
+#. Shown in a voice channel that connects everyone directly when your app cannot reach one person, even through a relay. {name} is that person.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Can't reach {name} directly."
+msgstr ""
 
 #. Status line in the desktop update window when the update server cannot be reached. {appName} is the desktop app name (typically Fluxer).
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -15870,6 +15890,37 @@ msgstr "Kích cỡ & số lượng thành viên khác nhau"
 msgid "Dim strikethrough text"
 msgstr "Làm mờ văn bản gạch ngang"
 
+#. Short status in a call on the new voice server when your voice and video go directly to the other person instead of through the voice server. Keep it short, it is shown as a small badge.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-direct-status"
+msgid "Direct"
+msgstr ""
+
+#. Explains why a call goes through the voice server: the service has turned direct calls off for now.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Direct calls are turned off right now."
+msgstr ""
+
+#. Description under the switch that hides your IP address in direct calls.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Direct calls go through a relay server. This can add a little delay."
+msgstr ""
+
+#. Explains why a call on the web app goes through the voice server: browsers cannot connect directly to other people.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Direct calls need the desktop app."
+msgstr ""
+
+#. Label of a switch in the call details. When on, your voice and video go directly to the other person when you are both on the desktop app.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Direct connection"
+msgstr ""
+
+#. Explains why a call goes through the voice server: you or the other person turned direct connection off.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Direct connection is off."
+msgstr ""
+
 #. Tooltip on the P2P indicator of a peer-to-peer call. Do not say or suggest that the call is end-to-end encrypted.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Direct connection. Audio and video go directly between the people in the call, who can see each other's IP address."
@@ -15949,6 +16000,12 @@ msgstr "Tin nhắn trực tiếp từ bạn bè"
 #: src/features/user/components/modals/tabs/privacy_safety_tab/SensitiveContentTab.tsx
 msgid "Direct messages from others"
 msgstr "Tin nhắn trực tiếp từ người khác"
+
+#. Short status in a call when your voice and video go to the other person through a relay server that hides both IP addresses, still end-to-end encrypted. Keep it short, it is shown as a small badge.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-direct-status"
+msgid "Direct through relay"
+msgstr ""
 
 #. Status pill shown in the upload drop modal when shift is currently held.
 #: src/features/messaging/components/modals/UploadDropModal.tsx
@@ -17818,6 +17875,11 @@ msgstr "Đã bật"
 #: src/features/user/utils/UserMessageDescriptors.ts
 msgid "Encoder path"
 msgstr "Đường dẫn bộ mã hóa"
+
+#. Settings search entry description. One-line summary of what the settings search entry controls.
+#: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
+msgid "Encoder path and content hint"
+msgstr ""
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
@@ -21747,6 +21809,11 @@ msgstr "Ẩn các kênh đã tắt thông báo theo mặc định"
 msgid "Hide muted channels by default?"
 msgstr "Ẩn các kênh đã tắt thông báo theo mặc định?"
 
+#. Label of a switch in the call details. When on, direct calls go through a relay server so the other person never sees your IP address.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Hide my IP address in direct calls"
+msgstr ""
+
 #. Short label for an advanced stream privacy preference.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
 msgid "Hide my stream preview thumbnail"
@@ -24311,6 +24378,11 @@ msgstr "Để trống nếu muốn tên người dùng ngẫu nhiên"
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Leave call"
 msgstr "Rời cuộc gọi"
+
+#. Button on the dialog shown after turning off direct connections in a peer-to-peer channel. Leaves the voice channel.
+#: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
+msgid "Leave channel"
+msgstr ""
 
 #. Destructive action label that removes the current user from a community.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -29539,6 +29611,12 @@ msgstr "Trên trang thanh toán, hãy thêm tên công ty, địa chỉ và mã 
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/SelfAssignableRoleListDecorations.tsx
 msgid "On the Roles page, in section {sectionNumber}"
 msgstr "Trên trang Vai trò, trong mục {sectionNumber}"
+
+#. Short status in a call that could connect people directly but is going through the voice server right now. Keep it short, it is shown as a small badge.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-direct-status"
+msgid "On the voice server"
+msgstr ""
 
 #. Label in front of the name and avatar the Operators' wall shows for this account right now.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
@@ -36423,6 +36501,11 @@ msgstr "Bắt đầu chia sẻ màn hình"
 msgid "Screen share stop"
 msgstr "Dừng chia sẻ màn hình"
 
+#. Shown in a direct call when someone shares their screen: the screen share still goes through the voice server.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Screen shares in this call go through the voice server."
+msgstr ""
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Status badge label shown on a live tile when the participant is sharing their screen.
 #: src/features/ui/components/LiveBadge.tsx
@@ -39940,6 +40023,11 @@ msgstr "Một số nội dung văn bản không được phép. Hãy sửa lại
 msgid "Some users can't be added"
 msgstr "Không thể thêm một số người dùng"
 
+#. Explains why a direct call moved back to the voice server: a third person is joining the call.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Someone else is joining."
+msgstr ""
+
 #. Plutonium page hero subtitle for gifted members. date is a formatted calendar date.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
 msgid "Someone gifted you {premiumProductName}. Your perks stay active until {date}."
@@ -40828,6 +40916,8 @@ msgid "Status:"
 msgstr "Trạng thái:"
 
 #. Button in the peer-to-peer connection failure dialog that closes the dialog and keeps the user in the call with the participants they can reach.
+#. Button on the dialog shown after turning off direct connections in a peer-to-peer channel. Keeps the user in the channel without audio or video.
+#: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Stay"
 msgstr "Ở lại"
@@ -42461,6 +42551,11 @@ msgstr "Bot đã được thêm vào <0>{destinationName}</0>."
 msgid "The bot has been added."
 msgstr "Bot đã được thêm."
 
+#. Explains why a direct call moved back to the voice server for a moment: the call is being moved between servers.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The call is moving to another voice server."
+msgstr ""
+
 #. Status shown when a device preview has not released the camera before the bounded handoff deadline.
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
 msgid "The camera preview is still stopping. Try streaming again in a moment."
@@ -42523,6 +42618,11 @@ msgstr "Ứng dụng cho máy tính có thể giữ bản sao của mỗi mục 
 #: src/features/updater/commands/UpdaterModalCommands.tsx
 msgid "The desktop update could not be downloaded. Try again from the update button when your connection is stable."
 msgstr "Không thể tải bản cập nhật cho máy tính. Hãy thử lại bằng nút cập nhật khi kết nối của bạn ổn định."
+
+#. Explains why a call moved back to the voice server: the direct connection to the other person stopped working.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The direct connection dropped. The app will try again."
+msgstr ""
 
 #. Activity log detail line under a deleted emoji, shown only when someone other than the person who deleted it had uploaded it. {user} is the user who uploaded the emoji, shown as a clickable user chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -42704,6 +42804,21 @@ msgstr "Số lượng pass đã thay đổi, vì vậy hãy đánh dấu lại �
 #: src/features/premium/components/operator_pass/checkout/OperatorPassShowcaseSlides.ts
 msgid "The Operator badge"
 msgstr "Huy hiệu Operator"
+
+#. Description under the direct connection switch in the call details.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The other person can see your IP address in a direct call unless you hide it."
+msgstr ""
+
+#. Explains why a call goes through the voice server: the other person uses the web app, which cannot connect directly.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The other person is on the web."
+msgstr ""
+
+#. Explains why a call goes through the voice server: the other person uses an app version without direct calls.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The other person's app can't connect directly."
+msgstr ""
 
 #. Activity log detail row under a removed channel permission override, listing the permissions it explicitly allowed before it was removed. It describes the removed override. It does not mean these permissions are allowed now. A permission override is a channel-level exception to the permissions of a role or member. It allows or denies chosen permissions in one channel or category only. Use the same word for override as the channel permissions settings, such as Add override. {permissions} is a list of permission names joined into one phrase, for example "View channel and Send messages". A long list ends with a count, for example "View channel, Send messages, and 3 more permissions".
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -43439,6 +43554,15 @@ msgstr "Kênh này có thể đăng 10 tin nhắn liên tiếp, sau đó thêm 1
 #: src/features/messaging/components/alerts/MessageCrosspostLimitModal.tsx
 msgid "This channel can publish 10 messages in a row, then one more every 6 minutes. Try again in a few minutes."
 msgstr "Kênh này có thể đăng 10 tin nhắn liên tiếp, sau đó thêm 1 tin nhắn sau mỗi 6 phút. Vui lòng thử lại sau vài phút."
+
+#. Error shown when someone on the web app tries to join a voice channel that is set to peer-to-peer on the new voice server. Browsers cannot connect directly to other people, so only the desktop app can join.
+#: src/features/voice/utils/VoiceMessageDescriptors.ts
+msgid "This channel connects people directly. Join it from the desktop app."
+msgstr ""
+
+#: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
+msgid "This channel connects people directly. With direct connections off, you stay in the channel but nobody can hear or see you, and you can't hear or see them, until you turn direct connections back on or leave."
+msgstr ""
 
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 msgid "This channel does not support webhooks."
@@ -45666,6 +45790,11 @@ msgstr "Bật/tắt chú thích"
 #: src/features/theme_settings/utils/ThemeSettingsMessageDescriptors.ts
 msgid "Turn custom CSS on or off"
 msgstr "Bật hoặc tắt CSS tùy chỉnh"
+
+#. Button on the dialog shown after turning off direct connections in a peer-to-peer channel. Restores direct connections so the user hears people again.
+#: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
+msgid "Turn direct connections back on"
+msgstr ""
 
 #. Button label that turns off streaming privacy.
 #. Security settings: confirm button for turning off passkey-based two-factor authentication.
@@ -50737,6 +50866,10 @@ msgstr "Bạn không thể cấp quyền mà mình không có trong kênh này."
 msgid "You can't have more than {maxBackgroundImages} backgrounds. Remove one to add a new background."
 msgstr "Bạn đã đạt giới hạn {maxBackgroundImages} ảnh nền. Hãy xóa bớt một ảnh để thêm ảnh nền mới."
 
+#: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
+msgid "You can't hear anyone right now"
+msgstr ""
+
 #. Title of the error modal shown when the user is banned from a community in Explore.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
 msgid "You can't join this community"
@@ -51249,6 +51382,11 @@ msgstr "Từ nay bạn sẽ không thể dùng đăng nhập một lần. Bạn 
 #: src/features/user/components/modals/tabs/account_security_tab/SecurityTab.tsx
 msgid "You won't be asked for a passkey after your password anymore. Your authenticator app stays as your second factor."
 msgstr "Sau khi nhập mật khẩu, bạn sẽ không còn bị yêu cầu dùng khóa truy cập nữa. Ứng dụng xác thực của bạn vẫn là yếu tố thứ hai."
+
+#. Shown in a voice channel that connects everyone directly after you turned direct connection off. Nobody can reach you until you turn it back on or leave the channel.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "You won't hear anyone in this channel until you turn direct connection back on or leave."
+msgstr ""
 
 #: src/features/app/components/floating/UserAreaPopout.tsx
 #: src/features/user/components/modals/StatusChangeBottomSheet.tsx

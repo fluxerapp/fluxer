@@ -119,6 +119,7 @@ interface VoiceConnectionPanelProps {
 	readonly processing: VoiceConnectionPanelProcessing;
 	readonly mediaRow: React.ReactNode;
 	readonly streaming: string | null;
+	readonly directLine?: string | null;
 	readonly stage: VoiceConnectionPanelStage | null;
 	readonly connectionId: VoiceConnectionPanelConnectionId | null;
 	readonly avatars: React.ReactNode;
@@ -141,6 +142,7 @@ export function VoiceConnectionPanel({
 	processing,
 	mediaRow,
 	streaming,
+	directLine = null,
 	stage,
 	connectionId,
 	avatars,
@@ -316,6 +318,15 @@ export function VoiceConnectionPanel({
 						{streaming}
 					</span>
 				</Tooltip>
+			)}
+			{directLine !== null && (
+				<span
+					className={styles.streamingLine}
+					role="status"
+					data-flx="voice.voice-connection-status.voice-connection-panel.direct-line"
+				>
+					{directLine}
+				</span>
 			)}
 			<div className={styles.mediaSection} data-flx="voice.voice-connection-status.voice-connection-panel.media-row">
 				{mediaRow}

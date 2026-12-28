@@ -24,6 +24,7 @@ import {NatsConfigPublisher} from '@app/api/instance/NatsConfigPublisher';
 import {Logger} from '@app/api/Logger';
 import {singleton} from '@app/api/middleware/Singleton';
 import {readOptionalEnv, readOptionalIntegerEnv} from '@app/api/utils/IntegerOptions';
+import {syncDirectSwitch} from '@app/api/voice/FluxerVoiceDirectSwitch';
 import {registerFluxerVoiceServerUp} from '@app/api/voice/FluxerVoiceMetrics';
 import {FluxerVoiceNodeLoad} from '@app/api/voice/FluxerVoiceNodeLoad';
 import {FluxerVoicePlacement} from '@app/api/voice/FluxerVoicePlacement';
@@ -411,7 +412,10 @@ function createVoiceSession(): VoiceResourceSession {
 		const nodeLoad = new FluxerVoiceNodeLoad();
 		const fluxerVoice = new FluxerVoiceService(topology, nodeLoad);
 		const health = new VoiceBackendHealthSource(topology, {
-			sampleFluxerVoice: (server) => nodeLoad.sample(fluxerVoice, server),
+			sampleFluxerVoice: async (server) => {
+				await nodeLoad.sample(fluxerVoice, server);
+				await syncDirectSwitch(fluxerVoice, server, nodeLoad.boot(server)?.bootId ?? null);
+			},
 			fluxerVoiceBoot: (server) => nodeLoad.boot(server)?.bootId ?? null,
 			onDown: publishVoiceServersDown,
 			onUp: publishVoiceServersUp,

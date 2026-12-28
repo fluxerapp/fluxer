@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 pub mod ladder;
+mod link;
 mod pacer;
 mod red;
 mod reports;
@@ -11,6 +12,7 @@ pub mod wire;
 use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
+use fluxer_voice_protocol::direct::DirectGrantEntry;
 use fluxer_voice_protocol::media_contract::{
     AUDIO_PAYLOAD_TYPE, AUDIO_RED_BLOCK_LEN_MAX, MEDIA_DATAGRAM_KIND_LEN, MEDIA_DATAGRAM_LEN_MAX,
     RTP_AUDIO_LEVEL_EXTENSION_ID, RTP_AUDIO_RED_PAYLOAD_TYPE,
@@ -63,7 +65,7 @@ use crate::bwe::{
     UplinkBwe,
 };
 use crate::clock::{Micros, deadline_after};
-use crate::migrate::PathRole;
+use crate::migrate::{LINK_SLOTS, PathRole};
 use crate::recv::budget::CpuPressure;
 use crate::session::{
     AudioLimits, AudioSource, LayerLimit, MediaError, SessionStats, SinkWant, SourceLimit,
@@ -72,6 +74,13 @@ use crate::session::{
 use crate::transport::EcnCounts;
 use crate::transport::queue::TransmitQueue;
 use crate::voice::{LossPolicy, OpusSettings, VoiceGate, complexity_for};
+#[cfg(feature = "direct")]
+pub(crate) use link::MESH_UPLINK_SEED_BPS;
+use link::{
+    LinkAdmit, LinkSend, LinkSent, MESH_OVERUSE_WINDOW, MESH_QUIET_RAISE, MESH_RAISE_PERMILLE,
+    MESH_SHARED_KEEP_PERMILLE, MESH_SHARED_LINKS_MIN, MESH_STEP_SPACING, MeshCeiling, audio_index,
+    video_index,
+};
 pub(crate) use red::FeedbackLoss;
 use red::{RedHold, write_backlog_blocks};
 
@@ -96,6 +105,8 @@ const RTP_PADDING_BIT: u8 = 0x20;
 pub const AUDIO_LEVEL_SILENCE_DBOV: u8 = 127;
 
 pub const LOCAL_KEYFRAME_REQUEST_INTERVAL: Duration = Duration::from_millis(500);
+
+const LINK_AUDIO_RESERVE_BPS: u32 = 64_000;
 
 const LOCAL_VIDEO_LAYERS_MAX: usize = 2 * VIDEO_LAYERS_MAX as usize;
 
@@ -209,6 +220,8 @@ struct VideoLayerSender {
     rid: Option<RtpOneByteHeaderExtension>,
     repaired_rid: Option<RtpOneByteHeaderExtension>,
     sequence: u16,
+    link_packets: u16,
+    hosted_floor: Option<(u16, u32)>,
     rtx_sequence: u16,
     codec: Option<VideoRtpCodec>,
     continuous: bool,
@@ -220,6 +233,7 @@ struct VideoLayerSender {
     fec: FecEncoder,
     last_timestamp: Option<u32>,
     frame_rate: f64,
+    framed_at: Option<Micros>,
 }
 
 const FEC_FRAME_RATE_DEFAULT: f64 = 30.0;
@@ -329,6 +343,7 @@ impl TrackRoute {
 pub(crate) struct LaneQueues<'q> {
     pub(crate) primary: &'q mut TransmitQueue,
     pub(crate) moving: Option<&'q mut TransmitQueue>,
+    pub(crate) links: [Option<&'q mut TransmitQueue>; LINK_SLOTS],
 }
 
 impl LaneQueues<'_> {
@@ -336,8 +351,26 @@ impl LaneQueues<'_> {
         match role {
             PathRole::Primary => Some(&mut *self.primary),
             PathRole::Moving => self.moving.as_deref_mut(),
+            PathRole::Link(slot) => self
+                .links
+                .get_mut(usize::from(slot))
+                .and_then(|queue| queue.as_deref_mut()),
         }
     }
+}
+
+fn link_role(slot: usize) -> PathRole {
+    PathRole::Link(u8::try_from(slot).expect("link slots fit u8"))
+}
+
+struct VideoOut {
+    role: PathRole,
+    ssrc: u32,
+    payload_type: u8,
+    first: u16,
+    timestamp: u32,
+    switching: bool,
+    stream: Vec<u8>,
 }
 
 pub(crate) struct SendPath {
@@ -346,6 +379,9 @@ pub(crate) struct SendPath {
     retransmit: RtpRetransmitCache,
     primary: Lane,
     moving: Option<Lane>,
+    links: [Option<LinkSend>; LINK_SLOTS],
+    mesh_room: bool,
+    mesh: MeshCeiling,
     dual_audio: bool,
     routes: [TrackRoute; 2],
     switched: Vec<VideoTrack>,
@@ -398,6 +434,8 @@ impl SendPath {
                 rid,
                 repaired_rid,
                 sequence: 0,
+                link_packets: 0,
+                hosted_floor: None,
                 rtx_sequence: 0,
                 codec: None,
                 continuous: false,
@@ -409,6 +447,7 @@ impl SendPath {
                 fec: FecEncoder::new(),
                 last_timestamp: None,
                 frame_rate: FEC_FRAME_RATE_DEFAULT,
+                framed_at: None,
             });
         }
         assert!(video.len() <= LOCAL_VIDEO_LAYERS_MAX);
@@ -422,6 +461,9 @@ impl SendPath {
             retransmit: RtpRetransmitCache::new(),
             primary: Lane::new(bwe.initial_pacing_bps()),
             moving: None,
+            links: [const { None }; LINK_SLOTS],
+            mesh_room: false,
+            mesh: MeshCeiling::new(),
             dual_audio: false,
             routes: [TrackRoute::PRIMARY; 2],
             switched: Vec::with_capacity(VIDEO_TRACKS.len()),
@@ -534,6 +576,9 @@ impl SendPath {
         if let Some(lane) = self.moving.as_mut() {
             lane.paced.clear();
         }
+        for link in self.links.iter_mut().flatten() {
+            link.lane.paced.clear();
+        }
         self.retransmit.empty();
         self.keyframe_requests = LayerSet::default();
         self.bwe.end_suspensions(now);
@@ -563,13 +608,25 @@ impl SendPath {
         match role {
             PathRole::Primary => Some(&self.primary),
             PathRole::Moving => self.moving.as_ref(),
+            PathRole::Link(slot) => self.link(slot).map(|link| &link.lane),
         }
+    }
+
+    fn link(&self, slot: u8) -> Option<&LinkSend> {
+        self.links.get(usize::from(slot)).and_then(Option::as_ref)
+    }
+
+    fn link_mut(&mut self, slot: u8) -> Option<&mut LinkSend> {
+        self.links
+            .get_mut(usize::from(slot))
+            .and_then(Option::as_mut)
     }
 
     fn lane_mut(&mut self, role: PathRole) -> Option<&mut Lane> {
         match role {
             PathRole::Primary => Some(&mut self.primary),
             PathRole::Moving => self.moving.as_mut(),
+            PathRole::Link(slot) => self.link_mut(slot).map(|link| &mut link.lane),
         }
     }
 
@@ -588,6 +645,9 @@ impl SendPath {
         self.primary.paced.advance(now);
         if let Some(moving) = &mut self.moving {
             moving.paced.advance(now);
+        }
+        for link in self.links.iter_mut().flatten() {
+            link.lane.paced.advance(now);
         }
     }
 
@@ -667,13 +727,8 @@ impl SendPath {
     }
 
     pub(crate) fn on_uplink_blocked(&mut self, role: PathRole, now: Micros) {
-        match role {
-            PathRole::Primary => self.primary.red.on_blocked(now),
-            PathRole::Moving => {
-                if let Some(lane) = self.moving.as_mut() {
-                    lane.red.on_blocked(now);
-                }
-            }
+        if let Some(lane) = self.lane_mut(role) {
+            lane.red.on_blocked(now);
         }
     }
 
@@ -720,6 +775,9 @@ impl SendPath {
         self.primary.paced.clear();
         self.moving = None;
         self.bwe.close_moving();
+        self.links = [const { None }; LINK_SLOTS];
+        self.bwe.close_links(Micros::ZERO);
+        self.mesh = MeshCeiling::new();
         self.end_move_routes();
         self.retransmit.empty();
         self.keyframe_requests = LayerSet::default();
@@ -877,7 +935,30 @@ impl SendPath {
         queues: &mut LaneQueues<'_>,
         stats: &mut SessionStats,
     ) -> Result<(), MediaError> {
-        let datagram_len_max = self.primary.datagram_len_max;
+        let mut roles = [PathRole::Primary; LINK_SLOTS];
+        let mut count = 0;
+        for (slot, link) in self.links.iter().enumerate() {
+            if queues.links[slot].is_some()
+                && link.as_ref().is_some_and(|link| link.routes_audio(source))
+            {
+                roles[count] = link_role(slot);
+                count += 1;
+            }
+        }
+        if count == 0 {
+            if self.mesh_room {
+                self.audio_sender(source).previous = None;
+                return Ok(());
+            }
+            count = 1;
+        }
+        let roles = &roles[..count];
+        let datagram_len_max = roles
+            .iter()
+            .filter_map(|role| self.lane(*role))
+            .map(|lane| lane.datagram_len_max)
+            .min()
+            .expect("an audio lane exists");
         let sender = self.audio_sender(source);
         let ssrc = sender.ssrc.ok_or(MediaError::UnassignedSource)?;
         let sealed: &[u8] = match seal.map(|seal| seal(opus)) {
@@ -888,13 +969,22 @@ impl SendPath {
                 return Err(error);
             }
         };
-        let transport_cc = self.primary.peek_transport_cc();
-        let has_red = self.primary.red.has_red(now) && !self.bwe.red_yielded();
+        let yielded = self.bwe.red_yielded();
+        let mut wants_red = [false; LINK_SLOTS];
+        for (index, role) in roles.iter().enumerate() {
+            wants_red[index] =
+                !yielded && self.lane(*role).is_some_and(|lane| lane.red.has_red(now));
+        }
+        let any_red = wants_red[..count].iter().any(|red| *red);
+        let transport_cc = self
+            .lane(roles[0])
+            .expect("the audio lane exists")
+            .peek_transport_cc();
         let sender = self.audio_sender(source);
         let previous = sender
             .previous
             .take()
-            .filter(|previous| has_red && previous.len() <= AUDIO_RED_BLOCK_LEN_MAX);
+            .filter(|previous| any_red && previous.len() <= AUDIO_RED_BLOCK_LEN_MAX);
         let parts = RtpPacketParts {
             payload_type: RTP_AUDIO_RED_PAYLOAD_TYPE,
             sequence: sender.sequence,
@@ -907,7 +997,6 @@ impl SendPath {
                 .expect("one byte fits the audio level extension"),
             transport_cc,
         ];
-        let mut datagram = Vec::with_capacity(datagram_len_max);
         let encode = |previous: Option<&[u8]>, datagram: &mut Vec<u8>| {
             datagram.clear();
             let payload = encode_red_payload(AUDIO_PAYLOAD_TYPE, sealed, previous)
@@ -922,37 +1011,79 @@ impl SendPath {
             .map_err(|_| MediaError::InvalidFrame)?;
             Ok::<usize, MediaError>(payload.len())
         };
-        let mut payload_len = encode(previous.as_deref(), &mut datagram)?;
-        let mut red = previous.is_some();
-        if datagram.len() > datagram_len_max && red {
-            payload_len = encode(None, &mut datagram)?;
-            red = false;
-        }
-        if datagram.len() > datagram_len_max {
+        let mut plain = Vec::with_capacity(datagram_len_max);
+        let plain_len = encode(None, &mut plain)?;
+        if plain.len() > datagram_len_max {
             return Err(MediaError::InvalidFrame);
         }
+        let mut redundant = None;
+        if let Some(previous) = previous.as_deref() {
+            let mut datagram = Vec::with_capacity(datagram_len_max);
+            let payload_len = encode(Some(previous), &mut datagram)?;
+            if datagram.len() <= datagram_len_max {
+                redundant = Some((datagram, payload_len));
+            }
+        }
+        let red = redundant.is_some();
         sender.sequence = sender.sequence.wrapping_add(1);
         let previous_len = previous.as_ref().filter(|_| red).map_or(0, Bytes::len);
         sender.previous = Some(Bytes::copy_from_slice(sealed));
-        let len = datagram.len();
-        self.bwe
-            .on_audio_sent(source, len.saturating_sub(sealed.len() + previous_len), red);
-        if red {
-            self.primary.red.on_red_sent(len);
-        }
-        let copy = self.dual_audio.then(|| datagram.clone());
+        let wire_len = redundant
+            .as_ref()
+            .map_or(plain.len(), |(datagram, _)| datagram.len());
+        self.bwe.on_audio_sent(
+            source,
+            wire_len.saturating_sub(sealed.len() + previous_len),
+            red,
+        );
+        let offset = MEDIA_DATAGRAM_KIND_LEN + transport_cc_value_offset(&extensions);
+        let copy = (self.dual_audio && roles == [PathRole::Primary]).then(|| {
+            redundant
+                .as_ref()
+                .map_or_else(|| plain.clone(), |(datagram, _)| datagram.clone())
+        });
         let mut sent = false;
-        if queues.primary.push_audio(datagram).is_ok() {
-            let sequence = self.primary.transport_cc_sequence;
-            self.bwe.on_sent(PathRole::Primary, sequence, now, len);
-            self.primary.commit_transport_cc();
-            sent = true;
-        } else {
-            self.primary.red.on_blocked(now);
-            stats.datagrams_dropped_send_full += 1;
+        let mut payload_len = plain_len;
+        for (index, role) in roles.iter().enumerate() {
+            let use_red = wants_red[index] && redundant.is_some();
+            let mut datagram = match (&redundant, use_red) {
+                (Some((datagram, len)), true) => {
+                    payload_len = payload_len.max(*len);
+                    datagram.clone()
+                }
+                _ => plain.clone(),
+            };
+            let len = datagram.len();
+            let Some(queue) = queues.get(*role) else {
+                continue;
+            };
+            let lane = match *role {
+                PathRole::Primary => &mut self.primary,
+                PathRole::Moving => continue,
+                PathRole::Link(slot) => match self
+                    .links
+                    .get_mut(usize::from(slot))
+                    .and_then(Option::as_mut)
+                {
+                    Some(link) => &mut link.lane,
+                    None => continue,
+                },
+            };
+            let sequence = lane.transport_cc_sequence;
+            datagram[offset..offset + 2].copy_from_slice(&sequence.to_be_bytes());
+            if use_red {
+                lane.red.on_red_sent(len);
+            }
+            if queue.push_audio(datagram).is_ok() {
+                lane.commit_transport_cc();
+                self.bwe.on_sent(*role, sequence, now, len);
+                sent = true;
+            } else {
+                lane.red.on_blocked(now);
+                stats.datagrams_dropped_send_full += 1;
+            }
         }
         if let Some(copy) = copy {
-            let offset = MEDIA_DATAGRAM_KIND_LEN + transport_cc_value_offset(&extensions);
             sent |= self.send_moving_copy(copy, offset, now, queues, stats);
         }
         if !sent {
@@ -1073,6 +1204,15 @@ impl SendPath {
         stats.move_probes_sent += 1;
     }
 
+    fn links_route_video(&self, track: VideoTrack) -> bool {
+        self.mesh_room
+            || self
+                .links
+                .iter()
+                .flatten()
+                .any(|link| link.routes_video(track))
+    }
+
     fn video_route(&mut self, track: VideoTrack, timestamp: u32) -> PathRole {
         let index = track_index(track);
         let route = self.routes[index];
@@ -1162,10 +1302,51 @@ impl SendPath {
         let index = self
             .layer_index(frame.track, frame.layer)
             .ok_or(MediaError::UnassignedSource)?;
-        let role = self.video_route(frame.track, frame.rtp_timestamp);
-        let transmits = queues
-            .get(role)
-            .expect("a source routes to the moving connection only while it is connected");
+        self.video[index].framed_at = Some(now);
+        let mut outs: Vec<VideoOut> = Vec::with_capacity(LINK_SLOTS);
+        if self.links_route_video(frame.track) {
+            for (slot, link) in self.links.iter().enumerate() {
+                let Some(link) = link.as_ref().filter(|link| link.routes_video(frame.track)) else {
+                    continue;
+                };
+                if queues.links[slot].is_none() {
+                    continue;
+                }
+                let Some(track) = link.track(frame.track) else {
+                    continue;
+                };
+                let LinkAdmit::Send { switching } = track.admit(frame.layer, frame.keyframe) else {
+                    continue;
+                };
+                outs.push(VideoOut {
+                    role: link_role(slot),
+                    ssrc: track.egress_ssrc,
+                    payload_type: track.payload_type,
+                    first: track.next_sequence,
+                    timestamp: frame.rtp_timestamp,
+                    switching,
+                    stream: Vec::new(),
+                });
+            }
+            if outs.is_empty() {
+                self.video[index].observe_frame(frame.rtp_timestamp);
+                self.bwe.on_video_frame(frame.track, now);
+                return Ok(());
+            }
+        } else {
+            let role = self.video_route(frame.track, frame.rtp_timestamp);
+            let sender = &self.video[index];
+            outs.push(VideoOut {
+                role,
+                ssrc: sender.ssrc,
+                payload_type: codec_payload_types(frame.codec).0,
+                first: sender.sequence.wrapping_sub(sender.link_packets),
+                timestamp: frame.rtp_timestamp,
+                switching: false,
+                stream: Vec::new(),
+            });
+        }
+        let linked = outs.iter().any(|out| out.role.is_link());
         let sender = &self.video[index];
         if frame.keyframe && frame.temporal.id() != 0 {
             stats.video_frames_dropped += 1;
@@ -1179,7 +1360,25 @@ impl SendPath {
             stats.video_frames_dropped += 1;
             return Err(MediaError::KeyframeRequired);
         }
-        if frame.keyframe && !transmits.accepts_keyframe(sender.ssrc) {
+        let frame_rate = sender.frame_rate;
+        for out in &mut outs {
+            let PathRole::Link(slot) = out.role else {
+                continue;
+            };
+            if let Some(track) = self
+                .link_mut(slot)
+                .and_then(|link| link.track_mut(frame.track))
+            {
+                out.timestamp = track.begin_frame(frame.rtp_timestamp, frame_rate, out.switching);
+            }
+        }
+        if frame.keyframe
+            && !outs.iter().all(|out| {
+                queues
+                    .get(out.role)
+                    .is_some_and(|transmits| transmits.accepts_keyframe(out.ssrc))
+            })
+        {
             self.video[index].continuous = false;
             self.request_keyframe_at(index, now);
             stats.video_frames_dropped += 1;
@@ -1202,9 +1401,13 @@ impl SendPath {
         };
         let sized = !frame.access_unit.is_empty()
             && frame.access_unit.len() <= VOICE_VIDEO_PROTOCOL_FRAME_BYTES_MAX;
-        let payload_len_max = self
-            .video_payload_len_max(index, frame.codec, frame.temporal, role)
-            .filter(|_| sized);
+        let payload_len_max = outs
+            .iter()
+            .filter_map(|out| {
+                self.video_payload_len_max(index, frame.codec, frame.temporal, out.role)
+            })
+            .min()
+            .filter(|_| sized && outs.iter().all(|out| self.lane(out.role).is_some()));
         let picture = match frame.codec {
             VideoRtpCodec::Vp8 | VideoRtpCodec::Vp9 => {
                 self.video[index].pictures.next(frame.temporal)
@@ -1237,27 +1440,30 @@ impl SendPath {
         });
         let (payload_type, _) = codec_payload_types(frame.codec);
         self.video[index].observe_frame(frame.rtp_timestamp);
-        let fec_params = (self.video_fec && role == PathRole::Primary && !frame.keyframe)
+        let hosted_only = outs.len() == 1 && outs[0].role == PathRole::Primary;
+        let fec_params = (self.video_fec && hosted_only && !frame.keyframe)
             .then(|| self.fec.params(self.video[index].frame_rate, now))
             .flatten();
         self.video[index].fec.set_params(fec_params);
         if frame.keyframe {
             self.video[index].fec.reset();
         }
-        let (ssrc, first_sequence, rid) = {
+        let (ssrc, first_sequence, sender_rid) = {
             let sender = &self.video[index];
             (sender.ssrc, sender.sequence, sender.rid)
         };
-        let mut stream = Vec::new();
         if frame.keyframe {
-            stream.reserve(frame.access_unit.len() + packet_count * (MEDIA_DATAGRAM_LEN_MAX / 8));
-            encode_keyframe_header(
-                &mut stream,
-                &KeyframeStreamHeader {
-                    ssrc,
-                    group_id: frame.rtp_timestamp,
-                },
-            );
+            for out in &mut outs {
+                out.stream
+                    .reserve(frame.access_unit.len() + packet_count * (MEDIA_DATAGRAM_LEN_MAX / 8));
+                encode_keyframe_header(
+                    &mut out.stream,
+                    &KeyframeStreamHeader {
+                        ssrc: out.ssrc,
+                        group_id: out.timestamp,
+                    },
+                );
+            }
         }
         let mut packet = Vec::with_capacity(MEDIA_DATAGRAM_LEN_MAX);
         let mut body = Vec::with_capacity(MEDIA_DATAGRAM_LEN_MAX);
@@ -1274,42 +1480,12 @@ impl SendPath {
                 })
                 .expect("a dependency descriptor fits its extension")
             });
-            let lane = match role {
-                PathRole::Primary => &mut self.primary,
-                PathRole::Moving => self
-                    .moving
-                    .as_mut()
-                    .expect("a source routes to the moving lane only while it is open"),
-            };
-            let transport_cc = lane.peek_transport_cc();
-            let mut extensions = [transport_cc; 3];
-            let mut count = 0;
-            for extension in [dd, rid].into_iter().flatten() {
-                extensions[count] = extension;
-                count += 1;
-            }
-            if !frame.keyframe {
-                extensions[count] = transport_cc;
-                count += 1;
-            }
-            let sequence = first_sequence.wrapping_add(
-                u16::try_from(packet_index).expect("a frame has fewer packets than u16"),
-            );
-            let parts = RtpPacketParts {
-                payload_type,
-                sequence,
-                timestamp: frame.rtp_timestamp,
-                ssrc,
-                marker: last,
-            };
-            packet.clear();
+            let step = u16::try_from(packet_index).expect("a frame has fewer packets than u16");
+            let sequence = first_sequence.wrapping_add(step);
             body.clear();
             body.resize(payload.len(), 0);
             payload.copy_to_slice(&mut body);
             payload_octets += body.len();
-            encode_rtp_packet(parts, &extensions[..count], &[&body], &mut packet)
-                .expect("a packetised payload encodes");
-            assert!(packet.len() < lane.datagram_len_max);
             self.retransmit
                 .store_packetized_video_payload(
                     &RtpFrame {
@@ -1325,82 +1501,165 @@ impl SendPath {
                     now,
                 )
                 .expect("a sent video payload fits the retransmit cache");
-            if frame.keyframe {
-                write_varint(
-                    &mut stream,
-                    u64::try_from(packet.len()).expect("a packet length fits u64"),
-                );
-                stream.extend_from_slice(&packet);
-                continue;
-            }
-            let mut datagram = Vec::with_capacity(packet.len() + MEDIA_DATAGRAM_KIND_LEN);
-            datagram.push(MediaDatagramKind::Rtp.value());
-            datagram.extend_from_slice(&packet);
-            let offset = MEDIA_DATAGRAM_KIND_LEN + transport_cc_value_offset(&extensions[..count]);
-            if !lane.paced.push(now, offset, datagram) {
-                stats.datagrams_dropped_paced += 1;
-            }
-            let protected = FecMediaPacket {
-                sequence,
-                payload_type,
-                marker: last,
-                timestamp: frame.rtp_timestamp,
-                extensions: extensions[..count - 1]
-                    .iter()
-                    .try_fold(
-                        None::<RtpOneByteHeaderExtension>,
-                        |set, extension| match set {
-                            None => Ok(Some(*extension)),
-                            Some(set) => set.append(*extension).map(Some),
-                        },
-                    )
-                    .expect("the packet's extensions form one set"),
-                payload: &body,
-            };
-            self.video[index].fec.push(&protected, &mut |generated| {
-                let mut datagram = Vec::with_capacity(MEDIA_DATAGRAM_LEN_MAX);
-                encode_media_datagram(
-                    MediaDatagramKind::Fec,
-                    RtpPacketParts {
-                        payload_type: RTP_VIDEO_FEC_PAYLOAD_TYPE,
-                        sequence: generated.sequence,
-                        timestamp: generated.timestamp,
-                        ssrc,
-                        marker: false,
-                    },
-                    &[transport_cc],
-                    &[generated.body],
-                    &mut datagram,
-                )
-                .expect("an FEC packet encodes");
-                if datagram.len() > lane.datagram_len_max {
-                    return;
+            for out in &mut outs {
+                let rid = sender_rid.filter(|_| !out.role.is_link());
+                let wire_sequence = out.first.wrapping_add(step);
+                if let PathRole::Link(slot) = out.role
+                    && let Some(track) = self
+                        .links
+                        .get_mut(usize::from(slot))
+                        .and_then(Option::as_mut)
+                        .and_then(|link| link.track_mut(frame.track))
+                {
+                    track.record(LinkSent {
+                        sequence: wire_sequence,
+                        layer: frame.layer,
+                        raw: sequence,
+                        timestamp: out.timestamp,
+                    });
                 }
-                let offset = MEDIA_DATAGRAM_KIND_LEN + transport_cc_value_offset(&[transport_cc]);
-                if lane.paced.push(now, offset, datagram) {
-                    stats.fec_packets_sent += 1;
-                } else {
+                let lane = match out.role {
+                    PathRole::Primary => &mut self.primary,
+                    PathRole::Moving => self
+                        .moving
+                        .as_mut()
+                        .expect("a source routes to the moving lane only while it is open"),
+                    PathRole::Link(slot) => {
+                        &mut self
+                            .links
+                            .get_mut(usize::from(slot))
+                            .and_then(Option::as_mut)
+                            .expect("a source routes to a link lane only while it is open")
+                            .lane
+                    }
+                };
+                let transport_cc = lane.peek_transport_cc();
+                let mut extensions = [transport_cc; 3];
+                let mut count = 0;
+                for extension in [dd, rid].into_iter().flatten() {
+                    extensions[count] = extension;
+                    count += 1;
+                }
+                if !frame.keyframe {
+                    extensions[count] = transport_cc;
+                    count += 1;
+                }
+                let parts = RtpPacketParts {
+                    payload_type: out.payload_type,
+                    sequence: wire_sequence,
+                    timestamp: out.timestamp,
+                    ssrc: out.ssrc,
+                    marker: last,
+                };
+                packet.clear();
+                encode_rtp_packet(parts, &extensions[..count], &[&body], &mut packet)
+                    .expect("a packetised payload encodes");
+                assert!(packet.len() < lane.datagram_len_max);
+                if frame.keyframe {
+                    write_varint(
+                        &mut out.stream,
+                        u64::try_from(packet.len()).expect("a packet length fits u64"),
+                    );
+                    out.stream.extend_from_slice(&packet);
+                    continue;
+                }
+                let mut datagram = Vec::with_capacity(packet.len() + MEDIA_DATAGRAM_KIND_LEN);
+                datagram.push(MediaDatagramKind::Rtp.value());
+                datagram.extend_from_slice(&packet);
+                let offset =
+                    MEDIA_DATAGRAM_KIND_LEN + transport_cc_value_offset(&extensions[..count]);
+                if !lane.paced.push(now, offset, datagram) {
                     stats.datagrams_dropped_paced += 1;
                 }
-            });
+                if !hosted_only {
+                    continue;
+                }
+                let protected = FecMediaPacket {
+                    sequence: wire_sequence,
+                    payload_type,
+                    marker: last,
+                    timestamp: frame.rtp_timestamp,
+                    extensions: extensions[..count - 1]
+                        .iter()
+                        .try_fold(
+                            None::<RtpOneByteHeaderExtension>,
+                            |set, extension| match set {
+                                None => Ok(Some(*extension)),
+                                Some(set) => set.append(*extension).map(Some),
+                            },
+                        )
+                        .expect("the packet's extensions form one set"),
+                    payload: &body,
+                };
+                self.video[index].fec.push(&protected, &mut |generated| {
+                    let mut datagram = Vec::with_capacity(MEDIA_DATAGRAM_LEN_MAX);
+                    encode_media_datagram(
+                        MediaDatagramKind::Fec,
+                        RtpPacketParts {
+                            payload_type: RTP_VIDEO_FEC_PAYLOAD_TYPE,
+                            sequence: generated.sequence,
+                            timestamp: generated.timestamp,
+                            ssrc,
+                            marker: false,
+                        },
+                        &[transport_cc],
+                        &[generated.body],
+                        &mut datagram,
+                    )
+                    .expect("an FEC packet encodes");
+                    if datagram.len() > lane.datagram_len_max {
+                        return;
+                    }
+                    let offset =
+                        MEDIA_DATAGRAM_KIND_LEN + transport_cc_value_offset(&[transport_cc]);
+                    if lane.paced.push(now, offset, datagram) {
+                        stats.fec_packets_sent += 1;
+                    } else {
+                        stats.datagrams_dropped_paced += 1;
+                    }
+                });
+            }
         }
         self.packetization.finish_frame();
         self.bwe.on_video_frame(frame.track, now);
         let sender = &mut self.video[index];
-        sender.sequence = first_sequence
-            .wrapping_add(u16::try_from(packet_count).expect("a frame has fewer packets than u16"));
+        let sent = u16::try_from(packet_count).expect("a frame has fewer packets than u16");
+        sender.sequence = first_sequence.wrapping_add(sent);
+        if linked {
+            sender.link_packets = sender.link_packets.wrapping_add(sent);
+            sender.hosted_floor = Some((sender.sequence.wrapping_sub(sender.link_packets), 0));
+        } else if let Some((floor, since)) = sender.hosted_floor {
+            let since = since.saturating_add(u32::from(sent));
+            sender.hosted_floor = (since <= u32::from(u16::MAX)).then_some((floor, since));
+        }
         sender.report.on_capture(frame.rtp_timestamp, now);
         sender.report.on_sent(
             u32::try_from(packet_count).expect("a packet count fits u32"),
             payload_octets,
             now,
         );
+        for out in &outs {
+            let PathRole::Link(slot) = out.role else {
+                continue;
+            };
+            if let Some(track) = self
+                .link_mut(slot)
+                .and_then(|link| link.track_mut(frame.track))
+            {
+                track.finish_frame(frame.layer, sent, out.timestamp, out.switching);
+            }
+        }
         if frame.keyframe {
-            let queued = transmits.push_keyframe(ssrc, stream);
-            assert!(queued);
+            for out in outs {
+                let queued = queues
+                    .get(out.role)
+                    .is_some_and(|transmits| transmits.push_keyframe(out.ssrc, out.stream));
+                assert!(queued);
+            }
             stats.video_packets_sent +=
                 u64::try_from(packet_count).expect("a packet count fits u64");
             stats.keyframe_streams_queued += 1;
+            let sender = &mut self.video[index];
             sender.continuous = true;
             sender.codec = Some(frame.codec);
             sender.temporal_layers = frame.temporal.count();
@@ -1422,6 +1681,8 @@ impl SendPath {
         sender_report: &mut impl FnMut(SenderReportInput),
     ) -> bool {
         let mut lost = Vec::new();
+        let mut link_lost = Vec::new();
+        let mut link_keyframes = Vec::new();
         let mut keyframes = LayerSet::default();
         let mut fraction_lost = None;
         let mut feedback_loss = FeedbackLoss::default();
@@ -1462,7 +1723,9 @@ impl SendPath {
                     lost: sequences,
                     ..
                 } => {
-                    if let Some(index) = index_of(media_ssrc) {
+                    if role.is_link() {
+                        link_lost.extend(sequences.iter().map(|sequence| (media_ssrc, *sequence)));
+                    } else if let Some(index) = index_of(media_ssrc) {
                         lost.extend(sequences.iter().map(|sequence| (index, *sequence)));
                     }
                 }
@@ -1479,13 +1742,17 @@ impl SendPath {
                     }
                 }
                 RtcpFeedbackRef::Pli { media_ssrc, .. } => {
-                    if let Some(index) = index_of(media_ssrc) {
+                    if role.is_link() {
+                        link_keyframes.push(media_ssrc);
+                    } else if let Some(index) = index_of(media_ssrc) {
                         keyframes.insert(index);
                     }
                 }
                 RtcpFeedbackRef::Fir { entries, .. } => {
                     for entry in entries {
-                        if let Some(index) = index_of(entry.media_ssrc) {
+                        if role.is_link() {
+                            link_keyframes.push(entry.media_ssrc);
+                        } else if let Some(index) = index_of(entry.media_ssrc) {
                             keyframes.insert(index);
                         }
                     }
@@ -1507,11 +1774,7 @@ impl SendPath {
         }
         if feedback_loss != FeedbackLoss::default() {
             let estimate_bps = self.bwe.target_bps(role);
-            let lane = match role {
-                PathRole::Primary => Some(&mut self.primary),
-                PathRole::Moving => self.moving.as_mut(),
-            };
-            if let Some(lane) = lane {
+            if let Some(lane) = self.lane_mut(role) {
                 lane.red.on_feedback(feedback_loss, estimate_bps, now);
             }
         }
@@ -1533,10 +1796,613 @@ impl SendPath {
         for index in keyframes.indices() {
             self.request_keyframe_at(index, now);
         }
+        if let PathRole::Link(slot) = role {
+            for ssrc in link_keyframes {
+                self.request_link_keyframe(slot, ssrc, now);
+            }
+        }
         for (index, sequence) in lost {
             self.retransmit(index, sequence, now, role, stats);
         }
+        if let PathRole::Link(slot) = role {
+            for (ssrc, sequence) in link_lost {
+                self.retransmit_link(slot, ssrc, sequence, now, stats);
+            }
+        }
         true
+    }
+
+    pub(crate) fn request_link_keyframe(&mut self, slot: u8, egress_ssrc: u32, now: Micros) {
+        if !self.publishing {
+            return;
+        }
+        let Some((track, layer)) = self.link(slot).and_then(|link| {
+            let (track, link_track) = link.track_by_egress(egress_ssrc)?;
+            Some((track, link_track.requested_layer()?))
+        }) else {
+            return;
+        };
+        if let Some(index) = self.layer_index(track, layer) {
+            self.request_keyframe_at(index, now);
+        }
+    }
+
+    fn retransmit_link(
+        &mut self,
+        slot: u8,
+        egress_ssrc: u32,
+        sequence: u16,
+        now: Micros,
+        stats: &mut SessionStats,
+    ) {
+        let Some(link) = self.links.get(usize::from(slot)).and_then(Option::as_ref) else {
+            return;
+        };
+        let Some((track, link_track)) = link.track_by_egress(egress_ssrc) else {
+            return;
+        };
+        let Some(rtx_ssrc) = link_track.egress_rtx else {
+            return;
+        };
+        let Some(sent) = link_track.lookup(sequence) else {
+            return;
+        };
+        let Some(index) = self.layer_index(track, sent.layer) else {
+            return;
+        };
+        let repair = Repair {
+            ssrc: egress_ssrc,
+            sequence,
+        };
+        if link.lane.paced.retransmit_waits(repair) {
+            return;
+        }
+        let transport_cc = link.lane.peek_transport_cc();
+        let media_ssrc = self.video[index].ssrc;
+        self.rtx_payload.clear();
+        let Some(cached) =
+            self.retransmit
+                .copy_payload_into(media_ssrc, sent.raw, now, &mut self.rtx_payload)
+        else {
+            return;
+        };
+        let Some(payload_type) = rtx_payload_type(link_track.payload_type) else {
+            return;
+        };
+        let mut extensions = [transport_cc; 2];
+        let mut count = 0;
+        let cached_extensions = cached
+            .header_extension
+            .map_or(0, |set| set.extension_count());
+        for position in 0..cached_extensions.min(1) {
+            extensions[count] = cached
+                .header_extension
+                .and_then(|set| set.extension_at(position))
+                .expect("a cached extension index is in range");
+            count += 1;
+        }
+        extensions[count] = transport_cc;
+        count += 1;
+        let parts = RtpPacketParts {
+            payload_type,
+            sequence: link_track.rtx_sequence,
+            timestamp: sent.timestamp,
+            ssrc: rtx_ssrc,
+            marker: cached.marker,
+        };
+        let mut datagram = Vec::with_capacity(MEDIA_DATAGRAM_LEN_MAX);
+        let original = sequence.to_be_bytes();
+        if encode_media_datagram(
+            MediaDatagramKind::Rtx,
+            parts,
+            &extensions[..count],
+            &[&original, &self.rtx_payload],
+            &mut datagram,
+        )
+        .is_err()
+            || datagram.len() > link.lane.datagram_len_max
+        {
+            return;
+        }
+        let offset = MEDIA_DATAGRAM_KIND_LEN + transport_cc_value_offset(&extensions[..count]);
+        let target_bps = self.bwe.target_bps(PathRole::Link(slot));
+        let Some(link) = self.link_mut(slot) else {
+            return;
+        };
+        if !link
+            .lane
+            .retransmit_budget
+            .try_spend(now, datagram.len(), target_bps)
+        {
+            stats.retransmits_refused_budget += 1;
+            return;
+        }
+        if !link
+            .lane
+            .paced
+            .push_retransmit(now, offset, repair, datagram)
+        {
+            stats.datagrams_dropped_paced += 1;
+            return;
+        }
+        if let Some(link_track) = link.track_mut(track) {
+            link_track.rtx_sequence = link_track.rtx_sequence.wrapping_add(1);
+        }
+    }
+
+    fn layer_live(&self, track: VideoTrack, layer: u8, now: Micros) -> bool {
+        self.layer_index(track, layer).is_some_and(|index| {
+            self.video[index].framed_at.is_some_and(|at| {
+                now.checked_duration_since(at)
+                    .is_none_or(|idle| idle <= link::LINK_LAYER_LIVE)
+            })
+        })
+    }
+
+    fn link_audio_bps(&self, link: &LinkSend) -> u32 {
+        [AudioSource::Microphone, AudioSource::ScreenAudio]
+            .into_iter()
+            .filter(|source| link.routes_audio(*source))
+            .map(|_| LINK_AUDIO_RESERVE_BPS)
+            .sum()
+    }
+
+    fn link_load_bps(&self, link: &LinkSend) -> u32 {
+        let video: u32 = VIDEO_TRACKS
+            .into_iter()
+            .filter(|track| link.routes_video(*track))
+            .filter_map(|track| link.track(track))
+            .map(link::LinkTrack::rung_bps)
+            .fold(0, u32::saturating_add);
+        self.link_audio_bps(link).saturating_add(video)
+    }
+
+    fn link_video_budget(&self, slot: u8, track: VideoTrack) -> u32 {
+        let Some(link) = self.link(slot) else {
+            return 0;
+        };
+        let target = self.bwe.target_bps(PathRole::Link(slot));
+        let other = match track {
+            VideoTrack::Camera => VideoTrack::Screen,
+            VideoTrack::Screen => VideoTrack::Camera,
+        };
+        let audio_bps = self.link_audio_bps(link);
+        let other_bps = link
+            .track(other)
+            .filter(|_| link.routes_video(other))
+            .map_or(0, link::LinkTrack::rung_bps);
+        let own = target.saturating_sub(audio_bps).saturating_sub(other_bps);
+        if !self.mesh_room {
+            return own;
+        }
+        let elsewhere: u32 = self
+            .links
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| *index != usize::from(slot))
+            .filter_map(|(_, link)| link.as_ref().filter(|link| link.routed))
+            .map(|link| self.link_load_bps(link))
+            .fold(0, u32::saturating_add);
+        let shared = self
+            .mesh
+            .bps
+            .saturating_sub(elsewhere)
+            .saturating_sub(audio_bps)
+            .saturating_sub(other_bps);
+        own.min(shared)
+    }
+
+    pub(crate) fn open_link(&mut self, slot: u8, ceiling_bps: u32, now: Micros) {
+        let Some(entry) = self.links.get(usize::from(slot)) else {
+            return;
+        };
+        if entry.is_some() {
+            self.close_link(slot, now);
+        }
+        self.bwe.open_link(slot, ceiling_bps, now);
+        let pacing = self
+            .bwe
+            .pacing_bps(PathRole::Link(slot), now)
+            .expect("the link estimate was just opened");
+        let mut lane = Lane::new(pacing);
+        lane.paced.advance(now);
+        self.links[usize::from(slot)] = Some(LinkSend::new(lane));
+    }
+
+    pub(crate) fn mesh_room(&self) -> bool {
+        self.mesh_room
+    }
+
+    pub(crate) fn set_mesh_room(&mut self, mesh: bool) {
+        if mesh && !self.mesh_room {
+            self.mesh = MeshCeiling::new();
+        }
+        self.mesh_room = mesh;
+    }
+
+    pub(crate) fn link_routed(&self, slot: u8) -> bool {
+        self.link(slot).is_some_and(|link| link.routed)
+    }
+
+    pub(crate) fn close_link(&mut self, slot: u8, now: Micros) {
+        if self.link_routed(slot) {
+            self.set_link_routed(slot, false, now);
+        }
+        if let Some(entry) = self.links.get_mut(usize::from(slot)) {
+            *entry = None;
+        }
+        self.bwe.close_link(slot, now);
+        self.pick_mesh_media(now);
+        self.update_layer_caps(now);
+    }
+
+    pub(crate) fn apply_link_wants(
+        &mut self,
+        slot: u8,
+        wants: fluxer_voice_protocol::direct::DirectWants,
+        now: Micros,
+    ) {
+        let Some(link) = self.link_mut(slot) else {
+            return;
+        };
+        let audio_before = [AudioSource::Microphone, AudioSource::ScreenAudio]
+            .map(|source| link.routes_audio(source));
+        let video_before = VIDEO_TRACKS.map(|track| link.routes_video(track));
+        link.apply_wants(wants);
+        let routed = link.routed;
+        let audio_after = [AudioSource::Microphone, AudioSource::ScreenAudio]
+            .map(|source| link.routes_audio(source));
+        let video_after = VIDEO_TRACKS.map(|track| link.routes_video(track));
+        for source in [AudioSource::Microphone, AudioSource::ScreenAudio] {
+            if audio_before[audio_index(source)] != audio_after[audio_index(source)] {
+                self.audio_sender(source).previous = None;
+            }
+        }
+        if !routed {
+            return;
+        }
+        for track in VIDEO_TRACKS {
+            let index = video_index(track);
+            if video_after[index] && !video_before[index] {
+                self.restart_link_track(slot, track, now);
+            } else if video_after[index] {
+                let budget = self.link_video_budget(slot, track);
+                let live: Vec<u8> = (0..LOCAL_VIDEO_LAYERS_MAX as u8)
+                    .filter(|layer| self.layer_live(track, *layer, now))
+                    .collect();
+                let stepped = self
+                    .link_mut(slot)
+                    .and_then(|link| link.track_mut(track))
+                    .and_then(|link_track| {
+                        link_track.step(budget, &|layer| live.contains(&layer), now)
+                    });
+                if let Some(layer) = stepped
+                    && let Some(layer_index) = self.layer_index(track, layer)
+                {
+                    self.request_keyframe_at(layer_index, now);
+                }
+            }
+        }
+        self.update_layer_caps(now);
+    }
+
+    pub(crate) fn apply_link_grant(
+        &mut self,
+        slot: u8,
+        grant_rev: u32,
+        entries: &[DirectGrantEntry],
+        now: Micros,
+    ) -> bool {
+        let local_audio = [AudioSource::Microphone, AudioSource::ScreenAudio].map(|source| {
+            self.audio
+                .iter()
+                .find(|sender| sender.source == source)
+                .and_then(|sender| sender.ssrc)
+        });
+        let seeds = VIDEO_TRACKS.map(|track| {
+            self.video
+                .iter()
+                .find(|sender| sender.track == track)
+                .map_or(0, |sender| sender.sequence)
+        });
+        let Some(link) = self.link_mut(slot) else {
+            return false;
+        };
+        let routed = link.routed;
+        let before = VIDEO_TRACKS.map(|track| link.routes_video(track));
+        let audio_before = [AudioSource::Microphone, AudioSource::ScreenAudio]
+            .map(|source| link.routes_audio(source));
+        if !link.apply_grant(grant_rev, entries, local_audio, seeds) {
+            return false;
+        }
+        if !routed {
+            return true;
+        }
+        for track in VIDEO_TRACKS {
+            let now_routed = self.link(slot).is_some_and(|link| link.routes_video(track));
+            if now_routed && !before[video_index(track)] {
+                self.restart_link_track(slot, track, now);
+            } else if !now_routed && before[video_index(track)] {
+                self.force_track_keyframes(track, now);
+            } else if now_routed {
+                let pending = self.link(slot).and_then(|link| {
+                    let link_track = link.track(track)?;
+                    (link_track.requested_layer().is_none()).then_some(())
+                });
+                if pending.is_some() {
+                    self.restart_link_track(slot, track, now);
+                }
+            }
+        }
+        for source in [AudioSource::Microphone, AudioSource::ScreenAudio] {
+            let now_routed = self
+                .link(slot)
+                .is_some_and(|link| link.routes_audio(source));
+            if now_routed != audio_before[audio_index(source)] {
+                let sender = self.audio_sender(source);
+                sender.previous = None;
+            }
+        }
+        self.update_layer_caps(now);
+        self.force_reports(now);
+        true
+    }
+
+    fn restart_link_track(&mut self, slot: u8, track: VideoTrack, now: Micros) {
+        let budget = self.link_video_budget(slot, track);
+        let live: Vec<u8> = (0..LOCAL_VIDEO_LAYERS_MAX as u8)
+            .filter(|layer| self.layer_live(track, *layer, now))
+            .collect();
+        let chosen = self
+            .link_mut(slot)
+            .and_then(|link| link.track_mut(track))
+            .and_then(|link_track| link_track.restart(budget, &|layer| live.contains(&layer)));
+        if let Some(layer) = chosen
+            && let Some(index) = self.layer_index(track, layer)
+        {
+            self.keyframe_requests.insert(index);
+        }
+    }
+
+    fn force_track_keyframes(&mut self, track: VideoTrack, now: Micros) {
+        let indices: Vec<usize> = self
+            .video
+            .iter()
+            .enumerate()
+            .filter(|(_, sender)| sender.track == track)
+            .map(|(index, _)| index)
+            .collect();
+        for index in indices {
+            if self.layer_live(track, self.video[index].layer, now) {
+                self.keyframe_requests.insert(index);
+            }
+        }
+    }
+
+    pub(crate) fn set_link_routed(&mut self, slot: u8, routed: bool, now: Micros) -> bool {
+        let Some(link) = self.link_mut(slot) else {
+            return false;
+        };
+        if link.routed == routed {
+            return true;
+        }
+        link.routed = routed;
+        for sender in &mut self.audio {
+            sender.previous = None;
+        }
+        if routed {
+            if !self.mesh_room || !self.bwe.media_role().is_link() {
+                self.bwe.set_media(PathRole::Link(slot), now);
+            }
+            for track in VIDEO_TRACKS {
+                if self.link(slot).is_some_and(|link| link.routes_video(track)) {
+                    self.restart_link_track(slot, track, now);
+                }
+            }
+        } else {
+            if self.bwe.media_role() == PathRole::Link(slot) {
+                self.bwe.set_media(PathRole::Primary, now);
+                let pacing = self
+                    .bwe
+                    .pacing_bps(PathRole::Primary, now)
+                    .expect("the primary estimate always exists");
+                self.primary.paced.set_rate(now, pacing);
+            }
+            for track in VIDEO_TRACKS {
+                self.force_track_keyframes(track, now);
+                if let Some(link_track) = self.link_mut(slot).and_then(|link| link.track_mut(track))
+                {
+                    link_track.selected = None;
+                    link_track.pending = None;
+                }
+            }
+            if let Some(link) = self.link_mut(slot) {
+                link.lane.paced.clear();
+            }
+            self.pick_mesh_media(now);
+        }
+        self.update_layer_caps(now);
+        self.force_reports(now);
+        true
+    }
+
+    fn pick_mesh_media(&mut self, now: Micros) {
+        if !self.mesh_room {
+            return;
+        }
+        let best = self
+            .links
+            .iter()
+            .enumerate()
+            .filter(|(_, link)| link.as_ref().is_some_and(|link| link.routed))
+            .map(|(slot, _)| link_role(slot))
+            .max_by_key(|role| self.bwe.target_bps(*role));
+        if let Some(best) = best
+            && !self.bwe.media_role().is_link()
+        {
+            self.bwe.set_media(best, now);
+        }
+    }
+
+    pub(crate) fn link_path_changed(&mut self, slot: u8, now: Micros) {
+        if self.link(slot).is_none() {
+            return;
+        }
+        self.bwe.restart_link(slot, now);
+        if let Some(pacing) = self.bwe.pacing_bps(PathRole::Link(slot), now)
+            && let Some(link) = self.link_mut(slot)
+        {
+            link.lane.paced.set_rate(now, pacing);
+        }
+        if self.link_routed(slot) {
+            for track in VIDEO_TRACKS {
+                if self.link(slot).is_some_and(|link| link.routes_video(track)) {
+                    self.restart_link_track(slot, track, now);
+                }
+            }
+        }
+        self.update_layer_caps(now);
+    }
+
+    fn update_mesh_ceiling(&mut self, now: Micros) {
+        if !self.mesh_room {
+            return;
+        }
+        let routed: Vec<u8> = self
+            .links
+            .iter()
+            .enumerate()
+            .filter(|(_, link)| link.as_ref().is_some_and(|link| link.routed))
+            .map(|(slot, _)| u8::try_from(slot).expect("link slots fit u8"))
+            .collect();
+        if routed.is_empty() {
+            return;
+        }
+        let load: u32 = routed
+            .iter()
+            .filter_map(|slot| self.link(*slot))
+            .map(|link| self.link_load_bps(link))
+            .fold(0, u32::saturating_add);
+        let overusing = routed
+            .iter()
+            .filter(|slot| self.bwe.link_overusing(**slot, MESH_OVERUSE_WINDOW, now))
+            .count();
+        if overusing >= MESH_SHARED_LINKS_MIN {
+            if !self.mesh.spaced(now, MESH_STEP_SPACING) {
+                return;
+            }
+            let kept = u32::try_from(u64::from(load) * MESH_SHARED_KEEP_PERMILLE / 1_000)
+                .unwrap_or(u32::MAX);
+            self.mesh.lower_to(kept.min(self.mesh.bps), now);
+            self.step_down_highest(&routed, now);
+            return;
+        }
+        let quiet = routed.iter().all(|slot| {
+            self.bwe
+                .link_quiet_for(*slot, now)
+                .is_some_and(|quiet| quiet >= MESH_QUIET_RAISE)
+        });
+        if !quiet || !self.mesh.spaced(now, MESH_QUIET_RAISE) {
+            return;
+        }
+        let capacity: u32 = routed
+            .iter()
+            .map(|slot| self.bwe.target_bps(PathRole::Link(*slot)))
+            .fold(0, u32::saturating_add);
+        let raised = u32::try_from(u64::from(self.mesh.bps) * MESH_RAISE_PERMILLE / 1_000)
+            .unwrap_or(u32::MAX)
+            .min(capacity);
+        self.mesh.raise_to(raised, now);
+    }
+
+    fn step_down_highest(&mut self, routed: &[u8], now: Micros) {
+        let mut highest: Option<(u8, VideoTrack, u32)> = None;
+        for slot in routed {
+            let Some(link) = self.link(*slot) else {
+                continue;
+            };
+            for track in VIDEO_TRACKS {
+                if !link.routes_video(track) {
+                    continue;
+                }
+                let bps = link.track(track).map_or(0, link::LinkTrack::rung_bps);
+                if highest.is_none_or(|(_, _, best)| bps > best) {
+                    highest = Some((*slot, track, bps));
+                }
+            }
+        }
+        let Some((slot, track, _)) = highest else {
+            return;
+        };
+        let live: Vec<u8> = (0..LOCAL_VIDEO_LAYERS_MAX as u8)
+            .filter(|layer| self.layer_live(track, *layer, now))
+            .collect();
+        let stepped = self
+            .link_mut(slot)
+            .and_then(|link| link.track_mut(track))
+            .and_then(|link_track| link_track.step_down_now(&|layer| live.contains(&layer)));
+        if let Some(layer) = stepped
+            && let Some(index) = self.layer_index(track, layer)
+        {
+            self.request_keyframe_at(index, now);
+        }
+    }
+
+    fn update_layer_caps(&mut self, now: Micros) {
+        let caps = VIDEO_TRACKS.map(|track| {
+            let mut cap: Option<u8> = None;
+            for link in self.links.iter().flatten() {
+                if !link.routes_video(track) {
+                    continue;
+                }
+                let layer = link.track(track)?.requested_layer()?;
+                cap = Some(cap.map_or(layer, |cap| cap.max(layer)));
+            }
+            cap.map(|cap| cap.saturating_add(1))
+        });
+        self.bwe.set_link_layer_caps(caps, now);
+    }
+
+    fn update_link_rungs(&mut self, now: Micros) {
+        self.update_mesh_ceiling(now);
+        self.pick_mesh_media(now);
+        let mut changed = false;
+        for slot in 0..LINK_SLOTS {
+            let slot = u8::try_from(slot).expect("link slots fit u8");
+            if !self.link_routed(slot) {
+                continue;
+            }
+            for track in VIDEO_TRACKS {
+                if !self.link(slot).is_some_and(|link| link.routes_video(track)) {
+                    continue;
+                }
+                let budget = self.link_video_budget(slot, track);
+                let live: Vec<u8> = (0..LOCAL_VIDEO_LAYERS_MAX as u8)
+                    .filter(|layer| self.layer_live(track, *layer, now))
+                    .collect();
+                let stepped = self
+                    .link_mut(slot)
+                    .and_then(|link| link.track_mut(track))
+                    .and_then(|link_track| {
+                        link_track.step(budget, &|layer| live.contains(&layer), now)
+                    });
+                if let Some(layer) = stepped
+                    && let Some(index) = self.layer_index(track, layer)
+                {
+                    self.request_keyframe_at(index, now);
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            self.update_layer_caps(now);
+        }
+    }
+
+    fn force_reports(&mut self, now: Micros) {
+        for clock in self.report_clocks_mut() {
+            clock.report_now(now);
+        }
     }
 
     fn retransmit(
@@ -1556,6 +2422,13 @@ impl SendPath {
             return;
         };
         let media_ssrc = sender.ssrc;
+        if sender
+            .hosted_floor
+            .is_some_and(|(floor, since)| u32::from(sequence.wrapping_sub(floor)) >= since)
+        {
+            return;
+        }
+        let raw = sequence.wrapping_add(sender.link_packets);
         let repair = Repair {
             ssrc: media_ssrc,
             sequence,
@@ -1567,7 +2440,7 @@ impl SendPath {
         self.rtx_payload.clear();
         let Some(cached) =
             self.retransmit
-                .copy_payload_into(media_ssrc, sequence, now, &mut self.rtx_payload)
+                .copy_payload_into(media_ssrc, raw, now, &mut self.rtx_payload)
         else {
             return;
         };
@@ -1600,7 +2473,7 @@ impl SendPath {
             marker: cached.marker,
         };
         let mut datagram = Vec::with_capacity(MEDIA_DATAGRAM_LEN_MAX);
-        let original = cached.sequence.to_be_bytes();
+        let original = sequence.to_be_bytes();
         encode_media_datagram(
             MediaDatagramKind::Rtx,
             parts,
@@ -1643,6 +2516,14 @@ impl SendPath {
                 Some(lane) => lane,
                 None => return,
             },
+            PathRole::Link(slot) => match self
+                .links
+                .get_mut(usize::from(slot))
+                .and_then(Option::as_mut)
+            {
+                Some(link) => &mut link.lane,
+                None => return,
+            },
         };
         stats.datagrams_dropped_paced += lane.paced.expire(now);
         lane.paced.set_rate(now, pacing_bps);
@@ -1667,7 +2548,7 @@ impl SendPath {
                 datagram[0] == MediaDatagramKind::Rtx.value()
             );
             let rtp = &datagram[MEDIA_DATAGRAM_KIND_LEN..];
-            if !protection {
+            if !protection && !role.is_link() {
                 if let Ok((_, header_len)) = parse_header_view(rtp) {
                     self.bwe
                         .on_video_overhead(MEDIA_DATAGRAM_KIND_LEN + header_len);
@@ -1750,7 +2631,7 @@ impl SendPath {
             self.probe_sequence = self.probe_sequence.wrapping_add(1);
             self.bwe.on_sent(role, sequence, now, len);
             match role {
-                PathRole::Primary => stats.uplink_probes_sent += 1,
+                PathRole::Primary | PathRole::Link(_) => stats.uplink_probes_sent += 1,
                 PathRole::Moving => stats.move_probes_sent += 1,
             }
         }
@@ -1772,8 +2653,20 @@ impl SendPath {
         now: Micros,
         host_room: bool,
         moving_room: bool,
+        link_rooms: [bool; LINK_SLOTS],
         realtime_room: bool,
     ) -> Option<Micros> {
+        let links = self.links.iter().enumerate().flat_map(|(slot, link)| {
+            let room = link_rooms[slot];
+            [
+                link.as_ref()
+                    .and_then(|link| link.lane.paced.next_deadline(now, room)),
+                self.bwe
+                    .probe_due(link_role(slot))
+                    .filter(|_| room && link.is_some())
+                    .map(|due| due.max(now)),
+            ]
+        });
         [
             self.primary.paced.next_deadline(now, host_room),
             self.moving
@@ -1794,6 +2687,7 @@ impl SendPath {
             self.next_sender_report().filter(|_| realtime_room),
         ]
         .into_iter()
+        .chain(links)
         .flatten()
         .min()
     }
@@ -1836,8 +2730,8 @@ impl SendPath {
             moving.min(self.primary.datagram_len_max)
         });
         let mut datagram: Vec<u8> = Vec::new();
-        for report in reports {
-            let packet = build_sender_report(&report).expect("an assigned SSRC is never zero");
+        for report in reports.iter().filter(|_| !self.mesh_room) {
+            let packet = build_sender_report(report).expect("an assigned SSRC is never zero");
             if !datagram.is_empty() && datagram.len() + packet.len() > datagram_len_max {
                 push_rtcp_datagrams(std::mem::take(&mut datagram), queues, stats);
             }
@@ -1849,6 +2743,65 @@ impl SendPath {
         }
         if !datagram.is_empty() {
             push_rtcp_datagrams(datagram, queues, stats);
+        }
+        for slot in 0..LINK_SLOTS {
+            self.send_link_reports(slot, &reports, queues, stats);
+        }
+    }
+
+    fn send_link_reports(
+        &self,
+        slot: usize,
+        reports: &[SenderReportInput],
+        queues: &mut LaneQueues<'_>,
+        stats: &mut SessionStats,
+    ) {
+        let (Some(link), Some(queue)) =
+            (self.links[slot].as_ref(), queues.links[slot].as_deref_mut())
+        else {
+            return;
+        };
+        if !link.routed {
+            return;
+        }
+        let mut datagram: Vec<u8> = Vec::new();
+        for report in reports {
+            let audio = self
+                .audio
+                .iter()
+                .find(|sender| sender.ssrc == Some(report.ssrc));
+            let translated = if let Some(sender) = audio {
+                link.routes_audio(sender.source).then_some(*report)
+            } else {
+                self.video
+                    .iter()
+                    .find(|sender| sender.ssrc == report.ssrc)
+                    .and_then(|sender| {
+                        let link_track = link.track(sender.track)?;
+                        (link_track.selected == Some(sender.layer)).then_some(SenderReportInput {
+                            ssrc: link_track.egress_ssrc,
+                            rtp_time: report.rtp_time.wrapping_add(link_track.ts_offset),
+                            ..*report
+                        })
+                    })
+            };
+            let Some(translated) = translated else {
+                continue;
+            };
+            let packet = build_sender_report(&translated).expect("an assigned SSRC is never zero");
+            if !datagram.is_empty()
+                && datagram.len() + packet.len() > link.lane.datagram_len_max
+                && !queue.push_datagram(std::mem::take(&mut datagram))
+            {
+                stats.datagrams_dropped_send_full += 1;
+            }
+            if datagram.is_empty() {
+                datagram.push(MediaDatagramKind::Rtcp.value());
+            }
+            datagram.extend_from_slice(&packet);
+        }
+        if !datagram.is_empty() && !queue.push_datagram(datagram) {
+            stats.datagrams_dropped_send_full += 1;
         }
     }
 
@@ -1903,6 +2856,10 @@ impl SendPath {
         self.bwe.pacing_bps(role, now)
     }
 
+    pub(crate) fn set_link_rtt(&mut self, slot: u8, rtt: Duration) {
+        self.bwe.set_rtt(PathRole::Link(slot), rtt);
+    }
+
     pub(crate) fn poll_feedback(&mut self, now: Micros) -> Option<PathRole> {
         self.bwe.poll_feedback(now)
     }
@@ -1913,6 +2870,7 @@ impl SendPath {
 
     pub(crate) fn refresh_targets(&mut self, now: Micros) {
         self.bwe.refresh(now);
+        self.update_link_rungs(now);
     }
 
     pub(crate) fn take_targets(&mut self) -> impl Iterator<Item = TrackTarget> + '_ {

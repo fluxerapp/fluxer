@@ -358,6 +358,7 @@ func refreshJoinedServers(ctx context.Context, app *App, inst *instance.Instance
 		if node.Turn != nil {
 			srv.Turn = settings.TurnServersValue(*node.Turn)
 		}
+		srv.DirectTurnURLs, srv.DirectStunURLs, srv.DirectTurnSecret = node.DirectTurn.Values()
 		if !report || !slices.Contains(node.Features, voice.FeatureServerAddresses) || stringOf(node.PublicIPv4) == srv.NodeIP && stringOf(node.PublicIPv6) == srv.NodeIPv6 {
 			continue
 		}

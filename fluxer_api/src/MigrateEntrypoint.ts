@@ -28,6 +28,7 @@ import {
 	parseValkeyPostgresArgs,
 	runValkeyPostgresMigration,
 } from '@app/api/migrate/ValkeyPostgresMigration';
+import {isSoundboardOn} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 
 const USAGE = `usage: MigrateEntrypoint <kv|storage|storage-to-s3|storage-empty-s3|soundboard-legacy> [flags]
 
@@ -83,7 +84,7 @@ async function runSoundboardLegacyCommand(options: ReturnType<typeof parseSoundb
 			guilds: new GuildRepository(),
 			storage: createStorageService(),
 			bucket: Config.s3.buckets.cdn,
-			soundboardEnabled: async () => (await instanceConfig.getFluxerVoiceConfig()).soundboard_enabled,
+			soundboardEnabled: async () => isSoundboardOn(await instanceConfig.getFluxerVoiceConfig()),
 		});
 	} finally {
 		await instanceConfig.shutdown();

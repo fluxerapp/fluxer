@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import Keybind from '@app/features/input/state/InputKeybind';
+import type {Room} from '@app/features/voice/call/CallModel';
 import {subscribeFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import VoiceDevicePermissionState from '@app/features/voice/engine/VoiceDevicePermissionState';
 import {
@@ -16,7 +17,6 @@ import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import NoiseSuppressionAvailability from '@app/features/voice/utils/noise_suppression/NoiseSuppressionAvailability';
-import type {Room} from 'livekit-client';
 import {reaction} from 'mobx';
 
 interface VoiceEngineV2AppAudioPreferencesSnapshot {

@@ -4,6 +4,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import ContextMenu, {isContextMenuNodeTarget} from '@app/features/ui/state/ContextMenu';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
+import {isTrackReference} from '@app/features/voice/call/CallHooks';
 import {CALL_SURFACE_CLASS_NAME} from '@app/features/voice/components/CallSurface';
 import styles from '@app/features/voice/components/CompactVoiceCallView.module.css';
 import {CompactCallHeightToggleButton} from '@app/features/voice/components/compact_voice_call_view/CompactCallHeightToggleButton';
@@ -68,7 +69,6 @@ import {
 	EXIT_FULLSCREEN_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceSharedMessageDescriptors';
 import {useLingui} from '@lingui/react/macro';
-import {isTrackReference} from '@livekit/components-react';
 import {CornersInIcon, CornersOutIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';

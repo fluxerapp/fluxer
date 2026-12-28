@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {Room} from '@app/features/voice/call/CallModel';
 import {
 	type FluxerVoicePresentedVideoSource,
 	presentFluxerVoiceRemoteVideo,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
-import type {Room} from 'livekit-client';
 import type React from 'react';
 import {useLayoutEffect} from 'react';
 

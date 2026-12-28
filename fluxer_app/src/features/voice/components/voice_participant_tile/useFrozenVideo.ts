@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {fluxerVoiceRoomVideoFrozen, watchFluxerVoiceRoomVideoFrozen} from '@fluxer/voice_client/livekit';
-import type {RemoteTrackPublication, Room} from 'livekit-client';
+import type {RemoteTrackPublication, Room} from '@app/features/voice/call/CallModel';
+import {
+	fluxerVoiceRoomVideoFrozen,
+	watchFluxerVoiceRoomVideoFrozen,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCallRoom';
 import {useCallback, useSyncExternalStore} from 'react';
 
 export function useFrozenVideo({

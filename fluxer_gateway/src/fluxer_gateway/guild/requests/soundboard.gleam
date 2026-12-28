@@ -3,6 +3,7 @@
 import fluxer_gateway/cluster/relay
 import fluxer_gateway/core/raw_json
 import fluxer_gateway/core/session.{type SessionRef}
+import fluxer_gateway/guild/data
 import fluxer_gateway/guild/sessions as table
 import fluxer_gateway/guild/state.{type GuildState} as guild_state
 import gleam/option.{None, Some}
@@ -19,7 +20,7 @@ pub fn handle(state: GuildState, ref: SessionRef) -> GuildState {
             #("guild_id", guild_state.guild_id_json(state)),
             #(
               "soundboard_sounds",
-              guild_state.guild_data(state).soundboard_sounds,
+              data.soundboard_sounds_or_empty(guild_state.guild_data(state)),
             ),
           ]),
         ),

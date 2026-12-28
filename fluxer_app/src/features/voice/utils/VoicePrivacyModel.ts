@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ChannelE2EEStatus} from '@app/features/voice/state/ChannelE2EEStatus';
-import {type FluxerVoicePrivacyStream, FluxerVoicePrivacyStreamState} from '@fluxer/voice_client/livekit';
+import {type FluxerVoicePrivacyStream, FluxerVoicePrivacyStreamState} from '@fluxer/voice_client/room';
 
 export const VOICE_CALL_CODE_GROUPS = 6;
 export const VOICE_PEER_CODE_GROUPS = 9;

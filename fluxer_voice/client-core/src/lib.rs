@@ -3,6 +3,8 @@
 pub mod bwe;
 pub mod clock;
 pub mod dave;
+#[cfg(feature = "direct")]
+pub mod direct;
 pub mod dsp;
 pub mod limits;
 pub mod migrate;

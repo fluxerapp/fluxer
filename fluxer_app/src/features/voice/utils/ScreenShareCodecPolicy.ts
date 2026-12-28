@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type {VideoCodec} from 'livekit-client';
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
 export const CODEC_DISPLAY_LABEL: Record<VideoCodec, string> = {
 	av1: 'AV1',
 	vp9: 'VP9',

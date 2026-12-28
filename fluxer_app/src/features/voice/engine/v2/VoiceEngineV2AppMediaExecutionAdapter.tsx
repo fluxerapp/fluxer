@@ -13,7 +13,20 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {isInsecureBrowserContext} from '@app/features/platform/utils/SecureContext';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
+import {localTracksFor} from '@app/features/voice/call/CallLocalTracks';
+import {
+	type AudioCaptureOptions,
+	type LocalAudioTrack,
+	type LocalTrackPublication,
+	type LocalVideoTrack,
+	type Room,
+	Track,
+	TrackEvent,
+	type TrackPublishOptions,
+	type VideoCaptureOptions,
+} from '@app/features/voice/call/CallModel';
 import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
+import {fluxerVoiceLocalTracks} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceLocalTracks';
 import {
 	fluxerVoiceRoomLocalSpeaking,
 	isFluxerVoiceRoom,
@@ -54,7 +67,10 @@ import {
 	type VoiceMediaEvent,
 	type VoiceMediaSnapshot,
 } from '@app/features/voice/engine/VoiceMediaStateMachine';
-import {acquireSharedVoiceAudioContext} from '@app/features/voice/engine/VoiceSharedAudioContext';
+import {
+	acquireSharedVoiceAudioContext,
+	getSharedVoiceAudioContext,
+} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import {VoiceSpeakingMeter} from '@app/features/voice/engine/VoiceSpeakingDetection';
 import type {VoiceStateSyncPartial} from '@app/features/voice/engine/VoiceStateSyncTypes';
 import {
@@ -127,16 +143,6 @@ import type {
 	VoiceEngineV2CameraEncodingOptions,
 	VoiceEngineV2MicrophoneOptions,
 } from '@fluxer/voice_engine_v2/src/protocol/types';
-import type {
-	AudioCaptureOptions,
-	LocalAudioTrack,
-	LocalTrackPublication,
-	LocalVideoTrack,
-	Room,
-	TrackPublishOptions,
-	VideoCaptureOptions,
-} from 'livekit-client';
-import {createLocalAudioTrack, ParticipantEvent, Track, TrackEvent} from 'livekit-client';
 
 const logger = new Logger('VoiceEngineV2AppMediaExecutionAdapter');
 const CAMERA_PUBLISH_CODEC_CORRECTION_MAX = 1;
@@ -200,11 +206,6 @@ function holdEarlyMicrophoneAudioContexts(): EarlyMicrophoneContextHold {
 function closeEarlyMicrophoneCapture(capture: EarlyMicrophoneCapture): void {
 	capture.track.stop();
 	capture.inputContext?.release();
-}
-
-function roomCaptureAudioContext(room: Room): AudioContext | null {
-	const webAudioMix = room.options.webAudioMix;
-	return typeof webAudioMix === 'object' ? webAudioMix.audioContext : null;
 }
 
 function withExactMicrophoneDevice(options: AudioCaptureOptions): AudioCaptureOptions {
@@ -601,7 +602,7 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		const inputContext = acquireVoiceInputContext();
 		try {
 			await awaitMicrophoneSessionWarmup();
-			const track = await createLocalAudioTrack(this.getMicrophoneCaptureOptions({}, channelId));
+			const track = await fluxerVoiceLocalTracks.createLocalAudioTrack(this.getMicrophoneCaptureOptions({}, channelId));
 			return {track, inputContext};
 		} catch (error) {
 			inputContext?.release();
@@ -612,7 +613,7 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 	private async adoptEarlyMicrophone(ctx: MicrophoneEnableContext): Promise<Array<LocalAudioTrack> | null> {
 		const channelId = ctx.channelId;
 		if (channelId === null || !isFluxerVoiceRoom(ctx.room)) return null;
-		const audioContext = roomCaptureAudioContext(ctx.room);
+		const audioContext = getSharedVoiceAudioContext();
 		if (audioContext === null) {
 			this.earlyMicrophone.release(channelId, EarlyMicrophoneEnd.UNSUPPORTED);
 			return null;
@@ -626,7 +627,6 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		try {
 			track.source = Track.Source.Microphone;
 			track.setAudioContext(audioContext);
-			ctx.room.localParticipant.emit(ParticipantEvent.AudioStreamAcquired);
 			return [track];
 		} catch (error) {
 			track.stop();
@@ -1481,7 +1481,8 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		};
 		if (enabled) {
 			const publishOptions = buildCameraPublishOptions();
-			const handed = getLocalCameraPublications(participant).length === 0 ? OwnCameraHandoff.take() : null;
+			const handed =
+				getLocalCameraPublications(participant).length === 0 ? this.takeOwnCameraHandoff(participant) : null;
 			if (handed === null) {
 				await participant.setCameraEnabled(true, captureOptions, publishOptions);
 			} else {
@@ -1507,6 +1508,13 @@ class VoiceEngineV2AppMediaExecutionAdapter extends Store {
 		} else {
 			this.unbindCameraLifecycle();
 		}
+	}
+
+	private takeOwnCameraHandoff(participant: Room['localParticipant']): LocalVideoTrack | null {
+		const handed = OwnCameraHandoff.take();
+		if (handed === null || localTracksFor(participant).owns(handed)) return handed;
+		OwnCameraHandoff.settle(handed, false);
+		return null;
 	}
 
 	private async enforceCameraPublishCodecPolicy(

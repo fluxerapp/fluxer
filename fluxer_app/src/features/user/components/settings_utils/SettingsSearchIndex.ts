@@ -13,8 +13,10 @@ import {
 	isAccountNestedSettingsTab,
 } from '@app/features/user/components/settings_utils/SettingsNavigationGroups';
 import {
+	getAllSectionDefinitions,
 	getSearchableItemsFromRegistry,
 	getSectionDefinition,
+	isSectionVisible,
 	type SearchableSettingItem,
 	type UserSettingsTabType,
 } from '@app/features/user/components/settings_utils/SettingsSectionRegistry';
@@ -131,13 +133,37 @@ function createSearchableItems(): Array<SearchableSettingItem> {
 	return [...registryItems, ...additionalItems];
 }
 
-let cachedSearchableItems: Array<SearchableSettingItem> | null = null;
+interface SearchableItemsCache {
+	visibilityKey: string;
+	items: Array<SearchableSettingItem>;
+	advancedItems: Array<SearchableSettingItem>;
+}
 
-function getSearchableItems(): Array<SearchableSettingItem> {
-	if (!cachedSearchableItems) {
-		cachedSearchableItems = createSearchableItems();
+let cachedSearchableItems: SearchableItemsCache | null = null;
+
+function getVisibilityKey(): string {
+	const sectionKey = getAllSectionDefinitions()
+		.map((section) => (isSectionVisible(section) ? '1' : '0'))
+		.join('');
+	const itemKey = ADDITIONAL_SEARCHABLE_ITEMS.map((item) => (isSearchableDescriptorVisible(item) ? '1' : '0')).join('');
+	return `${sectionKey}:${itemKey}`;
+}
+
+function getSearchableItemsCache(): SearchableItemsCache {
+	const visibilityKey = getVisibilityKey();
+	if (cachedSearchableItems?.visibilityKey !== visibilityKey) {
+		const items = createSearchableItems();
+		cachedSearchableItems = {
+			visibilityKey,
+			items,
+			advancedItems: items.filter((item) => item.audience === 'advanced'),
+		};
 	}
 	return cachedSearchableItems;
+}
+
+function getSearchableItems(): Array<SearchableSettingItem> {
+	return getSearchableItemsCache().items;
 }
 
 function invalidateSearchCache(): void {
@@ -277,7 +303,7 @@ export function getSearchableSettingItem(id: string): SearchableSettingItem | nu
 }
 
 export function getAdvancedSettingItems(): Array<SearchableSettingItem> {
-	return getSearchableItems().filter((item) => item.audience === 'advanced');
+	return getSearchableItemsCache().advancedItems;
 }
 
 export function filterAdvancedSettingItems(

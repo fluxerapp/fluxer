@@ -4,12 +4,12 @@ import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool'
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import {useAudioPlayback} from '@app/features/voice/call/CallHooks';
+import type {Room} from '@app/features/voice/call/CallModel';
 import {AudioPlaybackPermissionModal} from '@app/features/voice/components/modals/AudioPlaybackPermissionModal';
 import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
-import {useAudioPlayback} from '@livekit/components-react';
-import type {Room} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useRef} from 'react';
 

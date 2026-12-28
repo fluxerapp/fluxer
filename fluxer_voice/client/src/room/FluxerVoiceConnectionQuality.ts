@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ConnectionQuality} from 'livekit-client';
 import {AudioSource} from '../media/core/ClientCoreBinding';
 import type {PumpEngineStats, PumpStreamSource} from '../media/MediaPumpProtocol';
 import {participantKeyId} from '../session/FluxerVoiceRoster';
@@ -21,7 +20,14 @@ const PPS_BINS = 250;
 const PPS_MIN_READINGS = 10;
 const PPS_MODE_INTERVAL_MS = 120_000;
 
-export type MeasuredConnectionQuality = Exclude<ConnectionQuality, ConnectionQuality.Unknown>;
+export const ConnectionQuality = Object.freeze({
+	Excellent: 'excellent',
+	Good: 'good',
+	Poor: 'poor',
+	Lost: 'lost',
+} as const);
+
+export type MeasuredConnectionQuality = (typeof ConnectionQuality)[keyof typeof ConnectionQuality];
 
 export interface ConnectionQualitySample {
 	readonly atMs: number;

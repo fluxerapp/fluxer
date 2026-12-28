@@ -3,6 +3,8 @@
 import type {Channel} from '@app/features/channel/models/Channel';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import Users from '@app/features/user/state/Users';
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
+import type {Participant, Track} from '@app/features/voice/call/CallModel';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {selectStreamTileConnectionIds} from '@app/features/voice/components/StreamTileConnections';
@@ -61,8 +63,6 @@ import {
 	buildVoiceParticipantIdentity,
 	parseVoiceParticipantIdentity,
 } from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
-import type {Participant, Track} from 'livekit-client';
 import {useCallback, useEffect, useMemo, useRef} from 'react';
 
 interface UseVoiceCallTracksAndLayoutArgs {

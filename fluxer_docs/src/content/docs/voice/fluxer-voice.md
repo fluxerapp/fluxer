@@ -34,7 +34,7 @@ A client ignores any unknown field in a server payload, and logs and ignores any
 5. The client sends Select Protocol, and the server answers with Session Description. The connection is then established.
 6. The server sends the roster, and DAVE builds the MLS group. Media flows once the client has a sender key for the current epoch.
 
-Media never uses WebRTC. There is no SDP, no ICE and no STUN or TURN server. The media transport needs UDP. A network that blocks it can't run a call on the Fluxer voice server.
+Media never uses WebRTC and there is no SDP. Media to the voice server needs no ICE, STUN or TURN, and only a [direct link](#direct-media) between two apps uses them. The media transport needs UDP. A network that blocks it can't run a call on the Fluxer voice server.
 
 DAVE protocol version 2 is mandatory. It encrypts every audio and video frame before RTP packetization, with keys that only call members have. The Fluxer voice server forwards those frames and can't decrypt them. There is no unencrypted mode and no plaintext silence.
 
@@ -62,7 +62,7 @@ Join with main Gateway opcode 4 and add `fluxer_voice: true` to show that the cl
 
 For a DM or group DM call, send `guild_id: null` and the call's `channel_id`. A call must exist first, so create it with [Ring call recipients](/http-api/calls/) unless someone else already started it.
 
-A bot token is always refused, even with `fluxer_voice: true`. A join without `fluxer_voice: true` into a call that runs on the Fluxer voice server is refused too. Both refusals arrive as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) with `VOICE_E2EE_REQUIRED` and `fluxer_voice: true`, which sets them apart from the end-to-end encryption refusal on LiveKit. A join the Gateway can't place on any Fluxer voice server gets `VOICE_ENGINE_UNAVAILABLE`. A join into a room that already has the most connections gets `VOICE_CHANNEL_FULL`.
+A bot token joins the same way as a user session. A join without `fluxer_voice: true` into a call that runs on the Fluxer voice server is refused. The refusal arrives as a [Gateway Error](/gateway/opcodes-and-close-codes/#gateway-error) with `VOICE_E2EE_REQUIRED` and `fluxer_voice: true`, which sets it apart from the end-to-end encryption refusal on LiveKit. A join the Gateway can't place on any Fluxer voice server gets `VOICE_ENGINE_UNAVAILABLE`. A join into a room that already has the most connections gets `VOICE_CHANNEL_FULL`.
 
 ### Voice Server Update
 
@@ -392,7 +392,7 @@ The first six fields are the standard Ready fields. The others are Fluxer extens
 
 `ip`, `port`, `hostname`, `connect_token` and `quic_tls_authentication` name the media transport. Open it at `hostname`, or at `ip` when there is no `hostname`, on `port`.
 
-An offer for a source the connection may not publish gets no assignment. A voice connection publishes only its camera, so its `screen` offers get no assignment. A screen share is a [stream connection](#stream-connections) of its own.
+An offer for a source the connection may not publish gets no assignment. A voice connection publishes only its camera, so its `screen` offers get no assignment, except in a call that can go [direct](#direct-media), see [Video](#video). Otherwise a screen share is a [stream connection](#stream-connections) of its own.
 
 #### Stream assignment object
 
@@ -719,6 +719,8 @@ Send one op 12 per source when you start, change or stop a camera or a screen sh
 
 Op 12 has exactly `audio_ssrc`, `video_ssrc`, `rtx_ssrc` and `streams`. On a voice connection it describes your camera, and on a [stream connection](#stream-connections) the screen. Any other field, or an SSRC you weren't assigned, closes with 4020 `bad_request`. To stop the video, send `video_ssrc` and `rtx_ssrc` as `0` and an empty `streams`.
 
+In a call that can go [direct](#direct-media), the screen share travels on the voice connection instead of a stream connection. The voice server assigns screen layers in Ready when direct media is turned on for the server, the session is a call, lists `direct.v1`, has the Stream permission and a direct claim for a call of two, and the Identify offered screen streams. With direct media turned off on the server, the screen goes on a stream connection as before. Such a session sends the screen as op 12 with `source` set to `screen`, with `audio_ssrc` the screen audio SSRC, which is the voice SSRC plus one (minus one when the voice SSRC is 4294967295), and reports screen audio with op 5 flag 2 on that SSRC. The server sends that op 12 with `source: "screen"` only to sessions whose Identify `features` lists `video.source.v1`, and only those sessions can want the screen and screen audio SSRCs in op 15. Other sessions don't see the screen. `source` on any other session closes with 4020 `bad_request`. When the server refuses such a screen share, it clears the screen for the viewers and sends the sharer an op 12 for its own screen with the screen stopped, `source: "screen"` and `refused` set to `ingress_full` or `qos_limit`. The voice connection stays up.
+
 When the server has no ingress capacity left for a new screen share, it refuses the share. It clears the screen, sends the viewers an op 12 with the screen stopped and closes the stream connection with 4014 `ingress_full`. The voice connection stays up. The same applies when the Stream permission comes back to a stream connection whose screen was declared while it was missing.
 
 The server broadcast drops the top-level `rtx_ssrc`, adds `user_id` and `session_id`, and has only what the publisher may send.
@@ -1013,6 +1015,41 @@ The old server sends `{"kind": "signalling", "move_id": ..., "last_seq": ...}` a
 
 Ask the new server to take over received video tracks once its downlink estimate covers them, up to 64 at a time. Send op 43 `cut` when every received track and every source you send runs on the new path. The old server closes that path with 4024 if it is still open two seconds later.
 
+## Direct media
+
+A call with exactly two people on the desktop app who both agreed to peer-to-peer can send its media directly between them while the instance allows it ([direct media](/admin-api/fluxer-voice/#direct-media)). A guild voice channel pinned to peer-to-peer can run as a direct mesh of up to 4 members ([peer-to-peer channels](/admin-api/fluxer-voice/#peer-to-peer-channels)). The signalling WebSocket, the DAVE group and the QUIC connection to the voice server stay up the whole time. Only media moves.
+
+The direct link is the same QUIC media transport as the one to the voice server, with the same datagrams, keyframe streams, control framing and DAVE frame encryption, run between the two apps over a UDP socket that the app's own ICE agent (RFC 8445) sets up with host, server-reflexive (RFC 8489) and relayed (RFC 8656) candidates. The link uses the ALPN `flx-voice-direct-1`, TLS 1.3 with self-signed P-256 certificates on both ends, each pinned to the SHA-256 fingerprint the voice server relays in `DIRECT_OFFER`. No WebRTC, SDP, DTLS-SRTP or SCTP is involved.
+
+### Negotiation
+
+The opcodes below exist only on a session whose Identify lists `direct.v1` in `features` and whose Hello lists it in the node features. Otherwise they close the session with `4001`. An Identify with a grant for a direct mesh that doesn't list `direct.v1` closes with 4014 `direct_required`, so ask the user to update the app. Every payload is a JSON object with no extra fields, and they are legal only once the session is established. A client drops any message whose `direct_id`, `generation`, `ice_generation`, `servers_rev` or `grant_rev` doesn't match the live attempt.
+
+| Opcode | Name | Direction | Payload |
+| --- | --- | --- | --- |
+| 33 | Direct Prepare | server to client | `direct_id`, `generation`, `mode` (`pair` or `mesh`), `peer`, `role` (`controlling` or `controlled`), `probe_ms`, `relay_only`, `ice_servers`, `ice_expires_ms`, `servers_rev`, `peer_video`, `grant_rev`, `grant`, `peer_grant` |
+| 34 | Direct Offer | both, relayed | `direct_id`, `generation`, `ice_generation`, `ufrag`, `pwd`, `fingerprint`, `ice_options`, `end_of_candidates` |
+| 35 | Direct Candidate | both, relayed | `direct_id`, `generation`, `ice_generation`, `candidate` (`foundation`, `priority`, `ip`, `port`, `kind`) or null for end of candidates |
+| 36 | Direct Status | client to server | `direct_id`, `generation`, `ice_generation`, `state`, and `path`, `family` and `reason` where they apply |
+| 37 | Direct Switch | server to client | `direct_id`, `generation`, `mode` (`direct` or `hosted`) |
+| 38 | Direct End | server to client | `direct_id`, `generation`, `reason`, `retry_after_ms?` |
+| 49 | Direct Consent | client to server | `consent`, `relay_only` |
+| 50 | Direct ICE Servers | server to client | `direct_id`, `generation`, `servers_rev`, `ice_servers`, `ice_expires_ms` |
+| 51 | Direct Availability | server to client | `state` (`available` or `unavailable`), `reason?` (`peer_web`, `peer_unsupported` or `disabled`) |
+| 52 | Direct Grant | server to client | `direct_id`, `generation`, `grant_rev`, `grant`, `peer_video`, `peer_grant`, `frozen?` |
+
+The voice server relays offers and candidates only while both people agree, and only inside the live pair or link. A side may send one offer per `ice_generation` and up to 32 distinct candidates, IP literals only. A side with `relay_only` may only send relay candidates. An app that turns `relay_only` on closes its links that weren't prepared relay-only at once, without waiting for Direct End, even while `frozen` is set. Direct Status is sent only when it changes. `lost`, `failed`, `withdrawn`, `hosted` and `switched` are never limited; the other states are limited to 4 a second for each link, and the excess is dropped without closing the session. Direct Consent is limited to 2 a second. TURN credentials in `ice_servers` are minted for one attempt and renewed with Direct ICE Servers 5 minutes before `ice_expires_ms`. Direct Grant names the SSRCs a sender uses on the link, which are the SSRCs the voice server uses for that sender, and what the peer may send. The receiving app drops and counts any media on a link from a source the peer isn't granted, so a server mute, deafen or video revoke holds even if the sender ignores it. It also reads the resolution of each keyframe and counts frames by RTP time: a keyframe larger than the `max_resolution` in `peer_grant` (5% tolerance on pixels and long edge), or more frames in one second of RTP time than its `max_framerate`, is dropped and counted as an ingress violation. `peer_grant.max_framerate` is the frame rate the sender's own quality limits allow for that source, capped at the source ceiling, not the rate the receiver asked for. A keyframe that arrives on a link as a datagram instead of on a keyframe stream is dropped, and counted as an ingress violation unless it is a retransmission. In a peer-to-peer channel, `frozen` is `true` while the room is moving between voice servers: links stay up, and an app waits to restart ICE on a link until `frozen` is cleared.
+
+In a call of two, the voice server sends Direct Switch `direct` once both apps report `connected`, and `hosted` before anything that ends the direct path. A screen share on the voice connection moves with the call: it goes on the link while the call is direct and through the voice server while it is not, with the same keyframe and sequence handling as the camera. A screen nobody watches is paused on the link with its audio. Before Move it sends Direct Switch `hosted` and Direct End `moving` first, in that order. A third person starting to join, a moderator action or a lost link moves the call back to the voice server, and it goes direct again later when it can.
+
+### Browsers
+
+Browsers have no raw UDP and WebTransport only connects a browser to a server, so a browser never opens a direct path and never lists `direct.v1`. A call with someone on the web stays on the voice server: the app on the desktop gets Direct Availability `unavailable` with `peer_web`, and the web app shows that the call is on the voice server. A browser that joins a pinned peer-to-peer channel on the Fluxer voice server is refused with `VOICE_P2P_NATIVE_REQUIRED`.
+
+### Peer-to-peer fallback
+
+A peer-to-peer join that was to start on the Fluxer voice server goes to the older peer-to-peer path when no voice server can take it. This is counted in `fluxer_api_fluxer_voice_p2p_fallbacks_total`. Pinned peer-to-peer channels on the Fluxer voice server never fall back.
+
 ## Moderation and placement
 
 Guild voice moderation uses [Modify guild member](/http-api/guild-members/#modify-guild-member) as it does on LiveKit. A server mute stops the microphone from being forwarded, and a server deafen stops all forwarding to and from the connection, without a new connection. A move sends a new Voice Server Update. A disconnect closes the socket with 4014 and an empty reason. Nobody can moderate another member of a DM or group DM call.
@@ -1300,6 +1337,8 @@ On success the server sends op 9 Resumed with `d: null`, replays every event aft
 
 A Resume with a token the server doesn't accept closes with 4006. A Resume whose fields don't match the token closes with 4011. A Resume fails with 4006 when the session, its replay or its media state is gone. A Resume closes with 4015 `node_full` when the room's server is at its session limit. In each case go back to the main Gateway and wait for a new grant.
 
+When a Resume doesn't open, `POST /voice/fluxer-voice/server-checks` with the connection ID and the endpoint tells a slow server from one that is gone, with a user or a bot token. A server it finds down gets no new connections, so the next grant goes to another server.
+
 ### When to reconnect
 
 | What happened | What to do |
@@ -1351,6 +1390,8 @@ Several codes have more than one reason. Match the reason as well as the code. A
 | `dave_commit_welcome_timeout` | 4009. The last op 48 chunk didn't come within 30 seconds of the first |
 | `dave_control_overloaded` | 4015. The connection fell too far behind on DAVE work for the call group |
 | `decode_error` | 4002. A text frame wasn't valid JSON |
+| `direct_required` | 4014. The Identify had a grant for a direct mesh but didn't list `direct.v1` in `features` |
+| `direct_unavailable` | 4014. The voice channel runs as a direct mesh and direct calls were turned off, or the connection needs the relay server and the voice server has none |
 | `delivery_backpressure_exhausted` | 4015. The connection couldn't keep up with required events |
 | `first_frame_timeout` | 4009. No Identify or Resume came within 2 seconds of opening, or the time the server sets instead |
 | `frame_too_large` | 4020. A frame was over its opcode's size limit |

@@ -35,6 +35,7 @@ use crate::metrics::{Exposition, Histogram, add, slot};
 use crate::qos::{NodeQos, QOS_CAPABILITY};
 use crate::sfu::egress_budget::EgressBudget;
 use crate::signalling::session::canonical_snowflake;
+use fluxer_voice_protocol::direct::{VOICE_DIRECT_CONSENT_SEQ_MAX, VOICE_DIRECT_RING_HOLD_MS_MAX};
 use fluxer_voice_protocol::link::stage::AudienceCount;
 use fluxer_voice_protocol::migrate::control::{
     MigAbort, MigBody, MigDemote, MigEvents, MigHandoff, MigInventory, MigLease, MigLink,
@@ -49,7 +50,7 @@ pub const ROOMS_UNLISTED_HEADER: &str = "fluxer-voice-rooms-unlisted";
 pub const CONTROL_REQUESTS_TOTAL: &str = "fluxer_voice_control_requests_total";
 pub const CONTROL_LATENCY_SECONDS: &str = "fluxer_voice_control_latency_seconds";
 
-const METHODS: [&str; 32] = [
+const METHODS: [&str; 35] = [
     "update_participant",
     "remove_participant",
     "get_participant",
@@ -81,6 +82,9 @@ const METHODS: [&str; 32] = [
     "stage_attach",
     "stage_detach",
     "stage_status",
+    "direct_set_node",
+    "direct_consent_set",
+    "direct_ring_set",
     "unknown",
 ];
 const OUTCOMES: [&str; 6] = [
@@ -101,7 +105,7 @@ pub struct ControlMetrics {
 impl Default for ControlMetrics {
     fn default() -> Self {
         Self {
-            requests: Default::default(),
+            requests: std::array::from_fn(|_| Default::default()),
             latency: Histogram::seconds(),
         }
     }
@@ -267,6 +271,7 @@ pub struct ControlApi {
     migrate: Arc<MigDesk>,
     stage: StageControl,
     evacuate: Option<DrainTrigger>,
+    direct: Arc<crate::config::DirectConfig>,
 }
 
 impl ControlApi {
@@ -301,7 +306,14 @@ impl ControlApi {
             migrate,
             stage,
             evacuate: None,
+            direct: Arc::default(),
         }
+    }
+
+    #[must_use]
+    pub fn with_direct(mut self, direct: Arc<crate::config::DirectConfig>) -> Self {
+        self.direct = direct;
+        self
     }
 
     #[must_use]
@@ -589,6 +601,52 @@ async fn dispatch(api: &ControlApi, method: &str, body: &[u8]) -> Result<Respons
         "qos_action" => {
             Ok(Json(api.qos.action(parse(body)?).await.map_err(qos_failure)?).into_response())
         }
+        "direct_set_node" => {
+            let body: DirectSetNodeBody = parse(body)?;
+            let changed = api.direct.set_live(body.enabled);
+            tracing::info!(
+                event = "voice_direct_set_node",
+                enabled = body.enabled,
+                changed,
+                "voice control set direct calls on this node"
+            );
+            let rooms = broadcast_direct(api, &crate::channel::direct::DirectControl::Enabled);
+            Ok(Json(json!({"enabled": api.direct.live(), "rooms": rooms})).into_response())
+        }
+        "direct_consent_set" => {
+            let body: DirectConsentBody = parse(body)?;
+            if !valid_connection_id(&body.connection_id) {
+                return Err(Failure::BadRequest);
+            }
+            if body
+                .seq
+                .is_some_and(|seq| !(1..=VOICE_DIRECT_CONSENT_SEQ_MAX).contains(&seq))
+            {
+                return Err(Failure::BadRequest);
+            }
+            let control = crate::channel::direct::DirectControl::Consent {
+                connection_id: body.connection_id,
+                consent: body.consent,
+                seq: body.seq,
+            };
+            let rooms = broadcast_direct(api, &control);
+            Ok(Json(json!({"rooms": rooms})).into_response())
+        }
+        "direct_ring_set" => {
+            let body: DirectRingBody = parse(body)?;
+            if !(1..=VOICE_DIRECT_RING_HOLD_MS_MAX).contains(&body.hold_ms) {
+                return Err(Failure::BadRequest);
+            }
+            let room = room(body.room)?;
+            let handle = api.view.directory().find(&room).ok_or(Failure::NotFound)?;
+            let control = crate::channel::direct::DirectControl::Ring {
+                hold_ms: body.hold_ms,
+            };
+            let reached = handle
+                .try_send(crate::channel::api::ChannelCommand::DirectControl(control))
+                .is_ok();
+            Ok(Json(json!({"reached": reached})).into_response())
+        }
         "mig_evacuate" => {
             parse::<EmptyBody>(body)?;
             let trigger = api.evacuate.as_ref().ok_or(Failure::NotFound)?;
@@ -700,6 +758,52 @@ async fn stage_dispatch(api: &ControlApi, method: &str, body: &[u8]) -> Response
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct EmptyBody {}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DirectSetNodeBody {
+    enabled: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DirectConsentBody {
+    connection_id: String,
+    consent: bool,
+    #[serde(default)]
+    seq: Option<u64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DirectRingBody {
+    room: String,
+    hold_ms: u32,
+}
+
+fn valid_connection_id(connection_id: &str) -> bool {
+    (1..=crate::signalling::session::SESSION_ID_BYTES_MAX).contains(&connection_id.len())
+        && connection_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+}
+
+fn broadcast_direct(api: &ControlApi, control: &crate::channel::direct::DirectControl) -> usize {
+    let mut reached = 0;
+    for handle in api.view.directory().hosted() {
+        let command = crate::channel::api::ChannelCommand::DirectControl(control.clone());
+        if handle.try_send(command).is_ok() {
+            reached += 1;
+        } else {
+            tracing::warn!(
+                event = "voice_direct_control_unreached",
+                room = handle.room().0.as_str(),
+                "a room did not take a direct control change"
+            );
+        }
+    }
+    reached
+}
 
 fn qos_failure(failure: QosFailure) -> Failure {
     match failure {

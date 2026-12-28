@@ -379,7 +379,7 @@ Only the [Admin API](/admin-api/guilds/) sets these bits.
 | DETACHED_BANNER<sup>3</sup> | Guild banner is independent from its splash |
 | DISCOVERABLE | Guild is listed in discovery |
 | EXPRESSION_PURGE_ALLOWED | [Emoji](/http-api/guild-emojis/#delete-guild-emoji) and [sticker](/http-api/guild-stickers/#delete-guild-sticker) deletes can use `purge` |
-| FLUXER_VOICE | Staff-granted. While the instance setting `fluxer_voice.enabled` is true, new calls in every voice channel of the guild start on the [Fluxer voice server](/voice/#fluxer-voice), except peer-to-peer calls and channels with `rtc_p2p` |
+| FLUXER_VOICE | Staff-granted. While the instance setting `fluxer_voice.enabled` is true, new calls in every voice channel of the guild start on the [Fluxer voice server](/voice/#fluxer-voice), except channels with `rtc_p2p`, and peer-to-peer calls while `fluxer_voice.scope_p2p` is false |
 | HIDE_OWNER_CROWN<sup>3</sup> | Guild owner crown is hidden |
 | INVITE_SPLASH | Guild can use invite splash assets |
 | INVITES_DISABLED<sup>3</sup> | Guild invites can't be used |

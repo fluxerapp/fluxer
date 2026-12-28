@@ -9,6 +9,17 @@ import {MediaProtection, STAGE_DAVE_PROTOCOL_VERSION} from '../media/core/Client
 import {type SSRC, VOICE_MEDIA_SINK_WANTS_LAYERS_MAX} from '../protocol/MediaEngineTypes';
 import {WebSocketCloseCode} from '../protocol/VoiceCloseCodes';
 import {type CodecParameters, VoiceCodecAdvertisementValidation} from '../protocol/VoiceCodecConfig';
+import {
+	decodeVoiceDirectAvailability,
+	decodeVoiceDirectEnd,
+	decodeVoiceDirectGrant,
+	decodeVoiceDirectIceMessage,
+	decodeVoiceDirectIceServers,
+	decodeVoiceDirectPrepare,
+	decodeVoiceDirectSwitch,
+	VOICE_DIRECT_CONSENT_PER_SECOND_MAX,
+	type VoiceDirectConsent,
+} from '../protocol/VoiceDirect';
 import {requireVoiceGatewayHeartbeatIntervalMs} from '../protocol/VoiceGatewayHeartbeatContract';
 import {
 	decodeVoiceMove,
@@ -176,6 +187,7 @@ export const VOICE_GATEWAY_OPEN_STALL_OPEN_FACTOR = 2;
 const RECONNECT_ATTEMPTS_BEFORE_DISCONNECT = 4;
 const ESTABLISHED_SESSION_STABLE_MS = 30_000;
 const UINT16_MAX = 0xffff;
+const DIRECT_CONSENT_WINDOW_MS = 1_250;
 const VOICE_GATEWAY_DAVE_CONTROL_PENDING_MAX = 256;
 const MEDIA_SINK_WANTS_SSRC_MAX = VOICE_MEDIA_SINK_WANTS_LAYERS_MAX;
 
@@ -576,6 +588,8 @@ export class VoiceGatewaySocket extends EventEmitter<VoiceGatewaySocketEvents> {
 	private qosVersionValue = 0;
 	private nodeFeaturesValue: ReadonlySet<string> = new Set();
 	private audioDtxValue = false;
+	private directDropped = 0;
+	private directConsentSentAt: Array<number> = [];
 	private qosAckSentAt: number | null = null;
 	private migrateNegotiatedValue = false;
 	private heldFrames: Array<unknown> | null = null;
@@ -721,6 +735,17 @@ export class VoiceGatewaySocket extends EventEmitter<VoiceGatewaySocketEvents> {
 		return this.audioDtxValue;
 	}
 
+	get directNegotiated(): boolean {
+		return (
+			this.identifyPayload?.features?.includes(VoiceFeature.DIRECT) === true &&
+			this.nodeFeaturesValue.has(VoiceFeature.DIRECT)
+		);
+	}
+
+	get directFramesDropped(): number {
+		return this.directDropped;
+	}
+
 	get qosVersion(): number {
 		return this.qosVersionValue;
 	}
@@ -809,7 +834,7 @@ export class VoiceGatewaySocket extends EventEmitter<VoiceGatewaySocketEvents> {
 						},
 					}),
 			...(params.qosLimits ? {qos_limits: VOICE_QOS_LIMITS_VERSION} : {}),
-			features: VOICE_SESSION_FEATURES,
+			features: params.direct === true ? [...VOICE_SESSION_FEATURES, VoiceFeature.DIRECT] : VOICE_SESSION_FEATURES,
 			...(params.migrate === true || params.move != null ? {migrate: VOICE_MIGRATE_VERSION} : {}),
 			...(params.move == null ? {} : {move: params.move}),
 		};
@@ -872,6 +897,9 @@ export class VoiceGatewaySocket extends EventEmitter<VoiceGatewaySocketEvents> {
 		if (!this.serverAcceptsSessionOps()) {
 			return false;
 		}
+		const marked = data.source === VoiceVideoSource.SCREEN && this.videoSource === VoiceVideoSource.CAMERA;
+		invariant(!marked || this.directNegotiated, 'voice video screen source needs a direct session');
+		const source = marked ? {source: data.source} : {};
 		if (data.source === VoiceVideoSource.CAMERA) {
 			requireSSRC(data.audioSsrc, 'voice video audio');
 		} else {
@@ -882,15 +910,15 @@ export class VoiceGatewaySocket extends EventEmitter<VoiceGatewaySocketEvents> {
 		if (videoSSRC === 0) {
 			invariant(data.rtxSsrc == null, 'voice video clear state must not include an RTX SSRC');
 			invariant(streams == null || streams.length === 0, 'voice video clear state must not include streams');
-			return this.send(
-				VoiceOpcode.VIDEO,
-				buildVoiceVideoSendPayload({
+			return this.send(VoiceOpcode.VIDEO, {
+				...buildVoiceVideoSendPayload({
 					audioSsrc: data.audioSsrc,
 					videoSsrc: videoSSRC,
 					rtxSsrc: null,
 					streams: null,
 				}),
-			);
+				...source,
+			});
 		}
 		invariant(data.rtxSsrc != null, 'published voice video state must include an RTX SSRC');
 		const RTXSSRC = requireSSRC(data.rtxSsrc, 'voice video rtx');
@@ -900,15 +928,15 @@ export class VoiceGatewaySocket extends EventEmitter<VoiceGatewaySocketEvents> {
 		invariant(primary.rtxSsrc != null, 'voice video primary stream must include an RTX SSRC');
 		const primaryRTXSSRC = requireSSRC(primary.rtxSsrc, 'voice video primary stream rtx');
 		invariant(primaryRTXSSRC === RTXSSRC, 'voice video RTX SSRC must match its primary video stream');
-		return this.send(
-			VoiceOpcode.VIDEO,
-			buildVoiceVideoSendPayload({
+		return this.send(VoiceOpcode.VIDEO, {
+			...buildVoiceVideoSendPayload({
 				audioSsrc: data.audioSsrc,
 				videoSsrc: videoSSRC,
 				rtxSsrc: RTXSSRC,
 				streams,
 			}),
-		);
+			...source,
+		});
 	}
 
 	sendMediaSinkWants(request: VoiceMediaSinkWantsRequest): boolean {
@@ -947,6 +975,50 @@ export class VoiceGatewaySocket extends EventEmitter<VoiceGatewaySocketEvents> {
 			...qualityBySSRC,
 		};
 		return this.send(VoiceOpcode.MEDIA_SINK_WANTS, payload);
+	}
+
+	sendDirectOffer(payload: Readonly<Record<string, unknown>>): boolean {
+		return this.sendDirect(VoiceOpcode.DIRECT_OFFER, payload);
+	}
+
+	sendDirectCandidate(payload: Readonly<Record<string, unknown>>): boolean {
+		return this.sendDirect(VoiceOpcode.DIRECT_CANDIDATE, payload);
+	}
+
+	sendDirectStatus(payload: Readonly<Record<string, unknown>>): boolean {
+		return this.sendDirect(VoiceOpcode.DIRECT_STATUS, payload);
+	}
+
+	sendDirectConsent(consent: VoiceDirectConsent): boolean {
+		if (!this.directNegotiated || this.handshakePhase !== VoiceHandshakePhase.ESTABLISHED) {
+			return false;
+		}
+		const now = this.timers.now();
+		this.directConsentSentAt = this.directConsentSentAt.filter((at) => now - at < DIRECT_CONSENT_WINDOW_MS);
+		if (this.directConsentSentAt.length >= VOICE_DIRECT_CONSENT_PER_SECOND_MAX) {
+			return false;
+		}
+		if (
+			!this.send(VoiceOpcode.DIRECT_CONSENT, {
+				consent: consent.consent,
+				relay_only: consent.relayOnly,
+				seq: consent.seq,
+			})
+		) {
+			return false;
+		}
+		this.directConsentSentAt.push(now);
+		return true;
+	}
+
+	private sendDirect(
+		opcode: typeof VoiceOpcode.DIRECT_OFFER | typeof VoiceOpcode.DIRECT_CANDIDATE | typeof VoiceOpcode.DIRECT_STATUS,
+		payload: Readonly<Record<string, unknown>>,
+	): boolean {
+		if (!this.directNegotiated || this.handshakePhase !== VoiceHandshakePhase.ESTABLISHED) {
+			return false;
+		}
+		return this.send(opcode, payload);
 	}
 
 	sendNoRoute(): void {
@@ -1785,8 +1857,90 @@ export class VoiceGatewaySocket extends EventEmitter<VoiceGatewaySocketEvents> {
 				}
 				this.handleMoveSwitch(data);
 				return;
+			case VoiceOpcode.DIRECT_PREPARE:
+			case VoiceOpcode.DIRECT_OFFER:
+			case VoiceOpcode.DIRECT_CANDIDATE:
+			case VoiceOpcode.DIRECT_SWITCH:
+			case VoiceOpcode.DIRECT_END:
+			case VoiceOpcode.DIRECT_ICE_SERVERS:
+			case VoiceOpcode.DIRECT_AVAILABILITY:
+			case VoiceOpcode.DIRECT_GRANT:
+				if (!this.directNegotiated) {
+					this.ignoreUnknownTextOpcode(op, sequence);
+					return;
+				}
+				if (!this.requireEstablishedInbound(op)) return;
+				this.handleDirect(op, data);
+				return;
 			default:
 				this.ignoreUnknownTextOpcode(op, sequence);
+		}
+	}
+
+	private handleDirect(op: ServerVoiceOpcode, data: unknown): void {
+		const emitted = this.emitDirect(op, data);
+		if (!emitted) {
+			this.directDropped += 1;
+			this.logger.warn('voice.direct_frame.dropped', {
+				opcode: op,
+				opcodeName: voiceOpcodeName(op),
+				dropped: this.directDropped,
+			});
+		}
+	}
+
+	private emitDirect(op: ServerVoiceOpcode, data: unknown): boolean {
+		switch (op) {
+			case VoiceOpcode.DIRECT_PREPARE: {
+				const prepare = decodeVoiceDirectPrepare(data);
+				if (prepare === null) return false;
+				this.emit('directPrepare', prepare);
+				return true;
+			}
+			case VoiceOpcode.DIRECT_OFFER: {
+				const offer = decodeVoiceDirectIceMessage(data);
+				if (offer === null) return false;
+				this.emit('directOffer', offer);
+				return true;
+			}
+			case VoiceOpcode.DIRECT_CANDIDATE: {
+				const candidate = decodeVoiceDirectIceMessage(data);
+				if (candidate === null) return false;
+				this.emit('directCandidate', candidate);
+				return true;
+			}
+			case VoiceOpcode.DIRECT_SWITCH: {
+				const directSwitch = decodeVoiceDirectSwitch(data);
+				if (directSwitch === null) return false;
+				this.emit('directSwitch', directSwitch);
+				return true;
+			}
+			case VoiceOpcode.DIRECT_END: {
+				const end = decodeVoiceDirectEnd(data);
+				if (end === null) return false;
+				this.emit('directEnd', end);
+				return true;
+			}
+			case VoiceOpcode.DIRECT_ICE_SERVERS: {
+				const servers = decodeVoiceDirectIceServers(data);
+				if (servers === null) return false;
+				this.emit('directIceServers', servers);
+				return true;
+			}
+			case VoiceOpcode.DIRECT_AVAILABILITY: {
+				const availability = decodeVoiceDirectAvailability(data);
+				if (availability === null) return false;
+				this.emit('directAvailability', availability);
+				return true;
+			}
+			case VoiceOpcode.DIRECT_GRANT: {
+				const grant = decodeVoiceDirectGrant(data);
+				if (grant === null) return false;
+				this.emit('directGrant', grant);
+				return true;
+			}
+			default:
+				return false;
 		}
 	}
 

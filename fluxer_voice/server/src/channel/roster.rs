@@ -18,8 +18,8 @@ use crate::channel::api::{AttachMedia, RosterEntry, RosterKey, TokenRef};
 use crate::channel::codec::VIDEO_CODEC_DEFAULT;
 use crate::channel::fanout::Recipient;
 use crate::channel::media::{
-    MediaAssignment, PublishedMedia, SpeakingReport, silent_microphone, speaking_frame,
-    state_frames,
+    MediaAssignment, PublishedMedia, SpeakingReport, main_screen_frame, silent_microphone,
+    speaking_frame, state_frames,
 };
 use crate::channel::peer::PendingLoss;
 use crate::channel::qos::PeerQos;
@@ -183,6 +183,13 @@ pub struct Peer {
     pub link_frames_dropped: std::sync::atomic::AtomicBool,
     pub audio_dtx: bool,
     pub platform: u64,
+    pub direct: Option<crate::auth::DirectClaim>,
+    pub direct_negotiated: bool,
+    pub screen_main: bool,
+    pub video_source: bool,
+    pub direct_consent: bool,
+    pub direct_consent_seq: u64,
+    pub direct_relay_only: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -229,6 +236,13 @@ impl Peer {
             link_frames_dropped: std::sync::atomic::AtomicBool::new(false),
             audio_dtx: media.audio_dtx,
             platform: media.platform,
+            direct: media.direct,
+            direct_negotiated: media.direct_negotiated,
+            screen_main: media.screen_main,
+            video_source: media.video_source,
+            direct_consent: media.direct.is_some_and(|claim| claim.consent),
+            direct_consent_seq: 0,
+            direct_relay_only: false,
         }
     }
 
@@ -638,6 +652,7 @@ impl Room {
                 client_platform(other, self.platform_of(other)),
             ));
         }
+        let reads_source = self.reads_video_source(key);
         for op in [VoiceOpcode::Speaking, VoiceOpcode::Video] {
             for other in participants {
                 let state = self
@@ -646,7 +661,12 @@ impl Room {
                     .map(|peer| self.local_state_frames(other, peer, op, qos_fields))
                     .or_else(|| self.stage_remote_state_frames(other, op))
                     .unwrap_or_else(|| self.remote_state_frames(other, op, qos_fields));
-                frames.extend(state.into_iter().map(|(op, d)| ServerFrame::text(op, d)));
+                frames.extend(
+                    state
+                        .into_iter()
+                        .filter(|(op, d)| reads_source || !main_screen_frame(*op, d))
+                        .map(|(op, d)| ServerFrame::text(op, d)),
+                );
             }
         }
         frames

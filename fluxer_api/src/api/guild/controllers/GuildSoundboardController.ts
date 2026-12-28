@@ -8,7 +8,7 @@ import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
 import {listDefaultSoundboardSounds} from '@app/api/voice/soundboard/SoundboardDefaultSounds';
-import {SoundboardRouteGate} from '@app/api/voice/soundboard/SoundboardSwitch';
+import {SoundboardGuildGate, SoundboardRouteGate} from '@app/api/voice/soundboard/SoundboardSwitch';
 import {GuildIdParam, GuildIdSoundIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {GuildExpressionSourceGuildResponse} from '@fluxer/schema/src/domains/guild/GuildEmojiSchemas';
 import {
@@ -41,6 +41,7 @@ export function GuildSoundboardController(app: HonoApp) {
 		SoundboardRouteGate,
 		RateLimitMiddleware(RateLimitConfigs.GUILD_SOUNDBOARD_SOUNDS_LIST),
 		LoginRequired,
+		SoundboardGuildGate,
 		Validator('param', GuildIdParam),
 		OpenAPI({
 			operationId: 'list_guild_soundboard_sounds',
@@ -68,6 +69,7 @@ export function GuildSoundboardController(app: HonoApp) {
 		SoundboardRouteGate,
 		RateLimitMiddleware(RateLimitConfigs.GUILD_SOUNDBOARD_SOUNDS_LIST),
 		LoginRequired,
+		SoundboardGuildGate,
 		Validator('param', GuildIdSoundIdParam),
 		OpenAPI({
 			operationId: 'get_guild_soundboard_sound',
@@ -96,6 +98,7 @@ export function GuildSoundboardController(app: HonoApp) {
 		SoundboardRouteGate,
 		RateLimitMiddleware(RateLimitConfigs.GUILD_SOUNDBOARD_SOUND_CREATE),
 		LoginRequired,
+		SoundboardGuildGate,
 		Validator('param', GuildIdParam),
 		Validator('json', GuildSoundboardSoundCreateRequest),
 		OpenAPI({
@@ -128,6 +131,7 @@ export function GuildSoundboardController(app: HonoApp) {
 		SoundboardRouteGate,
 		RateLimitMiddleware(RateLimitConfigs.GUILD_SOUNDBOARD_SOUND_UPDATE),
 		LoginRequired,
+		SoundboardGuildGate,
 		Validator('param', GuildIdSoundIdParam),
 		Validator('json', GuildSoundboardSoundUpdateRequest),
 		OpenAPI({
@@ -161,6 +165,7 @@ export function GuildSoundboardController(app: HonoApp) {
 		SoundboardRouteGate,
 		RateLimitMiddleware(RateLimitConfigs.GUILD_SOUNDBOARD_SOUND_DELETE),
 		LoginRequired,
+		SoundboardGuildGate,
 		Validator('param', GuildIdSoundIdParam),
 		OpenAPI({
 			operationId: 'delete_guild_soundboard_sound',
@@ -190,6 +195,7 @@ export function GuildSoundboardController(app: HonoApp) {
 		SoundboardRouteGate,
 		RateLimitMiddleware(RateLimitConfigs.GUILD_SOUNDBOARD_SOUND_SOURCE),
 		LoginRequired,
+		SoundboardGuildGate,
 		Validator('param', GuildIdSoundIdParam),
 		OpenAPI({
 			operationId: 'get_soundboard_sound_guild',

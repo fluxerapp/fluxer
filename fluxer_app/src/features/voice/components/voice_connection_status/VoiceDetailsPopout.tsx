@@ -11,6 +11,7 @@ import {writeVoiceDiagnosticsToClipboard} from '@app/features/voice/commands/Voi
 import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
 import {VoiceConnectionTab} from '@app/features/voice/components/voice_connection_status/VoiceConnectionTab';
 import styles from '@app/features/voice/components/voice_connection_status/VoiceDetailsPopout.module.css';
+import {VoiceDirectControls} from '@app/features/voice/components/voice_connection_status/VoiceDirectControls';
 import {VoicePrivacySection} from '@app/features/voice/components/voice_connection_status/VoicePrivacySection';
 import {
 	QUALITY_TAB_DESCRIPTOR,
@@ -172,6 +173,7 @@ const VoiceDetailsPopoutUnscoped = observer((props: VoiceDetailsPopoutProps) => 
 						data-flx="voice.voice-details-popout.voice-privacy-section"
 					/>
 				)}
+				{tab === 'privacy' && <VoiceDirectControls data-flx="voice.voice-details-popout.voice-direct-controls" />}
 			</Scroller>
 		</div>
 	);

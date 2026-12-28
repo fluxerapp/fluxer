@@ -21,9 +21,9 @@ use super::{
 impl Request {
     pub fn validate(&self) -> Result<(), ControlDecodeError> {
         match self {
-            Self::CreateChannel { channel_id } | Self::DestroyChannel { channel_id } => {
-                require_channel_id(*channel_id)
-            }
+            Self::CreateChannel { channel_id }
+            | Self::DestroyChannel { channel_id }
+            | Self::SetChannelMesh { channel_id, .. } => require_channel_id(*channel_id),
             Self::AddSession {
                 channel_id,
                 user_id,

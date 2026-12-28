@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {LocalAudioTrack, Room} from '@app/features/voice/call/CallModel';
 import type {VoiceEngineV2MicrophoneOptions} from '@fluxer/voice_engine_v2/src/protocol/types';
-import type {LocalAudioTrack, Room} from 'livekit-client';
 
 export interface MicrophoneEnableContext {
 	readonly room: Room;

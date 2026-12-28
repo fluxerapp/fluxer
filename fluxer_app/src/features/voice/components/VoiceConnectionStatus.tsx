@@ -36,8 +36,10 @@ import {
 	type VoiceConnectionPanelView,
 } from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
 import {openVoiceConnectionStatusContextMenu} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusContextMenu';
+import {voiceDirectLabelDescriptor} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages';
 import {isSameVoiceCallTarget, type VoiceCallTarget} from '@app/features/voice/engine/VoiceCallSlot';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
+import {useFluxerVoiceDirect} from '@app/features/voice/hooks/useFluxerVoicePrivacy';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {readEffectiveNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionRuntime';
@@ -145,6 +147,7 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 }) {
 	const {i18n} = useLingui();
 	useVoiceRuntimeVersion();
+	const direct = useFluxerVoiceDirect();
 	const engine = VoiceRuntime.engine;
 	const presentation = VoiceRuntime.presentation;
 	const view = selectVoiceConnectionPanelView({
@@ -218,6 +221,14 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 			channel={resolveChannel(target)}
 			processing={processing}
 			streaming={formatActiveScreenShareLabel(i18n, readActiveScreenShareLabel())}
+			directLine={
+				direct !== null &&
+				view.status === 'connected' &&
+				VoiceRuntime.channelId === target.channelId &&
+				(direct.mode !== 'hosted' || direct.notice !== null)
+					? i18n._(voiceDirectLabelDescriptor(direct))
+					: null
+			}
 			stage={stage}
 			connectionId={rows.connectionId}
 			avatars={

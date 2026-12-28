@@ -316,6 +316,12 @@ export const RpcRequest = z.discriminatedUnion('type', [
 		token_nonce: createStringType(1, 64).optional().describe('Token nonce for replay prevention'),
 		p2p: z.boolean().optional().describe('Whether the gateway asks for a peer-to-peer grant for this connection'),
 		p2p_initiator: z.boolean().optional().describe('Whether this connection would start the peer-to-peer call'),
+		p2p_consent: z
+			.boolean()
+			.optional()
+			.describe(
+				'Whether this connection agreed to peer-to-peer for this join, sent on Fluxer voice server token requests of direct message, group direct message and peer-to-peer pinned guild channel calls',
+			),
 		p2p_participant_count: z
 			.number()
 			.int()
@@ -544,6 +550,23 @@ export const RpcRequest = z.discriminatedUnion('type', [
 		hidden: z.boolean().optional().describe('Whether the participant is hidden from other participants'),
 		can_publish_data: z.boolean().optional().describe('Whether the participant can send data messages'),
 		stage_role: z.enum(['speaker', 'audience']).optional().describe('Stage role of the participant'),
+	}),
+	z.object({
+		type: z
+			.literal('voice_direct_consent_set')
+			.describe('Request type for withdrawing or giving peer-to-peer consent of one connection mid-call'),
+		guild_id: SnowflakeType.optional().describe('ID of the guild'),
+		channel_id: SnowflakeType.describe('ID of the voice channel'),
+		user_id: SnowflakeType.describe('ID of the user'),
+		connection_id: createStringType(1, 32).describe('Connection ID of the user'),
+		consent: z.boolean().describe('Whether the connection agrees to send media directly to the other people'),
+		seq: z
+			.number()
+			.int()
+			.min(1)
+			.max(Number.MAX_SAFE_INTEGER)
+			.optional()
+			.describe('Client consent sequence; the voice server ignores a change older than the last one it applied'),
 	}),
 	z.object({
 		type: z
@@ -881,8 +904,18 @@ export const RpcResponse = z.discriminatedUnion('type', [
 					fluxerVoice: z.literal(false).describe("Marks a declined grant on Fluxer's new voice system"),
 					p2p: z.undefined().optional().describe("Absent on a declined grant on Fluxer's new voice system"),
 					declineReason: z
-						.enum(['engine_unsupported', 'engine_unavailable', 'channel_full', 'not_configured'])
-						.describe('Why the connection cannot join the room'),
+						.enum([
+							'engine_unsupported',
+							'engine_unavailable',
+							'channel_full',
+							'not_configured',
+							'p2p_native_required',
+							'p2p_consent_required',
+							'p2p_unavailable',
+						])
+						.describe(
+							'Why the connection cannot join the room. p2p_native_required means the channel is pinned to peer-to-peer on the Fluxer voice server and the joiner is not on the desktop app. p2p_consent_required means the channel runs a peer-to-peer room on the Fluxer voice server and the joiner has not agreed to peer-to-peer. p2p_unavailable means the channel runs a peer-to-peer room on the Fluxer voice server while direct calls are switched off',
+						),
 				}),
 				z.object({
 					fluxerVoice: z.undefined().optional().describe('Absent on a LiveKit grant'),
@@ -1017,6 +1050,14 @@ export const RpcResponse = z.discriminatedUnion('type', [
 				success: z.boolean().describe('Whether the update was successful'),
 			})
 			.describe('Update result'),
+	}),
+	z.object({
+		type: z.literal('voice_direct_consent_set').describe('Response type for a peer-to-peer consent change'),
+		data: z
+			.object({
+				delivered: z.boolean().describe('Whether the voice server of the connection took the change'),
+			})
+			.describe('Consent change result'),
 	}),
 	z.object({
 		type: z.literal('voice_update_participant_permissions').describe('Response type for voice permissions update'),

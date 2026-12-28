@@ -113,6 +113,8 @@ function reportOutcome(outcome: FluxerVoiceOutcome | null): FluxerVoiceReportOut
 		case FluxerVoiceOutcome.REMOVED:
 		case FluxerVoiceOutcome.STREAM_INGRESS_FULL:
 		case FluxerVoiceOutcome.STREAM_QOS_LIMIT:
+		case FluxerVoiceOutcome.DIRECT_UNAVAILABLE:
+		case FluxerVoiceOutcome.DIRECT_REQUIRED:
 			return FluxerVoiceReportOutcome.REMOVED;
 		case FluxerVoiceOutcome.OVER_LIMIT:
 			return FluxerVoiceReportOutcome.OVER_LIMIT;

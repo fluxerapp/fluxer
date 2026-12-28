@@ -824,11 +824,23 @@ impl<T> PendingMicStart<T> {
 }
 
 impl QuicSession {
+    pub(super) fn mesh_room(&self) -> bool {
+        self.bound
+            .as_ref()
+            .and_then(|bound| bound.mesh.as_ref())
+            .is_some_and(|mesh| mesh.load(std::sync::atomic::Ordering::Acquire))
+    }
+
     pub(super) async fn handle_datagram(&mut self, datagram: Bytes) {
         let datagram_len = datagram.len();
         if self.rejecting_untrusted_ingress {
             self.metrics
                 .record_media_drop(QuicMediaDropReason::Untrusted, datagram_len);
+            return;
+        }
+        if self.mesh_room() {
+            self.metrics
+                .record_media_drop(QuicMediaDropReason::MeshRoom, datagram_len);
             return;
         }
         let frame = match decode_media_datagram(datagram) {

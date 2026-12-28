@@ -7,7 +7,7 @@ import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
-import {SoundboardRouteGate} from '@app/api/voice/soundboard/SoundboardSwitch';
+import {SoundboardRouteGate, SoundboardUserGate} from '@app/api/voice/soundboard/SoundboardSwitch';
 import {SoundIdParam} from '@fluxer/schema/src/domains/common/CommonParamSchemas';
 import {LegacySoundListResponse} from '@fluxer/schema/src/domains/user/LegacySoundSchemas';
 
@@ -18,6 +18,7 @@ export function LegacySoundController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.USER_LEGACY_SOUND_LIST),
 		LoginRequired,
 		DefaultUserOnly,
+		SoundboardUserGate,
 		OpenAPI({
 			operationId: 'list_legacy_sounds',
 			summary: 'List your legacy sounds',
@@ -36,6 +37,7 @@ export function LegacySoundController(app: HonoApp) {
 		RateLimitMiddleware(RateLimitConfigs.USER_LEGACY_SOUND_DELETE),
 		LoginRequired,
 		DefaultUserOnly,
+		SoundboardUserGate,
 		Validator('param', SoundIdParam),
 		OpenAPI({
 			operationId: 'delete_legacy_sound',

@@ -11,6 +11,7 @@ import fluxer_gateway/voice/token
 import gleam/dict.{type Dict}
 import gleam/erlang/process.{type Monitor, type Name, type Pid, type Subject}
 import gleam/json.{type Json}
+import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/otp/actor
 import gleam/otp/supervision.{type ChildSpecification}
@@ -126,6 +127,43 @@ pub fn enqueue_participant(
   process.send(
     process.named_subject(name()),
     Enqueue(key, "voice_update_participant", fields),
+  )
+}
+
+pub fn enqueue_direct_consent(
+  guild: Option(GuildId),
+  channel: ChannelId,
+  user: UserId,
+  connection: ConnectionId,
+  consent: Bool,
+  seq: Option(Int),
+) -> Nil {
+  let text = voice_key.connection_text(connection)
+  let key = #(
+    option.map(guild, id.guild_id_to_int) |> option.unwrap(0),
+    id.channel_id_to_int(channel),
+    id.user_id_to_int(user),
+    "direct:" <> text,
+  )
+  let fields = [
+    #("channel_id", id.channel_json(channel)),
+    #("user_id", id.user_json(user)),
+    #("connection_id", json.string(text)),
+    #("consent", json.bool(consent)),
+    ..list.append(
+      case guild {
+        Some(value) -> [#("guild_id", id.guild_json(value))]
+        None -> []
+      },
+      case seq {
+        Some(value) -> [#("seq", json.int(value))]
+        None -> []
+      },
+    )
+  ]
+  process.send(
+    process.named_subject(name()),
+    Enqueue(key, "voice_direct_consent_set", fields),
   )
 }
 

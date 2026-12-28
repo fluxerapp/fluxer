@@ -13,16 +13,22 @@ use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, Server
 use rustls::crypto::CryptoProvider;
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, ServerName, UnixTime};
+use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::server::{ClientHello, ResolvesServerCert};
 use rustls::sign::{CertifiedKey, SingleCertAndKey};
 use rustls_platform_verifier::{BuilderVerifierExt, Verifier};
 use sha2::{Digest, Sha256};
+use subtle::ConstantTimeEq;
 use x509_parser::oid_registry::{OID_EC_P256, OID_KEY_TYPE_EC_PUBLIC_KEY};
 use x509_parser::prelude::{ASN1Time, X509Version, parse_x509_certificate};
 use zeroize::Zeroizing;
 
+use crate::direct::{
+    VOICE_DIRECT_CERT_VALIDITY_S, VOICE_DIRECT_IDLE_MS, VOICE_DIRECT_KEEP_ALIVE_MS,
+    VOICE_DIRECT_KEYFRAME_STREAMS_MAX, VOICE_DIRECT_MTU,
+};
 use crate::quic::media_window::MediaWindowFactory;
-pub use crate::quic::protocol::{ALPN_NATIVE, ALPN_WEBTRANSPORT};
+pub use crate::quic::protocol::{ALPN_DIRECT, ALPN_NATIVE, ALPN_WEBTRANSPORT};
 use crate::quic::protocol::{
     LINK_LOSS_TIME_THRESHOLD, MEDIA_INITIAL_RTT, MEDIA_LOSS_PACKET_THRESHOLD,
     PREAUTH_MAX_CONCURRENT_BIDI_STREAMS, PREAUTH_MAX_CONCURRENT_UNI_STREAMS,
@@ -38,6 +44,10 @@ const CERTIFICATE_HASH_VALIDITY_MAX: Duration = Duration::from_secs(14 * 24 * 60
 const CERTIFICATE_CHAIN_MAX: usize = 8;
 const CERTIFICATE_FILE_BYTES_MAX: usize = 1024 * 1024;
 const PRIVATE_KEY_FILE_BYTES_MAX: usize = 64 * 1024;
+const DIRECT_CERT_VALIDITY: Duration = Duration::from_secs(VOICE_DIRECT_CERT_VALIDITY_S);
+pub const DIRECT_SERVER_NAME: &str = "fluxer-direct";
+
+const _: () = assert!(VOICE_DIRECT_CERT_VALIDITY_S * 2 <= CERTIFICATE_HASH_VALIDITY_MAX.as_secs());
 
 #[derive(Clone)]
 pub struct SelfSignedCert {
@@ -693,12 +703,25 @@ fn validate_certificate_hash_leaf(
             "X.509 certificate contains trailing bytes".into(),
         ));
     }
+    require_x509_v3(&certificate)?;
+    validate_certificate_hash_validity(&certificate, now)?;
+    require_p256_key(&certificate)
+}
+
+fn require_x509_v3(
+    certificate: &x509_parser::certificate::X509Certificate<'_>,
+) -> Result<(), rustls::Error> {
     if certificate.version() != X509Version::V3 {
         return Err(rustls::Error::General(
             "certificate hash authentication requires X.509v3".into(),
         ));
     }
-    validate_certificate_hash_validity(&certificate, now)?;
+    Ok(())
+}
+
+fn require_p256_key(
+    certificate: &x509_parser::certificate::X509Certificate<'_>,
+) -> Result<(), rustls::Error> {
     let public_key = certificate.public_key();
     if public_key.algorithm.algorithm != OID_KEY_TYPE_EC_PUBLIC_KEY {
         return Err(rustls::Error::General(
@@ -755,4 +778,264 @@ fn validate_certificate_valid_at(
         ));
     }
     Ok(())
+}
+
+pub fn generate_direct_cert() -> Result<SelfSignedCert, EndpointError> {
+    let now = SystemTime::now();
+    let not_before = now
+        .checked_sub(DIRECT_CERT_VALIDITY)
+        .ok_or_else(|| EndpointError::Rcgen("certificate start time underflow".into()))?;
+    let not_after = now
+        .checked_add(DIRECT_CERT_VALIDITY)
+        .ok_or_else(|| EndpointError::Rcgen("certificate expiry overflow".into()))?;
+    let not_after_unix_seconds = not_after
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_err(|_| EndpointError::Rcgen("certificate expiry precedes the Unix epoch".into()))?
+        .as_secs();
+    let mut params = rcgen::CertificateParams::new(vec![DIRECT_SERVER_NAME.to_owned()])
+        .map_err(|e| EndpointError::Rcgen(e.to_string()))?;
+    params.not_before = not_before.into();
+    params.not_after = not_after.into();
+    let key_pair = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256)
+        .map_err(|e| EndpointError::Rcgen(e.to_string()))?;
+    let cert_der = signed_certificate_der(&params, &key_pair)?;
+    let key_der = Zeroizing::new(key_pair.serialize_der());
+    let sha256: [u8; VOICE_CERTIFICATE_SHA256_BYTES] = Sha256::digest(&cert_der).into();
+    Ok(SelfSignedCert {
+        cert_der,
+        key_der,
+        sha256,
+        not_after_unix_seconds,
+    })
+}
+
+pub fn direct_transport_config() -> Arc<quinn::TransportConfig> {
+    let idle_timeout =
+        quinn::IdleTimeout::try_from(Duration::from_millis(u64::from(VOICE_DIRECT_IDLE_MS)))
+            .expect("direct idle timeout fits QUIC varint");
+    let mut transport = transport_config(None, TransportAdmission::Established);
+    transport
+        .max_concurrent_bidi_streams(quinn::VarInt::from_u32(1))
+        .max_concurrent_uni_streams(quinn::VarInt::from_u32(VOICE_DIRECT_KEYFRAME_STREAMS_MAX))
+        .max_idle_timeout(Some(idle_timeout))
+        .keep_alive_interval(Some(Duration::from_millis(u64::from(
+            VOICE_DIRECT_KEEP_ALIVE_MS,
+        ))))
+        .initial_mtu(VOICE_DIRECT_MTU)
+        .min_mtu(VOICE_DIRECT_MTU)
+        .mtu_discovery_config(None);
+    Arc::new(transport)
+}
+
+pub fn direct_endpoint_config() -> quinn::EndpointConfig {
+    let mut config = quinn::EndpointConfig::default();
+    config.grease_quic_bit(false);
+    config
+}
+
+fn direct_identity(own: &SelfSignedCert) -> (Vec<CertificateDer<'static>>, PrivateKeyDer<'static>) {
+    let chain = vec![CertificateDer::from(own.cert_der.clone())];
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(own.key_der.to_vec()));
+    (chain, key)
+}
+
+pub fn direct_client_config(
+    peer_sha256: [u8; VOICE_CERTIFICATE_SHA256_BYTES],
+    own: &SelfSignedCert,
+) -> Result<quinn::ClientConfig, EndpointError> {
+    let provider = crypto_provider();
+    let (chain, key) = direct_identity(own);
+    let mut crypto = rustls::ClientConfig::builder_with_provider(provider.clone())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .map_err(|e| EndpointError::Tls(e.to_string()))?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(DirectPeerVerifier {
+            provider,
+            pinned: peer_sha256,
+        }))
+        .with_client_auth_cert(chain, key)
+        .map_err(|e| EndpointError::Tls(e.to_string()))?;
+    crypto.alpn_protocols = vec![ALPN_DIRECT.to_vec()];
+    crypto.resumption = rustls::client::Resumption::disabled();
+    crypto.enable_early_data = false;
+    let qcc = QuicClientConfig::try_from(crypto).map_err(|e| EndpointError::Tls(e.to_string()))?;
+    let mut client = quinn::ClientConfig::new(Arc::new(qcc));
+    client.transport_config(direct_transport_config());
+    Ok(client)
+}
+
+pub fn direct_server_config(
+    peer_sha256: [u8; VOICE_CERTIFICATE_SHA256_BYTES],
+    own: &SelfSignedCert,
+) -> Result<quinn::ServerConfig, EndpointError> {
+    let provider = crypto_provider();
+    let (chain, key) = direct_identity(own);
+    let mut crypto = rustls::ServerConfig::builder_with_provider(provider.clone())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .map_err(|e| EndpointError::Tls(e.to_string()))?
+        .with_client_cert_verifier(Arc::new(PinnedClientCertVerifier(DirectPeerVerifier {
+            provider,
+            pinned: peer_sha256,
+        })))
+        .with_single_cert(chain, key)
+        .map_err(|e| EndpointError::Tls(e.to_string()))?;
+    crypto.alpn_protocols = vec![ALPN_DIRECT.to_vec()];
+    crypto.max_early_data_size = 0;
+    crypto.send_tls13_tickets = 0;
+    crypto.session_storage = Arc::new(rustls::server::NoServerSessionStorage {});
+    let qsc = QuicServerConfig::try_from(crypto).map_err(|e| EndpointError::Tls(e.to_string()))?;
+    let mut server = quinn::ServerConfig::with_crypto(Arc::new(qsc));
+    server.transport_config(direct_transport_config());
+    server.migration(true);
+    Ok(server)
+}
+
+#[derive(Debug)]
+struct DirectPeerVerifier {
+    provider: Arc<CryptoProvider>,
+    pinned: [u8; VOICE_CERTIFICATE_SHA256_BYTES],
+}
+
+impl DirectPeerVerifier {
+    fn verify_leaf(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+    ) -> Result<(), rustls::Error> {
+        if !intermediates.is_empty() {
+            return Err(rustls::Error::General(
+                "direct peer certificate must stand alone".into(),
+            ));
+        }
+        let (remaining, certificate) =
+            parse_x509_certificate(end_entity.as_ref()).map_err(|error| {
+                rustls::Error::General(format!("invalid X.509 certificate: {error}"))
+            })?;
+        if !remaining.is_empty() {
+            return Err(rustls::Error::General(
+                "X.509 certificate contains trailing bytes".into(),
+            ));
+        }
+        require_x509_v3(&certificate)?;
+        require_p256_key(&certificate)?;
+        let digest: [u8; VOICE_CERTIFICATE_SHA256_BYTES] =
+            Sha256::digest(end_entity.as_ref()).into();
+        if bool::from(digest.ct_eq(&self.pinned)) {
+            Ok(())
+        } else {
+            Err(rustls::Error::General(
+                "direct peer certificate hash not pinned".into(),
+            ))
+        }
+    }
+
+    fn verify_tls13(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(
+            message,
+            cert,
+            dss,
+            &self.provider.signature_verification_algorithms,
+        )
+    }
+
+    fn schemes(&self) -> Vec<SignatureScheme> {
+        self.provider
+            .signature_verification_algorithms
+            .supported_schemes()
+    }
+}
+
+fn direct_refuses_tls12() -> rustls::Error {
+    rustls::Error::General("direct links require TLS 1.3".into())
+}
+
+impl ServerCertVerifier for DirectPeerVerifier {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        _server_name: &ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
+        self.verify_leaf(end_entity, intermediates)
+            .map(|()| ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _message: &[u8],
+        _cert: &CertificateDer<'_>,
+        _dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        Err(direct_refuses_tls12())
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.verify_tls13(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.schemes()
+    }
+}
+
+#[derive(Debug)]
+struct PinnedClientCertVerifier(DirectPeerVerifier);
+
+impl ClientCertVerifier for PinnedClientCertVerifier {
+    fn offer_client_auth(&self) -> bool {
+        true
+    }
+
+    fn client_auth_mandatory(&self) -> bool {
+        true
+    }
+
+    fn root_hint_subjects(&self) -> &[rustls::DistinguishedName] {
+        &[]
+    }
+
+    fn verify_client_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        _now: UnixTime,
+    ) -> Result<ClientCertVerified, rustls::Error> {
+        self.0
+            .verify_leaf(end_entity, intermediates)
+            .map(|()| ClientCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _message: &[u8],
+        _cert: &CertificateDer<'_>,
+        _dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        Err(direct_refuses_tls12())
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.0.verify_tls13(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.0.schemes()
+    }
 }

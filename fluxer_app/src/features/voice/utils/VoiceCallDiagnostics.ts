@@ -23,7 +23,7 @@ import {
 import {voiceMuteTrace} from '@app/features/voice/utils/VoiceMuteTrace';
 import {voiceRegionOverride} from '@app/features/voice/utils/VoiceRegionDisplay';
 import {ME} from '@fluxer/constants/src/AppConstants';
-import {type FluxerVoicePrivacySnapshot, fluxerVoiceStreamHasViewers} from '@fluxer/voice_client/livekit';
+import {type FluxerVoicePrivacySnapshot, fluxerVoiceStreamHasViewers} from '@fluxer/voice_client/room';
 import {voiceConnectTimeline} from '@fluxer/voice_client/support';
 
 function callDevice(): VoiceCallDevice {

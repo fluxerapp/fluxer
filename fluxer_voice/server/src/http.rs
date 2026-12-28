@@ -447,6 +447,7 @@ pub fn voice_context(
         metrics,
         early_media: Some(early_media),
         qos: Arc::new(NodeQos::from_config(config)),
+        direct: Arc::new(config.direct.clone()),
     }
 }
 
@@ -569,6 +570,7 @@ pub async fn serve_on(
         sfu.clone(),
         stopping.clone(),
     ))));
+    let direct = Arc::new(config.direct.clone());
     let registry = Registry::new(
         state.clone(),
         RoomDeps {
@@ -581,6 +583,7 @@ pub async fn serve_on(
             dave_metrics: dave_metrics.clone(),
             ingress: ingress.clone(),
             qos: qos.clone(),
+            direct: direct.clone(),
         },
         config.budget.rooms,
     );
@@ -629,6 +632,7 @@ pub async fn serve_on(
         .with_early_media(early_media_advert(config, sfu.clone()))
         .with_link_pins(link_pins_advert(sfu.clone()))
         .with_qos(qos.clone())
+        .with_direct(direct.clone())
         .with_evacuate(trigger.clone()),
     );
     let migrate = control.migrate_desk();
@@ -671,6 +675,7 @@ pub async fn serve_on(
         early_media.clone(),
     );
     voice.qos = qos.clone();
+    voice.direct = direct.clone();
     let voice = Arc::new(voice);
     let metrics = Arc::new(MetricsEndpoint::new(
         config.metrics_token.as_bytes(),

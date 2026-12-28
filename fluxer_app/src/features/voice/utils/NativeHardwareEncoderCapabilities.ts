@@ -2,13 +2,13 @@
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getElectronAPI, isDesktop} from '@app/features/ui/utils/NativeUtils';
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
 import {
 	hasVoiceEngineV2NativeHardwareEncoder,
 	normalizeVoiceEngineV2HardwareEncoderCapabilities,
 	unavailableVoiceEngineV2HardwareEncoderCapabilities,
 } from '@fluxer/voice_engine_v2/src/policies/hardwareEncoderCapabilities';
 import type {VoiceEngineV2HardwareEncoderCapabilities} from '@fluxer/voice_engine_v2/src/protocol/types';
-import type {VideoCodec} from 'livekit-client';
 
 const logger = new Logger('NativeHardwareEncoderCapabilities');
 

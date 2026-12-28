@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::collections::VecDeque;
 use std::time::Duration;
 
+use fluxer_voice_protocol::direct::{
+    VOICE_DIRECT_CONSENT_PER_SECOND_MAX, VOICE_DIRECT_LINKS_MAX,
+    VOICE_DIRECT_REMOTE_CANDIDATES_MAX, VOICE_DIRECT_STATUS_PER_SECOND_MAX,
+};
 use fluxer_voice_protocol::qos::VOICE_MEDIA_LIMITS_ACKS_PER_SECOND_MAX;
 use tokio::time::Instant;
 
@@ -177,11 +182,53 @@ impl TelemetryLimit {
     }
 }
 
+pub const DIRECT_RELAY_PER_SECOND_MAX: u32 = 2 * VOICE_DIRECT_REMOTE_CANDIDATES_MAX as u32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DirectKind {
+    Relay,
+    Status,
+    Consent,
+}
+
+impl DirectKind {
+    pub const ALL: [Self; 3] = [Self::Relay, Self::Status, Self::Consent];
+
+    pub const fn per_second(self) -> u32 {
+        match self {
+            Self::Relay => DIRECT_RELAY_PER_SECOND_MAX,
+            Self::Status => VOICE_DIRECT_STATUS_PER_SECOND_MAX * VOICE_DIRECT_LINKS_MAX as u32,
+            Self::Consent => VOICE_DIRECT_CONSENT_PER_SECOND_MAX,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SessionRate {
     incoming: Window,
     session_update: Window,
     telemetry: [TelemetryLimit; TelemetryKind::ALL.len()],
+    direct: [Window; DirectKind::ALL.len()],
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DirectStatusRate {
+    links: VecDeque<(String, Window)>,
+}
+
+impl DirectStatusRate {
+    pub fn admit(&mut self, direct_id: &str, now: Instant) -> Admission {
+        if let Some((_, window)) = self.links.iter_mut().find(|(id, _)| id == direct_id) {
+            return window.admit(VOICE_DIRECT_STATUS_PER_SECOND_MAX, now);
+        }
+        if self.links.len() > VOICE_DIRECT_LINKS_MAX {
+            self.links.pop_front();
+        }
+        let mut window = Window::default();
+        let admission = window.admit(VOICE_DIRECT_STATUS_PER_SECOND_MAX, now);
+        self.links.push_back((direct_id.to_owned(), window));
+        admission
+    }
 }
 
 impl SessionRate {
@@ -191,6 +238,10 @@ impl SessionRate {
 
     pub fn admit_session_update(&mut self, now: Instant) -> Admission {
         self.session_update.admit(SESSION_UPDATE_RATE_LIMIT, now)
+    }
+
+    pub fn admit_direct(&mut self, kind: DirectKind, now: Instant) -> Admission {
+        self.direct[kind as usize].admit(kind.per_second(), now)
     }
 
     pub fn admit_telemetry(&mut self, kind: TelemetryKind, now: Instant) -> Telemetry {

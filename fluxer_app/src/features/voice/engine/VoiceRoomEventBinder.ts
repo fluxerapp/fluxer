@@ -3,7 +3,21 @@
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
-import {isNonSfuRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
+import {
+	ConnectionState,
+	DisconnectReason,
+	type LocalParticipant,
+	type LocalTrackPublication,
+	type Participant,
+	ParticipantEvent,
+	type RemoteParticipant,
+	type RemoteTrack,
+	type RemoteTrackPublication,
+	type Room,
+	RoomEvent,
+	Track,
+} from '@app/features/voice/call/CallModel';
+import {isNonSfuRoom} from '@app/features/voice/call/CallRoomEngine';
 import {fluxerVoiceRoomEndNotice} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
@@ -26,16 +40,6 @@ import {monitorScreenShareDecodeHealth} from '@app/features/voice/utils/ScreenSh
 import {syncScreenSharePublication} from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
 import {markScreenShareDecodeFailure} from '@app/features/voice/utils/VideoDecoderCapabilities';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import type {
-	LocalParticipant,
-	LocalTrackPublication,
-	Participant,
-	RemoteParticipant,
-	RemoteTrack,
-	RemoteTrackPublication,
-	Room,
-} from 'livekit-client';
-import {ConnectionState, DisconnectReason, ParticipantEvent, RoomEvent, Track} from 'livekit-client';
 
 const logger = new Logger('VoiceRoomEventBinder');
 

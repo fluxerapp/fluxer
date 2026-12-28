@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import PiP from '@app/features/ui/state/PiP';
+import type {Room} from '@app/features/voice/call/CallModel';
 import {PiPOverlayInner} from '@app/features/voice/components/pip_overlay/PiPOverlayInner';
 import {pipOverlayLogger} from '@app/features/voice/components/pip_overlay/shared';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
-import type {Room} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';

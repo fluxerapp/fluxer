@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {PiPContent} from '@app/features/ui/state/PiP';
+import {isTrackReference, type TrackReferenceOrPlaceholder, useTracks} from '@app/features/voice/call/CallHooks';
+import {type Room, RoomEvent, type Track} from '@app/features/voice/call/CallModel';
 import {pipOverlayLogger} from '@app/features/voice/components/pip_overlay/shared';
 import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
@@ -8,8 +10,6 @@ import {useStoreVersion} from '@app/features/voice/engine/Store';
 import {selectVoiceMediaGraphViewerStreamKeys} from '@app/features/voice/engine/VoiceMediaGraph';
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import {isTrackReference, type TrackReferenceOrPlaceholder, useTracks} from '@livekit/components-react';
-import {type Room, RoomEvent, type Track} from 'livekit-client';
 import {useEffect, useMemo} from 'react';
 
 const CAMERA_SOURCE = VoiceTrackSource.Camera as Track.Source;

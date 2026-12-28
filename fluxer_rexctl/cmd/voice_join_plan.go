@@ -132,6 +132,7 @@ func planJoin(ctx context.Context, app *App, client *voice.Client, e *engine.Eng
 		Joined:    true,
 		Turn:      settings.TurnServersValue(plan.preview.TurnServers),
 	}
+	plan.srv.DirectTurnURLs, plan.srv.DirectStunURLs, plan.srv.DirectTurnSecret = plan.preview.DirectTurn.Values()
 	if f.NoEdge {
 		plan.srv.Endpoint = strings.TrimRight(f.Endpoint, "/")
 	} else {

@@ -3,11 +3,25 @@
 import {getDesktopTroubleshootingSettings} from '@app/features/devtools/utils/DesktopTroubleshootingUtils';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {
+	BackupCodecPolicy,
+	type LocalParticipant,
+	type LocalTrackPublication,
+	type LocalVideoTrack,
+	type ScreenShareCaptureOptions,
+	Track,
+	TrackEvent,
+	type TrackPublishOptions,
+	type TrackSender,
+	type VideoCodec,
+	type VideoEncoding,
+} from '@app/features/voice/call/CallModel';
+import {
 	activeFluxerVoiceNativeScreenShare,
 	activeFluxerVoiceScreenCodec,
 	isActiveRoomFluxerVoice,
 	watchActiveFluxerVoiceLoweredFrameRate,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {supportsScalabilityMode} from '@app/features/voice/engine/livekit/LiveKitCapabilities';
 import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
 import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShareSource';
 import SoftwareEncoderWarning from '@app/features/voice/state/SoftwareEncoderWarning';
@@ -17,6 +31,7 @@ import {
 	LIVEKIT_SUPPORTED_CODECS,
 	markScreenShareCodecSoftwareEncodeObserved,
 	resolveVideoPublishCodecPolicy,
+	selectOptimalScreenShareCodec,
 	type VideoPublishCodecPolicy,
 } from '@app/features/voice/utils/CodecCapabilityDetector';
 import {
@@ -52,24 +67,7 @@ import {
 	fluxerVoiceSoftwareH264Clamped,
 	probeFluxerVoiceScreenRate,
 } from '@fluxer/voice_client';
-import {
-	type NativeScreenSelfViewTrack,
-	nativeScreenShareOf,
-	screenShareCaptureSize,
-} from '@fluxer/voice_client/livekit';
-import {
-	BackupCodecPolicy,
-	type LocalParticipant,
-	type LocalTrackPublication,
-	type LocalVideoTrack,
-	type ScreenShareCaptureOptions,
-	supportsScalabilityMode,
-	Track,
-	TrackEvent,
-	type TrackPublishOptions,
-	type VideoCodec,
-	type VideoEncoding,
-} from 'livekit-client';
+import {type NativeScreenSelfViewTrack, nativeScreenShareOf, screenShareCaptureSize} from '@fluxer/voice_client/room';
 
 export const logger = new Logger('VoiceEngineV2ScreenShareSupport');
 const GPU_ENCODER_REPORT_START_TIMEOUT_MS = 500;
@@ -105,7 +103,7 @@ export interface NativeScreenShareHandle {
 
 export interface SimulcastTrackInfoLike {
 	mediaStreamTrack: MediaStreamTrack;
-	sender?: RTCRtpSender;
+	sender?: TrackSender;
 }
 
 export interface PendingScreenShareStopRequest {
@@ -120,7 +118,7 @@ export interface ScreenSharePublishOptionsResolutionOptions {
 }
 
 interface ScreenShareSenderCleanupTarget {
-	sender: RTCRtpSender;
+	sender: TrackSender;
 	expectedTrack: MediaStreamTrack | null;
 }
 
@@ -132,11 +130,17 @@ export interface ScreenShareCaptureCleanupSnapshot {
 interface ScreenShareTrackLike {
 	mediaStream?: MediaStream;
 	mediaStreamTrack?: MediaStreamTrack;
-	sender?: RTCRtpSender;
+	sender?: TrackSender;
 	simulcastCodecs?: Map<unknown, SimulcastTrackInfoLike>;
 }
 
-function getPreferredScreenShareCodec(): VideoCodec {
+export function getPreferredScreenShareCodec(): VideoCodec {
+	if (isActiveRoomFluxerVoice()) {
+		return selectOptimalScreenShareCodec(
+			VoiceSettings.getPreferredScreenShareCodec(),
+			VoiceSettings.getScreenShareEncoderMode(),
+		);
+	}
 	return ScreenShareCodecNegotiation.selectScreenShareCodec(VoiceSettings.getPreferredScreenShareCodec());
 }
 
@@ -145,7 +149,7 @@ function pushUnique<T>(items: Array<T>, item: T | undefined | null): void {
 	items.push(item);
 }
 
-function pushUniqueSender(snapshot: ScreenShareCaptureCleanupSnapshot, sender: RTCRtpSender | undefined): void {
+function pushUniqueSender(snapshot: ScreenShareCaptureCleanupSnapshot, sender: TrackSender | undefined): void {
 	if (!sender) return;
 	const expectedTrack = sender.track;
 	if (snapshot.senders.some((target) => target.sender === sender && target.expectedTrack === expectedTrack)) return;
@@ -374,10 +378,11 @@ function resolveScreenShareEncoding(target: ScreenShareTarget, publishOptions?: 
 }
 
 function getScreenShareLayeringForCodec(codec: VideoCodec | undefined): ScreenShareLayering {
-	if (!supportsScalabilityMode()) return {simulcast: false, scalabilityMode: undefined};
+	const fluxerVoice = isActiveRoomFluxerVoice();
+	if (!fluxerVoice && !supportsScalabilityMode()) return {simulcast: false, scalabilityMode: undefined};
 	return resolveScreenShareLayering({
 		codec,
-		svcSetting: VoiceSettings.getScreenShareScalabilityModeOverride(),
+		svcSetting: fluxerVoice ? undefined : VoiceSettings.getScreenShareScalabilityModeOverride(),
 		hardwareEncoder:
 			codec !== undefined &&
 			VoiceSettings.getScreenShareEncoderMode() !== 'software' &&
@@ -483,7 +488,7 @@ export function applyScreenShareContentHint(
 	}
 }
 
-export function getNegotiatedSenderVideoCodec(sender: RTCRtpSender | undefined): VideoCodec | undefined {
+export function getNegotiatedSenderVideoCodec(sender: TrackSender | undefined): VideoCodec | undefined {
 	const mimeType = sender?.getParameters().codecs?.[0]?.mimeType?.toLowerCase();
 	if (!mimeType) return undefined;
 	const codec = mimeType.replace('video/', '');
@@ -509,7 +514,7 @@ export interface ScreenShareSenderCodecOptions {
 	publishedCodec?: VideoCodec;
 }
 
-function readScreenShareCaptureSize(sender: RTCRtpSender): {width: number; height: number} | null {
+function readScreenShareCaptureSize(sender: TrackSender): {width: number; height: number} | null {
 	return screenShareCaptureSize(sender.track);
 }
 
@@ -529,7 +534,7 @@ interface ScreenShareSenderEnforcement {
 }
 
 export async function enforceScreenShareSenderParameters(
-	sender: RTCRtpSender,
+	sender: TrackSender,
 	target: ScreenShareTarget,
 	options: ScreenShareSenderCodecOptions = {},
 ): Promise<ScreenShareSenderEnforcement> {
@@ -865,7 +870,7 @@ function isKnownScreenShareSourceSize(size: {width: number; height: number}): bo
 	return known !== null && known.width === size.width && known.height === size.height;
 }
 
-async function syncScreenShareCaptureSize(sender: RTCRtpSender): Promise<void> {
+async function syncScreenShareCaptureSize(sender: TrackSender): Promise<void> {
 	if (ActiveScreenShareSource.getTarget() === null) return;
 	const capture = readScreenShareCaptureSize(sender);
 	if (capture === null) return;
@@ -952,10 +957,10 @@ function verifyScreenShareEncoderStart(
 	return 'verified';
 }
 
-export function getScreenShareBackupSenders(track: LocalVideoTrack): Array<{sender: RTCRtpSender; codec: unknown}> {
+export function getScreenShareBackupSenders(track: LocalVideoTrack): Array<{sender: TrackSender; codec: unknown}> {
 	const simulcastCodecs = (track as LocalVideoTrack & {simulcastCodecs?: Map<unknown, SimulcastTrackInfoLike>})
 		.simulcastCodecs;
-	const senders: Array<{sender: RTCRtpSender; codec: unknown}> = [];
+	const senders: Array<{sender: TrackSender; codec: unknown}> = [];
 	for (const [codec, simulcastTrackInfo] of simulcastCodecs ?? []) {
 		if (simulcastTrackInfo.sender) senders.push({sender: simulcastTrackInfo.sender, codec});
 	}
@@ -991,7 +996,7 @@ export function startScreenShareEncoderMonitor(options: ScreenShareEncoderMonito
 	let framesEncoded: number | null = null;
 	let sendSnapshot: ScreenShareSendSnapshot | null = null;
 	let cpuLimitedTicks = 0;
-	let loweredFrameRateSender: RTCRtpSender | null = null;
+	let loweredFrameRateSender: TrackSender | null = null;
 	let stopLoweredFrameRate = (): void => {};
 	const watchLoweredFrameRate = (): void => {
 		const sender = options.track.sender ?? null;

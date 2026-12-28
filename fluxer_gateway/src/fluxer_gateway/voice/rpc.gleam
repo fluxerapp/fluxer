@@ -419,6 +419,7 @@ fn call_voice_state(value: entry.Entry, channel: ChannelId) -> Json {
       optional_pair("region_id", entry.region_id(value)),
       optional_pair("server_id", entry.server_id(value)),
       entry.mute_fields(value),
+      [#("fluxer_voice", json.bool(entry.is_fluxer_voice(value)))],
     ]),
   )
 }

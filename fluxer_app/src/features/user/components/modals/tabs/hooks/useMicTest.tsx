@@ -18,6 +18,7 @@ import {
 	startFluxerVoiceMicTest,
 	startLiveKitMicTest,
 } from '@app/features/user/components/modals/tabs/hooks/MicTestSessions';
+import type {Room} from '@app/features/voice/call/CallModel';
 import {expectedCaptureEngine} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {isFluxerVoiceRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import {micTestCaptureHold} from '@app/features/voice/engine/VoiceCaptureHold';
@@ -32,7 +33,6 @@ import {
 	type VoiceProcessingMode,
 } from '@app/features/voice/utils/VoiceProcessingProfile';
 import {boostedVoiceVolumePercentToTrackVolume} from '@app/features/voice/utils/VoiceVolumeUtils';
-import type {Room} from 'livekit-client';
 import {useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';
 
 const logger = new Logger('useMicTest');

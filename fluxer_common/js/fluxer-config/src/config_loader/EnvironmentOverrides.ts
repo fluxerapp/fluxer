@@ -258,6 +258,12 @@ const NAMED_FLUXER_ENV_OVERRIDES: Record<string, NamedEnvOverride> = {
 	FLUXER_LIVEKIT_DEFAULT_REGION: {path: ['integrations', 'voice', 'default_region'], parse: parseJsonObject},
 	FLUXER_VOICE_P2P_STUN_URLS: {path: ['integrations', 'voice', 'p2p_stun_urls'], parse: parseCsv},
 	FLUXER_LIVEKIT_TURN_SERVERS: {path: ['integrations', 'voice', 'turn_servers'], parse: parseTurnServers},
+	FLUXER_VOICE_DIRECT_TURN_URLS: {path: ['integrations', 'voice', 'direct_turn', 'urls'], parse: parseCsv},
+	FLUXER_VOICE_DIRECT_TURN_SECRET: {path: ['integrations', 'voice', 'direct_turn', 'secret']},
+	FLUXER_VOICE_DIRECT_TURN_STUN_URLS: {
+		path: ['integrations', 'voice', 'direct_turn', 'stun_urls'],
+		parse: parseCsv,
+	},
 	FLUXER_VOICE_JOIN_ALLOW_PRIVATE_ENDPOINTS: {
 		path: ['integrations', 'voice', 'join_allow_private_endpoints'],
 		parse: parseBoolean,

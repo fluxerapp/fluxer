@@ -2,6 +2,8 @@
 
 import {Avatar} from '@app/features/ui/components/Avatar';
 import Users from '@app/features/user/state/Users';
+import {isTrackReference, type TrackReferenceOrPlaceholder, useTracks} from '@app/features/voice/call/CallHooks';
+import {type Room, RoomEvent, type Track} from '@app/features/voice/call/CallModel';
 import styles from '@app/features/voice/components/popout/VoicePopoutHost.module.css';
 import {VoiceParticipantTile} from '@app/features/voice/components/VoiceParticipantTile';
 import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
@@ -10,8 +12,6 @@ import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSh
 import {useStoreVersion} from '@app/features/voice/engine/Store';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import PopoutWindowManager, {type VoiceTilePopoutDescriptor} from '@app/features/voice/state/PopoutWindowManager';
-import {isTrackReference, type TrackReferenceOrPlaceholder, useTracks} from '@livekit/components-react';
-import {type Room, RoomEvent, type Track} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useEffect, useMemo} from 'react';

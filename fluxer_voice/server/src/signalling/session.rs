@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -12,6 +12,9 @@ use base64::engine::general_purpose::STANDARD;
 use bytes::Bytes;
 use fluxer_voice_protocol::commit_welcome::{
     CommitWelcomeAssembly, CommitWelcomeChunk, CommitWelcomeChunkError,
+};
+use fluxer_voice_protocol::direct::{
+    DirectCandidate, DirectConsent, DirectOffer, DirectStatus, VOICE_DIRECT_MESH_MEMBERS_MAX,
 };
 use fluxer_voice_protocol::link::room::ForwardedFrame;
 use fluxer_voice_protocol::migrate::claim::{MigrateClaim, MoveProofSeed};
@@ -45,6 +48,7 @@ use crate::channel::api::{
     ChannelHandle, MediaReservation, OwnerToken, RoomId, RosterKey, TokenRef,
 };
 use crate::channel::caps::{self, SourceCeilings};
+use crate::channel::direct::DirectInbound;
 use crate::channel::media::{self, MediaAssignment, MediaRefusal};
 use crate::channel::permissions::{GrantUpdate, MediaGrant};
 use crate::channel::qos::{AttachQos, QosCommand};
@@ -86,6 +90,7 @@ pub const ATTACH_ADMISSION_TIMEOUT: Duration = Duration::from_millis(8_000);
 pub const ATTACH_SETTLEMENT_TIMEOUT: Duration = Duration::from_millis(10_000);
 pub const TOKEN_BYTES_MAX: usize = 4_096;
 pub const SESSION_ID_BYTES_MAX: usize = 32;
+const DIRECT_STATUSES_REMEMBERED: usize = fluxer_voice_protocol::direct::VOICE_DIRECT_LINKS_MAX + 1;
 pub const INBOUND_FRAMES_MAX: usize = 256;
 pub const INBOUND_BYTES_MAX: usize = 2 * payload::MLS_FRAME_BYTES_MAX;
 pub const PRE_SESSION_INBOUND_BYTES_MAX: usize = payload::FRAME_BYTES_MAX;
@@ -112,6 +117,8 @@ pub mod reason {
     pub const SESSION_TIMEOUT: &str = "session_timeout";
     pub const RATE_LIMITED: &str = "rate_limited";
     pub const ROOM_FULL: &str = "room_full";
+    pub const DIRECT_UNAVAILABLE: &str = "direct_unavailable";
+    pub const DIRECT_REQUIRED: &str = "direct_required";
     pub const NODE_FULL: &str = "node_full";
     pub const OVER_LIMIT: &str = "over_limit";
     pub const INGRESS_FULL: &str = "ingress_full";
@@ -317,6 +324,7 @@ pub struct VoiceContext {
     pub metrics: Arc<SignallingMetrics>,
     pub early_media: Option<Arc<EarlyMediaDesk>>,
     pub qos: Arc<NodeQos>,
+    pub direct: Arc<crate::config::DirectConfig>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -629,6 +637,10 @@ struct Session {
     move_port: Option<MovePort>,
     held_telemetry: [Option<ClientTelemetry>; rate::TelemetryKind::ALL.len()],
     no_route: bool,
+    direct: bool,
+    screen_main: bool,
+    direct_statuses: VecDeque<DirectStatus>,
+    direct_status_rate: rate::DirectStatusRate,
 }
 
 #[derive(Debug)]
@@ -692,6 +704,10 @@ pub async fn run(ctx: Arc<VoiceContext>, connection: Connection, transport: Tran
         move_port: None,
         held_telemetry: Default::default(),
         no_route: false,
+        direct: false,
+        screen_main: false,
+        direct_statuses: VecDeque::new(),
+        direct_status_rate: rate::DirectStatusRate::default(),
     };
     let end = session.drive().await;
     session.finish(end, close);
@@ -862,6 +878,63 @@ impl Session {
             port.desk.move_tracks(&port.room, &port.conn, &tracks);
         }
         Ok(())
+    }
+
+    fn direct_frame(&mut self, op: VoiceOpcode, d: &Value) {
+        let metrics = &self.ctx.metrics.direct;
+        let message = match op {
+            VoiceOpcode::DirectOffer => DirectOffer::from_value(d).map(DirectInbound::Offer),
+            VoiceOpcode::DirectCandidate => {
+                DirectCandidate::from_value(d).map(DirectInbound::Candidate)
+            }
+            VoiceOpcode::DirectStatus => DirectStatus::from_value(d).map(DirectInbound::Status),
+            _ => DirectConsent::from_value(d).map(DirectInbound::Consent),
+        };
+        let Ok(message) = message else {
+            metrics.dropped("invalid");
+            return;
+        };
+        let kind = match &message {
+            DirectInbound::Status(status) => {
+                if self.direct_statuses.iter().any(|known| known == status) {
+                    return;
+                }
+                (status.budgeted()).then_some(rate::DirectKind::Status)
+            }
+            DirectInbound::Consent(_) => Some(rate::DirectKind::Consent),
+            DirectInbound::Offer(_) | DirectInbound::Candidate(_) => Some(rate::DirectKind::Relay),
+        };
+        let now = Instant::now();
+        if let Some(kind) = kind
+            && self.rate.admit_direct(kind, now) == rate::Admission::Limited
+        {
+            metrics.dropped("rate");
+            return;
+        }
+        if let (Some(rate::DirectKind::Status), DirectInbound::Status(status)) = (kind, &message)
+            && self.direct_status_rate.admit(&status.direct_id, now) == rate::Admission::Limited
+        {
+            metrics.dropped("rate");
+            return;
+        }
+        if let DirectInbound::Status(status) = &message {
+            self.direct_statuses
+                .retain(|known| known.direct_id != status.direct_id);
+            if self.direct_statuses.len() == DIRECT_STATUSES_REMEMBERED {
+                self.direct_statuses.pop_front();
+            }
+            self.direct_statuses.push_back(status.clone());
+        }
+        let Some(attachment) = self.attached() else {
+            return;
+        };
+        if attachment
+            .handle
+            .direct(attachment.key.clone(), attachment.owner, message)
+            .is_err()
+        {
+            self.ctx.metrics.direct.dropped("busy");
+        }
     }
 
     fn bound_move(&self) -> Option<&str> {
@@ -1095,7 +1168,7 @@ impl Session {
     }
 
     async fn video(&self, d: &Value) -> Result<(), Close> {
-        let declaration = media::parse_video(d).map_err(media_close)?;
+        let declaration = media::parse_video(d, self.screen_main).map_err(media_close)?;
         let attachment = self.attached().expect("an established session is attached");
         attachment
             .handle
@@ -1459,6 +1532,10 @@ impl Session {
             user_id,
             connection_id: claims.conn.clone(),
         };
+        let mesh_claim = claims.direct.filter(|claim| claim.mesh);
+        if mesh_claim.is_some() && !request.features.direct {
+            return Err(Close::voice(VoiceCloseCode::Disconnected, reason::DIRECT_REQUIRED).into());
+        }
         let handle = find_or_start_after_retire(self.ctx.rooms.as_ref(), &room, &claims.metadata)
             .await
             .map_err(attach_error)?;
@@ -1487,10 +1564,15 @@ impl Session {
         } else {
             VoiceMediaSource::Camera
         };
+        let screen_main =
+            self.ctx.direct.usable() && screen_on_main(&claims, request.features.direct);
         let offers: Vec<_> = request
             .streams
             .iter()
-            .filter(|offer| offer.source == published)
+            .filter(|offer| {
+                offer.source == published
+                    || (screen_main && offer.source == VoiceMediaSource::Screen)
+            })
             .cloned()
             .collect();
         let granted = session_qos::granted(
@@ -1511,6 +1593,12 @@ impl Session {
             pinned: bound
                 .as_ref()
                 .map(|bound| Box::new(pinned_ssrcs(&bound.arrival.plan))),
+            direct_mesh: mesh_claim.map(|claim| {
+                claim
+                    .mesh_max
+                    .unwrap_or(VOICE_DIRECT_MESH_MEMBERS_MAX as u32)
+            }),
+            direct_relay_only: mesh_claim.is_some_and(|claim| claim.relay_only),
         });
         let reply = self
             .await_attach(reserving, ATTACH_ADMISSION_TIMEOUT)
@@ -1631,6 +1719,8 @@ impl Session {
             user_id = claims.uid.as_str(),
             "voice session identified for user"
         );
+        self.direct = request.features.direct;
+        self.screen_main = screen_main;
         self.identified = Some(Identified {
             claims,
             reservation: Some(reservation),
@@ -1741,6 +1831,8 @@ impl Session {
             .map_or(VoiceMigrateNegotiation::Legacy, |version| {
                 VoiceMigrateNegotiation::Negotiated { version }
             });
+        self.direct = resumed.direct;
+        self.screen_main = resumed.screen_main;
         self.move_port = MovePort::of(
             self.ctx.rooms.arrivals().filter(|desk| desk.serves_moves()),
             self.migrate,
@@ -1839,6 +1931,7 @@ impl Session {
                         frame,
                         VoiceQosNegotiation::Legacy,
                         self.migrate,
+                        self.direct,
                     )?;
                     let d = body.text();
                     match op {
@@ -1939,6 +2032,10 @@ impl Session {
             qos,
             audio_dtx: identified.features.audio_dtx,
             platform: self.platform,
+            direct: identified.claims.direct,
+            direct_negotiated: identified.features.direct,
+            screen_main: self.screen_main,
+            video_source: identified.features.video_source,
         };
         let (deliveries, messages) =
             session_mailbox(owner, DELIVERY_FRAMES_MAX, DELIVERY_BYTES_MAX);
@@ -2162,12 +2259,14 @@ impl Session {
             frame,
             self.qos_negotiation,
             self.migrate,
+            self.direct,
         )?;
         if let (Some(raw), Some(port)) = (raw, self.move_port.as_ref())
             && !matches!(
                 op,
                 VoiceOpcode::Heartbeat | VoiceOpcode::MoveStatus | VoiceOpcode::MoveTracks
             )
+            && !op.requires_direct_negotiation()
             && port
                 .desk
                 .route_client_op(&port.room, &port.conn, op.value(), raw)
@@ -2200,6 +2299,10 @@ impl Session {
             VoiceOpcode::MediaReceiveReport => self.media_receive_report(&d)?,
             VoiceOpcode::MoveStatus => self.move_status(&d)?,
             VoiceOpcode::MoveTracks => self.move_tracks(&d)?,
+            VoiceOpcode::DirectOffer
+            | VoiceOpcode::DirectCandidate
+            | VoiceOpcode::DirectStatus
+            | VoiceOpcode::DirectConsent => self.direct_frame(op, &d),
             _ => unreachable!("the transition table admits only these ops"),
         }
         Ok(())
@@ -2296,7 +2399,17 @@ fn decode(state: VoiceSessionState, frame: Inbound) -> Result<(VoiceOpcode, Body
         frame,
         VoiceQosNegotiation::Legacy,
         VoiceMigrateNegotiation::Legacy,
+        false,
     )
+}
+
+fn screen_on_main(claims: &ConnectClaims, direct: bool) -> bool {
+    direct
+        && claims.grants.stream
+        && claims.direct.is_some_and(|claim| {
+            (claims.kind == SessionKind::Call && claim.pair_capable())
+                || (claims.kind == SessionKind::Guild && claim.mesh_capable())
+        })
 }
 
 fn decode_negotiated(
@@ -2304,6 +2417,7 @@ fn decode_negotiated(
     frame: Inbound,
     negotiation: VoiceQosNegotiation,
     migrate: VoiceMigrateNegotiation,
+    direct: bool,
 ) -> Result<(VoiceOpcode, Body), Close> {
     if frame.len() > inbound_frame_bytes_max(&frame) {
         return Err(frame_too_large());
@@ -2313,7 +2427,20 @@ fn decode_negotiated(
         Inbound::Closed(_) => unreachable!("a close frame ends the session before it is decoded"),
         Inbound::Text(text) => {
             let (op, d) = decode_text(&text)?;
-            transition(op, state, VoiceOpcodeFrame::JsonText, negotiation, migrate)?;
+            if op.requires_direct_negotiation() && !direct {
+                return Err(Close::voice(
+                    VoiceCloseCode::UnknownOpcode,
+                    reason::UNKNOWN_OPCODE,
+                ));
+            }
+            transition(
+                op,
+                state,
+                VoiceOpcodeFrame::JsonText,
+                negotiation,
+                migrate,
+                direct,
+            )?;
             Ok((op, Body::Text(d)))
         }
         Inbound::Binary(bytes) => {
@@ -2324,6 +2451,7 @@ fn decode_negotiated(
                     VoiceOpcodeFrame::Binary,
                     negotiation,
                     migrate,
+                    direct,
                 )?;
                 unreachable!("binary frames are illegal before the session is established");
             }
@@ -2334,8 +2462,16 @@ fn decode_negotiated(
                 ));
             };
             let op = VoiceOpcode::from_value(u32::from(value))
+                .filter(|op| direct || !op.requires_direct_negotiation())
                 .ok_or_else(|| Close::voice(VoiceCloseCode::UnknownOpcode, reason::NONE))?;
-            transition(op, state, VoiceOpcodeFrame::Binary, negotiation, migrate)?;
+            transition(
+                op,
+                state,
+                VoiceOpcodeFrame::Binary,
+                negotiation,
+                migrate,
+                direct,
+            )?;
             Ok((op, Body::Binary(bytes.slice(1..))))
         }
     }
@@ -2357,8 +2493,9 @@ fn transition(
     frame: VoiceOpcodeFrame,
     negotiation: VoiceQosNegotiation,
     migrate: VoiceMigrateNegotiation,
+    direct: bool,
 ) -> Result<(), Close> {
-    match op.inbound_transition_with(state, frame, negotiation, migrate) {
+    match op.inbound_transition_direct(state, frame, negotiation, migrate, direct) {
         VoiceTransitionDisposition::Legal => Ok(()),
         VoiceTransitionDisposition::Illegal { close_code, reason } => {
             Err(Close::voice(close_code, reason.wire_reason()))
@@ -2866,6 +3003,10 @@ pub(crate) fn attach_error(error: ChannelError) -> Close {
         }
         ChannelError::StageFacts => {
             Close::voice(VoiceCloseCode::AuthenticationFailed, reason::NONE)
+        }
+        ChannelError::DirectMode => Close::voice(VoiceCloseCode::BadRequest, reason::BAD_REQUEST),
+        ChannelError::DirectUnavailable => {
+            Close::voice(VoiceCloseCode::Disconnected, reason::DIRECT_UNAVAILABLE)
         }
     }
 }

@@ -1,4 +1,3 @@
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import type {ValueOf} from '@fluxer/constants/src/ValueOf';
 import type {I18n, MessageDescriptor} from '@lingui/core';
@@ -417,16 +416,15 @@ export const THREAD_AUDIT_LOG_ACTIONS: ReadonlyArray<AuditLogActionDefinition> =
 
 export function getTranslatedAuditLogActions(
 	i18n: I18n,
-	{includeThreads = false}: {includeThreads?: boolean} = {},
+	{includeThreads = false, includeSoundboard = false}: {includeThreads?: boolean; includeSoundboard?: boolean} = {},
 ): Array<{
 	value: AuditLogActionType;
 	label: string;
 	targetType: AuditLogTargetType;
 }> {
 	const actions = includeThreads ? [...AUDIT_LOG_ACTIONS, ...THREAD_AUDIT_LOG_ACTIONS] : AUDIT_LOG_ACTIONS;
-	const soundboardEnabled = isSoundboardEnabled();
 	return actions
-		.filter((action) => soundboardEnabled || action.targetType !== AUDIT_LOG_TARGET_TYPES.SOUNDBOARD_SOUND)
+		.filter((action) => includeSoundboard || action.targetType !== AUDIT_LOG_TARGET_TYPES.SOUNDBOARD_SOUND)
 		.map((action) => ({
 			...action,
 			label: i18n._(action.label),

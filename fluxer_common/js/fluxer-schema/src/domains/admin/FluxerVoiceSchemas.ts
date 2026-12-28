@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {EXPERIMENT_BUCKET_RESOLUTION, experimentBucket} from '@fluxer/schema/src/domains/experiment/ExperimentBucket';
 import {schemaMetadata} from '@fluxer/schema/src/SchemaMetadata';
 import {z} from 'zod';
@@ -16,6 +17,13 @@ const FLUXER_VOICE_STAGE_LINK_SHARE_MIN = 0.01;
 const FLUXER_VOICE_STAGE_LINK_SHARE_MAX = 1;
 
 const FLUXER_VOICE_SALT_PATTERN = /^[\x20-\x7e]+$/u;
+
+export const FLUXER_VOICE_DIRECT_PROBE_MS_MIN = 3000;
+export const FLUXER_VOICE_DIRECT_PROBE_MS_MAX = 20000;
+export const FLUXER_VOICE_DIRECT_PROBE_MS_DEFAULT = 8000;
+export const FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_MIN = 1;
+export const FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_MAX = 5;
+export const FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_DEFAULT = 3;
 
 export const FluxerVoiceNativePlatformSchema = z.enum(['windows', 'macos', 'linux']);
 
@@ -84,6 +92,42 @@ const fluxerVoiceConfigFields = {
 		.describe(
 			'Whether a group direct message call starts on the Fluxer voice server when every member is a forced user and the caller has a capable app',
 		),
+	scope_p2p: z
+		.boolean()
+		.describe(
+			'Whether a call that asks for peer-to-peer follows the other scopes and can start on the Fluxer voice server, end-to-end encrypted, where off keeps it on the older peer-to-peer path. With direct_enabled, two people on the desktop app who agreed to peer-to-peer then send their media directly to each other. A call with someone on the web always stays on the voice server, because browsers cannot open a direct path. The peer-to-peer experiment assignment still applies',
+		),
+	direct_enabled: z
+		.boolean()
+		.describe(
+			'Kill switch for direct media on the Fluxer voice server. When on, a call with exactly two people on the desktop app who both agreed to peer-to-peer sends its media directly between them, still end-to-end encrypted, and moves back to the voice server without anyone doing anything when a third person joins, the direct path fails or the server moves the call. A call with someone on the web stays on the voice server and shows that it does. Turning it off moves every direct call back to the voice server at once and disconnects members of channels pinned to peer-to-peer. Needs scope_p2p, and the peer-to-peer experiment assignment still applies',
+		),
+	direct_mesh: z
+		.boolean()
+		.describe(
+			'Whether voice channels pinned to peer-to-peer in guilds on the Fluxer voice server connect every member directly to every other member, up to the peer-to-peer participant cap, with only signalling and encryption keys going through the voice server. People on the web are refused with a request to join from the desktop app. Needs direct_enabled, and the peer-to-peer experiment assignment still applies',
+		),
+	direct_relay_only: z
+		.boolean()
+		.describe(
+			'Whether every direct path uses only the relay (TURN) server, so neither person learns the IP address of the other. People can also turn this on for themselves in their privacy settings',
+		),
+	direct_probe_ms: z
+		.number()
+		.int()
+		.min(FLUXER_VOICE_DIRECT_PROBE_MS_MIN)
+		.max(FLUXER_VOICE_DIRECT_PROBE_MS_MAX)
+		.describe(
+			`How long, in milliseconds from ${FLUXER_VOICE_DIRECT_PROBE_MS_MIN} to ${FLUXER_VOICE_DIRECT_PROBE_MS_MAX}, a direct path may take to connect before the call stays on the voice server`,
+		),
+	direct_attempts_max: z
+		.number()
+		.int()
+		.min(FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_MIN)
+		.max(FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_MAX)
+		.describe(
+			`How many failed direct path attempts, from ${FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_MIN} to ${FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_MAX}, one call may make before it stays on the voice server`,
+		),
 	forced_guild_ids: FluxerVoiceTargetIdsSchema.describe(
 		'Guilds whose voice channels start on the Fluxer voice server while scope_guild_voice is on',
 	),
@@ -109,7 +153,7 @@ const fluxerVoiceConfigFields = {
 	soundboard_enabled: z
 		.boolean()
 		.describe(
-			'Whether the guild soundboard and join sounds are on for every guild on both voice engines, where off keeps the old entrance sounds',
+			'Whether the guild soundboard and join sounds are on inside the Fluxer voice server rollout: for guilds with the FLUXER_VOICE feature or in forced_guild_ids while scope_guild_voice is on, for forced users while a user scope is on, and for calls on the Fluxer voice server. Needs enabled. Everywhere else soundboards are hidden and refused, stored sounds are kept, and the old entrance sounds stay',
 		),
 	stage_link_share: z
 		.number()
@@ -127,6 +171,12 @@ export const FluxerVoiceConfigSchema = z.object({
 	scope_guild_voice_by_user: fluxerVoiceConfigFields.scope_guild_voice_by_user.default(false),
 	scope_dm: fluxerVoiceConfigFields.scope_dm.default(false),
 	scope_group_dm: fluxerVoiceConfigFields.scope_group_dm.default(false),
+	scope_p2p: fluxerVoiceConfigFields.scope_p2p.default(false),
+	direct_enabled: fluxerVoiceConfigFields.direct_enabled.default(false),
+	direct_mesh: fluxerVoiceConfigFields.direct_mesh.default(false),
+	direct_relay_only: fluxerVoiceConfigFields.direct_relay_only.default(false),
+	direct_probe_ms: fluxerVoiceConfigFields.direct_probe_ms.default(FLUXER_VOICE_DIRECT_PROBE_MS_DEFAULT),
+	direct_attempts_max: fluxerVoiceConfigFields.direct_attempts_max.default(FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_DEFAULT),
 	forced_guild_ids: fluxerVoiceConfigFields.forced_guild_ids.default([]),
 	excluded_guild_ids: fluxerVoiceConfigFields.excluded_guild_ids.default([]),
 	forced_user_ids: fluxerVoiceConfigFields.forced_user_ids.default([]),
@@ -160,12 +210,60 @@ export const FluxerVoiceAssignmentResponse = z.object({
 	enabled: z
 		.boolean()
 		.describe('Whether the fluxer_voice experiment is on, so the client asks the gateway for stage voice states'),
+	soundboard: z
+		.boolean()
+		.default(false)
+		.describe(
+			'Whether the soundboard and join sounds are on for this user as a forced user of the fluxer_voice experiment',
+		),
 });
 
 export type FluxerVoiceAssignmentResponse = z.infer<typeof FluxerVoiceAssignmentResponse>;
 
-export function resolveFluxerVoiceAssignment(config: FluxerVoiceConfig): FluxerVoiceAssignmentResponse | undefined {
-	return config.enabled ? {enabled: true} : undefined;
+export function resolveFluxerVoiceAssignment(
+	config: FluxerVoiceConfig,
+	userId: string,
+): FluxerVoiceAssignmentResponse | undefined {
+	return config.enabled
+		? {
+				enabled: true,
+				soundboard: isSoundboardUser(config, userId),
+			}
+		: undefined;
+}
+
+export function isDirectOn(config: FluxerVoiceConfig): boolean {
+	return config.enabled && config.scope_p2p && config.direct_enabled;
+}
+
+export function isDirectMeshOn(config: FluxerVoiceConfig): boolean {
+	return isDirectOn(config) && config.direct_mesh;
+}
+
+export function isSoundboardOn(config: FluxerVoiceConfig): boolean {
+	return config.enabled && config.soundboard_enabled;
+}
+
+export function isSoundboardGuild(config: FluxerVoiceConfig, guildId: string, features: ReadonlySet<string>): boolean {
+	if (!isSoundboardOn(config)) return false;
+	if (features.has(GuildFeatures.FLUXER_VOICE)) return true;
+	return config.scope_guild_voice && isForcedGuild(config, guildId);
+}
+
+export function isSoundboardUser(config: FluxerVoiceConfig, userId: string): boolean {
+	if (!isSoundboardOn(config)) return false;
+	if (!config.scope_guild_voice_by_user && !config.scope_dm && !config.scope_group_dm) return false;
+	return isForcedUser(config, userId);
+}
+
+export function soundboardGuildIds(config: FluxerVoiceConfig): Array<string> {
+	if (!isSoundboardOn(config) || !config.scope_guild_voice) return [];
+	return config.forced_guild_ids.filter((guildId) => !isExcludedGuild(config, guildId));
+}
+
+export function meshGuildIds(config: FluxerVoiceConfig): Array<string> {
+	if (!isDirectMeshOn(config) || !config.scope_guild_voice) return [];
+	return config.forced_guild_ids.filter((guildId) => !isExcludedGuild(config, guildId));
 }
 
 export function isExcludedGuild(config: FluxerVoiceConfig, guildId: string): boolean {

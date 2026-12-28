@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import {MEDIA_PROXY_AVATAR_SIZE_PROFILE} from '@fluxer/constants/src/MediaProxyAssetSizes';
 import type {MediaProxyImageSize} from '@fluxer/constants/src/MediaProxyImageSizes';
 import {msg} from '@lingui/core/macro';
-import type {TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import type React from 'react';
 
 export const logger = new Logger('VoiceParticipantTile');

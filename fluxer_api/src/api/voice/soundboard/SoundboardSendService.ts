@@ -8,10 +8,13 @@ import {Logger} from '@app/api/Logger';
 import type {Channel} from '@app/api/models/Channel';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import type {ResolvedSoundboardSound, SoundboardSoundAccess} from '@app/api/voice/soundboard/SoundboardSoundAccess';
+import {isSoundboardCall, isSoundboardGuildIdActive} from '@app/api/voice/soundboard/SoundboardSwitch';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ChannelTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {InvalidChannelTypeError} from '@fluxer/errors/src/domains/channel/InvalidChannelTypeError';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
+import {NotFoundError} from '@fluxer/errors/src/domains/core/NotFoundError';
 import {UnknownGuildSoundboardSoundError} from '@fluxer/errors/src/domains/guild/UnknownGuildSoundboardSoundError';
 import {UserNotInVoiceError} from '@fluxer/errors/src/domains/user/UserNotInVoiceError';
 
@@ -111,6 +114,7 @@ export class SoundboardSendService {
 			(state) => state.userId === userId.toString() && state.channelId === channelId.toString(),
 		);
 		if (own.length === 0) throw new UserNotInVoiceError();
+		if (!isSoundboardCall(voiceStates)) throw new NotFoundError({code: APIErrorCodes.NOT_FOUND});
 		if (
 			!own.some(
 				(state) => state.mute === false && state.deaf === false && state.selfDeaf === false && state.suppress === false,
@@ -135,6 +139,9 @@ export class SoundboardSendService {
 		channel: Channel,
 		resolved: ResolvedSoundboardSound,
 	): Promise<void> {
+		if (resolved.kind === 'guild' && !(await isSoundboardGuildIdActive(resolved.sound.guildId))) {
+			throw new UnknownGuildSoundboardSoundError();
+		}
 		if (resolved.kind !== 'guild' || resolved.sound.guildId === channel.guildId) return;
 		if (channel.guildId !== null) {
 			const allowed = await this.gatewayService.checkPermission({

@@ -7,7 +7,7 @@ import {
 	SOUNDBOARD_TITLE_DESCRIPTOR,
 	SoundboardPicker,
 } from '@app/features/voice/components/soundboard/SoundboardPicker';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {isSoundboardCallActive} from '@app/features/voice/state/SoundboardSwitch';
 import {useLingui} from '@lingui/react/macro';
 import {WaveformIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
@@ -57,7 +57,7 @@ export const SoundboardControlButton = observer(function SoundboardControlButton
 	activeClassName,
 	iconClassName,
 }: SoundboardControlButtonProps) {
-	if (!isSoundboardEnabled()) return null;
+	if (!isSoundboardCallActive()) return null;
 	return (
 		<SoundboardPopoutButton
 			className={className}

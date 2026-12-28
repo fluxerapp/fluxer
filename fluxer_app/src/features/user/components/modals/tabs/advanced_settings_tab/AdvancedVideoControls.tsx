@@ -12,6 +12,7 @@ import PiP from '@app/features/ui/state/PiP';
 import styles from '@app/features/user/components/modals/tabs/AdvancedSettingsTab.module.css';
 import {selectScreenShareEncoderPathDescription} from '@app/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControlsState';
 import {CompactComboboxRow} from '@app/features/user/components/modals/tabs/components/CompactComboboxRow';
+import {shouldShowLiveKitScreenShareEncoderSettings} from '@app/features/user/components/settings_utils/SettingsVisibility';
 import {MOTION_DESCRIPTOR as CONTENT_HINT_MOTION_DESCRIPTOR} from '@app/features/user/components/settings_utils/section_registry/SharedDescriptors';
 import PrivacyPreferences from '@app/features/user/state/PrivacyPreferences';
 import {
@@ -264,17 +265,19 @@ const ScreenShareEncoderControlsContent = observer(() => {
 				dataFlx="user.advanced-settings-tab.select.screen-share-encoder-path"
 				data-flx="user.advanced-settings-tab.advanced-video-controls.screen-share-encoder-controls-content.compact-combobox-row.update"
 			/>
-			<CompactComboboxRow<ScreenShareScalabilityModePreference>
-				label={i18n._(SVC_MODE_DESCRIPTOR)}
-				description={i18n._(SVC_MODE_DESCRIPTION_DESCRIPTOR)}
-				value={VoiceSettings.screenShareScalabilityMode}
-				options={scalabilityModeOptions}
-				onChange={(value) => VoiceSettingsCommands.update({screenShareScalabilityMode: value})}
-				isSearchable={false}
-				controlWidth="large"
-				dataFlx="user.advanced-settings-tab.select.screen-share-svc-mode"
-				data-flx="user.advanced-settings-tab.advanced-video-controls.screen-share-encoder-controls-content.compact-combobox-row.update--3"
-			/>
+			{shouldShowLiveKitScreenShareEncoderSettings() && (
+				<CompactComboboxRow<ScreenShareScalabilityModePreference>
+					label={i18n._(SVC_MODE_DESCRIPTOR)}
+					description={i18n._(SVC_MODE_DESCRIPTION_DESCRIPTOR)}
+					value={VoiceSettings.screenShareScalabilityMode}
+					options={scalabilityModeOptions}
+					onChange={(value) => VoiceSettingsCommands.update({screenShareScalabilityMode: value})}
+					isSearchable={false}
+					controlWidth="large"
+					dataFlx="user.advanced-settings-tab.select.screen-share-svc-mode"
+					data-flx="user.advanced-settings-tab.advanced-video-controls.screen-share-encoder-controls-content.compact-combobox-row.update--3"
+				/>
+			)}
 			<CompactComboboxRow<ScreenShareContentHint>
 				label={i18n._(CONTENT_HINT_DESCRIPTOR)}
 				description={i18n._(CONTENT_HINT_DESCRIPTION_DESCRIPTOR)}

@@ -206,7 +206,7 @@ impl Track {
     fn accepts(&self, role: PathRole) -> bool {
         match role {
             PathRole::Primary => !self.source_ended,
-            PathRole::Moving => self.requested || self.switch.is_some(),
+            PathRole::Moving | PathRole::Link(_) => self.requested || self.switch.is_some(),
         }
     }
 
@@ -388,7 +388,7 @@ struct AudioRun {
 fn path_slot(role: PathRole) -> usize {
     match role {
         PathRole::Primary => 0,
-        PathRole::Moving => 1,
+        PathRole::Moving | PathRole::Link(_) => 1,
     }
 }
 
@@ -443,7 +443,7 @@ impl AudioRun {
         }
         match role {
             PathRole::Primary => self.primary_at = Some(now),
-            PathRole::Moving => {
+            PathRole::Moving | PathRole::Link(_) => {
                 self.moving_first = Some(self.moving_first.map_or(at, |first| first.min(at)));
                 self.moving_at.get_or_insert(now);
             }
@@ -699,7 +699,7 @@ impl ReceiveMerge {
                     None => (now, now),
                 });
                 let late_us = match role {
-                    PathRole::Moving => now.0.saturating_sub(first.at.0),
+                    PathRole::Moving | PathRole::Link(_) => now.0.saturating_sub(first.at.0),
                     PathRole::Primary => 0,
                 };
                 self.note_delay(key, late_us, now);

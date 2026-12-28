@@ -178,6 +178,10 @@ type VoiceServer struct {
 	Drained   bool      `json:"drained,omitempty"`
 	Turn      string    `json:"turn_servers,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
+
+	DirectTurnURLs   string `json:"direct_turn_urls,omitempty"`
+	DirectStunURLs   string `json:"direct_stun_urls,omitempty"`
+	DirectTurnSecret string `json:"direct_turn_secret,omitempty"`
 }
 
 type VoiceEdge struct {

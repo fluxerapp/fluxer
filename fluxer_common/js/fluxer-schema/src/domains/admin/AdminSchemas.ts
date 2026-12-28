@@ -2170,14 +2170,6 @@ export const ListGuildMembersResponse = z.object({
 	limit: Int32Type,
 	offset: Int32Type,
 });
-export const GuildFluxerVoiceReadinessResponse = z.object({
-	member_count: Int32Type.describe('Members of the guild'),
-	bot_member_count: Int32Type.describe('Bot members found by the scan'),
-	bot_count_complete: z
-		.boolean()
-		.describe('Whether the scan read every member, false when it stopped at 50,000 members'),
-});
-export type GuildFluxerVoiceReadinessResponse = z.infer<typeof GuildFluxerVoiceReadinessResponse>;
 const GuildAssetItemSchema = z.object({
 	id: SnowflakeStringType,
 	name: z.string().max(100),

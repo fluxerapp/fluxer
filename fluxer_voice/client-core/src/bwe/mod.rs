@@ -30,7 +30,7 @@ use fluxer_voice_protocol::rtp::rtcp_transport_cc::{
 use crate::ClientConfig;
 use crate::clock::Micros;
 use crate::clock::deadline_after;
-use crate::migrate::PathRole;
+use crate::migrate::{LINK_SLOTS, PathRole};
 use crate::send::FeedbackLoss;
 use crate::send::ladder::{CAMERA_BACKUP_LAYER, is_camera_backup_layer};
 use crate::session::{
@@ -44,6 +44,8 @@ pub const UPLINK_CEILING_BPS_MIN: u32 = BITRATE_BPS_FLOOR;
 const FEEDBACK_RTT_SAMPLES: usize = 32;
 
 pub const UPLINK_INITIAL_BPS: u32 = 2_500_000;
+
+pub const UPLINK_LINK_RESET_BPS: u32 = 300_000;
 
 pub const TARGET_REPORT_INTERVAL: Duration = Duration::from_millis(500);
 
@@ -187,6 +189,8 @@ struct PathCongestion {
     pending_camera_drop: Option<Micros>,
     camera_delivery: Option<CameraDelivery>,
     rtt_backoff: RttBackoff,
+    overuse_at: Option<Micros>,
+    quiet_since: Micros,
 }
 
 #[derive(Debug, Default)]
@@ -329,6 +333,8 @@ impl PathCongestion {
             pending_camera_drop: None,
             camera_delivery: None,
             rtt_backoff: RttBackoff::default(),
+            overuse_at: None,
+            quiet_since: Micros::ZERO,
         }
     }
 
@@ -818,6 +824,8 @@ impl PathCongestion {
 pub(crate) struct UplinkBwe {
     primary: PathCongestion,
     moving: Option<PathCongestion>,
+    links: [Option<PathCongestion>; LINK_SLOTS],
+    media: PathRole,
     ceiling_bps: u32,
     audio: Vec<AudioDemand>,
     audio_host_ceilings: [u32; 2],
@@ -832,6 +840,7 @@ pub(crate) struct UplinkBwe {
     published: [Option<bool>; 2],
     published_changed: bool,
     qualities: [Option<u8>; 2],
+    link_layer_caps: [Option<u8>; 2],
     camera_backup: Option<u8>,
     camera_backup_grant_bps: u32,
     advice: [Option<RembAdvice>; 2],
@@ -885,6 +894,8 @@ impl UplinkBwe {
         Self {
             primary,
             moving: None,
+            links: [const { None }; LINK_SLOTS],
+            media: PathRole::Primary,
             ceiling_bps: config.uplink_ceiling_bps,
             audio,
             audio_host_ceilings: [AUDIO_TARGET_MAX_BPS; 2],
@@ -899,6 +910,7 @@ impl UplinkBwe {
             published: [None; 2],
             published_changed: false,
             qualities: [None; 2],
+            link_layer_caps: [None; 2],
             camera_backup: None,
             camera_backup_grant_bps,
             advice: [None; 2],
@@ -926,6 +938,10 @@ impl UplinkBwe {
                 Some(path) => path,
                 None => return false,
             },
+            PathRole::Link(slot) => match self.link(slot) {
+                Some(path) => path,
+                None => return false,
+            },
         };
         path.waiting_for_camera_feedback(now) && self.sending_camera(now)
     }
@@ -936,11 +952,131 @@ impl UplinkBwe {
             && self.layer_wanted_any(VideoTrack::Camera)
     }
 
+    fn link(&self, slot: u8) -> Option<&PathCongestion> {
+        self.links.get(usize::from(slot)).and_then(Option::as_ref)
+    }
+
+    fn link_mut(&mut self, slot: u8) -> Option<&mut PathCongestion> {
+        self.links
+            .get_mut(usize::from(slot))
+            .and_then(Option::as_mut)
+    }
+
     fn path(&mut self, role: PathRole) -> Option<&mut PathCongestion> {
         match role {
             PathRole::Primary => Some(&mut self.primary),
             PathRole::Moving => self.moving.as_mut(),
+            PathRole::Link(slot) => self.link_mut(slot),
         }
+    }
+
+    fn path_ref(&self, role: PathRole) -> Option<&PathCongestion> {
+        match role {
+            PathRole::Primary => Some(&self.primary),
+            PathRole::Moving => self.moving.as_ref(),
+            PathRole::Link(slot) => self.link(slot),
+        }
+    }
+
+    fn media(&self) -> &PathCongestion {
+        match self.media {
+            PathRole::Link(slot) => self.link(slot).unwrap_or(&self.primary),
+            PathRole::Primary | PathRole::Moving => &self.primary,
+        }
+    }
+
+    fn media_mut(&mut self) -> &mut PathCongestion {
+        match self.media {
+            PathRole::Link(slot) if self.link(slot).is_some() => self
+                .link_mut(slot)
+                .expect("the media link was just checked"),
+            PathRole::Link(_) | PathRole::Primary | PathRole::Moving => &mut self.primary,
+        }
+    }
+
+    pub(crate) fn media_role(&self) -> PathRole {
+        self.media
+    }
+
+    pub(crate) fn open_link(&mut self, slot: u8, ceiling_bps: u32, now: Micros) {
+        let seeded = self
+            .primary
+            .estimator
+            .target_bps()
+            .min(ceiling_bps.max(UPLINK_LINK_RESET_BPS));
+        if self.media == PathRole::Link(slot) {
+            self.media = PathRole::Primary;
+        }
+        let fresh = self.fresh_path(seeded, now);
+        if let Some(entry) = self.links.get_mut(usize::from(slot)) {
+            *entry = Some(fresh);
+        }
+    }
+
+    pub(crate) fn restart_link(&mut self, slot: u8, now: Micros) {
+        let Some(link) = self.link(slot) else {
+            return;
+        };
+        let seeded = link.estimator.target_bps().min(UPLINK_LINK_RESET_BPS);
+        let fresh = self.fresh_path(seeded, now);
+        if let Some(entry) = self.links.get_mut(usize::from(slot)) {
+            *entry = Some(fresh);
+        }
+    }
+
+    pub(crate) fn close_link(&mut self, slot: u8, now: Micros) {
+        if self.media == PathRole::Link(slot) {
+            self.set_media(PathRole::Primary, now);
+        }
+        if let Some(entry) = self.links.get_mut(usize::from(slot)) {
+            *entry = None;
+        }
+    }
+
+    pub(crate) fn close_links(&mut self, now: Micros) {
+        for slot in 0..LINK_SLOTS {
+            self.close_link(u8::try_from(slot).expect("link slots fit u8"), now);
+        }
+    }
+
+    pub(crate) fn set_media(&mut self, role: PathRole, now: Micros) {
+        match role {
+            PathRole::Link(slot) if self.link(slot).is_some() => self.media = role,
+            PathRole::Link(_) | PathRole::Moving => {}
+            PathRole::Primary => {
+                if let PathRole::Link(slot) = self.media {
+                    let link_bps = self
+                        .link(slot)
+                        .map_or(u32::MAX, |link| link.estimator.target_bps());
+                    let seeded = link_bps.min(self.primary.estimator.target_bps());
+                    self.primary = self.fresh_path(seeded, now);
+                }
+                self.media = PathRole::Primary;
+            }
+        }
+    }
+
+    pub(crate) fn link_overusing(&self, slot: u8, window: Duration, now: Micros) -> bool {
+        self.link(slot)
+            .and_then(|link| link.overuse_at)
+            .is_some_and(|at| now < deadline_after(at, window))
+    }
+
+    pub(crate) fn link_quiet_for(&self, slot: u8, now: Micros) -> Option<Duration> {
+        self.link(slot).map(|link| {
+            now.checked_duration_since(link.quiet_since)
+                .unwrap_or_default()
+        })
+    }
+
+    fn fresh_path(&self, seeded: u32, now: Micros) -> PathCongestion {
+        let mut fresh = PathCongestion::new(seeded, self.ceiling_bps);
+        fresh.estimator.enable_probing(UPLINK_PROBE_DATAGRAM_LEN);
+        fresh
+            .estimator
+            .set_demand_ceiling_bps(self.demand_ceiling_bps(now));
+        fresh.quiet_since = now;
+        fresh
     }
 
     pub(crate) fn on_sent(&mut self, role: PathRole, sequence: u16, now: Micros, len: usize) {
@@ -950,7 +1086,7 @@ impl UplinkBwe {
             path.rtt_backoff.on_sent(now);
             path.probe_budget.charge(len, now);
         }
-        if role == PathRole::Primary {
+        if role == self.media {
             self.padding.charge(len, now);
         }
     }
@@ -959,10 +1095,19 @@ impl UplinkBwe {
         let video = self.track_sending(VideoTrack::Camera, now)
             || self.track_sending(VideoTrack::Screen, now)
             || self.waits_to_resume();
+        if role == PathRole::Primary && self.media.is_link() {
+            self.primary.probe_due = None;
+            return ProbeSend::Idle;
+        }
+        let media = self.media;
         let padding = &mut self.padding;
         let Some(path) = (match role {
             PathRole::Primary => Some(&mut self.primary),
             PathRole::Moving => self.moving.as_mut(),
+            PathRole::Link(slot) => self
+                .links
+                .get_mut(usize::from(slot))
+                .and_then(Option::as_mut),
         }) else {
             return ProbeSend::Idle;
         };
@@ -971,12 +1116,10 @@ impl UplinkBwe {
             .probe_budget
             .cluster()
             .map_or(UPLINK_PROBE_DATAGRAM_LEN, |cluster| cluster.packet_bytes);
-        let delayed_primary = role == PathRole::Primary && path.pause_padding(now);
+        let delayed_primary = role == media && path.pause_padding(now);
         let (decision, len) = if video && !delayed_primary {
             match path.probe_budget.next(cluster_len, now) {
-                ProbeSend::Idle if role == PathRole::Primary => {
-                    (padding.next(now), UPLINK_PROBE_DATAGRAM_LEN)
-                }
+                ProbeSend::Idle if role == media => (padding.next(now), UPLINK_PROBE_DATAGRAM_LEN),
                 decision => (decision, cluster_len),
             }
         } else {
@@ -998,6 +1141,9 @@ impl UplinkBwe {
                 .moving
                 .as_ref()
                 .map_or(UPLINK_PROBE_DATAGRAM_LEN, |moving| moving.probe_len),
+            PathRole::Link(slot) => self
+                .link(slot)
+                .map_or(UPLINK_PROBE_DATAGRAM_LEN, |link| link.probe_len),
         }
     }
 
@@ -1011,6 +1157,7 @@ impl UplinkBwe {
         match role {
             PathRole::Primary => self.primary.probe_due,
             PathRole::Moving => self.moving.as_ref().and_then(|moving| moving.probe_due),
+            PathRole::Link(slot) => self.link(slot).and_then(|link| link.probe_due),
         }
     }
 
@@ -1065,6 +1212,10 @@ impl UplinkBwe {
         } else {
             path.camera_delivery = None;
         }
+        if observation.overuse {
+            path.overuse_at = Some(now);
+            path.quiet_since = now;
+        }
         path.observe_delay(observation, previous, measured, now);
         while let Some(result) = path.history.take_probe_cluster_result() {
             if role == PathRole::Moving && !path.clear_probe_due {
@@ -1103,14 +1254,14 @@ impl UplinkBwe {
                 .moving
                 .as_ref()
                 .map_or(0, |moving| moving.estimator.target_bps()),
+            PathRole::Link(slot) => self
+                .link(slot)
+                .map_or(0, |link| link.estimator.target_bps()),
         }
     }
 
     pub(crate) fn feedback_rtt(&self, role: PathRole) -> Option<Duration> {
-        let path = match role {
-            PathRole::Primary => Some(&self.primary),
-            PathRole::Moving => self.moving.as_ref(),
-        }?;
+        let path = self.path_ref(role)?;
         path.feedback_rtts.iter().min().copied()
     }
 
@@ -1288,6 +1439,14 @@ impl UplinkBwe {
         self.rewant(now);
     }
 
+    pub(crate) fn set_link_layer_caps(&mut self, caps: [Option<u8>; 2], now: Micros) {
+        if self.link_layer_caps == caps {
+            return;
+        }
+        self.link_layer_caps = caps;
+        self.rewant(now);
+    }
+
     pub(crate) fn layer_ceiling_bps(&self, track: VideoTrack, layer: u8) -> Option<u32> {
         self.layers
             .iter()
@@ -1375,7 +1534,7 @@ impl UplinkBwe {
             self.resumes[index] = ResumeBackoff::default();
         }
         let sending = self.update_demand(now);
-        let target = self.primary.estimator.target_bps();
+        let target = self.media().estimator.target_bps();
         self.padding
             .set_rate(self.padding_bps(target, sending.as_slice(), false), now);
     }
@@ -1438,8 +1597,11 @@ impl UplinkBwe {
         for layer in &mut self.layers {
             let index = track_index(layer.track);
             let active = !self.inactive.contains(&(layer.track, layer.layer));
-            let wanted = self.qualities[index]
-                .is_none_or(|quality| layer_wanted(layer.track, layer.layer, quality))
+            let capped = is_camera_backup_layer(layer.track, layer.layer)
+                || self.link_layer_caps[index].is_none_or(|cap| layer.layer <= cap);
+            let wanted = capped
+                && self.qualities[index]
+                    .is_none_or(|quality| layer_wanted(layer.track, layer.layer, quality))
                 && (self.camera_backup.is_some()
                     || !is_camera_backup_layer(layer.track, layer.layer))
                 && active;
@@ -1494,6 +1656,10 @@ impl UplinkBwe {
                 .estimator
                 .set_demand_ceiling_bps(demand.max(committed).max(UPLINK_INITIAL_BPS));
         }
+        for link in self.links.iter_mut().flatten() {
+            link.estimator
+                .set_demand_ceiling_bps(demand.max(UPLINK_INITIAL_BPS));
+        }
         sending
     }
 
@@ -1506,6 +1672,15 @@ impl UplinkBwe {
     pub(crate) fn poll_feedback(&mut self, now: Micros) -> Option<PathRole> {
         if self.primary.poll_guard(now).is_some() {
             return Some(PathRole::Primary);
+        }
+        for (slot, link) in self.links.iter_mut().enumerate() {
+            if let Some(link) = link.as_mut()
+                && link.poll_guard(now).is_some()
+            {
+                return Some(PathRole::Link(
+                    u8::try_from(slot).expect("link slots fit u8"),
+                ));
+            }
         }
         let moving = self.moving.as_mut()?;
         moving.poll_guard(now).map(|_| PathRole::Moving)
@@ -1551,6 +1726,7 @@ impl UplinkBwe {
             .chain(
                 std::iter::once(&self.primary)
                     .chain(self.moving.as_ref())
+                    .chain(self.links.iter().flatten())
                     .flat_map(|path| {
                         path.probe_budget
                             .cluster()
@@ -1567,7 +1743,7 @@ impl UplinkBwe {
         let published_changed = std::mem::take(&mut self.published_changed);
         self.expire_advice(now);
         let sending = self.update_demand(now);
-        let target = self.primary.poll_cadence(now).target_bps;
+        let target = self.media_mut().poll_cadence(now).target_bps;
         if sending
             .as_slice()
             .iter()
@@ -1578,16 +1754,18 @@ impl UplinkBwe {
         let suspended = self.suspended_sources();
         let delivered = self.resume_delivered(sending.as_slice());
         let resume_bps = self.resume_rate_bps(sending.as_slice());
-        let draining = self.primary.queue_after_drop(target, now);
+        let draining = self.media_mut().queue_after_drop(target, now);
         let running = sending.as_slice() == [VideoTrack::Camera]
             && self.layer_wanted_any(VideoTrack::Camera)
             && !self.suspended[track_index(VideoTrack::Camera)]
             && !self.layer_wanted_any(VideoTrack::Screen);
         let estimate = target;
-        let target = self.primary.camera_budget(target, resume_bps, running, now);
+        let target = self
+            .media_mut()
+            .camera_budget(target, resume_bps, running, now);
         let holding_camera_floor = target > estimate;
         let target = if self
-            .primary
+            .media()
             .capacity_drop
             .as_ref()
             .is_some_and(|drop| drop.queued)
@@ -1601,7 +1779,7 @@ impl UplinkBwe {
         } else {
             target
         };
-        let clear = link_clear(self.primary.clear_since.map(|since| since.0), now.0);
+        let clear = link_clear(self.media().clear_since.map(|since| since.0), now.0);
         let backed_off = [VideoTrack::Camera, VideoTrack::Screen]
             .into_iter()
             .any(|track| {
@@ -1611,12 +1789,13 @@ impl UplinkBwe {
                     self.resumes[track_index(track)].waits(now),
                 )
             });
-        if self.primary.clear_probe_due
+        if self.media().clear_probe_due
             && ((clear && backed_off)
                 || self.camera_probe_after_delay(target, resume_bps, clear, now))
         {
             let goal_bps = u32::try_from(clear_target_bps(resume_bps)).unwrap_or(u32::MAX);
-            self.primary.clear_probe_due = !self.primary.estimator.probe_clear_link(goal_bps, now);
+            let path = self.media_mut();
+            path.clear_probe_due = !path.estimator.probe_clear_link(goal_bps, now);
         }
         let waiting = [VideoTrack::Camera, VideoTrack::Screen].map(|track| {
             backoff_holds(
@@ -1699,9 +1878,9 @@ impl UplinkBwe {
             if !was_suspended
                 && suspended_now
                 && !published_changed
-                && self.primary.capacity_drop.is_some()
-                && self.primary.impairment_window.lost == 0
-                && !self.primary.reordering
+                && self.media().capacity_drop.is_some()
+                && self.media().impairment_window.lost == 0
+                && !self.media().reordering
                 && self
                     .last_report
                     .is_some_and(|last| now < deadline_after(last, TARGET_REPORT_INTERVAL))
@@ -1722,14 +1901,15 @@ impl UplinkBwe {
             }
             self.suspended[index] = suspended_now;
         }
+        let padding_paused = draining || self.media_mut().pause_padding(now);
         self.padding.set_rate(
-            if draining || self.primary.pause_padding(now) {
+            if padding_paused {
                 0
             } else {
                 let check_floor = holding_camera_floor
                     && !self.suspended[track_index(VideoTrack::Camera)]
-                    && !self.primary.reordering
-                    && self.primary.impairment_window.lost == 0;
+                    && !self.media().reordering
+                    && self.media().impairment_window.lost == 0;
                 self.padding_bps(
                     target,
                     sending.as_slice(),
@@ -1834,12 +2014,12 @@ impl UplinkBwe {
             .iter()
             .map(|demand| u64::from(demand.floor_wire_bps))
             .sum();
-        if self.primary.impairment_window.lossy() {
+        if self.media().impairment_window.lossy() {
             return u64::from(target_bps) < red_floors_bps;
         }
         let need_bps = red_floors_bps + video_need_bps;
         let delivered_bps = self
-            .primary
+            .media()
             .estimator
             .measured_throughput_bps()
             .map_or(0, u64::from);
@@ -1863,7 +2043,7 @@ impl UplinkBwe {
     }
 
     fn audio_floors(&self) -> ([AudioDemand; 2], usize) {
-        if !self.primary.impairment_window.lossy() {
+        if !self.media().impairment_window.lossy() {
             return self.audio_costs(false);
         }
         let mut floors = [AudioDemand::new(AudioSource::Microphone); 2];
@@ -1895,7 +2075,7 @@ impl UplinkBwe {
         clear: bool,
         now: Micros,
     ) -> bool {
-        let path = &self.primary;
+        let path = self.media();
         let camera = track_index(VideoTrack::Camera);
         let samples = &path.feedback_rtts;
         if !(self.suspended[camera]
@@ -1964,7 +2144,7 @@ impl UplinkBwe {
 
     fn padding_bps(&self, target_bps: u32, sending: &[VideoTrack], between_layers: bool) -> u32 {
         if !self.waits_to_resume() {
-            if between_layers && !self.primary.impairment_window.lossy() {
+            if between_layers && !self.media().impairment_window.lossy() {
                 return u32::try_from(u64::from(target_bps) * LAYER_PADDING_PERCENT / 100)
                     .expect("below the estimate");
             }

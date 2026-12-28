@@ -33,6 +33,12 @@ export const VoiceOpcode = Object.freeze({
 	MLS_WELCOME: 30,
 	MLS_INVALID_COMMIT_WELCOME: 31,
 	NO_ROUTE: 32,
+	DIRECT_PREPARE: 33,
+	DIRECT_OFFER: 34,
+	DIRECT_CANDIDATE: 35,
+	DIRECT_STATUS: 36,
+	DIRECT_SWITCH: 37,
+	DIRECT_END: 38,
 	MEDIA_LIMITS: 39,
 	MEDIA_LIMITS_ACK: 40,
 	MEDIA_RECEIVE_REPORT: 41,
@@ -43,6 +49,10 @@ export const VoiceOpcode = Object.freeze({
 	MEDIA_SINK_STATE: 46,
 	AUDIO_DTX: 47,
 	MLS_COMMIT_WELCOME_CHUNK: 48,
+	DIRECT_CONSENT: 49,
+	DIRECT_ICE_SERVERS: 50,
+	DIRECT_AVAILABILITY: 51,
+	DIRECT_GRANT: 52,
 } as const);
 
 export type VoiceOpcode =
@@ -77,6 +87,12 @@ export type VoiceOpcode =
 	| typeof VoiceOpcode.MLS_WELCOME
 	| typeof VoiceOpcode.MLS_INVALID_COMMIT_WELCOME
 	| typeof VoiceOpcode.NO_ROUTE
+	| typeof VoiceOpcode.DIRECT_PREPARE
+	| typeof VoiceOpcode.DIRECT_OFFER
+	| typeof VoiceOpcode.DIRECT_CANDIDATE
+	| typeof VoiceOpcode.DIRECT_STATUS
+	| typeof VoiceOpcode.DIRECT_SWITCH
+	| typeof VoiceOpcode.DIRECT_END
 	| typeof VoiceOpcode.MEDIA_LIMITS
 	| typeof VoiceOpcode.MEDIA_LIMITS_ACK
 	| typeof VoiceOpcode.MEDIA_RECEIVE_REPORT
@@ -86,7 +102,11 @@ export type VoiceOpcode =
 	| typeof VoiceOpcode.MOVE_TRACKS
 	| typeof VoiceOpcode.MEDIA_SINK_STATE
 	| typeof VoiceOpcode.AUDIO_DTX
-	| typeof VoiceOpcode.MLS_COMMIT_WELCOME_CHUNK;
+	| typeof VoiceOpcode.MLS_COMMIT_WELCOME_CHUNK
+	| typeof VoiceOpcode.DIRECT_CONSENT
+	| typeof VoiceOpcode.DIRECT_ICE_SERVERS
+	| typeof VoiceOpcode.DIRECT_AVAILABILITY
+	| typeof VoiceOpcode.DIRECT_GRANT;
 
 export type ClientVoiceOpcode =
 	| typeof VoiceOpcode.IDENTIFY
@@ -103,11 +123,15 @@ export type ClientVoiceOpcode =
 	| typeof VoiceOpcode.MLS_COMMIT_WELCOME
 	| typeof VoiceOpcode.MLS_INVALID_COMMIT_WELCOME
 	| typeof VoiceOpcode.NO_ROUTE
+	| typeof VoiceOpcode.DIRECT_OFFER
+	| typeof VoiceOpcode.DIRECT_CANDIDATE
+	| typeof VoiceOpcode.DIRECT_STATUS
 	| typeof VoiceOpcode.MEDIA_LIMITS_ACK
 	| typeof VoiceOpcode.MEDIA_RECEIVE_REPORT
 	| typeof VoiceOpcode.MOVE_STATUS
 	| typeof VoiceOpcode.MOVE_TRACKS
-	| typeof VoiceOpcode.MLS_COMMIT_WELCOME_CHUNK;
+	| typeof VoiceOpcode.MLS_COMMIT_WELCOME_CHUNK
+	| typeof VoiceOpcode.DIRECT_CONSENT;
 
 export type ServerVoiceOpcode =
 	| typeof VoiceOpcode.READY
@@ -133,11 +157,19 @@ export type ServerVoiceOpcode =
 	| typeof VoiceOpcode.MLS_PROPOSALS
 	| typeof VoiceOpcode.MLS_ANNOUNCE_COMMIT
 	| typeof VoiceOpcode.MLS_WELCOME
+	| typeof VoiceOpcode.DIRECT_PREPARE
+	| typeof VoiceOpcode.DIRECT_OFFER
+	| typeof VoiceOpcode.DIRECT_CANDIDATE
+	| typeof VoiceOpcode.DIRECT_SWITCH
+	| typeof VoiceOpcode.DIRECT_END
 	| typeof VoiceOpcode.MEDIA_LIMITS
 	| typeof VoiceOpcode.MOVE
 	| typeof VoiceOpcode.MOVE_SWITCH
 	| typeof VoiceOpcode.MEDIA_SINK_STATE
-	| typeof VoiceOpcode.AUDIO_DTX;
+	| typeof VoiceOpcode.AUDIO_DTX
+	| typeof VoiceOpcode.DIRECT_ICE_SERVERS
+	| typeof VoiceOpcode.DIRECT_AVAILABILITY
+	| typeof VoiceOpcode.DIRECT_GRANT;
 
 export type ClientDAVEVoiceOpcode =
 	| typeof VoiceOpcode.DAVE_TRANSITION_READY
@@ -204,12 +236,15 @@ export const VoiceFeature = Object.freeze({
 	AUDIO_DTX: 'audio.dtx.v1',
 	VIDEO_MAX_FPS: 'video.max_fps.v1',
 	SCREEN_RUNG2: 'screen.rung2.v1',
+	DIRECT: 'direct.v1',
+	VIDEO_SOURCE: 'video.source.v1',
 } as const);
 
 export type VoiceFeature = (typeof VoiceFeature)[keyof typeof VoiceFeature];
 
 export const VOICE_SESSION_FEATURES: ReadonlyArray<VoiceFeature> = Object.freeze([
 	'audio.dtx.v1',
+	'video.source.v1',
 ] as const);
 
 export const VOICE_FEATURES_MAX = 16;
@@ -578,6 +613,60 @@ const VOICE_OPCODE_METADATA: ReadonlyMap<number, VoiceOpcodeMetadata> = new Map(
 		},
 	],
 	[
+		VoiceOpcode.DIRECT_PREPARE,
+		{
+			name: 'DIRECT_PREPARE',
+			direction: VoiceOpcodeDirection.SERVER_TO_CLIENT,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_OFFER,
+		{
+			name: 'DIRECT_OFFER',
+			direction: VoiceOpcodeDirection.BIDIRECTIONAL,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_CANDIDATE,
+		{
+			name: 'DIRECT_CANDIDATE',
+			direction: VoiceOpcodeDirection.BIDIRECTIONAL,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_STATUS,
+		{
+			name: 'DIRECT_STATUS',
+			direction: VoiceOpcodeDirection.CLIENT_TO_SERVER,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_SWITCH,
+		{
+			name: 'DIRECT_SWITCH',
+			direction: VoiceOpcodeDirection.SERVER_TO_CLIENT,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_END,
+		{
+			name: 'DIRECT_END',
+			direction: VoiceOpcodeDirection.SERVER_TO_CLIENT,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
 		VoiceOpcode.MEDIA_LIMITS,
 		{
 			name: 'MEDIA_LIMITS',
@@ -665,6 +754,42 @@ const VOICE_OPCODE_METADATA: ReadonlyMap<number, VoiceOpcodeMetadata> = new Map(
 			direction: VoiceOpcodeDirection.CLIENT_TO_SERVER,
 			frame: VoiceOpcodeFrame.BINARY,
 			family: VoiceOpcodeFamily.DAVE,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_CONSENT,
+		{
+			name: 'DIRECT_CONSENT',
+			direction: VoiceOpcodeDirection.CLIENT_TO_SERVER,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_ICE_SERVERS,
+		{
+			name: 'DIRECT_ICE_SERVERS',
+			direction: VoiceOpcodeDirection.SERVER_TO_CLIENT,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_AVAILABILITY,
+		{
+			name: 'DIRECT_AVAILABILITY',
+			direction: VoiceOpcodeDirection.SERVER_TO_CLIENT,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
+		},
+	],
+	[
+		VoiceOpcode.DIRECT_GRANT,
+		{
+			name: 'DIRECT_GRANT',
+			direction: VoiceOpcodeDirection.SERVER_TO_CLIENT,
+			frame: VoiceOpcodeFrame.JSON_TEXT,
+			family: VoiceOpcodeFamily.STANDARD,
 		},
 	],
 ]);

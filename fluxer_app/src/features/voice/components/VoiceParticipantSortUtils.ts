@@ -2,8 +2,8 @@
 
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import type {TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import type {TrackReferenceOrPlaceholder} from '@livekit/components-react';
 
 interface VoiceParticipantSortIdentity {
 	userId: string;

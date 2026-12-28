@@ -233,6 +233,12 @@ pub struct SessionStats {
     pub move_probes_sent: u64,
     pub uplink_probes_sent: u64,
     pub fec_packets_sent: u64,
+    pub direct_datagrams_received: u64,
+    pub direct_lane_dropped: u64,
+    pub direct_ingress_dropped: u64,
+    pub direct_grant_dropped: u64,
+    pub direct_foreign_dropped: u64,
+    pub direct_wants_dropped: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {Room} from '@app/features/voice/call/CallModel';
 import {Store} from '@app/features/voice/engine/Store';
 import {voiceMediaGraphStatsObservationsFromPerTrackStats} from '@app/features/voice/engine/VoiceMediaGraphStats';
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
@@ -34,7 +35,6 @@ import type {
 	VoiceEngineV2VoiceStats as VoiceStats,
 	VoiceEngineV2StatsSample as VoiceStatsSample,
 } from '@fluxer/voice_engine_v2/src/protocol/types';
-import type {Room} from 'livekit-client';
 
 const logger = new Logger('VoiceEngineV2AppStatsHostAdapter');
 

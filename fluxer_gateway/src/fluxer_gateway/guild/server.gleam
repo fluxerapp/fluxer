@@ -3067,8 +3067,10 @@ fn reload(server: Server, loaded: Loaded) -> Step {
 
 fn guild_update_payload(state: GuildState) -> RawJson {
   let guild = guild_state.guild_id(state)
-  data.properties_json(guild_state.guild_data(state), [
+  let guild_data = guild_state.guild_data(state)
+  data.properties_json(guild_data, [
     #("guild_id", id.guild_json(guild)),
+    #("soundboard", json.bool(data.soundboard_visible(guild_data))),
   ])
   |> raw_json.from_json
 }

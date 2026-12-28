@@ -252,10 +252,11 @@ pub enum QuicMediaDropReason {
     KeyframeWriteAbandoned,
     DatagramEvicted,
     CircuitBreaker,
+    MeshRoom,
 }
 
 impl QuicMediaDropReason {
-    pub const ALL: [Self; 41] = [
+    pub const ALL: [Self; 42] = [
         Self::Untrusted,
         Self::UnpermittedSource,
         Self::PaddingBudget,
@@ -297,6 +298,7 @@ impl QuicMediaDropReason {
         Self::KeyframeWriteAbandoned,
         Self::DatagramEvicted,
         Self::CircuitBreaker,
+        Self::MeshRoom,
     ];
 
     pub const fn label(self) -> &'static str {
@@ -342,6 +344,7 @@ impl QuicMediaDropReason {
             Self::KeyframeWriteAbandoned => "keyframe_write_abandoned",
             Self::DatagramEvicted => "datagram_evicted",
             Self::CircuitBreaker => "circuit_breaker",
+            Self::MeshRoom => "mesh_room",
         }
     }
 

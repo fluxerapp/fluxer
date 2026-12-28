@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {ParticipantContext, TrackRefContext} from '@app/features/voice/call/CallHooks';
 import {voiceStageGridCell} from '@app/features/voice/components/stage/VoiceStageCells';
 import {
 	type VoiceGridCapacityInfo,
@@ -8,7 +9,6 @@ import {
 } from '@app/features/voice/components/stage/VoiceStageGrid';
 import type {VoiceGridEntry} from '@app/features/voice/components/VoiceParticipantConsolidation';
 import {VoiceTileGroupContext} from '@app/features/voice/components/VoiceTileGroupContext';
-import {ParticipantContext, TrackRefContext} from '@livekit/components-react';
 import type React from 'react';
 import {useMemo} from 'react';
 

@@ -381,6 +381,19 @@ impl SinkWants {
             })
     }
 
+    pub(super) fn direct_max_fps(
+        &self,
+        subscriber: &RosterKey,
+        publisher: &RosterKey,
+        source: VoiceMediaSource,
+    ) -> Option<u16> {
+        self.selections
+            .get(subscriber)?
+            .get(publisher)?
+            .get(&SinkSource::of_video(source))?
+            .max_fps
+    }
+
     pub(super) fn refresh_watched_by(&mut self, subscriber: &RosterKey) {
         if let Some(selection) = self.selections.get(subscriber) {
             self.dirty.extend(selection.keys().cloned());
@@ -731,11 +744,12 @@ impl Room {
             }
         }
         let mut selection = Selection::new();
+        let reads_source = self.id.is_stream() || self.reads_video_source(key);
         for want in update.wants {
             let Some((publisher, source, rid)) = sources.get(&want.ssrc).copied() else {
                 continue;
             };
-            if publisher == key {
+            if publisher == key || (!reads_source && source != SinkSource::Camera) {
                 continue;
             }
             let video = source.video().is_some();
@@ -897,6 +911,9 @@ impl Room {
         publisher: &RosterKey,
         source_publisher: SinkPublisher<'_>,
     ) -> Vec<SinkConnection> {
+        if self.direct_mesh_room() {
+            return Vec::new();
+        }
         self.sink
             .watched(publisher)
             .filter(|(subscriber, _)| !self.media_reserved(subscriber))

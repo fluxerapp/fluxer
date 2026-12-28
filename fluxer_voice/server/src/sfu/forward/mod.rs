@@ -412,6 +412,7 @@ pub struct Channel {
     receive: ChannelReceive,
     span: Option<Box<crate::migrate::ingest::SpanIngest>>,
     remote: Option<Box<remote_publisher::ChannelRemote>>,
+    mesh: Arc<std::sync::atomic::AtomicBool>,
 }
 
 fn channel_ceiling_bps(ceiling_bps: u32) -> u32 {
@@ -447,6 +448,7 @@ impl Channel {
             receive: ChannelReceive::default(),
             span: None,
             remote: None,
+            mesh: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         }
     }
 }

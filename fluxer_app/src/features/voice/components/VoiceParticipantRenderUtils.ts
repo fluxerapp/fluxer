@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Users from '@app/features/user/state/Users';
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
+import type {Participant} from '@app/features/voice/call/CallModel';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
-import type {Participant} from 'livekit-client';
 
 export function isKnownVoiceParticipantIdentity(identity: string): boolean {
 	const {userId, connectionId} = parseVoiceParticipantIdentity(identity);

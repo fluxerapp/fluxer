@@ -9,6 +9,17 @@ import {
 	isFirefoxBrowser,
 	type NativePlatform,
 } from '@app/features/ui/utils/NativeUtils';
+import {
+	BackupCodecPolicy,
+	type TrackPublishDefaults,
+	type TrackPublishOptions,
+	type VideoCodec,
+} from '@app/features/voice/call/CallModel';
+import {
+	activeFluxerVoiceEncodeCodecs,
+	isActiveRoomFluxerVoice,
+} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {supportsVideoCodec, webRtcVideoSendCapabilities} from '@app/features/voice/engine/livekit/LiveKitCapabilities';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {getGpuEncoderReportSync, type HardwareEncodeAnswer} from '@app/features/voice/utils/GpuEncoderCapabilities';
 import {
@@ -25,8 +36,6 @@ import {
 } from '@app/features/voice/utils/ScreenShareCodecSelection';
 import {isH264SoftwareClamped} from '@app/features/voice/utils/ScreenShareOptions';
 import {getProbedVideoDecoderExclusionsSync} from '@app/features/voice/utils/VideoDecoderCapabilities';
-import type {TrackPublishDefaults, TrackPublishOptions} from 'livekit-client';
-import {BackupCodecPolicy, supportsVideoCodec, type VideoCodec} from 'livekit-client';
 
 const logger = new Logger('CodecCapabilityDetector');
 export const LIVEKIT_SUPPORTED_CODECS: ReadonlyArray<VideoCodec> = ['vp8', 'h264', 'vp9', 'av1', 'h265'];
@@ -93,6 +102,7 @@ let cachedReportNativeHardwareEncoderKey: object | null | undefined;
 let cachedReportHardwareAccelerationDisabled: boolean | undefined;
 let cachedReportAv1OptIn: boolean | undefined;
 let cachedReportHevcOptIn: boolean | undefined;
+let cachedReportFluxerVoiceCodecs: ReadonlyArray<VideoCodec> | null | undefined;
 const runtimeEncodeFailureCodecs = new Set<VideoCodec>();
 const observedSoftwareEncodeCodecs = new Set<VideoCodec>();
 
@@ -107,7 +117,20 @@ interface CodecPolicyContext {
 	chromium: boolean;
 }
 
+function fluxerVoiceEncodeCapabilities(codecs: ReadonlyArray<VideoCodec>): CodecCapabilities {
+	return {
+		vp8: codecs.includes('vp8'),
+		vp9: codecs.includes('vp9'),
+		h264: codecs.includes('h264'),
+		h265: codecs.includes('h265'),
+		av1: codecs.includes('av1'),
+	};
+}
+
 function probeRawCapabilities(): RawProbeResult {
+	const fluxerVoiceCodecs = activeFluxerVoiceEncodeCodecs();
+	if (fluxerVoiceCodecs !== null)
+		return {caps: fluxerVoiceEncodeCapabilities(fluxerVoiceCodecs), probedSuccessfully: true};
 	const caps: CodecCapabilities = {
 		vp8: false,
 		vp9: false,
@@ -117,9 +140,9 @@ function probeRawCapabilities(): RawProbeResult {
 	};
 	let probedSuccessfully = false;
 	try {
-		const capabilities = RTCRtpSender.getCapabilities?.('video');
+		const capabilities = webRtcVideoSendCapabilities();
 		if (!capabilities) {
-			logger.debug('RTCRtpSender.getCapabilities not available; assuming baseline codec support only');
+			logger.debug('WebRTC send capabilities not available; assuming baseline codec support only');
 			caps.vp8 = true;
 			caps.h264 = true;
 		} else {
@@ -143,6 +166,8 @@ function probeRawCapabilities(): RawProbeResult {
 }
 
 function probeEncodingCapabilities(): CodecCapabilities {
+	const fluxerVoiceCodecs = activeFluxerVoiceEncodeCodecs();
+	if (fluxerVoiceCodecs !== null) return fluxerVoiceEncodeCapabilities(fluxerVoiceCodecs);
 	if (cachedCapabilities) return cachedCapabilities;
 	const {caps} = probeRawCapabilities();
 	cachedCapabilities = caps;
@@ -320,13 +345,15 @@ export function getCodecCapabilityReport(): CodecCapabilityReport {
 	const hardwareAccelerationDisabled = isDesktopHardwareAccelerationDisabled();
 	const av1OptIn = VoiceSettings.getScreenShareAv1OptIn();
 	const hevcOptIn = VoiceSettings.getScreenShareHevcOptIn();
+	const fluxerVoiceCodecs = activeFluxerVoiceEncodeCodecs();
 	if (
 		cachedReport &&
 		cachedReportGpuKey === currentGpu &&
 		cachedReportNativeHardwareEncoderKey === currentNativeHardwareEncoder &&
 		cachedReportHardwareAccelerationDisabled === hardwareAccelerationDisabled &&
 		cachedReportAv1OptIn === av1OptIn &&
-		cachedReportHevcOptIn === hevcOptIn
+		cachedReportHevcOptIn === hevcOptIn &&
+		cachedReportFluxerVoiceCodecs === fluxerVoiceCodecs
 	)
 		return cachedReport;
 	cachedReport = buildReport();
@@ -335,6 +362,7 @@ export function getCodecCapabilityReport(): CodecCapabilityReport {
 	cachedReportHardwareAccelerationDisabled = hardwareAccelerationDisabled;
 	cachedReportAv1OptIn = av1OptIn;
 	cachedReportHevcOptIn = hevcOptIn;
+	cachedReportFluxerVoiceCodecs = fluxerVoiceCodecs;
 	return cachedReport;
 }
 
@@ -484,7 +512,7 @@ export type ScreenShareEncoderVerificationAction =
 	  };
 
 function getVideoPublishCodecDenial(codec: VideoCodec): VideoPublishCodecDenial | null {
-	if (!supportsVideoCodec(codec)) return 'sender-cannot-encode';
+	if (!isActiveRoomFluxerVoice() && !supportsVideoCodec(codec)) return 'sender-cannot-encode';
 	if (getScreenShareCodecPolicyUnsupported(codec, buildScreenShareCodecPolicyContext())) return 'policy';
 	if (runtimeEncodeFailureCodecs.has(codec)) return 'runtime-failed';
 	const decoderExclusions = getProbedVideoDecoderExclusionsSync();

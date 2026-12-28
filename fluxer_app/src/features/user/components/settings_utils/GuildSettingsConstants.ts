@@ -4,7 +4,7 @@ import {
 	EXPRESSIONS_DESCRIPTOR as EXPRESSIONS_CATEGORY_DESCRIPTOR,
 	INTEGRATIONS_DESCRIPTOR as INTEGRATIONS_CATEGORY_DESCRIPTOR,
 } from '@app/features/user/components/settings_utils/section_registry/SharedDescriptors';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {isSoundboardGuildActive} from '@app/features/voice/state/SoundboardSwitch';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import type {I18n, MessageDescriptor} from '@lingui/core';
@@ -272,8 +272,8 @@ export function formatGuildSettingsPath(i18n: I18n, tabType: GuildSettingsTabTyp
 	return [i18n._(GUILD_SETTINGS_LABEL_DESCRIPTOR), getGuildSettingsTabLabel(i18n, tabType)].filter(Boolean).join(' > ');
 }
 
-export const getGuildSettingsTabs = (i18n: I18n): Array<GuildSettingsTab> => {
-	const soundboardEnabled = isSoundboardEnabled();
+export const getGuildSettingsTabs = (i18n: I18n, guildId: string): Array<GuildSettingsTab> => {
+	const soundboardEnabled = isSoundboardGuildActive(guildId);
 	return GUILD_SETTINGS_TABS_DESCRIPTORS.filter((tab) => soundboardEnabled || tab.type !== 'soundboard').map((tab) => ({
 		...tab,
 		label: getGuildSettingsTabLabel(i18n, tab.type),

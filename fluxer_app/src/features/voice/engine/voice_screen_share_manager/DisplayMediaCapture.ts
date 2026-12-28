@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {ScreenShareCaptureOptions} from '@app/features/voice/call/CallModel';
 import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {
 	type CapturedScreenShareTracks,
@@ -17,7 +18,6 @@ import {
 import {ScreenShareAudioCaptureError} from '@app/features/voice/utils/ScreenShareAudioCaptureError';
 import {showScreenShareAudioUnavailableToast} from '@app/features/voice/utils/ScreenShareAudioNotice';
 import {resolveScreenShareCursorCapture} from '@app/features/voice/utils/ScreenShareOptions';
-import type {ScreenShareCaptureOptions} from 'livekit-client';
 
 const logger = new Logger('DisplayMediaCapture');
 

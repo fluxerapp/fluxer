@@ -12,6 +12,7 @@ use crate::signalling::{VOICE_CONNECT_TOKEN_BYTES, VOICE_EARLY_MEDIA_TOKEN_LEN_M
 
 pub const ALPN_WEBTRANSPORT: &[u8] = b"h3";
 pub const ALPN_NATIVE: &[u8] = b"flx-voice-1";
+pub const ALPN_DIRECT: &[u8] = b"flx-voice-direct-1";
 
 pub const MEDIA_DATAGRAM_TRANSPORT_LEN_MIN: usize = 1024;
 pub const CONTROL_CLIENT_SETUP_TOKEN_LEN_MAX: usize = CONTROL_MESSAGE_LEN_MAX - 1 - 8 - 8;

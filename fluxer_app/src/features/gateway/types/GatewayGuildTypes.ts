@@ -18,6 +18,7 @@ export type GuildReadyData = Readonly<{
 	threads?: ReadonlyArray<ChannelWire>;
 	emojis: ReadonlyArray<GuildEmoji>;
 	stickers?: ReadonlyArray<GuildSticker>;
+	soundboard?: boolean;
 	soundboard_sounds?: ReadonlyArray<SoundboardSoundResponse>;
 	members: ReadonlyArray<GuildMemberData>;
 	member_count: number;

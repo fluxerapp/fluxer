@@ -363,6 +363,7 @@ pub(super) fn request_channel_id(request: &Request) -> Option<u64> {
         | Request::SetSessionReceiveBudget { channel_id, .. }
         | Request::SetCameraPaused { channel_id, .. }
         | Request::SetRoomQos { channel_id, .. }
+        | Request::SetChannelMesh { channel_id, .. }
         | Request::SetIngressHeadroom { channel_id, .. }
         | Request::StreamPublisherSinkWants { channel_id, .. } => channel_id,
         Request::Stats => return None,
@@ -387,6 +388,7 @@ pub(crate) fn request_kind(request: &Request) -> &'static str {
         Request::SetSessionReceiveBudget { .. } => "set_session_receive_budget",
         Request::SetCameraPaused { .. } => "set_camera_paused",
         Request::SetRoomQos { .. } => "set_room_qos",
+        Request::SetChannelMesh { .. } => "set_channel_mesh",
         Request::SetIngressHeadroom { .. } => "set_ingress_headroom",
         Request::StreamPublisherSinkWants { .. } => "stream_publisher_sink_wants",
         Request::Stats => "stats",

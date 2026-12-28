@@ -46,14 +46,15 @@ import {VoiceNodeTokenExpiredError} from '@fluxer/errors/src/domains/voice/Voice
 import {VoiceNodeUnknownError} from '@fluxer/errors/src/domains/voice/VoiceNodeUnknownError';
 import {VoiceServerApiKeyInUseError} from '@fluxer/errors/src/domains/voice/VoiceServerApiKeyInUseError';
 import {VoiceServerIdInUseError} from '@fluxer/errors/src/domains/voice/VoiceServerIdInUseError';
-import type {
-	UpdateVoiceNodeRequest,
-	VoiceJoinPreviewRequest,
-	VoiceJoinPreviewResponse,
-	VoiceJoinRequest,
-	VoiceJoinResponse,
-	VoiceNodeResponse,
-	VoiceTurnServer,
+import {
+	type UpdateVoiceNodeRequest,
+	VoiceDirectTurn,
+	type VoiceJoinPreviewRequest,
+	type VoiceJoinPreviewResponse,
+	type VoiceJoinRequest,
+	type VoiceJoinResponse,
+	type VoiceNodeResponse,
+	type VoiceTurnServer,
 } from '@fluxer/schema/src/domains/voice/VoiceNodeSchemas';
 import {lookupGeoipByIp} from '@pkgs/geoip/src/GeoipLookup';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
@@ -293,6 +294,7 @@ export class VoiceNodeService {
 			release: process.env.BUILD_VERSION?.trim() ?? '',
 			expires_at: row.expires_at.toISOString(),
 			turn_servers: turnServers(),
+			...directTurn(),
 		};
 		return response;
 	}
@@ -403,6 +405,7 @@ export class VoiceNodeService {
 				...eventsUrl(backend),
 				node_url: `${Config.endpoints.apiPublic}${VOICE_NODE_PATH}`,
 				turn_servers: turnServers(),
+				...directTurn(),
 			};
 		} catch (error) {
 			await joinTokenRepository.release(row, claimId).catch(() => false);
@@ -478,6 +481,7 @@ export class VoiceNodeService {
 			public_ipv4: server.publicIpv4,
 			public_ipv6: server.publicIpv6,
 			turn_servers: turnServers(),
+			...directTurn(),
 			features: [...VOICE_NODE_FEATURES],
 			health: toHealthResponse(healthOf(this.deps.health, server)),
 		};
@@ -681,6 +685,17 @@ function nodeStateOf(body: UpdateVoiceNodeRequest): VoiceServerNodeState | null 
 
 function turnServers(): Array<VoiceTurnServer> {
 	return Config.voice.turnServers.map((server) => ({...server}));
+}
+
+function directTurn(): {direct_turn?: VoiceDirectTurn} {
+	const config = Config.voice.directTurn;
+	if (config === null) return {};
+	const parsed = VoiceDirectTurn.safeParse(config);
+	if (!parsed.success) {
+		Logger.warn('integrations.voice.direct_turn is not valid and is not handed to voice servers');
+		return {};
+	}
+	return {direct_turn: parsed.data};
 }
 
 function emptyRestrictions(): VoiceRegionRecord['restrictions'] {
