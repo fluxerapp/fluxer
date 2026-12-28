@@ -685,6 +685,10 @@ pub const VOICE_P2P_MAX_PARTICIPANTS_RANGE: std::ops::RangeInclusive<u32> = 2..=
 pub const FLUXER_VOICE_DEFAULT_USER_SALT: &str = "fluxer-voice-user-v1";
 pub const FLUXER_VOICE_DEFAULT_NATIVE_SALT: &str = "fluxer-voice-native-v1";
 pub const FLUXER_VOICE_ROOM_LIMIT_RANGE: std::ops::RangeInclusive<u32> = 2..=16_384;
+pub const FLUXER_VOICE_DIRECT_PROBE_MS_RANGE: std::ops::RangeInclusive<u32> = 3_000..=20_000;
+pub const FLUXER_VOICE_DIRECT_PROBE_MS_DEFAULT: u32 = 8_000;
+pub const FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_RANGE: std::ops::RangeInclusive<u32> = 1..=5;
+pub const FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_DEFAULT: u32 = 3;
 pub const FLUXER_VOICE_NATIVE_PLATFORMS: &[(&str, &str)] = &[
     ("windows", "Windows"),
     ("macos", "macOS"),
@@ -850,6 +854,12 @@ pub struct FluxerVoiceConfigResponse {
     pub scope_guild_voice_by_user: bool,
     pub scope_dm: bool,
     pub scope_group_dm: bool,
+    pub scope_p2p: bool,
+    pub direct_enabled: bool,
+    pub direct_mesh: bool,
+    pub direct_relay_only: bool,
+    pub direct_probe_ms: u32,
+    pub direct_attempts_max: u32,
     pub forced_guild_ids: Vec<String>,
     pub excluded_guild_ids: Vec<String>,
     pub forced_user_ids: Vec<String>,
@@ -871,6 +881,12 @@ impl Default for FluxerVoiceConfigResponse {
             scope_guild_voice_by_user: false,
             scope_dm: false,
             scope_group_dm: false,
+            scope_p2p: false,
+            direct_enabled: false,
+            direct_mesh: false,
+            direct_relay_only: false,
+            direct_probe_ms: FLUXER_VOICE_DIRECT_PROBE_MS_DEFAULT,
+            direct_attempts_max: FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_DEFAULT,
             forced_guild_ids: Vec::new(),
             excluded_guild_ids: Vec::new(),
             forced_user_ids: Vec::new(),
@@ -909,6 +925,18 @@ pub struct FluxerVoiceConfigUpdateRequest {
     pub scope_dm: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scope_group_dm: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope_p2p: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direct_enabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direct_mesh: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direct_relay_only: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direct_probe_ms: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub direct_attempts_max: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forced_guild_ids: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]

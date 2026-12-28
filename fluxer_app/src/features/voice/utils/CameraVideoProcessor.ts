@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {Track, TrackProcessor, VideoProcessorOptions} from '@app/features/voice/call/CallModel';
 import {
 	WebCameraEffectPipeline,
 	type WebCameraPipeline,
 } from '@app/features/voice/utils/camera-effects/WebCameraEffectPipeline';
 import type {WebCameraEffectConfig} from '@app/features/voice/utils/camera-effects/WebCameraEffectProtocol';
-import type {Track, TrackProcessor, VideoProcessorOptions} from 'livekit-client';
 
 const logger = new Logger('CameraVideoProcessor');
 
-type VideoTrackProcessor = TrackProcessor<Track.Kind.Video, VideoProcessorOptions>;
+type VideoTrackProcessor = TrackProcessor<typeof Track.Kind.Video, VideoProcessorOptions>;
 
 export interface CameraVideoProcessorOptions {
 	background?: WebCameraEffectConfig | null;

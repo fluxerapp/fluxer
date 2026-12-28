@@ -7,7 +7,7 @@ import type {
 	DAVEPublicKeyMatchResult,
 	DAVEPublicKeyUploadBody,
 	DaveIdentityTransport,
-} from '@fluxer/voice_client/livekit';
+} from '@fluxer/voice_client/room';
 
 export const fluxerVoiceIdentityTransport: DaveIdentityTransport = {
 	async putPublicKeys(body: DAVEPublicKeyUploadBody): Promise<void> {

@@ -2283,9 +2283,6 @@ importers:
       eventemitter3:
         specifier: 'catalog:'
         version: 5.0.4
-      livekit-client:
-        specifier: workspace:*
-        version: link:../../fluxer_app/pkgs/livekit-client
       tiny-invariant:
         specifier: 'catalog:'
         version: 1.3.3

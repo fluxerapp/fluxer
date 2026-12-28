@@ -2,6 +2,7 @@
 
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import {ParticipantContext, TrackRefContext} from '@app/features/voice/call/CallHooks';
 import type {VoiceGridCapacityInfo} from '@app/features/voice/components/stage/VoiceStageGrid';
 import styles from '@app/features/voice/components/VoiceGridLayout.module.css';
 import {
@@ -11,7 +12,6 @@ import {
 } from '@app/features/voice/components/VoiceGridLayoutMetrics';
 import type {VoiceGridTrackEntry} from '@app/features/voice/components/VoiceParticipantConsolidation';
 import {VoiceTileGroupContext} from '@app/features/voice/components/VoiceTileGroupContext';
-import {ParticipantContext, TrackRefContext} from '@livekit/components-react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';

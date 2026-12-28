@@ -64,6 +64,7 @@ import {EngineDisconnectReason, type ParticipantKey, type SSRC} from '../protoco
 import type {CodecParameters} from '../protocol/VoiceCodecConfig';
 import {VoiceCodecAdvertisementValidation, voiceVideoCodecFromName} from '../protocol/VoiceCodecConfig';
 import type {VoiceVideoCodecInternalName} from '../protocol/VoiceCodecContract.generated';
+import {decodeVoiceDirectClaim} from '../protocol/VoiceDirect';
 import {
 	decodeVoiceMigrateClaim,
 	isVoiceMoveFailure,
@@ -146,6 +147,7 @@ import type {
 } from '../signalling/VoiceGatewaySocketContracts';
 import {VoiceDAVEOutboundResult, VoiceSocketState} from '../signalling/VoiceGatewaySocketContracts';
 import type {VoiceGatewayFactory} from '../signalling/VoiceGatewaySocketFactory';
+import {FluxerVoiceDirect, type FluxerVoiceDirectPump, type FluxerVoiceDirectSnapshot} from './FluxerVoiceDirect';
 import {
 	FluxerVoiceMoveKind,
 	FluxerVoiceMoveOutcome,
@@ -162,7 +164,13 @@ import {
 	layerGrantKey,
 	readyStreamGrantSize,
 } from './FluxerVoiceQuality';
-import {type FluxerVoiceParticipant, FluxerVoiceRoster, participantKeyId, participantSsrcs} from './FluxerVoiceRoster';
+import {
+	type FluxerVoiceParticipant,
+	FluxerVoiceRoster,
+	participantKeyId,
+	participantSsrcs,
+	screenAudioSsrcOf,
+} from './FluxerVoiceRoster';
 
 export const FLUXER_VOICE_RECONNECT_WINDOW_MS = 30_000;
 export const FLUXER_VOICE_RECONNECT_ATTEMPTS_MAX = 5;
@@ -225,7 +233,7 @@ export const FluxerVoiceConnectMark = Object.freeze({
 
 export type FluxerVoiceConnectMark = (typeof FluxerVoiceConnectMark)[keyof typeof FluxerVoiceConnectMark];
 
-export interface FluxerVoiceSessionPump {
+export interface FluxerVoiceSessionPump extends FluxerVoiceDirectPump {
 	connect(request: PumpConnectRequest): Promise<void>;
 	earlyConnect(request: PumpEarlyConnectRequest): void;
 	sessionOpened(): Promise<void>;
@@ -262,6 +270,7 @@ export interface FluxerVoiceSessionPump {
 	on(event: 'cameraBackup', listener: FluxerVoiceMediaPumpEvents['cameraBackup']): unknown;
 	on(event: 'mediaMilestone', listener: FluxerVoiceMediaPumpEvents['mediaMilestone']): unknown;
 	on(event: 'move', listener: FluxerVoiceMediaPumpEvents['move']): unknown;
+	on(event: 'direct', listener: FluxerVoiceMediaPumpEvents['direct']): unknown;
 }
 
 export interface FluxerVoiceSessionOptions<Pump extends FluxerVoiceSessionPump> {
@@ -278,6 +287,7 @@ export interface FluxerVoiceSessionOptions<Pump extends FluxerVoiceSessionPump> 
 	readonly staticClientSessionId: string | null;
 	readonly identityTransport: DaveIdentityTransport;
 	readonly streams: ReadonlyArray<StreamParameters>;
+	readonly screenStreams?: ReadonlyArray<StreamParameters>;
 	readonly codecs: ReadonlyArray<CodecParameters>;
 	readonly assets: ClientCoreAssets;
 	readonly logger: VoiceClientLogger;
@@ -291,6 +301,7 @@ export interface FluxerVoiceSessionOptions<Pump extends FluxerVoiceSessionPump> 
 	readonly checkVoiceServer?: (endpoint: string, timeoutMs: number) => Promise<FluxerVoiceServerStatus>;
 	readonly earlyMedia?: FluxerVoiceEarlyMedia | null;
 	readonly migrate?: boolean;
+	readonly direct?: boolean;
 	readonly mediaProtection: MediaProtection;
 	readonly receiveOnly: boolean;
 	readonly hasRemoteMembers?: () => boolean;
@@ -338,6 +349,7 @@ export interface FluxerVoiceSessionEvents<Pump extends FluxerVoiceSessionPump> {
 	ping: (rttMs: number) => void;
 	videoCodec: (codec: VoiceVideoCodecInternalName) => void;
 	localGrantsChanged: () => void;
+	mainScreenRefused: (reason: FluxerVoiceOwnStreamEndReason) => void;
 	qualityLimits: (limits: FluxerVoiceQualityLimits) => void;
 	qualityOverLimit: () => void;
 	remoteVideoSinks: (sinks: ReadonlyArray<FluxerVoiceRemoteVideoSink>) => void;
@@ -346,6 +358,7 @@ export interface FluxerVoiceSessionEvents<Pump extends FluxerVoiceSessionPump> {
 	ownerChanged: (owner: FluxerVoiceOwner) => void;
 	moveRecorded: (record: FluxerVoiceMoveRecord) => void;
 	receiveOnlyChanged: (receiveOnly: boolean, generation: number) => void;
+	direct: (snapshot: FluxerVoiceDirectSnapshot) => void;
 	closed: (outcome: FluxerVoiceOutcome | null) => void;
 }
 
@@ -474,6 +487,7 @@ function sameSinkWants(
 
 interface LocalMediaAssignment {
 	readonly ssrc: SSRC;
+	readonly screenAudioSsrc: SSRC;
 	readonly camera: ReadonlyArray<VideoStream>;
 	readonly screen: ReadonlyArray<VideoStream>;
 	readonly ssrcs: ReadonlyArray<SsrcAssignment>;
@@ -518,6 +532,13 @@ function readyStreamLayer(stream: ReadyStream): number | null {
 function localMediaAssignment(ready: VoiceReadyEvent, source: VoiceVideoSource): LocalMediaAssignment | null {
 	const audio = source === VoiceVideoSource.SCREEN ? AudioSource.SCREEN_AUDIO : AudioSource.MICROPHONE;
 	const ssrcs: Array<SsrcAssignment> = [{ssrc: ready.ssrc, kind: {kind: 'audio', source: audio}}];
+	const screenOnMain =
+		source === VoiceVideoSource.CAMERA && ready.streams.some((stream) => stream.source === VoiceVideoSource.SCREEN);
+	const screenAudioSsrc =
+		source === VoiceVideoSource.SCREEN ? ready.ssrc : screenOnMain ? screenAudioSsrcOf(ready.ssrc) : 0;
+	if (screenOnMain) {
+		ssrcs.push({ssrc: screenAudioSsrc, kind: {kind: 'audio', source: AudioSource.SCREEN_AUDIO}});
+	}
 	const grants: Array<LayerGrant> = [];
 	const inactive = new Set<string>();
 	const streams: Array<ReadyStream> = [];
@@ -549,6 +570,7 @@ function localMediaAssignment(ready: VoiceReadyEvent, source: VoiceVideoSource):
 		streams.filter((stream) => stream.source === source).map(sentStream);
 	return {
 		ssrc: ready.ssrc,
+		screenAudioSsrc,
 		camera: streamsOf(VoiceVideoSource.CAMERA),
 		screen: streamsOf(VoiceVideoSource.SCREEN),
 		ssrcs,
@@ -644,7 +666,7 @@ function videoState(
 	const audioSsrc = camera
 		? assignment.ssrc
 		: published.has(FluxerVoicePublishSource.SCREEN_AUDIO)
-			? assignment.ssrc
+			? assignment.screenAudioSsrc
 			: 0;
 	const videoPublished = published.has(camera ? FluxerVoicePublishSource.CAMERA : FluxerVoicePublishSource.SCREEN);
 	const streams = videoPublished
@@ -822,6 +844,7 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 	private videoCodecGeneration = 0;
 	private localBackupActive = false;
 	private localMedia: LocalMediaAssignment | null = null;
+	private screenOnMainValue = false;
 	private readonly localPublished = new Set<FluxerVoicePublishSource>();
 	private readonly sentVideo = new Map<VoiceVideoSource, string>();
 	private readonly daveInbox: Array<DaveInboxEntry<Pump>> = [];
@@ -835,6 +858,7 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 	private localSpeaking = false;
 	private localPriority = false;
 	private sentSpeakingFlags: number | null = 0;
+	private sentSoundshareFlags: number | null = 0;
 	private readonly qosClaim: VoiceQosClaim | null;
 	private qosNegotiated = false;
 	private pumpQosVersion = 0;
@@ -868,9 +892,19 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 	private recording: PendingMoveRecord | null = null;
 	private receiveOnlyValue: boolean;
 	private publishGenerationValue = 0;
+	private readonly direct: FluxerVoiceDirect;
 
 	constructor(private readonly options: FluxerVoiceSessionOptions<Pump>) {
 		super();
+		this.direct = new FluxerVoiceDirect({
+			claim: options.direct === true ? decodeVoiceDirectClaim(options.token) : null,
+			native: options.pumpCapabilities.native && options.pumpCapabilities.direct,
+			logger: options.logger,
+			timers: options.timers,
+			socket: () => this.socket,
+			screenOnLink: () => this.screenOnMain,
+			onChange: (snapshot) => this.emit('direct', snapshot),
+		});
 		this.receiveOnlyValue = options.receiveOnly;
 		this.advertisedCodecs = options.codecs;
 		this.roster = new FluxerVoiceRoster({userId: options.userId, sessionId: options.connectionId});
@@ -901,6 +935,14 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 
 	get publishGeneration(): number {
 		return this.publishGenerationValue;
+	}
+
+	get directSnapshot(): FluxerVoiceDirectSnapshot {
+		return this.direct.snapshot;
+	}
+
+	setDirectConsent(consent: boolean, relayOnly: boolean, seq: number): void {
+		this.direct.setConsent(consent, relayOnly, seq);
 	}
 
 	get diagnostics(): FluxerVoiceSessionDiagnostics {
@@ -1110,6 +1152,15 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		return this.options.videoSource;
 	}
 
+	get screenOnMain(): boolean {
+		return this.screenOnMainValue;
+	}
+
+	private identifyStreams(): ReadonlyArray<StreamParameters> {
+		const screen = this.options.screenStreams ?? [];
+		return this.direct.enabled && screen.length > 0 ? [...this.options.streams, ...screen] : this.options.streams;
+	}
+
 	grantedFramerate(source: FluxerVoicePublishSource): number | null {
 		const track =
 			source === FluxerVoicePublishSource.SCREEN
@@ -1191,6 +1242,7 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 
 	setMediaSinkWants(layers: ReadonlyArray<VoiceMediaSinkWantLayer>): void {
 		this.sinkWants = layers;
+		this.direct.setWants(layers, this.options.selfDeaf?.() ?? false);
 		this.flushSinkWants();
 	}
 
@@ -1258,13 +1310,14 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 			sessionId: options.connectionId,
 			token: this.ownerToken,
 			video: options.streams.length > 0,
-			streams: options.streams,
+			streams: this.identifyStreams(),
 			daveProtocolVersion: VOICE_DAVE_PROTOCOL_VERSION,
 			mediaProtection: options.mediaProtection,
 			nativeEngine: options.pumpCapabilities.native,
 			earlyMediaBinding,
 			qosLimits: decodeVoiceQosClaim(this.ownerToken) != null && this.qosRefusals === 0,
 			migrate: this.ownerOffersMigrate(),
+			direct: this.direct.enabled,
 			grantDeadline: this.ownerGrantDeadline,
 			measuredOpenMs,
 			mediaRecoveryDeadlineMs:
@@ -1302,6 +1355,14 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		socket.on('move', (move) => owned() && this.onMove(socket, move));
 		socket.on('moveSwitch', (moveSwitch) => generation === this.generation && this.onMoveSwitch(socket, moveSwitch));
 		socket.on('moved', () => generation === this.generation && this.onPathMoved(socket));
+		socket.on('directPrepare', (prepare) => owned() && this.direct.onPrepare(prepare));
+		socket.on('directOffer', (offer) => owned() && this.direct.onRemoteOffer(offer));
+		socket.on('directCandidate', (candidate) => owned() && this.direct.onRemoteCandidate(candidate));
+		socket.on('directSwitch', (directSwitch) => owned() && this.direct.onSwitch(directSwitch));
+		socket.on('directEnd', (end) => owned() && this.direct.onEnd(end));
+		socket.on('directIceServers', (servers) => owned() && this.direct.onIceServers(servers));
+		socket.on('directGrant', (grant) => owned() && this.direct.onGrant(grant));
+		socket.on('directAvailability', (availability) => owned() && this.direct.onAvailability(availability));
 	}
 
 	private ownerOffersMigrate(): boolean {
@@ -1331,13 +1392,14 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 			sessionId: options.connectionId,
 			token,
 			video: options.streams.length > 0,
-			streams: options.streams,
+			streams: this.identifyStreams(),
 			daveProtocolVersion: VOICE_DAVE_PROTOCOL_VERSION,
 			mediaProtection: options.mediaProtection,
 			nativeEngine: options.pumpCapabilities.native,
 			earlyMediaBinding: binding,
 			qosLimits: decodeVoiceQosClaim(token) != null && this.qosRefusals === 0,
 			migrate: true,
+			direct: this.direct.enabled,
 			grantDeadline: voiceGrantDeadline(token, options.timers, null),
 			move,
 		};
@@ -1631,11 +1693,13 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 			this.emitQualityLimits();
 		}
 		this.sentSpeakingFlags = null;
+		this.sentSoundshareFlags = null;
 		this.flushSpeaking();
 		this.sentSinkWants = null;
 		this.flushSinkWants();
 		this.flushAck();
 		this.flushReceiveBudget();
+		this.direct.resend(true);
 	}
 
 	private onPumpMove(event: PumpMoveEvent): void {
@@ -1962,10 +2026,12 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		this.emitQualityLimits();
 		this.sentSinkWants = null;
 		this.sentSpeakingFlags = null;
+		this.sentSoundshareFlags = null;
 		this.flushSinkWants();
 		this.flushSpeaking();
 		this.flushAck();
 		this.flushReceiveBudget();
+		this.direct.resend(true);
 	}
 
 	private completeRescue(): void {
@@ -2147,8 +2213,10 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		}
 		this.releasePump();
 		this.sentSpeakingFlags = 0;
+		this.sentSoundshareFlags = 0;
 		this.sentSinkWants = [];
 		this.localMedia = localMedia;
+		this.screenOnMainValue = this.options.videoSource === VoiceVideoSource.CAMERA && localMedia.screen.length > 0;
 		this.inactiveLayers = localMedia.inactive;
 		this.qosNegotiated = ready.qosLimits;
 		this.setMigrateNegotiated(ready.migrate);
@@ -2171,6 +2239,11 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		pump.on('move', (event) => {
 			if (generation === this.generation && pump === this.pump) {
 				this.onPumpMove(event);
+			}
+		});
+		pump.on('direct', (event) => {
+			if (generation === this.generation && pump === this.pump) {
+				this.direct.onPumpEvent(pump, event);
 			}
 		});
 		pump.on('cameraBackup', (codecGeneration, active) => {
@@ -2749,6 +2822,10 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		}
 		this.setState(FluxerVoiceSessionState.CONNECTED);
 		this.unrecoveredSince = null;
+		if (this.pump != null) {
+			this.direct.attachPump(this.pump);
+		}
+		this.direct.established();
 		this.emit('connectMark', FluxerVoiceConnectMark.CONNECTED);
 		if (this.pendingConnect != null && this.joinKeyTimer == null) {
 			if (
@@ -2775,6 +2852,7 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 	private onResumed(): void {
 		this.sentSinkWants = null;
 		this.sentSpeakingFlags = null;
+		this.sentSoundshareFlags = null;
 		for (const source of this.sentVideo.keys()) {
 			this.sentVideo.set(source, UNKNOWN_VIDEO_STATE_KEY);
 		}
@@ -2785,6 +2863,7 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		this.flushSinkWants();
 		this.flushSpeaking();
 		this.flushSessionUpdate();
+		this.direct.resend(false);
 	}
 
 	private onClientsConnect(event: VoiceClientsConnectEvent): void {
@@ -2836,10 +2915,15 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 			this.forgetLeftParticipant(participant.key);
 		}
 		this.flushPausedVideos();
+		this.direct.peerLeft(participant.key.sessionId);
 		this.emit('participantLeft', participant);
 	}
 
 	private onVideo(event: VoiceParticipantVideoEvent): void {
+		if (event.userId === this.options.userId && event.sessionId === this.options.connectionId) {
+			this.onOwnVideo(event);
+			return;
+		}
 		this.settleListing();
 		const change = this.roster.video(event);
 		if (change == null) {
@@ -2860,6 +2944,24 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 			}
 			this.flushRemoteVideoGrants();
 		}
+	}
+
+	private onOwnVideo(event: VoiceParticipantVideoEvent): void {
+		if (
+			event.source !== VoiceVideoSource.SCREEN ||
+			event.refused == null ||
+			!this.screenOnMain ||
+			!this.localPublished.has(FluxerVoicePublishSource.SCREEN)
+		) {
+			return;
+		}
+		this.options.logger.info('voice.fluxer_voice_main_screen.refused', {refused: event.refused});
+		this.emit(
+			'mainScreenRefused',
+			event.refused === FluxerVoiceOwnStreamEndReason.QOS_LIMIT
+				? FluxerVoiceOwnStreamEndReason.QOS_LIMIT
+				: FluxerVoiceOwnStreamEndReason.INGRESS_FULL,
+		);
 	}
 
 	private onSpeaking(event: VoiceParticipantSpeakingEvent): void {
@@ -2958,16 +3060,16 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		if (socket == null || assignment == null || this.stateValue !== FluxerVoiceSessionState.CONNECTED) {
 			return;
 		}
-		const source = this.options.videoSource;
-		{
+		const sources = this.screenOnMain ? [VoiceVideoSource.CAMERA, VoiceVideoSource.SCREEN] : [this.options.videoSource];
+		for (const source of sources) {
 			const state = videoState(assignment, source, this.localPublished, this.localBackupActive, this.inactiveLayers);
 			const key = videoStateKey(state);
 			if (key === (this.sentVideo.get(source) ?? clearedVideoStateKey(assignment, source))) {
-				return;
+				continue;
 			}
 			if (!socket.sendVideo(state)) {
 				this.options.logger.warn('voice.fluxer_voice_video_state.send_failed', {source});
-				return;
+				continue;
 			}
 			this.sentVideo.set(source, key);
 		}
@@ -2979,6 +3081,7 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		if (socket == null || assignment == null || this.stateValue !== FluxerVoiceSessionState.CONNECTED) {
 			return;
 		}
+		this.flushSoundshare(socket, assignment);
 		const flags = this.localSpeakingFlags();
 		if (flags === this.sentSpeakingFlags) {
 			return;
@@ -2988,6 +3091,21 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 			return;
 		}
 		this.options.logger.warn('voice.fluxer_voice_speaking.send_failed', {flags});
+	}
+
+	private flushSoundshare(socket: VoiceGatewaySocket, assignment: LocalMediaAssignment): void {
+		if (!this.screenOnMain) {
+			return;
+		}
+		const flags = this.localPublished.has(FluxerVoicePublishSource.SCREEN_AUDIO) ? SpeakingFlag.SOUNDSHARE : 0;
+		if (flags === this.sentSoundshareFlags) {
+			return;
+		}
+		if (socket.sendSpeaking(flags, assignment.screenAudioSsrc)) {
+			this.sentSoundshareFlags = flags;
+			return;
+		}
+		this.options.logger.warn('voice.fluxer_voice_soundshare.send_failed', {flags});
 	}
 
 	private localSpeakingFlags(): number {
@@ -3386,6 +3504,12 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 				this.emit('qualityOverLimit');
 				this.finish(FluxerVoiceOutcome.STREAM_QOS_LIMIT);
 				return;
+			case VoiceGatewayFailureReason.DIRECT_UNAVAILABLE:
+				this.finish(FluxerVoiceOutcome.DIRECT_UNAVAILABLE);
+				return;
+			case VoiceGatewayFailureReason.DIRECT_REQUIRED:
+				this.finish(FluxerVoiceOutcome.DIRECT_REQUIRED);
+				return;
 			case VoiceGatewayFailureReason.SERVER_REJECTED:
 			case VoiceGatewayFailureReason.PROTOCOL_REJECTED:
 			case VoiceGatewayFailureReason.BAD_REQUEST:
@@ -3613,9 +3737,11 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 			this.options.timers.clearTimeout(this.sessionUpdateTimer);
 			this.sessionUpdateTimer = null;
 		}
+		this.direct.dispose();
 		this.releaseSocket(VoiceSocketCloseIntent.LEAVE);
 		this.releaseEarlyPump();
 		this.releasePump();
+		this.screenOnMainValue = false;
 		this.roster.clear();
 		this.outcomeValue = outcome;
 		this.setState(FluxerVoiceSessionState.CLOSED);
@@ -3631,6 +3757,7 @@ export class FluxerVoiceSession<Pump extends FluxerVoiceSessionPump> extends Eve
 		this.joinKeySent = false;
 		this.daveCallGroupJoining = null;
 		const pump = this.pump;
+		this.direct.detachPump();
 		this.pump = null;
 		this.pumpSession = null;
 		this.mediaConnected = false;

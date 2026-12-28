@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod call_group;
+#[cfg(feature = "direct")]
+pub mod direct;
+mod link;
 mod moving;
 mod protection;
 mod types;
@@ -25,6 +28,7 @@ use fluxer_voice_protocol::signalling::{
     VOICE_MEDIA_CAP_RELIABLE_KEYFRAME_STREAM, VOICE_MEDIA_CAP_VIDEO_FEC,
     VOICE_MEDIA_CAPABILITIES_REQUIRED, VoiceQosNegotiation,
 };
+pub use link::{DirectModeError, LINK_WANT_LAYERS_MAX, LinkFailure, LinkOpen, LinkWantLayer};
 pub use protection::{
     DescribedVersion, MediaProtection, PublishGate, TransportFactory, described_version,
 };
@@ -50,7 +54,7 @@ use crate::dave::{
 use crate::limits::{LocalLimits, sink_top_pixels};
 use crate::migrate::pacer::StatusPacer;
 use crate::migrate::{
-    MoveError, MoveFailure, MoveOffer, MoveSwitch, PathRole, PathSlot, ReadyMove,
+    LINK_SLOTS, MoveError, MoveFailure, MoveOffer, MoveSwitch, PathRole, PathSlot, ReadyMove,
 };
 use crate::recv::budget::{
     BudgetWindow, CpuPressure, DecodeSample, DecodeTiming, MediaReceiveBudget,
@@ -355,6 +359,11 @@ pub struct ClientSession {
     rescuing: bool,
     moves_begun: u64,
     move_statuses: StatusPacer,
+    links: [Option<link::LinkPath>; LINK_SLOTS],
+    link_lanes: BTreeMap<u32, PathRole>,
+    link_failure: Vec<(u64, LinkFailure)>,
+    link_wants: Vec<LinkWantLayer>,
+    link_audio_paused: bool,
 }
 
 impl ClientSession {
@@ -505,6 +514,11 @@ impl ClientSession {
             rescuing: false,
             moves_begun: 0,
             move_statuses: StatusPacer::new(),
+            links: [const { None }; LINK_SLOTS],
+            link_lanes: BTreeMap::new(),
+            link_failure: Vec::with_capacity(LINK_SLOTS),
+            link_wants: Vec::new(),
+            link_audio_paused: false,
         };
         if protection == MediaProtection::Dave && session.call_group.is_none() {
             session.push_group_failed(GroupFailure::BackendUnavailable);
@@ -584,6 +598,10 @@ impl ClientSession {
                     RtcpPurpose::Nack { media_ssrc } => self.source_role(media_ssrc),
                     RtcpPurpose::TransportCc => PathRole::Primary,
                     RtcpPurpose::Report => {
+                        self.copy_report_to_link(&datagram);
+                        if self.send.mesh_room() {
+                            return;
+                        }
                         if let Some(queue) = self.queue(PathRole::Moving)
                             && !queue.push_datagram(datagram.clone())
                         {
@@ -598,6 +616,7 @@ impl ClientSession {
                     self.stats.datagrams_dropped_send_full += 1;
                 }
             }
+            RecvOutput::LinkRtcp(slot, packet) => self.push_link_rtcp(slot, &packet),
             RecvOutput::MovingRtcp(packet) => {
                 let mut datagram = Vec::with_capacity(MEDIA_DATAGRAM_KIND_LEN + packet.len());
                 datagram.push(DATAGRAM_RTCP);
@@ -620,12 +639,15 @@ impl ClientSession {
                 video: Duration::from_millis(u64::from(video_ms)),
             }),
             RecvOutput::KeyframeRequest { ssrc } => {
-                let mut frame = Zeroizing::new(Vec::new());
-                encode_control_framed(&mut *frame, &ControlMessage::RequestKeyframe { ssrc });
                 let role = self.source_role(ssrc);
-                let queued = self
-                    .queue(role)
-                    .is_some_and(|queue| queue.push_control(frame));
+                let queued = if let Some(slot) = role.link_slot() {
+                    self.push_link_keyframe_request(slot, ssrc)
+                } else {
+                    let mut frame = Zeroizing::new(Vec::new());
+                    encode_control_framed(&mut *frame, &ControlMessage::RequestKeyframe { ssrc });
+                    self.queue(role)
+                        .is_some_and(|queue| queue.push_control(frame))
+                };
                 if !queued {
                     self.recv.keyframe_request_refused(ssrc);
                 }
@@ -792,6 +814,9 @@ impl ClientSession {
         self.group_events.clear();
         self.peer_keys.clear();
         self.send.clear();
+        self.links = [const { None }; LINK_SLOTS];
+        self.link_lanes.clear();
+        self.link_failure.clear();
         self.moving_ended_session();
         self.call_group = None;
         self.end_report = Some(end);
@@ -1378,6 +1403,7 @@ impl MediaSession for ClientSession {
         match kind {
             MediaDatagramKind::Rtcp => {
                 let migration = self.migration.as_ref();
+                let lanes = &self.link_lanes;
                 let recv = &mut self.recv;
                 let parsed = self.send.on_rtcp(
                     PathRole::Primary,
@@ -1388,7 +1414,8 @@ impl MediaSession for ClientSession {
                         let from_target = migration.is_some_and(|migration| {
                             migration.merge.switched_to_target(report.ssrc)
                         });
-                        if !from_target {
+                        let on_link = lanes.get(&report.ssrc).is_some_and(|lane| lane.is_link());
+                        if !from_target && !on_link {
                             recv.on_sender_report_input(report, now);
                         }
                     },
@@ -1478,10 +1505,13 @@ impl MediaSession for ClientSession {
         match self.keyframe_streams.on_chunk(id, chunk, fin, self.now) {
             KeyframeChunkOutcome::Buffered | KeyframeChunkOutcome::Ignored => {}
             KeyframeChunkOutcome::Opened(header) => {
-                self.recv.keyframe_stream_opened(header, self.now)
+                if self.link_lane(header.ssrc) == PathRole::Primary {
+                    self.recv.keyframe_stream_opened(header, self.now);
+                }
             }
             KeyframeChunkOutcome::Received(header, packets) => {
                 self.stats.keyframe_streams_received += 1;
+                self.cut_video_lane(header.ssrc, PathRole::Primary);
                 let mut outputs = Vec::new();
                 self.recv
                     .on_keyframe_stream(header, &packets, self.now, &mut |output| {
@@ -1574,6 +1604,7 @@ impl MediaSession for ClientSession {
                     self.now,
                     self.transmits.datagram_room(),
                     moving_room,
+                    self.link_rooms(),
                     self.transmits.realtime_room(),
                 ),
             ),
@@ -1588,6 +1619,7 @@ impl MediaSession for ClientSession {
             recv_deadline,
             self.keyframe_streams.next_deadline(),
             moving_streams,
+            self.link_keyframe_deadline(),
             send_deadline,
             self.limits.next_deadline(),
             self.reports.as_ref().map(|request| request.due),
@@ -1637,6 +1669,7 @@ impl MediaSession for ClientSession {
                         return;
                     }
                 }
+                Some(role @ PathRole::Link(_)) => self.fail_link_role(role, LinkFailure::Transport),
                 None => {}
             }
         }
@@ -1650,6 +1683,7 @@ impl MediaSession for ClientSession {
             self.recv
                 .on_timeout(self.now, &mut |output| outputs.push(output));
             self.take_recv_outputs(&mut outputs);
+            self.release_held_link_wants();
         }
         self.report_jitter_floor();
         self.report_targets();
@@ -2484,7 +2518,7 @@ impl MediaSession for ClientSession {
         match self.role_of(slot) {
             Some(PathRole::Primary) => self.on_early_connected(path, now),
             Some(PathRole::Moving) => self.path_connected(path, now),
-            None => {}
+            Some(PathRole::Link(_)) | None => {}
         }
     }
 
@@ -2492,14 +2526,15 @@ impl MediaSession for ClientSession {
         match self.role_of(slot) {
             Some(PathRole::Primary) => self.on_datagram(bytes, now),
             Some(PathRole::Moving) => self.moving_datagram(bytes, now),
-            None if self
-                .retired
-                .as_ref()
-                .is_some_and(|retired| retired.slot == slot) =>
+            Some(PathRole::Link(_)) | None
+                if self
+                    .retired
+                    .as_ref()
+                    .is_some_and(|retired| retired.slot == slot) =>
             {
                 self.retired_datagram(bytes, now);
             }
-            None => {}
+            Some(PathRole::Link(_)) | None => {}
         }
     }
 
@@ -2507,7 +2542,7 @@ impl MediaSession for ClientSession {
         match self.role_of(slot) {
             Some(PathRole::Primary) => self.on_control_bytes(chunk, now),
             Some(PathRole::Moving) => self.moving_control_bytes(chunk, now),
-            None => {}
+            Some(PathRole::Link(_)) | None => {}
         }
     }
 
@@ -2522,7 +2557,7 @@ impl MediaSession for ClientSession {
         match self.role_of(slot) {
             Some(PathRole::Primary) => self.on_keyframe_stream(id, chunk, fin, now),
             Some(PathRole::Moving) => self.moving_keyframe_stream(id, chunk, fin, now),
-            None => {}
+            Some(PathRole::Link(_)) | None => {}
         }
     }
 
@@ -2530,7 +2565,7 @@ impl MediaSession for ClientSession {
         match self.role_of(slot) {
             Some(PathRole::Primary) => self.on_transport_closed(end, now),
             Some(PathRole::Moving) => self.moving_closed(end, now),
-            None => {
+            Some(PathRole::Link(_)) | None => {
                 if self
                     .retired
                     .as_ref()
@@ -2546,7 +2581,7 @@ impl MediaSession for ClientSession {
         match self.role_of(slot) {
             Some(PathRole::Primary) => self.poll_transmit(),
             Some(PathRole::Moving) => self.poll_moving(),
-            None => self.poll_retired(slot),
+            Some(PathRole::Link(_)) | None => self.poll_retired(slot),
         }
     }
 
@@ -2573,6 +2608,7 @@ impl MediaSession for ClientSession {
         let rtt = match role {
             PathRole::Primary => self.primary_rtt,
             PathRole::Moving => self.moving.as_ref().and_then(|moving| moving.rtt),
+            PathRole::Link(_) => None,
         };
         self.send.on_write_backlog(role, oldest, rtt, self.now);
     }

@@ -33,7 +33,7 @@ pub type HeadKey {
     roles: List(Role),
     emojis: RawJson,
     stickers: RawJson,
-    soundboard_sounds: RawJson,
+    soundboard_sounds: Option(RawJson),
     masked: Bool,
   )
 }

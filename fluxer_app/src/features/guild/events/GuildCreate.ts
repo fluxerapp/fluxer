@@ -73,7 +73,7 @@ export function handleGuildCreate(data: GuildReadyData, _context: GatewayHandler
 	GuildReadState.handleGuildCreate({guild: data});
 	Presence.handleGuildCreate(data);
 	StageChannels.handleGuildCreate(data);
-	SoundboardSounds.handleGuildCreate(data.id, data.soundboard_sounds);
+	SoundboardSounds.handleGuildCreate(data.id, data.soundboard_sounds, data.soundboard);
 	VoiceRuntime.handleGuildCreate(data);
 	Messages.handleGuildCreate({guild: data});
 	ReadStates.handleGuildCreate({guild: data});

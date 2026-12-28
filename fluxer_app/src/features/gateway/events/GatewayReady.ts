@@ -53,6 +53,7 @@ import Users from '@app/features/user/state/Users';
 import WebAuthnCredentials, {type WebAuthnCredential} from '@app/features/user/state/WebAuthnCredentials';
 import CallState from '@app/features/voice/state/CallState';
 import RtcRegions from '@app/features/voice/state/RtcRegions';
+import SoundboardSounds from '@app/features/voice/state/SoundboardSounds';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {seedVoiceStatesFromReady} from '@app/features/voice/VoiceGatewayLifecycle';
 import type {RtcRegionResponse, Channel as WireChannel} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
@@ -185,6 +186,10 @@ function handleReadyInternal(data: ReadyPayload, context: GatewayHandlerContext,
 	}
 	Sticker.handleGatewayReady(guilds);
 	Emoji.handleGatewayReady({guilds});
+	for (const guild of guilds) {
+		if (guild.unavailable) continue;
+		SoundboardSounds.handleGuildCreate(guild.id, guild.soundboard_sounds, guild.soundboard);
+	}
 	Permission.handleGatewayReady();
 	MemberSearch.handleGatewayReady();
 	SavedMessageState.handleGatewayReady();

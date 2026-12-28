@@ -32,6 +32,72 @@ export const VoiceTurnServer = z.object({
 
 export type VoiceTurnServer = z.infer<typeof VoiceTurnServer>;
 
+const DIRECT_TURN_URLS_MAX = 4;
+const DIRECT_ICE_URL_BYTES_MAX = 256;
+const DIRECT_TURN_URL_PATTERN = /^turn:(.+):(\d{1,5})(\?transport=udp)?$/u;
+const DIRECT_STUN_URL_PATTERN = /^stun:(.+):(\d{1,5})$/u;
+const DIRECT_IPV4_PATTERN = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/u;
+const DIRECT_IPV6_PATTERN = /^\[[0-9a-fA-F:.]+\]$/u;
+
+function directIceHostUsable(host: string): boolean {
+	if (DIRECT_IPV4_PATTERN.test(host)) {
+		const first = Number(host.split('.')[0]);
+		return host !== '0.0.0.0' && !(first >= 224 && first <= 239);
+	}
+	if (!DIRECT_IPV6_PATTERN.test(host)) return false;
+	let hostname: string;
+	try {
+		hostname = new URL(`http://${host}/`).hostname.toLowerCase();
+	} catch {
+		return false;
+	}
+	return hostname !== '[::]' && !hostname.startsWith('[ff') && !hostname.startsWith('[::ffff:');
+}
+
+function directIceUrlValid(url: string, pattern: RegExp): boolean {
+	if (url.length > DIRECT_ICE_URL_BYTES_MAX) return false;
+	const match = pattern.exec(url);
+	if (match === null) return false;
+	const port = Number(match[2]);
+	return port >= 1 && port <= 65535 && directIceHostUsable(match[1] ?? '');
+}
+
+const DirectTurnUrlType = z
+	.string()
+	.max(DIRECT_ICE_URL_BYTES_MAX)
+	.regex(DIRECT_TURN_URL_PATTERN)
+	.refine((url) => directIceUrlValid(url, DIRECT_TURN_URL_PATTERN), {
+		error: 'Use turn: with an IP literal and a port, optionally with ?transport=udp',
+	});
+
+const DirectStunUrlType = z
+	.string()
+	.max(DIRECT_ICE_URL_BYTES_MAX)
+	.regex(DIRECT_STUN_URL_PATTERN)
+	.refine((url) => directIceUrlValid(url, DIRECT_STUN_URL_PATTERN), {
+		error: 'Use stun: with an IP literal and a port',
+	});
+
+export const VoiceDirectTurn = z
+	.object({
+		urls: z
+			.array(DirectTurnUrlType)
+			.min(1)
+			.max(DIRECT_TURN_URLS_MAX)
+			.describe('turn: URLs of the relay server with an IP literal and a port, over UDP, IPv4, IPv6 or both'),
+		secret: z.string().min(1).describe('Shared secret the voice server mints per-attempt relay credentials with'),
+		stun_urls: z
+			.array(DirectStunUrlType)
+			.max(DIRECT_TURN_URLS_MAX)
+			.optional()
+			.describe('stun: URLs with an IP literal and a port'),
+	})
+	.describe(
+		'Relay server for direct calls between apps, separate from turn_servers. Apps never get it, only credentials the voice server mints for one attempt',
+	);
+
+export type VoiceDirectTurn = z.infer<typeof VoiceDirectTurn>;
+
 const EventsUrlType = z
 	.string()
 	.optional()
@@ -75,6 +141,7 @@ export const VoiceJoinPreviewResponse = z.object({
 	release: z.string().describe('Fluxer release of the API, or an empty string for a development build'),
 	expires_at: z.string().describe('ISO 8601 timestamp when the token stops working'),
 	turn_servers: TurnServersType,
+	direct_turn: VoiceDirectTurn.optional(),
 });
 
 export type VoiceJoinPreviewResponse = z.infer<typeof VoiceJoinPreviewResponse>;
@@ -113,6 +180,7 @@ export const VoiceJoinResponse = z.object({
 	events_url: EventsUrlType,
 	node_url: z.string().describe('URL of the node routes for this server'),
 	turn_servers: TurnServersType,
+	direct_turn: VoiceDirectTurn.optional(),
 });
 
 export type VoiceJoinResponse = z.infer<typeof VoiceJoinResponse>;
@@ -129,6 +197,7 @@ export const VoiceNodeResponse = z.object({
 	public_ipv4: z.string().nullable().describe('Public IPv4 address the server last reported, or null'),
 	public_ipv6: z.string().nullable().describe('Public IPv6 address the server last reported, or null'),
 	turn_servers: TurnServersType,
+	direct_turn: VoiceDirectTurn.optional(),
 	features: z
 		.array(z.string())
 		.describe(

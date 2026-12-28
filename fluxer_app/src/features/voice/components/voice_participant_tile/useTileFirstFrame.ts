@@ -2,7 +2,7 @@
 
 import {watchVideoElementRenderedFrame} from '@app/features/voice/components/VideoElementFrameState';
 import {selectVoiceParticipantTileFirstFrame} from '@app/features/voice/components/VoiceParticipantTileStateMachine';
-import {remoteVideoFirstPaint} from '@fluxer/voice_client/livekit';
+import {remoteVideoFirstPaint} from '@fluxer/voice_client/room';
 import type React from 'react';
 import {useEffect, useRef, useState} from 'react';
 

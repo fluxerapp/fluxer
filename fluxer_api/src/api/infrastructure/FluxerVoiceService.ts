@@ -64,6 +64,20 @@ interface FluxerVoiceGrants {
 	prioritySpeaker: boolean;
 }
 
+export interface FluxerVoiceDirectClaim {
+	consent: boolean;
+	eligible: boolean;
+	assigned: boolean;
+	native: boolean;
+	relay_only?: true;
+	mesh?: true;
+	mesh_max?: number;
+	probe_ms?: number;
+	attempts_max?: number;
+}
+
+const DIRECT_SET_NODE_TIMEOUT_MS = 2_000;
+
 export interface FluxerVoiceCreateTokenParams {
 	userId: UserID;
 	guildId?: GuildID;
@@ -82,6 +96,7 @@ export interface FluxerVoiceCreateTokenParams {
 	stream?: FluxerVoiceStreamClaim;
 	authorizedUs?: number;
 	rejoinSize?: number;
+	direct?: FluxerVoiceDirectClaim;
 }
 
 interface FluxerVoiceStreamClaim {
@@ -256,6 +271,7 @@ export class FluxerVoiceService {
 			cid: channelId.toString(),
 			conn: connectionId,
 			deaf,
+			...(params.direct !== undefined && {direct: params.direct}),
 			entity_key: params.stream?.key ?? (guildId ?? channelId).toString(),
 			exp: iat + CONNECT_TOKEN_TTL_SECONDS,
 			grants: {
@@ -411,6 +427,38 @@ export class FluxerVoiceService {
 				metadata: participant.metadata,
 			})),
 		};
+	}
+
+	async setDirectOnNodes(nodes: ReadonlyArray<ListRoomsParams>, enabled: boolean): Promise<number> {
+		const results = await Promise.all(
+			nodes.map((node) =>
+				this.control(node, 'direct_set_node', {enabled}, z.unknown(), {timeoutMs: DIRECT_SET_NODE_TIMEOUT_MS}),
+			),
+		);
+		return results.filter((result) => result.status === 'ok').length;
+	}
+
+	async setDirectConsent(
+		node: ListRoomsParams,
+		connectionId: string,
+		consent: boolean,
+		seq: number | undefined,
+	): Promise<boolean> {
+		const result = await this.control(
+			node,
+			'direct_consent_set',
+			{connection_id: connectionId, consent, ...(seq !== undefined && {seq})},
+			z.unknown(),
+			{timeoutMs: DIRECT_SET_NODE_TIMEOUT_MS},
+		);
+		return result.status === 'ok';
+	}
+
+	async setDirectRing(node: ListRoomsParams, room: string, holdMs: number): Promise<boolean> {
+		const result = await this.control(node, 'direct_ring_set', {room, hold_ms: holdMs}, z.unknown(), {
+			timeoutMs: DIRECT_SET_NODE_TIMEOUT_MS,
+		});
+		return result.status === 'ok';
 	}
 
 	control<T>(

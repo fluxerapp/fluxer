@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {type Room, RoomEvent} from '@app/features/voice/call/CallModel';
 import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {VoiceEngineConnectionState} from '@app/features/voice/engine/VoiceConnectionStateMachine';
-import {type Room, RoomEvent} from 'livekit-client';
 import {useEffect, useState} from 'react';
 
 export function useVoiceEngineConnectionState(): VoiceEngineConnectionState {

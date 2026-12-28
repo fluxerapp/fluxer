@@ -2,6 +2,13 @@
 
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import ContextMenu from '@app/features/ui/state/ContextMenu';
+import {isTrackReference, TrackRefContext, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
+import {
+	type Participant,
+	ParticipantEvent,
+	type RemoteTrackPublication,
+	type Track,
+} from '@app/features/voice/call/CallModel';
 import {
 	getScreenShareVideoSubscriptionRecoveryKey,
 	isScreenShareVideoSubscriptionRecoveryWanted,
@@ -26,8 +33,6 @@ import {
 	syncScreenSharePublication,
 	syncWatchedScreenSharePublications,
 } from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
-import {isTrackReference, TrackRefContext, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
-import {type Participant, ParticipantEvent, type RemoteTrackPublication, type Track} from 'livekit-client';
 import {untracked} from 'mobx';
 import type React from 'react';
 import {useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react';

@@ -39,7 +39,7 @@ const SECTION_REGISTRY = [
 export type SettingsSectionId = (typeof SECTION_REGISTRY)[number]['id'];
 export type SettingsSectionDefinition = (typeof SECTION_REGISTRY)[number];
 
-function isSectionVisible(section: SectionDefinition): boolean {
+export function isSectionVisible(section: SectionDefinition): boolean {
 	return !section.isVisible || section.isVisible();
 }
 

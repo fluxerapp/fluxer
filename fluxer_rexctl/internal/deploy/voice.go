@@ -140,6 +140,12 @@ func VoiceEnv(inst *instance.Instance, srv *instance.VoiceServer) voice.Env {
 	}
 	if srv.FluxerVoice() {
 		env.MetricsToken = srv.Metrics
+		env.DirectTurnURLs = srv.DirectTurnURLs
+		env.DirectStunURLs = srv.DirectStunURLs
+		env.DirectTurnSecret = srv.DirectTurnSecret
+		if srv.NodeURL == "" && !inst.State.IsVoice() {
+			env.DirectTurnURLs, env.DirectStunURLs, env.DirectTurnSecret = instanceDirectTurn(inst)
+		}
 		return env
 	}
 	if !inst.State.IsVoice() {
@@ -149,6 +155,25 @@ func VoiceEnv(inst *instance.Instance, srv *instance.VoiceServer) voice.Env {
 		env.TurnServers, _ = settings.NormalTurnServers(inst.Setting(settings.TurnServersVar))
 	}
 	return env
+}
+
+func instanceDirectTurn(inst *instance.Instance) (turnURLs, stunURLs, secret string) {
+	turnURLs = csvSetting(inst.Setting("FLUXER_VOICE_DIRECT_TURN_URLS"))
+	secret = strings.TrimSpace(inst.Setting("FLUXER_VOICE_DIRECT_TURN_SECRET"))
+	if turnURLs == "" || secret == "" {
+		return "", "", ""
+	}
+	return turnURLs, csvSetting(inst.Setting("FLUXER_VOICE_DIRECT_TURN_STUN_URLS")), secret
+}
+
+func csvSetting(value string) string {
+	var out []string
+	for _, part := range strings.Split(value, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return strings.Join(out, ",")
 }
 
 func VoiceSpec(inst *instance.Instance, srv *instance.VoiceServer) engine.Spec {

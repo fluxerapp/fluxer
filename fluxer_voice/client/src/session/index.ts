@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+export {
+	FLUXER_VOICE_DIRECT_IDLE,
+	FluxerVoiceDirectLinkState,
+	FluxerVoiceDirectMode,
+	FluxerVoiceDirectNotice,
+	type FluxerVoiceDirectPeerLink,
+	type FluxerVoiceDirectSnapshot,
+	FluxerVoiceDirectView,
+} from './FluxerVoiceDirect';
 export {FluxerVoiceOutcome} from './FluxerVoiceOutcome';
 export type {FluxerVoiceParticipant, FluxerVoiceParticipantVideo} from './FluxerVoiceRoster';
 export {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {STREAM_VOLUME_DESCRIPTOR} from '@app/features/ui/action_menu/items/voice_participant_menu_data/shared';
+import type {TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
 import {MediaVerticalVolumeControl} from '@app/features/voice/components/media_player/components/MediaVerticalVolumeControl';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {withVoiceRoomScope} from '@app/features/voice/components/VoiceRoomScope';
@@ -16,7 +17,6 @@ import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {clampRemoteVoiceVolumePercent, voiceVolumeMaxPercent} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {useLingui} from '@lingui/react/macro';
-import type {TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback} from 'react';

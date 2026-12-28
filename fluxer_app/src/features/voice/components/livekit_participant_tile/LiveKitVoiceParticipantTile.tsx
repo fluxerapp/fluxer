@@ -19,6 +19,8 @@ import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isMobileExperienceEnabled} from '@app/features/ui/utils/MobileExperience';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {isTrackReference} from '@app/features/voice/call/CallHooks';
+import type {Participant, RemoteTrackPublication, Track} from '@app/features/voice/call/CallModel';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import {VoiceParticipantBottomSheet} from '@app/features/voice/components/bottomsheets/VoiceParticipantBottomSheet';
@@ -104,6 +106,10 @@ import {
 } from '@app/features/voice/components/voice_participant_tile/shared';
 import {useVideoViewerDemand} from '@app/features/voice/components/voice_participant_tile/useVideoViewerDemand';
 import {WatchStreamOverlay} from '@app/features/voice/components/voice_participant_tile/WatchStreamOverlay';
+import {
+	LiveKitVideoTrack,
+	useLiveKitParticipantTileProps,
+} from '@app/features/voice/engine/livekit/LiveKitCallComponents';
 import MediaEngine, {useMediaEngineVersion, useVoiceEngineV2Model} from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenSharePublicationMigration from '@app/features/voice/engine/ScreenSharePublicationMigration';
 import {useStoreVersion} from '@app/features/voice/engine/Store';
@@ -157,7 +163,6 @@ import {DEFAULT_ACCENT_COLOR} from '@fluxer/constants/src/AppConstants';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {plural} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {isTrackReference, useParticipantTile, VideoTrack} from '@livekit/components-react';
 import {
 	DesktopIcon,
 	DeviceMobileIcon,
@@ -170,7 +175,6 @@ import {
 	VideoCameraSlashIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
-import type {Participant, RemoteTrackPublication, Track} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
@@ -196,10 +200,7 @@ export const LiveKitVoiceParticipantTile = observer((props: VoiceParticipantTile
 		nameBadge,
 	} = props;
 	const effectiveTrackRef = useEffectiveTrackRef(trackRef);
-	const {elementProps} = useParticipantTile({
-		trackRef: effectiveTrackRef ?? undefined,
-		htmlProps: {},
-	});
+	const elementProps = useLiveKitParticipantTileProps(effectiveTrackRef ?? undefined);
 	if (!effectiveTrackRef) return null;
 	return (
 		<VoiceParticipantTileInner
@@ -918,7 +919,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 		}
 		if (isTrackReference(trackRef) && hasVideo && !shouldHideOwnScreenShareVideo) {
 			return (
-				<VideoTrack
+				<LiveKitVideoTrack
 					ref={videoRef}
 					trackRef={trackRef}
 					manageSubscription={false}

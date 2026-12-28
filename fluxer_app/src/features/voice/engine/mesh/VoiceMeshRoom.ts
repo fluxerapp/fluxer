@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {Room} from '@app/features/voice/call/CallModel';
+import {liveKitCallRoom, liveKitRoomOf} from '@app/features/voice/engine/livekit/LiveKitCallRoom';
+import type {LiveKitRoomOptions} from '@app/features/voice/engine/livekit/LiveKitRoomFactory';
 import {VoiceMeshEngine, type VoiceMeshTarget} from '@app/features/voice/engine/mesh/VoiceMeshEngine';
-import {Room, RoomEvent, type RoomOptions} from 'livekit-client';
+import {Room as LiveKitRoom, RoomEvent} from 'livekit-client';
 
 const meshRooms = new WeakSet<Room>();
 
-export function createVoiceMeshRoom(roomOptions: RoomOptions, target: VoiceMeshTarget): Room {
-	const room = new Room({
+export function createVoiceMeshRoom(roomOptions: LiveKitRoomOptions, target: VoiceMeshTarget): Room {
+	const liveKitRoom = new LiveKitRoom({
 		...roomOptions,
 		dynacast: false,
 		e2ee: undefined,
@@ -14,9 +17,10 @@ export function createVoiceMeshRoom(roomOptions: RoomOptions, target: VoiceMeshT
 		publishDefaults: {...roomOptions.publishDefaults, simulcast: false, backupCodec: false},
 		createEngine: (options) => new VoiceMeshEngine(options, target),
 	});
-	room.on(RoomEvent.Connected, () => {
-		if (room.engine instanceof VoiceMeshEngine) room.engine.start(room);
+	liveKitRoom.on(RoomEvent.Connected, () => {
+		if (liveKitRoom.engine instanceof VoiceMeshEngine) liveKitRoom.engine.start(liveKitRoom);
 	});
+	const room = liveKitCallRoom(liveKitRoom);
 	meshRooms.add(room);
 	return room;
 }
@@ -26,5 +30,6 @@ export function isVoiceMeshRoom(room: Room): boolean {
 }
 
 export function holdVoiceMeshConversion(room: Room | null, held: boolean): void {
-	if (room?.engine instanceof VoiceMeshEngine) room.engine.holdConversion(held);
+	const engine = liveKitRoomOf(room)?.engine;
+	if (engine instanceof VoiceMeshEngine) engine.holdConversion(held);
 }

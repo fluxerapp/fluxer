@@ -262,7 +262,7 @@ async function assertWritable(
 ): Promise<void> {
 	if (options.dryRun || (await deps.soundboardEnabled())) return;
 	throw new MigrationUsageError(
-		'soundboard-legacy changes nothing while the soundboard switch is off, turn soundboard_enabled on first or run it with --dry-run',
+		'soundboard-legacy changes nothing while the soundboard switch is off, turn fluxer_voice enabled and soundboard_enabled on first or run it with --dry-run',
 	);
 }
 

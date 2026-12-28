@@ -69,8 +69,10 @@ export function planFluxerVoiceEndNotice(notice: FluxerVoiceEndNotice): VoiceEnd
 			return {failure: 'mediaUnreachable', modal: {kind: 'refusal', refusal: notice}, toast: null};
 		case 'cspBlocked':
 		case 'daveControl':
+		case 'directRequired':
 			return {failure: 'refused', modal: {kind: 'refusal', refusal: notice}, toast: null};
 		case 'overLimit':
+		case 'directUnavailable':
 			return {failure: null, modal: {kind: 'refusal', refusal: notice}, toast: null};
 	}
 }

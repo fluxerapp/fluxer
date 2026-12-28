@@ -14,6 +14,7 @@ import {loadLazyModule} from '@app/features/platform/utils/LazyModuleLoader';
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import Sound from '@app/features/ui/state/Sound';
 import Users from '@app/features/user/state/Users';
+import type {Room, Track} from '@app/features/voice/call/CallModel';
 import {
 	CALL_RING_RETRIES,
 	requestCallRing,
@@ -109,7 +110,6 @@ import {
 	voiceConnectTimeline,
 } from '@fluxer/voice_client/support';
 import type {VoiceEngineV2Model} from '@fluxer/voice_engine_v2/src/protocol/types';
-import type {Room, RoomEvent, Track} from 'livekit-client';
 import {compareStructural, makeObservable, observableRef, runInAction} from 'mobx';
 
 const logger = new Logger('VoiceRuntime');
@@ -118,7 +118,7 @@ const IDLE_LOAD_TIMEOUT_MS = 10_000;
 const CHANNEL_RENDER_WAIT_MS = 15_000;
 
 const MEDIA_LIVENESS_POLL_MS = 250;
-const MICROPHONE_SOURCE = 'microphone' as Track.Source.Microphone;
+const MICROPHONE_SOURCE = 'microphone' as typeof Track.Source.Microphone;
 const ROOM_TRUTH_EVENTS = [
 	'localTrackPublished',
 	'localTrackUnpublished',
@@ -1214,8 +1214,8 @@ class VoiceRuntime extends Store {
 		if (room === null) return;
 		const refresh = () => this.refreshCallSlot();
 		for (const event of ROOM_TRUTH_EVENTS) {
-			room.on(event as RoomEvent.Connected, refresh);
-			this.truthRoomDisposers.push(() => room.off(event as RoomEvent.Connected, refresh));
+			room.on(event, refresh);
+			this.truthRoomDisposers.push(() => room.off(event, refresh));
 		}
 		const privacy = fluxerVoicePrivacy(room);
 		if (privacy !== null) this.truthRoomDisposers.push(privacy.subscribe(refresh));

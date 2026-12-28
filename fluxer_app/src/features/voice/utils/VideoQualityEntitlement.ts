@@ -18,7 +18,7 @@ import {
 	type VoiceMediaCaps,
 	type VoiceMediaCapsResolver,
 } from '@fluxer/limits/src/VoiceMediaCaps';
-import type {FluxerVoiceQualityLimits, FluxerVoiceSourceQuality} from '@fluxer/voice_client/livekit';
+import type {FluxerVoiceQualityLimits, FluxerVoiceSourceQuality} from '@fluxer/voice_client/room';
 
 const WIDE_ASPECT_HEIGHT = 9;
 const WIDE_ASPECT_WIDTH = 16;

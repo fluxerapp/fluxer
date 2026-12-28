@@ -32,17 +32,26 @@ import {getElectronAPI, isDesktop} from '@app/features/ui/utils/NativeUtils';
 import Users from '@app/features/user/state/Users';
 import {openAccountGateFlow} from '@app/features/user/utils/AccountGatePresentation';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {
+	type ConnectionQuality as LiveKitConnectionQuality,
+	type Participant,
+	type Room,
+	type ScreenShareCaptureOptions,
+	Track,
+	type TrackPublishOptions,
+} from '@app/features/voice/call/CallModel';
+import {isNonSfuRoom} from '@app/features/voice/call/CallRoomEngine';
 import {showFluxerVoiceRefusalModal} from '@app/features/voice/components/alerts/FluxerVoiceRefusalModal';
 import {VoiceP2pPeerFailedModal} from '@app/features/voice/components/alerts/VoiceP2pPeerFailedModal';
 import {getStreamKey, parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import {pushActiveStreamSettings} from '@app/features/voice/components/StreamSettingsMenuContent';
 import {voiceStatsDB} from '@app/features/voice/diagnostics/VoiceStatsDB';
 import FluxerVoiceGoLive from '@app/features/voice/engine/fluxer_voice/FluxerVoiceGoLive';
-import {isNonSfuRoom} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoom';
 import {
 	activeFluxerVoiceQualityLimits,
 	FluxerVoiceAppFailure,
 	type FluxerVoiceEndNotice,
+	fluxerVoiceMeshUnreachable,
 	fluxerVoiceRoomCaptureProcessing,
 	fluxerVoiceRoomEndNotice,
 	fluxerVoiceRoomIgnoresServerUpdate,
@@ -253,6 +262,7 @@ import {isChannelCameraUserCapBlocked} from '@app/features/voice/utils/VoiceCame
 import {rebindVoiceGatewaySession} from '@app/features/voice/utils/VoiceGatewayRebind';
 import {
 	VOICE_P2P_CONSENT_REQUIRED_DESCRIPTOR,
+	VOICE_P2P_NATIVE_REQUIRED_DESCRIPTOR,
 	VOICE_P2P_UNAVAILABLE_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {
@@ -279,7 +289,7 @@ import {
 	type FluxerVoiceCaptureProcessing,
 	type FluxerVoiceStatsBlock,
 	fluxerVoiceInboundAudioPackets,
-} from '@fluxer/voice_client/livekit';
+} from '@fluxer/voice_client/room';
 import type {FluxerVoiceJoinGateReason} from '@fluxer/voice_client/support';
 import {
 	EarlyMicrophoneEnd,
@@ -314,14 +324,6 @@ import type {
 } from '@fluxer/voice_engine_v2/src/protocol/types';
 import type {VoiceEngineV2Controller} from '@fluxer/voice_engine_v2/src/runtime/VoiceEngineV2Controller';
 import {type I18n, i18n as linguiI18n, type MessageDescriptor} from '@lingui/core';
-import {
-	type ConnectionQuality as LiveKitConnectionQuality,
-	type Participant,
-	type Room,
-	type ScreenShareCaptureOptions,
-	Track,
-	type TrackPublishOptions,
-} from 'livekit-client';
 import {compareStructural, makeObservable, observableRef} from 'mobx';
 import React from 'react';
 
@@ -1362,7 +1364,7 @@ class MediaEngineFacade extends Store {
 
 	private initializeP2pPeerFailedModalSync(): void {
 		safeReaction(
-			() => VoiceMeshPeers.failedConnectionIds,
+			() => [...VoiceMeshPeers.failedConnectionIds, ...fluxerVoiceMeshUnreachable()],
 			(failedConnectionIds, previousConnectionIds) => {
 				if (failedConnectionIds.length === 0) {
 					ModalCommands.popWithKey(VOICE_P2P_PEER_FAILED_MODAL_KEY);
@@ -4109,6 +4111,12 @@ class MediaEngineFacade extends Store {
 				this.showVoiceErrorModal(
 					VOICE_P2P_UNAVAILABLE_DESCRIPTOR,
 					'voice.media-engine-facade.gateway-p2p-unavailable-error-modal',
+				);
+				return;
+			case 'native-required':
+				this.showVoiceErrorModal(
+					VOICE_P2P_NATIVE_REQUIRED_DESCRIPTOR,
+					'voice.media-engine-facade.gateway-p2p-native-required-error-modal',
 				);
 				return;
 			case 'channel-full':

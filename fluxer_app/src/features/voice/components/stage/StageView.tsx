@@ -20,6 +20,13 @@ import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {
+	isTrackReference,
+	ParticipantContext,
+	TrackRefContext,
+	type TrackReferenceOrPlaceholder,
+} from '@app/features/voice/call/CallHooks';
+import type {Participant} from '@app/features/voice/call/CallModel';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import {CALL_SURFACE_CLASS_NAME} from '@app/features/voice/components/CallSurface';
 import {LazyCompactVoiceCallViewInner} from '@app/features/voice/components/LazyVoiceComponents';
@@ -94,12 +101,6 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {isStageModerator} from '@fluxer/constants/src/StageConstants';
 import {useLingui} from '@lingui/react/macro';
 import {
-	isTrackReference,
-	ParticipantContext,
-	TrackRefContext,
-	type TrackReferenceOrPlaceholder,
-} from '@livekit/components-react';
-import {
 	BroadcastIcon,
 	CaretDownIcon,
 	CaretRightIcon,
@@ -111,7 +112,6 @@ import {
 	ShieldStarIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
-import type {Participant} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';

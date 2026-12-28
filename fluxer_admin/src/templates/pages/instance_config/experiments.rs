@@ -3,20 +3,17 @@
 use super::{entry_count_hint, experiment_rollout_country_codes_field};
 use crate::templates::pages::instance_config::ConfigForm;
 use crate::{
-    admin_flags::FLUXER_VOICE_CONFIRM_BOTS_FIELD,
     api::types::{
         DOMAIN_MIGRATION_DEFAULT_SALT, DomainMigrationConfigResponse,
         EXPERIMENT_MAX_TARGETED_USERS, FLUXER_VOICE_DEFAULT_USER_SALT,
+        FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_RANGE, FLUXER_VOICE_DIRECT_PROBE_MS_RANGE,
         FLUXER_VOICE_NATIVE_PLATFORMS, FLUXER_VOICE_ROOM_LIMIT_RANGE, FluxerVoiceConfigResponse,
         STAGE_CHANNELS_LIMITS, StageChannelsConfigResponse, VOICE_P2P_DEFAULT_SALT,
         VOICE_P2P_MAX_PARTICIPANTS_RANGE, VoiceP2pConfigResponse,
     },
     templates::components::{
         badge::{BadgeVariant, badge},
-        form::{
-            Checkbox, NumberField, form_actions, refusal_confirmation, submit_button, text_input,
-            textarea_input,
-        },
+        form::{Checkbox, NumberField, form_actions, submit_button, text_input, textarea_input},
         section_card::section_card_with_description,
     },
 };
@@ -208,7 +205,9 @@ pub(super) fn voice_p2p_section(
         "Peer-to-peer voice",
         "Lets selected users start small voice calls that connect the participants directly \
          instead of through the voice servers. A peer-to-peer call only moves to the voice \
-         servers when a participant switches it or its region changes.",
+         servers when a participant switches it or its region changes. With peer-to-peer calls \
+         on in the Fluxer voice scopes, a call those scopes pick starts on the new voice system \
+         instead.",
         html! {
             form method="post" action={(base) "/instance-config?action=update_voice_p2p"} {
                 (config_form.fields())
@@ -385,11 +384,12 @@ pub(super) fn stage_channels_section(
     )
 }
 
-const FLUXER_VOICE_HELP: &str = "Forced communities refuse phones, the Oxygen desktop app, old apps \
-     and bots, and updating the phone app does not help. User bucket reach for calls: a 1:1 DM \
-     call is forced only when both members are forced, so a bucket of p gives about p squared of \
-     1:1 calls (10 % of users gives about 1 % of calls) and p to the n for a group DM of n. Use \
-     forced_user_ids lists for a call canary.";
+const FLUXER_VOICE_HELP: &str = "Forced communities refuse phones, the Oxygen desktop app and old \
+     apps, and updating the phone app does not help. Bots join only when their library supports \
+     the new voice system. User bucket reach for calls: a 1:1 DM call is forced only when both \
+     members are forced, so a bucket of p gives about p squared of 1:1 calls (10 % of users gives \
+     about 1 % of calls) and p to the n for a group DM of n. Use forced_user_ids lists for a call \
+     canary.";
 
 const FLUXER_VOICE_ROOM_LIMIT_HINT: &str = "Leave empty for no limit. When set, 2 to 16,384. The \
      server's own limit per room still applies.";
@@ -502,13 +502,17 @@ pub(super) fn fluxer_voice_section(
                     (Checkbox {
                         name: "fluxer_voice_soundboard_enabled",
                         value: "true",
-                        label: "Turn on the guild soundboard and join sounds for every community, on both voice systems",
+                        label: "Turn on the guild soundboard and join sounds inside the new voice system",
                         checked: fluxer_voice.soundboard_enabled,
                         enabled: true,
                     }.render())
                     p class="text-xs text-neutral-500" {
-                        "Off keeps the old entrance sounds. After it is turned on, gateways get the \
-                         stored sounds within about 30 seconds."
+                        "Needs Fluxer voice on. Soundboards then show only in communities with the \
+                         FLUXER_VOICE feature or in the forced communities while those apply to \
+                         their voice channels, for forced users while a user scope is on, and play \
+                         only in calls on the new voice system. Everywhere else they are hidden and \
+                         refused, stored sounds are kept, and calls keep the old entrance sounds. \
+                         After a change, gateways get the stored sounds within about 30 seconds."
                     }
 
                     h3 class="text-sm font-semibold text-neutral-900" { "Scopes" }
@@ -541,6 +545,81 @@ pub(super) fn fluxer_voice_section(
                             checked: fluxer_voice.scope_group_dm,
                             enabled: true,
                         }.render())
+                        (Checkbox {
+                            name: "fluxer_voice_scope_p2p",
+                            value: "true",
+                            label: "Peer-to-peer calls follow these scopes and run end-to-end encrypted on the new voice system",
+                            checked: fluxer_voice.scope_p2p,
+                            enabled: true,
+                        }.render())
+                        p class="text-xs text-neutral-500" {
+                            "Off keeps every peer-to-peer call on the older peer-to-peer path. On, \
+                             a peer-to-peer call that a scope above picks starts on the new voice \
+                             system instead, and falls back to the older path only when the caller's \
+                             app can't join it or no voice server can take it. Channels pinned to \
+                             peer-to-peer stay on the older path unless direct mesh below is on."
+                        }
+                    }
+
+                    h3 class="text-sm font-semibold text-neutral-900" { "Direct media" }
+                    div class="space-y-2" {
+                        (Checkbox {
+                            name: "fluxer_voice_direct_enabled",
+                            value: "true",
+                            label: "Calls with two people on the desktop app send media directly between them",
+                            checked: fluxer_voice.direct_enabled,
+                            enabled: true,
+                        }.render())
+                        (Checkbox {
+                            name: "fluxer_voice_direct_mesh",
+                            value: "true",
+                            label: "Voice channels pinned to peer-to-peer connect every member directly",
+                            checked: fluxer_voice.direct_mesh,
+                            enabled: true,
+                        }.render())
+                        (Checkbox {
+                            name: "fluxer_voice_direct_relay_only",
+                            value: "true",
+                            label: "Direct media only uses relay servers, so people never learn each other's IP address",
+                            checked: fluxer_voice.direct_relay_only,
+                            enabled: true,
+                        }.render())
+                        p class="text-xs text-neutral-500" {
+                            "This is the kill switch for direct media. Turning it off moves every direct \
+                             call back to the voice server at once and disconnects members of pinned \
+                             peer-to-peer channels. Needs the peer-to-peer scope above, and the \
+                             peer-to-peer experiment assignment still applies: at least one person in the \
+                             call must be assigned, and both must have agreed to peer-to-peer. Media stays \
+                             end-to-end encrypted. A call with two people goes back to the voice server \
+                             when the direct path fails, the server moves the call or a third person joins."
+                        }
+                        p class="text-xs text-neutral-500" {
+                            "Browsers can't open a direct path, so a call with someone on the web stays \
+                             on the voice server and shows that it does, and people on the web are asked \
+                             to join pinned peer-to-peer channels from the desktop app."
+                        }
+                    }
+                    div class="grid grid-cols-1 gap-4 md:grid-cols-2" {
+                        (NumberField {
+                            name: "fluxer_voice_direct_probe_ms",
+                            label: "Direct connect timeout (ms)",
+                            value: &fluxer_voice.direct_probe_ms.to_string(),
+                            min: Some(*FLUXER_VOICE_DIRECT_PROBE_MS_RANGE.start()),
+                            max: Some(*FLUXER_VOICE_DIRECT_PROBE_MS_RANGE.end()),
+                            step: "100",
+                            helper: Some("How long a direct path may take to connect before the call stays on the voice server."),
+                            placeholder: None,
+                        }.render())
+                        (NumberField {
+                            name: "fluxer_voice_direct_attempts_max",
+                            label: "Direct attempts per call",
+                            value: &fluxer_voice.direct_attempts_max.to_string(),
+                            min: Some(*FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_RANGE.start()),
+                            max: Some(*FLUXER_VOICE_DIRECT_ATTEMPTS_MAX_RANGE.end()),
+                            step: "1",
+                            helper: Some("Failed direct attempts one call may make before it stays on the voice server."),
+                            placeholder: None,
+                        }.render())
                     }
 
                     h3 class="text-sm font-semibold text-neutral-900" { "Communities" }
@@ -555,20 +634,8 @@ pub(super) fn fluxer_voice_section(
                         ),
                         fluxer_voice.forced_guild_ids.len(),
                         "One snowflake per line, or comma separated. These communities are \
-                             enrolled, the community itself and not its members. Saving checks the \
-                             bot count of every community you add.",
+                             enrolled, the community itself and not its members.",
                     ))
-                    div class="flex flex-col gap-2" {
-                        p class="text-xs text-neutral-500" {
-                            "Bots can't join voice channels on the new voice system. When an added \
-                             community has bots, the save is refused and names the bot count, with \
-                             a confirmation to add them anyway."
-                        }
-                        (refusal_confirmation(
-                            FLUXER_VOICE_CONFIRM_BOTS_FIELD,
-                            "Add them anyway. Bots in the added communities lose voice.",
-                        ))
-                    }
                     (targeted_ids_field(
                         textarea_input(
                             "fluxer_voice_excluded_guild_ids",

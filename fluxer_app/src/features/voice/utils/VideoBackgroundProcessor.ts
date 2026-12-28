@@ -2,6 +2,7 @@
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getBackgroundMediaObjectURL} from '@app/features/theme/utils/BackgroundImageDB';
+import type {LocalVideoTrack} from '@app/features/voice/call/CallModel';
 import VoiceSettings, {BLUR_BACKGROUND_ID, NONE_BACKGROUND_ID} from '@app/features/voice/state/VoiceSettings';
 import {
 	type CameraVideoProcessorHandle,
@@ -12,7 +13,6 @@ import {
 import {CameraBackgroundMode} from '@app/features/voice/utils/camera-effects/CameraCaptureContract';
 import type {WebCameraEffectConfig} from '@app/features/voice/utils/camera-effects/WebCameraEffectProtocol';
 import {areVoiceBackgroundsAvailable} from '@app/features/voice/utils/VoiceBackgroundAvailability';
-import type {LocalVideoTrack} from 'livekit-client';
 
 const logger = new Logger('VideoBackgroundProcessor');
 

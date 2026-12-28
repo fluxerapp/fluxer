@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {LocalVideoTrack} from '@app/features/voice/call/CallModel';
 import {
 	isSameVoiceCallTarget,
 	type VoiceCallPhase,
 	type VoiceCallTarget,
 } from '@app/features/voice/engine/VoiceCallSlot';
-import type {LocalVideoTrack} from 'livekit-client';
 import {action, makeObservable, observableRef} from 'mobx';
 
 export const OWN_CAMERA_QUEUE_MS = 10_000;

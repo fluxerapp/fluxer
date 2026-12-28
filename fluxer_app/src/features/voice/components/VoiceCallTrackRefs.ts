@@ -1,9 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
+import {
+	type Participant,
+	type Room,
+	RoomEvent,
+	type Track,
+	type TrackPublication,
+} from '@app/features/voice/call/CallModel';
 import {useMaybeVoiceRoom} from '@app/features/voice/components/VoiceRoomContext';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import type {TrackReferenceOrPlaceholder} from '@livekit/components-react';
-import {type Participant, type Room, RoomEvent, type Track, type TrackPublication} from 'livekit-client';
 import {useSyncExternalStore} from 'react';
 
 interface VoiceCallTrackSourceOption {

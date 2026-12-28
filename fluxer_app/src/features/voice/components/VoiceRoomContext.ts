@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {Room} from 'livekit-client';
+import type {Room} from '@app/features/voice/call/CallModel';
 import {createContext, useContext} from 'react';
 
 export const VoiceRoomContext = createContext<Room | undefined>(undefined);

@@ -316,6 +316,8 @@ impl Room {
         let media_connected = peer.media_connected;
         let video_codec = peer.video_codec.clone();
         let migrate = peer.control.token.migrate;
+        let direct = peer.direct_negotiated;
+        let screen_main = peer.screen_main;
         self.timers.cancel(grace);
         Ok(Resumed {
             entry,
@@ -323,6 +325,8 @@ impl Room {
             video_codec,
             media_connected,
             migrate,
+            direct,
+            screen_main,
         })
     }
 

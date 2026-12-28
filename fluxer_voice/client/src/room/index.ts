@@ -14,7 +14,7 @@ export {
 	type FluxerVoicePrivacyStream,
 	FluxerVoicePrivacyStreamState,
 } from '../e2ee/FluxerVoicePrivacy';
-export {mediaProtectionForJoin} from '../media/core/ClientCoreBinding';
+export {AudioSource, mediaProtectionForJoin} from '../media/core/ClientCoreBinding';
 export {
 	type FluxerVoiceEngineChoice,
 	FluxerVoiceEngineKind,
@@ -64,6 +64,15 @@ export {
 export type {CallQoeSummary} from '../media/QoeCounters';
 export {type RemoteVideoFirstPaint, remoteVideoFirstPaint} from '../media/RemoteVideoFirstPaint';
 export {VoiceQosMode, VoiceQosReason, VoiceQosTier} from '../protocol/VoiceQos';
+export {
+	FLUXER_VOICE_DIRECT_IDLE,
+	FluxerVoiceDirectLinkState,
+	FluxerVoiceDirectMode,
+	FluxerVoiceDirectNotice,
+	type FluxerVoiceDirectPeerLink,
+	type FluxerVoiceDirectSnapshot,
+	FluxerVoiceDirectView,
+} from '../session/FluxerVoiceDirect';
 export {FluxerVoiceMigration, type FluxerVoiceServerUpdateTarget} from '../session/FluxerVoiceMigration';
 export {
 	FluxerVoiceMoveKind,
@@ -97,48 +106,7 @@ export {
 export {FluxerVoiceAssets} from './FluxerVoiceAssets';
 export type {FluxerVoiceCaptureSource} from './FluxerVoiceCaptureProcessing';
 export {
-	attachFluxerVoiceRoom,
-	FLUXER_VOICE_SERVER_VERSION,
-	type FluxerVoiceCallView,
-	type FluxerVoiceCallViewSource,
-	FluxerVoiceEngine,
-	type FluxerVoiceEngineHooks,
-	type FluxerVoiceEnginePump,
-	type FluxerVoiceEngineRemoteMedia,
-	type FluxerVoiceEngineSession,
-	type FluxerVoiceEngineTarget,
-	type FluxerVoiceLiveVideoCapSource,
-	type FluxerVoiceMembersExpectedSource,
-	type FluxerVoicePlayoutHeldSource,
-	type FluxerVoicePrioritySpeakerSource,
-	type FluxerVoicePushToTalkSource,
-	type FluxerVoiceRemoteVideoPresentationListener,
-	type FluxerVoiceScreenEncoderReport,
-	type FluxerVoiceSelfDeafSource,
-	fluxerVoiceDisconnectReason,
-	fluxerVoiceEngineFactory,
-	fluxerVoiceRoomCallQoe,
-	fluxerVoiceRoomLivePump,
-	fluxerVoiceRoomLocalSpeaking,
-	fluxerVoiceRoomScreenCodec,
-	fluxerVoiceRoomSessionDiagnostics,
-	fluxerVoiceRoomStats,
-	fluxerVoiceRoomVideoDecodeFailed,
-	fluxerVoiceRoomVideoFrozen,
-	fluxerVoiceRoomVideoPaused,
-	holdFluxerVoiceRoomCapture,
-	presentFluxerVoiceRoomRemoteVideo,
-	rejoinFluxerVoiceRoom,
-	setFluxerVoiceRoomOutputDevice,
-	setFluxerVoiceRoomPan,
-	setFluxerVoiceRoomReceiveOnly,
-	setFluxerVoiceRoomRemoteVolume,
-	setFluxerVoiceRoomStreamsOutputDevice,
-	showFluxerVoiceRoomLocalPreviews,
-	silenceFluxerVoiceRoomOutbound,
-	watchFluxerVoiceRoomVideoFrozen,
-} from './FluxerVoiceEngine';
-export {
+	type FluxerVoiceMicTestCallRoom,
 	type FluxerVoiceMicTestDevice,
 	FluxerVoiceMicTestHost,
 	type FluxerVoiceMicTestPumpLease,
@@ -161,7 +129,32 @@ export {
 	type FluxerVoiceRemoteVideo,
 	remoteVideoSurfaceKindForUserAgent,
 } from './FluxerVoiceRemoteMedia';
-export {FluxerVoiceSender, type FluxerVoiceSenderEvents} from './FluxerVoiceSender';
+export {
+	type FluxerVoiceCallView,
+	type FluxerVoiceCallViewSource,
+	type FluxerVoiceEngineHooks,
+	type FluxerVoiceEnginePump,
+	type FluxerVoiceEngineRemoteMedia,
+	type FluxerVoiceEngineSession,
+	type FluxerVoiceEngineTarget,
+	type FluxerVoiceLiveVideoCapSource,
+	type FluxerVoiceMediaRoom,
+	type FluxerVoiceMediaRoomFactory,
+	type FluxerVoiceMembersExpectedSource,
+	type FluxerVoicePlayoutHeldSource,
+	type FluxerVoicePrioritySpeakerSource,
+	type FluxerVoicePushToTalkSource,
+	type FluxerVoiceRemoteVideoPresentationListener,
+	type FluxerVoiceRoomConnectionQuality,
+	type FluxerVoiceRoomParticipantInfo,
+	type FluxerVoiceRoomStreamState,
+	type FluxerVoiceRoomSubscriber,
+	type FluxerVoiceRoomTrackInfo,
+	type FluxerVoiceScreenEncoderReport,
+	type FluxerVoiceSelfDeafSource,
+	fluxerVoiceRoomFactory,
+} from './FluxerVoiceRoom';
+export {FluxerVoiceSender, type FluxerVoiceSenderEvents, type FluxerVoiceSenderHandle} from './FluxerVoiceSender';
 export {
 	type FluxerVoiceCaptureProcessing,
 	type FluxerVoiceE2eeStats,

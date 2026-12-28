@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
+import type {LocalParticipant, Room, TrackPublishOptions} from '@app/features/voice/call/CallModel';
 import {updateLocalParticipantFromRoom} from '@app/features/voice/engine/VoiceMediaEngineBridge';
 import type {
 	VoiceScreenShareEvent,
@@ -12,7 +13,6 @@ import {enforceLocalMediaPublicationCap} from '@app/features/voice/engine/VoiceT
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import type {VoiceEngineV2AppScreenShareExecutionAdapter} from '@app/features/voice/engine/v2/VoiceEngineV2AppScreenShareExecutionAdapter';
 import type {ScreenShareContentSource} from '@app/features/voice/utils/CodecCapabilityDetector';
-import type {LocalParticipant, Room, TrackPublishOptions} from 'livekit-client';
 
 interface ScreenSharePublishPipelineOptions {
 	readonly contentSource: ScreenShareContentSource | undefined;

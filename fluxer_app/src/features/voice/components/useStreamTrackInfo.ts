@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
+import {TrackEvent} from '@app/features/voice/call/CallModel';
 import {useLiveKitStreamTrackElementInfo} from '@app/features/voice/components/livekit_participant_tile/LiveKitStreamTrackInfo';
 import {StreamTrackPresentedFrames} from '@app/features/voice/components/StreamTrackPresentedFrames';
 import {useStoreVersion} from '@app/features/voice/engine/Store';
@@ -15,8 +17,6 @@ import type {VoiceMediaGraphStatsTrackTarget} from '@app/features/voice/engine/V
 import {voiceMediaGraphStore} from '@app/features/voice/engine/VoiceMediaGraphStore';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
-import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
-import {TrackEvent} from 'livekit-client';
 import {useEffect, useMemo, useState} from 'react';
 
 export type StreamTrackInfo = VoiceMediaGraphTrackInfo;

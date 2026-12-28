@@ -6,7 +6,7 @@ description: Soundboard sound objects, the guild soundboard routes, and the rout
 
 import RouteHeader from '@/components/RouteHeader.astro';
 
-These routes answer 404 unless the instance turns the soundboard on with `soundboard_enabled` in its Fluxer voice configuration. While it is off, [entrance sounds](/http-api/entrance-sounds/) work as before.
+These routes answer 404 unless the soundboard is on through [the Fluxer voice rollout](/admin-api/fluxer-voice/#soundboard). The guild routes need the soundboard on for that guild, the default sound list needs it on for you, and sending a sound needs a call where every connection is on the Fluxer voice server. Where it is off, [entrance sounds](/http-api/entrance-sounds/) work as before.
 
 A soundboard sound is a short audio clip that anyone in a voice channel can play for everyone else in it. There is a list of default sounds every user can use, and a guild can store its own sounds. Members use a guild's sounds in that guild, and premium users can use them in every guild they are a member of.
 

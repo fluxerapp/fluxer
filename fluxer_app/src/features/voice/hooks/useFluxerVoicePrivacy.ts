@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {fluxerVoicePrivacy} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {fluxerVoiceDirect, fluxerVoicePrivacy} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import type {ParticipantKey} from '@fluxer/voice_client';
 import type {
+	FluxerVoiceDirectSnapshot,
 	FluxerVoicePrivacy,
 	FluxerVoicePrivacyPeer,
 	FluxerVoicePrivacySnapshot,
-} from '@fluxer/voice_client/livekit';
+} from '@fluxer/voice_client/room';
 import {useCallback, useEffect, useSyncExternalStore} from 'react';
 
 const NO_SUBSCRIPTION = () => {};
@@ -39,4 +40,15 @@ export function useFluxerVoiceCallPeer(userId: string, connectionId?: string): F
 			candidate.key.userId === userId && (connectionId === undefined || candidate.key.sessionId === connectionId),
 	);
 	return privacy === null || peer === undefined ? null : {privacy, peer};
+}
+
+export function useFluxerVoiceDirect(): FluxerVoiceDirectSnapshot | null {
+	const direct = fluxerVoiceDirect(VoiceRuntime.room);
+	const subscribe = useCallback(
+		(listener: () => void) => (direct === null ? NO_SUBSCRIPTION : direct.subscribe(listener)),
+		[direct],
+	);
+	const snapshot = useCallback(() => direct?.snapshot ?? null, [direct]);
+	const current = useSyncExternalStore(subscribe, snapshot);
+	return current?.eligible === true ? current : null;
 }

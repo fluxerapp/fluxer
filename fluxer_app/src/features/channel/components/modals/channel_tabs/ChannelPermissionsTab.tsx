@@ -34,6 +34,7 @@ import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {isSoundboardGuildActive} from '@app/features/voice/state/SoundboardSwitch';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {flip, offset, shift, useClick, useDismiss, useFloating, useInteractions, useRole} from '@floating-ui/react';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -413,13 +414,15 @@ const ChannelPermissionsTab: React.FC<{channelId: string}> = observer(({channelI
 	);
 	const threadsActive = ThreadGuilds.isActive(channel?.guildId);
 	const stagesActive = StageChannels.isGuildEnabled(channel?.guildId);
+	const soundboardActive = isSoundboardGuildActive(channel?.guildId);
 	const permissionSpecs = useMemo(() => {
 		if (!channel) return [];
 		return PermissionUtils.generateChannelPermissionSpecs(i18n, channel.type, {
 			threads: threadsActive,
 			stages: stagesActive,
+			soundboard: soundboardActive,
 		});
-	}, [channel, i18n.locale, threadsActive, stagesActive]);
+	}, [channel, i18n.locale, threadsActive, stagesActive, soundboardActive]);
 	const filteredPermissionSpecs = useMemo(() => {
 		if (!permissionSearchQuery) return permissionSpecs;
 		return permissionSpecs

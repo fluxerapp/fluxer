@@ -93,6 +93,12 @@ impl SenderClock {
         assert!(self.next_report().is_none());
     }
 
+    pub(crate) fn report_now(&mut self, now: Micros) {
+        if self.next_report.is_some() {
+            self.next_report = Some(now);
+        }
+    }
+
     pub(crate) fn next_report(&self) -> Option<Micros> {
         self.next_report
     }

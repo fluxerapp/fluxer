@@ -45,6 +45,7 @@ import {InfoAlert} from '@app/features/ui/info_alert/InfoAlert';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SettingsSidebar from '@app/features/ui/state/SettingsSidebar';
 import Users from '@app/features/user/state/Users';
+import {isSoundboardGuildActive} from '@app/features/voice/state/SoundboardSwitch';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {extractErrorMessage} from '@app/lib/forms';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
@@ -441,6 +442,7 @@ const ChannelPermissionsTabRedesign: React.FC<{channelId: string}> = observer(({
 
 	const threadsActive = guild != null && ThreadGuilds.isActive(guild.id);
 	const stagesActive = guild != null && StageChannels.isGuildEnabled(guild.id);
+	const soundboardActive = isSoundboardGuildActive(guild?.id);
 	const specs = useMemo(() => {
 		if (!channel) return [];
 		return withScopedPermissionDescriptions(
@@ -448,10 +450,11 @@ const ChannelPermissionsTabRedesign: React.FC<{channelId: string}> = observer(({
 			PermissionUtils.generateChannelPermissionSpecs(i18n, channel.type, {
 				threads: threadsActive,
 				stages: stagesActive,
+				soundboard: soundboardActive,
 			}),
 			'channel',
 		);
-	}, [channel?.type, threadsActive, stagesActive, i18n.locale]);
+	}, [channel?.type, threadsActive, stagesActive, soundboardActive, i18n.locale]);
 	const allFlags = useMemo(
 		() => specs.flatMap((spec) => spec.permissions.map((permission) => permission.flag)),
 		[specs],

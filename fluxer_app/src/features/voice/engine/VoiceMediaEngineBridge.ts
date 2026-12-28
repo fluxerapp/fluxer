@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {Participant, Room} from '@app/features/voice/call/CallModel';
 import {parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import type {VoiceStateSyncPartial} from '@app/features/voice/engine/VoiceStateSyncTypes';
 import {isVoiceEngineV2AppParticipantSpeaking} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
@@ -15,7 +16,6 @@ import type {
 	VoiceEngineV2WatchedStream,
 } from '@fluxer/voice_engine_v2/src/protocol/types';
 import type {VoiceEngineV2Controller} from '@fluxer/voice_engine_v2/src/runtime/VoiceEngineV2Controller';
-import type {Participant, Room} from 'livekit-client';
 
 const logger = new Logger('VoiceMediaEngineBridge');
 

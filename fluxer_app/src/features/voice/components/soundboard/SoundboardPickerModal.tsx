@@ -9,7 +9,7 @@ import {
 	SoundboardPicker,
 } from '@app/features/voice/components/soundboard/SoundboardPicker';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {isSoundboardCallActive} from '@app/features/voice/state/SoundboardSwitch';
 import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 import {useLingui} from '@lingui/react/macro';
 import {observer} from 'mobx-react-lite';
@@ -20,7 +20,7 @@ const SOUNDBOARD_PICKER_MODAL_KEY = 'soundboard-picker';
 const SoundboardPickerModal = observer(function SoundboardPickerModal() {
 	const {i18n} = useLingui();
 	useMediaEngineVersion();
-	const inCall = isInSoundboardChannel();
+	const inCall = isInSoundboardChannel() && isSoundboardCallActive();
 	useEffect(() => {
 		if (!inCall) closeSoundboardPickerModal();
 	}, [inCall]);
@@ -48,7 +48,7 @@ function isInSoundboardChannel(): boolean {
 }
 
 function canOpenSoundboardPicker(): boolean {
-	return isSoundboardEnabled() && MediaEngine.connected && isInSoundboardChannel();
+	return isSoundboardCallActive() && MediaEngine.connected && isInSoundboardChannel();
 }
 
 export function openSoundboardPickerModal(): void {

@@ -4,6 +4,7 @@ import AppStorage from '@app/features/platform/state/PersistentStorage';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
+import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {resolveEffectiveCameraResolution} from '@app/features/voice/utils/CameraQualityOptions';
 import type {
 	CodecPreference,
@@ -1068,17 +1069,18 @@ class VoiceSettings {
 	}
 
 	getPreferredScreenShareCodec(): CodecPreference {
+		if (isFluxerVoiceCaptureActive()) return 'auto';
 		if (this.preferredScreenShareCodec === 'av1' && !this.screenShareAv1OptIn) return 'auto';
 		if (this.preferredScreenShareCodec === 'h265' && !this.screenShareHevcOptIn) return 'auto';
 		return this.preferredScreenShareCodec;
 	}
 
 	getScreenShareAv1OptIn(): boolean {
-		return this.screenShareAv1OptIn;
+		return this.screenShareAv1OptIn && !isFluxerVoiceCaptureActive();
 	}
 
 	getScreenShareHevcOptIn(): boolean {
-		return this.screenShareHevcOptIn;
+		return this.screenShareHevcOptIn && !isFluxerVoiceCaptureActive();
 	}
 
 	getScreenShareContentHint(): ScreenShareContentHint {
@@ -1090,15 +1092,16 @@ class VoiceSettings {
 	}
 
 	getScreenShareScalabilityMode(): ScreenShareScalabilityModePreference {
-		return this.screenShareScalabilityMode;
+		return isFluxerVoiceCaptureActive() ? DEFAULT_SCREEN_SHARE_SCALABILITY_MODE : this.screenShareScalabilityMode;
 	}
 
 	getScreenShareScalabilityModeOverride(): Exclude<ScreenShareScalabilityModePreference, 'auto'> | undefined {
-		const mode = this.screenShareScalabilityMode;
+		const mode = this.getScreenShareScalabilityMode();
 		return mode === 'auto' ? undefined : mode;
 	}
 
 	getScreenShareBitrate(): number | null {
+		if (isFluxerVoiceCaptureActive()) return null;
 		return validateScreenShareBitrate(this.screenShareBitrate);
 	}
 

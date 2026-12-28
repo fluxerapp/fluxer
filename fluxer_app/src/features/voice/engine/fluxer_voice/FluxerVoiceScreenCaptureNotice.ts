@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
-import type {NativeScreenCaptureNotice, NativeScreenShare} from '@fluxer/voice_client/livekit';
+import type {NativeScreenCaptureNotice, NativeScreenShare} from '@fluxer/voice_client/room';
 import {i18n, type MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 

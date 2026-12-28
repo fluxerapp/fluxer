@@ -171,13 +171,19 @@ export class VoiceGatewayPayloadDecoder {
 		};
 	}
 
-	decodeVideo(data: unknown, source: VoiceVideoSource, qosNegotiated = false): VoiceParticipantVideoEvent {
+	decodeVideo(data: unknown, sessionSource: VoiceVideoSource, qosNegotiated = false): VoiceParticipantVideoEvent {
 		invariant(isRecord(data), 'voice video payload must be an object');
 		const userId = requireNonEmptyString(data.user_id, 'voice video user_id');
 		const sessionId = requireNonEmptyString(data.session_id, 'voice video session_id');
 		const audioSSRC = requireSSRCOrZero(data.audio_ssrc, 'voice video audio');
 		const videoSSRC = requireSSRCOrZero(data.video_ssrc, 'voice video video');
 		const streams = normalizeVideoStreams(data.streams, 'inbound voice video', qosNegotiated);
+		invariant(
+			data.source === undefined || sessionSource === VoiceVideoSource.CAMERA,
+			'voice video source is only sent on the voice connection',
+		);
+		const source =
+			data.source === undefined ? sessionSource : requireVoiceVideoSource(data.source, 'voice video source');
 		if (videoSSRC === 0) {
 			invariant(streams.length === 0, 'voice video clear state must not include streams');
 			return {
@@ -188,6 +194,7 @@ export class VoiceGatewayPayloadDecoder {
 				videoSsrc: videoSSRC,
 				rtxSsrc: null,
 				streams,
+				...(data.refused === undefined ? {} : {refused: requireNonEmptyString(data.refused, 'voice video refused')}),
 			};
 		}
 		invariant(streams.length > 0, 'voice video state with published video must include streams');

@@ -85,7 +85,7 @@ export type MediaEngineFacadeGatewayErrorDecision =
 			p2pRefusal: MediaEngineFacadeP2pRefusal | null;
 	  };
 
-export type MediaEngineFacadeP2pRefusal = 'consent-required' | 'unavailable' | 'channel-full';
+export type MediaEngineFacadeP2pRefusal = 'consent-required' | 'unavailable' | 'native-required' | 'channel-full';
 
 export interface MediaEngineFacadeDeferredDisconnectInput {
 	connectionId: string;
@@ -394,6 +394,7 @@ const voiceGatewayErrorCodes = new Set<GatewayErrorCode>([
 	GatewayErrorCodes.VOICE_TOKEN_FAILED,
 	GatewayErrorCodes.VOICE_UNCLAIMED_ACCOUNT,
 	GatewayErrorCodes.VOICE_P2P_CONSENT_REQUIRED,
+	GatewayErrorCodes.VOICE_P2P_NATIVE_REQUIRED,
 	GatewayErrorCodes.VOICE_P2P_UNAVAILABLE,
 	GatewayErrorCodes.VOICE_ACCOUNT_VERIFICATION_REQUIRED,
 	GatewayErrorCodes.VOICE_AGE_RESTRICTED,
@@ -423,6 +424,7 @@ const preConnectAbortGatewayErrorCodes = new Set<GatewayErrorCode>([
 	GatewayErrorCodes.VOICE_MEMBER_TIMED_OUT,
 	GatewayErrorCodes.VOICE_UNCLAIMED_ACCOUNT,
 	GatewayErrorCodes.VOICE_P2P_CONSENT_REQUIRED,
+	GatewayErrorCodes.VOICE_P2P_NATIVE_REQUIRED,
 	GatewayErrorCodes.VOICE_P2P_UNAVAILABLE,
 	GatewayErrorCodes.VOICE_ACCOUNT_VERIFICATION_REQUIRED,
 	GatewayErrorCodes.VOICE_AGE_RESTRICTED,
@@ -439,6 +441,7 @@ const tokenFetchGatewayErrorCodes = new Set<GatewayErrorCode>([
 const p2pRefusalsByGatewayErrorCode = new Map<GatewayErrorCode, MediaEngineFacadeP2pRefusal>([
 	[GatewayErrorCodes.VOICE_P2P_CONSENT_REQUIRED, 'consent-required'],
 	[GatewayErrorCodes.VOICE_P2P_UNAVAILABLE, 'unavailable'],
+	[GatewayErrorCodes.VOICE_P2P_NATIVE_REQUIRED, 'native-required'],
 	[GatewayErrorCodes.VOICE_CHANNEL_FULL, 'channel-full'],
 ]);
 

@@ -21,6 +21,7 @@ import {
 	activeFluxerVoiceStageRole,
 	isActiveRoomFluxerVoice,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
+import {webRtcPeerConnectionAvailable} from '@app/features/voice/engine/livekit/LiveKitCapabilities';
 import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import ScreenShareCodecNegotiation, {
 	getScreenShareCodecPreferenceOrder,
@@ -64,7 +65,7 @@ import {
 	type StatsForNerdsData,
 } from '@app/features/voice/utils/VoiceStatsForNerdsPresenter';
 import type {NativeAudioApplication, VirtmicNode} from '@app/types/electron.d';
-import type {FluxerVoiceMoveRecord, FluxerVoiceSessionDiagnostics} from '@fluxer/voice_client/livekit';
+import type {FluxerVoiceMoveRecord, FluxerVoiceSessionDiagnostics} from '@fluxer/voice_client/room';
 import {
 	type FluxerVoiceStageRole,
 	type VoiceConnectTimelineSnapshot,
@@ -229,7 +230,7 @@ function collectWebRtcMetadata(): Record<string, unknown> {
 		mediaStreamTrackGenerator:
 			typeof (window as Window & {MediaStreamTrackGenerator?: unknown}).MediaStreamTrackGenerator !== 'undefined',
 		audioData: typeof (window as Window & {AudioData?: unknown}).AudioData !== 'undefined',
-		rtcPeerConnection: typeof RTCPeerConnection !== 'undefined',
+		...(isActiveRoomFluxerVoice() ? {} : {rtcPeerConnection: webRtcPeerConnectionAvailable()}),
 	};
 }
 

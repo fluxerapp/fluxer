@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {RemoteTrackPublication} from '@app/features/voice/call/CallModel';
 import {
 	videoElementHasRenderedFrame,
 	watchVideoElementRenderedFrame,
@@ -8,7 +9,6 @@ import {
 	type ScreenShareWatchFailure,
 	ScreenShareWatchFailures,
 } from '@app/features/voice/state/ScreenShareWatchFailures';
-import type {RemoteTrackPublication} from 'livekit-client';
 import type React from 'react';
 import {useEffect, useMemo} from 'react';
 

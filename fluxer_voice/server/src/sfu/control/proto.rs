@@ -307,6 +307,10 @@ pub enum Request {
         generation: u64,
         paused: bool,
     },
+    SetChannelMesh {
+        channel_id: u64,
+        mesh: bool,
+    },
     SetRoomQos {
         channel_id: u64,
         mode: QosMode,

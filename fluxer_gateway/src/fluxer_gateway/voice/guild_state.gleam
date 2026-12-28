@@ -1467,6 +1467,39 @@ pub fn pinned(ctx: Ctx, channel: ChannelId) -> Bool {
   }
 }
 
+pub fn join_decision_for(
+  state: State,
+  ctx: Ctx,
+  agreed: Bool,
+  channel: ChannelId,
+  user: UserId,
+  session: String,
+  fluxer_voice: Bool,
+) -> Decision {
+  let entries = channel_entries(state, channel)
+  let mesh =
+    fluxer_voice
+    && rollout.fluxer_voice_mesh_guild(
+      guild.id(ctx.facts),
+      guild.features(ctx.facts),
+    )
+    && pinned(ctx, channel)
+    && list.all(entries, entry.is_fluxer_voice)
+  case mesh {
+    False -> join_decision(state, agreed, channel)
+    True ->
+      p2p.v2_mesh_decision(
+        agreed:,
+        others: room_entries(state, channel)
+          |> list.filter(fn(value) {
+            entry.user(value) != user
+            || held_elsewhere(state, ctx, value, session)
+          })
+          |> list.length,
+      )
+  }
+}
+
 pub fn join_decision(
   state: State,
   agreed: Bool,

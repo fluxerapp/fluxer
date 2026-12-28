@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {Logger} from '@app/features/platform/utils/AppLogger';
+import type {RemoteTrackPublication, Room} from '@app/features/voice/call/CallModel';
 import {Store} from '@app/features/voice/engine/Store';
 import {
 	selectVoiceMediaGraphSubscriptionEntry,
@@ -16,7 +17,6 @@ import {
 	type ScreenSharePublicationOperation,
 	ScreenShareWatchErrorCode,
 } from '@app/features/voice/state/ScreenShareWatchFailures';
-import type {RemoteTrackPublication, Room} from 'livekit-client';
 
 export abstract class PublicationSubscriptionManager extends Store {
 	protected room: Room | null = null;

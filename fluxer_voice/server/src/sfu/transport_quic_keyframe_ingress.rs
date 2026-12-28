@@ -566,6 +566,11 @@ impl QuicSession {
                 .record_media_drop(QuicMediaDropReason::Untrusted, stream_len);
             return;
         }
+        if self.mesh_room() {
+            self.metrics
+                .record_media_drop(QuicMediaDropReason::MeshRoom, stream_len);
+            return;
+        }
         let mut packets = std::mem::take(&mut self.keyframe_packet_scratch);
         let mut parsed_packets = std::mem::take(&mut self.keyframe_parsed_scratch);
         let parsed = parse_keyframe_packets(data, &mut packets, &mut parsed_packets);

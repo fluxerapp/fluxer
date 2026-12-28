@@ -122,6 +122,7 @@ export interface GatewayVoiceStateEntry {
 	selfMute: boolean;
 	selfDeaf: boolean;
 	suppress: boolean;
+	fluxerVoice: boolean;
 }
 
 interface GatewayFluxerVoiceConnection {

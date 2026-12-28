@@ -13,6 +13,7 @@ import {resolveExperimentTargeting} from '@app/api/experiment/ExperimentTargetin
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {FluxerVoiceAffinity} from '@app/api/infrastructure/FluxerVoiceRoomStore';
 import {
+	type FluxerVoiceDirectClaim,
 	type FluxerVoiceService,
 	isFluxerVoiceConnectionId,
 	streamRoomName,
@@ -44,6 +45,7 @@ import {mapWithConcurrency} from '@app/api/utils/ConcurrencyUtils';
 import {
 	countFluxerVoiceGrant,
 	countFluxerVoiceNativeDesktopGrant,
+	countFluxerVoiceP2pFallback,
 	countFluxerVoiceRefusal,
 	countOldGatewayRequest,
 	type FluxerVoiceRefusal,
@@ -63,6 +65,7 @@ import {
 	recordVoiceOpsGrant,
 	recordVoiceOpsStreamServer,
 	type VoiceOpsNodeRefLike,
+	voiceOpsGrantServerOf,
 	voiceOpsNativeDesktopOf,
 	voiceOpsRuntime,
 } from '@app/api/voice/ops/VoiceOpsHooks';
@@ -85,7 +88,12 @@ import {
 import type {FluxerVoiceMediaTransport} from '@app/api/voice/VoiceServerEndpoints';
 import {generateConnectionId} from '@app/api/words/Words';
 import {TierGatedActions} from '@fluxer/constants/src/AccountTierConstants';
-import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
+import {
+	ChannelTypes,
+	isGuildVoiceLikeChannelType,
+	isVoiceCapableChannelType,
+} from '@fluxer/constants/src/ChannelConstants';
+import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
 import {
 	resolveStageChannelBitrate,
 	type StageParticipantRole,
@@ -105,6 +113,8 @@ import {resolveVoiceMediaCaps, type VoiceMediaCaps} from '@fluxer/limits/src/Voi
 import {
 	type FluxerVoiceClientOs,
 	type FluxerVoiceConfig,
+	isDirectMeshOn,
+	isDirectOn,
 	isForcedGuild,
 	isForcedUser,
 	isNativeDesktopUser,
@@ -126,6 +136,7 @@ interface GetVoiceTokenParams {
 	p2p?: boolean;
 	p2pInitiator?: boolean;
 	p2pParticipantCount?: number;
+	p2pConsent?: boolean;
 	countryCode?: string;
 	stageRole?: typeof StageParticipantRoles.SPEAKER;
 	engineFacts?: VoiceEngineFacts | null;
@@ -177,7 +188,7 @@ type VoiceP2pDecision = {kind: 'granted'; maxParticipants: number} | {kind: 'dec
 
 export interface FluxerVoiceEngine {
 	placement: Pick<FluxerVoicePlacement, 'plan'>;
-	tokens: Pick<FluxerVoiceService, 'createToken'>;
+	tokens: Pick<FluxerVoiceService, 'createToken' | 'setDirectConsent'>;
 	limits: Pick<LimitConfigService, 'getConfigSnapshot'>;
 	permissions: VoicePermissionReader;
 	qos?: Pick<VoiceQosService, 'resolveJoin' | 'enqueue' | 'roomIndex'> | null;
@@ -422,6 +433,12 @@ export class VoiceService {
 			},
 			p2pDecision: params.p2p && !stage ? await this.decideVoiceP2p(user, params) : {kind: 'declined'},
 		};
+		if (this.meshEnabledFor(join)) {
+			join.placementRequest.meshRoom = () =>
+				engineFacts?.roomEngine === 'fluxer_voice'
+					? this.voiceRoomStore.fluxerVoice.isMesh(guildId, channelId)
+					: Promise.resolve(true);
+		}
 		if (join.facts === null && (await this.declinesWithoutFacts(join))) {
 			countRefusal(join, {reason: 'not_capable'});
 			throw new FeatureTemporarilyDisabledError();
@@ -435,7 +452,14 @@ export class VoiceService {
 			if (guildId !== undefined && !canUserAccessNsfwContent(user) && (await this.isAgeRestricted(channel, guild))) {
 				throw new NsfwContentAgeRestrictedError();
 			}
-			return this.grantFluxerVoice(join, decision.basis, plan, {mute, deaf, ...voicePermissions});
+			const granted = await this.grantFluxerVoice(join, decision.basis, plan, {mute, deaf, ...voicePermissions});
+			const fallsBackToP2p =
+				join.facts?.roomEngine === 'empty' &&
+				join.p2pDecision.kind === 'granted' &&
+				'declineReason' in granted &&
+				granted.declineReason === 'engine_unavailable';
+			if (!fallsBackToP2p) return granted;
+			countFluxerVoiceP2pFallback(roomKind(join));
 		}
 		const {p2pDecision} = join;
 		if (p2pDecision.kind === 'channel_full') {
@@ -648,6 +672,9 @@ export class VoiceService {
 			throw new InvalidStreamKeyFormatError();
 		}
 		if (serverId === undefined || !isFluxerVoiceConnectionId(connectionId)) {
+			throw new FeatureTemporarilyDisabledError();
+		}
+		if (guildId !== undefined && (await this.voiceRoomStore.fluxerVoice.isMesh(guildId, channelId))) {
 			throw new FeatureTemporarilyDisabledError();
 		}
 		const user = await this.userRepository.findUnique(userId);
@@ -1191,7 +1218,31 @@ export class VoiceService {
 			roomHardMax: async () => (await plan?.roomHardMax()) ?? null,
 			daveMembersCeiling: async () => (await plan?.daveMembersCeiling()) ?? null,
 			forced: {isForcedGuild, isForcedUser},
+			mesh: {
+				enabled: this.meshEnabledFor(join),
+				consented: join.params.p2p === true && join.params.p2pConsent === true,
+				native: () => this.nativeDesktopFor(join, join.params.connectionId ?? ''),
+				roomMesh: () =>
+					this.voiceRoomStore.fluxerVoice.isMesh(join.placementRequest.guildId, join.placementRequest.channelId),
+				p2pChannelFull: () => p2pDecision.kind === 'channel_full',
+				p2pGranted: () => p2pDecision.kind === 'granted',
+			},
 		});
+	}
+
+	private meshEnabledFor({config, channel, guildFeatures}: FluxerVoiceJoin): boolean {
+		const guildId = channel.guildId?.toString();
+		if (guildId === undefined || !isDirectMeshOn(config)) return false;
+		if (
+			!channel.rtcP2p ||
+			!isVoiceCapableChannelType(channel.type) ||
+			channel.type === ChannelTypes.GUILD_STAGE_VOICE
+		) {
+			return false;
+		}
+		return (
+			guildFeatures.has(GuildFeatures.FLUXER_VOICE) || (config.scope_guild_voice && isForcedGuild(config, guildId))
+		);
 	}
 
 	private declineFluxerVoice(
@@ -1229,6 +1280,8 @@ export class VoiceService {
 		const tokenNonce = params.tokenNonce ?? crypto.randomUUID();
 		const prioritySpeaker = await this.prioritySpeakerOf(join);
 		const qos = await this.resolveQos(join, placed.server);
+		const nativeDesktop = await this.nativeDesktopFor(join, connectionId);
+		const direct = await this.directClaimFor(join, basis, nativeDesktop);
 		const tokenInputs = {
 			userId: params.userId,
 			guildId,
@@ -1248,8 +1301,8 @@ export class VoiceService {
 				qos?.mediaCaps ?? this.resolveMediaCaps(join.user, guildId === undefined ? undefined : join.guildFeatures),
 			...(qos?.claim != null && {qos: qos.claim}),
 			...(stageRole !== undefined && {stageRole}),
+			...(direct !== undefined && {direct}),
 		};
-		const nativeDesktop = await this.nativeDesktopFor(join, connectionId);
 		const others = join.facts?.roomConnections;
 		const rejoinSize =
 			guildId !== undefined &&
@@ -1272,6 +1325,9 @@ export class VoiceService {
 			mig: {kind: 'join'},
 		});
 		await this.voiceRoomStore.fluxerVoice.recordGrant(guildId, channelId, serverId);
+		if (guildId !== undefined && join.facts?.roomEngine === 'empty') {
+			await this.voiceRoomStore.fluxerVoice.recordMode(guildId, channelId, direct?.mesh === true);
+		}
 		await recordVoiceOpsGrant({
 			...tokenInputs,
 			nativeDesktop,
@@ -1390,6 +1446,38 @@ export class VoiceService {
 		return resolveVoiceMediaCaps((key, fallback) => resolveLimitSafe(snapshot, ctx, key, fallback));
 	}
 
+	private async directClaimFor(
+		join: FluxerVoiceJoin,
+		basis: FluxerVoiceBasis,
+		native: boolean,
+	): Promise<FluxerVoiceDirectClaim | undefined> {
+		const {config, channel, params, user} = join;
+		if (params.p2pConsent === undefined) return undefined;
+		const mesh = basis === 'mesh';
+		const call = (channel.type === ChannelTypes.DM || channel.type === ChannelTypes.GROUP_DM) && !isStageJoin(join);
+		const eligible = isDirectOn(config) && (mesh ? isDirectMeshOn(config) : call);
+		const assigned = eligible && (await this.directP2pAssigned(user, params));
+		const meshMax = join.p2pDecision.kind === 'granted' ? join.p2pDecision.maxParticipants : undefined;
+		return {
+			consent: params.p2pConsent,
+			eligible,
+			assigned,
+			native,
+			...(config.direct_relay_only && {relay_only: true}),
+			...(mesh && {mesh: true}),
+			...(mesh && meshMax !== undefined && {mesh_max: meshMax}),
+			probe_ms: config.direct_probe_ms,
+			attempts_max: config.direct_attempts_max,
+		};
+	}
+
+	private async directP2pAssigned(user: User, params: GetVoiceTokenParams): Promise<boolean> {
+		const config = await this.instanceConfigRepository.getVoiceP2pConfig();
+		if (!config.enabled) return false;
+		const targeting = await resolveExperimentTargeting(user, params.countryCode ?? null, [config]);
+		return resolveVoiceP2pAssignment(config, user.id.toString(), targeting).enabled;
+	}
+
 	private async decideVoiceP2p(user: User, params: GetVoiceTokenParams): Promise<VoiceP2pDecision> {
 		const config = await this.instanceConfigRepository.getVoiceP2pConfig();
 		if (!config.enabled) {
@@ -1465,6 +1553,30 @@ export class VoiceService {
 			servers.push(...this.voiceAvailabilityService.getAccessibleServersForRegion(region.id, context));
 		}
 		return this.voiceAvailabilityService.preferPlaceableServers(servers);
+	}
+
+	async setDirectConsent(params: {
+		userId: UserID;
+		connectionId: string;
+		consent: boolean;
+		seq?: number;
+	}): Promise<boolean> {
+		if (!isFluxerVoiceConnectionId(params.connectionId)) return false;
+		const server = await voiceOpsGrantServerOf(params.connectionId);
+		if (server === null) return false;
+		const delivered = await this.fluxerVoice.tokens.setDirectConsent(
+			server,
+			params.connectionId,
+			params.consent,
+			params.seq,
+		);
+		if (!delivered) {
+			Logger.warn(
+				{userId: params.userId.toString(), serverId: server.serverId},
+				'fluxer_voice direct consent change did not reach the voice server',
+			);
+		}
+		return delivered;
 	}
 
 	async updateParticipant(params: UpdateParticipantRequest): Promise<void> {
@@ -1918,6 +2030,9 @@ function countRefusal(join: FluxerVoiceJoin, refusal: FluxerVoiceRefusal): void 
 
 function refusalOf(decision: Extract<VoiceEngineDecision, {decline: string}>): FluxerVoiceRefusal {
 	if (decision.decline === 'channel_full') return {reason: 'room_full', limit: decision.limit};
+	if (decision.decline === 'p2p_native_required') return {reason: 'native_required'};
+	if (decision.decline === 'p2p_unavailable') return {reason: 'p2p_unavailable'};
+	if (decision.decline === 'p2p_consent_required') return {reason: 'consent_required'};
 	return decision.decline === 'engine_unsupported' ? {reason: 'not_capable'} : {reason: 'unavailable'};
 }
 

@@ -56,6 +56,7 @@ pub struct NativeCapabilities {
     pub hardware_probe: String,
     pub virtual_audio: bool,
     pub audio_backend: NativeAudioBackends,
+    pub direct: bool,
 }
 
 #[napi(object)]
@@ -661,6 +662,7 @@ fn capabilities_from(settled: Option<SettledHardware<'_>>) -> NativeCapabilities
         hardware_probe: hardware_probe.to_owned(),
         virtual_audio: cfg!(feature = "virtual-audio"),
         audio_backend: audio_backends(),
+        direct: crate::host::pump::DIRECT_MEDIA_SUPPORTED,
     }
 }
 

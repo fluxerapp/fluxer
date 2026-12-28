@@ -11,6 +11,7 @@ export interface NativeCapabilities {
 	hardwareProbe: 'ready' | 'pending';
 	virtualAudio: boolean;
 	audioBackend: NativeAudioBackends;
+	direct: boolean;
 }
 
 export interface NativeAudioBackends {
@@ -81,6 +82,41 @@ export interface NativeSetReceiveOnlyCommand extends NativePumpCommand {
 	readonly kind: 'setReceiveOnly';
 	readonly receiveOnly: boolean;
 	readonly generation: number;
+}
+
+export interface NativeDirectPayloadCommand extends NativePumpCommand {
+	readonly kind:
+		| 'directPrepare'
+		| 'directRemoteOffer'
+		| 'directRemoteCandidate'
+		| 'directIceServers'
+		| 'directGrant'
+		| 'directSwitch'
+		| 'directEnd'
+		| 'directWants';
+	readonly payload: string;
+}
+
+export interface NativeDirectConsentCommand extends NativePumpCommand {
+	readonly kind: 'directConsent';
+	readonly consent: boolean;
+	readonly relayOnly: boolean;
+}
+
+export interface NativeDirectCloseCommand extends NativePumpCommand {
+	readonly kind: 'directClose';
+	readonly directId: string;
+	readonly generation: number;
+}
+
+export interface NativeDirectPayloadEvent extends NativePumpEvent {
+	readonly kind: 'directLocalOffer' | 'directLocalCandidate' | 'directStatus';
+	readonly payload: string;
+}
+
+export interface NativeDirectSupportedEvent extends NativePumpEvent {
+	readonly kind: 'directSupported';
+	readonly supported: boolean;
 }
 
 export interface NativePumpEvent {

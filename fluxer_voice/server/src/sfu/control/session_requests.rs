@@ -97,6 +97,7 @@ pub(super) async fn dispatch_session_control_request(
         }
         request @ Request::SetCameraPaused { .. } => set_camera_paused(owners, request).await,
         request @ Request::SetRoomQos { .. } => set_room_qos(owners, request).await,
+        request @ Request::SetChannelMesh { .. } => set_channel_mesh(owners, request).await,
         _ => unreachable!("session dispatcher received another request kind"),
     }
 }
@@ -388,6 +389,24 @@ async fn set_room_qos(owners: &ChannelOwners, request: Request) -> Outbound {
         mode: Some(mode),
     };
     if !guard.set_room_qos(&channel, policy) {
+        return Outbound::Error {
+            code: "unknown_channel".into(),
+        };
+    }
+    Outbound::Ok
+}
+
+async fn set_channel_mesh(owners: &ChannelOwners, request: Request) -> Outbound {
+    let Request::SetChannelMesh { channel_id, mesh } = request else {
+        unreachable!("channel mesh dispatcher received another request kind")
+    };
+    let channel = request_channel_key(channel_id);
+    let Some(graph) = owners.graph_for_channel(&channel) else {
+        return Outbound::Error {
+            code: "unknown_channel".into(),
+        };
+    };
+    if !graph.lock().set_channel_mesh(&channel, mesh) {
         return Outbound::Error {
             code: "unknown_channel".into(),
         };

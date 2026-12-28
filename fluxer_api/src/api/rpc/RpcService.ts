@@ -512,6 +512,7 @@ export class RpcService {
 						tokenNonce: request.token_nonce,
 						p2p: request.p2p,
 						p2pInitiator: request.p2p_initiator,
+						...(request.p2p_consent !== undefined && {p2pConsent: request.p2p_consent}),
 						p2pParticipantCount: request.p2p_participant_count,
 						countryCode: request.country_code,
 						...(request.stage_role ? {stageRole: request.stage_role} : {}),
@@ -680,6 +681,18 @@ export class RpcService {
 				return {
 					type: 'voice_update_participant',
 					data: {success: true},
+				};
+			}
+			case 'voice_direct_consent_set': {
+				const delivered = await this.requireVoiceService().setDirectConsent({
+					userId: createUserID(request.user_id),
+					connectionId: request.connection_id,
+					consent: request.consent,
+					seq: request.seq,
+				});
+				return {
+					type: 'voice_direct_consent_set',
+					data: {delivered},
 				};
 			}
 			case 'voice_update_participant_permissions': {

@@ -10,6 +10,7 @@ import {getClientInfoSync} from '@app/features/platform/utils/ClientInfo';
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import {getNativePlatformSync} from '@app/features/ui/utils/NativeUtils';
 import Users from '@app/features/user/state/Users';
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
 import {selectChannelVoiceMembers} from '@app/features/voice/engine/ChannelVoiceMembers';
 import {watchFluxerVoiceDeepFilterModule} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceDeepFilterModule';
 import {
@@ -20,17 +21,15 @@ import FluxerVoiceGoLive from '@app/features/voice/engine/fluxer_voice/FluxerVoi
 import {fluxerVoiceIdentityTransport} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceIdentityTransport';
 import {noteFluxerVoiceNoiseFallback} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceNoiseNotice';
 import {
-	isFluxerVoiceRoom,
 	protectedDAVEIdentityDatabase,
 	registerFluxerVoiceRoom,
-	VoiceRoomEngine,
+	setFluxerVoiceMeshUnreachable,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import {
 	fluxerVoiceStreamTargets,
 	subscribeFluxerVoiceStreamTargets,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceStreamTargets';
 import {showFluxerVoiceOwnStreamEnded} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceStreamWatchNotice';
-import {isVoiceMeshRoom} from '@app/features/voice/engine/mesh/VoiceMeshRoom';
 import {isPushToTalkActiveFromAppState} from '@app/features/voice/engine/VoiceAudioControls';
 import {getEffectiveAudioState} from '@app/features/voice/engine/VoiceEffectiveAudioState';
 import {
@@ -42,6 +41,7 @@ import CallMediaPrefs from '@app/features/voice/state/CallMediaPrefs';
 import CallState from '@app/features/voice/state/CallState';
 import VoiceCallViewPresence from '@app/features/voice/state/VoiceCallViewPresence';
 import VoiceGalleryView from '@app/features/voice/state/VoiceGalleryView';
+import VoiceP2pConsent from '@app/features/voice/state/VoiceP2pConsent';
 import VoiceSavedIdentity, {noteDeviceVoiceIdentitySaved} from '@app/features/voice/state/VoiceSavedIdentity';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import NoiseSuppressionAvailability from '@app/features/voice/utils/noise_suppression/NoiseSuppressionAvailability';
@@ -49,11 +49,14 @@ import {getVoiceChannelPermissions} from '@app/features/voice/utils/VoicePermiss
 import {resolveFluxerVoiceCaptureFromState} from '@app/features/voice/utils/VoiceProcessingProfile';
 import Window from '@app/features/window/state/Window';
 import type {VoiceFluxerVoiceOutcomeReportRequest} from '@fluxer/schema/src/domains/voice/VoiceFluxerVoiceOutcomeReportSchemas';
+import {NsMode} from '@fluxer/voice_client/policy';
 import type {
 	FluxerVoiceCallView,
 	FluxerVoiceCallViewSource,
 	FluxerVoiceCaptureProcessing,
 	FluxerVoiceLiveVideoCapSource,
+	FluxerVoiceMediaRoom,
+	FluxerVoiceMediaRoomFactory,
 	FluxerVoiceMembersExpectedSource,
 	FluxerVoiceOutcomeReport,
 	FluxerVoicePrioritySpeakerSource,
@@ -62,8 +65,7 @@ import type {
 	FluxerVoiceSelfDeafSource,
 	FluxerVoiceTargetOptions,
 	NativeScreenWindowShown,
-} from '@fluxer/voice_client/livekit';
-import {NsMode} from '@fluxer/voice_client/policy';
+} from '@fluxer/voice_client/room';
 import {
 	type FluxerVoiceStageJoin,
 	type FluxerVoiceStagePromotion,
@@ -72,8 +74,9 @@ import {
 	VoiceConnectStep,
 	voiceConnectTimeline,
 } from '@fluxer/voice_client/support';
-import {Room, RoomEvent, type RoomOptions} from 'livekit-client';
 import {compareStructural, observable, runInAction} from 'mobx';
+
+const FLUXER_VOICE_APP_VIDEO_CODECS: ReadonlyArray<VideoCodec> = ['vp8', 'h264', 'vp9', 'av1', 'h265'];
 
 export type FluxerVoiceRoomTarget = Omit<
 	FluxerVoiceTargetOptions,
@@ -84,6 +87,8 @@ export type FluxerVoiceRoomTarget = Omit<
 	| 'streamWatch'
 	| 'quality'
 	| 'migration'
+	| 'direct'
+	| 'directEnabled'
 	| 'engine'
 	| 'onEnhancedNoiseAvailability'
 	| 'onNoiseSuppressionFallback'
@@ -96,26 +101,36 @@ export type FluxerVoiceRoomTarget = Omit<
 	| 'packetPriority'
 >;
 
-export interface FluxerVoiceRoomStage {
+export interface FluxerVoiceRoomStage<R extends object> {
 	readonly join: FluxerVoiceStageJoin;
 	readonly ownVoiceState: () => FluxerVoiceStageVoiceState | null;
-	readonly promoted: (room: Room, promotion: FluxerVoiceStagePromotion) => void;
-	readonly demoted: (room: Room) => void;
+	readonly promoted: (room: R, promotion: FluxerVoiceStagePromotion) => void;
+	readonly demoted: (room: R) => void;
 }
 
 export interface FluxerVoiceRoomHeldPlayout {
 	readonly onFirstAudioDecoded: () => void;
 }
 
-export interface FluxerVoiceRoomGrant {
+export interface FluxerVoiceRoomGrant<R extends object> {
 	readonly regionId: string | null;
 	readonly nativeDesktop: boolean;
-	readonly stage: FluxerVoiceRoomStage | null;
+	readonly stage: FluxerVoiceRoomStage<R> | null;
 	readonly heldPlayout: FluxerVoiceRoomHeldPlayout | null;
 }
 
-function loadFluxerVoiceClient(): Promise<typeof import('@fluxer/voice_client/livekit')> {
-	return import(/* webpackChunkName: "fluxer-voice" */ '@fluxer/voice_client/livekit');
+export interface FluxerVoiceRoomMountEvents {
+	readonly connected: () => void;
+	readonly disconnected: () => void;
+}
+
+export type FluxerVoiceRoomMount<R extends object> = (
+	rooms: FluxerVoiceMediaRoomFactory,
+	events: FluxerVoiceRoomMountEvents,
+) => R;
+
+function loadFluxerVoiceClient(): Promise<typeof import('@fluxer/voice_client/room')> {
+	return import(/* webpackChunkName: "fluxer-voice" */ '@fluxer/voice_client/room');
 }
 
 const fluxerVoicePrewarmLogger = new Logger('FluxerVoice');
@@ -140,14 +155,16 @@ export function noteFluxerVoiceClientGrant(nativeDesktop: boolean): void {
 	);
 }
 
-export async function createFluxerVoiceRoom(
-	roomOptions: RoomOptions,
+export async function mountFluxerVoiceRoom<R extends object>(
 	target: FluxerVoiceRoomTarget,
-	grant: FluxerVoiceRoomGrant,
-): Promise<Room> {
+	grant: FluxerVoiceRoomGrant<R>,
+	mount: FluxerVoiceRoomMount<R>,
+): Promise<R> {
 	const {
+		AudioSource,
 		DAVEIdentityPersistence,
 		DAVEIdentityStore,
+		FluxerVoiceDirectView,
 		FluxerVoiceMigration,
 		FluxerVoiceMoveOutcome,
 		FluxerVoiceOutcomeReporter,
@@ -156,33 +173,17 @@ export async function createFluxerVoiceRoom(
 		FluxerVoiceSender,
 		FluxerVoiceStreamWatch,
 		FluxerVoiceConnectMark,
-		attachFluxerVoiceRoom,
 		mediaProtectionForJoin,
 		createFluxerVoiceTarget,
 		fluxerVoiceEngineDiagnostic,
-		fluxerVoiceEngineFactory,
+		fluxerVoiceRoomFactory,
 		fluxerVoiceNativeFailure,
 		FluxerVoiceEngineKind,
 		FluxerVoiceNativeHostMark,
 		fluxerVoicePrewarmState,
-		fluxerVoiceRoomCallQoe,
-		fluxerVoiceRoomLocalSpeaking,
-		holdFluxerVoiceRoomCapture,
-		fluxerVoiceRoomStats,
-		fluxerVoiceRoomScreenCodec,
-		fluxerVoiceRoomSessionDiagnostics,
 		loadFluxerVoiceCodecs,
 		nativeScreenShareFactory,
 		selectFluxerVoiceEngine,
-		setFluxerVoiceRoomOutputDevice,
-		setFluxerVoiceRoomPan,
-		setFluxerVoiceRoomReceiveOnly,
-		setFluxerVoiceRoomRemoteVolume,
-		setFluxerVoiceRoomStreamsOutputDevice,
-		presentFluxerVoiceRoomRemoteVideo,
-		rejoinFluxerVoiceRoom,
-		showFluxerVoiceRoomLocalPreviews,
-		silenceFluxerVoiceRoomOutbound,
 		windowShownNativeScreenEnvironment,
 		FluxerVoiceAssets,
 	} = await loadFluxerVoiceClient();
@@ -218,13 +219,14 @@ export async function createFluxerVoiceRoom(
 	const stage = grant.stage;
 	const heldPlayout = grant.heldPlayout;
 	const playoutHeld = observable.box(heldPlayout !== null);
-	let stageRoom: Room | null = null;
+	let stageRoom: R | null = null;
+	let voiceRooms: FluxerVoiceMediaRoomFactory | null = null;
 	const stageGate =
 		stage === null
 			? null
 			: new FluxerVoiceStagePublishGate(stage.join, target.connectionId, {
 					setReceiveOnly: (receiveOnly) => {
-						if (stageRoom !== null) setFluxerVoiceRoomReceiveOnly(stageRoom, receiveOnly);
+						if (stageRoom !== null) voiceRooms?.current()?.setReceiveOnly(receiveOnly);
 					},
 					promoted: (promotion) => {
 						if (stageRoom !== null) stage.promoted(stageRoom, promotion);
@@ -234,6 +236,16 @@ export async function createFluxerVoiceRoom(
 					},
 				});
 	let stopStage: (() => void) | null = null;
+	let stopDirectConsent: (() => void) | null = null;
+	const direct = new FluxerVoiceDirectView();
+	const stopMeshUnreachable = direct.subscribe(() => {
+		const snapshot = direct.snapshot;
+		setFluxerVoiceMeshUnreachable(
+			snapshot.mode === 'mesh'
+				? snapshot.links.filter((link) => link.state === 'unreachable').map((link) => link.connectionId)
+				: [],
+		);
+	});
 	let reporter: InstanceType<typeof FluxerVoiceOutcomeReporter> | null = null;
 	let released = false;
 	const noiseOwner: object = {};
@@ -254,6 +266,11 @@ export async function createFluxerVoiceRoom(
 		reporter?.end();
 		stopStage?.();
 		stopStage = null;
+		stopDirectConsent?.();
+		stopDirectConsent = null;
+		stopMeshUnreachable();
+		setFluxerVoiceMeshUnreachable([]);
+		direct.dispose();
 		stageGate?.dispose();
 		if (engine.kind !== FluxerVoiceEngineKind.NATIVE) return;
 		engine.hosts.release();
@@ -266,6 +283,9 @@ export async function createFluxerVoiceRoom(
 				? DAVEIdentityPersistence.DEVICE
 				: DAVEIdentityPersistence.EPHEMERAL;
 		if (identityPersistence === DAVEIdentityPersistence.DEVICE) noteDeviceVoiceIdentitySaved();
+		const encodeCodecs = FLUXER_VOICE_APP_VIDEO_CODECS.filter((codec) =>
+			codecs.some((offered) => offered.type === 'video' && offered.encode && offered.name.toLowerCase() === codec),
+		);
 		const videoCodecVersion = observable.box(0);
 		const privacy = new FluxerVoicePrivacy({
 			localKey: {userId: target.userId, sessionId: target.connectionId},
@@ -304,7 +324,7 @@ export async function createFluxerVoiceRoom(
 				? engine.capabilities.screenEncoders.filter((encoder) => encoder.hardware).map(({codec}) => codec)
 				: [],
 		);
-		const engines = fluxerVoiceEngineFactory(
+		const rooms = fluxerVoiceRoomFactory(
 			createFluxerVoiceTarget(
 				{
 					...target,
@@ -315,6 +335,8 @@ export async function createFluxerVoiceRoom(
 					privacy,
 					quality,
 					migration,
+					direct,
+					directEnabled: stage === null,
 					engine,
 					onEnhancedNoiseAvailability: (available) => {
 						if (enhancedNoise !== null) enhancedNoise = available;
@@ -361,27 +383,23 @@ export async function createFluxerVoiceRoom(
 					noteFluxerVoiceScreenEncoder(report, screenEncoderMode, hardwareScreenCodecs.has(report.codec)),
 			},
 		);
-		const room = new Room({
-			...roomOptions,
-			dynacast: false,
-			e2ee: undefined,
-			encryption: undefined,
-			publishDefaults: {...roomOptions.publishDefaults, simulcast: false, backupCodec: false},
-			createEngine: engines.createEngine,
+		voiceRooms = rooms;
+		const current = (): FluxerVoiceMediaRoom | null => rooms.current();
+		let sessionReporter: InstanceType<typeof FluxerVoiceOutcomeReporter> | null = null;
+		const room = mount(rooms, {
+			connected: () => sessionReporter?.noteConnected(),
+			disconnected: () => runInAction(() => mediaConnecting.set(false)),
 		});
-		attachFluxerVoiceRoom(room);
-		const sessionReporter = new FluxerVoiceOutcomeReporter({
+		sessionReporter = new FluxerVoiceOutcomeReporter({
 			connectionId: target.connectionId,
 			choice: engine,
 			nativeFailure: fluxerVoiceNativeFailure,
-			outcome: engines.outcome,
+			outcome: rooms.outcome,
 			client: fluxerVoiceReportClient(),
-			qoe: () => fluxerVoiceRoomCallQoe(room),
+			qoe: () => current()?.fluxerVoiceCallQoe ?? null,
 			send: sendFluxerVoiceOutcomeReport,
 		});
 		reporter = sessionReporter;
-		room.once(RoomEvent.Connected, () => sessionReporter.noteConnected());
-		room.once(RoomEvent.Disconnected, () => runInAction(() => mediaConnecting.set(false)));
 		voiceConnectTimeline.mark(VoiceConnectStep.ROOM_CREATED);
 		registerFluxerVoiceRoom(room, {
 			regionId: () => regionId.get(),
@@ -390,34 +408,42 @@ export async function createFluxerVoiceRoom(
 			releaseEngine,
 			claimNoiseState,
 			privacy: stageGate === null ? privacy : null,
+			direct: stageGate === null ? direct : null,
 			stageRole: () => stageGate?.role ?? null,
-			sessionDiagnostics: () => fluxerVoiceRoomSessionDiagnostics(room),
-			stats: () => fluxerVoiceRoomStats(room),
+			voiceRoom: current,
+			sessionDiagnostics: () => current()?.fluxerVoiceSessionDiagnostics ?? null,
+			stats: () => current()?.fluxerVoiceStats ?? null,
 			captureProcessing: () => captureProcessing.get(),
 			nativeCapture: engine.kind === FluxerVoiceEngineKind.NATIVE,
-			localSpeaking: () => fluxerVoiceRoomLocalSpeaking(room),
-			outcome: engines.outcome,
-			setPan: (identity, pan) => setFluxerVoiceRoomPan(room, identity, pan),
+			localSpeaking: () => current()?.localMicrophoneSpeaking ?? false,
+			outcome: rooms.outcome,
+			setPan: (identity, pan) => current()?.setRemotePan(identity, pan),
 			setRemoteVolume: (identity, screenAudio, volume, muted) =>
-				setFluxerVoiceRoomRemoteVolume(room, identity, screenAudio, volume, muted),
-			silenceOutbound: () => silenceFluxerVoiceRoomOutbound(room),
+				current()?.setRemoteVolume(
+					identity,
+					screenAudio ? AudioSource.SCREEN_AUDIO : AudioSource.MICROPHONE,
+					volume,
+					muted,
+				),
+			silenceOutbound: () => current()?.silenceOutbound(),
 			playoutContext: () => (engine.kind === FluxerVoiceEngineKind.NATIVE ? null : getSharedVoiceAudioContext()),
-			rejoin: () => rejoinFluxerVoiceRoom(room),
+			rejoin: () => current()?.requestRejoin(),
 			holdPlayout: (held) => runInAction(() => playoutHeld.set(held)),
-			holdCapture: (held) => holdFluxerVoiceRoomCapture(room, held),
+			holdCapture: (held) => current()?.setCaptureHeld(held),
 			setOutputDevice: (deviceId) => {
-				setFluxerVoiceRoomOutputDevice(room, deviceId).catch((error: unknown) =>
-					target.logger.warn('voice.fluxer_voice_output_device.failed', {error}),
-				);
+				current()
+					?.setOutputDevice(deviceId)
+					.catch((error: unknown) => target.logger.warn('voice.fluxer_voice_output_device.failed', {error}));
 			},
 			setStreamsOutputDevice: (deviceId) => {
-				setFluxerVoiceRoomStreamsOutputDevice(room, deviceId).catch((error: unknown) =>
-					target.logger.warn('voice.fluxer_voice_streams_output_device.failed', {error}),
-				);
+				current()
+					?.setStreamsOutputDevice(deviceId)
+					.catch((error: unknown) => target.logger.warn('voice.fluxer_voice_streams_output_device.failed', {error}));
 			},
+			encodeCodecs,
 			screenCodec: () => {
 				videoCodecVersion.get();
-				return fluxerVoiceRoomScreenCodec(room);
+				return current()?.fluxerVoiceScreenCodec ?? null;
 			},
 			streamWatch,
 			quality,
@@ -434,11 +460,11 @@ export async function createFluxerVoiceRoom(
 					: null,
 			nativeHardwareEncoders:
 				engine.kind === FluxerVoiceEngineKind.NATIVE ? (engine.capabilities.hardwareEncoders ?? []) : null,
-			showLocalVideoPreviews: (video) => showFluxerVoiceRoomLocalPreviews(room, video),
+			showLocalVideoPreviews: (video) => current()?.showLocalPreviews(video) ?? (() => {}),
 			presentRemoteVideo: (identity, source, ownerDocument, listener) =>
-				presentFluxerVoiceRoomRemoteVideo(room, identity, source, ownerDocument, listener),
+				current()?.presentRemoteVideo(identity, source, ownerDocument, listener) ?? (() => {}),
+			senderHandle: (sender) => (sender instanceof FluxerVoiceSender ? sender : null),
 			watchLoweredFrameRate: (sender, listener) => {
-				if (!(sender instanceof FluxerVoiceSender)) return () => {};
 				const reset = (): void => listener(null);
 				sender.on('rateLowered', listener);
 				sender.on('rateReset', reset);
@@ -448,6 +474,15 @@ export async function createFluxerVoiceRoom(
 				};
 			},
 		});
+		stopDirectConsent = safeReaction(
+			() => ({
+				consent: VoiceP2pConsent.isAgreed(target.channelId),
+				relayOnly: VoiceP2pConsent.relayOnly,
+				seq: VoiceP2pConsent.seq,
+			}),
+			({consent, relayOnly, seq}) => direct.setConsent(consent, relayOnly, seq),
+			{fireImmediately: true, equals: compareStructural},
+		);
 		if (stage !== null && stageGate !== null) {
 			stageRoom = room;
 			stopStage = safeReaction(
@@ -574,14 +609,4 @@ export function fluxerVoiceCaptureTargetOptions(): FluxerVoiceCaptureTargetOptio
 			NoiseSuppressionAvailability.markBackendFailed('deep_filter', stage === 'load' ? 'build' : 'runtime', Date.now()),
 		onDeepFilterPending: (pending) => NoiseSuppressionAvailability.setDeepFilterPending(pending),
 	};
-}
-
-export function isNonSfuRoom(room: Room): boolean {
-	return isVoiceMeshRoom(room) || isFluxerVoiceRoom(room);
-}
-
-export function voiceRoomEngine(room: Room): VoiceRoomEngine {
-	if (isFluxerVoiceRoom(room)) return VoiceRoomEngine.FLUXER_VOICE;
-	if (isVoiceMeshRoom(room)) return VoiceRoomEngine.MESH;
-	return VoiceRoomEngine.SFU;
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
 import SoftwareEncoderWarning from '@app/features/voice/state/SoftwareEncoderWarning';
 import {classifyVideoDecoderAcceleration} from '@app/features/voice/utils/VideoAccelerationClassification';
-import type {VideoCodec} from 'livekit-client';
 
 const logger = new Logger('ScreenShareCodecDiagnostics');
 const DECODE_SAMPLE_INTERVAL_MS = 5000;

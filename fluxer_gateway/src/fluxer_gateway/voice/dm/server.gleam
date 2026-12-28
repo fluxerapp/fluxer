@@ -27,6 +27,7 @@ import fluxer_gateway/voice/geo.{type Geo}
 import fluxer_gateway/voice/guild_state
 import fluxer_gateway/voice/metrics as voice_metrics
 import fluxer_gateway/voice/p2p
+import fluxer_gateway/voice/permission_sync
 import fluxer_gateway/voice/registry
 import fluxer_gateway/voice/store.{type Store}
 import fluxer_gateway/voice/stream_key
@@ -78,6 +79,7 @@ pub type DmUpdate {
     e2ee_capable: Bool,
     bot: Bool,
     p2p: Option(Bool),
+    p2p_seq: Option(Int),
     country_code: Option(String),
     fluxer_voice: Bool,
     client_os: Option(engine.ClientOs),
@@ -1216,14 +1218,7 @@ fn engine_admission(
   ))
   engine.join_decision(update.fluxer_voice, facts.room_engine)
   |> result.replace(facts)
-  |> result.replace_error(engine.refusal(update.bot))
-}
-
-fn declined(reason: GatewayError, bot: Bool) -> GatewayError {
-  case reason {
-    error.VoiceEngineUnsupported -> engine.refusal(bot)
-    other -> other
-  }
+  |> result.replace_error(error.VoiceEngineUnsupported)
 }
 
 fn join_decision(
@@ -1284,7 +1279,14 @@ fn admit(
       facts: Some(facts),
       client_os: update.client_os,
     )
-  use outcome <- result.try(token.fetch(request, False))
+  let direct =
+    p2p.direct_consent(
+      agreed: p2p.agreed(update.p2p, update.bot),
+      fluxer_voice: update.fluxer_voice,
+      enabled: rollout.fluxer_voice_direct(),
+    )
+    |> p2p.direct_fields(decision)
+  use outcome <- result.try(token.fetch_with(request, False, direct))
   use #(admission, granted) <- result.try(case outcome {
     token.Granted(granted) ->
       Ok(#(p2p.admit(decision, p2p.SfuGrant), SfuToken(granted)))
@@ -1293,9 +1295,9 @@ fn admit(
       case existing, update.fluxer_voice {
         None, True ->
           Ok(#(p2p.admit(decision, p2p.SfuGrant), FluxerVoiceToken(grant)))
-        _, _ -> Error(engine.refusal(update.bot))
+        _, _ -> Error(error.VoiceEngineUnsupported)
       }
-    token.Declined(reason) -> Error(declined(reason, update.bot))
+    token.Declined(reason) -> Error(reason)
   })
   use Nil <- result.try(case granted {
     FluxerVoiceToken(_) -> Ok(Nil)
@@ -1549,7 +1551,7 @@ fn move_admission(
   let moving = entry.connection_id(current)
   use <- bool.guard(
     entry.is_fluxer_voice(current) || update.fluxer_voice,
-    Error(engine.refusal(update.bot)),
+    Error(error.VoiceEngineUnsupported),
   )
   engine_admission(
     dm,
@@ -1668,6 +1670,22 @@ fn update_in_place(
   let updated =
     refreshed(dm, channel, current, update, keys)
     |> entry.set_p2p(entry.is_p2p(current) && !p2p.declined(update.p2p))
+  case
+    p2p.declined(update.p2p)
+    && entry.is_fluxer_voice(current)
+    && rollout.fluxer_voice_direct()
+  {
+    True ->
+      permission_sync.enqueue_direct_consent(
+        None,
+        channel,
+        user(dm),
+        entry.connection_id(current),
+        False,
+        update.p2p_seq,
+      )
+    False -> Nil
+  }
   let dm = case entry.is_fluxer_voice(current) {
     True -> store_entry(dm, updated)
     False -> keep(dm, channel, updated)

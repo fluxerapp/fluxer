@@ -47,6 +47,15 @@ impl PacketClass {
             Self::Video => DSCP_AF41,
         }
     }
+
+    #[must_use]
+    pub const fn from_dscp(dscp: u8) -> Option<Self> {
+        match dscp {
+            DSCP_EF => Some(Self::Voice),
+            DSCP_AF41 => Some(Self::Video),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -351,7 +360,7 @@ impl AsyncUdpSocket for ConnectionSocket {
 }
 
 #[cfg(windows)]
-mod qwave {
+pub(crate) mod qwave {
     use std::ffi::c_void;
     use std::net::SocketAddr;
     use std::os::windows::io::RawSocket;
@@ -454,7 +463,7 @@ mod qwave {
         unsafe { GetProcAddress(module, name.as_ptr()) }
     }
 
-    pub(super) struct Flow {
+    pub(crate) struct Flow {
         api: &'static Api,
         handle: HANDLE,
         socket: SOCKET,
@@ -472,7 +481,7 @@ mod qwave {
     }
 
     impl Flow {
-        pub(super) fn add(
+        pub(crate) fn add(
             socket: RawSocket,
             remote: SocketAddr,
             class: PacketClass,
@@ -509,7 +518,7 @@ mod qwave {
             Some(flow)
         }
 
-        pub(super) fn set(&self, class: PacketClass) -> bool {
+        pub(crate) fn set(&self, class: PacketClass) -> bool {
             let traffic = traffic_type(class);
             let set = unsafe {
                 (self.api.set_flow)(

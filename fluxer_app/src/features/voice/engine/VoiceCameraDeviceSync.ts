@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {Room} from '@app/features/voice/call/CallModel';
 import {
 	getLocalCameraPublications,
 	getLocalPublicationMediaStreamTrack,
 } from '@app/features/voice/engine/VoiceTrackPublicationUtils';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {voiceDeviceManager} from '@app/features/voice/utils/VoiceDeviceManager';
-import type {Room} from 'livekit-client';
 
 function readActiveCameraDeviceId(room: Room): string | null {
 	const participant = room.localParticipant;

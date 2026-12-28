@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from 'node:assert/strict';
+import {type Participant, type Room, Track, type TrackPublication} from '@app/features/voice/call/CallModel';
 import type {LivekitParticipantSnapshot} from '@app/features/voice/engine/VoiceParticipantStateMachine';
 import {asVoiceConnectionQuality, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import {assertNonNullObject, assertString} from '@app/features/voice/engine/v2/VoiceEngineV2AppAdapterAssertions';
@@ -11,8 +12,6 @@ import type {
 	VoiceEngineV2Track,
 } from '@fluxer/voice_engine_v2/src/protocol/types';
 import type {VoiceEngineV2Controller} from '@fluxer/voice_engine_v2/src/runtime/VoiceEngineV2Controller';
-import type {Participant, Room, TrackPublication} from 'livekit-client';
-import {Track} from 'livekit-client';
 
 const MAX_DISCARDED_CONNECTION_IDS = 4096;
 

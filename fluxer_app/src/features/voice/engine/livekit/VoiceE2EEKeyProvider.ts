@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {ExternalE2EEKeyProvider, type Room} from 'livekit-client';
+import type {Room} from '@app/features/voice/call/CallModel';
+import {ExternalE2EEKeyProvider} from 'livekit-client';
 
 const roomE2EEWorkers = new WeakMap<Room, Worker>();
 

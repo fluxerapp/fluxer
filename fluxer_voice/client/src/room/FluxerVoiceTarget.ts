@@ -17,8 +17,8 @@ import {
 	type MediaAddressFamily,
 	type MediaPumpCapabilities,
 	type MediaPumpChannel,
-	NATIVE_MEDIA_PUMP_CAPABILITIES,
 	type NoiseStageFailure,
+	nativeMediaPumpCapabilities,
 	WEB_MEDIA_PUMP_CAPABILITIES,
 } from '../media/MediaPumpProtocol';
 import {type MediaWorkerPrewarmState, mediaWorkerPrewarm} from '../media/MediaWorkerPrewarm';
@@ -46,6 +46,7 @@ import {
 import {VoiceCameraCodecContract} from '../protocol/VoiceOpcode.generated';
 import {type StreamParameters, VoiceVideoSource} from '../protocol/VoiceProtocol';
 import {decodeVoiceQosClaim, type VoiceQosClaim} from '../protocol/VoiceQos';
+import type {FluxerVoiceDirectView} from '../session/FluxerVoiceDirect';
 import type {FluxerVoiceMigration} from '../session/FluxerVoiceMigration';
 import type {FluxerVoiceQuality} from '../session/FluxerVoiceQuality';
 import {
@@ -60,8 +61,8 @@ import type {VoiceTimers} from '../signalling/VoiceGatewaySocketContracts';
 import {createBrowserVoiceGatewayFactory} from '../signalling/VoiceGatewaySocketFactory';
 import {FluxerVoiceAssets} from './FluxerVoiceAssets';
 import type {FluxerVoiceCaptureSource} from './FluxerVoiceCaptureProcessing';
-import type {FluxerVoiceEngineTarget} from './FluxerVoiceEngine';
 import {FluxerVoiceRemoteMedia, remoteVideoSurfaceKindForUserAgent} from './FluxerVoiceRemoteMedia';
+import type {FluxerVoiceEngineTarget} from './FluxerVoiceRoom';
 
 const CODEC_PROBE_WIDTH = 640;
 const CODEC_PROBE_HEIGHT = 360;
@@ -92,6 +93,8 @@ export interface FluxerVoiceTargetOptions {
 	readonly privacy: FluxerVoicePrivacy;
 	readonly quality: FluxerVoiceQuality;
 	readonly migration: FluxerVoiceMigration;
+	readonly direct: FluxerVoiceDirectView;
+	readonly directEnabled: boolean;
 	readonly engine: FluxerVoiceEngineChoice;
 	readonly screenEncoderMode?: NativeScreenEncoderMode;
 	readonly buildIdentity: (userId: string, connectionId: string) => string;
@@ -390,7 +393,10 @@ export function fluxerVoicePumpEngine(
 	deepFilter: () => boolean,
 ): FluxerVoicePumpEngine {
 	if (engine.kind === FluxerVoiceEngineKind.NATIVE) {
-		return {capabilities: NATIVE_MEDIA_PUMP_CAPABILITIES, createChannel: () => engine.hosts.createChannel()};
+		return {
+			capabilities: nativeMediaPumpCapabilities(engine.capabilities.direct === true),
+			createChannel: () => engine.hosts.createChannel(),
+		};
 	}
 	const assets = fluxerVoiceCoreAssets();
 	return {
@@ -448,6 +454,7 @@ export function createFluxerVoiceTarget(
 				staticClientSessionId: options.staticClientSessionId,
 				identityTransport: options.identityTransport,
 				streams: streams.filter((stream) => stream.type !== LocalSendStreamType.SCREEN),
+				screenStreams: streams.filter((stream) => stream.type === LocalSendStreamType.SCREEN),
 				codecs: advertised,
 				assets: fluxerVoiceCoreAssets(),
 				logger,
@@ -462,12 +469,14 @@ export function createFluxerVoiceTarget(
 				earlyMedia: earlyMediaOf(options.mediaTransport),
 				hasRemoteMembers: options.hasRemoteMembers,
 				migrate: true,
+				direct: options.directEnabled,
 				mediaProtection: options.mediaProtection,
 				receiveOnly: options.receiveOnly(),
 				packetPriority: options.packetPriority(),
 				selfDeaf,
 			});
 			options.privacy.attach(session);
+			options.direct.attach(session);
 			options.quality.attach(session);
 			options.migration.attach(session);
 			session.on('handshake', () => options.onHandshake());

@@ -58,6 +58,7 @@ export interface VoiceOpsRuntimeHooks {
 	recordGrant(inputs: VoiceOpsGrantInputs): Promise<void>;
 	recordStreamServer(connectionId: string, serverId: string): Promise<void>;
 	nativeDesktopOf(connectionId: string): Promise<boolean | null>;
+	grantServerOf(connectionId: string): Promise<{regionId: string; serverId: string} | null>;
 	replaceResult(result: VoiceOpsReplaceResult): Promise<void>;
 	legacyReplaceReady(): Promise<boolean>;
 	tokenRpc(durationMs: number, minted: boolean): Promise<void>;
@@ -219,6 +220,19 @@ export async function voiceOpsNativeDesktopOf(connectionId: string): Promise<boo
 		return await target.nativeDesktopOf(connectionId);
 	} catch (error) {
 		Logger.warn({error, connectionId}, 'fluxer_voice previous native desktop grant unreadable');
+		return null;
+	}
+}
+
+export async function voiceOpsGrantServerOf(
+	connectionId: string,
+): Promise<{regionId: string; serverId: string} | null> {
+	const target = runtime;
+	if (target === null) return null;
+	try {
+		return await target.grantServerOf(connectionId);
+	} catch (error) {
+		Logger.warn({error, connectionId}, 'fluxer_voice grant server unreadable');
 		return null;
 	}
 }

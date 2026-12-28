@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
+import {TrackEvent} from '@app/features/voice/call/CallModel';
 import type {VoiceMediaGraphTrackInfo} from '@app/features/voice/engine/VoiceMediaGraphStats';
 import {asVoiceTrackSource, VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
-import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
-import {TrackEvent} from 'livekit-client';
 import {useEffect, useState} from 'react';
 
 type StreamTrackInfo = VoiceMediaGraphTrackInfo;

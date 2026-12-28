@@ -8,6 +8,7 @@ import {CheckboxItem, MenuGroupLabel, SubMenu as MenuItemSubmenu} from '@app/fea
 import {MenuGroup} from '@app/features/ui/action_menu/MenuGroup';
 import {MenuItemRadio} from '@app/features/ui/action_menu/MenuItemRadio';
 import {getElectronAPI, supportsDesktopScreenShareAudioCapture} from '@app/features/ui/utils/NativeUtils';
+import type {Track} from '@app/features/voice/call/CallModel';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import {AudioSourcePickerLinuxSubmenu} from '@app/features/voice/components/AudioSourcePickerLinux';
 import styles from '@app/features/voice/components/StreamSettingsMenuContent.module.css';
@@ -22,10 +23,10 @@ import {
 	selectStreamSettingsQualityMenuState,
 } from '@app/features/voice/components/StreamSettingsMenuContentStateMachine';
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
-import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import {
 	configuredFluxerVoiceScreenRates,
+	getPreferredScreenShareCodec,
 	probeConfiguredFluxerVoiceScreenRate,
 	resolveConfiguredScreenShareTarget,
 } from '@app/features/voice/engine/voice_screen_share_manager/shared';
@@ -92,7 +93,6 @@ import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
 import {AtomIcon, MicrophoneIcon, WaveformIcon} from '@phosphor-icons/react';
-import type {Track} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 
@@ -274,7 +274,7 @@ async function runActiveStreamSettingsPush(
 		target,
 		sourceDimensions,
 		includeAudio,
-		videoCodec: ScreenShareCodecNegotiation.selectScreenShareCodec(VoiceSettings.getPreferredScreenShareCodec()),
+		videoCodec: getPreferredScreenShareCodec(),
 		preferredDisplaySurface,
 	});
 	const localParticipant = MediaEngine.room?.localParticipant ?? null;

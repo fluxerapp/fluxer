@@ -306,6 +306,20 @@ impl ChannelGraph {
         true
     }
 
+    pub fn set_channel_mesh(&mut self, channel: &str, mesh: bool) -> bool {
+        let Some(entry) = self.channels.get(channel) else {
+            return false;
+        };
+        entry.mesh.store(mesh, std::sync::atomic::Ordering::Release);
+        true
+    }
+
+    pub(crate) fn channel_mesh(&self, channel: &str) -> Option<Arc<std::sync::atomic::AtomicBool>> {
+        self.channels
+            .get(channel)
+            .map(|entry| Arc::clone(&entry.mesh))
+    }
+
     pub(crate) fn take_teardown_barriers(&mut self, channel: &str) -> Vec<MediaWriteBarrier> {
         self.channels
             .get_mut(channel)

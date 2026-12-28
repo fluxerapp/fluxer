@@ -356,14 +356,14 @@ function generateGuildAccessPermissionSpec(i18n: I18n): PermissionSpec {
 	};
 }
 
-function generateGuildVoicePermissionSpec(i18n: I18n): PermissionSpec {
+function generateGuildVoicePermissionSpec(i18n: I18n, soundboard: boolean): PermissionSpec {
 	return {
 		title: formatPermissionCategoryLabel(i18n, 'audioVideo'),
 		permissions: [
 			makePermissionEntry(i18n, Permissions.CONNECT),
 			makePermissionEntry(i18n, Permissions.SPEAK),
 			makePermissionEntry(i18n, Permissions.STREAM),
-			...(isSoundboardEnabled()
+			...(soundboard
 				? [
 						makePermissionEntry(i18n, Permissions.USE_SOUNDBOARD),
 						makePermissionEntry(i18n, Permissions.USE_EXTERNAL_SOUNDS),
@@ -422,14 +422,14 @@ function generateChannelTextPermissionSpec(i18n: I18n): PermissionSpec {
 	};
 }
 
-function generateChannelVoicePermissionSpec(i18n: I18n): PermissionSpec {
+function generateChannelVoicePermissionSpec(i18n: I18n, soundboard: boolean): PermissionSpec {
 	return {
 		title: formatPermissionCategoryLabel(i18n, 'audioVideo'),
 		permissions: [
 			makePermissionEntry(i18n, Permissions.CONNECT, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.SPEAK, {scope: 'channel'}),
 			makePermissionEntry(i18n, Permissions.STREAM, {scope: 'channel'}),
-			...(isSoundboardEnabled()
+			...(soundboard
 				? [
 						makePermissionEntry(i18n, Permissions.USE_SOUNDBOARD, {scope: 'channel'}),
 						makePermissionEntry(i18n, Permissions.USE_EXTERNAL_SOUNDS, {scope: 'channel'}),
@@ -543,12 +543,13 @@ function generateForumPermissionSpec(i18n: I18n): PermissionSpec {
 interface PermissionSpecOptions {
 	threads?: boolean;
 	stages?: boolean;
+	soundboard?: boolean;
 }
 
 export function generateChannelPermissionSpecs(
 	i18n: I18n,
 	channelType: number,
-	{threads = false, stages = false}: PermissionSpecOptions = {},
+	{threads = false, stages = false, soundboard = false}: PermissionSpecOptions = {},
 ): Array<PermissionSpec> {
 	const specs = [generateChannelAccessPermissionSpec(i18n), generateChannelGeneralPermissionSpec(i18n)];
 	if (channelType === ChannelTypes.GUILD_STAGE_VOICE) {
@@ -564,7 +565,7 @@ export function generateChannelPermissionSpecs(
 	const isVoiceChannel = channelType === ChannelTypes.GUILD_VOICE;
 	specs.push(generateChannelTextSpecWithThreads(i18n, channelType, threads));
 	if (isVoiceChannel || isCategoryChannel) {
-		specs.push(generateChannelVoicePermissionSpec(i18n));
+		specs.push(generateChannelVoicePermissionSpec(i18n, soundboard));
 	}
 	if (isCategoryChannel && stages) {
 		specs.push(generateStageRequestPermissionSpec(i18n, 'channel'));
@@ -574,7 +575,7 @@ export function generateChannelPermissionSpecs(
 
 export function generatePermissionSpec(
 	i18n: I18n,
-	{threads = false, stages = false}: PermissionSpecOptions = {},
+	{threads = false, stages = false, soundboard = false}: PermissionSpecOptions = {},
 ): Array<PermissionSpec> {
 	const specs = [
 		generateGuildGeneralPermissionSpec(i18n),
@@ -583,7 +584,7 @@ export function generatePermissionSpec(
 			? withThreadPermissions(i18n, generateGuildTextPermissionSpec(i18n), 'guild')
 			: generateGuildTextPermissionSpec(i18n),
 		generateGuildModerationPermissionSpec(i18n),
-		generateGuildVoicePermissionSpec(i18n),
+		generateGuildVoicePermissionSpec(i18n, soundboard),
 	];
 	if (stages) {
 		specs.push(generateStageRequestPermissionSpec(i18n, 'guild'));
@@ -614,7 +615,7 @@ function findPermissionKey(flag: bigint): PermissionKey {
 }
 
 export function getAllBotPermissions(i18n: I18n, options: PermissionSpecOptions = {}): Array<BotPermissionOption> {
-	return generatePermissionSpec(i18n, options).flatMap((spec) =>
+	return generatePermissionSpec(i18n, {soundboard: isSoundboardEnabled(), ...options}).flatMap((spec) =>
 		spec.permissions.map((perm) => ({
 			id: findPermissionKey(perm.flag),
 			label: perm.title,

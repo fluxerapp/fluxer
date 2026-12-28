@@ -14,7 +14,6 @@ export const AdminAuditReadActions = {
 	GET_AUDIT_LOG: 'get_audit_log',
 	GET_GATEWAY_STATS: 'get_gateway_stats',
 	GET_GUILD: 'get_guild',
-	GET_GUILD_FLUXER_VOICE_READINESS: 'get_guild_fluxer_voice_readiness',
 	GET_INSTANCE_CONFIG: 'get_instance_config',
 	GET_LIMIT_CONFIG: 'get_limit_config',
 	GET_MESSAGE: 'get_message',

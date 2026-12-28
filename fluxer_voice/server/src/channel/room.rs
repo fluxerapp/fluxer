@@ -21,6 +21,7 @@ use crate::channel::api::{ChannelCommand, OwnerToken, ParticipantsReply, RoomId,
 use crate::channel::attach::{PendingAttach, Reservation, WaitingAdmission};
 use crate::channel::codec::{CodecRecompute, CodecWindow};
 use crate::channel::fanout::RoomFanout;
+use crate::channel::media::main_screen_frame;
 use crate::channel::peer::PendingLoss;
 use crate::channel::qos::RoomQos;
 use crate::channel::registry::Registry;
@@ -76,6 +77,7 @@ pub struct RoomDeps {
     pub dave_metrics: Arc<DaveTotals>,
     pub ingress: Arc<IngressBudget>,
     pub qos: Arc<NodeQos>,
+    pub direct: Arc<crate::config::DirectConfig>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -106,8 +108,15 @@ pub(super) enum TimerKind {
     SinkRetry,
     QosTick,
     QosStep,
-    Dave { timer: DaveTimer, generation: u64 },
+    Dave {
+        timer: DaveTimer,
+        generation: u64,
+    },
     CommitPacing,
+    Direct {
+        generation: u32,
+        kind: super::direct::DirectTimer,
+    },
 }
 
 #[derive(Debug, Default)]
@@ -179,6 +188,7 @@ pub struct Room {
     pub(super) codec_window: CodecWindow,
     pub(super) codec_recompute: Option<CodecRecompute>,
     pub(super) media_open: bool,
+    pub(super) media_mesh: bool,
     pub(super) media_requested: bool,
     pub(super) admitted_once: bool,
     pub(super) attached_once: bool,
@@ -196,6 +206,7 @@ pub struct Room {
     pub(super) pacing: CommitPacing,
     pub(super) mode: RoomMode,
     pub(super) audio_dtx: Option<bool>,
+    pub(super) direct: super::direct::DirectPair,
     pacing_timer: Option<TimerId>,
     idle_timer: Option<TimerId>,
 }
@@ -230,6 +241,7 @@ impl Room {
             codec_window: CodecWindow::default(),
             codec_recompute: None,
             media_open: false,
+            media_mesh: false,
             media_requested: false,
             admitted_once: false,
             attached_once: false,
@@ -247,6 +259,7 @@ impl Room {
             pacing: CommitPacing::default(),
             mode,
             audio_dtx: None,
+            direct: super::direct::DirectPair::default(),
             pacing_timer: None,
             idle_timer: Some(idle_timer),
         })
@@ -278,15 +291,24 @@ impl Room {
     }
 
     pub(super) async fn open_media(&mut self) -> Result<(), String> {
-        if self.media_open {
-            return Ok(());
-        }
         let channel_id = self.channel_id;
-        self.media_requested = true;
-        self.media(Request::CreateChannel { channel_id }, ATTACH_MEDIA_DEADLINE)
+        if !self.media_open {
+            self.media_requested = true;
+            self.media(Request::CreateChannel { channel_id }, ATTACH_MEDIA_DEADLINE)
+                .await?;
+            self.media_open = true;
+            self.media_mesh = false;
+            self.stage_media_opened();
+        }
+        let mesh = self.direct_mesh_room();
+        if self.media_mesh != mesh {
+            self.media(
+                Request::SetChannelMesh { channel_id, mesh },
+                ATTACH_MEDIA_DEADLINE,
+            )
             .await?;
-        self.media_open = true;
-        self.stage_media_opened();
+            self.media_mesh = mesh;
+        }
         Ok(())
     }
 
@@ -340,6 +362,12 @@ impl Room {
     }
 
     pub(super) fn deliver_now(&mut self, key: &RosterKey, frame: ServerFrame) {
+        if let ServerFrame::Text { op, d } = &frame
+            && main_screen_frame(*op, d)
+            && !self.reads_video_source(key)
+        {
+            return;
+        }
         let frame = self.qos_frame(key, frame);
         self.replay_bytes.sessions = self.roster.len();
         let Some(generation) = self.roster.get(key).map(|peer| peer.entry.generation) else {
@@ -450,6 +478,9 @@ impl Room {
                         self.pacing_timer = None;
                     }
                 }
+                TimerKind::Direct { generation, kind } => {
+                    self.direct_timer(timer, generation, kind);
+                }
                 TimerKind::Dave {
                     timer: dave_timer,
                     generation,
@@ -472,6 +503,7 @@ impl Room {
         self.qos_settle().await;
         self.settle_audio_dtx();
         self.pace_commits();
+        self.settle_direct();
         self.stop_if_empty();
         self.mig_replicate();
         self.span_report();
@@ -482,7 +514,10 @@ impl Room {
     pub async fn command(&mut self, command: ChannelCommand) {
         let membership = !matches!(
             command,
-            ChannelCommand::Speaking { .. } | ChannelCommand::Ack { .. }
+            ChannelCommand::Speaking { .. }
+                | ChannelCommand::Ack { .. }
+                | ChannelCommand::Direct { .. }
+                | ChannelCommand::DirectControl(_)
         );
         self.command_now(command).await;
         self.admit_waiting();
@@ -644,6 +679,16 @@ impl Room {
                 sinks,
             } => self.media_sink_state(&key, generation, &sinks),
             ChannelCommand::Qos(command) => self.qos_command(command).await,
+            ChannelCommand::Direct {
+                key,
+                owner,
+                message,
+            } => {
+                if self.owns(&key, owner) {
+                    self.direct_command(&key, message);
+                }
+            }
+            ChannelCommand::DirectControl(control) => self.direct_control(control),
             ChannelCommand::Terminate { reply } => {
                 self.terminate_call();
                 let _ = reply.send(());
@@ -661,6 +706,7 @@ impl Room {
             self.settle_receive().await;
             self.settle_audio_dtx();
             self.pace_commits();
+            self.settle_direct();
         }
         self.stop_if_empty();
     }
@@ -848,20 +894,20 @@ impl Room {
     }
 
     pub(super) fn release_rounds(&mut self) {
-        if !self.pacing.holding() {
+        if !self.pacing.holding() && !self.direct.holds_rounds() {
             self.step_dave(DaveInput::ReleaseRounds);
         }
     }
 
     pub(super) fn flush_pacing(&mut self) {
         let wave = self.pacing.close_wave();
-        if self.pacing.close_chunk() || wave {
+        if (self.pacing.close_chunk() || wave) && !self.direct.holds_rounds() {
             self.step_dave(DaveInput::ReleaseRounds);
         }
         let chunk = self.pacing.flush();
         if !chunk.is_empty() {
             self.take_chunk(chunk, Instant::now());
-            if self.pacing.close_chunk() {
+            if self.pacing.close_chunk() && !self.direct.holds_rounds() {
                 self.step_dave(DaveInput::ReleaseRounds);
             }
         }

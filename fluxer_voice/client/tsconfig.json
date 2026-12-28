@@ -4,5 +4,5 @@
 		"lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
 		"allowImportingTsExtensions": true
 	},
-	"include": ["src/**/*", "tests/**/*", "../../fluxer_app/pkgs/livekit-client/src/type-polyfills/*.d.ts"]
+	"include": ["src/**/*", "tests/**/*"]
 }

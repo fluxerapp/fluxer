@@ -128,6 +128,7 @@ export interface GatewayVoiceStateUpdateParams {
 	viewer_stream_keys?: ReadonlyArray<string>;
 	connection_id: string | null;
 	p2p?: boolean;
+	p2p_seq?: number;
 	fluxer_voice?: boolean;
 }
 

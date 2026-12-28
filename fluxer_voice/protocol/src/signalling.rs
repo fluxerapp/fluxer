@@ -24,6 +24,8 @@ pub const VOICE_CERTIFICATE_SHA256S_MAX: usize = 2;
 pub const VOICE_RTP_RID_BYTES_MAX: usize = 8;
 pub const VOICE_VIDEO_LAYERS_PER_SOURCE_MAX: usize = 4;
 pub const VOICE_VIDEO_FIELDS: [&str; 4] = ["audio_ssrc", "video_ssrc", "rtx_ssrc", "streams"];
+pub const VOICE_VIDEO_SOURCE_FIELD: &str = "source";
+pub const VOICE_VIDEO_REFUSED_FIELD: &str = "refused";
 pub const VOICE_VIDEO_STREAM_FIELDS: [&str; 6] =
     ["ssrc", "type", "rid", "quality", "rtx_ssrc", "active"];
 pub const VOICE_VIDEO_STREAM_LIMIT_FIELDS: [&str; 3] =
@@ -61,12 +63,16 @@ pub const VOICE_IDENTIFY_FEATURES_FIELD: &str = "features";
 pub const VOICE_FEATURE_AUDIO_DTX: &str = "audio.dtx.v1";
 pub const VOICE_FEATURE_VIDEO_MAX_FPS: &str = "video.max_fps.v1";
 pub const VOICE_FEATURE_SCREEN_RUNG2: &str = "screen.rung2.v1";
-pub const VOICE_NODE_FEATURES: [&str; 3] = [
+pub const VOICE_FEATURE_DIRECT: &str = "direct.v1";
+pub const VOICE_FEATURE_VIDEO_SOURCE: &str = "video.source.v1";
+pub const VOICE_NODE_FEATURES: [&str; 5] = [
     VOICE_FEATURE_AUDIO_DTX,
     VOICE_FEATURE_VIDEO_MAX_FPS,
     VOICE_FEATURE_SCREEN_RUNG2,
+    VOICE_FEATURE_DIRECT,
+    VOICE_FEATURE_VIDEO_SOURCE,
 ];
-pub const VOICE_SESSION_FEATURES: [&str; 1] = [VOICE_FEATURE_AUDIO_DTX];
+pub const VOICE_SESSION_FEATURES: [&str; 2] = [VOICE_FEATURE_AUDIO_DTX, VOICE_FEATURE_VIDEO_SOURCE];
 pub const VOICE_IDENTIFY_FEATURES_MAX: usize = 16;
 pub const VOICE_FEATURE_NAME_BYTES_MAX: usize = 64;
 pub const VOICE_AUDIO_DTX_ENABLED_FIELD: &str = "enabled";
@@ -88,6 +94,8 @@ pub fn voice_migrate_version(offered: u64) -> Option<u16> {
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct VoiceSessionFeatures {
     pub audio_dtx: bool,
+    pub direct: bool,
+    pub video_source: bool,
 }
 
 impl VoiceSessionFeatures {
@@ -102,12 +110,16 @@ impl VoiceSessionFeatures {
             {
                 return None;
             }
-            if name == VOICE_FEATURE_AUDIO_DTX {
-                if features.audio_dtx {
-                    return None;
-                }
-                features.audio_dtx = true;
+            let slot = match name {
+                VOICE_FEATURE_AUDIO_DTX => &mut features.audio_dtx,
+                VOICE_FEATURE_DIRECT => &mut features.direct,
+                VOICE_FEATURE_VIDEO_SOURCE => &mut features.video_source,
+                _ => continue,
+            };
+            if *slot {
+                return None;
             }
+            *slot = true;
         }
         Some(features)
     }
@@ -793,6 +805,46 @@ macro_rules! voice_opcodes {
                 )
             }
 
+            pub const fn requires_direct_negotiation(self) -> bool {
+                matches!(
+                    self,
+                    Self::DirectPrepare
+                        | Self::DirectOffer
+                        | Self::DirectCandidate
+                        | Self::DirectStatus
+                        | Self::DirectSwitch
+                        | Self::DirectEnd
+                        | Self::DirectConsent
+                        | Self::DirectIceServers
+                        | Self::DirectAvailability
+                        | Self::DirectGrant
+                )
+            }
+
+            pub const fn inbound_transition_direct(
+                self,
+                state: VoiceSessionState,
+                frame: VoiceOpcodeFrame,
+                qos: VoiceQosNegotiation,
+                migrate: VoiceMigrateNegotiation,
+                direct: bool,
+            ) -> VoiceTransitionDisposition {
+                if self.requires_direct_negotiation() && !direct {
+                    return illegal_voice_transition(
+                        VoiceCloseCode::UnknownOpcode,
+                        VoiceTransitionReason::UnknownOpcode,
+                    );
+                }
+                if self.requires_direct_negotiation()
+                    && self.is_client_to_server()
+                    && matches!(state, VoiceSessionState::Established)
+                    && matches!(frame, VoiceOpcodeFrame::JsonText)
+                {
+                    return VoiceTransitionDisposition::Legal;
+                }
+                self.inbound_transition_with(state, frame, qos, migrate)
+            }
+
             pub const fn inbound_transition_with(
                 self,
                 state: VoiceSessionState,
@@ -1251,6 +1303,60 @@ voice_opcodes!(
         Standard
     ),
     (
+        DirectPrepare,
+        33,
+        "DIRECT_PREPARE",
+        "direct_prepare",
+        ServerToClient,
+        JsonText,
+        Standard
+    ),
+    (
+        DirectOffer,
+        34,
+        "DIRECT_OFFER",
+        "direct_offer",
+        Bidirectional,
+        JsonText,
+        Standard
+    ),
+    (
+        DirectCandidate,
+        35,
+        "DIRECT_CANDIDATE",
+        "direct_candidate",
+        Bidirectional,
+        JsonText,
+        Standard
+    ),
+    (
+        DirectStatus,
+        36,
+        "DIRECT_STATUS",
+        "direct_status",
+        ClientToServer,
+        JsonText,
+        Standard
+    ),
+    (
+        DirectSwitch,
+        37,
+        "DIRECT_SWITCH",
+        "direct_switch",
+        ServerToClient,
+        JsonText,
+        Standard
+    ),
+    (
+        DirectEnd,
+        38,
+        "DIRECT_END",
+        "direct_end",
+        ServerToClient,
+        JsonText,
+        Standard
+    ),
+    (
         MediaLimits,
         39,
         "MEDIA_LIMITS",
@@ -1331,6 +1437,42 @@ voice_opcodes!(
         ClientToServer,
         Binary,
         Dave
+    ),
+    (
+        DirectConsent,
+        49,
+        "DIRECT_CONSENT",
+        "direct_consent",
+        ClientToServer,
+        JsonText,
+        Standard
+    ),
+    (
+        DirectIceServers,
+        50,
+        "DIRECT_ICE_SERVERS",
+        "direct_ice_servers",
+        ServerToClient,
+        JsonText,
+        Standard
+    ),
+    (
+        DirectAvailability,
+        51,
+        "DIRECT_AVAILABILITY",
+        "direct_availability",
+        ServerToClient,
+        JsonText,
+        Standard
+    ),
+    (
+        DirectGrant,
+        52,
+        "DIRECT_GRANT",
+        "direct_grant",
+        ServerToClient,
+        JsonText,
+        Standard
     ),
 );
 

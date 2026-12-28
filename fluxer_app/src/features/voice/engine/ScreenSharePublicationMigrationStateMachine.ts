@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {VideoCodec} from 'livekit-client';
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
 
 type ScreenShareRemoteMigrationPhase = 'breaking' | 'candidate' | 'committed';
 

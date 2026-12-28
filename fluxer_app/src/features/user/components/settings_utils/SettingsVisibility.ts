@@ -37,3 +37,7 @@ export function shouldShowVoiceEncryptionSettings(): boolean {
 	if (VoiceSavedIdentity.enabled || isFluxerVoiceCaptureActive()) return true;
 	return isFluxerVoiceSwitchOn() && lastCallCaptureEngine() === 'fluxerVoice';
 }
+
+export function shouldShowLiveKitScreenShareEncoderSettings(): boolean {
+	return !isFluxerVoiceCaptureActive();
+}

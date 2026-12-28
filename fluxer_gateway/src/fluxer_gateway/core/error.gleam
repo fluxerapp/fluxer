@@ -62,11 +62,11 @@ pub type GatewayError {
   VoiceE2eeRequired
   VoiceP2pConsentRequired
   VoiceP2pUnavailable
+  VoiceP2pNativeRequired
   VoiceStageFull
   VoiceStageClientUnsupported
   VoiceStageUnavailable
   VoiceEngineUnsupported
-  VoiceEngineUnsupportedBot
   VoiceEngineUnavailable
   VoiceNotConfigured
   VoiceMoveEngineRefused
@@ -92,7 +92,7 @@ pub type VoiceErrorInfo {
 
 pub fn refuses_fluxer_voice(error: GatewayError) -> Bool {
   case error {
-    VoiceEngineUnsupported | VoiceEngineUnsupportedBot -> True
+    VoiceEngineUnsupported -> True
     _ -> False
   }
 }
@@ -169,6 +169,11 @@ pub fn voice_info(error: GatewayError) -> Result(VoiceErrorInfo, Nil) {
         "VOICE_P2P_UNAVAILABLE",
         "Peer-to-peer voice is unavailable for this join",
       )
+    VoiceP2pNativeRequired ->
+      info(
+        "VOICE_P2P_NATIVE_REQUIRED",
+        "This channel connects people directly. Join it from the desktop app.",
+      )
     VoiceStageFull -> info("STAGE_FULL", "This stage is full")
     VoiceStageClientUnsupported ->
       info("STAGE_CLIENT_UNSUPPORTED", "Update the app to join stage channels")
@@ -181,11 +186,6 @@ pub fn voice_info(error: GatewayError) -> Result(VoiceErrorInfo, Nil) {
       info(
         "VOICE_E2EE_REQUIRED",
         "This call uses Fluxer's new voice system, which this app can't join yet.",
-      )
-    VoiceEngineUnsupportedBot ->
-      info(
-        "VOICE_E2EE_REQUIRED",
-        "Bots can't join voice channels on Fluxer's new voice system yet.",
       )
     VoiceEngineUnavailable ->
       info(

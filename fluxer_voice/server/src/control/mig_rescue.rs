@@ -162,8 +162,25 @@ impl MigDesk {
             return None;
         }
         let late = state.tombstones.resume(conn, negotiated, now)?;
-        if matches!(late, LateResume::Redirect { .. }) {
+        if let LateResume::Redirect { redirect, .. } = &late {
             self.metrics.tombstone_redirect();
+            let rooms: Vec<String> = state
+                .movers
+                .sources
+                .keys()
+                .filter(|(_, source)| source == conn)
+                .map(|(room, _)| room.clone())
+                .collect();
+            for room in rooms {
+                self.post_move(
+                    &room,
+                    MoveCommand::Deliver {
+                        conn: conn.to_owned(),
+                        op: fluxer_voice_protocol::signalling::VoiceOpcode::Move,
+                        d: redirect.to_value(),
+                    },
+                );
+            }
         }
         Some(late)
     }

@@ -1528,6 +1528,7 @@ export class GatewayService {
 				self_mute: boolean;
 				self_deaf: boolean;
 				suppress: boolean;
+				fluxer_voice?: boolean;
 			}>;
 		}>('voice.get_voice_states_for_channel', params);
 		return {
@@ -1543,6 +1544,7 @@ export class GatewayService {
 				selfMute: vs.self_mute,
 				selfDeaf: vs.self_deaf,
 				suppress: vs.suppress,
+				fluxerVoice: vs.fluxer_voice === true,
 			})),
 		};
 	}

@@ -3,7 +3,7 @@
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import SoftwareEncoderWarning from '@app/features/voice/state/SoftwareEncoderWarning';
 import type {ScreenShareEncoderMode} from '@app/features/voice/utils/CodecCapabilityDetector';
-import type {FluxerVoiceScreenEncoderReport} from '@fluxer/voice_client/livekit';
+import type {FluxerVoiceScreenEncoderReport} from '@fluxer/voice_client/room';
 import {i18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 

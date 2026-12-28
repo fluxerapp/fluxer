@@ -73,6 +73,24 @@ impl PathSlot {
 pub enum PathRole {
     Primary,
     Moving,
+    Link(u8),
+}
+
+pub const LINK_SLOTS: usize = fluxer_voice_protocol::direct::VOICE_DIRECT_LINKS_MAX;
+
+impl PathRole {
+    #[must_use]
+    pub const fn link_slot(self) -> Option<usize> {
+        match self {
+            Self::Link(slot) => Some(slot as usize),
+            Self::Primary | Self::Moving => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn is_link(self) -> bool {
+        matches!(self, Self::Link(_))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

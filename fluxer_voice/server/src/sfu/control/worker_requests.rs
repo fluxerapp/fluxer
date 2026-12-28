@@ -107,6 +107,7 @@ async fn dispatch_worker_operation(
         | Request::SetSessionReceiveBudget { .. }
         | Request::SetCameraPaused { .. }
         | Request::SetRoomQos { .. }
+        | Request::SetChannelMesh { .. }
         | Request::SetIngressHeadroom { .. }) => {
             dispatch_session_control_request(owners, sequence, request).await
         }

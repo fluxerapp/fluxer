@@ -74,8 +74,33 @@ export type GatewayRolloutConfig = z.infer<typeof GatewayRolloutConfigSchema>;
 export const GatewayRolloutWire = GatewayRolloutConfigSchema.extend({
 	soundboard_enabled: z
 		.boolean()
-		.describe('Whether the guild soundboard is on, as set by the fluxer_voice soundboard_enabled switch'),
+		.describe(
+			'Whether the guild soundboard can be on, which needs both the fluxer_voice enabled and soundboard_enabled switches',
+		),
+	soundboard_guild_ids: z
+		.array(z.string())
+		.describe(
+			'Guilds outside the FLUXER_VOICE feature whose soundboard is on, from the fluxer_voice forced_guild_ids minus excluded_guild_ids while scope_guild_voice is on',
+		),
 	fluxer_voice_enabled: z.boolean().describe('Whether the fluxer_voice experiment is turned on for this instance'),
+	fluxer_voice_direct: z
+		.boolean()
+		.default(false)
+		.describe(
+			'Whether token requests of direct message and group direct message calls include the peer-to-peer consent of the join, from the fluxer_voice enabled, scope_p2p and direct_enabled switches',
+		),
+	fluxer_voice_direct_mesh: z
+		.boolean()
+		.default(false)
+		.describe(
+			'Whether joins of guild voice channels pinned to peer-to-peer go to the Fluxer voice server as a direct mesh, from the fluxer_voice direct_mesh switch',
+		),
+	fluxer_voice_mesh_guild_ids: z
+		.array(z.string())
+		.default([])
+		.describe(
+			'Guilds outside the FLUXER_VOICE feature whose channels pinned to peer-to-peer run as a direct mesh, from the fluxer_voice forced_guild_ids minus excluded_guild_ids while scope_guild_voice and direct_mesh are on',
+		),
 });
 
 export type GatewayRolloutWire = z.infer<typeof GatewayRolloutWire>;

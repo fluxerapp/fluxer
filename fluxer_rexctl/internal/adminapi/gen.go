@@ -2661,6 +2661,21 @@ type FluxerVoiceConfigResponse struct {
 		UserSalt string `json:"user_salt"`
 	} `json:"desktop_native"`
 
+	// DirectAttemptsMax How many failed direct path attempts, from 1 to 5, one call may make before it stays on the voice server
+	DirectAttemptsMax int `json:"direct_attempts_max"`
+
+	// DirectEnabled Kill switch for direct media on the Fluxer voice server. When on, a call with exactly two people on the desktop app who both agreed to peer-to-peer sends its media directly between them, still end-to-end encrypted, and moves back to the voice server without anyone doing anything when a third person joins, the direct path fails or the server moves the call. A call with someone on the web stays on the voice server and shows that it does. Turning it off moves every direct call back to the voice server at once and disconnects members of channels pinned to peer-to-peer. Needs scope_p2p, and the peer-to-peer experiment assignment still applies
+	DirectEnabled bool `json:"direct_enabled"`
+
+	// DirectMesh Whether voice channels pinned to peer-to-peer in guilds on the Fluxer voice server connect every member directly to every other member, up to the peer-to-peer participant cap, with only signalling and encryption keys going through the voice server. People on the web are refused with a request to join from the desktop app. Needs direct_enabled, and the peer-to-peer experiment assignment still applies
+	DirectMesh bool `json:"direct_mesh"`
+
+	// DirectProbeMs How long, in milliseconds from 3000 to 20000, a direct path may take to connect before the call stays on the voice server
+	DirectProbeMs int `json:"direct_probe_ms"`
+
+	// DirectRelayOnly Whether every direct path uses only the relay (TURN) server, so neither person learns the IP address of the other. People can also turn this on for themselves in their privacy settings
+	DirectRelayOnly bool `json:"direct_relay_only"`
+
 	// Enabled Whether new calls can start on the Fluxer voice server, where a call already on it stays there until everyone has left
 	Enabled bool `json:"enabled"`
 
@@ -2697,7 +2712,10 @@ type FluxerVoiceConfigResponse struct {
 	// ScopeGuildVoiceByUser Whether a guild voice channel starts on the Fluxer voice server when a forced user with a capable app is the first to join
 	ScopeGuildVoiceByUser bool `json:"scope_guild_voice_by_user"`
 
-	// SoundboardEnabled Whether the guild soundboard and join sounds are on for every guild on both voice engines, where off keeps the old entrance sounds
+	// ScopeP2p Whether a call that asks for peer-to-peer follows the other scopes and can start on the Fluxer voice server, end-to-end encrypted, where off keeps it on the older peer-to-peer path. With direct_enabled, two people on the desktop app who agreed to peer-to-peer then send their media directly to each other. A call with someone on the web always stays on the voice server, because browsers cannot open a direct path. The peer-to-peer experiment assignment still applies
+	ScopeP2p bool `json:"scope_p2p"`
+
+	// SoundboardEnabled Whether the guild soundboard and join sounds are on inside the Fluxer voice server rollout: for guilds with the FLUXER_VOICE feature or in forced_guild_ids while scope_guild_voice is on, for forced users while a user scope is on, and for calls on the Fluxer voice server. Needs enabled. Everywhere else soundboards are hidden and refused, stored sounds are kept, and the old entrance sounds stay
 	SoundboardEnabled bool `json:"soundboard_enabled"`
 
 	// StageLinkShare The share of a voice server egress budget, from 0.01 to 1, that its links to child servers of a stage may use, where a lower share spreads a large stage audience over more servers
@@ -2725,6 +2743,21 @@ type FluxerVoiceConfigUpdateRequest struct {
 		// UserSalt The salt that places each user in or out of the native voice engine share, where a new salt picks a new set of users
 		UserSalt *string `json:"user_salt,omitempty"`
 	} `json:"desktop_native,omitempty"`
+
+	// DirectAttemptsMax How many failed direct path attempts, from 1 to 5, one call may make before it stays on the voice server
+	DirectAttemptsMax *int `json:"direct_attempts_max,omitempty"`
+
+	// DirectEnabled Kill switch for direct media on the Fluxer voice server. When on, a call with exactly two people on the desktop app who both agreed to peer-to-peer sends its media directly between them, still end-to-end encrypted, and moves back to the voice server without anyone doing anything when a third person joins, the direct path fails or the server moves the call. A call with someone on the web stays on the voice server and shows that it does. Turning it off moves every direct call back to the voice server at once and disconnects members of channels pinned to peer-to-peer. Needs scope_p2p, and the peer-to-peer experiment assignment still applies
+	DirectEnabled *bool `json:"direct_enabled,omitempty"`
+
+	// DirectMesh Whether voice channels pinned to peer-to-peer in guilds on the Fluxer voice server connect every member directly to every other member, up to the peer-to-peer participant cap, with only signalling and encryption keys going through the voice server. People on the web are refused with a request to join from the desktop app. Needs direct_enabled, and the peer-to-peer experiment assignment still applies
+	DirectMesh *bool `json:"direct_mesh,omitempty"`
+
+	// DirectProbeMs How long, in milliseconds from 3000 to 20000, a direct path may take to connect before the call stays on the voice server
+	DirectProbeMs *int `json:"direct_probe_ms,omitempty"`
+
+	// DirectRelayOnly Whether every direct path uses only the relay (TURN) server, so neither person learns the IP address of the other. People can also turn this on for themselves in their privacy settings
+	DirectRelayOnly *bool `json:"direct_relay_only,omitempty"`
 
 	// Enabled Whether new calls can start on the Fluxer voice server, where a call already on it stays there until everyone has left
 	Enabled *bool `json:"enabled,omitempty"`
@@ -2762,7 +2795,10 @@ type FluxerVoiceConfigUpdateRequest struct {
 	// ScopeGuildVoiceByUser Whether a guild voice channel starts on the Fluxer voice server when a forced user with a capable app is the first to join
 	ScopeGuildVoiceByUser *bool `json:"scope_guild_voice_by_user,omitempty"`
 
-	// SoundboardEnabled Whether the guild soundboard and join sounds are on for every guild on both voice engines, where off keeps the old entrance sounds
+	// ScopeP2p Whether a call that asks for peer-to-peer follows the other scopes and can start on the Fluxer voice server, end-to-end encrypted, where off keeps it on the older peer-to-peer path. With direct_enabled, two people on the desktop app who agreed to peer-to-peer then send their media directly to each other. A call with someone on the web always stays on the voice server, because browsers cannot open a direct path. The peer-to-peer experiment assignment still applies
+	ScopeP2p *bool `json:"scope_p2p,omitempty"`
+
+	// SoundboardEnabled Whether the guild soundboard and join sounds are on inside the Fluxer voice server rollout: for guilds with the FLUXER_VOICE feature or in forced_guild_ids while scope_guild_voice is on, for forced users while a user scope is on, and for calls on the Fluxer voice server. Needs enabled. Everywhere else soundboards are hidden and refused, stored sounds are kept, and the old entrance sounds stay
 	SoundboardEnabled *bool `json:"soundboard_enabled,omitempty"`
 
 	// StageLinkShare The share of a voice server egress budget, from 0.01 to 1, that its links to child servers of a stage may use, where a lower share spreads a large stage audience over more servers

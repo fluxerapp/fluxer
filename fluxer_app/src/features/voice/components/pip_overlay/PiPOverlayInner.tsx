@@ -14,6 +14,8 @@ import {appZoomPx, getAppZoomViewportSize} from '@app/features/ui/utils/AppZoomU
 import {canUseWindowFocusedHoverControls} from '@app/features/ui/utils/WindowFocusInteractionGuard';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
+import type {Room} from '@app/features/voice/call/CallModel';
 import {
 	disconnectVoiceWithoutFluxerVoice,
 	leaveVoiceChannelAsUser,
@@ -52,11 +54,9 @@ import {VOICE_DISCONNECT_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessag
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {clsx} from 'clsx';
 import type {AnimationPlaybackControls} from 'framer-motion';
 import {animate, motion, useMotionValue} from 'framer-motion';
-import type {Room} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';

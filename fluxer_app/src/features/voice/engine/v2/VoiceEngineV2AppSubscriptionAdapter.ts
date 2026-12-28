@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {RemoteTrackPublication, Room} from '@app/features/voice/call/CallModel';
 import {ScreenShareSubscriptionManager} from '@app/features/voice/engine/ScreenShareSubscriptionManager';
 import {Store} from '@app/features/voice/engine/Store';
 import {VideoSubscriptionManager} from '@app/features/voice/engine/VideoSubscriptionManager';
@@ -14,7 +15,6 @@ import type {
 	VoiceEngineV2ParticipantVolumeOptions,
 	VoiceEngineV2RemoteTrackSubscriptionOptions,
 } from '@fluxer/voice_engine_v2/src/protocol/types';
-import type {RemoteTrackPublication, Room} from 'livekit-client';
 
 const logger = new Logger('VoiceEngineV2AppSubscriptionAdapter');
 

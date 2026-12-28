@@ -3,6 +3,7 @@
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
+import type {RemoteAudioTrack, RemoteParticipant, Room} from '@app/features/voice/call/CallModel';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import {
 	isFluxerVoiceRoom,
@@ -27,7 +28,6 @@ import {
 	cubicStoredVoiceVolumes,
 	recalibrateStoredVoiceVolumes,
 } from '@app/features/voice/utils/VoiceVolumeUtils';
-import type {RemoteAudioTrack, RemoteParticipant, Room} from 'livekit-client';
 import {makeAutoObservable} from 'mobx';
 
 const logger = new Logger('ParticipantVolume');

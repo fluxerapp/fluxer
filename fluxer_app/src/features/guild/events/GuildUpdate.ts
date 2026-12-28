@@ -10,9 +10,10 @@ import GuildVerification from '@app/features/guild/state/GuildVerification';
 import Permission from '@app/features/permissions/state/Permission';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import Nagbar from '@app/features/ui/state/Nagbar';
+import SoundboardSounds from '@app/features/voice/state/SoundboardSounds';
 import type {Guild} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 
-export function handleGuildUpdate(data: Guild, _context: GatewayHandlerContext): void {
+export function handleGuildUpdate(data: Guild & {soundboard?: boolean}, _context: GatewayHandlerContext): void {
 	GuildAvailability.setGuildAvailable(data.id);
 	Guilds.handleGuildUpdate(data);
 	GuildList.handleGuild(data);
@@ -22,4 +23,5 @@ export function handleGuildUpdate(data: Guild, _context: GatewayHandlerContext):
 	Permission.handleGuild();
 	GuildVerification.handleGuildUpdate({id: data.id});
 	QuickSwitcher.recomputeIfOpen();
+	if (data.soundboard !== undefined) SoundboardSounds.handleGuildUpdate(data.id, data.soundboard);
 }

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {getProtectedIndexedDB} from '@app/features/platform/state/ProtectedWebStorage';
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
 import type {FluxerVoiceNativeHardwareEncoder} from '@fluxer/desktop_ipc/src/FluxerVoiceContract';
 import type {FluxerVoiceScreenCodec} from '@fluxer/voice_client';
 import type {
 	DAVEIdentityDatabaseProvider,
 	FluxerVoiceCaptureProcessing,
+	FluxerVoiceDirectView,
+	FluxerVoiceMediaRoom,
 	FluxerVoiceMigration,
 	FluxerVoiceMoveRecord,
 	FluxerVoiceOutcome,
@@ -14,14 +17,27 @@ import type {
 	FluxerVoiceQualityLimits,
 	FluxerVoiceQualityNotice,
 	FluxerVoiceRemoteVideoPresentationListener,
+	FluxerVoiceSenderHandle,
 	FluxerVoiceSessionDiagnostics,
 	FluxerVoiceStatsBlock,
 	FluxerVoiceStreamWatch,
 	NativeScreenShareFactory,
-} from '@fluxer/voice_client/livekit';
+} from '@fluxer/voice_client/room';
 import type {FluxerVoiceJoinGateReason, FluxerVoiceStageRole} from '@fluxer/voice_client/support';
-import type {Room} from 'livekit-client';
-import type {IObservableValue} from 'mobx';
+import {type IObservableValue, observable, runInAction} from 'mobx';
+
+type Room = object;
+
+const NO_UNREACHABLE: ReadonlyArray<string> = Object.freeze([]);
+const meshUnreachable = observable.box<ReadonlyArray<string>>(NO_UNREACHABLE, {deep: false});
+
+export function fluxerVoiceMeshUnreachable(): ReadonlyArray<string> {
+	return meshUnreachable.get();
+}
+
+export function setFluxerVoiceMeshUnreachable(connectionIds: ReadonlyArray<string>): void {
+	runInAction(() => meshUnreachable.set(connectionIds.length === 0 ? NO_UNREACHABLE : connectionIds));
+}
 
 export type FluxerVoicePresentedVideoSource = 'camera' | 'screen';
 
@@ -32,7 +48,9 @@ interface FluxerVoiceRoomInfo {
 	readonly releaseEngine: () => void;
 	readonly claimNoiseState: () => void;
 	readonly privacy: FluxerVoicePrivacy | null;
+	readonly direct: FluxerVoiceDirectView | null;
 	readonly stageRole: () => FluxerVoiceStageRole | null;
+	readonly voiceRoom: () => FluxerVoiceMediaRoom | null;
 	readonly sessionDiagnostics: () => FluxerVoiceSessionDiagnostics | null;
 	readonly stats: () => FluxerVoiceStatsBlock | null;
 	readonly captureProcessing: () => FluxerVoiceCaptureProcessing | null;
@@ -49,7 +67,12 @@ interface FluxerVoiceRoomInfo {
 	readonly holdPlayout: (held: boolean) => void;
 	readonly holdCapture: (held: boolean) => void;
 	readonly screenCodec: () => FluxerVoiceScreenCodec | null;
-	readonly watchLoweredFrameRate: (sender: RTCRtpSender, listener: (frameRate: number | null) => void) => () => void;
+	readonly encodeCodecs: ReadonlyArray<VideoCodec>;
+	readonly senderHandle: (sender: object) => FluxerVoiceSenderHandle | null;
+	readonly watchLoweredFrameRate: (
+		sender: FluxerVoiceSenderHandle,
+		listener: (frameRate: number | null) => void,
+	) => () => void;
 	readonly showLocalVideoPreviews: (video: HTMLMediaElement) => () => void;
 	readonly presentRemoteVideo: (
 		identity: string,
@@ -87,13 +110,17 @@ export type FluxerVoiceRefusal =
 	| 'mediaUnreachable'
 	| 'cspBlocked'
 	| 'daveControl'
-	| 'overLimit';
+	| 'overLimit'
+	| 'directUnavailable'
+	| 'directRequired';
 
 export type FluxerVoiceEndNotice =
 	| 'mediaUnreachable'
 	| 'cspBlocked'
 	| 'daveControl'
 	| 'overLimit'
+	| 'directUnavailable'
+	| 'directRequired'
 	| 'channelFull'
 	| 'engineUnavailable'
 	| 'voiceEngineStopped'
@@ -105,6 +132,8 @@ function fluxerVoiceEndNotice(outcome: FluxerVoiceOutcome | null): FluxerVoiceEn
 		case 'cspBlocked':
 		case 'daveControl':
 		case 'overLimit':
+		case 'directUnavailable':
+		case 'directRequired':
 		case 'channelFull':
 		case 'engineUnavailable':
 		case 'voiceEngineStopped':
@@ -187,6 +216,10 @@ export function activeFluxerVoiceSessionDiagnostics(): FluxerVoiceSessionDiagnos
 	return activeFluxerVoiceRoomInfo()?.sessionDiagnostics() ?? null;
 }
 
+export function fluxerVoiceRoomFacade(room: Room | null): FluxerVoiceMediaRoom | null {
+	return room === null ? null : (fluxerVoiceRooms.get(room)?.voiceRoom() ?? null);
+}
+
 export function fluxerVoiceRoomLocalSpeaking(room: Room): boolean | null {
 	return fluxerVoiceRooms.get(room)?.localSpeaking() ?? null;
 }
@@ -223,6 +256,10 @@ export function fluxerVoiceRoomServerLost(room: Room): boolean {
 
 export function fluxerVoicePrivacy(room: Room | null): FluxerVoicePrivacy | null {
 	return room === null ? null : (fluxerVoiceRooms.get(room)?.privacy ?? null);
+}
+
+export function fluxerVoiceDirect(room: Room | null): FluxerVoiceDirectView | null {
+	return room === null ? null : (fluxerVoiceRooms.get(room)?.direct ?? null);
 }
 
 export function isFluxerVoiceRoomMediaConnecting(room: Room | null): boolean {
@@ -269,13 +306,18 @@ export function activeFluxerVoiceScreenCodec(): FluxerVoiceScreenCodec | null {
 	return room == null ? null : (fluxerVoiceRooms.get(room)?.screenCodec() ?? null);
 }
 
+export function activeFluxerVoiceEncodeCodecs(): ReadonlyArray<VideoCodec> | null {
+	const room = globalThis.window?._mediaEngine?.room;
+	return room == null ? null : (fluxerVoiceRooms.get(room)?.encodeCodecs ?? null);
+}
+
 export function watchActiveFluxerVoiceLoweredFrameRate(
-	sender: RTCRtpSender,
+	sender: object,
 	listener: (frameRate: number | null) => void,
 ): () => void {
-	const room = globalThis.window?._mediaEngine?.room;
-	const info = room == null ? undefined : fluxerVoiceRooms.get(room);
-	return info?.watchLoweredFrameRate(sender, listener) ?? (() => {});
+	const info = activeFluxerVoiceRoomInfo();
+	const handle = info?.senderHandle(sender) ?? null;
+	return info === undefined || handle === null ? () => {} : info.watchLoweredFrameRate(handle, listener);
 }
 
 export function showActiveFluxerVoiceLocalVideoPreviews(video: HTMLMediaElement): () => void {

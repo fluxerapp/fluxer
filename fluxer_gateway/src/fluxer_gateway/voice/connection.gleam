@@ -26,6 +26,7 @@ import fluxer_gateway/voice/large_guild
 import fluxer_gateway/voice/lifecycle
 import fluxer_gateway/voice/metrics as voice_metrics
 import fluxer_gateway/voice/p2p
+import fluxer_gateway/voice/permission_sync
 import fluxer_gateway/voice/permissions
 import fluxer_gateway/voice/region
 import fluxer_gateway/voice/replace
@@ -389,12 +390,11 @@ fn e2ee_required(ctx: Ctx, channel: ChannelId) -> Bool {
 fn engine_admission(
   step: Step,
   capable: Bool,
-  bot: Bool,
   channel: ChannelId,
   user: UserId,
   exclude: Option(ConnectionId),
 ) -> Result(engine.Facts, GatewayError) {
-  let refused = engine.refusal(bot)
+  let refused = error.VoiceEngineUnsupported
   use facts <- result.try(
     engine.facts(
       capable,
@@ -741,7 +741,7 @@ fn replace_stale(
     )
   }
   let superseded = list.append(dead, pending_entries(dead_pending))
-  case update.bot || over(step) <= 0 {
+  case over(step) <= 0 {
     True -> keep_standing(step, ctx, channel_id, superseded)
     False -> {
       let released =
@@ -854,7 +854,6 @@ fn join_checks(
   use facts <- result.try(engine_admission(
     step,
     update.fluxer_voice,
-    update.bot,
     channel_id,
     user,
     None,
@@ -897,10 +896,14 @@ fn start_join(
   let session = guild_state.session_text(update.session)
   let step = lifecycle.clear_transition(step, user, channel_id)
   let decision =
-    guild_state.join_decision(
+    guild_state.join_decision_for(
       step.state,
+      ctx,
       p2p.agreed(update.p2p, update.bot),
       channel_id,
+      user,
+      session,
+      update.fluxer_voice,
     )
   case decision {
     p2p.Reject(reason) -> guild_state.send_error(step, session, reason)
@@ -1110,21 +1113,19 @@ fn admission(
   outcome: Outcome,
   room: Result(engine.RoomEngine, GatewayError),
   capable: Bool,
-  bot: Bool,
 ) -> Result(Admitted, GatewayError) {
-  let refused = engine.refusal(bot)
+  let refused = error.VoiceEngineUnsupported
   case outcome, room {
-    token.Declined(error.VoiceEngineUnsupported), _ -> Error(refused)
     token.Declined(reason), _ -> Error(reason)
     _, Error(_) -> Error(refused)
     token.GrantedFluxerVoice(grant), Ok(engine.Empty)
     | token.GrantedFluxerVoice(grant), Ok(engine.FluxerVoiceRoom)
       if capable
     ->
-      case p2p.admit(decision, p2p.SfuGrant) {
-        p2p.AdmitSfu -> Ok(AdmitFluxerVoice(grant))
-        p2p.Refuse(reason) -> Error(reason)
-        p2p.AdmitP2p(..) -> Error(error.VoiceTokenFailed)
+      case decision, p2p.admit(decision, p2p.SfuGrant) {
+        p2p.P2p(..), _ | _, p2p.AdmitSfu -> Ok(AdmitFluxerVoice(grant))
+        _, p2p.Refuse(reason) -> Error(reason)
+        _, p2p.AdmitP2p(..) -> Error(error.VoiceTokenFailed)
       }
     token.GrantedFluxerVoice(_), Ok(_) -> Error(refused)
     token.Granted(_), Ok(engine.FluxerVoiceRoom)
@@ -1159,11 +1160,6 @@ fn checked_admission(
   let user = update.session.user
   let admitted = {
     use fresh <- result.try(recheck(step, ctx, update, channel))
-    use current <- result.try(case decision, fresh {
-      p2p.P2p(..), p2p.Sfu -> Error(error.VoiceP2pUnavailable)
-      _, _ -> Ok(fresh)
-    })
-    use outcome <- result.try(fetched)
     let room =
       engine.facts(
         capable,
@@ -1172,7 +1168,17 @@ fn checked_admission(
         exclude,
       )
       |> result.map(fn(facts) { facts.room_engine })
-    admission(current, outcome, room, capable, update.bot)
+    use current <- result.try(case decision, fresh, fetched {
+      p2p.P2p(..), p2p.Sfu, Ok(token.GrantedFluxerVoice(_)) ->
+        case room {
+          Ok(engine.Empty) | Ok(engine.FluxerVoiceRoom) -> Ok(fresh)
+          _ -> Error(error.VoiceP2pUnavailable)
+        }
+      p2p.P2p(..), p2p.Sfu, _ -> Error(error.VoiceP2pUnavailable)
+      _, _, _ -> Ok(fresh)
+    })
+    use outcome <- result.try(fetched)
+    admission(current, outcome, room, capable)
   }
   case admitted, fetched {
     Error(_), Ok(token.GrantedFluxerVoice(grant)) -> {
@@ -1202,7 +1208,17 @@ fn recheck(
         False,
       ))
       let agreed = p2p.agreed(update.p2p, update.bot)
-      case guild_state.join_decision(step.state, agreed, channel) {
+      case
+        guild_state.join_decision_for(
+          step.state,
+          ctx,
+          agreed,
+          channel,
+          user,
+          guild_state.session_text(update.session),
+          update.fluxer_voice,
+        )
+      {
         p2p.Reject(reason) -> Error(reason)
         fresh -> Ok(fresh)
       }
@@ -1559,7 +1575,7 @@ fn existing(
             Ok(Nil), Error(_) ->
               step
               |> lifecycle.clear_pending_connection(ctx, conn, user)
-              |> guild_state.send_error(session, engine.refusal(update.bot))
+              |> guild_state.send_error(session, error.VoiceEngineUnsupported)
             Ok(Nil), Ok(Nil) ->
               continue_update(
                 activate_pending(step, ctx, pending),
@@ -1710,7 +1726,6 @@ fn continue_update(
         use facts <- result.try(engine_admission(
           step,
           engine.capable_entry(current),
-          update.bot,
           channel_id,
           user,
           Some(conn),
@@ -1767,9 +1782,23 @@ fn continue_update(
               perms,
               rebound,
             )
-          case p2p.declined(update.p2p) {
-            True -> region.switch_to_sfu(step, ctx, channel_id)
-            False -> step
+          case
+            p2p.declined(update.p2p),
+            entry.is_fluxer_voice(current) && rollout.fluxer_voice_direct()
+          {
+            True, True -> {
+              permission_sync.enqueue_direct_consent(
+                Some(step.state.guild),
+                channel_id,
+                user,
+                conn,
+                False,
+                None,
+              )
+              step
+            }
+            True, False -> region.switch_to_sfu(step, ctx, channel_id)
+            False, _ -> step
           }
         }
       }
@@ -1861,10 +1890,14 @@ fn client_move(
     )
   let step = lifecycle.mark_transition(step, user, channel)
   let decision =
-    guild_state.join_decision(
+    guild_state.join_decision_for(
       step.state,
+      ctx,
       p2p.agreed(update.p2p, update.bot),
       channel,
+      user,
+      session,
+      update.fluxer_voice,
     )
   case decision {
     p2p.Reject(reason) ->

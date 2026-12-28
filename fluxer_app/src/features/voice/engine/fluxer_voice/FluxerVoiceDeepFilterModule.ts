@@ -7,8 +7,8 @@ import {
 } from '@app/features/platform/utils/DesktopModuleAssets';
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
 import NoiseSuppressionAvailability from '@app/features/voice/utils/noise_suppression/NoiseSuppressionAvailability';
-import type {FluxerVoiceCaptureSource, FluxerVoiceTargetOptions} from '@fluxer/voice_client/livekit';
 import {type FluxerVoiceCapture, NsMode} from '@fluxer/voice_client/policy';
+import type {FluxerVoiceCaptureSource, FluxerVoiceTargetOptions} from '@fluxer/voice_client/room';
 import {compareStructural, observable, runInAction} from 'mobx';
 
 const DeepFilterModuleState = Object.freeze({

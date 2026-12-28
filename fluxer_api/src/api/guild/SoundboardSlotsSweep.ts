@@ -151,7 +151,7 @@ export async function queueSoundboardResend(
 	try {
 		await addSweepJob(workerService, {resend: true}, new Date(Date.now() + RESEND_DELAY_MS));
 	} catch (error) {
-		Logger.error({error}, 'Failed to queue the soundboard resend after the soundboard was turned on');
+		Logger.error({error}, 'Failed to queue the soundboard resend after the soundboard guilds changed');
 	}
 }
 
@@ -176,7 +176,10 @@ async function resendPage(job: ResendJob, pageSize: number): Promise<void> {
 			});
 			if (sent) resent += 1;
 		} catch (error) {
-			Logger.error({error, guildId: guildId.toString()}, 'Failed to resend soundboard sounds after the switch went on');
+			Logger.error(
+				{error, guildId: guildId.toString()},
+				'Failed to resend soundboard sounds after the soundboard guilds changed',
+			);
 		}
 	}
 	Logger.info({guilds: guildIds.length, resent}, 'Resent soundboard sounds for a page of guilds');

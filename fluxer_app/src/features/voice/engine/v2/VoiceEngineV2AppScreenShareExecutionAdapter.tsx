@@ -7,6 +7,18 @@ import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
 import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
+import {localTracksFor} from '@app/features/voice/call/CallLocalTracks';
+import {
+	type LocalAudioTrack,
+	type LocalParticipant,
+	type LocalTrackPublication,
+	type LocalVideoTrack,
+	type Room,
+	type ScreenShareCaptureOptions,
+	Track,
+	type TrackPublishOptions,
+	type VideoCodec,
+} from '@app/features/voice/call/CallModel';
 import * as VoiceSettingsCommands from '@app/features/voice/commands/VoiceSettingsCommands';
 import {getStreamKey} from '@app/features/voice/components/StreamKeys';
 import ScreenShareCodecNegotiation from '@app/features/voice/engine/ScreenShareCodecNegotiation';
@@ -48,6 +60,7 @@ import {
 	type DeviceScreenShareCaptureOptions,
 	type DisplayScreenShareCaptureContext,
 	ensureCommittedScreenShareTarget,
+	getPreferredScreenShareCodec,
 	logger,
 	mergeScreenShareCaptureCleanupSnapshots,
 	type NativeScreenShareHandle,
@@ -102,21 +115,9 @@ import {
 import {ScreenShareRollbackIncompleteError} from '@app/features/voice/utils/ScreenShareRollbackIncompleteError';
 import {handleScreenShareError} from '@app/features/voice/utils/ScreenShareUtils';
 import type {NativeAudioStartOptions} from '@app/types/electron.d';
-import {type NativeScreenShare, nativeScreenShareOf} from '@fluxer/voice_client/livekit';
+import {type NativeScreenShare, nativeScreenShareOf} from '@fluxer/voice_client/room';
 import type {VoiceEngineV2ScreenOptions} from '@fluxer/voice_engine_v2/src/protocol/types';
 import {msg} from '@lingui/core/macro';
-import {
-	createLocalAudioTrack,
-	type LocalAudioTrack,
-	type LocalParticipant,
-	type LocalTrackPublication,
-	type LocalVideoTrack,
-	type Room,
-	type ScreenShareCaptureOptions,
-	Track,
-	type TrackPublishOptions,
-	type VideoCodec,
-} from 'livekit-client';
 
 export type {DeviceScreenShareCaptureOptions} from '@app/features/voice/engine/voice_screen_share_manager/shared';
 
@@ -485,7 +486,7 @@ class VoiceEngineV2AppScreenShareExecutionAdapter extends Store {
 		if (!this.isScreenShareTrackPublishedInternal(participant, track)) return;
 		await ScreenShareCodecNegotiation.publishLocalCapabilities(room, 'manual');
 		if (this.isScreenSharePending || !this.isScreenShareTrackPublishedInternal(participant, track)) return;
-		const codec = ScreenShareCodecNegotiation.selectScreenShareCodec(VoiceSettings.getPreferredScreenShareCodec());
+		const codec = getPreferredScreenShareCodec();
 		if (codec !== failedCodec && (await this.liveKitFlows.republishActiveShareWithCodec(room, track, codec))) return;
 		this.stopScreenShareAfterEncoderFailure(room, participant, track, failedCodec, 'stalled');
 	}
@@ -1016,7 +1017,7 @@ class VoiceEngineV2AppScreenShareExecutionAdapter extends Store {
 		const participant = room?.localParticipant;
 		if (!participant?.isScreenShareEnabled) return false;
 		await ensureNativeMicrophonePermissionForDeviceShare('replace');
-		const micTrack = await createLocalAudioTrack({
+		const micTrack = await localTracksFor(participant).createLocalAudioTrack({
 			deviceId: audioDeviceId && audioDeviceId !== 'default' ? audioDeviceId : undefined,
 			echoCancellation: false,
 			noiseSuppression: false,

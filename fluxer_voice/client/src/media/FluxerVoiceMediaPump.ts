@@ -36,6 +36,7 @@ import {FrameBatch} from './FrameBatch';
 import {clampInputGain} from './InputGain';
 import {createLocalVideoPreviewTrack, type LocalVideoPreviewTrack} from './LocalVideoPreviewTrack';
 import {
+	type DirectPayloadCommandKind,
 	type MediaAddressFamily,
 	MediaMilestone,
 	type MediaPumpCapabilities,
@@ -49,6 +50,7 @@ import {
 	type PumpAudioDeviceDirection,
 	type PumpCommand,
 	type PumpConnectRequest,
+	type PumpDirectEvent,
 	type PumpEarlyConnectRequest,
 	type PumpEngineStats,
 	type PumpEvent,
@@ -221,6 +223,7 @@ export interface FluxerVoiceMediaPumpEvents {
 	remoteVideoSurfacePainted: (surfaceId: number) => void;
 	remoteVideoFrozen: (key: ParticipantKey, track: VideoTrack, frozen: boolean) => void;
 	move: (event: PumpMoveEvent) => void;
+	direct: (event: PumpDirectEvent) => void;
 	micTestLevel: (generation: number, rms: number) => void;
 	micTestEnded: (generation: number) => void;
 }
@@ -782,6 +785,32 @@ export class FluxerVoiceMediaPump extends EventEmitter<FluxerVoiceMediaPumpEvent
 
 	applyMediaSinkState(payload: string): void {
 		this.postConnected({kind: MediaPumpCommandKind.APPLY_MEDIA_SINK_STATE, payload});
+	}
+
+	get directCapable(): boolean {
+		return (this.options.capabilities ?? WEB_MEDIA_PUMP_CAPABILITIES).direct;
+	}
+
+	sendDirect(kind: DirectPayloadCommandKind, payload: string): boolean {
+		if (!this.directCapable || this.stateValue !== FluxerVoiceMediaPumpState.CONNECTED) {
+			return false;
+		}
+		this.post({kind, payload});
+		return true;
+	}
+
+	setDirectConsent(consent: boolean, relayOnly: boolean): boolean {
+		if (!this.directCapable || this.stateValue !== FluxerVoiceMediaPumpState.CONNECTED) {
+			return false;
+		}
+		this.post({kind: MediaPumpCommandKind.DIRECT_CONSENT, consent, relayOnly});
+		return true;
+	}
+
+	closeDirect(directId: string, generation: number): void {
+		if (this.directCapable && this.stateValue === FluxerVoiceMediaPumpState.CONNECTED) {
+			this.post({kind: MediaPumpCommandKind.DIRECT_CLOSE, directId, generation});
+		}
 	}
 
 	private postConnected(command: PumpCommand): void {
@@ -2382,6 +2411,14 @@ export class FluxerVoiceMediaPump extends EventEmitter<FluxerVoiceMediaPumpEvent
 			case MediaPumpEventKind.MOVE_REFUSED:
 				if (this.stateValue === FluxerVoiceMediaPumpState.CONNECTED) {
 					this.emit('move', message);
+				}
+				return;
+			case MediaPumpEventKind.DIRECT_LOCAL_OFFER:
+			case MediaPumpEventKind.DIRECT_LOCAL_CANDIDATE:
+			case MediaPumpEventKind.DIRECT_STATUS:
+			case MediaPumpEventKind.DIRECT_SUPPORTED:
+				if (this.directCapable && this.stateValue === FluxerVoiceMediaPumpState.CONNECTED) {
+					this.emit('direct', message);
 				}
 				return;
 			default:

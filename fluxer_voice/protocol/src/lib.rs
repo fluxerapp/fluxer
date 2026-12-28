@@ -2,6 +2,7 @@
 
 pub mod codec;
 pub mod commit_welcome;
+pub mod direct;
 pub mod link;
 pub mod media_contract;
 pub mod migrate;

@@ -12,7 +12,7 @@ import {sendCustomCallSound} from '@app/features/voice/commands/SoundboardComman
 import {getVoiceConnectionContextFromMediaEngine} from '@app/features/voice/engine/VoiceMediaEngineBridge';
 import voiceEngineV2AppVoiceStateAdapter from '@app/features/voice/engine/v2/VoiceEngineV2AppVoiceStateAdapter';
 import EntranceSoundLibrary from '@app/features/voice/state/EntranceSoundLibrary';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {isSoundboardCallActive, isSoundboardUserActive} from '@app/features/voice/state/SoundboardSwitch';
 import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
 
 const logger = new Logger('VoiceEntranceSoundRequest');
@@ -46,7 +46,7 @@ export async function requestEntranceSoundPlay(): Promise<void> {
 }
 
 export async function requestOwnEntranceSound(): Promise<void> {
-	if (!isSoundboardEnabled()) {
+	if (!isSoundboardCallActive() || !isSoundboardUserActive()) {
 		await requestEntranceSoundPlay();
 		return;
 	}

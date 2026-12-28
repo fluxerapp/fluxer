@@ -156,6 +156,7 @@ export interface FluxerVoiceNativeCapabilities {
 	readonly hardwareEncoders?: ReadonlyArray<FluxerVoiceNativeHardwareEncoder>;
 	readonly hardwareProbe?: FluxerVoiceHardwareProbe;
 	readonly hostStart?: FluxerVoiceHostStart;
+	readonly direct?: boolean;
 }
 
 function isNativeScreenCodec(value: unknown): value is FluxerVoiceNativeScreenCodec {
@@ -246,6 +247,7 @@ export function parseFluxerVoiceNativeCapabilities(value: unknown): FluxerVoiceN
 		enhancedNoise: record.enhancedNoise,
 		screenEncoders,
 		...(hardwareEncoders === undefined ? {} : {hardwareEncoders}),
+		direct: record.direct === true,
 	};
 }
 

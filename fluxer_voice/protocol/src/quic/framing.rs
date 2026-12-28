@@ -78,9 +78,9 @@ impl std::fmt::Debug for DecodedClientSetup {
     }
 }
 
-struct ControlFrameBounds {
-    prefix_len: usize,
-    frame_len: usize,
+pub(crate) struct ControlFrameBounds {
+    pub(crate) prefix_len: usize,
+    pub(crate) frame_len: usize,
 }
 
 pub struct ClientSetupFrameDecoder {
@@ -768,7 +768,9 @@ fn decode_client_setup_payload(data: &[u8]) -> Result<DecodedClientSetup, Framin
     })
 }
 
-fn control_frame_bounds(buffer: &[u8]) -> Result<Option<ControlFrameBounds>, FramingError> {
+pub(crate) fn control_frame_bounds(
+    buffer: &[u8],
+) -> Result<Option<ControlFrameBounds>, FramingError> {
     if buffer.is_empty() {
         return Ok(None);
     }

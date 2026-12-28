@@ -50,7 +50,7 @@ import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import {supportsVoiceOutputDeviceSelection} from '@app/features/voice/engine/VoiceSharedAudioContext';
 import {roomSplitsStreamsOutput} from '@app/features/voice/engine/VoiceStreamsOutput';
 import SoundboardPrefs from '@app/features/voice/state/SoundboardPrefs';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {isSoundboardUserActive} from '@app/features/voice/state/SoundboardSwitch';
 import type VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {STREAMS_OUTPUT_SAME_AS_VOICE} from '@app/features/voice/state/VoiceSettings';
 import {
@@ -833,7 +833,7 @@ export const VoiceTab: React.FC<VoiceTabProps> = observer(({voiceSettings}) => {
 						data-flx="user.voice-tab.slider--2"
 					/>
 				</div>
-				{isSoundboardEnabled() && (
+				{isSoundboardUserActive() && (
 					<div data-flx="user.voice-tab.soundboard-volume">
 						<div className={styles.sliderLabelRow} data-flx="user.voice-tab.soundboard-volume-label-row">
 							<div className={styles.sliderLabel} data-flx="user.voice-tab.soundboard-volume-label">
@@ -946,7 +946,7 @@ export const VoiceTab: React.FC<VoiceTabProps> = observer(({voiceSettings}) => {
 				title={i18n._(JOIN_SOUND_DESCRIPTOR)}
 				data-flx="user.voice-tab.entrance-sound-section-wrapper"
 			>
-				{isSoundboardEnabled() ? (
+				{isSoundboardUserActive() ? (
 					<JoinSoundSection data-flx="user.voice-tab.join-sound-section" />
 				) : (
 					<EntranceSoundSection data-flx="user.voice-tab.entrance-sound-section" />

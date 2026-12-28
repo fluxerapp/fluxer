@@ -35,7 +35,7 @@ export function handleGuildSoundboardSoundsUpdate(
 	data: GuildSoundboardSoundsPayload,
 	_context: GatewayHandlerContext,
 ): void {
-	SoundboardSounds.handleSoundUpsert(data.guild_id, data.soundboard_sounds);
+	SoundboardSounds.handleSoundsUpdate(data.guild_id, data.soundboard_sounds);
 }
 
 export function handleSoundboardSounds(data: GuildSoundboardSoundsPayload, _context: GatewayHandlerContext): void {

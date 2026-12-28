@@ -17,8 +17,8 @@ import {
 } from '@app/features/ui/floating_pane';
 import PiP, {PIP_DEFAULT_WIDTH, type PiPContent} from '@app/features/ui/state/PiP';
 import {appZoomPx, getAppRemScale} from '@app/features/ui/utils/AppZoomUtils';
+import type {Room} from '@app/features/voice/call/CallModel';
 import type {SpringOptions} from 'framer-motion';
-import type {Room} from 'livekit-client';
 
 const PIP_ASPECT_RATIO = 16 / 9;
 const PIP_MAX_VIEWPORT_FRACTION = 0.7;

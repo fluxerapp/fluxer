@@ -2,6 +2,19 @@
 
 import assert from 'node:assert/strict';
 import {isDesktop, isNativeMacOS} from '@app/features/ui/utils/NativeUtils';
+import {localTracksFor} from '@app/features/voice/call/CallLocalTracks';
+import {
+	type LocalAudioTrack,
+	type LocalParticipant,
+	type LocalTrackPublication,
+	type LocalVideoTrack,
+	type Room,
+	type ScreenShareCaptureOptions,
+	Track,
+	type TrackPublishOptions,
+	type TrackSender,
+	type VideoCodec,
+} from '@app/features/voice/call/CallModel';
 import {
 	isActiveRoomFluxerVoice,
 	isFluxerVoiceRoom,
@@ -66,19 +79,6 @@ import {
 import {commitNativeAudioBridgeReplacement} from '@app/features/voice/utils/NativeAudioCaptureBridge';
 import {ScreenShareAudioCaptureError} from '@app/features/voice/utils/ScreenShareAudioCaptureError';
 import {ScreenShareRollbackIncompleteError} from '@app/features/voice/utils/ScreenShareRollbackIncompleteError';
-import {
-	createLocalAudioTrack,
-	createLocalVideoTrack,
-	LocalAudioTrack,
-	type LocalParticipant,
-	type LocalTrackPublication,
-	LocalVideoTrack,
-	type Room,
-	type ScreenShareCaptureOptions,
-	Track,
-	type TrackPublishOptions,
-	type VideoCodec,
-} from 'livekit-client';
 
 interface PreparedScreenShare {
 	readonly contentSource: ScreenShareContentSource;
@@ -158,7 +158,7 @@ interface ScreenShareSimulcastReplacementStageEntry {
 	info: SimulcastTrackInfoLike;
 	previousTrack: MediaStreamTrack;
 	nextTrack: MediaStreamTrack;
-	sender?: RTCRtpSender;
+	sender?: TrackSender;
 }
 
 type ScreenShareSimulcastReplacementStage = Array<ScreenShareSimulcastReplacementStageEntry>;
@@ -396,6 +396,7 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 	}
 
 	private async createDeviceTracksForShare(
+		room: Room | null,
 		options: DeviceScreenShareCaptureOptions | undefined,
 		createdTracks: Array<LocalAudioTrack | LocalVideoTrack>,
 	): Promise<{videoTrack: LocalVideoTrack; audioTrack: LocalAudioTrack | undefined}> {
@@ -405,7 +406,8 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		if (audioDeviceId !== undefined) {
 			await ensureNativeMicrophonePermissionForDeviceShare('start');
 		}
-		const videoTrack = await createLocalVideoTrack({
+		const localTracks = localTracksFor(room);
+		const videoTrack = await localTracks.createLocalVideoTrack({
 			deviceId: videoDeviceId && videoDeviceId !== 'default' ? videoDeviceId : undefined,
 			resolution: resolution
 				? {width: resolution.width, height: resolution.height, frameRate: resolution.frameRate}
@@ -414,7 +416,7 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		createdTracks.push(videoTrack);
 		let audioTrack: LocalAudioTrack | undefined;
 		if (audioDeviceId !== undefined) {
-			audioTrack = await createLocalAudioTrack({
+			audioTrack = await localTracks.createLocalAudioTrack({
 				deviceId: audioDeviceId || undefined,
 				echoCancellation: false,
 				noiseSuppression: false,
@@ -594,7 +596,7 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 				contentSource: 'device',
 				sendUpdate: options?.sendUpdate ?? true,
 				playSound: options?.playSound ?? true,
-				createTracks: (createdTracks) => this.createDeviceTracksForShare(options, createdTracks),
+				createTracks: (createdTracks) => this.createDeviceTracksForShare(room, options, createdTracks),
 				pendingMessage: 'Already pending, ignoring device share request',
 				logStarted: (audioTrack) =>
 					logger.debug('Started device screen share', {
@@ -626,12 +628,12 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 				playSound: true,
 				createTracks: async (createdTracks) => {
 					await this.ensureMacScreenRecordingPermission();
-					const track = new LocalVideoTrack(share.track, undefined, true);
+					const track = localTracksFor(room).localVideoTrack(share.track, undefined, true);
 					createdTracks.push(track);
 					if (share.audioTrack === null) {
 						return {videoTrack: track, audioTrack: undefined};
 					}
-					const audioTrack = new LocalAudioTrack(share.audioTrack, undefined, true);
+					const audioTrack = localTracksFor(room).localAudioTrack(share.audioTrack, undefined, true);
 					createdTracks.push(audioTrack);
 					return {videoTrack: track, audioTrack};
 				},
@@ -1176,7 +1178,7 @@ export class VoiceEngineV2AppScreenShareLiveKitFlows {
 		}
 		prepareHighFidelityScreenShareAudioTrack(tracks.audioTrack);
 		let publication: LocalTrackPublication | null = null;
-		const candidateTrack = new LocalAudioTrack(tracks.audioTrack);
+		const candidateTrack = localTracksFor(participant).localAudioTrack(tracks.audioTrack);
 		try {
 			await candidateTrack.mute();
 			publication = await participant.publishTrack(candidateTrack, SCREEN_SHARE_AUDIO_PUBLISH_OPTIONS);

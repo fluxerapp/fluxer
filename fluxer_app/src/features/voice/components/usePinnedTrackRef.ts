@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
 import * as VoiceCallLayoutCommands from '@app/features/voice/commands/VoiceCallLayoutCommands';
 import {
 	isVoiceIdentityLocallyMuted,
@@ -9,7 +10,6 @@ import {asPinnableVoiceTrackSource} from '@app/features/voice/engine/VoiceTrackS
 import type {VoiceEngineV2AppParticipantSnapshot} from '@app/features/voice/engine/v2/VoiceEngineV2AppSelectors';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import type {PinnedParticipantSource} from '@app/features/voice/state/VoiceCallLayout';
-import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 import {useEffect, useMemo} from 'react';
 
 type LayoutMode = 'grid' | 'focus';

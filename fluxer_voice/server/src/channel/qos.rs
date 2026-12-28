@@ -1621,6 +1621,7 @@ impl Room {
                 .publish_deny()
                 .union(Deny::new(camera_paused))
         });
+        let direct_exempt = self.direct_exempt(key);
         let Some(peer) = self.roster.get_mut(key) else {
             return Vec::new();
         };
@@ -1732,7 +1733,7 @@ impl Room {
         }
         qos.revision += 1;
         let enforcing = qos.enforcing;
-        let attest = (!qos.attesting.is_empty()).then(|| MediaLimitsAttest {
+        let attest = (!qos.attesting.is_empty() && !direct_exempt).then(|| MediaLimitsAttest {
             ssrcs: qos.attesting.iter().copied().collect(),
             interval_ms: VOICE_MEDIA_LIMITS_ATTEST_INTERVAL_MS_DEFAULT,
         });
@@ -1804,6 +1805,9 @@ impl Room {
 
     fn qos_report(&mut self, key: &RosterKey, report: &MediaReceiveReport) {
         let metrics = self.deps.qos.metrics();
+        if self.direct_exempt(key) {
+            return;
+        }
         let Some(qos) = self.roster.get_mut(key).and_then(|peer| peer.qos.as_mut()) else {
             return;
         };
@@ -2058,6 +2062,9 @@ impl Room {
         let now = self.qos_now_ms();
         let mut windows = Vec::new();
         for key in self.roster.keys() {
+            if self.direct_exempt(&key) {
+                continue;
+            }
             let Some(peer) = self.roster.get(&key) else {
                 continue;
             };
@@ -2187,6 +2194,9 @@ impl Room {
         let mode = node.ceiling_mode();
         let mut wanted: Vec<(RosterKey, VoiceMediaSource, u64, Certain)> = Vec::new();
         for key in self.roster.keys() {
+            if self.direct_exempt(&key) {
+                continue;
+            }
             let Some(peer) = self.roster.get(&key) else {
                 continue;
             };
@@ -2654,6 +2664,16 @@ impl Room {
             );
         }
     }
+}
+
+pub(super) fn granted_framerate(peer: &Peer, source: VoiceMediaSource) -> Option<u32> {
+    let (limits, grants) = peer.qos.as_ref()?.enforced(&peer.media.layers, source)?;
+    let top = grants
+        .iter()
+        .map(|grant| grant.max_framerate)
+        .max()
+        .unwrap_or(limits.max_framerate);
+    (top > 0).then_some(top)
 }
 
 pub(super) fn video_qos_fields(peer: &Peer, source: VoiceMediaSource, frame: &mut Value) {

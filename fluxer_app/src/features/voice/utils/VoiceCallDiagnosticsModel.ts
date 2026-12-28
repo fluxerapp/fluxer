@@ -8,7 +8,7 @@ import type {
 	FluxerVoicePrivacyStreamState,
 	FluxerVoiceQoeBlock,
 	FluxerVoiceStatsBlock,
-} from '@fluxer/voice_client/livekit';
+} from '@fluxer/voice_client/room';
 import type {
 	VoiceConnectTimelineReconnect,
 	VoiceConnectTimelineSnapshot,

@@ -4,10 +4,19 @@ use std::fmt;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::str::FromStr;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use fluxer_common::config::{EnvMap, parse_bool, parse_number, resolve_env_files};
 use fluxer_common::secret::SecretString;
+use fluxer_voice_protocol::direct::{
+    DirectIceUrlKind, VOICE_DIRECT_ATTEMPTS_MAX_CEILING, VOICE_DIRECT_ATTEMPTS_MAX_DEFAULT,
+    VOICE_DIRECT_ATTEMPTS_MAX_MIN, VOICE_DIRECT_ICE_SERVERS_MAX, VOICE_DIRECT_ICE_TTL_S_DEFAULT,
+    VOICE_DIRECT_ICE_TTL_S_MAX, VOICE_DIRECT_ICE_TTL_S_MIN, VOICE_DIRECT_ICE_URLS_MAX,
+    VOICE_DIRECT_PROBE_MS_DEFAULT, VOICE_DIRECT_PROBE_MS_MAX, VOICE_DIRECT_PROBE_MS_MIN,
+    VOICE_DIRECT_STANDBY_MS_MAX, voice_direct_ice_url_parse,
+};
 use fluxer_voice_protocol::media_contract::KEYFRAME_STREAM_LEN_MAX;
 use fluxer_voice_protocol::migrate::control::MigrateMode;
 use ipnet::IpNet;
@@ -175,6 +184,53 @@ impl Default for QosConfig {
 }
 
 #[derive(Clone, Debug)]
+pub struct DirectConfig {
+    pub enabled: bool,
+    pub turn_urls: Vec<String>,
+    pub turn_secret: Option<SecretString>,
+    pub stun_urls: Vec<String>,
+    pub ice_ttl_s: u32,
+    pub probe_ms: u32,
+    pub attempts_max: u32,
+    pub standby_ms: u32,
+    live: Arc<AtomicBool>,
+}
+
+impl Default for DirectConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            turn_urls: Vec::new(),
+            turn_secret: None,
+            stun_urls: Vec::new(),
+            ice_ttl_s: VOICE_DIRECT_ICE_TTL_S_DEFAULT,
+            probe_ms: VOICE_DIRECT_PROBE_MS_DEFAULT,
+            attempts_max: VOICE_DIRECT_ATTEMPTS_MAX_DEFAULT,
+            standby_ms: VOICE_DIRECT_STANDBY_MS_MAX,
+            live: Arc::new(AtomicBool::new(true)),
+        }
+    }
+}
+
+impl DirectConfig {
+    pub fn relays(&self) -> bool {
+        !self.turn_urls.is_empty() && self.turn_secret.is_some()
+    }
+
+    pub fn live(&self) -> bool {
+        self.live.load(Ordering::Acquire)
+    }
+
+    pub fn set_live(&self, enabled: bool) -> bool {
+        self.live.swap(enabled, Ordering::AcqRel) != enabled
+    }
+
+    pub fn usable(&self) -> bool {
+        self.enabled && self.live() && (self.relays() || !self.stun_urls.is_empty())
+    }
+}
+
+#[derive(Clone, Debug)]
 pub struct Config {
     pub region_id: String,
     pub server_id: String,
@@ -209,6 +265,7 @@ pub struct Config {
     pub camera_publishers_max: Option<u32>,
     pub qos: QosConfig,
     pub migrate_mode: MigrateMode,
+    pub direct: DirectConfig,
 }
 
 pub fn env_name(key: &str) -> String {
@@ -514,6 +571,7 @@ fn read(reader: &mut Reader<'_>, host: HostFacts) -> Config {
     );
     let camera_publishers_max =
         reader.optional_number("CAMERA_PUBLISHERS_MAX", 1, room_connections_hard_max);
+    let direct = read_direct(reader);
 
     Config {
         region_id,
@@ -549,6 +607,103 @@ fn read(reader: &mut Reader<'_>, host: HostFacts) -> Config {
         camera_publishers_max,
         qos,
         migrate_mode,
+        direct,
+    }
+}
+
+fn clamped(reader: &mut Reader<'_>, key: &str, default: u32, min: u32, max: u32) -> u32 {
+    reader.number(key, default, 0, u32::MAX).clamp(min, max)
+}
+
+fn read_ice_urls(reader: &mut Reader<'_>, key: &str, kind: DirectIceUrlKind) -> Vec<String> {
+    let Some(raw) = reader.raw(key) else {
+        return Vec::new();
+    };
+    let urls: Vec<String> = raw
+        .split(',')
+        .map(str::trim)
+        .filter(|url| !url.is_empty())
+        .map(str::to_owned)
+        .collect();
+    let parsed: Vec<_> = urls
+        .iter()
+        .filter_map(|url| voice_direct_ice_url_parse(url))
+        .filter(|(parsed, _)| *parsed == kind)
+        .map(|(_, address)| address)
+        .collect();
+    let valid = urls.len() <= VOICE_DIRECT_ICE_URLS_MAX && parsed.len() == urls.len();
+    if !valid {
+        let name = match kind {
+            DirectIceUrlKind::Stun => "stun:",
+            DirectIceUrlKind::Turn => "turn:",
+        };
+        reader.fail(
+            key,
+            format_args!(
+                "must be a comma separated list of at most {VOICE_DIRECT_ICE_URLS_MAX} {name} URLs with an IP literal and a port, over UDP"
+            ),
+        );
+        return Vec::new();
+    }
+    urls
+}
+
+fn read_direct(reader: &mut Reader<'_>) -> DirectConfig {
+    let enabled = reader.bool("DIRECT_ENABLED", false);
+    let turn_urls = read_ice_urls(reader, "DIRECT_TURN_URLS", DirectIceUrlKind::Turn);
+    let stun_urls = read_ice_urls(reader, "DIRECT_STUN_URLS", DirectIceUrlKind::Stun);
+    let turn_secret = reader.secret("DIRECT_TURN_SECRET", false);
+    if !turn_urls.is_empty() && turn_secret.is_none() {
+        reader.fail(
+            "DIRECT_TURN_SECRET",
+            format_args!("is required when {} is set", env_name("DIRECT_TURN_URLS")),
+        );
+    }
+    if enabled && turn_urls.is_empty() && stun_urls.is_empty() {
+        reader.fail(
+            "DIRECT_ENABLED",
+            format_args!(
+                "needs {} or {}",
+                env_name("DIRECT_TURN_URLS"),
+                env_name("DIRECT_STUN_URLS")
+            ),
+        );
+    }
+    const _: () = assert!(VOICE_DIRECT_ICE_SERVERS_MAX >= 2);
+    DirectConfig {
+        live: Arc::new(AtomicBool::new(false)),
+        enabled,
+        turn_urls,
+        turn_secret,
+        stun_urls,
+        ice_ttl_s: clamped(
+            reader,
+            "DIRECT_ICE_TTL_S",
+            VOICE_DIRECT_ICE_TTL_S_DEFAULT,
+            VOICE_DIRECT_ICE_TTL_S_MIN,
+            VOICE_DIRECT_ICE_TTL_S_MAX,
+        ),
+        probe_ms: clamped(
+            reader,
+            "DIRECT_PROBE_MS",
+            VOICE_DIRECT_PROBE_MS_DEFAULT,
+            VOICE_DIRECT_PROBE_MS_MIN,
+            VOICE_DIRECT_PROBE_MS_MAX,
+        ),
+        attempts_max: clamped(
+            reader,
+            "DIRECT_ATTEMPTS_MAX",
+            VOICE_DIRECT_ATTEMPTS_MAX_DEFAULT,
+            VOICE_DIRECT_ATTEMPTS_MAX_MIN,
+            VOICE_DIRECT_ATTEMPTS_MAX_CEILING,
+        ),
+        standby_ms: clamped(
+            reader,
+            "DIRECT_STANDBY_MS",
+            VOICE_DIRECT_STANDBY_MS_MAX,
+            0,
+            VOICE_DIRECT_STANDBY_MS_MAX,
+        ),
     }
 }
 

@@ -48,6 +48,7 @@ impl Room {
         }
         self.replay_bytes = ReplayAccounting::new(self.deps.metrics.clone());
         self.timers.clear();
+        self.direct.reset();
         self.fanout = RoomFanout::default();
         self.fanout_active = None;
         self.dave.close();
@@ -85,6 +86,7 @@ impl Room {
                 );
             }
             self.media_open = false;
+            self.media_mesh = false;
             self.media_requested = false;
         }
         if self.attached_once {

@@ -131,6 +131,10 @@ macro_rules! lane_queues {
                 .as_mut()
                 .filter(|moving| moving.connected())
                 .map(|moving| &mut moving.transmits),
+            links: $session
+                .links
+                .each_mut()
+                .map(|link| link.as_mut().map(|link| &mut link.transmits)),
         }
     };
 }
@@ -156,6 +160,13 @@ impl ClientSession {
     }
 
     pub(super) fn source_role(&self, ssrc: u32) -> PathRole {
+        let lane = self.link_lane(ssrc);
+        if lane
+            .link_slot()
+            .is_some_and(|slot| self.links[slot].is_some())
+        {
+            return lane;
+        }
         let switched = self
             .migration
             .as_ref()
@@ -175,6 +186,7 @@ impl ClientSession {
                 .as_mut()
                 .filter(|moving| moving.connected())
                 .map(|moving| &mut moving.transmits),
+            PathRole::Link(slot) => self.link_queue(usize::from(slot)),
         }
     }
 
@@ -275,6 +287,7 @@ impl ClientSession {
             return Err(MoveError::NotConnected);
         }
         self.drain_timeout();
+        self.fail_pair_links(super::LinkFailure::Moving);
         if self
             .retired
             .as_ref()
@@ -867,6 +880,9 @@ impl ClientSession {
         payload: &[u8],
         outputs: &mut Vec<RecvOutput>,
     ) {
+        if !self.lane_admits(role, rtx, payload) {
+            return;
+        }
         let now = self.now;
         let draining = self.migration.is_none();
         let merge_role = if draining { PathRole::Moving } else { role };
@@ -1263,6 +1279,7 @@ impl ClientSession {
     }
 
     fn detach(&mut self) {
+        self.fail_pair_links(super::LinkFailure::Moving);
         self.transmits.reset_connection();
         self.control.clear();
         for header in self.keyframe_streams.drain() {
@@ -1350,6 +1367,7 @@ impl ClientSession {
                 Some(moving) => moving.slot,
                 None => return,
             },
+            PathRole::Link(_) => return,
         };
         self.set_rtt(slot, rtt);
     }
@@ -1362,7 +1380,7 @@ impl ClientSession {
                     moving.rtt = Some(rtt);
                 }
             }
-            None => {}
+            Some(PathRole::Link(_)) | None => {}
         }
         self.check_aligned();
     }

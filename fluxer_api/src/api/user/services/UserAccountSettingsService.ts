@@ -37,7 +37,7 @@ import {controlUserGuildSettingsView} from '@app/api/user/UserGuildSettingsThrea
 import {dispatchUserUpdate, mapRelationshipToResponse} from '@app/api/user/UserMappers';
 import {dedupeGuildFolders} from '@app/api/user/utils/GuildFolderUtils';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
-import {isSoundboardEnabled} from '@app/api/voice/soundboard/SoundboardSwitch';
+import {isSoundboardJoinSoundScopeActive} from '@app/api/voice/soundboard/SoundboardSwitch';
 import {CHANNEL_OVERRIDE_FLAG_MASK} from '@fluxer/constants/src/ThreadConstants';
 import {
 	DEFAULT_GUILD_FOLDER_ICON,
@@ -415,7 +415,7 @@ export class UserAccountSettingsService {
 		if (data.suppress_roles !== undefined) updatedRowData.suppress_roles = data.suppress_roles;
 		if (data.hide_muted_channels !== undefined) updatedRowData.hide_muted_channels = data.hide_muted_channels;
 		if (data.unread_badges !== undefined) updatedRowData.unread_badges = data.unread_badges ?? null;
-		if (data.join_sound !== undefined && (await isSoundboardEnabled())) {
+		if (data.join_sound !== undefined && (await isSoundboardJoinSoundScopeActive(userId, guildId))) {
 			if (data.join_sound !== null) {
 				await getSoundboardSoundAccess().assertJoinSoundAllowed({
 					user: await this.deps.userAccountRepository.findUnique(userId),

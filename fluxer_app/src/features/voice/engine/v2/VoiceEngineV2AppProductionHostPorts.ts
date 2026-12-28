@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {Room} from '@app/features/voice/call/CallModel';
 import {createVoiceEngineV2AppDevicesAdapter} from '@app/features/voice/engine/v2/VoiceEngineV2AppDevicesAdapter';
 import {createVoiceEngineV2AppDiagnosticsAdapter} from '@app/features/voice/engine/v2/VoiceEngineV2AppDiagnosticsAdapter';
 import {
@@ -25,7 +26,6 @@ import type {
 } from '@fluxer/voice_engine_v2/src/ports';
 import type {VoiceEngineV2Event} from '@fluxer/voice_engine_v2/src/protocol/events';
 import {createVoiceEngineV2SystemClockPort} from '@fluxer/voice_engine_v2/src/runtime/platformPort';
-import type {Room} from 'livekit-client';
 
 interface VoiceEngineV2AppProductionHostPortsLogger {
 	trace(...args: Array<unknown>): void;

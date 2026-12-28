@@ -13,7 +13,7 @@ import VoiceRuntime from '@app/features/voice/engine/VoiceRuntime';
 import EntranceSoundListenerPrefs from '@app/features/voice/state/EntranceSoundListenerPrefs';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import SoundboardPrefs from '@app/features/voice/state/SoundboardPrefs';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {isSoundboardCallActive} from '@app/features/voice/state/SoundboardSwitch';
 import {VOICE_DEAFEN_DESCRIPTOR, VOICE_USER_VOLUME_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {clampRemoteVoiceVolumePercent, voiceVolumeMaxPercent} from '@app/features/voice/utils/VoiceVolumeUtils';
 import {msg} from '@lingui/core/macro';
@@ -255,7 +255,7 @@ export const EntranceSoundListenerSubmenu: React.FC<EntranceSoundListenerSubmenu
 });
 
 export const SoundboardMuteMenuItem: React.FC<SoundboardMuteMenuItemProps> = observer(({userId}) => {
-	if (!isSoundboardEnabled())
+	if (!isSoundboardCallActive())
 		return (
 			<EntranceSoundListenerSubmenu
 				userId={userId}

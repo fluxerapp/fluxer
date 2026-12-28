@@ -6,11 +6,24 @@ import type {FluxerVoiceConfig} from '@fluxer/schema/src/domains/admin/FluxerVoi
 
 type VoiceRoomEngine = 'empty' | 'fluxer_voice' | 'other';
 
-export type FluxerVoiceBasis = 'feature' | 'forced_guild' | 'forced_user' | 'forced_call' | 'no_livekit' | 'follow';
+export type FluxerVoiceBasis =
+	| 'feature'
+	| 'forced_guild'
+	| 'forced_user'
+	| 'forced_call'
+	| 'no_livekit'
+	| 'follow'
+	| 'mesh';
 
-export type VoiceEngineDeclineReason = 'engine_unsupported' | 'engine_unavailable' | 'channel_full';
+export type VoiceEngineDeclineReason =
+	| 'engine_unsupported'
+	| 'engine_unavailable'
+	| 'channel_full'
+	| 'p2p_native_required'
+	| 'p2p_consent_required'
+	| 'p2p_unavailable';
 
-export type VoiceRoomLimit = 'room_hard_max' | 'dave_ceiling' | 'room_config';
+export type VoiceRoomLimit = 'room_hard_max' | 'dave_ceiling' | 'room_config' | 'p2p_participants';
 
 export interface VoiceEngineFacts {
 	capable: boolean;
@@ -45,6 +58,16 @@ export interface VoiceEngineDecisionInput {
 	roomHardMax: () => Promise<number | null>;
 	daveMembersCeiling: () => Promise<number | null>;
 	forced: FluxerVoiceEnrolmentResolvers;
+	mesh: VoiceEngineMeshInput;
+}
+
+interface VoiceEngineMeshInput {
+	enabled: boolean;
+	consented: boolean;
+	native: () => Promise<boolean>;
+	roomMesh: () => Promise<boolean>;
+	p2pChannelFull: () => boolean;
+	p2pGranted: () => boolean;
 }
 
 export type VoiceEngineDecision =
@@ -66,6 +89,8 @@ export function stageEnrolmentBasis(
 export async function decideVoiceEngine(input: VoiceEngineDecisionInput): Promise<VoiceEngineDecision> {
 	const {facts} = input;
 	if (facts === null || facts.roomEngine === 'other') return OTHER;
+	const pinned = await decidePinnedMesh(input, facts);
+	if (pinned !== null) return pinned;
 	if (facts.roomEngine === 'fluxer_voice') {
 		if (!facts.capable) return {decline: 'engine_unsupported'};
 		const limit = await bindingRoomLimit(input, facts);
@@ -76,10 +101,34 @@ export async function decideVoiceEngine(input: VoiceEngineDecisionInput): Promis
 	if (!input.config.enabled || input.channel.rtcP2p) return OTHER;
 	const basis = enrolmentBasis(input, facts.capable);
 	if (basis === null) return OTHER;
-	if (input.p2pRequested && input.p2pGrantable()) return OTHER;
+	const p2pGranted = input.p2pRequested && input.p2pGrantable();
+	if (p2pGranted && (!input.config.scope_p2p || !facts.capable)) return OTHER;
+	if (!facts.capable) return {decline: 'engine_unsupported'};
+	if (!(await input.available())) return p2pGranted ? OTHER : {decline: 'engine_unavailable'};
+	return {engine: 'fluxer_voice', basis};
+}
+
+async function decidePinnedMesh(
+	input: VoiceEngineDecisionInput,
+	facts: VoiceEngineFacts,
+): Promise<VoiceEngineDecision | null> {
+	const {channel, mesh} = input;
+	if (!channel.rtcP2p || channel.guildId === null || !isVoiceCapableChannelType(channel.type)) return null;
+	if (channel.type === ChannelTypes.GUILD_STAGE_VOICE) return null;
+	if (facts.roomEngine !== 'fluxer_voice') {
+		if (!mesh.enabled || !mesh.consented || !mesh.p2pGranted() || !facts.capable) return null;
+		if (!(await mesh.native()) || mesh.p2pChannelFull() || !(await input.available())) return null;
+		return {engine: 'fluxer_voice', basis: 'mesh'};
+	}
+	if (!(await mesh.roomMesh())) return null;
+	if (!mesh.enabled) return {decline: 'p2p_unavailable'};
+	if (!mesh.consented) return {decline: 'p2p_consent_required'};
+	if (!(await mesh.native())) return {decline: 'p2p_native_required'};
+	if (mesh.p2pChannelFull()) return {decline: 'channel_full', limit: 'p2p_participants'};
+	if (!mesh.p2pGranted()) return {decline: 'p2p_unavailable'};
 	if (!facts.capable) return {decline: 'engine_unsupported'};
 	if (!(await input.available())) return {decline: 'engine_unavailable'};
-	return {engine: 'fluxer_voice', basis};
+	return {engine: 'fluxer_voice', basis: 'mesh'};
 }
 
 async function bindingRoomLimit(

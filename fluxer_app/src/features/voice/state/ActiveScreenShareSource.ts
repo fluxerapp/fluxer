@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {TrackPublishOptions} from '@app/features/voice/call/CallModel';
 import type {ScreenShareLimitClass, ScreenShareTarget} from '@app/features/voice/utils/ScreenShareOptions';
 import type {
 	StreamSettingsShareContext,
@@ -11,7 +12,6 @@ import {
 	retargetFluxerVoiceDisplayRate,
 	sampleFluxerVoiceDisplayRate,
 } from '@fluxer/voice_client';
-import type {TrackPublishOptions} from 'livekit-client';
 import {makeAutoObservable} from 'mobx';
 
 export type ScreenSharePortalSurface = 'window' | 'monitor';

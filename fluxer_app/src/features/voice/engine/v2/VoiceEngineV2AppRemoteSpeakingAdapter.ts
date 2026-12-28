@@ -2,6 +2,13 @@
 
 import assert from 'node:assert/strict';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {
+	Participant,
+	RemoteAudioTrack,
+	RemoteTrack,
+	RemoteTrackPublication,
+	Room,
+} from '@app/features/voice/call/CallModel';
 import {isVoiceIdentityLocallyMuted} from '@app/features/voice/components/VoiceParticipantDisplayState';
 import {
 	getRoomFromMediaEngine,
@@ -33,7 +40,6 @@ import {
 	clearRemoteVoicePlaybackBoost,
 	setRemoteVoicePlaybackBoost,
 } from '@app/features/voice/state/RemoteVoicePlaybackBoost';
-import type {Participant, RemoteAudioTrack, RemoteTrack, RemoteTrackPublication, Room} from 'livekit-client';
 
 const logger = new Logger('VoiceEngineV2AppRemoteSpeakingAdapter');
 const REMOTE_SPEAKING_ANALYSER_HANDLES_CAP = 256;

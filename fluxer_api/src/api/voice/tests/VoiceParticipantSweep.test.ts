@@ -81,6 +81,7 @@ function createHarness(options: HarnessOptions = {}) {
 					selfMute: false,
 					selfDeaf: false,
 					suppress: false,
+					fluxerVoice: false,
 				}));
 				if (state.gatewayReads >= state.strayKnownFromRead) {
 					known.push({
@@ -92,6 +93,7 @@ function createHarness(options: HarnessOptions = {}) {
 						selfMute: false,
 						selfDeaf: false,
 						suppress: false,
+						fluxerVoice: false,
 					});
 				}
 				return {voiceStates: known};

@@ -102,34 +102,37 @@ func NextID(region string, taken []string) string {
 }
 
 type Env struct {
-	ID            string
-	Key           string
-	Secret        string
-	WebhookURL    string
-	Network       string
-	TCPPort       int
-	UDPPort       int
-	HTTPPort      int
-	HTTPBind      string
-	NodeIP        string
-	NodeIPv6      string
-	BindIP        string
-	Image         string
-	Memory        string
-	StopGrace     string
-	StunPrimary   string
-	StunSecondary string
-	LogLevel      string
-	TurnServers   string
-	Engine        string
-	Region        string
-	Endpoint      string
-	MediaHost     string
-	EventsURL     string
-	NodeURL       string
-	MetricsToken  string
-	AdminPort     int
-	Compose       bool
+	ID               string
+	Key              string
+	Secret           string
+	WebhookURL       string
+	Network          string
+	TCPPort          int
+	UDPPort          int
+	HTTPPort         int
+	HTTPBind         string
+	NodeIP           string
+	NodeIPv6         string
+	BindIP           string
+	Image            string
+	Memory           string
+	StopGrace        string
+	StunPrimary      string
+	StunSecondary    string
+	LogLevel         string
+	TurnServers      string
+	DirectTurnURLs   string
+	DirectStunURLs   string
+	DirectTurnSecret string
+	Engine           string
+	Region           string
+	Endpoint         string
+	MediaHost        string
+	EventsURL        string
+	NodeURL          string
+	MetricsToken     string
+	AdminPort        int
+	Compose          bool
 }
 
 func (e Env) Values() map[string]string {

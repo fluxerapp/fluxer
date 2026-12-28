@@ -267,7 +267,7 @@ Opcode `4` joins, moves, updates or leaves the voice membership of the current s
 
 <sup>5</sup> Only the JSON Boolean `true` agrees. On an existing connection, `false` [moves the whole channel or call to LiveKit](/gateway/events/#peer-to-peer-voice), except in a guild voice channel with `rtc_p2p` set. A bot session never agrees
 
-<sup>6</sup> Send `true` only when the client can run the Fluxer voice engine, and only the JSON Boolean `true` counts. A session without it is refused from Fluxer voice rooms with `VOICE_E2EE_REQUIRED`. A bot session is refused from them with the same code and its own message, whatever it sends. See [Fluxer voice](/gateway/events/#fluxer-voice)
+<sup>6</sup> Send `true` only when the client can run the Fluxer voice engine, and only the JSON Boolean `true` counts. A session without it is refused from Fluxer voice rooms with `VOICE_E2EE_REQUIRED`. See [Fluxer voice](/gateway/events/#fluxer-voice)
 
 ```json
 {
@@ -486,7 +486,7 @@ Opcode `31` requests the soundboard sounds of guilds.
 
 Each guild you are a member of answers with one [Soundboard Sounds](/gateway/events/#soundboard-sounds) event. Guilds you are not a member of, including guilds you are only visiting, are skipped, and a request without guild IDs does nothing.
 
-Opcode `31` works only while the instance has `soundboard_enabled` on in its Fluxer voice configuration. While it is off, the Gateway closes the connection with `4001`, as for any unknown opcode. The Gateway applies a change to the switch within seconds. About 30 seconds after the switch turns on, Fluxer sends the stored sounds of each guild in a [Guild Soundboard Sounds Update](/gateway/events/#guild-soundboard-sounds-update).
+Opcode `31` works only while the instance has `enabled` and `soundboard_enabled` on in its Fluxer voice configuration. While either is off, the Gateway closes the connection with `4001`, as for any unknown opcode. A guild without the soundboard through [the Fluxer voice rollout](/admin-api/fluxer-voice/#soundboard) answers with an empty list. The Gateway applies a change within seconds. About 30 seconds after the soundboard turns on for a guild, Fluxer sends its stored sounds in a [Guild Soundboard Sounds Update](/gateway/events/#guild-soundboard-sounds-update).
 
 ## Go Live streams
 

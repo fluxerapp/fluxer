@@ -2,6 +2,7 @@
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {observeResize} from '@app/features/platform/utils/SharedResizeObserver';
+import type {RemoteTrackPublication} from '@app/features/voice/call/CallModel';
 import {resolveDevicePixelRatio} from '@app/features/voice/DevicePixelRatio';
 import {
 	applyScreenShareViewerDemand,
@@ -12,7 +13,6 @@ import {
 	type ScreenSharePublicationOperation,
 	type ScreenShareViewerDemandDimensions,
 } from '@app/features/voice/utils/ScreenShareSubscriptionPolicy';
-import type {RemoteTrackPublication} from 'livekit-client';
 import type React from 'react';
 import {useEffect, useRef} from 'react';
 

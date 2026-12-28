@@ -17,6 +17,8 @@ export const FluxerVoiceOutcome = Object.freeze({
 	MEDIA_STALLED: 'mediaStalled',
 	STREAM_INGRESS_FULL: 'streamIngressFull',
 	STREAM_QOS_LIMIT: 'streamQosLimit',
+	DIRECT_UNAVAILABLE: 'directUnavailable',
+	DIRECT_REQUIRED: 'directRequired',
 } as const);
 
 export type FluxerVoiceOutcome = (typeof FluxerVoiceOutcome)[keyof typeof FluxerVoiceOutcome];

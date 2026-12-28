@@ -25,6 +25,7 @@ import {
 	resolveUserVideoTabScreenShareState,
 	SCREEN_SHARE_PRESET_DESCRIPTORS,
 } from '@app/features/user/components/modals/tabs/UserVideoTabState';
+import {shouldShowLiveKitScreenShareEncoderSettings} from '@app/features/user/components/settings_utils/SettingsVisibility';
 import {
 	CAMERA_QUALITY_DESCRIPTOR,
 	AUTOMATIC_DESCRIPTOR as SCREEN_SHARE_BITRATE_AUTOMATIC_DESCRIPTOR,
@@ -525,7 +526,7 @@ export const VideoTab: React.FC<VideoTabProps> = observer(({voiceSettings}) => {
 						})}
 					</div>
 				)}
-				{hasHigherQuality && (
+				{hasHigherQuality && shouldShowLiveKitScreenShareEncoderSettings() && (
 					<CompactComboboxRow<number | null>
 						label={i18n._(SCREEN_SHARE_BITRATE_DESCRIPTOR)}
 						description={i18n._(SCREEN_SHARE_BITRATE_DESCRIPTION_DESCRIPTOR)}

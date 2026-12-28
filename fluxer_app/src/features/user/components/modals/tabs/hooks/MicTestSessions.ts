@@ -9,6 +9,7 @@ import {
 	micTestAudioConstraints,
 } from '@app/features/user/components/modals/tabs/hooks/MicTestModel';
 import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
+import {fluxerVoiceRoomFacade} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import VoiceDevicePermissionState from '@app/features/voice/engine/VoiceDevicePermissionState';
 import {
 	acquireIdleVoiceInputSource,
@@ -151,11 +152,11 @@ export async function startFluxerVoiceMicTest(
 	capture: FluxerVoiceCapture,
 ): Promise<MicTestSession> {
 	const {signal} = context;
-	const client = await import('@fluxer/voice_client/livekit');
+	const client = await import('@fluxer/voice_client/room');
 	requireLive(signal);
 	const lease = await client.openFluxerVoiceMicTestPump({
 		electron: window.electron ?? null,
-		room: VoiceRuntime.connected ? VoiceRuntime.room : null,
+		room: VoiceRuntime.connected ? fluxerVoiceRoomFacade(VoiceRuntime.room) : null,
 		callCaptureActive: isFluxerVoiceCaptureActive(),
 		inputContexts: voiceInputContexts,
 		logger,

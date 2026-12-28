@@ -2,8 +2,8 @@
 
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getElectronAPI, guessPlatform, isDesktop, type NativePlatform} from '@app/features/ui/utils/NativeUtils';
+import type {VideoCodec} from '@app/features/voice/call/CallModel';
 import type {GpuDeviceInfo, GpuInfo} from '@app/types/electron.d';
-import type {VideoCodec} from 'livekit-client';
 
 const logger = new Logger('GpuEncoderCapabilities');
 

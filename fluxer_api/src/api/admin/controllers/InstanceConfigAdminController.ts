@@ -45,7 +45,13 @@ import {Logger} from '@app/api/Logger';
 import {requireAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
-import {getKVClient, getWorkerService} from '@app/api/middleware/ServiceRegistry';
+import {
+	getFluxerVoiceQosResources,
+	getGatewayService,
+	getKVClient,
+	getVoiceAvailabilityService,
+	getWorkerService,
+} from '@app/api/middleware/ServiceRegistry';
 import {
 	getAssetDeletionQueue,
 	getGuildRepository,
@@ -61,6 +67,7 @@ import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import {noticeEmailAddress} from '@app/api/user/services/SystemDmMessage';
 import {Validator} from '@app/api/Validator';
+import {resyncDirectSwitch} from '@app/api/voice/FluxerVoiceDirectSwitch';
 import {startSingleCommunityJoin} from '@app/api/worker/tasks/JoinSingleCommunityMembers';
 import {
 	EmailDeliveryModes,
@@ -101,7 +108,14 @@ import {
 	isCaptchaActive,
 } from '@fluxer/schema/src/domains/admin/CaptchaSchemas';
 import {DomainMigrationConfigSchema} from '@fluxer/schema/src/domains/admin/DomainMigrationSchemas';
-import {FluxerVoiceConfigSchema} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
+import {
+	FluxerVoiceConfigSchema,
+	isDirectMeshOn,
+	isDirectOn,
+	isSoundboardOn,
+	meshGuildIds,
+	soundboardGuildIds,
+} from '@fluxer/schema/src/domains/admin/FluxerVoiceSchemas';
 import {GatewayRolloutConfigSchema} from '@fluxer/schema/src/domains/admin/GatewayRolloutSchemas';
 import type {PushRelayConfig, PushRelayConfigUpdateRequest} from '@fluxer/schema/src/domains/admin/PushRelaySchemas';
 import {VoiceP2pConfigSchema} from '@fluxer/schema/src/domains/admin/VoiceP2pSchemas';
@@ -710,6 +724,24 @@ async function publishGatewayRolloutConfig(instanceConfigRepository: InstanceCon
 	);
 }
 
+async function pushDirectSwitch(enabled: boolean): Promise<void> {
+	resyncDirectSwitch();
+	const resources = getFluxerVoiceQosResources();
+	const availability = getVoiceAvailabilityService();
+	if (resources === null || availability === null) return;
+	const nodes = availability.listUpFluxerVoiceServers().map(({regionId, serverId}) => ({regionId, serverId}));
+	const reached = await resources.tokens.setDirectOnNodes(nodes, enabled).catch((error: unknown) => {
+		Logger.warn({error}, 'Failed to push the fluxer_voice direct switch to voice servers');
+		return 0;
+	});
+	if (reached < nodes.length) {
+		Logger.warn(
+			{enabled, reached, nodes: nodes.length},
+			'Some voice servers did not take the fluxer_voice direct switch',
+		);
+	}
+}
+
 const INSTANCE_CONFIG_SECTION_APPLIERS = {
 	gateway_rollout: createInstanceConfigSectionApplier(
 		({data}) => data.gateway_rollout,
@@ -766,9 +798,19 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 		async ({desktop_native, ...patch}, {instanceConfigRepository}) => {
 			let wasEnabled = false;
 			let soundboardWasEnabled = false;
+			let soundboardWasOn = false;
+			let directWasOn = false;
+			let meshWasOn = false;
+			let soundboardGuildsBefore: Array<string> = [];
+			let meshGuildsBefore: Array<string> = [];
 			const landed = await instanceConfigRepository.updateFluxerVoiceConfig((current) => {
 				wasEnabled = current.enabled;
 				soundboardWasEnabled = current.soundboard_enabled;
+				soundboardWasOn = isSoundboardOn(current);
+				directWasOn = isDirectOn(current);
+				meshWasOn = isDirectMeshOn(current);
+				soundboardGuildsBefore = soundboardGuildIds(current);
+				meshGuildsBefore = meshGuildIds(current);
 				const merged = {
 					...current,
 					...patch,
@@ -779,12 +821,40 @@ const INSTANCE_CONFIG_SECTION_APPLIERS = {
 				);
 				return isDeepStrictEqual(next, current) ? current : {...next, config_version: current.config_version + 1};
 			});
+			const soundboardGuildsAfter = soundboardGuildIds(landed);
+			const soundboardGuildsChanged = !isDeepStrictEqual(soundboardGuildsAfter, soundboardGuildsBefore);
+			const meshGuildsChanged = !isDeepStrictEqual(meshGuildIds(landed), meshGuildsBefore);
 			const soundboardTurned = landed.soundboard_enabled !== soundboardWasEnabled;
-			if (landed.enabled === wasEnabled && !soundboardTurned) return;
+			const directTurned = isDirectOn(landed) !== directWasOn;
+			const meshTurned = isDirectMeshOn(landed) !== meshWasOn;
+			if (
+				landed.enabled === wasEnabled &&
+				!soundboardTurned &&
+				!soundboardGuildsChanged &&
+				!meshGuildsChanged &&
+				!directTurned &&
+				!meshTurned
+			) {
+				return;
+			}
 			await publishGatewayRolloutConfig(instanceConfigRepository).catch((error: unknown) => {
 				Logger.warn({error}, 'Failed to publish the gateway rollout config after a fluxer_voice switch change');
 			});
-			if (soundboardTurned && landed.soundboard_enabled) await queueSoundboardResend(getWorkerService());
+			if (directTurned) await pushDirectSwitch(isDirectOn(landed));
+			const soundboardGuildsFlipped = [...soundboardGuildsBefore, ...soundboardGuildsAfter].filter(
+				(guildId) => soundboardGuildsBefore.includes(guildId) !== soundboardGuildsAfter.includes(guildId),
+			);
+			if (soundboardGuildsFlipped.length > 0) {
+				await getGatewayService()
+					.reloadAllGuilds(soundboardGuildsFlipped.map((guildId) => createGuildID(BigInt(guildId))))
+					.catch((error: unknown) => {
+						Logger.warn({error}, 'Failed to reload guilds after a fluxer_voice soundboard guild change');
+					});
+			}
+			const soundboardGuildsAdded = soundboardGuildsAfter.some((guildId) => !soundboardGuildsBefore.includes(guildId));
+			if (isSoundboardOn(landed) && (!soundboardWasOn || soundboardGuildsAdded)) {
+				await queueSoundboardResend(getWorkerService());
+			}
 		},
 	),
 	captcha: createInstanceConfigSectionApplier(

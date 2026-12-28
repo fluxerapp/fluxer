@@ -39,6 +39,7 @@ import * as UnsavedChangesCommands from '@app/features/ui/commands/UnsavedChange
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import SettingsSidebar from '@app/features/ui/state/SettingsSidebar';
 import Users from '@app/features/user/state/Users';
+import {isSoundboardGuildActive} from '@app/features/voice/state/SoundboardSwitch';
 import StageChannels from '@app/features/voice/state/StageChannels';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {THREAD_PERMISSIONS, withImplicitThreadBits} from '@fluxer/constants/src/ThreadPermissionUtils';
@@ -250,9 +251,15 @@ const GuildRolesTab: React.FC<{guildId: string}> = observer(({guildId}) => {
 	}, [selectedRole, roleUpdates]);
 	const threadsActive = ThreadGuilds.isActive(guildId);
 	const stagesActive = StageChannels.isGuildEnabled(guildId);
+	const soundboardActive = isSoundboardGuildActive(guildId);
 	const permissionSpecs = useMemo(
-		() => PermissionUtils.generatePermissionSpec(i18n, {threads: threadsActive, stages: stagesActive}),
-		[i18n.locale, threadsActive, stagesActive],
+		() =>
+			PermissionUtils.generatePermissionSpec(i18n, {
+				threads: threadsActive,
+				stages: stagesActive,
+				soundboard: soundboardActive,
+			}),
+		[i18n.locale, threadsActive, stagesActive, soundboardActive],
 	);
 	const filteredPermissionSpecs = useMemo(() => {
 		if (!permissionSearchQuery) return permissionSpecs;

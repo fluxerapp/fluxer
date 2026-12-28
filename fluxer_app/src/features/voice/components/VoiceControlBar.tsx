@@ -20,6 +20,7 @@ import type {MenuItemType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSh
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
+import {type LocalParticipant, type Room, RoomEvent} from '@app/features/voice/call/CallModel';
 import {leaveVoiceChannelAsUser} from '@app/features/voice/commands/VoiceLeaveCommands';
 import {ActiveScreenShareMenu} from '@app/features/voice/components/ActiveScreenShareMenu';
 import {
@@ -82,7 +83,7 @@ import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShare
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
 import {isFluxerVoiceUiActive} from '@app/features/voice/state/FluxerVoiceUi';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {isSoundboardCallActive} from '@app/features/voice/state/SoundboardSwitch';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import StageStartDraft from '@app/features/voice/state/StageStartDraft';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
@@ -129,7 +130,6 @@ import {
 	WaveformIcon,
 } from '@phosphor-icons/react';
 import {clsx} from 'clsx';
-import {type LocalParticipant, type Room, RoomEvent} from 'livekit-client';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {Fragment, useCallback, useEffect, useMemo, useState} from 'react';
@@ -1079,7 +1079,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 						? []
 						: [
 								...mobileLayout.more.map((control) => mobileMenuItems[control]),
-								...(isSoundboardEnabled() ? [soundboardMenuItem] : []),
+								...(isSoundboardCallActive() ? [soundboardMenuItem] : []),
 							]
 				}
 				data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-more-options-bottom-sheet"

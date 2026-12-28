@@ -49,6 +49,7 @@ use tokio::sync::watch;
 pub(super) struct BoundSession {
     pub(super) channel: Arc<str>,
     pub(super) key: SessionKey,
+    pub(super) mesh: Option<Arc<std::sync::atomic::AtomicBool>>,
 }
 
 pub(super) struct SpawnedQuicSession {
@@ -705,9 +706,11 @@ impl QuicSession {
         if let Some(barrier) = barrier {
             barrier.wait().await;
         }
+        let mesh = self.graph.lock().channel_mesh(&channel);
         self.bound = Some(BoundSession {
             channel: Arc::clone(&channel),
             key,
+            mesh,
         });
         let send = self
             .control_send

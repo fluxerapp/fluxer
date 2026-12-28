@@ -5,7 +5,11 @@ import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {
+	clearSoundboardGuilds,
+	isSoundboardGuildActive,
+	setSoundboardGuild,
+} from '@app/features/voice/state/SoundboardSwitch';
 import type {SoundboardSoundResponse} from '@fluxer/schema/src/domains/guild/GuildSoundboardSchemas';
 import {makeAutoObservable, observable, runInAction} from 'mobx';
 
@@ -70,13 +74,36 @@ class SoundboardSounds {
 		return this.guildSounds.get(guildId) ?? [];
 	}
 
-	handleGuildCreate(guildId: string, sounds: ReadonlyArray<SoundboardSoundWire> | undefined): void {
-		this.replaceGuildSounds(guildId, sounds ?? []);
+	handleGuildCreate(
+		guildId: string,
+		sounds: ReadonlyArray<SoundboardSoundWire> | undefined,
+		active: boolean | undefined,
+	): void {
+		setSoundboardGuild(guildId, active === true);
+		if (active === true) {
+			this.replaceGuildSounds(guildId, sounds ?? []);
+			return;
+		}
+		this.guildSounds.delete(guildId);
+		this.requestedAt.delete(guildId);
+	}
+
+	handleGuildUpdate(guildId: string, active: boolean): void {
+		setSoundboardGuild(guildId, active);
+		if (active) return;
+		this.guildSounds.delete(guildId);
+		this.requestedAt.delete(guildId);
 	}
 
 	handleGuildDelete(guildId: string): void {
+		setSoundboardGuild(guildId, false);
 		this.guildSounds.delete(guildId);
 		this.requestedAt.delete(guildId);
+	}
+
+	handleSoundsUpdate(guildId: string, sounds: ReadonlyArray<SoundboardSoundWire>): void {
+		setSoundboardGuild(guildId, true);
+		this.handleSoundUpsert(guildId, sounds);
 	}
 
 	handleSoundboardSounds(guildId: string, sounds: ReadonlyArray<SoundboardSoundWire>): void {
@@ -106,10 +133,9 @@ class SoundboardSounds {
 	}
 
 	requestGuildSounds(guildIds: ReadonlyArray<string>): void {
-		if (!isSoundboardEnabled()) return;
 		const now = Date.now();
 		const wanted = guildIds.filter((guildId) => {
-			if (this.guildSounds.has(guildId)) return false;
+			if (!isSoundboardGuildActive(guildId) || this.guildSounds.has(guildId)) return false;
 			const askedAt = this.requestedAt.get(guildId);
 			return askedAt === undefined || now - askedAt >= REQUEST_RETRY_MS;
 		});
@@ -164,6 +190,7 @@ class SoundboardSounds {
 	}
 
 	reset(): void {
+		clearSoundboardGuilds();
 		this.guildSounds.clear();
 		this.requestedAt.clear();
 		this.defaultSounds = [];

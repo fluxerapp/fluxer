@@ -1842,7 +1842,6 @@ fn legacy_result(
     Ok(token.GrantedFluxerVoice(_)) -> Error(Nil)
     Error(error.VoiceAgeRestricted)
     | Error(error.VoiceEngineUnsupported)
-    | Error(error.VoiceEngineUnsupportedBot)
     | Error(error.VoiceEngineUnavailable)
     | Error(error.VoiceNotConfigured)
     | Error(error.VoiceMoveEngineRefused) -> Ok(Error(error.VoiceTokenFailed))

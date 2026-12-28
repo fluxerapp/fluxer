@@ -160,7 +160,7 @@ import PopoutWindowManager, {
 	type VoiceTilePopoutSource,
 } from '@app/features/voice/state/PopoutWindowManager';
 import SoundboardPrefs from '@app/features/voice/state/SoundboardPrefs';
-import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {isSoundboardCallActive} from '@app/features/voice/state/SoundboardSwitch';
 import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
 import StreamAudioPrefs from '@app/features/voice/state/StreamAudioPrefs';
 import VoiceCallLayout from '@app/features/voice/state/VoiceCallLayout';
@@ -358,7 +358,7 @@ export function useVoiceParticipantMenuData(options: VoiceParticipantMenuDataOpt
 	const participantBalance = Math.round(ParticipantVolume.getPan(user.id) * USER_BALANCE_SLIDER_MAX);
 	const isParticipantLocallyMuted = ParticipantVolume.isLocalMuted(user.id);
 	const soundboardMuted = SoundboardPrefs.isSoundboardMuted(user.id);
-	const soundboardEnabled = isSoundboardEnabled();
+	const soundboardEnabled = isSoundboardCallActive();
 	const entranceSoundMuted = EntranceSoundListenerPrefs.isMuted(user.id);
 	const entranceSoundVolume = EntranceSoundListenerPrefs.getVolume(user.id);
 	const connectionVolume = clampRemoteVoiceVolumePercent(

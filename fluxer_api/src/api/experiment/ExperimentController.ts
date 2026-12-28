@@ -81,7 +81,7 @@ export function ExperimentController(app: HonoApp) {
 				},
 			};
 			body.assignments.channel_threads = {active: true, config_version: channelThreadsConfig.config_version};
-			const fluxerVoice = resolveFluxerVoiceAssignment(fluxerVoiceConfig);
+			const fluxerVoice = resolveFluxerVoiceAssignment(fluxerVoiceConfig, userId);
 			if (fluxerVoice) body.assignments.fluxer_voice = fluxerVoice;
 			const etag = `"${createHash('sha256').update(JSON.stringify(body)).digest('hex')}"`;
 			ctx.header(HttpHeaders.ETAG, etag);

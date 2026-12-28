@@ -147,6 +147,7 @@ export interface VideoSendPayload {
 	readonly video_ssrc: SSRC;
 	readonly rtx_ssrc: SSRC;
 	readonly streams: ReadonlyArray<VideoStreamPayload>;
+	readonly source?: VoiceVideoSource;
 }
 
 export interface StreamParameters {

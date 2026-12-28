@@ -7,6 +7,7 @@ import {HttpError} from '@app/features/platform/types/EndpointError';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {deferUntilModulesLoaded} from '@app/features/platform/utils/DeferUntilModulesLoaded';
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
+import {type Room, RoomEvent, Track} from '@app/features/voice/call/CallModel';
 import {getStreamKey, parseStreamKey} from '@app/features/voice/components/StreamKeys';
 import MediaEngine from '@app/features/voice/engine/MediaEngineFacade';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
@@ -20,8 +21,7 @@ import {
 } from '@app/features/voice/utils/StreamPreviewUploadPolicy';
 import {STREAM_PREVIEW_CONTENT_TYPE_JPEG} from '@fluxer/constants/src/StreamConstants';
 import type {StreamPreviewUploadUrlResponseSchema} from '@fluxer/schema/src/domains/channel/ChannelRequestSchemas';
-import {nativeScreenShareOf} from '@fluxer/voice_client/livekit';
-import {type Room, RoomEvent, Track} from 'livekit-client';
+import {nativeScreenShareOf} from '@fluxer/voice_client/room';
 import {reaction} from 'mobx';
 
 const logger = new Logger('ScreenSharePreviewUploader');

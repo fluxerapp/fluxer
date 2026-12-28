@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isTrackReference, type TrackReferenceOrPlaceholder} from '@app/features/voice/call/CallHooks';
 import type {VoiceStageEntry} from '@app/features/voice/engine/VoiceStageModel';
 import {VoiceTrackSource} from '@app/features/voice/engine/VoiceTrackSource';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
-import {isTrackReference, type TrackReferenceOrPlaceholder} from '@livekit/components-react';
 
 export interface VoiceGridTrackEntry {
 	kind: 'track';

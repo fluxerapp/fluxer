@@ -150,6 +150,7 @@ import {makeSyncedField} from '@app/features/user/state/SyncedField';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {isFluxerVoiceCaptureActive} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceCapture';
 import {isFluxerVoiceSwitchOn} from '@app/features/voice/state/FluxerVoiceSwitch';
+import {isSoundboardUserActive} from '@app/features/voice/state/SoundboardSwitch';
 import {VOICE_TOGGLE_DEAFEN_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {isSystemTitleBarActive} from '@app/features/window/hooks/useNativeTitleBar';
 import {create} from '@bufbuild/protobuf';
@@ -905,13 +906,17 @@ const getDefaultKeybinds = (
 			combo: {...startDmCallCombo},
 			section: 'voice_and_video',
 		},
-		{
-			action: 'voice_toggle_soundboard',
-			label: i18n._(TOGGLE_THE_SOUNDBOARD_DESCRIPTOR),
-			combo: {key: 'b', ctrlOrMeta: true, shift: true},
-			assignable: true,
-			section: 'voice_and_video',
-		},
+		...(isSoundboardUserActive()
+			? [
+					{
+						action: 'voice_toggle_soundboard',
+						label: i18n._(TOGGLE_THE_SOUNDBOARD_DESCRIPTOR),
+						combo: {key: 'b', ctrlOrMeta: true, shift: true},
+						assignable: true,
+						section: 'voice_and_video',
+					} as const,
+				]
+			: []),
 		{
 			action: 'voice_toggle_compact_call_view',
 			label: i18n._(EXPAND_OR_COLLAPSE_COMPACT_CALL_VIEW_DESCRIPTOR),

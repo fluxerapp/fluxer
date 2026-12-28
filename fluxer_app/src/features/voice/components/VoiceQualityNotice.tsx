@@ -8,7 +8,7 @@ import {
 	activeFluxerVoiceQualityNotice,
 	dismissActiveFluxerVoiceQualityNotice,
 } from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
-import type {FluxerVoiceQualityNotice} from '@fluxer/voice_client/livekit';
+import type {FluxerVoiceQualityNotice} from '@fluxer/voice_client/room';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';

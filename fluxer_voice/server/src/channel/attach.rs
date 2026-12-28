@@ -95,6 +95,7 @@ impl Room {
             if !self.holds_imported(&request.key) || self.arriving.contains_key(&request.key) {
                 return Err(ChannelError::StaleOwner);
             }
+            self.mesh_arriving(request.direct_mesh.is_some());
         } else {
             let outstanding: Vec<&RosterKey> = self
                 .reservations
@@ -107,6 +108,7 @@ impl Room {
             {
                 return Err(ChannelError::RoomFull);
             }
+            self.mesh_admits(&request.key, request.direct_mesh, request.direct_relay_only)?;
         }
         if !self.reservations.contains_key(&request.key)
             && self.reservations.len() >= self.deps.limits.hard_limit()
@@ -677,6 +679,7 @@ impl Room {
             }
         }
         self.start_bootstrap(&key, participants);
+        self.direct_joiner_committed(&key);
         self.attached_once = true;
         Ok(previous)
     }

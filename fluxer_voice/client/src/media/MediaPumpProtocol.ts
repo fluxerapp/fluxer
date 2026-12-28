@@ -234,11 +234,16 @@ export interface PumpCaptureProcessingStats {
 
 export interface MediaPumpCapabilities {
 	readonly native: boolean;
+	readonly direct: boolean;
 }
 
-export const WEB_MEDIA_PUMP_CAPABILITIES: MediaPumpCapabilities = Object.freeze({native: false});
+export const WEB_MEDIA_PUMP_CAPABILITIES: MediaPumpCapabilities = Object.freeze({native: false, direct: false});
 
-export const NATIVE_MEDIA_PUMP_CAPABILITIES: MediaPumpCapabilities = Object.freeze({native: true});
+export const NATIVE_MEDIA_PUMP_CAPABILITIES: MediaPumpCapabilities = Object.freeze({native: true, direct: false});
+
+export function nativeMediaPumpCapabilities(direct: boolean): MediaPumpCapabilities {
+	return direct ? Object.freeze({native: true, direct: true}) : NATIVE_MEDIA_PUMP_CAPABILITIES;
+}
 
 export interface PumpConnectRequest {
 	readonly quicUrl: string;
@@ -472,7 +477,30 @@ export const MediaPumpCommandKind = Object.freeze({
 	START_MIC_TEST: 'startMicTest',
 	SET_MIC_TEST_MONITOR: 'setMicTestMonitor',
 	STOP_MIC_TEST: 'stopMicTest',
+	DIRECT_PREPARE: 'directPrepare',
+	DIRECT_REMOTE_OFFER: 'directRemoteOffer',
+	DIRECT_REMOTE_CANDIDATE: 'directRemoteCandidate',
+	DIRECT_ICE_SERVERS: 'directIceServers',
+	DIRECT_GRANT: 'directGrant',
+	DIRECT_SWITCH: 'directSwitch',
+	DIRECT_END: 'directEnd',
+	DIRECT_CONSENT: 'directConsent',
+	DIRECT_CLOSE: 'directClose',
+	DIRECT_WANTS: 'directWants',
 } as const);
+
+export const DIRECT_PAYLOAD_COMMAND_KINDS = Object.freeze([
+	MediaPumpCommandKind.DIRECT_PREPARE,
+	MediaPumpCommandKind.DIRECT_REMOTE_OFFER,
+	MediaPumpCommandKind.DIRECT_REMOTE_CANDIDATE,
+	MediaPumpCommandKind.DIRECT_ICE_SERVERS,
+	MediaPumpCommandKind.DIRECT_GRANT,
+	MediaPumpCommandKind.DIRECT_SWITCH,
+	MediaPumpCommandKind.DIRECT_END,
+	MediaPumpCommandKind.DIRECT_WANTS,
+] as const);
+
+export type DirectPayloadCommandKind = (typeof DIRECT_PAYLOAD_COMMAND_KINDS)[number];
 
 export type MediaPumpCommandKind = (typeof MediaPumpCommandKind)[keyof typeof MediaPumpCommandKind];
 
@@ -541,6 +569,10 @@ export const MediaPumpEventKind = Object.freeze({
 	MOVE_DETACHED: 'moveDetached',
 	MOVE_REATTACHED: 'moveReattached',
 	MOVE_REFUSED: 'moveRefused',
+	DIRECT_LOCAL_OFFER: 'directLocalOffer',
+	DIRECT_LOCAL_CANDIDATE: 'directLocalCandidate',
+	DIRECT_STATUS: 'directStatus',
+	DIRECT_SUPPORTED: 'directSupported',
 	UNSUPPORTED: 'unsupported',
 } as const);
 
@@ -722,6 +754,9 @@ export type PumpCommand =
 	| {readonly kind: typeof MediaPumpCommandKind.STOP_MIC_TEST; readonly generation: number}
 	| {readonly kind: typeof MediaPumpCommandKind.SET_MIC_GATE; readonly gate: PumpMicGate}
 	| {readonly kind: typeof MediaPumpCommandKind.SET_AUDIO_DTX; readonly enabled: boolean}
+	| {readonly kind: DirectPayloadCommandKind; readonly payload: string}
+	| {readonly kind: typeof MediaPumpCommandKind.DIRECT_CONSENT; readonly consent: boolean; readonly relayOnly: boolean}
+	| {readonly kind: typeof MediaPumpCommandKind.DIRECT_CLOSE; readonly directId: string; readonly generation: number}
 	| {
 			readonly kind: typeof MediaPumpCommandKind.SET_NOISE_SUPPRESSION;
 			readonly mode: NsMode;
@@ -1052,7 +1087,17 @@ export type PumpEvent =
 			readonly frozen: boolean;
 	  }
 	| {readonly kind: typeof MediaPumpEventKind.DISPLAY_FRAMES_WANTED; readonly wanted: boolean}
-	| PumpMoveEvent;
+	| PumpMoveEvent
+	| PumpDirectEvent;
+
+export type PumpDirectPayloadEventKind =
+	| typeof MediaPumpEventKind.DIRECT_LOCAL_OFFER
+	| typeof MediaPumpEventKind.DIRECT_LOCAL_CANDIDATE
+	| typeof MediaPumpEventKind.DIRECT_STATUS;
+
+export type PumpDirectEvent =
+	| {readonly kind: PumpDirectPayloadEventKind; readonly payload: string}
+	| {readonly kind: typeof MediaPumpEventKind.DIRECT_SUPPORTED; readonly supported: boolean};
 
 export type PumpMoveEvent =
 	| {
