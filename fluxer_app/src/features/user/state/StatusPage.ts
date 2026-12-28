@@ -2,6 +2,7 @@
 
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {Logger} from '@app/features/platform/utils/AppLogger';
+import type {StatusPageFormat} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 import {makeAutoObservable, reaction, runInAction} from 'mobx';
 
 type IncidentStatus = 'investigating' | 'identified' | 'monitoring' | 'resolved';
@@ -26,6 +27,17 @@ export interface StatusPageMaintenance {
 	url: string;
 }
 
+interface StatusPageSnapshot {
+	incident: StatusPageIncident | null;
+	scheduledMaintenance: StatusPageMaintenance | null;
+}
+
+interface StatusPageSource {
+	readonly format: StatusPageFormat;
+	readonly statusPageUrl: string;
+	readonly summaryUrl: string;
+}
+
 const INCIDENT_STATUS_MAP: Record<string, IncidentStatus> = {
 	INVESTIGATING: 'investigating',
 	IDENTIFIED: 'identified',
@@ -42,6 +54,24 @@ const MAINTENANCE_STATUS_MAP: Record<string, MaintenanceStatus> = {
 	NOTSTARTEDYET: 'scheduled',
 	INPROGRESS: 'in_progress',
 	COMPLETED: 'completed',
+};
+const FLUXER_INCIDENT_STATUSES: ReadonlyArray<IncidentStatus> = [
+	'investigating',
+	'identified',
+	'monitoring',
+	'resolved',
+];
+const FLUXER_INCIDENT_IMPACTS: Record<string, IncidentImpact> = {
+	critical: 'critical',
+	major: 'major',
+	minor: 'minor',
+	none: 'minor',
+};
+const FLUXER_IMPACT_RANK: Record<string, number> = {critical: 3, major: 2, minor: 1, none: 0};
+const FLUXER_MAINTENANCE_STATUSES: ReadonlyArray<MaintenanceStatus> = ['scheduled', 'in_progress', 'completed'];
+const SUMMARY_PATHS: Record<StatusPageFormat, string> = {
+	fluxer: '/api/summary.json',
+	instatus: '/summary.json',
 };
 
 interface InstatusIncident {
@@ -81,6 +111,27 @@ interface InstatusComponent {
 
 type InstatusComponentsResponse = Array<InstatusComponent> | {components?: Array<InstatusComponent>};
 
+interface FluxerEventUpdate {
+	posted_at?: string;
+}
+
+interface FluxerEvent {
+	id: string;
+	name: string;
+	type: string;
+	status: string;
+	impact?: string | null;
+	url?: string | null;
+	starts_at: string;
+	ends_at?: string | null;
+	updates?: Array<FluxerEventUpdate>;
+}
+
+interface FluxerSummary {
+	status: {indicator: string};
+	events: Array<FluxerEvent>;
+}
+
 const logger = new Logger('StatusPage');
 const STATUS_PAGE_POLL_INTERVAL_MS = 60 * 1000;
 const STATUS_PAGE_POLL_JITTER_MS = 15 * 1000;
@@ -107,6 +158,12 @@ function isInstatusSummary(data: unknown): data is InstatusSummary {
 	);
 }
 
+function isFluxerSummary(data: unknown): data is FluxerSummary {
+	return (
+		isRecord(data) && isRecord(data.status) && typeof data.status.indicator === 'string' && Array.isArray(data.events)
+	);
+}
+
 function isUnsupportedStatusPageResponse(response: Response): boolean {
 	return response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429;
 }
@@ -116,8 +173,17 @@ function computeRetryDelay(consecutiveFailures: number): number {
 	return STATUS_PAGE_RETRY_DELAYS_MS[index];
 }
 
-function getIncidentStatusPageUrl(): string {
-	return RuntimeConfig.statusPageInstatus ? RuntimeConfig.statusPageUrl : '';
+function getStatusPageSource(): StatusPageSource | null {
+	const format = RuntimeConfig.statusPageFormat;
+	const statusPageUrl = RuntimeConfig.statusPageUrl;
+	if (!format || !statusPageUrl) {
+		return null;
+	}
+	return {format, statusPageUrl, summaryUrl: `${statusPageUrl}${SUMMARY_PATHS[format]}`};
+}
+
+function getSummaryUrl(): string {
+	return getStatusPageSource()?.summaryUrl ?? '';
 }
 
 function computePollDelay(scheduledMaintenance: StatusPageMaintenance | null): number {
@@ -150,12 +216,8 @@ function parseMaintenanceDurationMinutes(duration: string | number | null | unde
 	return parsedDuration;
 }
 
-function normalizeMaintenanceStatus(status: string): MaintenanceStatus | null {
-	return MAINTENANCE_STATUS_MAP[status] ?? null;
-}
-
-function normalizeMaintenance(maintenance: InstatusMaintenance): StatusPageMaintenance | null {
-	const status = normalizeMaintenanceStatus(maintenance.status);
+function normalizeInstatusMaintenance(maintenance: InstatusMaintenance): StatusPageMaintenance | null {
+	const status = MAINTENANCE_STATUS_MAP[maintenance.status] ?? null;
 	const durationMinutes = parseMaintenanceDurationMinutes(maintenance.duration);
 	if (!status || !maintenance.start || durationMinutes == null) {
 		return null;
@@ -182,11 +244,10 @@ function getMaintenanceStatusPriority(status: MaintenanceStatus): number {
 }
 
 function selectActiveStatusPageMaintenance(
-	maintenances: ReadonlyArray<InstatusMaintenance> | null | undefined,
+	maintenances: ReadonlyArray<StatusPageMaintenance | null>,
 ): StatusPageMaintenance | null {
 	let selectedMaintenance: StatusPageMaintenance | null = null;
-	for (const maintenance of maintenances ?? []) {
-		const normalizedMaintenance = normalizeMaintenance(maintenance);
+	for (const normalizedMaintenance of maintenances) {
 		if (!normalizedMaintenance || normalizedMaintenance.status === 'completed') {
 			continue;
 		}
@@ -201,6 +262,12 @@ function selectActiveStatusPageMaintenance(
 	return selectedMaintenance;
 }
 
+function selectInstatusMaintenance(
+	maintenances: ReadonlyArray<InstatusMaintenance> | undefined,
+): StatusPageMaintenance | null {
+	return selectActiveStatusPageMaintenance((maintenances ?? []).map(normalizeInstatusMaintenance));
+}
+
 function shouldFetchComponentMaintenances(
 	data: InstatusSummary,
 	activeMaintenance: StatusPageMaintenance | null,
@@ -213,6 +280,102 @@ function extractComponentMaintenances(data: InstatusComponentsResponse): Array<I
 	return components.flatMap((component) => component.activeMaintenances ?? []);
 }
 
+function readInstatusIncident(data: InstatusSummary): StatusPageIncident | null {
+	const activeIncident = data.activeIncidents?.find((inc) => inc.status !== 'RESOLVED' && inc.resolved == null);
+	if (!activeIncident) {
+		return null;
+	}
+	return {
+		id: activeIncident.id,
+		name: activeIncident.name,
+		status: INCIDENT_STATUS_MAP[activeIncident.status] ?? 'investigating',
+		impact: INCIDENT_IMPACT_MAP[activeIncident.impact] ?? 'minor',
+		url: activeIncident.url,
+		updatedAt: activeIncident.updatedAt ?? activeIncident.updated ?? '',
+	};
+}
+
+function latestFluxerUpdateAt(event: FluxerEvent): string {
+	let latest = event.starts_at;
+	for (const update of event.updates ?? []) {
+		if (update.posted_at && Date.parse(update.posted_at) > Date.parse(latest)) {
+			latest = update.posted_at;
+		}
+	}
+	return latest;
+}
+
+function readFluxerIncident(data: FluxerSummary): StatusPageIncident | null {
+	let selected: FluxerEvent | null = null;
+	for (const event of data.events) {
+		if (event.type !== 'incident' || event.status === 'resolved') {
+			continue;
+		}
+		if (!selected || (FLUXER_IMPACT_RANK[event.impact ?? ''] ?? 0) > (FLUXER_IMPACT_RANK[selected.impact ?? ''] ?? 0)) {
+			selected = event;
+		}
+	}
+	if (!selected?.url) {
+		return null;
+	}
+	return {
+		id: selected.id,
+		name: selected.name,
+		status: FLUXER_INCIDENT_STATUSES.find((status) => status === selected.status) ?? 'investigating',
+		impact: FLUXER_INCIDENT_IMPACTS[selected.impact ?? ''] ?? 'minor',
+		url: selected.url,
+		updatedAt: latestFluxerUpdateAt(selected),
+	};
+}
+
+function normalizeFluxerMaintenance(event: FluxerEvent): StatusPageMaintenance | null {
+	const status = FLUXER_MAINTENANCE_STATUSES.find((value) => value === event.status);
+	const durationMinutes = Math.round((Date.parse(event.ends_at ?? '') - Date.parse(event.starts_at)) / 60_000);
+	if (!status || !event.url || !Number.isFinite(durationMinutes) || durationMinutes <= 0) {
+		return null;
+	}
+	return {
+		id: event.id,
+		name: event.name,
+		status,
+		start: event.starts_at,
+		durationMinutes,
+		url: event.url,
+	};
+}
+
+function readFluxerSnapshot(data: FluxerSummary): StatusPageSnapshot {
+	return toSnapshot(
+		readFluxerIncident(data),
+		selectActiveStatusPageMaintenance(
+			data.events.filter((event) => event.type === 'maintenance').map(normalizeFluxerMaintenance),
+		),
+	);
+}
+
+function toSnapshot(
+	activeIncident: StatusPageIncident | null,
+	activeMaintenance: StatusPageMaintenance | null,
+): StatusPageSnapshot {
+	if (activeIncident) {
+		return {incident: activeIncident, scheduledMaintenance: activeMaintenance};
+	}
+	if (activeMaintenance?.status === 'in_progress') {
+		return {
+			incident: {
+				id: activeMaintenance.id,
+				name: activeMaintenance.name,
+				status: 'investigating',
+				impact: 'maintenance',
+				url: activeMaintenance.url,
+				updatedAt: activeMaintenance.start,
+			},
+			scheduledMaintenance: activeMaintenance,
+		};
+	}
+	return {incident: null, scheduledMaintenance: activeMaintenance};
+}
+
 class StatusPage {
 	incident: StatusPageIncident | null = null;
 	scheduledMaintenance: StatusPageMaintenance | null = null;
@@ -222,7 +385,7 @@ class StatusPage {
 	private lastCheckedAt = 0;
 	private pollingRequested = false;
 	private pollingStarted = false;
-	private unsupportedStatusPageUrl: string | null = null;
+	private unsupportedSummaryUrl: string | null = null;
 	private consecutiveFailures = 0;
 
 	constructor() {
@@ -234,7 +397,7 @@ class StatusPage {
 			| 'pollingRequested'
 			| 'pollingStarted'
 			| 'pollTimerId'
-			| 'unsupportedStatusPageUrl'
+			| 'unsupportedSummaryUrl'
 			| 'consecutiveFailures'
 		>(
 			this,
@@ -245,24 +408,24 @@ class StatusPage {
 				pollingRequested: false,
 				pollingStarted: false,
 				pollTimerId: false,
-				unsupportedStatusPageUrl: false,
+				unsupportedSummaryUrl: false,
 				consecutiveFailures: false,
 			},
 			{autoBind: true},
 		);
 		reaction(
-			() => getIncidentStatusPageUrl(),
-			() => this.handleStatusPageUrlChange(),
+			() => getSummaryUrl(),
+			() => this.handleSummaryUrlChange(),
 		);
 	}
 
-	private handleStatusPageUrlChange(): void {
+	private handleSummaryUrlChange(): void {
 		this.incident = null;
 		this.scheduledMaintenance = null;
 		this.checkInFlight = null;
 		this.checkInFlightUrl = null;
 		this.lastCheckedAt = 0;
-		this.unsupportedStatusPageUrl = null;
+		this.unsupportedSummaryUrl = null;
 		this.consecutiveFailures = 0;
 		this.stopActivePolling();
 		this.reconcilePolling();
@@ -279,8 +442,8 @@ class StatusPage {
 	}
 
 	private reconcilePolling(): void {
-		const statusPageUrl = getIncidentStatusPageUrl();
-		if (!this.pollingRequested || !statusPageUrl || statusPageUrl === this.unsupportedStatusPageUrl) {
+		const summaryUrl = getSummaryUrl();
+		if (!this.pollingRequested || !summaryUrl || summaryUrl === this.unsupportedSummaryUrl) {
 			this.stopActivePolling();
 			return;
 		}
@@ -325,16 +488,16 @@ class StatusPage {
 	}
 
 	async checkIncidents(): Promise<void> {
-		const statusPageUrl = getIncidentStatusPageUrl();
-		if (!statusPageUrl || statusPageUrl === this.unsupportedStatusPageUrl) {
+		const source = getStatusPageSource();
+		if (!source || source.summaryUrl === this.unsupportedSummaryUrl) {
 			return;
 		}
-		if (this.checkInFlight !== null && this.checkInFlightUrl === statusPageUrl) {
+		if (this.checkInFlight !== null && this.checkInFlightUrl === source.summaryUrl) {
 			return this.checkInFlight;
 		}
-		const pending = this.fetchIncidents(statusPageUrl);
+		const pending = this.fetchIncidents(source);
 		this.checkInFlight = pending;
-		this.checkInFlightUrl = statusPageUrl;
+		this.checkInFlightUrl = source.summaryUrl;
 		try {
 			await pending;
 		} finally {
@@ -346,14 +509,15 @@ class StatusPage {
 		}
 	}
 
-	private async fetchIncidents(statusPageUrl: string): Promise<void> {
+	private async fetchIncidents(source: StatusPageSource): Promise<void> {
+		const {summaryUrl} = source;
 		try {
-			const response = await fetch(`${statusPageUrl}/summary.json`, statusPageFetchOptions());
+			const response = await fetch(summaryUrl, statusPageFetchOptions());
 			if (!response.ok) {
 				if (isUnsupportedStatusPageResponse(response)) {
-					this.markStatusPageUnsupported(statusPageUrl);
+					this.markStatusPageUnsupported(summaryUrl);
 				} else {
-					this.recordFailure(statusPageUrl);
+					this.recordFailure(summaryUrl);
 				}
 				return;
 			}
@@ -364,54 +528,44 @@ class StatusPage {
 				if (!(error instanceof SyntaxError)) {
 					throw error;
 				}
-				this.markStatusPageUnsupported(statusPageUrl);
+				this.markStatusPageUnsupported(summaryUrl);
 				return;
 			}
-			if (!isInstatusSummary(data)) {
-				this.markStatusPageUnsupported(statusPageUrl);
+			const snapshot = await this.readSnapshot(source, data);
+			if (!snapshot) {
+				this.markStatusPageUnsupported(summaryUrl);
 				return;
-			}
-			const activeIncident = data.activeIncidents?.find((inc) => inc.status !== 'RESOLVED' && inc.resolved == null);
-			let activeMaintenance = selectActiveStatusPageMaintenance(data.activeMaintenances);
-			if (shouldFetchComponentMaintenances(data, activeMaintenance)) {
-				activeMaintenance = selectActiveStatusPageMaintenance(await this.fetchComponentMaintenances(statusPageUrl));
 			}
 			runInAction(() => {
-				if (statusPageUrl !== getIncidentStatusPageUrl()) {
+				if (summaryUrl !== getSummaryUrl()) {
 					return;
 				}
 				this.consecutiveFailures = 0;
-				if (activeIncident) {
-					this.incident = {
-						id: activeIncident.id,
-						name: activeIncident.name,
-						status: INCIDENT_STATUS_MAP[activeIncident.status] ?? 'investigating',
-						impact: INCIDENT_IMPACT_MAP[activeIncident.impact] ?? 'minor',
-						url: activeIncident.url,
-						updatedAt: activeIncident.updatedAt ?? activeIncident.updated ?? '',
-					};
-				} else if (activeMaintenance?.status === 'in_progress') {
-					this.incident = {
-						id: activeMaintenance.id,
-						name: activeMaintenance.name,
-						status: 'investigating',
-						impact: 'maintenance',
-						url: activeMaintenance.url,
-						updatedAt: activeMaintenance.start,
-					};
-				} else {
-					this.incident = null;
-				}
-				this.scheduledMaintenance = activeMaintenance;
+				this.incident = snapshot.incident;
+				this.scheduledMaintenance = snapshot.scheduledMaintenance;
 			});
 		} catch {
-			this.recordFailure(statusPageUrl);
+			this.recordFailure(summaryUrl);
 		}
 	}
 
-	private recordFailure(statusPageUrl: string): void {
+	private async readSnapshot(source: StatusPageSource, data: unknown): Promise<StatusPageSnapshot | null> {
+		if (source.format === 'fluxer') {
+			return isFluxerSummary(data) ? readFluxerSnapshot(data) : null;
+		}
+		if (!isInstatusSummary(data)) {
+			return null;
+		}
+		let activeMaintenance = selectInstatusMaintenance(data.activeMaintenances);
+		if (shouldFetchComponentMaintenances(data, activeMaintenance)) {
+			activeMaintenance = selectInstatusMaintenance(await this.fetchComponentMaintenances(source.statusPageUrl));
+		}
+		return toSnapshot(readInstatusIncident(data), activeMaintenance);
+	}
+
+	private recordFailure(summaryUrl: string): void {
 		runInAction(() => {
-			if (statusPageUrl !== getIncidentStatusPageUrl()) {
+			if (summaryUrl !== getSummaryUrl()) {
 				return;
 			}
 			this.consecutiveFailures += 1;
@@ -419,13 +573,13 @@ class StatusPage {
 		});
 	}
 
-	private markStatusPageUnsupported(statusPageUrl: string): void {
+	private markStatusPageUnsupported(summaryUrl: string): void {
 		runInAction(() => {
-			if (statusPageUrl !== getIncidentStatusPageUrl()) {
+			if (summaryUrl !== getSummaryUrl()) {
 				return;
 			}
-			logger.warn('Stopped polling the status page because it is not an Instatus page');
-			this.unsupportedStatusPageUrl = statusPageUrl;
+			logger.warn('Stopped polling the status page because its summary is not readable');
+			this.unsupportedSummaryUrl = summaryUrl;
 			this.incident = null;
 			this.scheduledMaintenance = null;
 			this.stopActivePolling();

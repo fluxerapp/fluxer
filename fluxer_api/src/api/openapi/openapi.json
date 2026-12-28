@@ -43942,7 +43942,11 @@
 					"status_page_url": {"description": "Optional public status page URL", "type": ["string", "null"]},
 					"status_page_instatus": {
 						"type": "boolean",
-						"description": "Whether the server detected that the status page is an Instatus page that clients can read current incidents from"
+						"description": "Whether the server detected an Instatus style summary at the status page that older clients read current incidents from"
+					},
+					"status_page_format": {
+						"anyOf": [{"type": "string", "enum": ["fluxer", "instatus"]}, {"type": "null"}],
+						"description": "Status page format the server detected, which tells clients where to read current incidents from, or null when clients only link to the status page"
 					},
 					"status_page_incident_history_url": {
 						"description": "Optional public status page incident history URL",
@@ -44005,6 +44009,7 @@
 					"theme_color",
 					"status_page_url",
 					"status_page_instatus",
+					"status_page_format",
 					"status_page_incident_history_url",
 					"premium_product_name",
 					"premium_info_url",

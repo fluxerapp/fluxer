@@ -5,20 +5,28 @@ import {Logger} from '@app/api/Logger';
 import {EXTERNAL_RESPONSE_LIMITS} from '@app/api/utils/ExternalResponseLimits';
 import * as FetchUtils from '@app/api/utils/FetchUtils';
 import {isJsonRecord, parseJsonOrNull} from '@app/api/utils/JsonBoundaryUtils';
+import type {StatusPageFormat} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 import type {RequestUrlPolicy} from '@pkgs/http_client/src/HttpClientTypes';
 import {ms} from 'itty-time';
 
 const PROBE_TIMEOUT_MS = ms('5 seconds');
 const FIRST_PROBE_WAIT_MS = ms('2 seconds');
-const INSTATUS_RECHECK_MS = ms('6 hours');
-const NOT_INSTATUS_RECHECK_MS = ms('24 hours');
+const READABLE_RECHECK_MS = ms('6 hours');
+const UNREADABLE_RECHECK_MS = ms('24 hours');
 const RETRY_DELAYS_MS = [ms('1 minute'), ms('5 minutes'), ms('15 minutes'), ms('30 minutes')];
 
-type ProbeResult = 'instatus' | 'not_instatus' | 'transient';
+type ProbeResult = 'match' | 'no_match' | 'transient';
+
+export interface StatusPageDetection {
+	readonly format: StatusPageFormat | null;
+	readonly instatus: boolean;
+}
+
+const UNREADABLE_STATUS_PAGE: StatusPageDetection = {format: null, instatus: false};
 
 interface DetectorEntry {
 	readonly url: string;
-	verdict: boolean | null;
+	detection: StatusPageDetection | null;
 	failures: number;
 	nextProbeAt: number;
 	probe: Promise<void> | null;
@@ -29,6 +37,15 @@ interface StatusPageDetectorOptions {
 	now?: () => number;
 }
 
+function isFluxerSummary(value: unknown): boolean {
+	return (
+		isJsonRecord(value) &&
+		isJsonRecord(value['status']) &&
+		typeof value['status']['indicator'] === 'string' &&
+		Array.isArray(value['events'])
+	);
+}
+
 function isInstatusSummary(value: unknown): boolean {
 	return (
 		isJsonRecord(value) &&
@@ -36,6 +53,13 @@ function isInstatusSummary(value: unknown): boolean {
 			Array.isArray(value['activeIncidents']) ||
 			Array.isArray(value['activeMaintenances']))
 	);
+}
+
+function detectedFormat(fluxer: ProbeResult, instatus: ProbeResult): StatusPageFormat | null {
+	if (fluxer === 'match') {
+		return 'fluxer';
+	}
+	return instatus === 'match' ? 'instatus' : null;
 }
 
 function isTransientStatus(status: number): boolean {
@@ -79,53 +103,62 @@ export class StatusPageDetector {
 		this.now = options.now ?? Date.now;
 	}
 
-	async isInstatus(statusPageUrl: string | null): Promise<boolean> {
+	async detect(statusPageUrl: string | null): Promise<StatusPageDetection> {
 		if (!statusPageUrl) {
 			this.entry = null;
-			return false;
+			return UNREADABLE_STATUS_PAGE;
 		}
 		if (this.entry?.url !== statusPageUrl) {
-			this.entry = {url: statusPageUrl, verdict: null, failures: 0, nextProbeAt: 0, probe: null};
+			this.entry = {url: statusPageUrl, detection: null, failures: 0, nextProbeAt: 0, probe: null};
 		}
 		const entry = this.entry;
 		if (entry.probe === null && this.now() >= entry.nextProbeAt) {
 			entry.probe = this.runProbe(entry);
 		}
-		if (entry.verdict === null && entry.probe !== null) {
+		if (entry.detection === null && entry.probe !== null) {
 			await waitAtMost(entry.probe, FIRST_PROBE_WAIT_MS);
 		}
-		return entry.verdict ?? false;
+		return entry.detection ?? UNREADABLE_STATUS_PAGE;
 	}
 
 	private async runProbe(entry: DetectorEntry): Promise<void> {
-		const result = await this.probe(entry.url);
+		const [fluxer, instatus] = await Promise.all([
+			this.probe(entry.url, `${entry.url}/api/summary.json`, isFluxerSummary),
+			this.probe(entry.url, `${entry.url}/summary.json`, isInstatusSummary),
+		]);
 		entry.probe = null;
 		const now = this.now();
-		if (result === 'transient') {
+		if (fluxer === 'transient' || instatus === 'transient') {
 			entry.failures += 1;
 			entry.nextProbeAt = now + RETRY_DELAYS_MS[Math.min(entry.failures, RETRY_DELAYS_MS.length) - 1]!;
 			return;
 		}
-		const verdict = result === 'instatus';
-		if (entry.verdict !== verdict) {
+		const detection: StatusPageDetection = {
+			format: detectedFormat(fluxer, instatus),
+			instatus: instatus === 'match',
+		};
+		if (entry.detection?.format !== detection.format || entry.detection.instatus !== detection.instatus) {
 			Logger.info(
-				{statusPageUrl: entry.url, instatus: verdict},
-				verdict
-					? 'Status page is an Instatus page, the apps will show its incidents'
-					: 'Status page is not an Instatus page the apps can read, they will only link to it',
+				{statusPageUrl: entry.url, format: detection.format, instatus: detection.instatus},
+				detection.format === null
+					? 'Status page has no summary the apps can read, they will only link to it'
+					: 'Status page has a summary the apps can read, they will show its incidents',
 			);
 		}
-		entry.verdict = verdict;
+		entry.detection = detection;
 		entry.failures = 0;
-		entry.nextProbeAt = now + (verdict ? INSTATUS_RECHECK_MS : NOT_INSTATUS_RECHECK_MS);
+		entry.nextProbeAt = now + (detection.format === null ? UNREADABLE_RECHECK_MS : READABLE_RECHECK_MS);
 	}
 
-	private async probe(statusPageUrl: string): Promise<ProbeResult> {
+	private async probe(
+		statusPageUrl: string,
+		summaryUrl: string,
+		matches: (value: unknown) => boolean,
+	): Promise<ProbeResult> {
 		const origin = webAppOrigin();
 		if (origin === null) {
-			return 'not_instatus';
+			return 'no_match';
 		}
-		const summaryUrl = `${statusPageUrl}/summary.json`;
 		try {
 			const response = await FetchUtils.sendRequest(
 				{
@@ -139,11 +172,11 @@ export class StatusPageDetector {
 			);
 			if (response.status < 200 || response.status >= 300) {
 				FetchUtils.discardResponseBody(response.stream, response.status);
-				return isTransientStatus(response.status) ? 'transient' : 'not_instatus';
+				return isTransientStatus(response.status) ? 'transient' : 'no_match';
 			}
 			if (!allowsOrigin(response.headers, origin)) {
 				FetchUtils.discardResponseBody(response.stream, response.status);
-				return 'not_instatus';
+				return 'no_match';
 			}
 			const body = await FetchUtils.streamToStringWithLimit(response.stream, {
 				maxBytes: EXTERNAL_RESPONSE_LIMITS.statusPageSummaryBytes,
@@ -152,12 +185,12 @@ export class StatusPageDetector {
 				description: 'Status page summary',
 				signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
 			});
-			return isInstatusSummary(parseJsonOrNull(body)) ? 'instatus' : 'not_instatus';
+			return matches(parseJsonOrNull(body)) ? 'match' : 'no_match';
 		} catch (error) {
 			if (error instanceof FetchUtils.ResponseBodyTooLargeError) {
-				return 'not_instatus';
+				return 'no_match';
 			}
-			Logger.warn({error, statusPageUrl}, 'Status page check failed, it will be retried later');
+			Logger.warn({error, statusPageUrl, summaryUrl}, 'Status page check failed, it will be retried later');
 			return 'transient';
 		}
 	}

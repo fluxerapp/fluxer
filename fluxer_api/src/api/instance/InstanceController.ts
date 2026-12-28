@@ -270,7 +270,7 @@ export function InstanceController(app: Hono<HonoEnv>) {
 					name: provider.name,
 					icon_url: provider.icon_url ? mediaService.getExternalMediaProxyURL(provider.icon_url) : null,
 				}));
-			const statusPageInstatus = await getStatusPageDetector().isInstatus(appPublicConfig.branding.status_page_url);
+			const statusPage = await getStatusPageDetector().detect(appPublicConfig.branding.status_page_url);
 			const lockReason =
 				Config.instance.selfHosted && !appPublicConfig.setup.configured
 					? await instanceConfigRepository.getAccountIdentityLockReason()
@@ -290,7 +290,11 @@ export function InstanceController(app: Hono<HonoEnv>) {
 					gifService,
 					{
 						...appPublicConfig,
-						branding: {...appPublicConfig.branding, status_page_instatus: statusPageInstatus},
+						branding: {
+							...appPublicConfig.branding,
+							status_page_instatus: statusPage.instatus,
+							status_page_format: statusPage.format,
+						},
 						setup: {
 							...appPublicConfig.setup,
 							admin_url: Config.endpoints.admin || null,

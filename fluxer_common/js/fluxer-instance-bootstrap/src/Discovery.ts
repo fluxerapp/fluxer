@@ -45,7 +45,11 @@ import {
 } from '@fluxer/instance_bootstrap/src/Types';
 import type {LimitConfigSnapshot, LimitConfigWireFormat, LimitFilter, LimitRule} from '@fluxer/limits/src/LimitTypes';
 import {EXPERIMENT_BUCKET_RESOLUTION} from '@fluxer/schema/src/domains/experiment/ExperimentBucket';
-import {INSTALL_METHODS} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
+import {
+	INSTALL_METHODS,
+	STATUS_PAGE_FORMATS,
+	type StatusPageFormat,
+} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 
 export const INSTANCE_DISCOVERY_PATH = '/.well-known/fluxer';
 const INSTANCE_DISCOVERY_CONVENTIONAL_ENDPOINT_PATH = '/api';
@@ -934,6 +938,16 @@ function parseAppPublic(value: unknown): InstanceDiscoveryAppPublic | null {
 	};
 }
 
+export function readStatusPageFormat(
+	source: Record<string, unknown>,
+	statusPageInstatus: boolean,
+): StatusPageFormat | null {
+	if (Object.hasOwn(source, 'status_page_format')) {
+		return STATUS_PAGE_FORMATS.find((format) => format === source.status_page_format) ?? null;
+	}
+	return statusPageInstatus ? 'instatus' : null;
+}
+
 function parseBranding(value: unknown): Readonly<Partial<InstanceBranding>> {
 	const source = asRecord(value);
 	if (source == null) {
@@ -957,6 +971,7 @@ function parseBranding(value: unknown): Readonly<Partial<InstanceBranding>> {
 	if (statusPageInstatus != null) {
 		branding.status_page_instatus = statusPageInstatus;
 	}
+	branding.status_page_format = readStatusPageFormat(source, statusPageInstatus === true);
 	if (Object.hasOwn(source, 'theme_color')) {
 		branding.theme_color = readNonEmptyString(source, 'theme_color');
 	}

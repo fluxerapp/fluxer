@@ -66,6 +66,7 @@ import type {
 } from '@fluxer/instance_bootstrap/src/Types';
 import type {LimitConfigSnapshot} from '@fluxer/limits/src/LimitTypes';
 import type {InstanceConfigResponse} from '@fluxer/schema/src/domains/admin/AdminSchemas';
+import type {StatusPageFormat} from '@fluxer/schema/src/domains/instance/InstanceSchemas';
 import {makeAutoObservable, observableRef} from 'mobx';
 
 const logger = new Logger('RuntimeConfig');
@@ -716,12 +717,13 @@ class RuntimeConfig {
 
 	applyAdminInstanceConfig(config: InstanceConfigResponse): void {
 		const current = this.requireActiveSnapshot();
+		const statusPageUnchanged =
+			current.appPublic.branding.status_page_url === config.app_public.branding.status_page_url;
 		const appPublic: InstanceAppPublic = {
 			branding: {
 				...config.app_public.branding,
-				status_page_instatus:
-					current.appPublic.branding.status_page_instatus &&
-					current.appPublic.branding.status_page_url === config.app_public.branding.status_page_url,
+				status_page_instatus: statusPageUnchanged && current.appPublic.branding.status_page_instatus,
+				status_page_format: statusPageUnchanged ? current.appPublic.branding.status_page_format : null,
 			},
 			setup: {
 				configured: config.app_public.setup.configured,
@@ -791,8 +793,8 @@ class RuntimeConfig {
 		return this.activeRuntime?.snapshot.appPublic.branding.status_page_url ?? '';
 	}
 
-	get statusPageInstatus(): boolean {
-		return this.activeRuntime?.snapshot.appPublic.branding.status_page_instatus ?? false;
+	get statusPageFormat(): StatusPageFormat | null {
+		return this.activeRuntime?.snapshot.appPublic.branding.status_page_format ?? null;
 	}
 
 	isSelfHosted(): boolean {
