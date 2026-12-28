@@ -10,7 +10,7 @@ import {
 	resolveEmbedImageSource,
 	THUMBNAIL_SIZE,
 } from '@app/features/channel/components/embeds/channel_embed/ChannelEmbedShared';
-import {EmbedGif} from '@app/features/channel/components/embeds/media/EmbedGifv';
+import {EmbedGif, EmbedGifv} from '@app/features/channel/components/embeds/media/EmbedGifv';
 import {EmbedImage} from '@app/features/channel/components/embeds/media/EmbedImage';
 import EmbedVideo from '@app/features/channel/components/embeds/media/EmbedVideo';
 import {EmbedYouTube} from '@app/features/channel/components/embeds/media/EmbedYouTube';
@@ -19,6 +19,7 @@ import {getEmbedMediaDimensions} from '@app/features/messaging/utils/MediaDimens
 import {buildMediaProxyURL} from '@app/features/messaging/utils/MediaProxyUtils';
 import messageStyles from '@app/features/theme/styles/Message.module.css';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {MessageAttachmentFlags} from '@fluxer/constants/src/ChannelConstants';
 import {observer} from 'mobx-react-lite';
 import {type FC, memo} from 'react';
 
@@ -37,6 +38,39 @@ const EmbedMediaRendererInner: FC<EmbedMediaRendererProps> = observer(
 					data-flx="channel.embeds.embed.embed-media-renderer-inner.focus-ring"
 				>
 					<EmbedYouTube embed={embed} data-flx="channel.embeds.embed.embed-media-renderer-inner.embed-you-tube" />
+				</FocusRing>
+			);
+		}
+		if (
+			isValidMedia(video) &&
+			(video.flags & MessageAttachmentFlags.IS_ANIMATED) === MessageAttachmentFlags.IS_ANIMATED
+		) {
+			return (
+				<FocusRing
+					within
+					ringClassName={mediaFocusRingClass}
+					data-flx="channel.embeds.embed.embed-media-renderer-inner.focus-ring--7"
+				>
+					<EmbedGifv
+						embedURL={video.url}
+						videoProxyURL={video.proxy_url}
+						videoURL={video.url}
+						thumbnailProxyURL={isValidMedia(thumbnail) ? thumbnail.proxy_url : undefined}
+						naturalWidth={video.width}
+						naturalHeight={video.height}
+						placeholder={video.placeholder ?? thumbnail?.placeholder}
+						alt={video.description ?? undefined}
+						nsfw={isMediaMatureContent(video)}
+						channelId={message.channelId}
+						messageId={message.id}
+						message={message}
+						contentHash={video.content_hash}
+						embedIndex={embedIndex}
+						onDelete={onDelete}
+						isPreview={isPreview}
+						providerName={embed.provider?.name}
+						data-flx="channel.embeds.embed.embed-media-renderer-inner.embed-gifv"
+					/>
 				</FocusRing>
 			);
 		}

@@ -4,6 +4,7 @@ use super::default_helpers::format_timestamp;
 use super::{ResolveContext, Resolver, ResolverResult};
 use crate::html_parser::PageMetadata;
 use crate::http_fetch;
+use crate::media_proxy::EMBED_MEDIA_FLAG_IS_ANIMATED;
 use crate::text_limits;
 use crate::types::{EmbedAuthor, EmbedFooter, EmbedMedia, MessageEmbed};
 use fluxer_markdown_parser::escape_markdown;
@@ -459,6 +460,8 @@ impl FxMosaicPhoto {
 
 #[derive(Debug, Deserialize)]
 struct FxVideo {
+    #[serde(rename = "type")]
+    item_type: Option<String>,
     url: Option<String>,
     thumbnail_url: Option<String>,
     width: Option<u32>,
@@ -479,6 +482,7 @@ enum MediaChoice<'a> {
         width: Option<u32>,
         height: Option<u32>,
         duration: Option<f64>,
+        animated: bool,
     },
 }
 
@@ -622,11 +626,20 @@ async fn build_direct_media_embed_for_choice(
             width,
             height,
             duration,
+            animated,
         } => {
-            let (thumbnail, video) =
-                build_video_pair_from_parts(ctx, url, thumbnail_url, width, height, duration).await;
+            let (thumbnail, video) = build_video_pair_from_parts(
+                ctx,
+                url,
+                thumbnail_url,
+                width,
+                height,
+                duration,
+                animated,
+            )
+            .await;
             let video = video?;
-            let mut embed = MessageEmbed::new("video");
+            let mut embed = MessageEmbed::new(if animated { "gifv" } else { "video" });
             embed.url = video.url.clone();
             embed.thumbnail = thumbnail;
             embed.video = Some(video);
@@ -700,9 +713,18 @@ async fn apply_media_choice(
             width,
             height,
             duration,
+            animated,
         } => {
-            let (thumbnail, video_media) =
-                build_video_pair_from_parts(ctx, url, thumbnail_url, width, height, duration).await;
+            let (thumbnail, video_media) = build_video_pair_from_parts(
+                ctx,
+                url,
+                thumbnail_url,
+                width,
+                height,
+                duration,
+                animated,
+            )
+            .await;
             embed.thumbnail = thumbnail;
             embed.video = video_media;
             embed.video.is_some()
@@ -785,13 +807,14 @@ fn video_choice(video: &FxVideo) -> Option<MediaChoice<'_>> {
         width: video.width,
         height: video.height,
         duration: video.duration,
+        animated: is_gif_type(video.item_type.as_deref()),
     })
 }
 
 fn media_item_choice(item: &FxMediaItem) -> Option<MediaChoice<'_>> {
-    let item_type = item.item_type.as_deref().unwrap_or_default();
-    let is_video = item_type == "video"
-        || (item_type == "gif" && (item.thumbnail_url.is_some() || item.duration.is_some()))
+    let animated = is_gif_type(item.item_type.as_deref());
+    let is_video = animated
+        || item.item_type.as_deref() == Some("video")
         || item.thumbnail_url.is_some()
         || item.duration.is_some();
 
@@ -802,6 +825,7 @@ fn media_item_choice(item: &FxMediaItem) -> Option<MediaChoice<'_>> {
             width: item.width,
             height: item.height,
             duration: item.duration,
+            animated,
         });
     }
 
@@ -815,6 +839,10 @@ fn media_item_choice(item: &FxMediaItem) -> Option<MediaChoice<'_>> {
         width: item.width,
         height: item.height,
     })
+}
+
+fn is_gif_type(item_type: Option<&str>) -> bool {
+    item_type == Some("gif")
 }
 
 async fn build_photo_media(ctx: &ResolveContext<'_>, photo: &FxPhoto) -> Option<EmbedMedia> {
@@ -849,6 +877,7 @@ async fn build_video_pair(
         video.width,
         video.height,
         video.duration,
+        is_gif_type(video.item_type.as_deref()),
     )
     .await
 }
@@ -860,6 +889,7 @@ async fn build_video_pair_from_parts(
     width: Option<u32>,
     height: Option<u32>,
     duration: Option<f64>,
+    animated: bool,
 ) -> (Option<EmbedMedia>, Option<EmbedMedia>) {
     let nsfw = crate::media_proxy::MediaProxyClient::nsfw_mode_str(ctx.nsfw_mode);
 
@@ -881,12 +911,18 @@ async fn build_video_pair_from_parts(
     let Ok(meta) = ctx.media_proxy.get_metadata(video_url, nsfw).await else {
         return (thumbnail, None);
     };
+    let base = meta.to_embed_media(video_url);
     let video_media = EmbedMedia {
         proxy_url: ctx.media_proxy.external_proxy_url(video_url),
         width: width.or(meta.width),
         height: height.or(meta.height),
         duration: duration.or(meta.duration).map(|duration| duration as u32),
-        ..meta.to_embed_media(video_url)
+        flags: if animated {
+            base.flags | EMBED_MEDIA_FLAG_IS_ANIMATED
+        } else {
+            base.flags
+        },
+        ..base
     };
     (thumbnail, Some(video_media))
 }
