@@ -89,14 +89,16 @@ pub enum SendResult {
     TokenInvalid,
     Permanent,
     Transient,
+    Deferred,
 }
 
 impl SendResult {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Accepted,
         Self::TokenInvalid,
         Self::Permanent,
         Self::Transient,
+        Self::Deferred,
     ];
 
     pub fn label(self) -> &'static str {
@@ -105,6 +107,7 @@ impl SendResult {
             Self::TokenInvalid => "token_invalid",
             Self::Permanent => "permanent",
             Self::Transient => "transient",
+            Self::Deferred => "deferred",
         }
     }
 }
