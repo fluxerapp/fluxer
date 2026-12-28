@@ -19,6 +19,7 @@ pub enum SendOutcome {
     TokenInvalid { reason: &'static str },
     Permanent { reason: String },
     Transient { reason: String },
+    Deferred,
 }
 
 impl SendOutcome {
@@ -31,6 +32,7 @@ impl SendOutcome {
             Self::Accepted => "accepted",
             Self::TokenInvalid { reason } => reason,
             Self::Permanent { reason } | Self::Transient { reason } => reason,
+            Self::Deferred => "deferred",
         }
     }
 
@@ -174,6 +176,7 @@ fn result_of(outcome: &SendOutcome) -> SendResult {
         SendOutcome::TokenInvalid { .. } => SendResult::TokenInvalid,
         SendOutcome::Permanent { .. } => SendResult::Permanent,
         SendOutcome::Transient { .. } => SendResult::Transient,
+        SendOutcome::Deferred => SendResult::Deferred,
     }
 }
 

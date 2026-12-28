@@ -11,10 +11,10 @@ use crate::vendor::{Unreachable, is_transient_status};
 use fluxer_common::public_dns::is_private_host;
 use fluxer_common::public_ip::{PUBLIC_WEB_PORTS, is_public_ip, is_valid_public_hostname};
 use rand::RngExt as _;
-use reqwest::header::{AUTHORIZATION, CONTENT_ENCODING, CONTENT_TYPE};
+use reqwest::header::{AUTHORIZATION, CONTENT_ENCODING, CONTENT_TYPE, RETRY_AFTER};
 use serde_json::Value;
-use std::time::Duration;
-use tracing::warn;
+use std::time::{Duration, Instant};
+use tracing::{info, warn};
 use url::{Host, Url};
 
 pub const RECORD_SIZE: usize = 2816;
@@ -132,11 +132,19 @@ async fn deliver(
     record: &Record,
     hop: &Hop<'_>,
 ) -> SendOutcome {
+    let origin = origin_of(&sub.endpoint);
+    let network = matches!(hop, Hop::Network(_));
     let mut attempt: u32 = 0;
     loop {
-        let status = match post(state, sub, record, hop).await {
-            Ok(status) => status,
+        if network && !admitted(state, sub, &origin) {
+            return SendOutcome::Deferred;
+        }
+        let reply = match post(state, sub, &origin, record, hop).await {
+            Ok(reply) => reply,
             Err(unreachable) => {
+                if network {
+                    origin_failed(state, &origin, unreachable);
+                }
                 if unreachable.is_permanent() {
                     return SendOutcome::permanent(unreachable.label());
                 }
@@ -148,46 +156,117 @@ async fn deliver(
                 continue;
             }
         };
-        if should_retry(status, attempt) {
+        if network {
+            answered(state, sub, &origin, &reply);
+        }
+        if should_retry(reply.status, attempt) {
             tokio::time::sleep(retry_delay(attempt)).await;
             attempt += 1;
             continue;
         }
-        return classify(status);
+        return classify(reply.status);
+    }
+}
+
+fn admitted(state: &AppState, sub: &Subscription, origin: &str) -> bool {
+    let now = Instant::now();
+    state.web_push_origins.admits(origin, now)
+        && state.web_push_endpoints.admits(&sub.endpoint, now)
+}
+
+fn origin_failed(state: &AppState, origin: &str, unreachable: Unreachable) {
+    if unreachable == Unreachable::BlockedAddress {
+        return;
+    }
+    if let Some(window) = state.web_push_origins.failed(origin, Instant::now(), None) {
+        warn!(
+            endpoint = %origin,
+            kind = unreachable.label(),
+            backoff_secs = window.as_secs(),
+            "web push origin keeps failing, backing off"
+        );
+    }
+}
+
+fn answered(state: &AppState, sub: &Subscription, origin: &str, reply: &Reply) {
+    if state.web_push_origins.succeeded(origin) {
+        info!(endpoint = %origin, "web push origin answers again");
+    }
+    if reply.status != TOO_MANY_REQUESTS {
+        if state.web_push_endpoints.succeeded(&sub.endpoint) {
+            info!(
+                endpoint = %origin,
+                subscription_id = %sub.subscription_id,
+                "web push subscription no longer rate limited"
+            );
+        }
+        return;
+    }
+    if let Some(window) =
+        state
+            .web_push_endpoints
+            .failed(&sub.endpoint, Instant::now(), reply.retry_after)
+    {
+        warn!(
+            endpoint = %origin,
+            subscription_id = %sub.subscription_id,
+            retry_after_secs = reply.retry_after.map(|wait| wait.as_secs()),
+            backoff_secs = window.as_secs(),
+            "web push subscription rate limited, backing off"
+        );
+    }
+}
+
+struct Reply {
+    status: u16,
+    retry_after: Option<Duration>,
+}
+
+impl Reply {
+    fn of(status: u16) -> Self {
+        Self {
+            status,
+            retry_after: None,
+        }
     }
 }
 
 async fn post(
     state: &AppState,
     sub: &Subscription,
+    origin: &str,
     record: &Record,
     hop: &Hop<'_>,
-) -> Result<u16, Unreachable> {
+) -> Result<Reply, Unreachable> {
     let authorization = match hop {
         Hop::Network(authorization) => authorization,
         Hop::InProcess(InProcess::Apns(target)) => {
-            return Ok(relay::forward_apns(
-                &state.apns_http,
-                &state.tokens,
-                &state.metrics,
-                target,
-                &record.body,
-                record.urgency,
-                record.ttl_seconds,
-            )
-            .await);
+            return Ok(Reply::of(
+                relay::forward_apns(
+                    &state.apns_http,
+                    &state.tokens,
+                    &state.metrics,
+                    target,
+                    &record.body,
+                    record.urgency,
+                    record.ttl_seconds,
+                )
+                .await,
+            ));
         }
         Hop::InProcess(InProcess::Fcm(target)) => {
-            return Ok(relay::forward_fcm(
-                &state.http,
-                &state.tokens,
-                &state.metrics,
-                target,
-                &record.body,
-                record.urgency,
-                record.ttl_seconds,
-            )
-            .await);
+            return Ok(Reply::of(
+                relay::forward_fcm(
+                    &state.http,
+                    &state.tokens,
+                    &state.metrics,
+                    target,
+                    &record.body,
+                    record.urgency,
+                    record.ttl_seconds,
+                )
+                .await,
+            ));
         }
     };
     let response = state
@@ -202,13 +281,21 @@ async fn post(
         .send()
         .await;
     response
-        .map(|response| response.status().as_u16())
+        .map(|response| Reply {
+            status: response.status().as_u16(),
+            retry_after: response
+                .headers()
+                .get(RETRY_AFTER)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.trim().parse().ok())
+                .map(Duration::from_secs),
+        })
         .map_err(|error| {
             let unreachable = Unreachable::of(&error);
             warn!(
                 error = %error.without_url(),
                 kind = unreachable.label(),
-                endpoint = %origin_of(&sub.endpoint),
+                endpoint = %origin,
                 "web push request did not complete"
             );
             unreachable

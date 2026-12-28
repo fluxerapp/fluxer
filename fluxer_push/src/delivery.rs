@@ -707,7 +707,7 @@ async fn send_one(
         attempt += 1;
     };
 
-    if !matches!(outcome, SendOutcome::Accepted) {
+    if !matches!(outcome, SendOutcome::Accepted | SendOutcome::Deferred) {
         error!(
             provider = provider.map_or(UNKNOWN_PROVIDER, Provider::label),
             subscription_id = %subscription.subscription_id,

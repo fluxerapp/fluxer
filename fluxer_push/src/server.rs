@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use crate::backoff::Backoff;
 use crate::config::{Config, DeliveryConfig};
 use crate::delivery;
 use crate::metrics::Metrics;
@@ -35,6 +36,8 @@ const JOB_DRAIN_TIMEOUT: Duration = Duration::from_secs(25);
 const FIRST_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const CONNECTION_IDLE_TIMEOUT: Duration = Duration::from_secs(120);
 const CONNECTION_CLOSE_GRACE: Duration = Duration::from_secs(15);
+const ORIGIN_FAILURE_THRESHOLD: u32 = 5;
+const ENDPOINT_FAILURE_THRESHOLD: u32 = 1;
 const ACCEPT_ERROR_PAUSE: Duration = Duration::from_secs(1);
 
 pub struct Sidecar {
@@ -206,6 +209,8 @@ pub struct AppState {
     pub(crate) rpc: RpcClient,
     pub(crate) http: reqwest::Client,
     pub(crate) web_push_http: reqwest::Client,
+    pub(crate) web_push_origins: Backoff,
+    pub(crate) web_push_endpoints: Backoff,
     pub(crate) apns_http: reqwest::Client,
     pub(crate) tokens: TokenCache,
     pub(crate) draining: watch::Sender<bool>,
@@ -222,6 +227,8 @@ impl AppState {
             relay_consent,
             sidecar: Arc::new(Sidecar::new(Arc::clone(&metrics))),
             web_push_http: vendor::web_push_http_client(&cfg.private_hosts)?,
+            web_push_origins: Backoff::new(ORIGIN_FAILURE_THRESHOLD),
+            web_push_endpoints: Backoff::new(ENDPOINT_FAILURE_THRESHOLD),
             apns_http: vendor::apns_http_client()?,
             tokens: TokenCache::new(),
             draining: watch::Sender::new(false),
