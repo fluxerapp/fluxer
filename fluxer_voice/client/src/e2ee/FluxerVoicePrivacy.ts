@@ -137,9 +137,9 @@ export class FluxerVoicePrivacy {
 		this.source = source;
 		source.on('media', (media) => this.setKeyed(media != null));
 		source.on('epochAuthenticator', (bytes) => this.setEpochAuthenticator(bytes));
-		source.on('streamPreviewSecret', (epoch, secret, membersAdded) => {
+		source.on('streamPreviewSecret', (epoch, secret) => {
 			if (!this.closed) {
-				this.streamPreviews.add(epoch, secret, membersAdded);
+				this.streamPreviews.add(epoch, secret);
 			}
 		});
 		source.on('localIdentity', (publicKey) => this.setLocalIdentity(publicKey));
