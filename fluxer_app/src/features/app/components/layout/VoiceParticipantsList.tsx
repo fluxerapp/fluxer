@@ -19,7 +19,6 @@ import {useVoiceSpeakingVersion} from '@app/features/voice/engine/VoiceSpeakingS
 import {isFluxerVoiceUiIn} from '@app/features/voice/state/FluxerVoiceUi';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
-import {voiceParticipantRowKey} from '@app/features/voice/utils/VoiceParticipantRows';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
 import {observer} from 'mobx-react-lite';
 import {useMemo, useRef} from 'react';
@@ -74,19 +73,19 @@ const FluxerVoiceParticipantsList = observer(({guild, channel}: {guild: Guild; c
 	const grouped = useMemo(() => {
 		const rows = new Map<string, VoiceParticipantRow>();
 		for (const member of selectChannelVoiceMembers(channel.id, guild.id)) {
-			const rowKey = voiceParticipantRowKey(member);
-			let row = rows.get(rowKey);
+			let row = rows.get(member.userId);
 			if (!row) {
 				row = {
-					key: rowKey,
+					key: member.userId,
 					userId: member.userId,
 					states: [],
 					isCurrentUser: currentUser?.id === member.userId,
 					isSelf: member.isSelf,
 					anySpeaking: false,
 				};
-				rows.set(rowKey, row);
+				rows.set(member.userId, row);
 			}
+			row.isSelf = row.isSelf || member.isSelf;
 			row.states.push(member.voiceState);
 			const participant = VoiceRuntime.getParticipantByUserIdAndConnectionId(member.userId, member.connectionId ?? '');
 			const displayState = resolveVoiceParticipantDisplayState({
@@ -136,7 +135,7 @@ const FluxerVoiceParticipantsList = observer(({guild, channel}: {guild: Guild; c
 	return (
 		<div className={styles.container} data-flx="app.voice-participants-list.container">
 			{rows.map(({key, user, states, isCurrentUser, isSelf, anySpeaking}) => {
-				if (isSelf || states.length === 1) {
+				if (states.length === 1) {
 					return (
 						<VoiceParticipantItem
 							key={key}

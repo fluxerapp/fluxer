@@ -121,11 +121,7 @@ const StageSidebarSpeakers = observer(function StageSidebarSpeakers({
 }) {
 	const voiceStates = VoiceRuntime.getAllVoiceStatesInChannel(guildId, channelId);
 	const currentUserId = Users.currentUser?.id ?? null;
-	const rows = groupVoiceParticipantRows(speakers, (entry) => ({
-		key: entry.key,
-		userId: entry.userId,
-		isSelf: entry.isLocal,
-	}));
+	const rows = groupVoiceParticipantRows(speakers, (entry) => entry.userId);
 	return rows.map(({key, members: group}) => {
 		const [first] = group;
 		const states = group.flatMap((entry) => {
