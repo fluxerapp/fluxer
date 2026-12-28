@@ -440,7 +440,8 @@ What a client needs before anyone signs in.
 | favicon_dark_url | ?string | Favicon URL for a dark colour scheme, or null to use `favicon_url` |
 | theme_color | ?string | Brand colour as lowercase `#rrggbb`, or null |
 | status_page_url | ?string | Status page URL, or null |
-| status_page_instatus | boolean | Whether the status page is an Instatus page browsers can read. Clients show its incidents only when this is true |
+| status_page_instatus | boolean | Whether the status page serves an Instatus style `/summary.json` browsers can read. Older clients show its incidents only when this is true |
+| status_page_format | ?string | `fluxer` when the status page serves `/api/summary.json`, `instatus` when it only serves an Instatus style `/summary.json`, or null when clients only link to it |
 | status_page_incident_history_url | ?string | Status page incident history URL, or null |
 | premium_product_name | string | The name of the premium tier, `Premium` unless an admin sets one |
 | premium_info_url | ?string | URL of a page about the premium tier, or null |

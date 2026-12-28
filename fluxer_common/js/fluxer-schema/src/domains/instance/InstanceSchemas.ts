@@ -52,6 +52,9 @@ const LimitConfigResponse = z.object({
 	defaultsHash: z.string().describe('Hash of the default limit values for cache invalidation'),
 });
 
+export const STATUS_PAGE_FORMATS = ['fluxer', 'instatus'] as const;
+export type StatusPageFormat = (typeof STATUS_PAGE_FORMATS)[number];
+
 export const InstanceBrandingSchema = z
 	.object({
 		product_name: z.string().describe('Public product name shown by client applications'),
@@ -69,7 +72,13 @@ export const InstanceBrandingSchema = z
 		status_page_instatus: z
 			.boolean()
 			.describe(
-				'Whether the server detected that the status page is an Instatus page that clients can read current incidents from',
+				'Whether the server detected an Instatus style summary at the status page that older clients read current incidents from',
+			),
+		status_page_format: z
+			.enum(STATUS_PAGE_FORMATS)
+			.nullable()
+			.describe(
+				'Status page format the server detected, which tells clients where to read current incidents from, or null when clients only link to the status page',
 			),
 		status_page_incident_history_url: z
 			.string()

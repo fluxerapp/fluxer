@@ -286,7 +286,7 @@ export interface InstanceRegistrationConfig extends InstanceRegistration {
 	allowed_email_domains: Array<string>;
 }
 
-type InstanceBrandingConfig = Omit<InstanceBranding, 'status_page_instatus'>;
+type InstanceBrandingConfig = Omit<InstanceBranding, 'status_page_instatus' | 'status_page_format'>;
 
 interface InstanceAppPublicConfig extends Omit<InstanceAppPublic, 'setup' | 'branding'> {
 	branding: InstanceBrandingConfig;
@@ -1139,7 +1139,7 @@ function parseStoredCollection<T>(schema: z.ZodType<T>, raw: string | null, sect
 
 const StoredInstanceAppPublicSchema = InstanceAppPublicSchema.extend({
 	branding: InstanceAppPublicSchema.shape.branding
-		.omit({status_page_instatus: true})
+		.omit({status_page_instatus: true, status_page_format: true})
 		.extend({premium_product_name: z.string().max(40).nullable()})
 		.partial()
 		.optional(),
