@@ -33,7 +33,6 @@ function InstanceBrandImage({
 			alt=""
 			width={size}
 			height={size}
-			style={{width: remFromPx(size), height: remFromPx(size)}}
 			draggable={false}
 			decoding="async"
 			referrerPolicy="no-referrer"
