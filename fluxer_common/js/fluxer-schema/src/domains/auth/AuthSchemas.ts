@@ -395,6 +395,9 @@ export type HandoffStatusResponse = z.infer<typeof HandoffStatusResponse>;
 export const SsoStartRequest = z.object({
 	redirect_to: createStringType(0, 2048).nullish().describe('URL to redirect to after SSO completion'),
 	redirect_uri: createStringType(0, 2048).nullish().describe('OAuth redirect URI to use for the SSO provider callback'),
+	registration_url_code: createStringType(1, 128)
+		.nullish()
+		.describe('Admin-issued registration URL code, applied if this sign-in creates an account'),
 });
 
 export type SsoStartRequest = z.infer<typeof SsoStartRequest>;

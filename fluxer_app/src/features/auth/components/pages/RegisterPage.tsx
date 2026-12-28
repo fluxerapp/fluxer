@@ -12,7 +12,7 @@ import {AUTH_LOGIN_METHOD_QUERY_PARAM} from '@app/features/auth/flow/auth_login_
 import {AuthClientPermissionStep} from '@app/features/auth/flow/client_intro/AuthClientPermissionStep';
 import {AuthClientPreferencesStep} from '@app/features/auth/flow/client_intro/AuthClientPreferencesStep';
 import {useDesktopClientIntroFlow} from '@app/features/auth/flow/client_intro/useDesktopClientIntroFlow';
-import {credentialRegisterFields} from '@app/features/auth/flow/RegisterFormFields';
+import {credentialRegisterFields, readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
 import {useAuthPresentation} from '@app/features/auth/flow/useAuthPresentation';
 import {AuthCardVariant} from '@app/features/auth/state/AuthLayoutContext';
 import {useAuthRuntimeTarget} from '@app/features/auth/state/AuthRuntimeTarget';
@@ -74,6 +74,7 @@ const RegisterPageContent = observer(function RegisterPageContent({runtimeSnapsh
 	const redirectTo = safeRedirect ?? '/';
 	const loginPath = setPathQueryParams('/login', {
 		redirect_to: safeRedirect,
+		registration_url: readRegistrationUrlCode(params),
 		[AUTH_LOGIN_METHOD_QUERY_PARAM.name]: AUTH_LOGIN_METHOD_QUERY_PARAM.value,
 	});
 	const clientIntro = useDesktopClientIntroFlow(isDesktop() && !isDesktopTabsAddAccountView(), {skipWelcome: true});

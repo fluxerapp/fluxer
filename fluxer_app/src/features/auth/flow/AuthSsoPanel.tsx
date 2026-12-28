@@ -8,11 +8,13 @@ import styles from '@app/features/auth/components/pages/LoginPage.module.css';
 import {AuthFormStatus} from '@app/features/auth/flow/AuthFormStatus';
 import {AuthActions, AuthStep} from '@app/features/auth/flow/AuthStep';
 import {AuthLoginBrowserStep} from '@app/features/auth/flow/auth_login_core/AuthLoginBrowserStep';
+import {readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
 import {markSsoAutoStartSpent} from '@app/features/auth/flow/SsoAutoStart';
 import {type StepTitleChangeHandler, useReportStepTitle} from '@app/features/auth/flow/useReportStepTitle';
 import {getAuthErrorMessage} from '@app/features/auth/hooks/useAuthForm';
 import {type LoginSuccessPayload, startSsoLogin} from '@app/features/auth/state/AuthFlow';
 import {isolateBidi} from '@app/features/i18n/utils/BidiIsolate';
+import {useLocation} from '@app/features/platform/components/router/RouterReact';
 import {Button} from '@app/features/ui/button/Button';
 import {useTextOverflow} from '@app/features/ui/hooks/useTextOverflow';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -118,6 +120,7 @@ export const AuthSsoPanel = observer(function AuthSsoPanel({
 	onStepTitleChange = null,
 }: AuthSsoPanelProps) {
 	const {i18n} = useLingui();
+	const location = useLocation();
 	const panelSnapshot = runtimeSnapshot ?? RuntimeConfig.getSnapshot();
 	const ssoConfig = resolveAuthPanelSso(panelSnapshot);
 	const isAvailable = isInstanceSsoAvailable(ssoConfig);
@@ -147,6 +150,7 @@ export const AuthSsoPanel = observer(function AuthSsoPanel({
 			markSsoAutoStartSpent();
 			const {authorizationUrl} = await startSsoLogin({
 				redirectTo: redirectPath,
+				registrationUrlCode: readRegistrationUrlCode(new URLSearchParams(location.search)),
 				runtimeSnapshot: panelSnapshot,
 			});
 			await navigateToExternalURL(authorizationUrl);
@@ -155,7 +159,7 @@ export const AuthSsoPanel = observer(function AuthSsoPanel({
 		} finally {
 			setIsStartingSso(false);
 		}
-	}, [isAvailable, onStart, redirectPath, panelSnapshot, i18n]);
+	}, [isAvailable, onStart, redirectPath, location.search, panelSnapshot, i18n]);
 	const handleBackFromBrowserHandoff = useCallback(() => {
 		setShowBrowserHandoff(false);
 	}, []);

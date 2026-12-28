@@ -176,6 +176,7 @@ function ssoStateFromAuthorizationUrl(authorizationUrl: string): string | null {
 export interface StartSsoLoginRequest {
 	redirectTo?: string | null;
 	redirectUri?: string;
+	registrationUrlCode?: string | null;
 	runtimeSnapshot: RuntimeConfigSnapshot;
 }
 
@@ -188,12 +189,14 @@ export interface StartSsoLoginResult {
 export async function startSsoLogin({
 	redirectTo,
 	redirectUri,
+	registrationUrlCode = null,
 	runtimeSnapshot,
 }: StartSsoLoginRequest): Promise<StartSsoLoginResult> {
 	const safeRedirectTo = safeRedirectTarget(redirectTo);
 	const result = await AuthenticationCommands.startSso({
 		redirectTo: safeRedirectTo ?? undefined,
 		redirectUri,
+		registrationUrlCode: registrationUrlCode ?? undefined,
 		target: instanceTargetFromSnapshot(runtimeSnapshot),
 	});
 	const state = result.state ?? ssoStateFromAuthorizationUrl(result.authorization_url);
@@ -202,6 +205,7 @@ export async function startSsoLogin({
 			redirectTo: safeRedirectTo,
 			runtimeSnapshot,
 			clientBinding: result.client_binding ?? null,
+			registrationUrlCode,
 		});
 	}
 	return {authorizationUrl: result.authorization_url, redirectUri: result.redirect_uri, state};

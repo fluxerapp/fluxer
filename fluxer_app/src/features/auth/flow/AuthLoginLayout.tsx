@@ -64,6 +64,7 @@ import {
 	SIGN_IN_FROM_ANOTHER_DEVICE_DESCRIPTOR,
 	SIGN_IN_FROM_ANOTHER_DEVICE_HINT_DESCRIPTOR,
 } from '@app/features/auth/flow/OtherDeviceSignInStep';
+import {readRegistrationUrlCode} from '@app/features/auth/flow/RegisterFormFields';
 import {
 	isSsoStartRequested,
 	markSsoAutoStartSpent,
@@ -787,6 +788,7 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 			const runtimeSnapshot = requireAuthInstanceSnapshot(resolvedAuthRuntimeSnapshot);
 			const {authorizationUrl} = await startSsoLogin({
 				redirectTo: ssoRedirectPath,
+				registrationUrlCode: readRegistrationUrlCode(new URLSearchParams(location.search)),
 				runtimeSnapshot,
 			});
 			await navigateToExternalURL(authorizationUrl);
@@ -795,7 +797,15 @@ export const AuthLoginLayout = observer(function AuthLoginLayout({
 		} finally {
 			setIsStartingSso(false);
 		}
-	}, [handleShowSsoBrowserStep, i18n, resolvedAuthRuntimeSnapshot, setSwitchError, ssoConfig, ssoRedirectPath]);
+	}, [
+		handleShowSsoBrowserStep,
+		i18n,
+		location.search,
+		resolvedAuthRuntimeSnapshot,
+		setSwitchError,
+		ssoConfig,
+		ssoRedirectPath,
+	]);
 	const authLoginStep: AuthLoginStep = useMemo(() => {
 		return selectAuthLoginStep({
 			desktopHandoff,

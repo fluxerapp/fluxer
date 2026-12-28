@@ -400,6 +400,7 @@ Starts single sign-on and returns an [SSO start](#sso-start-object) object. Send
 | --- | --- | --- |
 | redirect_to?<sup>1</sup> | ?string | The path to open after sign-in |
 | redirect_uri?<sup>2</sup> | ?string | The callback URI for the result |
+| registration_url_code? | ?string | A registration URL code from an admin, used if the sign-in creates an account (1-128 characters) |
 
 <sup>1</sup> Kept only when it is a path on this instance that starts with a single `/`, is at most 2,048 characters and has no backslash or control character
 
@@ -442,6 +443,7 @@ Turn on SSO only for a provider that controls the email addresses it asserts.
 | 200 | [SSO completion response](#sso-completion-response-object) | The account was signed in, or its second factor is needed |
 | 400 | [error response](/http-api/#error-response) | `INVALID_OR_EXPIRED_SSO_STATE`, `SSO_EMAIL_NOT_VERIFIED` or another provider or linking code |
 | 400 | [error response](/http-api/#error-response) | `INVALID_OR_EXPIRED_SSO_STATE` also when `client_binding` is missing or does not match the state |
+| 400 | [error response](/http-api/#error-response) | `REGISTRATION_URL_INVALID` when a new account would use the state's registration URL code and it is no longer valid |
 | 403 | [error response](/http-api/#error-response) | `SSO_REQUIRED` when the account is unknown and new accounts are off |
 | 403 | [error response](/http-api/#error-response) | `REGISTRATION_PENDING_APPROVAL`, `REGISTRATION_REJECTED` or a suspension code |
 | 503 | [error response](/http-api/#error-response) | `SSO_PROVIDER_UNAVAILABLE` when the provider didn't respond or its token or keys URL returned a 5xx |
