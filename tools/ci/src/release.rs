@@ -970,12 +970,15 @@ fn publish(args: PublishArgs) -> Result<()> {
                     previous.tag
                 )
             })?;
-            ensure!(
-                previous_sha != source_sha,
-                "Component {component} already has a prior qualified release at source SHA {source_sha}",
-                component = args.component
-            );
-            ensure_ancestor(&previous_sha, &source_sha, false)?;
+            if previous_sha == source_sha {
+                ensure!(
+                    full_desktop_release_after_modules(&args, previous)?,
+                    "Component {component} already has a prior qualified release at source SHA {source_sha}",
+                    component = args.component
+                );
+            } else {
+                ensure_ancestor(&previous_sha, &source_sha, false)?;
+            }
             previous_sha
         }
         None => {
@@ -1311,6 +1314,40 @@ pub(crate) fn download_desktop_release_asset(tag: &str, name: &str) -> Result<Ve
         String::from_utf8_lossy(&output.stderr).trim()
     );
     Ok(output.stdout)
+}
+
+fn full_desktop_release_after_modules(
+    args: &PublishArgs,
+    previous: &QualifiedRelease,
+) -> Result<bool> {
+    let Some(channel) = desktop_channel(&args.component) else {
+        return Ok(false);
+    };
+    let Some(asset_dir) = args.asset_dir.as_deref() else {
+        return Ok(false);
+    };
+    let descriptor_path = asset_dir.join(desktop_release_descriptor_filename(
+        channel,
+        &args.build_version,
+    )?);
+    let current: DesktopReleaseDescriptor = serde_json::from_slice(
+        &fs::read(&descriptor_path)
+            .with_context(|| format!("Failed to read {}", descriptor_path.display()))?,
+    )
+    .with_context(|| format!("Failed to parse {}", descriptor_path.display()))?;
+    if !current.kind.is_full() {
+        return Ok(false);
+    }
+    let previous_version = previous
+        .tag
+        .strip_prefix(&format!("{}@", args.component))
+        .with_context(|| {
+            format!(
+                "Release tag {} does not belong to {}",
+                previous.tag, args.component
+            )
+        })?;
+    Ok(desktop_release_kind(channel, previous_version)? == DesktopReleaseKind::Modules)
 }
 
 pub(crate) fn desktop_release_kind(channel: &str, version: &str) -> Result<DesktopReleaseKind> {
