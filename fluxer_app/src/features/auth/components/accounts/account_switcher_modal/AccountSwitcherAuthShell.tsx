@@ -75,6 +75,7 @@ export function AccountSwitcherAuthShell({
 						step={step}
 						steps={ACCOUNT_SWITCHER_AUTH_STEP_ORDER}
 						focusOnStepChange
+						crossfade
 						ariaLabel={i18n._(getAccountSwitcherAuthStepLabel(step))}
 						data-flx="auth.accounts.account-switcher-modal.account-switcher-auth-shell.carousel"
 					>

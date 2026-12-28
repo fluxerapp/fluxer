@@ -411,7 +411,12 @@ const EmailClaimAccountModal = observer(() => {
 			<Form form={form} onSubmit={handleSubmit} data-flx="auth.claim-account-modal.form.submit">
 				<Modal.Content data-flx="auth.claim-account-modal.modal-content">
 					<Modal.ContentLayout data-flx="auth.claim-account-modal.modal-content-layout">
-						<SteppedCarousel step={stage} steps={STAGE_ORDER} data-flx="auth.claim-account-modal.stepped-carousel">
+						<SteppedCarousel
+							step={stage}
+							steps={STAGE_ORDER}
+							crossfade
+							data-flx="auth.claim-account-modal.stepped-carousel"
+						>
 							{renderStageBody()}
 						</SteppedCarousel>
 					</Modal.ContentLayout>
