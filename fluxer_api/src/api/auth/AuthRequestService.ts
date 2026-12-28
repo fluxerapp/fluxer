@@ -169,6 +169,7 @@ export class AuthRequestService {
 		return this.ssoService.startLogin({
 			redirectTo: data.redirect_to ?? undefined,
 			redirectUri: data.redirect_uri ?? undefined,
+			registrationUrlCode: data.registration_url_code ?? undefined,
 		});
 	}
 

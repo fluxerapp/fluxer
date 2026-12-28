@@ -23,6 +23,11 @@ const STORED_SSO_PENDING_CONTEXT_KEYS: ReadonlyArray<string> = [
 	'clientBinding',
 ];
 const LINK_SSO_PENDING_CONTEXT_KEYS: ReadonlyArray<string> = [...STORED_SSO_PENDING_CONTEXT_KEYS, 'link'];
+const REGISTRATION_SSO_PENDING_CONTEXT_KEYS: ReadonlyArray<string> = [
+	...STORED_SSO_PENDING_CONTEXT_KEYS,
+	'registrationUrlCode',
+];
+const REGISTRATION_URL_CODE_MAX_LENGTH = 128;
 
 const LEGACY_SSO_REDIRECT_TO_STORAGE_KEY = 'fluxer:sso:redirect_to';
 
@@ -33,6 +38,7 @@ export interface SsoPendingContext {
 	readonly runtimeSnapshot: RuntimeConfigSnapshot | null;
 	readonly clientBinding: string | null;
 	readonly link?: true;
+	readonly registrationUrlCode?: string | null;
 }
 
 interface StoredSsoPendingContext extends SsoPendingContext {
@@ -132,6 +138,7 @@ function parseStoredContext(raw: string, nowMs: number): StoredSsoPendingContext
 	}
 	if (
 		!isExactRecord(value, LINK_SSO_PENDING_CONTEXT_KEYS) &&
+		!isExactRecord(value, REGISTRATION_SSO_PENDING_CONTEXT_KEYS) &&
 		!isExactRecord(value, STORED_SSO_PENDING_CONTEXT_KEYS) &&
 		!isExactRecord(value, PRE_BINDING_SSO_PENDING_CONTEXT_KEYS)
 	) {
@@ -164,9 +171,21 @@ function parseStoredContext(raw: string, nowMs: number): StoredSsoPendingContext
 	if (clientBinding !== null && typeof clientBinding !== 'string') {
 		return null;
 	}
-	return link === true
-		? {createdAtMs, redirectTo, runtimeSnapshot, clientBinding, link}
-		: {createdAtMs, redirectTo, runtimeSnapshot, clientBinding};
+	if (link === true) {
+		return {createdAtMs, redirectTo, runtimeSnapshot, clientBinding, link};
+	}
+	const registrationUrlCode = value['registrationUrlCode'];
+	if (registrationUrlCode === undefined) {
+		return {createdAtMs, redirectTo, runtimeSnapshot, clientBinding};
+	}
+	if (
+		typeof registrationUrlCode !== 'string' ||
+		registrationUrlCode.length === 0 ||
+		registrationUrlCode.length > REGISTRATION_URL_CODE_MAX_LENGTH
+	) {
+		return null;
+	}
+	return {createdAtMs, redirectTo, runtimeSnapshot, clientBinding, registrationUrlCode};
 }
 
 function removeStoredContext(key: string): void {
@@ -226,6 +245,7 @@ function serializeStoredContext(createdAtMs: number, context: SsoPendingContext)
 		instance: context.runtimeSnapshot,
 		redirectTo,
 		...(context.link ? {link: true} : {}),
+		...(!context.link && context.registrationUrlCode ? {registrationUrlCode: context.registrationUrlCode} : {}),
 	});
 	if (serialized.length > PENDING_SSO_CONTEXT_JSON_MAX_LENGTH) {
 		throw new Error('SSO pending context exceeds its storage contract');

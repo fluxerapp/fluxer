@@ -42537,6 +42537,10 @@
 					"redirect_uri": {
 						"description": "OAuth redirect URI to use for the SSO provider callback",
 						"type": ["string", "null"]
+					},
+					"registration_url_code": {
+						"description": "Admin-issued registration URL code, applied if this sign-in creates an account",
+						"type": ["string", "null"]
 					}
 				}
 			},

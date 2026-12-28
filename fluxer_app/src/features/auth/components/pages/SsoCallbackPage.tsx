@@ -364,6 +364,7 @@ const SsoCallbackPage = observer(function SsoCallbackPage() {
 			}
 			const {authorizationUrl} = await startSsoLogin({
 				redirectTo: pendingRedirectTo(pendingContext),
+				registrationUrlCode: pendingContext?.registrationUrlCode,
 				runtimeSnapshot,
 			});
 			await navigateToExternalURL(authorizationUrl);

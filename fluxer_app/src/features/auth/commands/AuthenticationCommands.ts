@@ -859,15 +859,18 @@ export async function completeLogin(
 export async function startSso({
 	redirectTo,
 	redirectUri,
+	registrationUrlCode,
 	target,
 }: {
 	redirectTo?: string;
 	redirectUri?: string;
+	registrationUrlCode?: string;
 	target: InstanceHTTPTarget;
 }): Promise<SsoStartResponse> {
 	const body: SsoStartRequest = {
 		redirect_to: redirectTo,
 		redirect_uri: redirectUri,
+		registration_url_code: registrationUrlCode,
 	};
 	const response = await instanceRequest<SsoStartResponse>({
 		method: 'POST',

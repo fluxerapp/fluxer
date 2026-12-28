@@ -700,7 +700,7 @@ function requestedUsernameFromOlderApp(config: APIConfig, email: string | null |
 	return parsed.data;
 }
 
-async function claimRegistrationUrlUse(
+export async function claimRegistrationUrlUse(
 	instanceConfigRepository: InstanceConfigRepository,
 	registrationUrl: InstanceRegistrationUrl | null,
 	userId: UserID,
@@ -713,7 +713,7 @@ async function claimRegistrationUrlUse(
 	return use;
 }
 
-async function withdrawSignupOfUncreatedAccount(
+export async function withdrawSignupOfUncreatedAccount(
 	instanceConfigRepository: InstanceConfigRepository,
 	signup: {userId: UserID; registrationUrlUse: RegistrationUrlClaim | null; pendingApproval: boolean},
 ): Promise<void> {
