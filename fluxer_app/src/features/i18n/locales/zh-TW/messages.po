@@ -8938,6 +8938,11 @@ msgstr "以上方式都無法使用？請使用帳號的電子郵件地址聯絡
 msgid "Cancel"
 msgstr "取消"
 
+#. Text under the sign-in heading when someone chose a subscription on the website. User settings is the name of the settings screen.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Cancel any time in User settings."
+msgstr "可隨時在使用者設定中取消。"
+
 #. Stops an in-progress download and deletes the partial file.
 #: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
@@ -39408,10 +39413,25 @@ msgstr "改為在此裝置上登入"
 msgid "Sign in or create an account to continue."
 msgstr "登入或建立帳號以繼續。"
 
-#. Heading of the sign-in screen when someone came from a purchase button. premiumProductName is the subscription name.
+#. Heading of the sign-in screen when someone chose the monthly subscription on the website. premiumProductName is the subscription name.
 #: src/features/auth/components/pages/LoginPage.tsx
-msgid "Sign in or create an account to get {premiumProductName}"
-msgstr "登入或建立帳號以取得 {premiumProductName}"
+msgid "Sign in or create an account to get {premiumProductName} monthly"
+msgstr "登入或建立帳號以按月訂閱 {premiumProductName}"
+
+#. Heading of the sign-in screen when someone chose the yearly subscription on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to get {premiumProductName} yearly"
+msgstr "登入或建立帳號以按年訂閱 {premiumProductName}"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 month gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 month of {premiumProductName}"
+msgstr "登入或建立帳號以贈送 1 個月的 {premiumProductName}"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 year gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 year of {premiumProductName}"
+msgstr "登入或建立帳號以贈送 1 年的 {premiumProductName}"
 
 #. Shown in the desktop app while it waits for the browser. instanceName is the server name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx

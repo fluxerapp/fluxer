@@ -8932,6 +8932,11 @@ msgstr "Nemôžeš použiť nič z toho? Kontaktuj podporu z e-mailovej adresy s
 msgid "Cancel"
 msgstr "Zrušiť"
 
+#. Text under the sign-in heading when someone chose a subscription on the website. User settings is the name of the settings screen.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Cancel any time in User settings."
+msgstr "Zrušiť ho môžeš kedykoľvek v Nastaveniach používateľa."
+
 #. Stops an in-progress download and deletes the partial file.
 #: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
@@ -39402,10 +39407,25 @@ msgstr "Namiesto toho sa prihlásiť v tomto zariadení"
 msgid "Sign in or create an account to continue."
 msgstr "Ak chceš pokračovať, prihlás sa alebo si vytvor účet."
 
-#. Heading of the sign-in screen when someone came from a purchase button. premiumProductName is the subscription name.
+#. Heading of the sign-in screen when someone chose the monthly subscription on the website. premiumProductName is the subscription name.
 #: src/features/auth/components/pages/LoginPage.tsx
-msgid "Sign in or create an account to get {premiumProductName}"
-msgstr "Prihlás sa alebo si vytvor účet a získaj {premiumProductName}"
+msgid "Sign in or create an account to get {premiumProductName} monthly"
+msgstr "Prihlás sa alebo si vytvor účet a získaj {premiumProductName} s mesačnou platbou"
+
+#. Heading of the sign-in screen when someone chose the yearly subscription on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to get {premiumProductName} yearly"
+msgstr "Prihlás sa alebo si vytvor účet a získaj {premiumProductName} s ročnou platbou"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 month gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 month of {premiumProductName}"
+msgstr "Prihlás sa alebo si vytvor účet a daruj 1 mesiac {premiumProductName}"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 year gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 year of {premiumProductName}"
+msgstr "Prihlás sa alebo si vytvor účet a daruj 1 rok {premiumProductName}"
 
 #. Shown in the desktop app while it waits for the browser. instanceName is the server name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx

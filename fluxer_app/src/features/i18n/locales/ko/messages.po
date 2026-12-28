@@ -8938,6 +8938,11 @@ msgstr "모두 사용할 수 없나요? 계정에 등록된 이메일 주소로 
 msgid "Cancel"
 msgstr "취소"
 
+#. Text under the sign-in heading when someone chose a subscription on the website. User settings is the name of the settings screen.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Cancel any time in User settings."
+msgstr "사용자 설정에서 언제든지 취소할 수 있습니다."
+
 #. Stops an in-progress download and deletes the partial file.
 #: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
@@ -39408,10 +39413,25 @@ msgstr "대신 이 기기에서 로그인"
 msgid "Sign in or create an account to continue."
 msgstr "계속하려면 로그인하거나 계정을 만드세요."
 
-#. Heading of the sign-in screen when someone came from a purchase button. premiumProductName is the subscription name.
+#. Heading of the sign-in screen when someone chose the monthly subscription on the website. premiumProductName is the subscription name.
 #: src/features/auth/components/pages/LoginPage.tsx
-msgid "Sign in or create an account to get {premiumProductName}"
-msgstr "{premiumProductName}을(를) 받으려면 로그인하거나 계정을 만드세요"
+msgid "Sign in or create an account to get {premiumProductName} monthly"
+msgstr "{premiumProductName} 월간 구독을 시작하려면 로그인하거나 계정을 만드세요"
+
+#. Heading of the sign-in screen when someone chose the yearly subscription on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to get {premiumProductName} yearly"
+msgstr "{premiumProductName} 연간 구독을 시작하려면 로그인하거나 계정을 만드세요"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 month gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 month of {premiumProductName}"
+msgstr "{premiumProductName} 1개월을 선물하려면 로그인하거나 계정을 만드세요"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 year gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 year of {premiumProductName}"
+msgstr "{premiumProductName} 1년을 선물하려면 로그인하거나 계정을 만드세요"
 
 #. Shown in the desktop app while it waits for the browser. instanceName is the server name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx

@@ -7,6 +7,8 @@ import * as ShortLinkAcceptModalOpener from '@app/app/router/ShortLinkAcceptModa
 import {AuthLayout} from '@app/features/app/components/layout/AuthLayout';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {type AuthRoutePage, createAuthRoutePage} from '@app/features/auth/flow/AuthLoadableRoutePage';
+import Authentication from '@app/features/auth/state/Authentication';
+import {setPathQueryParams} from '@app/features/messaging/utils/MessagingUrlUtils';
 import {createRoute, type RouteBuilder} from '@app/features/platform/components/router/RouterBuilder';
 import {NotFound, Redirect, type RouteContext} from '@app/features/platform/components/router/RouterTypes';
 import {planForCheckoutProduct, rememberPurchaseIntent} from '@app/features/premium/state/PurchaseIntent';
@@ -302,14 +304,17 @@ const checkoutRoute = createRoute({
 	getParentRoute: () => authLayoutRoute,
 	id: 'checkout',
 	path: Routes.CHECKOUT,
-	onEnter: (context) => {
+	onEnter: AuthRouteRedirectPolicy.afterSessionInitialization((context) => {
 		const plan = planForCheckoutProduct(context.params['product'] ?? '');
 		if (plan === null || (RuntimeConfig.getSnapshotOrNull() !== null && !shouldShowPremiumFeatures())) {
 			return new Redirect(Routes.ME);
 		}
 		rememberPurchaseIntent(plan);
-		return new Redirect(Routes.PLUTONIUM);
-	},
+		if (Authentication.isAuthenticated || RuntimeConfig.requiresSelfHostedSetup()) {
+			return new Redirect(Routes.PLUTONIUM);
+		}
+		return new Redirect(setPathQueryParams(Routes.LOGIN, {redirect_to: context.url.pathname}));
+	}),
 });
 const reportRoute = createAuthPageRoute({
 	id: 'report',
