@@ -2,6 +2,7 @@
 
 import {pickBestPreviewFormat} from '@app/features/channel/components/pickers/gif/FavoriteGifTypes';
 import {formatDuration} from '@app/features/channel/components/pickers/memes/MediaFormat';
+import {PICKER_STILL_CSS_PX} from '@app/features/channel/components/pickers/shared/PickerConstants';
 import {isProviderPageUrl} from '@app/features/expressions/utils/GifSlugUtils';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
 import {
@@ -21,7 +22,8 @@ import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
 import {favoriteFileSize} from '@app/features/favorites/utils/FavoriteFileSize';
 import {TRY_AGAIN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import Keybind from '@app/features/input/state/InputKeybind';
-import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
+import {useVideoRecovery} from '@app/features/messaging/hooks/useVideoRecovery';
+import AttachmentUrlRefresher, {isOwnAttachmentUrl} from '@app/features/messaging/state/AttachmentUrlRefresher';
 import {
 	buildAnimatedImageProxyURL,
 	buildMediaProxyURL,
@@ -29,6 +31,7 @@ import {
 	snapMediaProxyImageSize,
 } from '@app/features/messaging/utils/MediaProxyUtils';
 import {Button} from '@app/features/ui/button/Button';
+import {RecoveringImage} from '@app/features/ui/components/RecoveringImage';
 import type {MediaViewerItem} from '@app/features/ui/state/MediaViewer';
 import {WarningAlert} from '@app/features/ui/warning_alert/WarningAlert';
 import {getFormattingLocale} from '@app/features/user/utils/LocaleUtils';
@@ -48,10 +51,9 @@ import {
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useState} from 'react';
+import {type ReactNode, useRef, useState} from 'react';
 
 const VIDEO_FILE = /\.(mp4|webm)(\?|$)/i;
-const SETTINGS_THUMB_PX = 96;
 
 export type IconWeight = 'fill' | 'bold';
 
@@ -127,8 +129,8 @@ interface FavoritePreviewSource {
 	proxied: boolean;
 }
 
-export function previewOf(item: FavoriteItem, cssWidth?: number): FavoritePreviewSource {
-	const best = pickBestPreviewFormat(item.media, 'any', cssWidth ? {cssWidth} : undefined);
+export function previewOf(item: FavoriteItem, cssWidth = PICKER_STILL_CSS_PX): FavoritePreviewSource {
+	const best = pickBestPreviewFormat(item.media, 'any', {cssWidth});
 	if (best) {
 		return {
 			src: best.format.proxy_src || best.format.src,
@@ -141,7 +143,7 @@ export function previewOf(item: FavoriteItem, cssWidth?: number): FavoritePrevie
 	return {
 		src: proxyUrl ?? url,
 		isVideo: item.contentType.startsWith('video/'),
-		proxied: proxyUrl !== null,
+		proxied: proxyUrl !== null || isOwnAttachmentUrl(url),
 	};
 }
 
@@ -149,8 +151,9 @@ export function isGifPreview(item: FavoriteItem, preview: FavoritePreviewSource)
 	return !preview.isVideo && item.contentType.toLowerCase().includes('gif');
 }
 
-export function favoriteTileSrc(item: FavoriteItem, cssPx: number, animate: boolean): string {
+export function favoriteTileSrc(item: FavoriteItem, animate: boolean, cssPx = PICKER_STILL_CSS_PX): string {
 	const preview = previewOf(item, cssPx);
+	if (preview.isVideo && !preview.proxied) return '';
 	const url = freshUrl(preview.src);
 	if (!url || !preview.proxied) return url;
 	const size = snapMediaProxyImageSize(cssPx);
@@ -160,10 +163,10 @@ export function favoriteTileSrc(item: FavoriteItem, cssPx: number, animate: bool
 	return buildMediaProxyURL(url, {format: 'webp', width: size});
 }
 
-export function favoriteThumbUrl(item: FavoriteItem, cssPx = SETTINGS_THUMB_PX): string | null {
+export function favoriteThumbUrl(item: FavoriteItem): string | null {
 	if (item.kind === 'audio' || item.isUnavailable) return null;
 	if (item.kind === 'link' && !item.proxyUrl) return null;
-	return favoriteTileSrc(item, cssPx, false) || null;
+	return favoriteTileSrc(item, false) || null;
 }
 
 export function favoriteViewerItem(item: FavoriteItem): MediaViewerItem | null {
@@ -188,6 +191,37 @@ export function favoriteViewerItem(item: FavoriteItem): MediaViewerItem | null {
 	};
 }
 
+interface VideoFirstFrameProps {
+	item: FavoriteItem;
+	fallback: ReactNode;
+	'data-flx': string;
+}
+
+export const VideoFirstFrame = ({item, fallback, 'data-flx': flx}: VideoFirstFrameProps) => {
+	const preview = previewOf(item);
+	const src = preview.isVideo && !item.isUnavailable ? freshUrl(preview.src) : '';
+	const videoRef = useRef<HTMLVideoElement>(null);
+	const {attempt, failed, onError, onLoaded} = useVideoRecovery(src, videoRef);
+	if (!src) return fallback;
+	return (
+		<>
+			<video
+				key={attempt}
+				ref={videoRef}
+				src={`${src}#t=0.1`}
+				preload="metadata"
+				muted
+				playsInline
+				tabIndex={-1}
+				onError={onError}
+				onLoadedData={onLoaded}
+				data-flx={flx}
+			/>
+			{failed && fallback}
+		</>
+	);
+};
+
 interface FavoriteThumbProps {
 	item: FavoriteItem;
 	className: string;
@@ -197,29 +231,17 @@ interface FavoriteThumbProps {
 
 export const FavoriteThumb = observer(({item, className, previewLabel, onPreview}: FavoriteThumbProps) => {
 	const local = useLocalCopyPreview(item);
-	const [failed, setFailed] = useState<string | null>(null);
-	const [frameFailed, setFrameFailed] = useState<string | null>(null);
 	const src = local ?? favoriteThumbUrl(item);
-	const hasImage = Boolean(src) && failed !== src;
-	const frameSrc =
-		!hasImage && !item.isUnavailable && item.kind !== 'audio' && previewOf(item).isVideo
-			? freshUrl(previewOf(item).src)
-			: null;
 	const content = (
 		<>
 			<KindGlyph item={item} className={settingsStyles.thumbGlyph} data-flx="favorites.settings.thumb.glyph" />
-			{hasImage && src && (
-				<img src={src} alt="" loading="lazy" onError={() => setFailed(src)} data-flx="favorites.settings.thumb.image" />
-			)}
-			{frameSrc && frameFailed !== frameSrc && (
-				<video
-					src={`${frameSrc}#t=0.1`}
-					preload="metadata"
-					muted
-					playsInline
-					tabIndex={-1}
-					onError={() => setFrameFailed(frameSrc)}
-					data-flx="favorites.settings.thumb.first-frame"
+			{src ? (
+				<RecoveringImage src={src} alt="" loading="lazy" data-flx="favorites.settings.thumb.image" />
+			) : (
+				<VideoFirstFrame
+					item={item}
+					fallback={null}
+					data-flx="favorites.favorite-display.favorite-thumb.video-first-frame"
 				/>
 			)}
 		</>

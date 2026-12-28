@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import {
+	awaitImage,
+	hasFailedImage,
+	hasImage,
+	rememberImage,
+	reportImageError,
+} from '@app/features/messaging/utils/ImageCacheUtils';
+import {type HTMLAttributes, type ImgHTMLAttributes, useEffect, useLayoutEffect, useRef, useState} from 'react';
+
+type RecoveringImageProps = ImgHTMLAttributes<HTMLImageElement> & {src: string; alt: string};
+
+type EmojiImageProps = HTMLAttributes<HTMLElement> & {
+	src: string;
+	alt: string;
+	text: string;
+	textClassName?: string;
+	loading?: ImgHTMLAttributes<HTMLImageElement>['loading'];
+	'data-flx': string;
+};
+
+function markLoading(image: HTMLImageElement, loading: boolean): void {
+	image.style.opacity = loading ? '0' : '';
+	image.toggleAttribute('data-loading', loading);
+}
+
+export function useImageReady(src: string): boolean {
+	const [readySrc, setReadySrc] = useState<string | null>(null);
+	const ready = readySrc === src || hasImage(src);
+	useEffect(() => {
+		if (ready) return;
+		return awaitImage(src, () => setReadySrc(src));
+	}, [ready, src]);
+	return ready;
+}
+
+export const EmojiImage = ({
+	src,
+	alt,
+	text,
+	className,
+	textClassName,
+	loading,
+	draggable,
+	'aria-label': ariaLabel,
+	'data-flx': flx,
+	...props
+}: EmojiImageProps) => {
+	const textRef = useRef<HTMLSpanElement>(null);
+	const [failedSrc, setFailedSrc] = useState<string | null>(() => (hasFailedImage(src) ? src : null));
+	const failed = failedSrc === src;
+	useEffect(() => {
+		if (!failed) return;
+		return awaitImage(src, () => setFailedSrc(null), {element: () => textRef.current});
+	}, [failed, src]);
+	if (failed) {
+		return (
+			<span ref={textRef} role="img" aria-label={ariaLabel ?? alt} className={textClassName} {...props} data-flx={flx}>
+				{text}
+			</span>
+		);
+	}
+	return (
+		<RecoveringImage
+			{...props}
+			data-flx={flx}
+			src={src}
+			alt={alt}
+			aria-label={ariaLabel}
+			className={className}
+			loading={loading}
+			draggable={draggable}
+			onError={() => setFailedSrc(src)}
+		/>
+	);
+};
+
+export const RecoveringImage = ({src, alt, onLoad, onError, ...props}: RecoveringImageProps) => {
+	const imageRef = useRef<HTMLImageElement>(null);
+	const [failedSrc, setFailedSrc] = useState<string | null>(() => (hasFailedImage(src) ? src : null));
+	const [attempt, setAttempt] = useState(0);
+	const failed = failedSrc === src;
+	useLayoutEffect(() => {
+		const image = imageRef.current;
+		if (image != null) markLoading(image, failed || !image.complete);
+	}, [src, attempt, failed]);
+	useEffect(() => {
+		if (!failed) return;
+		return awaitImage(
+			src,
+			() => {
+				setFailedSrc(null);
+				setAttempt((value) => value + 1);
+			},
+			{element: () => imageRef.current?.parentElement ?? null},
+		);
+	}, [failed, src]);
+	return (
+		<img
+			key={attempt}
+			ref={imageRef}
+			data-flx="ui.recovering-image.img"
+			{...props}
+			src={failed ? undefined : src}
+			alt={alt}
+			onLoad={(event) => {
+				markLoading(event.currentTarget, false);
+				rememberImage(src, event.currentTarget);
+				onLoad?.(event);
+			}}
+			onError={(event) => {
+				markLoading(event.currentTarget, true);
+				reportImageError(src);
+				setFailedSrc(src);
+				onError?.(event);
+			}}
+		/>
+	);
+};

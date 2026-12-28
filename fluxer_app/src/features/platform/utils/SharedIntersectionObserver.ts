@@ -14,7 +14,16 @@ interface ObserverOptions {
 	threshold?: number | Array<number>;
 }
 
-const pool = new Map<string, SharedObserverState>();
+const pools = new WeakMap<Document, Map<string, SharedObserverState>>();
+
+function poolFor(ownerDocument: Document): Map<string, SharedObserverState> {
+	let pool = pools.get(ownerDocument);
+	if (pool === undefined) {
+		pool = new Map();
+		pools.set(ownerDocument, pool);
+	}
+	return pool;
+}
 
 function thresholdKey(threshold: number | Array<number> | undefined): string {
 	if (threshold === undefined) return '0';
@@ -39,12 +48,16 @@ function buildKey(options: ObserverOptions): string {
 	return `${rootKey(options.root ?? null)}|${options.rootMargin ?? '0px'}|${thresholdKey(options.threshold)}`;
 }
 
-function acquirePooledObserver(options: ObserverOptions): SharedObserverState {
-	const key = buildKey(options);
+function acquirePooledObserver(
+	pool: Map<string, SharedObserverState>,
+	key: string,
+	view: Window & typeof globalThis,
+	options: ObserverOptions,
+): SharedObserverState {
 	let state = pool.get(key);
 	if (state) return state;
 	const callbacks = new WeakMap<Element, Set<Callback>>();
-	const observer = new IntersectionObserver(
+	const observer = new view.IntersectionObserver(
 		(entries) => {
 			for (let i = 0; i < entries.length; i++) {
 				const entry = entries[i];
@@ -71,7 +84,10 @@ function acquirePooledObserver(options: ObserverOptions): SharedObserverState {
 }
 
 export function observeIntersection(element: Element, callback: Callback, options: ObserverOptions = {}): () => void {
-	const state = acquirePooledObserver(options);
+	const {ownerDocument} = element;
+	const pool = poolFor(ownerDocument);
+	const key = buildKey(options);
+	const state = acquirePooledObserver(pool, key, ownerDocument.defaultView ?? window, options);
 	let handlers = state.callbacks.get(element);
 	if (!handlers) {
 		handlers = new Set();
@@ -80,7 +96,6 @@ export function observeIntersection(element: Element, callback: Callback, option
 		state.refCount++;
 	}
 	handlers.add(callback);
-	const key = buildKey(options);
 	return () => {
 		const current = pool.get(key);
 		if (!current) return;

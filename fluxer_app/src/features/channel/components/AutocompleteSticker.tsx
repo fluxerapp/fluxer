@@ -5,6 +5,7 @@ import {AutocompleteItem} from '@app/features/channel/components/AutocompleteIte
 import type {AutocompleteListProps} from '@app/features/channel/components/AutocompleteTypes';
 import {isSticker} from '@app/features/channel/components/AutocompleteTypes';
 import {useStickerAnimation} from '@app/features/emoji/hooks/useStickerAnimation';
+import {RecoveringImage} from '@app/features/ui/components/RecoveringImage';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {observer} from 'mobx-react-lite';
 
@@ -13,7 +14,7 @@ const AutocompleteStickerIcon = observer(
 		const {shouldAnimate} = useStickerAnimation({isInteracting, isAnimated: animated});
 		return (
 			<div className={styles.stickerIconWrapper} data-flx="channel.autocomplete-sticker.sticker-icon-wrapper">
-				<img
+				<RecoveringImage
 					draggable={false}
 					className={styles.stickerIcon}
 					src={AvatarUtils.getStickerURL({id, animated: shouldAnimate, isAnimatable: animated, size: 320})}

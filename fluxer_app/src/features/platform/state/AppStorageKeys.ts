@@ -10,6 +10,7 @@ export const AppStorageKey = Object.freeze({
 	ACCOUNT_THEME: 'AccountTheme',
 	ACCOUNT_THEME_MODE: 'AccountThemeMode',
 	APP_FONT: 'AppFont',
+	ATTACHMENT_URL_SIGNATURES: 'fluxer:attachments:url-signatures',
 	AUTH_ACCOUNT_KEY: AuthSessionStorageKey.ActiveAccountKey,
 	AUTH_DESKTOP_CLIENT_INTRO_COMPLETED: 'fluxer:auth:desktop-client-intro:completed',
 	AUTH_DESKTOP_CLIENT_PERMISSIONS_SKIPPED: 'fluxer:auth:desktop-client-intro:permissions-skipped',

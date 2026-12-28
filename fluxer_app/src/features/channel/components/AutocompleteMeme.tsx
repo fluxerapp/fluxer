@@ -29,6 +29,7 @@ export const AutocompleteMeme = observer(
 					<div className={styles.memeIconWrapper} data-flx="channel.autocomplete-meme.meme-icon-wrapper">
 						<AutocompleteMemePreview
 							meme={option.meme}
+							isInteracting={index === keyboardFocusIndex || index === hoverIndex}
 							data-flx="channel.autocomplete-meme.autocomplete-meme-preview"
 						/>
 					</div>

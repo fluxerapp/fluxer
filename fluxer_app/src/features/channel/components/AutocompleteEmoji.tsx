@@ -19,6 +19,7 @@ import {
 	STICKERS_DESCRIPTOR,
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getEmojiRenderUrl} from '@app/features/messaging/utils/markdown/EmojiDetector';
+import {EmojiImage, RecoveringImage} from '@app/features/ui/components/RecoveringImage';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
@@ -50,14 +51,18 @@ const AutocompleteEmojiIcon = observer(({emoji}: {emoji: FlatEmoji}) => {
 			jumbo: false,
 		}) ?? '';
 	return (
-		<img
-			draggable={false}
-			className={styles.emojiIcon}
-			src={displayUrl}
-			alt={emoji.name}
-			aria-hidden={true}
-			data-flx="channel.autocomplete-emoji.emoji-icon"
-		/>
+		<span className={styles.emojiSlot} data-flx="channel.autocomplete-emoji.emoji-slot">
+			<EmojiImage
+				draggable={false}
+				className={styles.emojiIcon}
+				textClassName={styles.emojiText}
+				src={displayUrl}
+				alt={emoji.name}
+				text={`:${emoji.name}:`}
+				aria-hidden={true}
+				data-flx="channel.autocomplete-emoji.emoji-icon"
+			/>
+		</span>
 	);
 });
 const AutocompleteStickerIcon = observer(
@@ -65,7 +70,7 @@ const AutocompleteStickerIcon = observer(
 		const {shouldAnimate} = useStickerAnimation({isInteracting, isAnimated: sticker.animated});
 		return (
 			<div className={styles.stickerIconWrapper} data-flx="channel.autocomplete-emoji.sticker-icon-wrapper">
-				<img
+				<RecoveringImage
 					draggable={false}
 					className={styles.stickerIcon}
 					src={AvatarUtils.getStickerURL({
@@ -204,6 +209,7 @@ export const AutocompleteEmoji = observer(
 										<div className={styles.memeIconWrapper} data-flx="channel.autocomplete-emoji.meme-icon-wrapper">
 											<AutocompleteMemePreview
 												meme={option.meme}
+												isInteracting={currentIndex === keyboardFocusIndex || currentIndex === hoverIndex}
 												data-flx="channel.autocomplete-emoji.autocomplete-meme-preview"
 											/>
 										</div>

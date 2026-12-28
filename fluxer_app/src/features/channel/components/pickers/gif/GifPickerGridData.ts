@@ -9,9 +9,9 @@ import type {
 	FavoriteAwareGif,
 	GifPickerGridItemData,
 } from '@app/features/channel/components/pickers/gif/GifPickerTypes';
+import {PICKER_STILL_CSS_PX} from '@app/features/channel/components/pickers/shared/PickerConstants';
 import type {Gif, GifFeatured} from '@app/features/expressions/commands/GifCommands';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
-import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 
 const CATEGORY_TILE_WIDTH = 200;
 const CATEGORY_TILE_HEIGHT = 96;
@@ -29,10 +29,6 @@ export interface BuildGifPickerGridDataInput {
 	featuredFavoritePreviewSeed: number;
 	favoriteTitle: string;
 	trendingTitle: string;
-}
-
-function freshStoredUrl(url: string): string {
-	return AttachmentUrlRefresher.freshWhenReady(url, {refreshUnsigned: true}) ?? '';
 }
 
 function buildSkeletonGifPickerItems(count: number): Array<GifPickerGridItemData> {
@@ -74,8 +70,8 @@ function buildFavoriteGifItems(
 }
 
 export function favoriteGifEntryToGif(provider: string, entry: FavoriteGifEntry): FavoriteAwareGif {
-	const best = pickBestPreviewFormat(entry.media);
-	const fallbackSrc = GifSlugUtils.isUsableMediaSource(entry.proxy_url) ? freshStoredUrl(entry.proxy_url) : '';
+	const best = pickBestPreviewFormat(entry.media, 'any', {cssWidth: PICKER_STILL_CSS_PX});
+	const fallbackSrc = GifSlugUtils.isUsableMediaSource(entry.proxy_url) ? entry.proxy_url : '';
 	const previewWidth = best?.format.width ?? entry.width;
 	const previewHeight = best?.format.height ?? entry.height;
 	return {
@@ -84,8 +80,8 @@ export function favoriteGifEntryToGif(provider: string, entry: FavoriteGifEntry)
 		provider,
 		title: 'GIF',
 		url: entry.url,
-		src: best ? freshStoredUrl(best.format.src) : fallbackSrc,
-		proxy_src: best ? freshStoredUrl(best.format.proxy_src) : fallbackSrc,
+		src: best ? best.format.src : fallbackSrc,
+		proxy_src: best ? best.format.proxy_src : fallbackSrc,
 		width: previewWidth > 0 ? previewWidth : DEFAULT_GIF_SIZE,
 		height: previewHeight > 0 ? previewHeight : DEFAULT_GIF_SIZE,
 		media: entry.media,
@@ -105,8 +101,8 @@ function buildFeaturedItems(input: BuildGifPickerGridDataInput): Array<GifPicker
 		[favoriteGifPreviewEntry?.proxy_url, favoriteGifPreviewEntry?.url].find(
 			(url): url is string => Boolean(url) && !GifSlugUtils.isProviderPageUrl(url ?? ''),
 		) ?? '';
-	const favoriteTilePreview = freshStoredUrl(favoriteGifPreview?.format.src || favoriteGifFallback);
-	const favoriteTileProxyPreview = freshStoredUrl(favoriteGifPreview?.format.proxy_src || favoriteGifFallback);
+	const favoriteTilePreview = favoriteGifPreview?.format.src || favoriteGifFallback;
+	const favoriteTileProxyPreview = favoriteGifPreview?.format.proxy_src || favoriteGifFallback;
 	const favoriteTileContentType = (() => {
 		if (favoriteGifPreview) return inferFormatContentType(favoriteGifPreview.key);
 		return favoriteGifPreviewEntry?.proxy_url ? favoriteGifPreviewEntry.content_type : '';

@@ -13,13 +13,45 @@
 	background-color: var(--background-modifier-hover);
 }
 
+.emojiSlot {
+	display: flex;
+	height: 1.5rem;
+	width: 1.5rem;
+	border-radius: 0.375rem;
+}
+
 .emojiIcon {
 	height: 1.5rem;
 	width: 1.5rem;
 }
 
+.emojiText {
+	align-self: center;
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 0.5rem;
+	line-height: 1.2;
+	color: var(--text-primary-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.emojiSlot:has(> [data-loading]),
+.stickerIconWrapper:has(> [data-loading]),
+.memeIconWrapper:has(> [data-loading]) {
+	background-color: var(--background-modifier-accent);
+	animation: placeholderReveal 160ms ease-out 100ms backwards;
+}
+
+@keyframes placeholderReveal {
+	from {
+		background-color: transparent;
+	}
+}
+
 .stickerIconWrapper,
 .memeIconWrapper {
+	position: relative;
 	height: 2rem;
 	width: 2rem;
 	overflow: hidden;
@@ -33,7 +65,9 @@
 	object-fit: cover;
 }
 
-.memeVideo {
+.memeAnimated {
+	position: absolute;
+	inset: 0;
 	height: 100%;
 	width: 100%;
 	object-fit: cover;

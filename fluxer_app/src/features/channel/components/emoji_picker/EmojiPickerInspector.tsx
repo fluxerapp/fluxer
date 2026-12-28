@@ -2,10 +2,8 @@
 
 import {useShouldAnimate} from '@app/features/app/hooks/useShouldAnimate';
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
-import {
-	getEmojiSpriteSheetLayout,
-	getSpriteSheetBackground,
-} from '@app/features/channel/components/emoji_picker/EmojiPickerConstants';
+import {getEmojiSpriteSheetLayout} from '@app/features/channel/components/emoji_picker/EmojiPickerConstants';
+import {SpriteSheetEmoji} from '@app/features/channel/components/emoji_picker/EmojiRenderer';
 import Emoji from '@app/features/emoji/state/Emoji';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import {getEmojiDisplayDataWithSkinTone} from '@app/features/expressions/utils/SkinToneUtils';
@@ -30,7 +28,7 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 	});
 	const getEmojiForDisplay = (
 		emoji: FlatEmoji | null,
-	): {useImg: boolean; url?: string; style?: React.CSSProperties} | null => {
+	): {useImg: boolean; url?: string; skinTone?: string; layout?: React.CSSProperties} | null => {
 		if (!emoji) return null;
 		if (emoji.guildId || emoji.id) {
 			return {
@@ -59,10 +57,8 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 		const perRow = hasSkinTones ? EMOJI_SPRITES.SkinTonePerRow : EMOJI_SPRITES.BasePerRow;
 		const rows = Math.ceil((hasSkinTones ? UnicodeEmojis.skinToneSpriteCount : UnicodeEmojis.baseSpriteCount) / perRow);
 		return {
-			style: {
-				backgroundImage: getSpriteSheetBackground(hasSkinTones ? skinTone : ''),
-				...getEmojiSpriteSheetLayout(index, perRow, rows),
-			},
+			skinTone: hasSkinTones ? skinTone : '',
+			layout: getEmojiSpriteSheetLayout(index, perRow, rows),
 			useImg: false,
 		};
 	};
@@ -81,9 +77,10 @@ export const EmojiPickerInspector = observer(({hoveredEmoji}: EmojiPickerInspect
 			);
 		}
 		return (
-			<div
+			<SpriteSheetEmoji
+				skinTone={emojiDisplay.skinTone ?? ''}
+				layout={emojiDisplay.layout ?? {}}
 				className={styles.inspectorEmojiSprite}
-				style={emojiDisplay.style}
 				data-flx="channel.emoji-picker.emoji-picker-inspector.render-emoji.inspector-emoji-sprite"
 			/>
 		);

@@ -1,55 +1,52 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import styles from '@app/features/channel/components/pickers/shared/PickerThumbnail.module.css';
 import {useMediaLoading} from '@app/features/messaging/hooks/useMediaLoading';
+import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
-import type {CSSProperties, FC} from 'react';
+import type {FC, ImgHTMLAttributes, ReactNode} from 'react';
 
-const PLACEHOLDER_OVERLAY_STYLE: CSSProperties = {position: 'absolute', inset: 0};
-
-interface PickerThumbnailProps {
+type PickerThumbnailProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'placeholder' | 'onLoad' | 'onError'> & {
 	src: string;
 	alt: string;
-	className?: string;
 	placeholder?: string | null;
-	onError?: () => void;
-}
+	fallback?: ReactNode;
+};
 
 export const PickerThumbnail: FC<PickerThumbnailProps> = observer(
-	({src, alt, className, placeholder, onError: onFailed}) => {
+	({src, alt, className, placeholder, fallback, style, ...props}) => {
 		const {
 			src: displaySrc,
 			loaded,
 			error,
+			stuck,
 			thumbHashURL,
 			ref,
 			onLoad,
 			onError,
 		} = useMediaLoading(src, placeholder ?? undefined);
-		const showThumbHash = (!loaded || error) && Boolean(thumbHashURL);
+		const showFallback = stuck && fallback != null;
 		return (
 			<>
-				{!error && (
-					<img
-						src={displaySrc || undefined}
-						ref={ref}
-						alt={alt}
-						className={className}
-						data-loading={loaded ? undefined : true}
-						onLoad={onLoad}
-						onError={(event) => {
-							onError(event);
-							onFailed?.();
-						}}
-						data-flx="channel.pickers.picker-thumbnail.img--2"
-					/>
-				)}
-				{showThumbHash && (
+				<img
+					{...props}
+					src={displaySrc || undefined}
+					ref={ref}
+					alt={alt}
+					className={className}
+					style={loaded && !error ? style : {...style, visibility: 'hidden'}}
+					data-loading={loaded ? undefined : true}
+					onLoad={onLoad}
+					onError={onError}
+					data-flx="channel.pickers.picker-thumbnail.img--2"
+				/>
+				{showFallback && fallback}
+				{!loaded && !showFallback && thumbHashURL && (
 					<img
 						src={thumbHashURL}
 						alt=""
 						aria-hidden
-						className={className}
-						style={PLACEHOLDER_OVERLAY_STYLE}
+						className={clsx(className, styles.placeholder)}
 						data-flx="channel.pickers.picker-thumbnail.img"
 					/>
 				)}

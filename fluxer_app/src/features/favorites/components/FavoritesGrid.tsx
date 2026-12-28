@@ -22,6 +22,7 @@ import {
 	isGifPreview,
 	KindGlyph,
 	previewOf,
+	VideoFirstFrame,
 } from '@app/features/favorites/components/FavoriteDisplay';
 import {
 	COPY_EXPIRED_DESCRIPTOR,
@@ -120,207 +121,195 @@ export function popoverFallback(container: HTMLElement): PopoverPlacement {
 	return {top: inset, left: inset, width, arrowLeft: POPOVER_ARROW_MIN_LEFT_PX * remScale};
 }
 
-const TileMedia = observer(
-	({item, hovering, focused, width}: {item: FavoriteItem; hovering: boolean; focused: boolean; width: number}) => {
-		const {i18n} = useLingui();
-		const videoContainerRef = useRef<HTMLDivElement>(null);
-		const videoPool = useGifVideoPool();
-		const localPreview = useLocalCopyPreview(item);
-		const [posterFailed, setPosterFailed] = useState<string | null>(null);
-		const [frameFailed, setFrameFailed] = useState<string | null>(null);
-		const [loadedAnimatedSrc, setLoadedAnimatedSrc] = useState<string | null>(null);
-		const isAudio = item.kind === 'audio';
-		const isGif = item.kind === 'gif';
-		const preview = previewOf(item, width);
-		const isGifImage = isGifPreview(item, preview);
-		const shouldAnimate = useShouldAnimate({
-			kind: 'gif',
-			isAnimated: !isAudio && !isGif && (preview.isVideo || isGifImage),
-			isHovering: hovering,
-		});
-		const playVideo = !item.isUnavailable && !isAudio && !isGif && preview.isVideo && shouldAnimate && hovering;
-		const mediaUrl = freshUrl(preview.src);
-		usePooledVideo({
-			src: playVideo ? mediaUrl : null,
-			containerRef: videoContainerRef,
-			videoPool,
-			autoPlay: playVideo,
-			enabled: playVideo,
-			preload: 'auto',
-			playbackStartTime: item.kind === 'video' && item.duration ? item.duration / 2 : 0,
-		});
-		if (item.isUnavailable) {
-			const expiredHere = item.copyExpired && !FavoritesCopies.sendsFromLocalCopy(item);
-			if (localPreview && !expiredHere) {
-				return (
-					<div
-						className={clsx(styles.tileMedia, !item.copyExpired && styles.missing)}
-						data-flx="favorites.favorites-grid.tile-media.missing"
-					>
-						<img src={localPreview} alt="" data-flx="favorites.favorites-grid.tile-media.local-copy" />
-					</div>
-				);
-			}
+const TileMedia = observer(({item, hovering, focused}: {item: FavoriteItem; hovering: boolean; focused: boolean}) => {
+	const {i18n} = useLingui();
+	const videoContainerRef = useRef<HTMLDivElement>(null);
+	const videoPool = useGifVideoPool();
+	const localPreview = useLocalCopyPreview(item);
+	const [loadedAnimatedSrc, setLoadedAnimatedSrc] = useState<string | null>(null);
+	const isAudio = item.kind === 'audio';
+	const isGif = item.kind === 'gif';
+	const preview = previewOf(item);
+	const isGifImage = isGifPreview(item, preview);
+	const shouldAnimate = useShouldAnimate({
+		kind: 'gif',
+		isAnimated: !isAudio && !isGif && (preview.isVideo || isGifImage),
+		isHovering: hovering,
+	});
+	const playVideo = !item.isUnavailable && !isAudio && !isGif && preview.isVideo && shouldAnimate && hovering;
+	const mediaUrl = freshUrl(preview.src);
+	usePooledVideo({
+		src: playVideo ? mediaUrl : null,
+		containerRef: videoContainerRef,
+		videoPool,
+		autoPlay: playVideo,
+		enabled: playVideo,
+		preload: 'auto',
+		playbackStartTime: item.kind === 'video' && item.duration ? item.duration / 2 : 0,
+	});
+	if (item.isUnavailable) {
+		const expiredHere = item.copyExpired && !FavoritesCopies.sendsFromLocalCopy(item);
+		if (localPreview && !expiredHere) {
 			return (
-				<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.unavailable">
-					<div className={styles.placeholder} data-flx="favorites.favorites-grid.placeholder">
-						<ImageBrokenIcon
-							weight="fill"
-							className={styles.placeholderIcon}
-							data-flx="favorites.favorites-grid.broken-icon"
-						/>
-						{expiredHere ? (
-							<Tooltip
-								text={i18n._(COPY_EXPIRED_HINT_DESCRIPTOR)}
-								data-flx="favorites.favorites-grid.copy-expired-tooltip"
-							>
-								<span className={styles.placeholderLabel} data-flx="favorites.favorites-grid.copy-expired">
-									{i18n._(COPY_EXPIRED_DESCRIPTOR)}
-								</span>
-							</Tooltip>
-						) : (
-							!FavoritesCopies.canRestore(item) && (
-								<span className={styles.placeholderLabel} data-flx="favorites.favorites-grid.file-missing">
-									{i18n._(FILE_MISSING_DESCRIPTOR)}
-								</span>
-							)
-						)}
-					</div>
-				</div>
-			);
-		}
-		if (isGif) {
-			const gif = favoriteGifEntryToGif(RuntimeConfig.gifProvider, favoritesGifEntries([item])[0]!);
-			return (
-				<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.gif">
-					<GifTileMedia
-						proxySrc={gif.proxy_src}
-						mediaSourceUrl={gif.src}
-						contentType={gif.contentType ?? ''}
-						placeholder={gif.placeholder ?? null}
-						alt={item.altText ?? item.name}
-						isHovering={hovering}
-						isFocused={focused}
-						isInViewport={true}
-						className={styles.gifMedia}
-						data-flx="favorites.favorites-grid.tile-media.gif-media"
-					/>
-				</div>
-			);
-		}
-		if (item.kind === 'link') {
-			return (
-				<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.link">
-					{item.proxyUrl ? (
-						<PickerThumbnail
-							src={favoriteTileSrc(item, width, false)}
-							alt=""
-							placeholder={item.placeholder}
-							data-flx="favorites.favorites-grid.tile-media.link-thumbnail"
-						/>
-					) : (
-						<div className={styles.linkCard} data-flx="favorites.favorites-grid.tile-media.link-card">
-							<LinkIcon weight="bold" className={styles.linkCardIcon} data-flx="favorites.favorites-grid.link-icon" />
-							<span className={styles.linkCardTitle} data-flx="favorites.favorites-grid.link-title">
-								{item.name}
-							</span>
-						</div>
-					)}
-				</div>
-			);
-		}
-		if (isAudio) {
-			return (
-				<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.audio">
-					<div className={styles.glyphCard} data-flx="favorites.favorites-grid.tile-media.audio-card">
-						<MusicNoteIcon
-							weight="fill"
-							className={styles.glyphCardIcon}
-							data-flx="favorites.favorites-grid.audio-icon"
-						/>
-						<span className={styles.glyphCardName} data-flx="favorites.favorites-grid.audio-name">
-							{item.name}
-						</span>
-					</div>
-				</div>
-			);
-		}
-		const stillSrc = favoriteTileSrc(item, width, false);
-		let media: React.ReactNode;
-		if (!preview.isVideo) {
-			const animatedSrc = isGifImage && shouldAnimate ? favoriteTileSrc(item, width, true) : null;
-			media = (
-				<>
-					<PickerThumbnail
-						src={stillSrc}
-						alt={item.altText ?? item.name}
-						placeholder={item.placeholder}
-						data-flx="favorites.favorites-grid.tile-media.thumbnail"
-					/>
-					{animatedSrc !== null && animatedSrc !== stillSrc && (
-						<img
-							src={animatedSrc}
-							alt=""
-							aria-hidden
-							className={styles.animatedLayer}
-							style={{visibility: loadedAnimatedSrc === animatedSrc ? 'visible' : 'hidden'}}
-							onLoad={() => setLoadedAnimatedSrc(animatedSrc)}
-							data-flx="favorites.favorites-grid.tile-media.animated"
-						/>
-					)}
-				</>
-			);
-		} else {
-			let base: React.ReactNode;
-			if (posterFailed !== stillSrc) {
-				base = (
-					<PickerThumbnail
-						src={stillSrc}
-						alt=""
-						placeholder={item.placeholder}
-						onError={() => setPosterFailed(stillSrc)}
-						data-flx="favorites.favorites-grid.tile-media.poster"
-					/>
-				);
-			} else if (frameFailed !== mediaUrl) {
-				base = (
-					<video
-						src={`${mediaUrl}#t=0.1`}
-						preload="metadata"
-						muted
-						playsInline
-						tabIndex={-1}
-						onError={() => setFrameFailed(mediaUrl)}
-						data-flx="favorites.favorites-grid.tile-media.first-frame"
-					/>
-				);
-			} else {
-				base = (
-					<div className={styles.glyphCard} data-flx="favorites.favorites-grid.tile-media.video-card">
-						<KindGlyph
-							item={item}
-							className={styles.glyphCardIcon}
-							data-flx="favorites.favorites-grid.tile-media.video-glyph"
-						/>
-					</div>
-				);
-			}
-			media = (
-				<div ref={videoContainerRef} className={styles.videoLayer} data-flx="favorites.favorites-grid.video">
-					{base}
+				<div
+					className={clsx(styles.tileMedia, !item.copyExpired && styles.missing)}
+					data-flx="favorites.favorites-grid.tile-media.missing"
+				>
+					<img src={localPreview} alt="" data-flx="favorites.favorites-grid.tile-media.local-copy" />
 				</div>
 			);
 		}
 		return (
-			<div
-				className={clsx(styles.tileMedia, item.kind === 'sticker' && styles.tileMediaContain)}
-				data-flx="favorites.favorites-grid.tile-media.media"
-			>
-				{media}
+			<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.unavailable">
+				<div className={styles.placeholder} data-flx="favorites.favorites-grid.placeholder">
+					<ImageBrokenIcon
+						weight="fill"
+						className={styles.placeholderIcon}
+						data-flx="favorites.favorites-grid.broken-icon"
+					/>
+					{expiredHere ? (
+						<Tooltip
+							text={i18n._(COPY_EXPIRED_HINT_DESCRIPTOR)}
+							data-flx="favorites.favorites-grid.copy-expired-tooltip"
+						>
+							<span className={styles.placeholderLabel} data-flx="favorites.favorites-grid.copy-expired">
+								{i18n._(COPY_EXPIRED_DESCRIPTOR)}
+							</span>
+						</Tooltip>
+					) : (
+						!FavoritesCopies.canRestore(item) && (
+							<span className={styles.placeholderLabel} data-flx="favorites.favorites-grid.file-missing">
+								{i18n._(FILE_MISSING_DESCRIPTOR)}
+							</span>
+						)
+					)}
+				</div>
 			</div>
 		);
-	},
-);
+	}
+	if (isGif) {
+		const gif = favoriteGifEntryToGif(RuntimeConfig.gifProvider, favoritesGifEntries([item])[0]!);
+		return (
+			<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.gif">
+				<GifTileMedia
+					proxySrc={gif.proxy_src}
+					mediaSourceUrl={gif.src}
+					contentType={gif.contentType ?? ''}
+					placeholder={gif.placeholder ?? null}
+					alt={item.altText ?? item.name}
+					isHovering={hovering}
+					isFocused={focused}
+					className={styles.gifMedia}
+					data-flx="favorites.favorites-grid.tile-media.gif-media"
+				/>
+			</div>
+		);
+	}
+	if (item.kind === 'link') {
+		const linkCard = (
+			<div className={styles.linkCard} data-flx="favorites.favorites-grid.tile-media.link-card">
+				<LinkIcon weight="bold" className={styles.linkCardIcon} data-flx="favorites.favorites-grid.link-icon" />
+				<span className={styles.linkCardTitle} data-flx="favorites.favorites-grid.link-title">
+					{item.name}
+				</span>
+			</div>
+		);
+		return (
+			<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.link">
+				{item.proxyUrl ? (
+					<PickerThumbnail
+						src={favoriteTileSrc(item, false)}
+						alt=""
+						placeholder={item.placeholder}
+						fallback={linkCard}
+						data-flx="favorites.favorites-grid.tile-media.link-thumbnail"
+					/>
+				) : (
+					linkCard
+				)}
+			</div>
+		);
+	}
+	if (isAudio) {
+		return (
+			<div className={styles.tileMedia} data-flx="favorites.favorites-grid.tile-media.audio">
+				<div className={styles.glyphCard} data-flx="favorites.favorites-grid.tile-media.audio-card">
+					<MusicNoteIcon
+						weight="fill"
+						className={styles.glyphCardIcon}
+						data-flx="favorites.favorites-grid.audio-icon"
+					/>
+					<span className={styles.glyphCardName} data-flx="favorites.favorites-grid.audio-name">
+						{item.name}
+					</span>
+				</div>
+			</div>
+		);
+	}
+	const stillSrc = favoriteTileSrc(item, false);
+	const glyphCard = (
+		<div className={styles.glyphCard} data-flx="favorites.favorites-grid.tile-media.glyph-card">
+			<KindGlyph item={item} className={styles.glyphCardIcon} data-flx="favorites.favorites-grid.tile-media.glyph" />
+		</div>
+	);
+	let media: React.ReactNode;
+	if (!preview.isVideo) {
+		const animatedSrc = isGifImage && shouldAnimate ? favoriteTileSrc(item, true) : null;
+		media = (
+			<>
+				<PickerThumbnail
+					src={stillSrc}
+					alt={item.altText ?? item.name}
+					placeholder={item.placeholder}
+					fallback={glyphCard}
+					data-flx="favorites.favorites-grid.tile-media.thumbnail"
+				/>
+				{animatedSrc !== null && animatedSrc !== stillSrc && (
+					<img
+						src={animatedSrc}
+						alt=""
+						aria-hidden
+						className={styles.animatedLayer}
+						style={{visibility: loadedAnimatedSrc === animatedSrc ? 'visible' : 'hidden'}}
+						onLoad={() => setLoadedAnimatedSrc(animatedSrc)}
+						data-flx="favorites.favorites-grid.tile-media.animated"
+					/>
+				)}
+			</>
+		);
+	} else {
+		const frame = (
+			<VideoFirstFrame
+				item={item}
+				fallback={glyphCard}
+				data-flx="favorites.favorites-grid.tile-media.video-first-frame"
+			/>
+		);
+		media = (
+			<div ref={videoContainerRef} className={styles.videoLayer} data-flx="favorites.favorites-grid.video">
+				{stillSrc ? (
+					<PickerThumbnail
+						src={stillSrc}
+						alt=""
+						placeholder={item.placeholder}
+						fallback={frame}
+						data-flx="favorites.favorites-grid.tile-media.poster"
+					/>
+				) : (
+					frame
+				)}
+			</div>
+		);
+	}
+	return (
+		<div
+			className={clsx(styles.tileMedia, item.kind === 'sticker' && styles.tileMediaContain)}
+			data-flx="favorites.favorites-grid.tile-media.media"
+		>
+			{media}
+		</div>
+	);
+});
 
 const RenameInput = ({
 	item,
@@ -518,7 +507,6 @@ const FavoriteTile = observer(
 							item={item}
 							hovering={hovering || contextMenuOpen}
 							focused={selected}
-							width={width}
 							data-flx="favorites.favorites-grid.tile.tile-media"
 						/>
 						<FavoriteBadge item={item} showGif={false} data-flx="favorites.favorites-grid.tile.badge" />

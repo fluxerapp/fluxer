@@ -14,7 +14,6 @@ import FavoriteItems from '@app/features/favorites/state/FavoriteItems';
 import FavoritesPickerSettings from '@app/features/favorites/state/FavoritesPickerSettings';
 import {favoritesGifEntries} from '@app/features/favorites/utils/FavoriteTargets';
 import {FAVORITES_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
-import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import QuickSwitcher from '@app/features/search/state/QuickSwitcher';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
@@ -57,7 +56,6 @@ export const GifPickerGrid = observer(
 			[heldItems, providerOnly],
 		);
 		const favoriteGifsVersion = favoriteGifs.length;
-		const attachmentUrlRevision = AttachmentUrlRefresher.revision;
 		const data: Array<GifPickerGridItemData> = useMemo(() => {
 			let surface: 'favorites' | 'featured' | 'results' = 'results';
 			if (store.isShowingFavorites) {
@@ -90,7 +88,6 @@ export const GifPickerGrid = observer(
 			selectGif,
 			store.featuredFavoritePreviewSeed,
 			i18n.locale,
-			attachmentUrlRevision,
 		]);
 		const itemKeys = useMemo(() => data.filter((item) => item.type !== 'skeleton').map((item) => item.key), [data]);
 		const itemByKey = useMemo(() => new Map(data.map((item) => [item.key, item])), [data]);
@@ -177,9 +174,6 @@ export const GifPickerGrid = observer(
 						itemKey={itemKey}
 						coords={coords}
 						isFocused={isFocused}
-						isInViewport={
-							(coords.top ?? 0) + coords.height > scrollTop && (coords.top ?? 0) < scrollTop + viewportHeight
-						}
 						onClose={onClose}
 						selectGif={selectGif}
 						autoSendKlipyGifs={autoSendKlipyGifs}

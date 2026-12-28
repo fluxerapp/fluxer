@@ -2,6 +2,7 @@
 
 import {ResettableStates} from '@app/features/app/state/ResettableStates';
 import {FavoriteItem, type FavoriteItemWire} from '@app/features/favorites/models/FavoriteItem';
+import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
 import type {FavoriteKind, FavoritesStateResponse} from '@fluxer/schema/src/domains/favorites/FavoritesSchemas';
 import {computed, makeAutoObservable, observableRef} from 'mobx';
 
@@ -28,6 +29,12 @@ function queryScore(item: FavoriteItem, needle: string): number {
 	if (index === -1) return 0;
 	const before = index === 0 ? '\n' : item.haystack[index - 1];
 	return before === ' ' || before === '\n' || before === '-' || before === '_' ? 2 : 1;
+}
+
+function wireUrls(wire: FavoriteItemWire): Array<string | null> {
+	const urls = [wire.url, wire.proxy_url];
+	for (const format of Object.values(wire.media ?? {})) urls.push(format.src, format.proxy_src);
+	return urls;
 }
 
 function compareSnowflakes(a: string, b: string): number {
@@ -201,6 +208,7 @@ class FavoriteItems {
 		this.removedIds = removed;
 		this.heldVersion = version;
 		this.status = 'loaded';
+		AttachmentUrlRefresher.prime(wires.flatMap(wireUrls));
 	}
 
 	upsertItems(wires: ReadonlyArray<FavoriteItemWire>, version: string | null): void {
