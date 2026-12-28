@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Endpoints} from '@app/features/app/constants/Endpoints';
+import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
+import DeveloperOptions from '@app/features/devtools/state/DeveloperOptions';
 import SessionManager from '@app/features/platform/state/AuthSession';
 import {getProtectedLocalStorage} from '@app/features/platform/state/ProtectedWebStorage';
 import {http} from '@app/features/platform/transport/RestTransport';
@@ -29,6 +31,11 @@ function writeStoredUserIds(userIds: ReadonlySet<string>): void {
 	} catch {}
 }
 
+function instanceOffersCrashReports(): boolean {
+	const snapshot = RuntimeConfig.getSnapshotOrNull();
+	return snapshot !== null && !snapshot.features.self_hosted && !DeveloperOptions.selfHostedModeOverride;
+}
+
 function isDefiniteRefusal(error: unknown): boolean {
 	return error instanceof HttpError && error.status >= 400 && error.status < 500 && error.status !== 429;
 }
@@ -43,11 +50,11 @@ class CrashReportAccessState {
 
 	get enabled(): boolean {
 		const userId = SessionManager.userId;
-		return userId ? this.storedUserIds.has(userId) : false;
+		return userId ? instanceOffersCrashReports() && this.storedUserIds.has(userId) : false;
 	}
 
 	async check(userId: string): Promise<void> {
-		if (this.checkedUserId === userId) return;
+		if (this.checkedUserId === userId || !instanceOffersCrashReports()) return;
 		this.checkedUserId = userId;
 		let enabled: boolean;
 		try {
