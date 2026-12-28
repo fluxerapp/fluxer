@@ -90,17 +90,17 @@ type Send = (service: EmailService, locale: string) => Promise<boolean>;
 const EMAILS: Array<[string, string | null, Send]> = [
 	[
 		'password_reset',
-		`https://web.example.com/reset/#token=${TOKEN}`,
+		`https://web.example.com/reset/?token=${TOKEN}`,
 		(service, locale) => service.send('password_reset', USER, {resetToken: TOKEN}, locale),
 	],
 	[
 		'email_verification',
-		`https://web.example.com/verify#token=${TOKEN}`,
+		`https://web.example.com/verify?token=${TOKEN}`,
 		(service, locale) => service.send('email_verification', USER, {verificationToken: TOKEN}, locale),
 	],
 	[
 		'ip_authorization',
-		`https://web.example.com/authorize-ip#token=${TOKEN}`,
+		`https://web.example.com/authorize-ip?token=${TOKEN}`,
 		(service, locale) =>
 			service.send(
 				'ip_authorization',
@@ -111,7 +111,7 @@ const EMAILS: Array<[string, string | null, Send]> = [
 	],
 	[
 		'email_change_revert',
-		`https://web.example.com/wasntme#token=${TOKEN}`,
+		`https://web.example.com/wasntme?token=${TOKEN}`,
 		(service, locale) => service.send('email_change_revert', USER, {newEmail: 'new@example.com', token: TOKEN}, locale),
 	],
 	[

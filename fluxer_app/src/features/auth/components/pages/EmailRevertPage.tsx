@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {useHashParam} from '@app/features/app/hooks/useHashParam';
+import {useLinkParam} from '@app/features/app/hooks/useLinkParam';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {CONTINUE_TO_APP_DESCRIPTOR} from '@app/features/auth/AuthMessageDescriptors';
@@ -72,7 +72,7 @@ const EmailRevertPageContent = observer(function EmailRevertPageContent({
 	const {i18n} = useLingui();
 	const passwordId = useId();
 	const confirmPasswordId = useId();
-	const token = useHashParam('token');
+	const token = useLinkParam('token');
 	const rulesId = useId();
 	const [formError, setFormError] = useState<string | null>(null);
 	const [linkDead, setLinkDead] = useState(false);

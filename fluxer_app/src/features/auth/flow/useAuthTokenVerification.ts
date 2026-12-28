@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {useHashParam} from '@app/features/app/hooks/useHashParam';
+import {useLinkParam} from '@app/features/app/hooks/useLinkParam';
 import {VerificationResult} from '@app/features/auth/commands/AuthenticationCommands';
 import {useAuthSingleUseRequest} from '@app/features/auth/flow/AuthSingleUseRequest';
 import {
@@ -24,7 +24,7 @@ export function useAuthTokenVerification(
 	const [isSuccess, setIsSuccess] = useState(false);
 	const [error, setError] = useState<VerificationError | null>(null);
 	const [attempt, setAttempt] = useState(0);
-	const token = useHashParam('token');
+	const token = useLinkParam('token');
 	const retry = useCallback(() => {
 		setError(null);
 		setIsLoading(true);

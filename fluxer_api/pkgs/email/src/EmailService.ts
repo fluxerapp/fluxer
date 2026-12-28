@@ -529,7 +529,7 @@ export class EmailService implements IEmailService {
 			return this.sendCode(email, 'email_change_new', locale, code, {minutes: CODE_MINUTES});
 		},
 		password_reset: async (email, {resetToken, ipAddress, location}, locale) => {
-			const resetUrl = `${this.config.appBaseUrl}/reset/#token=${resetToken}`;
+			const resetUrl = `${this.config.appBaseUrl}/reset/?token=${resetToken}`;
 			return this.sendTemplatedEmail(
 				email,
 				'password_reset',
@@ -544,11 +544,11 @@ export class EmailService implements IEmailService {
 			);
 		},
 		email_verification: async (email, {verificationToken}, locale) => {
-			const verifyUrl = `${this.config.appBaseUrl}/verify#token=${verificationToken}`;
+			const verifyUrl = `${this.config.appBaseUrl}/verify?token=${verificationToken}`;
 			return this.sendTemplatedEmail(email, 'email_verification', locale, {}, {slots: () => ({cta_url: verifyUrl})});
 		},
 		ip_authorization: async (email, {authorizationToken, ipAddress, location}, locale) => {
-			const authUrl = `${this.config.appBaseUrl}/authorize-ip#token=${authorizationToken}`;
+			const authUrl = `${this.config.appBaseUrl}/authorize-ip?token=${authorizationToken}`;
 			return this.sendTemplatedEmail(
 				email,
 				'ip_authorization',
@@ -563,7 +563,7 @@ export class EmailService implements IEmailService {
 			);
 		},
 		email_change_revert: async (email, {newEmail, token}, locale) => {
-			const revertUrl = `${this.config.appBaseUrl}/wasntme#token=${token}`;
+			const revertUrl = `${this.config.appBaseUrl}/wasntme?token=${token}`;
 			return this.sendTemplatedEmail(
 				email,
 				'email_change_revert',
