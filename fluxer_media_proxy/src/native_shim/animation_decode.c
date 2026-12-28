@@ -51,6 +51,7 @@ struct ff_animation_decode_request {
     const AVInputFormat *forced_format;
     int expected_frames;
     int minimum_frames;
+    int merge_heif_alpha_track;
 };
 
 struct ff_animation_decode_context {
@@ -63,6 +64,12 @@ struct ff_animation_decode_context {
     AVStream *input_stream;
     int stream_index;
     struct SwsContext *sws;
+    AVCodecContext *alpha_decoder;
+    int alpha_stream_index;
+    struct SwsContext *alpha_sws;
+    uint8_t *alpha_planes;
+    int alpha_capacity;
+    int alpha_frames;
     AVPacket *packet;
     AVFrame *frame;
     uint8_t *pixels;
@@ -210,6 +217,99 @@ static int ff_animation_accept_frame(
     context->frames++;
     return FLUXER_NATIVE_STATUS_OK;
 }
+
+static int ff_animation_reserve_alpha_planes(
+    struct ff_animation_decode_context *context,
+    size_t plane_bytes
+) {
+    assert(context != NULL);
+    assert(plane_bytes > 0);
+    if (context->alpha_capacity > context->alpha_frames) {
+        return FLUXER_NATIVE_STATUS_OK;
+    }
+    int capacity_limit = context->request.max_frames;
+    size_t pixel_limit = context->request.max_total_pixels / plane_bytes;
+    if (pixel_limit < (size_t)capacity_limit) {
+        capacity_limit = (int)pixel_limit;
+    }
+    int new_capacity = context->capacity_hint;
+    if (context->alpha_capacity > 0) {
+        new_capacity = context->alpha_capacity > INT_MAX / 2
+                     ? INT_MAX
+                     : context->alpha_capacity * 2;
+    }
+    if (new_capacity > capacity_limit) new_capacity = capacity_limit;
+    if (new_capacity <= context->alpha_frames) {
+        new_capacity = context->alpha_frames + 1;
+    }
+    if ((size_t)new_capacity > SIZE_MAX / plane_bytes) {
+        return FLUXER_NATIVE_STATUS_INVALID_DIMENSIONS;
+    }
+    uint8_t *new_planes = realloc(
+        context->alpha_planes, (size_t)new_capacity * plane_bytes);
+    if (new_planes == NULL) return FLUXER_NATIVE_STATUS_ALLOCATION_FAILED;
+    context->alpha_planes = new_planes;
+    context->alpha_capacity = new_capacity;
+    return FLUXER_NATIVE_STATUS_OK;
+}
+
+static int ff_animation_accept_alpha_frame(
+    struct ff_animation_decode_context *context
+) {
+    assert(context != NULL);
+    assert(context->frame != NULL);
+    assert(context->input_stream != NULL);
+    int deadline_status = fluxer_native_deadline_status(
+        context->request.deadline_monotonic_ms);
+    if (deadline_status != FLUXER_NATIVE_STATUS_OK) return deadline_status;
+    if (context->alpha_frames >= context->request.max_frames) {
+        return FF_APPEND_FRAME_LIMIT;
+    }
+    int width = context->input_stream->codecpar->width;
+    int height = context->input_stream->codecpar->height;
+    size_t plane_bytes = (size_t)width * (size_t)height;
+    if ((size_t)(context->alpha_frames + 1) >
+        context->request.max_total_pixels / plane_bytes) {
+        return FF_APPEND_FRAME_LIMIT;
+    }
+    int status = ff_animation_reserve_alpha_planes(context, plane_bytes);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
+    status = fluxer_av_frame_convert_to_gray8(
+        context->frame, width, height, &context->alpha_sws,
+        context->request.deadline_monotonic_ms,
+        context->alpha_planes + (size_t)context->alpha_frames * plane_bytes);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
+    context->alpha_frames++;
+    return FLUXER_NATIVE_STATUS_OK;
+}
+
+static int ff_animation_merge_alpha_planes(
+    struct ff_animation_decode_context *context
+) {
+    assert(context != NULL);
+    assert(context->pixels != NULL);
+    if (context->alpha_decoder == NULL) return FLUXER_NATIVE_STATUS_OK;
+    if (context->alpha_planes == NULL ||
+        context->alpha_frames != context->frames ||
+        context->canvas_width != context->input_stream->codecpar->width ||
+        context->canvas_height != context->input_stream->codecpar->height) {
+        return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    }
+    size_t plane_bytes =
+        (size_t)context->canvas_width * (size_t)context->canvas_height;
+    for (int frame = 0; frame < context->frames; frame++) {
+        int status = fluxer_native_deadline_status(
+            context->request.deadline_monotonic_ms);
+        if (status != FLUXER_NATIVE_STATUS_OK) return status;
+        const uint8_t *alpha =
+            context->alpha_planes + (size_t)frame * plane_bytes;
+        uint8_t *rgba = context->pixels + (size_t)frame * plane_bytes * 4u;
+        for (size_t pixel = 0; pixel < plane_bytes; pixel++) {
+            rgba[pixel * 4u + 3u] = alpha[pixel];
+        }
+    }
+    return FLUXER_NATIVE_STATUS_OK;
+}
 static int ff_animation_decode_request_valid(
     const struct ff_animation_decode_request *request
 ) {
@@ -246,6 +346,10 @@ static int ff_animation_decode_request_valid(
     if (request->minimum_frames > request->max_frames) {
         return FLUXER_NATIVE_STATUS_WORK_LIMIT_EXCEEDED;
     }
+    if (request->merge_heif_alpha_track < 0 ||
+        request->merge_heif_alpha_track > 1) {
+        return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    }
     return FLUXER_NATIVE_STATUS_OK;
 }
 
@@ -260,6 +364,7 @@ static void ff_animation_decode_context_init(
     context->reader.data = request->data;
     context->reader.len = request->len;
     context->stream_index = -1;
+    context->alpha_stream_index = -1;
     context->expected_frames = request->expected_frames;
 }
 
@@ -385,6 +490,94 @@ static int ff_animation_validate_stream_limits(
     return FLUXER_NATIVE_STATUS_OK;
 }
 
+static int ff_animation_open_stream_decoder(
+    const struct ff_animation_decode_context *context,
+    const AVStream *stream,
+    const AVCodec *decoder,
+    AVCodecContext **out_decoder
+) {
+    assert(context != NULL);
+    assert(stream != NULL);
+    assert(out_decoder != NULL);
+    assert(*out_decoder == NULL);
+    if (!fluxer_video_decoder_allowed(stream, decoder)) {
+        return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    }
+    *out_decoder = avcodec_alloc_context3(decoder);
+    if (*out_decoder == NULL) {
+        return FLUXER_NATIVE_STATUS_ALLOCATION_FAILED;
+    }
+    int av_status = avcodec_parameters_to_context(
+        *out_decoder, stream->codecpar);
+    if (av_status < 0) {
+        return fluxer_native_status_from_av_error_with_deadline(
+            av_status, context->request.deadline_monotonic_ms);
+    }
+    (*out_decoder)->max_pixels = (int64_t)FLUXER_MAX_VIDEO_PIXELS;
+    (*out_decoder)->thread_count = context->request.decoder_threads;
+    if (context->request.require_complete != 0) {
+        (*out_decoder)->err_recognition =
+            AV_EF_CRCCHECK | AV_EF_BITSTREAM | AV_EF_BUFFER | AV_EF_EXPLODE;
+    }
+    av_status = avcodec_open2(*out_decoder, decoder, NULL);
+    if (av_status < 0) {
+        return fluxer_native_status_from_av_error_with_deadline(
+            av_status, context->request.deadline_monotonic_ms);
+    }
+    return FLUXER_NATIVE_STATUS_OK;
+}
+
+static int ff_animation_find_alpha_stream(
+    const struct ff_animation_decode_context *context,
+    uint32_t alpha_track_id
+) {
+    assert(context != NULL);
+    assert(context->input_stream != NULL);
+    for (unsigned int i = 0; i < context->input_format->nb_streams; i++) {
+        const AVStream *stream = context->input_format->streams[i];
+        if ((int)i == context->stream_index) continue;
+        if (stream == NULL || stream->codecpar == NULL) continue;
+        if (stream->codecpar->codec_type != AVMEDIA_TYPE_VIDEO) continue;
+        if (ff_stream_is_attached_picture(stream)) continue;
+        if (stream->id != (int)alpha_track_id) continue;
+        if (stream->nb_frames != context->input_stream->nb_frames) continue;
+        if (stream->codecpar->width != context->input_stream->codecpar->width ||
+            stream->codecpar->height !=
+                context->input_stream->codecpar->height) {
+            continue;
+        }
+        return (int)i;
+    }
+    return -1;
+}
+
+static int ff_animation_open_alpha_decoder(
+    struct ff_animation_decode_context *context
+) {
+    assert(context != NULL);
+    assert(context->input_stream != NULL);
+    if (context->request.merge_heif_alpha_track == 0) {
+        return FLUXER_NATIVE_STATUS_OK;
+    }
+    if (context->input_stream->id <= 0) return FLUXER_NATIVE_STATUS_OK;
+    uint32_t alpha_track_id = 0;
+    int status = fluxer_heif_sequence_alpha_track_id(
+        context->request.data, context->request.len,
+        (uint32_t)context->input_stream->id,
+        context->request.deadline_monotonic_ms, &alpha_track_id);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
+    if (alpha_track_id == 0) return FLUXER_NATIVE_STATUS_OK;
+    int stream_index = ff_animation_find_alpha_stream(context, alpha_track_id);
+    if (stream_index < 0) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    const AVStream *stream = context->input_format->streams[stream_index];
+    status = ff_animation_open_stream_decoder(
+        context, stream, avcodec_find_decoder(stream->codecpar->codec_id),
+        &context->alpha_decoder);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
+    context->alpha_stream_index = stream_index;
+    return FLUXER_NATIVE_STATUS_OK;
+}
+
 static int ff_animation_open_decoder(
     struct ff_animation_decode_context *context
 ) {
@@ -414,31 +607,9 @@ static int ff_animation_open_decoder(
         decoder = avcodec_find_decoder(
             context->input_stream->codecpar->codec_id);
     }
-    if (!fluxer_video_decoder_allowed(context->input_stream, decoder)) {
-        return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
-    }
-
-    context->decoder = avcodec_alloc_context3(decoder);
-    if (context->decoder == NULL) {
-        return FLUXER_NATIVE_STATUS_ALLOCATION_FAILED;
-    }
-    int av_status = avcodec_parameters_to_context(
-        context->decoder, context->input_stream->codecpar);
-    if (av_status < 0) {
-        return fluxer_native_status_from_av_error_with_deadline(
-            av_status, context->request.deadline_monotonic_ms);
-    }
-    context->decoder->max_pixels = (int64_t)FLUXER_MAX_VIDEO_PIXELS;
-    context->decoder->thread_count = context->request.decoder_threads;
-    if (context->request.require_complete != 0) {
-        context->decoder->err_recognition =
-            AV_EF_CRCCHECK | AV_EF_BITSTREAM | AV_EF_BUFFER | AV_EF_EXPLODE;
-    }
-    av_status = avcodec_open2(context->decoder, decoder, NULL);
-    if (av_status < 0) {
-        return fluxer_native_status_from_av_error_with_deadline(
-            av_status, context->request.deadline_monotonic_ms);
-    }
+    status = ff_animation_open_stream_decoder(
+        context, context->input_stream, decoder, &context->decoder);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
     context->stream_index = stream_index;
     context->packet = av_packet_alloc();
     context->frame = av_frame_alloc();
@@ -453,11 +624,12 @@ static int ff_animation_open_decoder(
 
 static int ff_animation_receive_frames(
     struct ff_animation_decode_context *context,
+    AVCodecContext *decoder,
     int64_t packet_duration,
     int flushing
 ) {
     assert(context != NULL);
-    assert(context->decoder != NULL);
+    assert(decoder != NULL);
     assert(context->frame != NULL);
     assert(flushing >= 0);
     assert(flushing <= 1);
@@ -465,8 +637,7 @@ static int ff_animation_receive_frames(
         int deadline_status = fluxer_native_deadline_status(
             context->request.deadline_monotonic_ms);
         if (deadline_status != FLUXER_NATIVE_STATUS_OK) return deadline_status;
-        int receive_status = avcodec_receive_frame(
-            context->decoder, context->frame);
+        int receive_status = avcodec_receive_frame(decoder, context->frame);
         if (receive_status == AVERROR_EOF) return FLUXER_NATIVE_STATUS_OK;
         if (receive_status == AVERROR(EAGAIN)) {
             if (flushing != 0) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
@@ -482,7 +653,9 @@ static int ff_animation_receive_frames(
                 return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
             }
         }
-        int status = ff_animation_accept_frame(context, packet_duration);
+        int status = decoder == context->alpha_decoder
+                   ? ff_animation_accept_alpha_frame(context)
+                   : ff_animation_accept_frame(context, packet_duration);
         av_frame_unref(context->frame);
         if (status == FF_APPEND_FRAME_LIMIT) {
             if (context->request.require_complete != 0) {
@@ -496,17 +669,18 @@ static int ff_animation_receive_frames(
 }
 
 static int ff_animation_flush_decoder(
-    struct ff_animation_decode_context *context
+    struct ff_animation_decode_context *context,
+    AVCodecContext *decoder
 ) {
     assert(context != NULL);
-    assert(context->decoder != NULL);
-    int av_status = avcodec_send_packet(context->decoder, NULL);
+    assert(decoder != NULL);
+    int av_status = avcodec_send_packet(decoder, NULL);
     if (av_status < 0) {
         return fluxer_native_status_from_av_error_with_deadline(
             av_status, context->request.deadline_monotonic_ms);
     }
     return ff_animation_receive_frames(
-        context, context->last_packet_duration, 1);
+        context, decoder, context->last_packet_duration, 1);
 }
 
 static int ff_animation_decode_packets(
@@ -527,21 +701,28 @@ static int ff_animation_decode_packets(
             av_packet_unref(context->packet);
             return FLUXER_NATIVE_STATUS_WORK_LIMIT_EXCEEDED;
         }
-        if (context->packet->stream_index != context->stream_index) {
+        AVCodecContext *decoder = NULL;
+        if (context->packet->stream_index == context->stream_index) {
+            decoder = context->decoder;
+        } else if (context->packet->stream_index ==
+                   context->alpha_stream_index) {
+            decoder = context->alpha_decoder;
+        } else {
             av_packet_unref(context->packet);
             continue;
         }
         int64_t packet_duration = context->packet->duration;
-        context->last_packet_duration = packet_duration;
-        int send_status = avcodec_send_packet(
-            context->decoder, context->packet);
+        if (decoder == context->decoder) {
+            context->last_packet_duration = packet_duration;
+        }
+        int send_status = avcodec_send_packet(decoder, context->packet);
         av_packet_unref(context->packet);
         if (send_status < 0) {
             return fluxer_native_status_from_av_error_with_deadline(
                 send_status, context->request.deadline_monotonic_ms);
         }
         int status = ff_animation_receive_frames(
-            context, packet_duration, 0);
+            context, decoder, packet_duration, 0);
         if (status != FLUXER_NATIVE_STATUS_OK) return status;
     }
     if (context->stopped) return FLUXER_NATIVE_STATUS_OK;
@@ -549,7 +730,10 @@ static int ff_animation_decode_packets(
         return fluxer_native_status_from_av_error_with_deadline(
             read_status, context->request.deadline_monotonic_ms);
     }
-    return ff_animation_flush_decoder(context);
+    int status = ff_animation_flush_decoder(context, context->decoder);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
+    if (context->alpha_decoder == NULL) return FLUXER_NATIVE_STATUS_OK;
+    return ff_animation_flush_decoder(context, context->alpha_decoder);
 }
 
 static int ff_animation_validate_decoded_frames(
@@ -604,6 +788,8 @@ static int ff_animation_build_image(
         return FLUXER_NATIVE_STATUS_INVALID_DIMENSIONS;
     }
     size_t used_bytes = frame_bytes * (size_t)context->frames;
+    int merge_status = ff_animation_merge_alpha_planes(context);
+    if (merge_status != FLUXER_NATIVE_STATUS_OK) return merge_status;
     context->image = vips_image_new_from_memory(
         context->pixels,
         used_bytes,
@@ -643,6 +829,8 @@ static int ff_animation_decode_execute(
     if (status != FLUXER_NATIVE_STATUS_OK) return status;
     status = ff_animation_open_decoder(context);
     if (status != FLUXER_NATIVE_STATUS_OK) return status;
+    status = ff_animation_open_alpha_decoder(context);
+    if (status != FLUXER_NATIVE_STATUS_OK) return status;
     status = ff_animation_decode_packets(context);
     if (status != FLUXER_NATIVE_STATUS_OK) return status;
     return ff_animation_validate_decoded_frames(context);
@@ -656,6 +844,11 @@ static void ff_animation_decode_context_clear(
     if (context->pixels != NULL) free(context->pixels);
     if (context->delays != NULL) free(context->delays);
     if (context->sws != NULL) sws_freeContext(context->sws);
+    if (context->alpha_sws != NULL) sws_freeContext(context->alpha_sws);
+    if (context->alpha_planes != NULL) free(context->alpha_planes);
+    if (context->alpha_decoder != NULL) {
+        avcodec_free_context(&context->alpha_decoder);
+    }
     if (context->frame != NULL) av_frame_free(&context->frame);
     if (context->packet != NULL) av_packet_free(&context->packet);
     if (context->decoder != NULL) avcodec_free_context(&context->decoder);
@@ -686,7 +879,8 @@ static int ffmpeg_decode_animation_stack(
     const char *allowed_formats,
     const AVInputFormat *forced_format,
     int expected_frames,
-    int minimum_frames
+    int minimum_frames,
+    int merge_heif_alpha_track
 ) {
     if (out_frame_count == NULL) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
     *out_frame_count = 0;
@@ -704,6 +898,7 @@ static int ffmpeg_decode_animation_stack(
         .forced_format = forced_format,
         .expected_frames = expected_frames,
         .minimum_frames = minimum_frames,
+        .merge_heif_alpha_track = merge_heif_alpha_track,
     };
     int status = ff_animation_decode_request_valid(&request);
     if (status != FLUXER_NATIVE_STATUS_OK) return status;
@@ -755,7 +950,7 @@ int fluxer_ffmpeg_decode_apng(
         apng_data, apng_len, decoder_threads, deadline_monotonic_ms,
         out, &decoded_frames, max_frames, max_total_pixels,
         require_complete, "apng", av_find_input_format("apng"),
-        expected_frames, 1);
+        expected_frames, 1, 0);
     if (status == FLUXER_NATIVE_STATUS_OK) {
         *out_num_plays = num_plays;
     } else {
@@ -781,7 +976,7 @@ int fluxer_ffmpeg_decode_bmp(
     int status = ffmpeg_decode_animation_stack(
         bmp_data, bmp_len, decoder_threads, deadline_monotonic_ms,
         out, &decoded_frames, 1, max_total_pixels, 1,
-        FLUXER_AV_BMP_INPUT_FORMAT, bmp_format, 1, 1);
+        FLUXER_AV_BMP_INPUT_FORMAT, bmp_format, 1, 1, 0);
     if (status == FLUXER_NATIVE_STATUS_OK) {
         assert(*out != NULL);
         assert(decoded_frames == 1);
@@ -813,7 +1008,7 @@ int fluxer_ffmpeg_decode_heif_sequence(
     int status = ffmpeg_decode_animation_stack(
         heif_data, heif_len, decoder_threads, deadline_monotonic_ms,
         out, out_frame_count, max_frames, max_total_pixels,
-        1, FLUXER_AV_INPUT_FORMATS, NULL, 0, 2);
+        1, FLUXER_AV_INPUT_FORMATS, NULL, 0, 2, 1);
     if (status == FLUXER_NATIVE_STATUS_OK) {
         assert(*out != NULL);
         assert(*out_frame_count >= 2);
