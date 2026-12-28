@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {useMergeRefs} from '@app/features/app/hooks/useMergeRefs';
 import {
 	awaitImage,
 	hasFailedImage,
@@ -7,7 +8,15 @@ import {
 	rememberImage,
 	reportImageError,
 } from '@app/features/messaging/utils/ImageCacheUtils';
-import {type HTMLAttributes, type ImgHTMLAttributes, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {
+	forwardRef,
+	type HTMLAttributes,
+	type ImgHTMLAttributes,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from 'react';
 
 type RecoveringImageProps = ImgHTMLAttributes<HTMLImageElement> & {src: string; alt: string};
 
@@ -35,19 +44,12 @@ export function useImageReady(src: string): boolean {
 	return ready;
 }
 
-export const EmojiImage = ({
-	src,
-	alt,
-	text,
-	className,
-	textClassName,
-	loading,
-	draggable,
-	'aria-label': ariaLabel,
-	'data-flx': flx,
-	...props
-}: EmojiImageProps) => {
-	const textRef = useRef<HTMLSpanElement>(null);
+export const EmojiImage = forwardRef<HTMLElement, EmojiImageProps>(function EmojiImage(
+	{src, alt, text, className, textClassName, loading, draggable, 'aria-label': ariaLabel, 'data-flx': flx, ...props},
+	ref,
+) {
+	const textRef = useRef<HTMLElement>(null);
+	const elementRef = useMergeRefs<HTMLElement>([textRef, ref]);
 	const [failedSrc, setFailedSrc] = useState<string | null>(() => (hasFailedImage(src) ? src : null));
 	const failed = failedSrc === src;
 	useEffect(() => {
@@ -56,7 +58,14 @@ export const EmojiImage = ({
 	}, [failed, src]);
 	if (failed) {
 		return (
-			<span ref={textRef} role="img" aria-label={ariaLabel ?? alt} className={textClassName} {...props} data-flx={flx}>
+			<span
+				ref={elementRef}
+				role="img"
+				aria-label={ariaLabel ?? alt}
+				className={textClassName}
+				{...props}
+				data-flx={flx}
+			>
 				{text}
 			</span>
 		);
@@ -64,6 +73,7 @@ export const EmojiImage = ({
 	return (
 		<RecoveringImage
 			{...props}
+			ref={elementRef}
 			data-flx={flx}
 			src={src}
 			alt={alt}
@@ -74,10 +84,14 @@ export const EmojiImage = ({
 			onError={() => setFailedSrc(src)}
 		/>
 	);
-};
+});
 
-export const RecoveringImage = ({src, alt, onLoad, onError, ...props}: RecoveringImageProps) => {
+export const RecoveringImage = forwardRef<HTMLImageElement, RecoveringImageProps>(function RecoveringImage(
+	{src, alt, onLoad, onError, ...props},
+	ref,
+) {
 	const imageRef = useRef<HTMLImageElement>(null);
+	const mergedRef = useMergeRefs<HTMLImageElement>([imageRef, ref]);
 	const [failedSrc, setFailedSrc] = useState<string | null>(() => (hasFailedImage(src) ? src : null));
 	const [attempt, setAttempt] = useState(0);
 	const failed = failedSrc === src;
@@ -99,7 +113,7 @@ export const RecoveringImage = ({src, alt, onLoad, onError, ...props}: Recoverin
 	return (
 		<img
 			key={attempt}
-			ref={imageRef}
+			ref={mergedRef}
 			data-flx="ui.recovering-image.img"
 			{...props}
 			src={failed ? undefined : src}
@@ -117,4 +131,4 @@ export const RecoveringImage = ({src, alt, onLoad, onError, ...props}: Recoverin
 			}}
 		/>
 	);
-};
+});
