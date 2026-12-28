@@ -48,7 +48,6 @@ class SoundboardPrefs {
 	private async initPersistence(): Promise<void> {
 		this.adoptLegacyPrefs();
 		await makePersistent(this, STORAGE_KEY, ['soundboardVolume', 'soundboardMuted', 'playOthersEntranceSounds']);
-		AppStorage.removeItem(LEGACY_STORAGE_KEY);
 	}
 
 	isSoundboardMuted(userId: string): boolean {
