@@ -35,13 +35,15 @@ pub struct MediaMetadata {
     pub nsfw: bool,
 }
 
+pub const EMBED_MEDIA_FLAG_IS_ANIMATED: u32 = 1 << 5;
+
 fn embed_media_flags(meta: &MediaMetadata) -> u32 {
     let mut flags = 0;
     if meta.nsfw {
         flags |= 1 << 4;
     }
     if meta.animated.unwrap_or(false) {
-        flags |= 1 << 5;
+        flags |= EMBED_MEDIA_FLAG_IS_ANIMATED;
     }
     flags
 }
