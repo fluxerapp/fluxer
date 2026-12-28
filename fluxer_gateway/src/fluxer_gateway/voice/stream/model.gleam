@@ -199,12 +199,14 @@ fn prepare_for(
         True -> Ok(#(requester, requester))
         False -> Error(wire.Unauthorized)
       }
-    View, True -> Error(wire.Unauthorized)
-    View, False -> {
-      use stream <- result.map(
+    View, _ -> {
+      use stream <- result.try(
         find(entries, key) |> result.replace_error(wire.StreamEnded),
       )
-      #(requester, stream.owner)
+      case entry.connection_id(stream.owner) == entry.connection_id(requester) {
+        True -> Error(wire.Unauthorized)
+        False -> Ok(#(requester, stream.owner))
+      }
     }
     Ping, _ -> {
       use stream <- result.try(
@@ -317,34 +319,35 @@ pub fn stop(
   user: UserId,
   session_id: String,
 ) -> Result(List(Entry), Reason) {
+  let owned = case stream_key.owned_owner(key) == user {
+    True -> owned_by(entries, key, session_id)
+    False -> Error(Nil)
+  }
+  case owned {
+    Ok(stream) -> Ok([stop_stream(stream.owner)])
+    Error(Nil) -> unwatch(entries, key, user, session_id)
+  }
+}
+
+fn unwatch(
+  entries: List(Entry),
+  key: Owned,
+  user: UserId,
+  session_id: String,
+) -> Result(List(Entry), Reason) {
   let text = stream_key.owned_text(key)
-  case stream_key.owned_owner(key) == user {
+  use viewer <- result.try(session_entry(entries, key, user, session_id, None))
+  let keys = entry.viewer_stream_keys(viewer)
+  case list.contains(keys, text) {
+    False -> Error(wire.StreamEnded)
     True ->
-      case find(entries, key) {
-        Ok(stream) -> Ok([stop_stream(stream.owner)])
-        Error(Nil) -> Error(wire.StreamEnded)
-      }
-    False -> {
-      use viewer <- result.try(session_entry(
-        entries,
-        key,
-        user,
-        session_id,
-        None,
-      ))
-      let keys = entry.viewer_stream_keys(viewer)
-      case list.contains(keys, text) {
-        False -> Error(wire.StreamEnded)
-        True ->
-          Ok([
-            entry.set_viewer_stream_keys(
-              viewer,
-              list.filter(keys, fn(found) { found != text }),
-            )
-            |> entry.bump,
-          ])
-      }
-    }
+      Ok([
+        entry.set_viewer_stream_keys(
+          viewer,
+          list.filter(keys, fn(found) { found != text }),
+        )
+        |> entry.bump,
+      ])
   }
 }
 
@@ -352,15 +355,29 @@ pub fn pause(
   entries: List(Entry),
   key: Owned,
   user: UserId,
+  session_id: String,
   paused: Bool,
 ) -> Result(List(Entry), Reason) {
   use <- guard(stream_key.owned_owner(key) != user, wire.Unauthorized)
   use stream <- result.map(
-    find(entries, key) |> result.replace_error(wire.StreamEnded),
+    owned_by(entries, key, session_id)
+    |> result.replace_error(wire.StreamEnded),
   )
   case entry.stream_paused(stream.owner) == paused {
     True -> []
     False -> [entry.set_flag(stream.owner, voice_state.StreamPaused, paused)]
+  }
+}
+
+fn owned_by(
+  entries: List(Entry),
+  key: Owned,
+  session_id: String,
+) -> Result(Stream, Nil) {
+  use stream <- result.try(find(entries, key))
+  case entry.session_id(stream.owner) == Some(session_id) {
+    True -> Ok(stream)
+    False -> Error(Nil)
   }
 }
 

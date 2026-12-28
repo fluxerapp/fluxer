@@ -94,8 +94,8 @@ fn answer(step: Step, ctx: Ctx, call: StreamCall) -> #(Step, Answer) {
             Error(reason) -> #(step, Refused(reason))
             Ok(changed) -> #(apply(step, changed), Done)
           }
-        Pause(user:, paused:, ..) ->
-          case model.pause(entries, key, user, paused) {
+        Pause(user:, session_id:, paused:, ..) ->
+          case model.pause(entries, key, user, session_id, paused) {
             Error(reason) -> #(step, Refused(reason))
             Ok(changed) -> #(apply(step, changed), Done)
           }

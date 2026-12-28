@@ -45,10 +45,11 @@ function ownStreamKey(desired: GoLiveDesired): string | null {
 }
 
 function ownerStreamKeys(desired: GoLiveDesired, ownerIds: ReadonlyArray<string>): Set<string> {
+	const own = ownStreamKey(desired);
 	return new Set(
 		ownerIds
-			.filter((ownerId) => ownerId !== desired.userId)
-			.map((ownerId) => goLiveStreamKey({guildId: desired.guildId, channelId: desired.channelId, ownerId})),
+			.map((ownerId) => goLiveStreamKey({guildId: desired.guildId, channelId: desired.channelId, ownerId}))
+			.filter((key) => key !== own),
 	);
 }
 
