@@ -99,7 +99,12 @@ export const StreamWatchHoverCard: React.FC<StreamWatchHoverCardProps> = ({
 	} else if (isPreviewLocked) {
 		previewFallback = (
 			<>
-				<LockIcon weight="fill" aria-hidden={true} data-flx="voice.stream-watch-hover-card.preview-lock-icon" />
+				<LockIcon
+					size={remFromPx(16)}
+					weight="fill"
+					aria-hidden={true}
+					data-flx="voice.stream-watch-hover-card.preview-lock-icon"
+				/>
 				{i18n._(END_TO_END_ENCRYPTED_DESCRIPTOR)}
 			</>
 		);

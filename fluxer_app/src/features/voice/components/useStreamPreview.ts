@@ -297,8 +297,10 @@ async function fetchPreviewRecord(record: PreviewRecord): Promise<void> {
 		return;
 	}
 	clearPreviewTimer(record);
-	record.status = 'loading';
-	notifyPreviewRecord(record);
+	if (record.status === 'idle') {
+		record.status = 'loading';
+		notifyPreviewRecord(record);
+	}
 	const fluxerVoice = isFluxerVoiceSwitchOn();
 	const promise = (async () => {
 		try {
