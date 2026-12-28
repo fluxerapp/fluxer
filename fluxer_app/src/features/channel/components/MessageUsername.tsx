@@ -8,6 +8,9 @@ import type {Guild} from '@app/features/guild/models/Guild';
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import type {GuildMember} from '@app/features/member/models/GuildMember';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import {nameColorOf} from '@app/features/mods/extras/ExtraRules';
+import Extras from '@app/features/mods/extras/Extras';
+import extraStyles from '@app/features/mods/extras/Extras.module.css';
 import styles from '@app/features/theme/styles/Message.module.css';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import KeyboardMode from '@app/features/ui/state/KeyboardMode';
@@ -40,7 +43,16 @@ export const MessageUsername = observer(
 		const usernameRef = useRef<HTMLSpanElement | null>(null);
 		const contextMenuOpen = useContextMenuHoverState(usernameRef);
 		const displayName = previewName || NicknameUtils.getNickname(user, guild?.id, message.channelId);
-		const color = previewColor || member?.getColorString();
+		const ownColor = Extras.isOn('nameColors') && !previewColor && !previewName ? nameColorOf(user.id) : undefined;
+		const color = previewColor || member?.getColorString() || ownColor;
+		const username =
+			Extras.isOn('usernames') &&
+			!previewColor &&
+			!previewName &&
+			message.webhookId == null &&
+			user.username !== displayName
+				? user.username
+				: null;
 		const onPopoutToggle = useMaybeMessageViewContext()?.onPopoutToggle;
 		const handlePopoutOpen = useCallback(() => onPopoutToggle?.(true), [onPopoutToggle]);
 		const handlePopoutClose = useCallback(() => onPopoutToggle?.(false), [onPopoutToggle]);
@@ -65,6 +77,11 @@ export const MessageUsername = observer(
 					data-flx="channel.message-username.context-menu-underline.key-down"
 				>
 					{displayName}
+					{username === null ? null : (
+						<span className={extraStyles.username} data-flx="channel.message-username.username">
+							{username}
+						</span>
+					)}
 				</span>
 			</FocusRing>
 		);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Endpoints} from '@app/features/app/constants/Endpoints';
+import {noteOwnRemoval} from '@app/features/mods/extras/FriendAlerts';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {RelationshipTypes} from '@fluxer/constants/src/UserConstants';
@@ -78,6 +79,7 @@ export async function acceptFriendRequest(userId: string) {
 }
 
 export async function removeRelationship(userId: string) {
+	noteOwnRemoval(userId);
 	try {
 		await dispatchRelationshipCommand({kind: 'remove', userId});
 	} catch (error) {

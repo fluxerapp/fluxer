@@ -45,6 +45,8 @@ export interface Mod {
 	typing?: InterfaceSoundSet;
 	clicks?: InterfaceSoundSet;
 	wallpaper?: Blob;
+	/** The theme draws layers behind the app that shift with the mouse. */
+	hasScene?: boolean;
 	builtIn: boolean;
 }
 

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {GLASS_THEME_CSS} from '@app/features/mods/builtin/GlassTheme';
 import {ORBITAL_RUNNER_THEME_CSS} from '@app/features/mods/builtin/OrbitalRunnerTheme';
 import {UPLINK_THEME_CSS} from '@app/features/mods/builtin/UplinkTheme';
 import type {Mod} from '@app/features/mods/ModTypes';
@@ -11,6 +12,20 @@ import starChartMessage from '@app/media/mods/star-chart-message.mp3';
 import starChartRingtone from '@app/media/mods/star-chart-ringtone.mp3';
 
 export const BUILT_IN_MODS: ReadonlyArray<Mod> = [
+	{
+		id: 'builtin-glass',
+		name: 'Glass',
+		author: '',
+		version: '1.0',
+		description: 'Rounded frosted panels floating over soft light that shifts with your mouse. No music.',
+		themeCss: GLASS_THEME_CSS,
+		tracks: [],
+		sounds: {},
+		typing: {kind: 'preset', preset: 'glass'},
+		clicks: {kind: 'preset', preset: 'glass'},
+		hasScene: true,
+		builtIn: true,
+	},
 	{
 		id: 'builtin-uplink',
 		name: 'Uplink',

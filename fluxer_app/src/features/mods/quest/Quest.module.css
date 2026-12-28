@@ -1,0 +1,334 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+	padding-block: var(--spacing-2) var(--spacing-4);
+	color: var(--text-primary);
+}
+
+.panel p,
+.panel h3 {
+	margin: 0;
+}
+
+.header,
+.camp {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+	padding: var(--spacing-4);
+	border-radius: var(--radius-lg);
+	background-color: var(--background-secondary-alt);
+}
+
+.cardTitle {
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.muted {
+	font-size: 0.8125rem;
+	font-weight: 400;
+	color: var(--text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.bar {
+	height: 0.5rem;
+	overflow: hidden;
+	border-radius: var(--radius-full);
+	background-color: var(--background-modifier-accent);
+}
+
+.barFill {
+	height: 100%;
+	border-radius: inherit;
+	background-color: var(--brand-primary);
+	transition: inline-size 300ms ease-out;
+}
+
+.health .barFill {
+	background-color: var(--status-online);
+}
+
+.enemyHealth .barFill {
+	background-color: var(--status-danger);
+}
+
+.levelLine {
+	height: 0.125rem;
+	margin-block-end: -0.125rem;
+	margin-inline: var(--spacing-2);
+	flex-shrink: 0;
+}
+
+.levelRow {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+	width: 100%;
+	margin-block-start: var(--spacing-2);
+	padding: var(--spacing-2);
+	border: none;
+	border-radius: var(--radius-md);
+	background-color: var(--background-modifier-hover);
+	color: var(--text-primary);
+	font: inherit;
+	font-size: 0.875rem;
+	text-align: start;
+	cursor: pointer;
+}
+
+.levelRow:hover {
+	background-color: var(--background-modifier-selected);
+}
+
+.levelBadge {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	min-width: 2rem;
+	height: 2rem;
+	padding-inline: 0.25rem;
+	box-sizing: border-box;
+	border-radius: var(--radius-full);
+	background-color: var(--brand-primary);
+	color: var(--brand-primary-fill);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.bigBadge {
+	min-width: 3rem;
+	height: 3rem;
+	font-size: 1.25rem;
+}
+
+.levelText {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	min-width: 0;
+}
+
+.levelNames {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	column-gap: var(--spacing-2);
+}
+
+.challenge {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+}
+
+.done .barFill {
+	background-color: var(--status-online);
+}
+
+.heroes {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	gap: var(--spacing-3);
+}
+
+.heroChoice {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--spacing-1);
+	padding: var(--spacing-3);
+	border: 0.125rem solid var(--background-modifier-accent);
+	border-radius: var(--radius-md);
+	background-color: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: center;
+	cursor: pointer;
+}
+
+.heroChoice:hover,
+.chosen {
+	border-color: var(--brand-primary);
+}
+
+.smallArt {
+	width: 4.5rem;
+}
+
+.art {
+	flex-shrink: 0;
+	width: 7rem;
+}
+
+.arena {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--spacing-6);
+}
+
+.side {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--spacing-1);
+	min-width: 0;
+}
+
+.side .bar {
+	width: 100%;
+}
+
+.intent {
+	font-weight: 600;
+	text-align: center;
+}
+
+.log {
+	min-height: 2.5em;
+	line-height: 1.25;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-2);
+}
+
+.gear {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+
+.angry {
+	filter: drop-shadow(0 0 0.5rem var(--status-danger));
+}
+
+.beaten {
+	opacity: 0.35;
+}
+
+.shake {
+	animation: shake 260ms ease-out;
+}
+
+.celebrations {
+	position: fixed;
+	inset-block-start: 18%;
+	inset-inline: 0;
+	z-index: var(--z-index-toast);
+	display: grid;
+	justify-items: center;
+	pointer-events: none;
+}
+
+.celebration {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--spacing-1);
+	padding: var(--spacing-4) var(--spacing-6);
+	border: 0.0625rem solid var(--background-modifier-accent);
+	border-radius: var(--radius-lg);
+	background-color: var(--background-secondary);
+	color: var(--text-primary);
+	box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 45%);
+	animation: arrive 4500ms ease both;
+}
+
+.celebrationTitle {
+	font-size: 1rem;
+}
+
+.levelUp {
+	border-color: var(--brand-primary);
+}
+
+.levelUp .celebrationTitle {
+	font-size: 1.75rem;
+}
+
+.calm {
+	animation: none;
+}
+
+.spark {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	width: 0.375rem;
+	height: 0.875rem;
+	border-radius: 0.125rem;
+	opacity: 0;
+	animation: burst 1100ms 150ms ease-out;
+}
+
+@keyframes arrive {
+	0% {
+		opacity: 0;
+		transform: translateY(1rem) scale(0.9);
+	}
+
+	6% {
+		opacity: 1;
+		transform: none;
+	}
+
+	92% {
+		opacity: 1;
+		transform: none;
+	}
+
+	100% {
+		opacity: 0;
+		transform: translateY(-0.5rem);
+	}
+}
+
+@keyframes burst {
+	0% {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	100% {
+		opacity: 0;
+		transform: translateY(-11rem) rotate(200deg);
+	}
+}
+
+@keyframes shake {
+	25% {
+		transform: translateX(-0.375rem);
+	}
+
+	60% {
+		transform: translateX(0.25rem);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.shake {
+		animation: none;
+	}
+}
+
+:global(html.reduced-motion) .shake {
+	animation: none;
+}

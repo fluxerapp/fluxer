@@ -5,6 +5,8 @@ import {
 	shouldEagerlyPreviewLocalImage,
 	shouldEagerlyPreviewLocalVideo,
 } from '@app/features/messaging/utils/LocalAttachmentPreviewUtils';
+import {withPlainName} from '@app/features/mods/extras/ExtraRules';
+import Extras from '@app/features/mods/extras/Extras';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {
 	completeUpload as desktopCompleteUpload,
@@ -451,7 +453,8 @@ class CloudUploadManager {
 
 	private async createAttachments(channelId: string, files: Array<File>): Promise<Array<CloudAttachment>> {
 		return Promise.all(
-			files.map(async (file) => {
+			files.map(async (original) => {
+				const file = Extras.isOn('plainFileNames') ? withPlainName(original) : original;
 				let width = 0;
 				let height = 0;
 				let thumbnailURL: string | null = null;

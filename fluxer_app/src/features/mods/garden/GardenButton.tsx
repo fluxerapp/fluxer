@@ -2,35 +2,38 @@
 
 import * as Modal from '@app/features/app/components/dialogs/Modal';
 import {CALL_GARDEN_TITLE, GardenPanel} from '@app/features/mods/garden/GardenPanel';
+import styles from '@app/features/mods/garden/GardenPanel.module.css';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
-import {usePopout} from '@app/features/ui/hooks/usePopout';
-import {Popout} from '@app/features/ui/popover/PopoverPopout';
 import ModalState from '@app/features/ui/state/Modal';
+import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {PottedPlantIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 
 const GARDEN_MODAL_KEY = 'call-garden';
 
-function closeGardenModal(): void {
+function closeGarden(): void {
 	ModalCommands.popWithKey(GARDEN_MODAL_KEY);
 }
 
-/** The phone layout has no room for a popout above the call bar, so its menu opens this instead. */
-export function openGardenModal(): void {
+export function openGarden(): void {
 	if (ModalState.hasModal(GARDEN_MODAL_KEY)) return;
 	ModalCommands.pushWithKey(
 		ModalCommands.modal(() => (
-			<Modal.Root size="small" centered data-flx="mods.garden.garden-button.modal-root">
+			<Modal.Root
+				size="xlarge"
+				centered
+				className={styles.dialog}
+				onClose={closeGarden}
+				data-flx="mods.garden.garden-button.modal-root"
+			>
 				<Modal.Header
 					title={CALL_GARDEN_TITLE}
-					onClose={closeGardenModal}
+					onClose={closeGarden}
 					data-flx="mods.garden.garden-button.modal-header"
 				/>
-				<Modal.Content padding="default" data-flx="mods.garden.garden-button.modal-content">
-					<GardenPanel embedded data-flx="mods.garden.garden-button.modal-panel" />
-				</Modal.Content>
+				<GardenPanel data-flx="mods.garden.garden-button.panel" />
 			</Modal.Root>
 		)),
 		GARDEN_MODAL_KEY,
@@ -46,16 +49,9 @@ export const GardenButton = observer(function GardenButton({
 	activeClassName: string;
 	iconClassName: string;
 }) {
-	const {isOpen, openProps} = usePopout('call-garden');
+	const isOpen = ModalState.hasModal(GARDEN_MODAL_KEY);
 	return (
-		<Popout
-			{...openProps}
-			position="top"
-			offsetMainAxis={12}
-			tooltip={CALL_GARDEN_TITLE}
-			render={() => <GardenPanel data-flx="mods.garden.garden-button.panel" />}
-			data-flx="mods.garden.garden-button.popout"
-		>
+		<Tooltip text={CALL_GARDEN_TITLE} data-flx="mods.garden.garden-button.tooltip">
 			<FocusRingWrapper focusRingOffset={-2} data-flx="mods.garden.garden-button.focus-ring">
 				<button
 					type="button"
@@ -63,11 +59,12 @@ export const GardenButton = observer(function GardenButton({
 					aria-label={CALL_GARDEN_TITLE}
 					aria-haspopup="dialog"
 					aria-expanded={isOpen}
+					onClick={openGarden}
 					data-flx="mods.garden.garden-button.button"
 				>
 					<PottedPlantIcon weight="fill" className={iconClassName} data-flx="mods.garden.garden-button.icon" />
 				</button>
 			</FocusRingWrapper>
-		</Popout>
+		</Tooltip>
 	);
 });

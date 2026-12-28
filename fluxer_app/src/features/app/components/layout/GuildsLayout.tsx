@@ -92,6 +92,8 @@ import GuildFolderExpanded from '@app/features/guild/state/GuildFolderExpanded';
 import GuildListState, {type OrganizedItem} from '@app/features/guild/state/GuildList';
 import GuildReadState from '@app/features/guild/state/GuildReadState';
 import HiddenGuildListButtons from '@app/features/guild/state/HiddenGuildListButtons';
+import {SidebarCounters} from '@app/features/mods/extras/SidebarCounters';
+import {ModScene} from '@app/features/mods/ModScene';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import {preloadMacPermissionsModal} from '@app/features/permissions/system/commands/MacPermissionsModalCommands';
 import {useLocation} from '@app/features/platform/components/router/RouterReact';
@@ -1949,7 +1951,12 @@ const GuildList = observer(({inert}: {inert: boolean}) => {
 	const renderGuildNavigationRow = (row: GuildNavigationRow): React.ReactNode => {
 		switch (row.kind) {
 			case 'fluxer':
-				return <FluxerButton data-flx="app.guilds-layout.render-guild-navigation-row.fluxer-button" />;
+				return (
+					<>
+						<FluxerButton data-flx="app.guilds-layout.render-guild-navigation-row.fluxer-button" />
+						<SidebarCounters data-flx="app.guilds-layout.render-guild-navigation-row.sidebar-counters" />
+					</>
+				);
 			case 'favorites':
 				return <FavoritesButton data-flx="app.guilds-layout.render-guild-navigation-row.favorites-button" />;
 			case 'dm': {
@@ -2319,6 +2326,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 			style={resolveGuildsLayoutStyle(mobileLayout.enabled, SidebarWidth.cssValue, initialOverlayHeightPx)}
 			data-flx="app.guilds-layout.guilds-layout"
 		>
+			{!mobileLayout.enabled && !isVoiceCallFullscreenActive && <ModScene data-flx="app.guilds-layout.mod-scene" />}
 			{mobilePaneRoute && (
 				<div className={styles.mobileNagbars} data-flx="app.guilds-layout.mobile-nagbars">
 					{nagbars}

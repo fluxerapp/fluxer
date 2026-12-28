@@ -2,6 +2,7 @@
 
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import Authentication from '@app/features/auth/state/Authentication';
+import Extras from '@app/features/mods/extras/Extras';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {decideComposerTyping} from '@app/features/typing/rolling/RollingComposerTypingGate';
@@ -93,6 +94,7 @@ class RollingTypingSender {
 			return;
 		}
 		captured.timeout = null;
+		if (Extras.isOn('silentTyping')) return;
 		if (RollingTypingStore.countTypists(captured.channelId) > TYPING_ROLLING_SKIP_ABOVE_TRACKED) {
 			return;
 		}

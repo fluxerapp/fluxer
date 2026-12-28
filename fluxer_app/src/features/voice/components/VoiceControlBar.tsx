@@ -4,8 +4,9 @@ import Channels from '@app/features/channel/state/Channels';
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
 import {MORE_OPTIONS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
-import {GardenButton, openGardenModal} from '@app/features/mods/garden/GardenButton';
+import {GardenButton, openGarden} from '@app/features/mods/garden/GardenButton';
 import {CALL_GARDEN_TITLE} from '@app/features/mods/garden/GardenPanel';
+import {QuestButton} from '@app/features/mods/quest/QuestButton';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import NativePermission from '@app/features/permissions/system/state/NativePermission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -1065,7 +1066,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 			/>
 		),
 		label: CALL_GARDEN_TITLE,
-		onClick: openGardenModal,
+		onClick: openGarden,
 	};
 	const mobileBarControls: Record<MobileVoiceBarControl, React.ReactNode> = {
 		mute: micControl,
@@ -1207,6 +1208,14 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					activeClassName={styles.buttonCameraOn}
 					iconClassName={styles.icon}
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.garden-button"
+				/>
+			)}
+			{!stageChannel && (
+				<QuestButton
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					activeClassName={styles.buttonCameraOn}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.quest-button"
 				/>
 			)}
 			{stageChannel && (

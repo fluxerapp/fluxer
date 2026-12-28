@@ -28,6 +28,7 @@ import {refreshAttachmentUrlsInText} from '@app/features/messaging/utils/Message
 import {buildMessageJumpLink} from '@app/features/messaging/utils/MessageLinkUtils';
 import {retryFailedMessage} from '@app/features/messaging/utils/MessageRetryUtils';
 import {type ReactionEmoji, toReactionEmoji} from '@app/features/messaging/utils/ReactionUtils';
+import Extras from '@app/features/mods/extras/Extras';
 import {getDefaultReplyMention} from '@app/features/notification/utils/MentionReplyPreferenceUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import {ComponentBus} from '@app/features/platform/utils/ComponentBus';
@@ -619,7 +620,7 @@ export function requestMessageReply(message: Message, options?: RequestMessageRe
 		authorId: message.author.id,
 		isOwnMessage: message.isCurrentUserAuthor(),
 		guildId: channel.guildId,
-		suppressMention: options?.suppressMention === true,
+		suppressMention: options?.suppressMention === true || Extras.isOn('quietReplies'),
 	});
 	startReply(shouldMention);
 }

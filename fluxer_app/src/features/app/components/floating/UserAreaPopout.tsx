@@ -21,6 +21,7 @@ import {useAccountSwitcherLogic} from '@app/features/auth/utils/AccountSwitcherM
 import {desktopTabsLayout, isDesktopTabsActive} from '@app/features/desktop_tabs/state/DesktopTabsMode';
 import DeveloperMode from '@app/features/devtools/state/DeveloperMode';
 import {COPY_USERNAME_DESCRIPTOR, UNKNOWN_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {LevelRow} from '@app/features/mods/quest/LevelViews';
 import type {Account} from '@app/features/platform/state/AuthSession';
 import {formatClientBuildInfo, getClientInfo, getClientInfoSync} from '@app/features/platform/utils/ClientInfo';
 import Presence from '@app/features/presence/state/Presence';
@@ -515,6 +516,7 @@ export const UserAreaPopout = observer(() => {
 								</FocusRing>
 							)}
 						</div>
+						<LevelRow onOpen={PopoutCommands.close} data-flx="app.floating.user-area-popout.level-row" />
 						<UserProfilePreviewBio
 							profile={profile}
 							profileData={profileData}

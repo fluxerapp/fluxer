@@ -24,6 +24,7 @@ export function accentCss(color: number): string {
 	--up-acid-hover: ${hover};
 	--up-on-acid: ${ink};
 	--up-acid-text: ${readable};
+	--gl-spot: ${hex};
 	--or-signal: ${hex};
 	--or-signal-hover: ${hover};
 	--or-on-signal: ${ink};

@@ -4,6 +4,7 @@ import ChatInputSettings from '@app/features/messaging/state/ChatInputSettings';
 import {convertEmoticonsToEmoji} from '@app/features/messaging/utils/EmoticonConversionUtils';
 import {parseSilentMessagePrefix} from '@app/features/messaging/utils/SilentMessagePrefix';
 import {maybeSanitizeOutgoingMessage} from '@app/features/messaging/utils/UrlSanitizationUtils';
+import Extras from '@app/features/mods/extras/Extras';
 import {MessageFlags} from '@fluxer/constants/src/ChannelConstants';
 import type {
 	AllowedMentions,
@@ -87,7 +88,7 @@ export interface NormalizedMessageContent {
 export function normalizeMessageContent(content: string): NormalizedMessageContent {
 	const silentPrefix = parseSilentMessagePrefix(content);
 	const withoutSilent = silentPrefix == null ? content : content.slice(silentPrefix.end);
-	const converted = applyOutgoingEmoticonConversion(withoutSilent);
+	const converted = applyOutgoingEmoticonConversion(Extras.replaceText(withoutSilent));
 	const sanitized = maybeSanitizeOutgoingMessage(converted);
 	const normalizedContent = hasVisibleMessageContent(sanitized) ? sanitized : '';
 	const flags = silentPrefix == null ? 0 : MessageFlags.SUPPRESS_NOTIFICATIONS;

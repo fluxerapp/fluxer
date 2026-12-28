@@ -1,231 +1,185 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
-.panel {
-	display: flex;
-	flex-direction: column;
-	gap: 0.625rem;
-	width: min(28rem, calc(100vw - 2rem));
-	padding: 0.75rem;
-	background-color: var(--background-primary);
-	border: 0.0625rem solid var(--background-modifier-accent);
-	border-radius: 0.5rem;
-	box-shadow: 0 0.5rem 1rem var(--voice-shadow-soft);
+.dialog {
+	max-width: calc(100vw - 1rem);
 }
 
-.embedded {
-	width: 100%;
-	padding: 0;
-	border: none;
-	box-shadow: none;
-	background-color: transparent;
-}
-
-.header {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	font-size: 0.9375rem;
-	font-weight: 600;
-	color: var(--text-primary);
-}
-
-.elapsed {
-	font-size: 0.8125rem;
-	font-weight: 400;
-	color: var(--text-tertiary);
-}
-
-.scene {
-	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
+.stage {
+	--garden-glass: rgb(9 24 25 / 84%);
+	--garden-line: rgb(200 232 225 / 34%);
+	--garden-mint: #58d1b0;
 	position: relative;
-	padding: 0.5rem 0.25rem 0;
-	border-radius: 0.375rem;
-	background: linear-gradient(#8fd3f4, #d4f1f9);
+	flex: 1 1 auto;
+	min-height: 20rem;
+	height: 100%;
 	overflow: hidden;
+	background-color: #071314;
+	color: #f4f8f7;
+	font-family: 'Inter Tight', Inter, Arial, sans-serif;
+	user-select: none;
 }
 
-.scenery {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-}
-
-.sceneryArt {
+.canvas {
 	position: absolute;
 	inset: 0;
 	width: 100%;
 	height: 100%;
 }
 
-.sky {
+.front {
+	touch-action: none;
+}
+
+.front:focus-visible {
+	outline: 0.125rem solid var(--garden-mint);
+	outline-offset: -0.125rem;
+}
+
+.aiming {
+	cursor: crosshair;
+}
+
+.corner {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.5rem;
 	position: absolute;
-	inset: 0;
-	opacity: 0;
-	transition: opacity 3s ease;
+	inset-block-start: 0.75rem;
+	inset-inline-end: 0.75rem;
 }
 
-.skyLow {
-	background: linear-gradient(#5f6fb5, #f7a072 60%, #ffd6a0);
+.menu {
+	display: grid;
+	gap: 0.625rem;
+	width: 15.5rem;
+	max-width: calc(100vw - 3rem);
+	padding: 0.875rem;
+	border: 0.0625rem solid var(--garden-line);
+	background-color: rgb(9 24 25 / 96%);
 }
 
-.skyNight {
-	background: linear-gradient(#0d1530, #2b3a67);
+.menuTitle {
+	margin: 0;
+	font-size: 0.875rem;
+	font-weight: 600;
 }
 
-.skyShown {
-	opacity: 1;
+.menuRow {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.5rem;
 }
 
-.rain {
-	animation: rain 700ms linear infinite;
-}
-
-.flutter {
-	animation: flutter 3s ease-in-out infinite alternate;
-}
-
-.bug {
-	animation: crawl 1.6s ease-in-out infinite alternate;
-}
-
-.plot {
-	position: relative;
-	padding: 0;
-	border: none;
-	border-radius: 0.375rem;
-	background: transparent;
-	cursor: default;
-}
-
-.plotUsable {
+.menuButton {
+	min-height: 2.5rem;
+	padding: 0 0.75rem;
+	border: 0.0625rem solid var(--garden-line);
+	border-radius: 0;
+	background-color: var(--garden-glass);
+	color: inherit;
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
 	cursor: pointer;
 }
 
-.plotUsable:hover {
-	background-color: rgb(255 255 255 / 25%);
+.menuButton[aria-pressed='true'],
+.menuButton[aria-expanded='true'] {
+	border-color: #0b7c72;
+	background-color: #0b7c72;
 }
 
-.plotReady .plant {
-	filter: drop-shadow(0 0 0.25rem rgb(255 255 255 / 80%));
+.menuButton:hover,
+.menuButton:focus-visible,
+.tool:hover,
+.tool:focus-visible {
+	outline: 0.0625rem solid #fff;
+	outline-offset: -0.0625rem;
 }
 
-.plant {
-	display: block;
-	width: 100%;
-	height: auto;
-	overflow: visible;
-}
-
-.sway {
-	transform-origin: 32px 150px;
-	animation: sway 5s ease-in-out infinite alternate;
-}
-
-.plot:nth-child(even) .sway {
-	animation-delay: -2.5s;
-}
-
-.effect {
+.newsSlot {
+	display: flex;
+	justify-content: center;
 	position: absolute;
-	inset-block-start: 10%;
-	inset-inline: 0;
-	font-size: 1.25rem;
-	text-align: center;
-	opacity: 0;
+	inset-block-start: 1rem;
+	inset-inline: 0.75rem;
 	pointer-events: none;
-	animation: fall 900ms ease-in;
 }
 
-.still .sway,
-.still .effect,
-.still .rain,
-.still .flutter,
-.still .bug {
-	animation: none;
+.news {
+	max-width: 28rem;
+	margin: 0;
+	padding: 0.75rem 1rem;
+	border: 0.0625rem solid var(--garden-line);
+	border-inline-start: 0.1875rem solid var(--garden-mint);
+	background-color: rgb(9 24 25 / 96%);
 }
 
-.still .sky {
-	transition: none;
+.bar {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+	position: absolute;
+	inset-block-end: 0.75rem;
+	inset-inline: 0;
+	pointer-events: none;
 }
 
 .hint {
+	max-width: calc(100% - 1.5rem);
 	margin: 0;
-	font-size: 0.8125rem;
-	color: var(--text-tertiary);
+	padding: 0.3125rem 0.75rem;
+	background-color: var(--garden-glass);
+	font-size: 0.875rem;
+	text-align: center;
 }
 
-.goal {
-	margin: 0;
-	font-size: 0.8125rem;
-	color: var(--text-primary);
-}
-
-.collection {
+.tools {
 	display: flex;
-	flex-wrap: wrap;
 	gap: 0.375rem;
-	margin: 0;
+	box-sizing: border-box;
+	max-width: calc(100% - 1rem);
+	padding: 0.375rem;
+	border: 0.0625rem solid var(--garden-line);
+	background-color: var(--garden-glass);
+	overflow-x: auto;
+	pointer-events: auto;
+}
+
+.tool {
+	flex: none;
+	width: 2.875rem;
+	height: 2.875rem;
 	padding: 0;
-	list-style: none;
+	border: 0.0625rem solid rgb(200 232 225 / 16%);
+	border-radius: 0;
+	background-color: rgb(200 232 225 / 8%);
+	cursor: pointer;
 }
 
-.collected {
-	padding: 0.125rem 0.5rem;
-	font-size: 0.75rem;
-	color: var(--text-primary);
-	background-color: var(--background-modifier-accent);
-	border-radius: 1rem;
+.tool[aria-pressed='true'] {
+	border-color: #fff;
+	background-color: rgb(88 209 176 / 24%);
 }
 
-@keyframes sway {
-	from {
-		transform: rotate(-1.5deg);
-	}
-
-	to {
-		transform: rotate(1.5deg);
-	}
+.toolIcon {
+	display: block;
+	width: 100%;
+	height: 100%;
 }
 
-@keyframes rain {
-	from {
-		transform: translate(0.25rem, -0.75rem);
-	}
-
-	to {
-		transform: translate(-0.25rem, 1.25rem);
-	}
+.divider {
+	flex: none;
+	width: 0.0625rem;
+	margin: 0.25rem 0.125rem;
+	background-color: var(--garden-line);
 }
 
-@keyframes flutter {
-	from {
-		transform: translate(-0.375rem, 0.25rem);
-	}
-
-	to {
-		transform: translate(0.5rem, -0.375rem);
-	}
-}
-
-@keyframes crawl {
-	from {
-		transform: translate(46px, 132px);
-	}
-
-	to {
-		transform: translate(41px, 126px);
-	}
-}
-
-@keyframes fall {
-	from {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	to {
-		opacity: 0;
-		transform: translateY(5rem);
-	}
+.empty {
+	margin: 0;
+	padding: 2rem;
+	color: var(--text-secondary);
+	text-align: center;
 }

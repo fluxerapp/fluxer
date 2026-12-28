@@ -6,6 +6,7 @@ import {MORE_OPTIONS_DESCRIPTOR, TURN_OFF_CAMERA_DESCRIPTOR} from '@app/features
 import Keybind from '@app/features/input/state/InputKeybind';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
 import {GardenButton} from '@app/features/mods/garden/GardenButton';
+import {QuestButton} from '@app/features/mods/quest/QuestButton';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import Permission from '@app/features/permissions/state/Permission';
 import NativePermission from '@app/features/permissions/system/state/NativePermission';
@@ -1027,6 +1028,14 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					activeClassName={styles.buttonCameraOn}
 					iconClassName={styles.icon}
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.garden-button"
+				/>
+			)}
+			{!stageChannel && !isMobile && (
+				<QuestButton
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					activeClassName={styles.buttonCameraOn}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.quest-button"
 				/>
 			)}
 			{stageChannel && (

@@ -16,6 +16,7 @@ import Guilds from '@app/features/guild/state/Guilds';
 import {GROUP_DM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {Message} from '@app/features/messaging/models/MessagingMessage';
 import * as MessageUtils from '@app/features/messaging/utils/MessageUtils';
+import Extras from '@app/features/mods/extras/Extras';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
 import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedChannel from '@app/features/navigation/state/SelectedChannel';
@@ -31,6 +32,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import {makePersistent, stopPersistent} from '@app/features/platform/utils/MobXPersistence';
 import {initializeStore} from '@app/features/platform/utils/StoreInitialization';
 import LocalPresence from '@app/features/presence/state/LocalPresence';
+import ReadStates from '@app/features/read_state/state/ReadStates';
 import {isQuietStageMessage} from '@app/features/read_state/utils/QuietStageMessage';
 import type {RelationshipWire} from '@app/features/relationship/models/Relationship';
 import FriendsTab from '@app/features/relationship/state/FriendsTab';
@@ -106,6 +108,9 @@ type NotificationData = Readonly<{
 	channel: Channel;
 }>;
 
+/** With one sound per conversation, only the message that makes it unread is heard. */
+const isAnotherUnreadMessage = (channelId: string): boolean =>
+	Extras.isOn('oneSoundPerDm') && ReadStates.getUnreadCount(channelId) > 1;
 const isDocumentFocused = (): boolean => {
 	if (typeof document === 'undefined') {
 		return false;
@@ -279,6 +284,7 @@ class NotificationState {
 		const i18n = this.i18n;
 		const {message, user, channel} = data;
 		if (channel.isPrivate()) {
+			if (isAnotherUnreadMessage(channel.id)) return;
 			NotificationUtils.playDirectMessageNotificationSoundIfEnabled();
 		} else {
 			NotificationUtils.playNotificationSoundIfEnabled();

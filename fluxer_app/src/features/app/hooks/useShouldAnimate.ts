@@ -3,6 +3,7 @@
 import Accessibility from '@app/features/accessibility/state/Accessibility';
 import {useAnimatedMediaPlaybackAllowed} from '@app/features/app/hooks/useAnimatedMediaPlayback';
 import {useSaveData} from '@app/features/app/hooks/useSaveData';
+import Extras from '@app/features/mods/extras/Extras';
 import UserSettings from '@app/features/user/state/UserSettings';
 import {StickerAnimationOptions} from '@fluxer/constants/src/UserConstants';
 
@@ -32,6 +33,7 @@ function isKeptUnderReducedMotion(kind: ShouldAnimateKind): boolean {
 type AnimationAllowanceMode = 'ALWAYS' | 'ON_INTERACTION' | 'NEVER';
 
 function getKindAllowance(kind: ShouldAnimateKind): AnimationAllowanceMode {
+	if (Extras.isOn('animateEverywhere')) return 'ALWAYS';
 	switch (kind) {
 		case 'emoji':
 			return UserSettings.getAnimateEmoji() ? 'ALWAYS' : 'ON_INTERACTION';

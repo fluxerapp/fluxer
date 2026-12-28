@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {CallTimer} from '@app/features/mods/extras/CallTimer';
 import {Link} from '@app/features/platform/components/router/RouterReact';
 import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -236,6 +237,9 @@ export function VoiceConnectionPanel({
 								data-flx="voice.voice-connection-status.voice-connection-panel.status-button"
 							>
 								{statusText}
+								{view.status === 'connected' ? (
+									<CallTimer data-flx="voice.voice-connection-status.voice-connection-panel.call-timer" />
+								) : null}
 							</button>
 						</FocusRingWrapper>
 					</Popout>
