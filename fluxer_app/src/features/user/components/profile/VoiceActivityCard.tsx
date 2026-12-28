@@ -11,6 +11,7 @@ import {WATCH_STREAM_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDes
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
 import * as NavigationCommands from '@app/features/navigation/commands/NavigationCommands';
 import Permission from '@app/features/permissions/state/Permission';
+import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {AvatarStack} from '@app/features/ui/avatars/AvatarStack';
 import {Button} from '@app/features/ui/button/Button';
 import {Avatar} from '@app/features/ui/components/Avatar';
@@ -535,6 +536,7 @@ const StreamPreviewSection: React.FC<StreamPreviewSectionProps> = observer(
 			previewFallback = (
 				<>
 					<LockIcon
+						size={remFromPx(16)}
 						weight="fill"
 						aria-hidden={true}
 						data-flx="user.profile.voice-activity-card.stream-preview-section.preview-lock-icon"
