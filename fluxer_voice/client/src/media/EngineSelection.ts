@@ -442,13 +442,13 @@ export class FluxerVoiceEngineSelector {
 		if (bridge === null) {
 			return web(unavailable(FluxerVoiceNativeUnavailableReason.OLD_SHELL, null));
 		}
-		if (!fluxerVoiceNativeProbePassed(electron)) {
-			return web(unavailable(FluxerVoiceNativeUnavailableReason.PROBE_FAILED, null));
-		}
 		const keptNative =
 			this.joined?.connectionId === request.connectionId && this.joined.kind === FluxerVoiceEngineKind.NATIVE;
 		if (!request.nativeDesktop && !keptNative) {
 			return web(unavailable(FluxerVoiceNativeUnavailableReason.NOT_GRANTED, null));
+		}
+		if (!fluxerVoiceNativeProbePassed(electron)) {
+			return web(unavailable(FluxerVoiceNativeUnavailableReason.PROBE_FAILED, null));
 		}
 		if (this.failure !== null) {
 			return web(this.failure);

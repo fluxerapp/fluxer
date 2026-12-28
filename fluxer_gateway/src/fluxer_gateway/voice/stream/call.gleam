@@ -65,8 +65,8 @@ fn answer(call: Call, found: StreamCall) -> #(Call, Answer, List(Entry)) {
               #(call, Done, shown)
             }
           }
-        Pause(user:, paused:, ..) ->
-          case model.pause(entries, key, user, paused) {
+        Pause(user:, session_id:, paused:, ..) ->
+          case model.pause(entries, key, user, session_id, paused) {
             Error(reason) -> #(call, Refused(reason), [])
             Ok(changed) -> {
               let #(call, shown) = apply(call, changed)

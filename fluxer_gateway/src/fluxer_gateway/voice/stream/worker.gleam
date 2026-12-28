@@ -179,7 +179,7 @@ fn mint(
   authorized_us,
   mode: Mode,
 ) -> Result(token.StreamToken, GatewayError) {
-  let role = case mode, stream_key.owned_owner(key) == me.user {
+  let role = case mode, connection == owner_connection {
     model.Publish, _ | model.Ping, True -> token.Publisher
     model.View, _ | model.Ping, False -> token.Viewer
   }

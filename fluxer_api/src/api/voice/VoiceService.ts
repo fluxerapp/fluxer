@@ -667,7 +667,7 @@ export class VoiceService {
 			parsed?.format !== 'owner' ||
 			parsed.channelId !== channelId.toString() ||
 			parsed.guildId !== guildId?.toString() ||
-			(parsed.ownerId === userId.toString()) !== (role === 'publisher')
+			(role === 'publisher' && parsed.ownerId !== userId.toString())
 		) {
 			throw new InvalidStreamKeyFormatError();
 		}
