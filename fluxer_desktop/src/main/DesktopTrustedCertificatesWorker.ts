@@ -108,7 +108,31 @@ function resolveDesktopLocallyAddedCertificates(root: string = '/'): ReadonlyArr
 	return [...added.values()];
 }
 
-const trusted = [...new Set([...readStore('default'), ...readStore('system')])];
+function anchorIdentity(certificate: X509Certificate): string {
+	return `${certificate.subject}\n${certificate.publicKey.export({type: 'spki', format: 'der'}).toString('base64')}`;
+}
+
+function withoutShadowingCrossSigns(pems: ReadonlyArray<string>): ReadonlyArray<string> {
+	const parsed = pems.map((pem) => {
+		try {
+			return {pem, certificate: new X509Certificate(pem)};
+		} catch {
+			return {pem, certificate: null};
+		}
+	});
+	const selfSigned = new Set<string>();
+	for (const {certificate} of parsed) {
+		if (certificate?.checkIssued(certificate)) selfSigned.add(anchorIdentity(certificate));
+	}
+	return parsed
+		.filter(
+			({certificate}) =>
+				certificate === null || certificate.checkIssued(certificate) || !selfSigned.has(anchorIdentity(certificate)),
+		)
+		.map(({pem}) => pem);
+}
+
+const trusted = withoutShadowingCrossSigns([...new Set([...readStore('default'), ...readStore('system')])]);
 const platformAnchors = process.platform === 'linux' ? resolveDesktopLocallyAddedCertificates() : [];
 parentPort?.postMessage({type: 'certificates', trusted, platformAnchors});
 parentPort?.close();
