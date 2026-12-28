@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import CallGarden from '@app/features/mods/garden/CallGarden';
 import {startSoundboardPickerKeybind} from '@app/features/voice/components/soundboard/SoundboardPickerModal';
 import {startVoiceViewerWakeLock} from '@app/features/voice/engine/VoiceViewerWakeLockBinding';
 import {useElectronScreenSharePicker} from '@app/features/voice/hooks/useElectronScreenSharePicker';
@@ -46,5 +47,6 @@ export function VoiceRuntimeEffects(): null {
 	useEffect(() => startScreenSharePreviewUploader(), []);
 	useEffect(() => startVoiceViewerWakeLock(), []);
 	useEffect(() => startSoundboardPickerKeybind(), []);
+	useEffect(() => CallGarden.start(), []);
 	return null;
 }

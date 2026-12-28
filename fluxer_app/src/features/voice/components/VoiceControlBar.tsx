@@ -4,6 +4,8 @@ import Channels from '@app/features/channel/state/Channels';
 import * as VoiceStateCommands from '@app/features/devtools/commands/VoiceStateCommands';
 import {MORE_OPTIONS_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
 import {getPushToTalkHoldLabel} from '@app/features/input/utils/PushToTalkHint';
+import {GardenButton, openGardenModal} from '@app/features/mods/garden/GardenButton';
+import {CALL_GARDEN_TITLE} from '@app/features/mods/garden/GardenPanel';
 import {SoundType} from '@app/features/notification/utils/SoundUtils';
 import NativePermission from '@app/features/permissions/system/state/NativePermission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
@@ -121,6 +123,7 @@ import {
 	MicrophoneSlashIcon,
 	MonitorArrowUpIcon,
 	PhoneXIcon,
+	PottedPlantIcon,
 	SpeakerHighIcon,
 	SpeakerSlashIcon,
 	VideoCameraIcon,
@@ -1053,6 +1056,17 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 		label: i18n._(SOUNDBOARD_TITLE_DESCRIPTOR),
 		onClick: openSoundboardPickerModal,
 	};
+	const gardenMenuItem: MenuItemType = {
+		icon: (
+			<PottedPlantIcon
+				size={remFromPx(20)}
+				weight="fill"
+				data-flx="voice.voice-control-bar.voice-control-bar-inner.potted-plant-icon"
+			/>
+		),
+		label: CALL_GARDEN_TITLE,
+		onClick: openGardenModal,
+	};
 	const mobileBarControls: Record<MobileVoiceBarControl, React.ReactNode> = {
 		mute: micControl,
 		deafen: outputControl,
@@ -1079,6 +1093,7 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 						: [
 								...mobileLayout.more.map((control) => mobileMenuItems[control]),
 								...(isSoundboardEnabled() ? [soundboardMenuItem] : []),
+								gardenMenuItem,
 							]
 				}
 				data-flx="voice.voice-control-bar.voice-control-bar-inner.voice-more-options-bottom-sheet"
@@ -1184,6 +1199,14 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 					activeClassName={styles.buttonCameraOn}
 					iconClassName={styles.icon}
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.soundboard-control-button"
+				/>
+			)}
+			{!stageChannel && (
+				<GardenButton
+					className={clsx(styles.button, styles.buttonMoreOptions)}
+					activeClassName={styles.buttonCameraOn}
+					iconClassName={styles.icon}
+					data-flx="voice.voice-control-bar.voice-control-bar-inner.garden-button"
 				/>
 			)}
 			{stageChannel && (
