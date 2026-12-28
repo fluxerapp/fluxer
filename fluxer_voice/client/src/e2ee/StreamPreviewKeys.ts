@@ -2,11 +2,9 @@
 
 import {
 	parseStreamPreviewEnvelope,
-	STREAM_PREVIEW_E2EE_NONCE_BYTES,
 	STREAM_PREVIEW_E2EE_TAG_BYTES,
 	type StreamPreviewBinding,
 	type StreamPreviewOpener,
-	writeStreamPreviewHeader,
 } from '../policy/StreamPreviewPolicy';
 
 export const STREAM_PREVIEW_SECRET_BYTES = 48;
@@ -22,14 +20,12 @@ interface EpochSecret {
 
 export interface StreamPreviewCrypto {
 	readonly subtle: SubtleCrypto;
-	readonly randomBytes: (length: number) => Uint8Array<ArrayBuffer>;
 }
 
 const WEB_CRYPTO: StreamPreviewCrypto = {
 	get subtle() {
 		return globalThis.crypto.subtle;
 	},
-	randomBytes: (length) => globalThis.crypto.getRandomValues(new Uint8Array(length)),
 };
 
 function concat(parts: ReadonlyArray<Uint8Array>): Uint8Array<ArrayBuffer> {
@@ -65,34 +61,14 @@ function associatedData(header: Uint8Array, binding: StreamPreviewBinding): Uint
 
 export class StreamPreviewKeys implements StreamPreviewOpener {
 	private readonly epochs: Array<EpochSecret> = [];
-	private readonly listeners = new Set<() => void>();
-	private joinsValue = 0;
 
 	constructor(private readonly crypto: StreamPreviewCrypto = WEB_CRYPTO) {}
 
-	get currentEpoch(): bigint | null {
-		return this.epochs.at(-1)?.epoch ?? null;
-	}
-
-	get joins(): number {
-		return this.joinsValue;
-	}
-
-	subscribe(listener: () => void): () => void {
-		this.listeners.add(listener);
-		return () => {
-			this.listeners.delete(listener);
-		};
-	}
-
-	add(epoch: bigint, secret: Uint8Array, membersAdded: boolean): void {
+	add(epoch: bigint, secret: Uint8Array): void {
 		if (secret.byteLength !== STREAM_PREVIEW_SECRET_BYTES || epoch < 0n || epoch >= 1n << 64n) {
 			return;
 		}
-		if (membersAdded) {
-			this.joinsValue += 1;
-		}
-		const current = this.currentEpoch;
+		const current = this.epochs.at(-1)?.epoch ?? null;
 		if (current !== null && epoch <= current) {
 			this.forgetFrom(epoch);
 		}
@@ -100,39 +76,10 @@ export class StreamPreviewKeys implements StreamPreviewOpener {
 		while (this.epochs.length > STREAM_PREVIEW_EPOCHS_KEPT) {
 			this.epochs.shift()?.secret.fill(0);
 		}
-		this.notify();
 	}
 
 	clear(): void {
-		if (this.epochs.length === 0) {
-			return;
-		}
 		this.forgetFrom(0n);
-		this.notify();
-	}
-
-	async seal(
-		binding: StreamPreviewBinding,
-		plaintext: Uint8Array<ArrayBuffer>,
-	): Promise<Uint8Array<ArrayBuffer> | null> {
-		const current = this.epochs.at(-1);
-		if (current === undefined) {
-			return null;
-		}
-		const nonce = this.crypto.randomBytes(STREAM_PREVIEW_E2EE_NONCE_BYTES);
-		const header = writeStreamPreviewHeader(current.epoch, nonce);
-		const key = await this.deriveKey(current, binding.streamKey);
-		const ciphertext = await this.crypto.subtle.encrypt(
-			{
-				name: 'AES-GCM',
-				iv: nonce,
-				additionalData: associatedData(header, binding),
-				tagLength: STREAM_PREVIEW_E2EE_TAG_BYTES * 8,
-			},
-			key,
-			plaintext,
-		);
-		return concat([header, new Uint8Array(ciphertext)]);
 	}
 
 	async open(binding: StreamPreviewBinding, envelope: Uint8Array): Promise<Uint8Array<ArrayBuffer> | null> {
@@ -174,7 +121,7 @@ export class StreamPreviewKeys implements StreamPreviewOpener {
 			base,
 			{name: 'AES-GCM', length: 256},
 			false,
-			['encrypt', 'decrypt'],
+			['decrypt'],
 		);
 	}
 
@@ -185,12 +132,6 @@ export class StreamPreviewKeys implements StreamPreviewOpener {
 				entry.secret.fill(0);
 				this.epochs.splice(index, 1);
 			}
-		}
-	}
-
-	private notify(): void {
-		for (const listener of this.listeners) {
-			listener();
 		}
 	}
 }

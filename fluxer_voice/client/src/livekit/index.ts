@@ -14,7 +14,6 @@ export {
 	type FluxerVoicePrivacyStream,
 	FluxerVoicePrivacyStreamState,
 } from '../e2ee/FluxerVoicePrivacy';
-export type {StreamPreviewKeys} from '../e2ee/StreamPreviewKeys';
 export {mediaProtectionForJoin} from '../media/core/ClientCoreBinding';
 export {
 	type FluxerVoiceEngineChoice,

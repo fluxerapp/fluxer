@@ -39,15 +39,6 @@ export function isStreamPreviewE2EEContentType(contentType: string | null | unde
 	return mediaType === STREAM_PREVIEW_E2EE_CONTENT_TYPE;
 }
 
-export function writeStreamPreviewHeader(epoch: bigint, nonce: Uint8Array): Uint8Array<ArrayBuffer> {
-	const header = new Uint8Array(STREAM_PREVIEW_E2EE_HEADER_BYTES);
-	header.set(STREAM_PREVIEW_E2EE_MAGIC, 0);
-	header[STREAM_PREVIEW_E2EE_MAGIC.byteLength] = STREAM_PREVIEW_E2EE_VERSION;
-	new DataView(header.buffer).setBigUint64(EPOCH_OFFSET, epoch, false);
-	header.set(nonce, NONCE_OFFSET);
-	return header;
-}
-
 export function parseStreamPreviewEnvelope(bytes: Uint8Array): StreamPreviewEnvelope | null {
 	if (bytes.byteLength <= STREAM_PREVIEW_E2EE_HEADER_BYTES + STREAM_PREVIEW_E2EE_TAG_BYTES) {
 		return null;

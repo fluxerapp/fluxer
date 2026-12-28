@@ -55,6 +55,10 @@ function mediaType(contentType: string | undefined): string {
 	return (contentType ?? '').split(';', 1)[0]?.trim().toLowerCase() ?? '';
 }
 
+function uploadProtection(allowed: StreamPreviewProtection, contentType: string | undefined): StreamPreviewProtection {
+	return allowed === 'e2ee' && mediaType(contentType) === STREAM_PREVIEW_CONTENT_TYPE_E2EE ? 'e2ee' : 'jpeg';
+}
+
 function isSealedStreamPreview(buffer: Uint8Array): boolean {
 	if (buffer.byteLength <= STREAM_PREVIEW_E2EE_HEADER_BYTES + STREAM_PREVIEW_E2EE_TAG_BYTES) return false;
 	if (buffer.byteLength > STREAM_PREVIEW_E2EE_MAX_BYTES) return false;
@@ -116,12 +120,7 @@ export class StreamPreviewService {
 	}
 
 	private normalizeUploadUrlContentType(protection: StreamPreviewProtection, contentType?: string): string {
-		if (protection === 'e2ee') {
-			if (mediaType(contentType) !== STREAM_PREVIEW_CONTENT_TYPE_E2EE) {
-				throw new InvalidStreamThumbnailPayloadError();
-			}
-			return STREAM_PREVIEW_CONTENT_TYPE_E2EE;
-		}
+		if (protection === 'e2ee') return STREAM_PREVIEW_CONTENT_TYPE_E2EE;
 		if (!contentType) return STREAM_PREVIEW_CONTENT_TYPE_JPEG;
 		const ct = contentType.toLowerCase();
 		if (!ct.includes('jpeg') && !ct.includes('jpg')) {
@@ -138,13 +137,13 @@ export class StreamPreviewService {
 		contentType?: string;
 		protection: StreamPreviewProtection;
 	}): Promise<void> {
-		if (params.protection === 'e2ee') {
+		const protection = uploadProtection(params.protection, params.contentType);
+		if (protection === 'e2ee') {
 			this.assertSealed(params.body, params.contentType);
 		} else {
 			this.assertJpeg(params.body, params.contentType);
 		}
-		const contentType =
-			params.protection === 'e2ee' ? STREAM_PREVIEW_CONTENT_TYPE_E2EE : STREAM_PREVIEW_CONTENT_TYPE_JPEG;
+		const contentType = protection === 'e2ee' ? STREAM_PREVIEW_CONTENT_TYPE_E2EE : STREAM_PREVIEW_CONTENT_TYPE_JPEG;
 		const bucket = Config.s3.buckets.uploads;
 		const key = this.getObjectKey(params.streamKey);
 		const expiresAt = new Date(Date.now() + ms('1 day'));
@@ -194,8 +193,9 @@ export class StreamPreviewService {
 	}): Promise<StreamPreviewUploadUrlResponseSchema> {
 		const bucket = Config.s3.buckets.uploads;
 		const key = this.getObjectKey(params.streamKey);
-		const contentType = this.normalizeUploadUrlContentType(params.protection, params.contentType);
-		const maxBytes = params.protection === 'e2ee' ? STREAM_PREVIEW_E2EE_MAX_BYTES : STREAM_PREVIEW_MAX_BYTES;
+		const protection = uploadProtection(params.protection, params.contentType);
+		const contentType = this.normalizeUploadUrlContentType(protection, params.contentType);
+		const maxBytes = protection === 'e2ee' ? STREAM_PREVIEW_E2EE_MAX_BYTES : STREAM_PREVIEW_MAX_BYTES;
 		const relayDecision = await resolveUploadRelayDecision(params.clientIp);
 		const uploadUrl = await applyUploadRelayDecision({
 			presign: () =>
@@ -219,7 +219,7 @@ export class StreamPreviewService {
 			updatedAt: Date.now(),
 			ownerId: params.userId.toString(),
 			channelId: params.channelId.toString(),
-			contentType: params.protection === 'e2ee' ? STREAM_PREVIEW_CONTENT_TYPE_E2EE : STREAM_PREVIEW_CONTENT_TYPE_JPEG,
+			contentType: protection === 'e2ee' ? STREAM_PREVIEW_CONTENT_TYPE_E2EE : STREAM_PREVIEW_CONTENT_TYPE_JPEG,
 		};
 		await this.cacheService.set(this.getCacheKey(params.streamKey), meta, PREVIEW_TTL_SECONDS);
 		return {
