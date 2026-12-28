@@ -50,6 +50,7 @@ interface ModSettings {
 	accentColor: number | null;
 	screenEffect: ScreenEffect;
 	parallax: boolean;
+	cursorLight: boolean;
 	libraryRevision: number;
 }
 
@@ -77,6 +78,7 @@ const DEFAULT_SETTINGS: ModSettings = {
 	accentColor: null,
 	screenEffect: 'none',
 	parallax: true,
+	cursorLight: true,
 	libraryRevision: 0,
 };
 
@@ -135,6 +137,7 @@ function readSettings(): ModSettings {
 			accentColor: typeof parsed.accentColor === 'number' ? readNumber(parsed.accentColor, 0, 0xffffff) : null,
 			screenEffect: readScreenEffect(parsed.screenEffect),
 			parallax: readBoolean(parsed.parallax, true),
+			cursorLight: readBoolean(parsed.cursorLight, true),
 			libraryRevision: typeof parsed.libraryRevision === 'number' ? parsed.libraryRevision : 0,
 		};
 	} catch (error) {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {startCursorLight} from '@app/features/mods/CursorLight';
 import styles from '@app/features/mods/ModScene.module.css';
 import {LAYER_TRAVEL_PX, startParallax} from '@app/features/mods/Parallax';
 import Mods from '@app/features/mods/state/Mods';
@@ -18,6 +19,8 @@ export const ModScene: React.FC = observer(() => {
 		if (!moves || !ref.current) return;
 		return startParallax(ref.current);
 	}, [moves]);
+	const shines = hasScene && Mods.settings.cursorLight && !reducedMotion;
+	useEffect(() => (shines ? startCursorLight() : undefined), [shines]);
 	if (!hasScene) return null;
 	return (
 		<div ref={ref} className={styles.scene} aria-hidden data-flx="mods.mod-scene.scene">

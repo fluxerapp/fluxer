@@ -334,13 +334,22 @@ export const ModLookSection: React.FC = observer(() => {
 					</>
 				) : null}
 				{Mods.hasScene ? (
-					<Switch
-						label="Move the background with my mouse"
-						description="Panels and the light behind them drift at different speeds. Always off when reduced motion is on."
-						value={settings.parallax}
-						onChange={(parallax) => Mods.update({parallax})}
-						data-flx="mods.mod-customize-sections.mod-look-section.switch.parallax"
-					/>
+					<>
+						<Switch
+							label="Move the background with my mouse"
+							description="Panels and the light behind them drift at different speeds. Always off when reduced motion is on."
+							value={settings.parallax}
+							onChange={(parallax) => Mods.update({parallax})}
+							data-flx="mods.mod-customize-sections.mod-look-section.switch.parallax"
+						/>
+						<Switch
+							label="Shine light where my mouse is"
+							description="Panels, buttons and switches catch light as the mouse passes. Always off when reduced motion is on."
+							value={settings.cursorLight}
+							onChange={(cursorLight) => Mods.update({cursorLight})}
+							data-flx="mods.mod-customize-sections.mod-look-section.switch.cursor-light"
+						/>
+					</>
 				) : null}
 				<Combobox<ScreenEffect>
 					label="Screen effect"
