@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {useHashParam} from '@app/features/app/hooks/useHashParam';
+import {useLinkParam} from '@app/features/app/hooks/useLinkParam';
 import type {RuntimeConfigSnapshot} from '@app/features/app/state/InstanceSnapshotStore';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {usesUsernameSignIn} from '@app/features/app/utils/AccountIdentityFeatures';
@@ -75,7 +75,7 @@ const ResetPasswordPageContent = observer(function ResetPasswordPageContent({
 	const [knownEmail] = useState(() => readRememberedAuthEmail());
 	const [updated, setUpdated] = useState<LoginSuccessPayload | null>(null);
 	const [continuing, setContinuing] = useState(false);
-	const token = useHashParam('token');
+	const token = useLinkParam('token');
 	const requestTarget = useMemo(() => instanceTargetFromSnapshot(runtimeSnapshot), [runtimeSnapshot]);
 	const [tokenStatus, setTokenStatus] = useState<TokenStatus>(() =>
 		token === null ? 'validating' : (peekSettledResetPasswordTokenCheck(token, requestTarget) ?? 'validating'),

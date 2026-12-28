@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
-import {readHashParam} from '@app/features/app/hooks/useHashParam';
+import {readHashParam} from '@app/features/app/hooks/useLinkParam';
 import {runtimeInstanceKey} from '@app/features/app/state/InstanceSnapshotStore';
 import {SignInLinkPage} from '@app/features/auth/components/pages/SignInLinkPage';
 import {AuthFloatingBackButton} from '@app/features/auth/flow/AuthFloatingBackButton';
