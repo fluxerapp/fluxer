@@ -26,6 +26,7 @@
 #include <libavutil/pixdesc.h>
 #include <libswscale/swscale.h>
 #include <libheif/heif.h>
+#include <libheif/heif_sequences.h>
 #include <libyuv.h>
 #include <lcms2.h>
 #include <limits.h>
@@ -45,8 +46,8 @@
 #if LIBAVFILTER_VERSION_INT < AV_VERSION_INT(11, 0, 100)
 #error "media-proxy needs FFmpeg >= 8.0 (buffersink pixel_formats array option)"
 #endif
-#if !LIBHEIF_HAVE_VERSION(1, 19, 0)
-#error "media-proxy needs libheif >= 1.19.0 (security limits + cancel_decoding)"
+#if !LIBHEIF_HAVE_VERSION(1, 20, 0)
+#error "media-proxy needs libheif >= 1.20.0 (security limits, cancel_decoding, sequence tracks)"
 #endif
 #if VIPS_MAJOR_VERSION < 8 || (VIPS_MAJOR_VERSION == 8 && VIPS_MINOR_VERSION < 13)
 #error "media-proxy needs libvips >= 8.13 (vips_block_untrusted_set)"
@@ -118,6 +119,14 @@ int fluxer_video_decoder_allowed(const AVStream *stream, const AVCodec *decoder)
 int ff_validate_rgba_geometry(int width, int height, size_t *out_size);
 int ff_stream_is_attached_picture(const AVStream *stream);
 int ff_find_primary_video_stream(AVFormatContext *format, const AVCodec **out_codec);
+int fluxer_heif_sequence_alpha_track_id(const void *buf, size_t len,
+                                        uint32_t color_track_id,
+                                        long long deadline_monotonic_ms,
+                                        uint32_t *out_alpha_track_id);
+int fluxer_av_frame_convert_to_gray8(AVFrame *frame, int width, int height,
+                                     struct SwsContext **sws,
+                                     long long deadline_monotonic_ms,
+                                     uint8_t *dst);
 int fluxer_av_frame_convert_to_rgba(AVFrame *frame, int source_width,
                                     int source_height, int output_width,
                                     int output_height, struct SwsContext **sws,

@@ -298,7 +298,7 @@ static int ff_swscale_validate_source_layout(
     return FLUXER_NATIVE_STATUS_OK;
 }
 
-static int ff_swscale_frame_to_rgba(
+static int ff_swscale_frame_to_packed(
     struct SwsContext *sws,
     const AVFrame *frame,
     int source_height,
@@ -313,7 +313,8 @@ static int ff_swscale_frame_to_rgba(
     assert(source_height > 0);
     assert(output_width > 0);
     assert(output_height > 0);
-    assert(destination_pixel_bytes == 4 || destination_pixel_bytes == 8);
+    assert(destination_pixel_bytes == 1 || destination_pixel_bytes == 4 ||
+           destination_pixel_bytes == 8);
     assert(dst != NULL);
     const AVPixFmtDescriptor *descriptor = av_pix_fmt_desc_get(frame->format);
     if (descriptor == NULL) return FLUXER_NATIVE_STATUS_UNSUPPORTED;
@@ -402,7 +403,7 @@ static int ff_convert_hdr_frame_to_rgba(
     } else if (ff_configure_swscale_color(*sws, frame) != 0) {
         status = FLUXER_NATIVE_STATUS_UNSUPPORTED;
     } else {
-        status = ff_swscale_frame_to_rgba(
+        status = ff_swscale_frame_to_packed(
             *sws, frame, source_height, output_width, output_height, 8,
             deadline_monotonic_ms, staging);
     }
@@ -416,6 +417,36 @@ static int ff_convert_hdr_frame_to_rgba(
     }
     g_free(staging);
     return status;
+}
+
+int fluxer_av_frame_convert_to_gray8(
+    AVFrame *frame,
+    int width,
+    int height,
+    struct SwsContext **sws,
+    long long deadline_monotonic_ms,
+    uint8_t *dst
+) {
+    if (frame == NULL || sws == NULL || dst == NULL ||
+        deadline_monotonic_ms < 0) {
+        return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    }
+    if (ff_validate_rgba_geometry(width, height, NULL) != 0 ||
+        frame->width != width || frame->height != height) {
+        return FLUXER_NATIVE_STATUS_INVALID_DIMENSIONS;
+    }
+    *sws = sws_getCachedContext(*sws,
+                                width, height,
+                                (enum AVPixelFormat)frame->format,
+                                width, height,
+                                AV_PIX_FMT_GRAY8,
+                                SWS_POINT, NULL, NULL, NULL);
+    if (*sws == NULL) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    if (ff_configure_swscale_color(*sws, frame) != 0) {
+        return FLUXER_NATIVE_STATUS_UNSUPPORTED;
+    }
+    return ff_swscale_frame_to_packed(
+        *sws, frame, height, width, height, 1, deadline_monotonic_ms, dst);
 }
 
 int fluxer_av_frame_convert_to_rgba(
@@ -464,7 +495,7 @@ int fluxer_av_frame_convert_to_rgba(
         if (ff_configure_swscale_color(*sws, frame) != 0) {
             return FLUXER_NATIVE_STATUS_UNSUPPORTED;
         }
-        status = ff_swscale_frame_to_rgba(
+        status = ff_swscale_frame_to_packed(
             *sws, frame, source_height, output_width, output_height, 4,
             deadline_monotonic_ms, dst);
         if (status != FLUXER_NATIVE_STATUS_OK) return status;

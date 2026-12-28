@@ -609,6 +609,77 @@ int fluxer_heif_validate(
         buf, len, deadline_monotonic_ms, &has_tmap_item);
 }
 
+static uint32_t heif_sequence_alpha_track_referring_to(
+    struct heif_context *context,
+    const struct heif_track *color_track,
+    uint32_t *candidates,
+    size_t candidate_capacity
+) {
+    assert(context != NULL);
+    assert(color_track != NULL);
+    assert(candidates != NULL);
+    size_t found = heif_track_find_referring_tracks(
+        color_track, heif_track_reference_type_auxiliary,
+        candidates, candidate_capacity);
+    for (size_t index = 0; index < found; index++) {
+        struct heif_track *track = heif_context_get_track(
+            context, candidates[index]);
+        if (track == NULL) continue;
+        int is_alpha = heif_track_get_auxiliary_info_type(track) ==
+                       heif_auxiliary_track_info_type_alpha;
+        heif_track_release(track);
+        if (is_alpha) return candidates[index];
+    }
+    return 0;
+}
+
+int fluxer_heif_sequence_alpha_track_id(
+    const void *buf,
+    size_t len,
+    uint32_t color_track_id,
+    long long deadline_monotonic_ms,
+    uint32_t *out_alpha_track_id
+) {
+    if (out_alpha_track_id == NULL) return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    *out_alpha_track_id = 0;
+    if (buf == NULL || len == 0 || color_track_id == 0 ||
+        deadline_monotonic_ms < 0) {
+        return FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+    }
+    struct heif_context *context = heif_context_alloc();
+    if (context == NULL) return FLUXER_NATIVE_STATUS_ALLOCATION_FAILED;
+    int status = fluxer_set_heif_security_limits(context, 0);
+    int parsed = 0;
+    if (status == FLUXER_NATIVE_STATUS_OK) {
+        struct heif_error error = heif_context_read_from_memory_without_copy(
+            context, buf, len, NULL);
+        status = fluxer_native_deadline_status(deadline_monotonic_ms);
+        parsed = error.code == heif_error_Ok;
+    }
+    int track_count = status == FLUXER_NATIVE_STATUS_OK && parsed
+                    ? heif_context_number_of_sequence_tracks(context)
+                    : 0;
+    struct heif_track *color_track =
+        track_count > 1 ? heif_context_get_track(context, color_track_id) : NULL;
+    uint32_t *candidates = NULL;
+    if (color_track != NULL && heif_track_has_alpha_channel(color_track)) {
+        candidates = malloc((size_t)track_count * sizeof(*candidates));
+        if (candidates == NULL) {
+            status = FLUXER_NATIVE_STATUS_ALLOCATION_FAILED;
+        } else {
+            *out_alpha_track_id = heif_sequence_alpha_track_referring_to(
+                context, color_track, candidates, (size_t)track_count);
+            if (*out_alpha_track_id == 0) {
+                status = FLUXER_NATIVE_STATUS_CODEC_FAILURE;
+            }
+        }
+    }
+    free(candidates);
+    heif_track_release(color_track);
+    heif_context_free(context);
+    return status;
+}
+
 typedef struct {
     uint8_t *pixels;
     size_t pixels_len;
