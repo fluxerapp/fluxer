@@ -51,10 +51,6 @@ export const getEmojiSpriteSheetLayout = (index: number, perRow: number, rows: n
 	};
 };
 
-interface SpriteSheetOptions {
-	retina?: boolean;
-}
-
 interface SpriteSheetVariant {
 	standard: string;
 	retina: string;
@@ -75,32 +71,33 @@ const getSpriteSheetKey = (skinTone?: string): string => {
 	const codepoint = convertToCodePoints(skinTone);
 	return SPRITE_SHEET_RESOURCES[codepoint] ? codepoint : 'default';
 };
-const getSpriteSheetPath = (skinTone?: string, options?: SpriteSheetOptions): string => {
-	const key = getSpriteSheetKey(skinTone);
-	const sheet = SPRITE_SHEET_RESOURCES[key];
-	return options?.retina ? sheet.retina : sheet.standard;
+export const getSpriteSheetUrl = (skinTone: string, devicePixelRatio: number): string => {
+	const sheet = SPRITE_SHEET_RESOURCES[getSpriteSheetKey(skinTone)];
+	return devicePixelRatio > 1 ? sheet.retina : sheet.standard;
 };
 
-let supportsImageSetCache: boolean | null = null;
+const densityListeners = new WeakMap<Window, Set<() => void>>();
 
-const supportsImageSet = (): boolean => {
-	if (supportsImageSetCache !== null) {
-		return supportsImageSetCache;
-	}
-	if (!window.CSS?.supports) {
-		return false;
-	}
-	supportsImageSetCache = window.CSS.supports(
-		'background-image',
-		"image-set(url('data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEA') 1x)",
+function watchDensity(view: Window, listeners: Set<() => void>): void {
+	view.matchMedia(`(resolution: ${view.devicePixelRatio}dppx)`).addEventListener(
+		'change',
+		() => {
+			watchDensity(view, listeners);
+			for (const listener of [...listeners]) listener();
+		},
+		{once: true},
 	);
-	return supportsImageSetCache;
-};
-export const getSpriteSheetBackground = (skinTone?: string): string => {
-	const basePath = getSpriteSheetPath(skinTone);
-	if (supportsImageSet()) {
-		const retinaPath = getSpriteSheetPath(skinTone, {retina: true});
-		return `image-set(url(${basePath}) 1x, url(${retinaPath}) 2x)`;
+}
+
+export function subscribeDevicePixelRatio(view: Window, listener: () => void): () => void {
+	let listeners = densityListeners.get(view);
+	if (listeners === undefined) {
+		listeners = new Set();
+		densityListeners.set(view, listeners);
+		watchDensity(view, listeners);
 	}
-	return `url(${basePath})`;
-};
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
+}

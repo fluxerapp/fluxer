@@ -2149,11 +2149,6 @@ msgstr "Stato {effectiveStatusLabel}"
 msgid "{eightHours} hours"
 msgstr "{eightHours} ore"
 
-#. Error message in the messaging emoji renderer.
-#: src/features/messaging/components/markdown/renderers/EmojiRenderer.tsx
-msgid "{emojiName} (failed to load)"
-msgstr "{emojiName} (caricamento non riuscito)"
-
 #. Screen reader fragment for one reaction on a message, such as "thumbsup, 2 reactions". emojiName is the emoji name, count is how many people reacted with it.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{emojiName}, {count, plural, one {# reaction} other {# reactions}}"

@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+.placeholder {
+	position: absolute;
+	inset: 0;
+	animation: reveal 160ms ease-out 100ms backwards;
+}
+
+@keyframes reveal {
+	from {
+		opacity: 0;
+	}
+}

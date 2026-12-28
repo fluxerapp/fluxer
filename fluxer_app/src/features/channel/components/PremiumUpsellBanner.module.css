@@ -74,3 +74,12 @@
 	font-size: 1.25rem;
 	line-height: 1;
 }
+
+.previewItem .previewEmojiName {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 0.5rem;
+	line-height: 1.2;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

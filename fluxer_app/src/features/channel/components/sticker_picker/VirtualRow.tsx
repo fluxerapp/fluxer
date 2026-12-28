@@ -14,6 +14,7 @@ import {checkStickerAvailability} from '@app/features/expressions/utils/Expressi
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import {StickerContextMenuItems} from '@app/features/ui/action_menu/items/StickerContextMenuItems';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {RecoveringImage} from '@app/features/ui/components/RecoveringImage';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {useLingui} from '@lingui/react/macro';
@@ -102,7 +103,7 @@ const StickerButton: React.FC<StickerButtonProps> = React.memo(
 					role="option"
 					data-flx="channel.sticker-picker.virtual-row.sticker-button.sticker-button.sticker-click"
 				>
-					<img
+					<RecoveringImage
 						src={AvatarUtils.getStickerURL({
 							id: sticker.id,
 							animated: shouldAnimate,

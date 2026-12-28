@@ -305,15 +305,6 @@
 	object-fit: contain;
 }
 
-.emojiImageLoading {
-	color: transparent;
-	object-position: 6.25rem;
-	background-color: var(--background-modifier-accent);
-	background-repeat: no-repeat;
-	background-size: 100% 100%;
-	border-radius: var(--radius-lg);
-}
-
 .spriteEmoji {
 	width: 2rem;
 	height: 2rem;
@@ -321,6 +312,46 @@
 	min-height: 2rem;
 	background-repeat: no-repeat;
 	flex-shrink: 0;
+}
+
+.emojiSlot {
+	display: flex;
+	width: 83.33%;
+	height: 83.33%;
+	max-width: 2.5rem;
+	max-height: 2.5rem;
+	border-radius: var(--radius-md);
+}
+
+.emojiSlotImage {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.emojiSlotText {
+	align-self: center;
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 0.625rem;
+	line-height: 1.2;
+	color: var(--text-primary-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.emojiSlot:has(> [data-loading]),
+.spriteEmoji[data-loading],
+.inspectorEmojiSprite[data-loading] {
+	border-radius: var(--radius-md);
+	background-color: var(--background-modifier-accent);
+	animation: placeholderReveal 160ms ease-out 100ms backwards;
+}
+
+@keyframes placeholderReveal {
+	from {
+		background-color: transparent;
+	}
 }
 
 .horizontalCategories {

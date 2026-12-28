@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {readAttachmentUrlSignature} from '@app/features/messaging/utils/AttachmentCdnUrl';
+import {attachmentCacheKey, stripAttachmentSignature} from '@app/features/messaging/utils/AttachmentCdnUrl';
 import {retainImage} from '@app/features/messaging/utils/ImageRetention';
+import {
+	MEDIA_RETRY_DELAYS_MS,
+	MEDIA_RETRY_FRESH_ROUND_FAILURES,
+	mediaRetryDelayMs,
+} from '@app/features/messaging/utils/MediaRetryConstants';
 import {LRUCache} from 'lru-cache';
 
 export interface CachedImageSize {
@@ -15,51 +20,80 @@ interface ImageSubscriber {
 }
 
 interface ImageCacheEntry {
+	key: string;
 	src: string;
 	loaded: boolean;
 	width: number;
 	height: number;
 	image: HTMLImageElement | null;
 	subscribers: Set<ImageSubscriber>;
-	failedAttempts: number;
-	failedCycles: number;
-	retryDelayMs: number;
+	failures: number;
 	failedUntil: number;
 	loadTimeoutId: number;
-	retryTimeoutId: number;
-	retryResume: (() => void) | null;
-	retryOnSettle: boolean;
-	connectivityListener: (() => void) | null;
 }
 
 const MAX_CACHE_ENTRIES = 1000;
 const MAX_IMAGE_SOURCE_LENGTH = 16 * 1024;
 const MAX_PENDING_IMAGE_CALLBACKS_PER_LOAD = 256;
 const IMAGE_LOAD_TIMEOUT_MS = 30_000;
-const IMAGE_RETRY_ATTEMPT_LIMIT = 2;
-const IMAGE_RETRY_INITIAL_DELAY_MS = 1000;
-const IMAGE_RETRY_MAX_DELAY_MS = IMAGE_RETRY_INITIAL_DELAY_MS * 10;
-const IMAGE_FAILURE_INITIAL_COOLDOWN_MS = 2000;
-const IMAGE_FAILURE_COOLDOWN_MS = 60_000;
-const IMAGE_RECOVERY_ATTENTION_WAKE_INTERVAL_MS = 15_000;
+const IMAGE_RECOVERY_EXPEDITE_INTERVAL_MS = 1000;
+const IMAGE_STUCK_FAILURES = 2;
+
+interface RecoveryWaiter {
+	onLoad: () => void;
+	onStuck: (() => void) | undefined;
+	element: (() => Element | null) | undefined;
+}
 
 interface ImageRecovery {
-	readonly src: string;
-	readonly waiters: Set<() => void>;
+	readonly key: string;
+	src: string;
+	readonly waiters: Set<RecoveryWaiter>;
 	timeoutId: number;
 	cancelLoad: (() => void) | null;
 }
 
+export interface AwaitImageOptions {
+	onStuck?: () => void;
+	element?: () => Element | null;
+}
+
 const recoveries = new Map<string, ImageRecovery>();
+const wakeListeners = new Set<(fresh: boolean) => void>();
 let recoveryWakeListenersInstalled = false;
-let lastAttentionWakeAt = Number.NEGATIVE_INFINITY;
+let lastExpediteAt = Number.NEGATIVE_INFINITY;
+
+const loadedPaths = new Map<string, number>();
 
 const imageCache = new LRUCache<string, ImageCacheEntry>({
 	max: MAX_CACHE_ENTRIES,
 	disposeAfter: (entry: ImageCacheEntry) => {
+		forgetLoadedPath(entry);
 		abandonEntry(entry);
 	},
 });
+
+function identityKey(src: string): string {
+	return stripAttachmentSignature(src);
+}
+
+function pathKeyOf(entry: ImageCacheEntry): string | null {
+	return attachmentCacheKey(entry.src);
+}
+
+function noteLoadedPath(entry: ImageCacheEntry): void {
+	const path = pathKeyOf(entry);
+	if (path !== null) loadedPaths.set(path, (loadedPaths.get(path) ?? 0) + 1);
+}
+
+function forgetLoadedPath(entry: ImageCacheEntry): void {
+	if (!entry.loaded) return;
+	const path = pathKeyOf(entry);
+	if (path === null) return;
+	const count = (loadedPaths.get(path) ?? 0) - 1;
+	if (count > 0) loadedPaths.set(path, count);
+	else loadedPaths.delete(path);
+}
 
 const imageSourceEncoder = new TextEncoder();
 
@@ -84,26 +118,18 @@ const imageHasSource = (image: HTMLImageElement, src: string): boolean => {
 	return image.src === src;
 };
 
-const ownsCacheKey = (entry: ImageCacheEntry): boolean => imageCache.peek(entry.src) === entry;
-
 const isCoolingDown = (entry: ImageCacheEntry): boolean => entry.failedUntil > Date.now();
 
-const isLoadInFlight = (entry: ImageCacheEntry): boolean =>
-	entry.image != null || entry.retryTimeoutId !== 0 || entry.connectivityListener != null;
+const hasGivenUp = (entry: ImageCacheEntry): boolean => entry.failedUntil === Number.POSITIVE_INFINITY;
 
-const failureCooldownMs = (failedCycles: number): number =>
-	Math.min(IMAGE_FAILURE_COOLDOWN_MS, IMAGE_FAILURE_INITIAL_COOLDOWN_MS * 2 ** Math.max(0, failedCycles - 1));
+const isLoadInFlight = (entry: ImageCacheEntry): boolean => entry.image != null;
 
-function clearRetryState(entry: ImageCacheEntry): void {
-	if (entry.retryTimeoutId !== 0) {
-		window.clearTimeout(entry.retryTimeoutId);
-		entry.retryTimeoutId = 0;
-	}
-	entry.retryResume = null;
-	if (entry.connectivityListener != null) {
-		window.removeEventListener('online', entry.connectivityListener);
-		entry.connectivityListener = null;
-	}
+export function isOnScreen(element: Element): boolean {
+	const view = element.ownerDocument.defaultView;
+	if (!element.isConnected || view == null || element.ownerDocument.visibilityState === 'hidden') return false;
+	const rect = element.getBoundingClientRect();
+	if (rect.width === 0 && rect.height === 0) return false;
+	return rect.bottom > 0 && rect.right > 0 && rect.top < view.innerHeight && rect.left < view.innerWidth;
 }
 
 function detachImageLoad(entry: ImageCacheEntry): void {
@@ -137,48 +163,33 @@ function notifySubscribers(entry: ImageCacheEntry, loaded: boolean): void {
 }
 
 function abandonEntry(entry: ImageCacheEntry): void {
-	clearRetryState(entry);
 	detachImageLoad(entry);
 	notifySubscribers(entry, false);
 }
 
-function dropEntry(entry: ImageCacheEntry): void {
-	if (ownsCacheKey(entry)) imageCache.delete(entry.src);
-	abandonEntry(entry);
-}
-
 function failEntry(entry: ImageCacheEntry): void {
-	entry.failedAttempts = 0;
-	entry.failedCycles += 1;
-	entry.retryDelayMs = IMAGE_RETRY_INITIAL_DELAY_MS;
-	entry.failedUntil = Date.now() + failureCooldownMs(entry.failedCycles);
-	entry.retryOnSettle = false;
+	entry.failures += 1;
+	const delay = mediaRetryDelayMs(entry.failures);
+	entry.failedUntil = delay === null ? Number.POSITIVE_INFINITY : Date.now() + delay;
 	abandonEntry(entry);
 }
 
 function settleLoaded(entry: ImageCacheEntry, image: HTMLImageElement): void {
 	retainImage(image);
-	clearRetryState(entry);
 	detachImageLoad(entry);
+	if (!entry.loaded) noteLoadedPath(entry);
+	const recovered = entry.failures > 0;
 	entry.loaded = true;
 	entry.width = image.naturalWidth;
 	entry.height = image.naturalHeight;
-	entry.failedAttempts = 0;
-	entry.failedCycles = 0;
-	entry.retryDelayMs = IMAGE_RETRY_INITIAL_DELAY_MS;
+	entry.failures = 0;
 	entry.failedUntil = 0;
-	entry.retryOnSettle = false;
 	try {
 		notifySubscribers(entry, true);
 	} finally {
-		resolveRecovery(entry.src);
+		resolveRecovery(entry.key);
+		if (recovered) expediteRecoveries();
 	}
-}
-
-function retryDelayForAttempt(entry: ImageCacheEntry): number {
-	const growth = 2 * entry.retryDelayMs * Math.random();
-	entry.retryDelayMs = Math.min(entry.retryDelayMs + growth, IMAGE_RETRY_MAX_DELAY_MS);
-	return entry.retryDelayMs;
 }
 
 function startImageLoad(entry: ImageCacheEntry): void {
@@ -191,88 +202,39 @@ function startImageLoad(entry: ImageCacheEntry): void {
 	}, IMAGE_LOAD_TIMEOUT_MS);
 	image.onload = () => {
 		detachImageLoad(entry);
-		if (!isLoadedImage(image)) {
-			scheduleRetryOrFail(entry);
-			return;
-		}
-		settleLoaded(entry, image);
+		if (isLoadedImage(image)) settleLoaded(entry, image);
+		else failEntry(entry);
 	};
 	image.onerror = () => {
 		detachImageLoad(entry);
-		scheduleRetryOrFail(entry);
+		failEntry(entry);
 	};
 	image.src = entry.src;
 }
 
-function hasLapsedAttachmentSignature(src: string): boolean {
-	const signature = readAttachmentUrlSignature(src);
-	return signature !== null && signature.expiresAtMs <= Date.now();
-}
-
-function scheduleRetryOrFail(entry: ImageCacheEntry): void {
-	if (entry.subscribers.size === 0) {
-		dropEntry(entry);
-		return;
-	}
-	if (entry.failedAttempts >= IMAGE_RETRY_ATTEMPT_LIMIT || hasLapsedAttachmentSignature(entry.src)) {
-		failEntry(entry);
-		return;
-	}
-	entry.failedAttempts += 1;
-	const resume = (): void => {
-		clearRetryState(entry);
-		if (!ownsCacheKey(entry)) {
-			abandonEntry(entry);
-			return;
-		}
-		if (entry.subscribers.size === 0) {
-			dropEntry(entry);
-			return;
-		}
-		startImageLoad(entry);
-	};
-	if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-		entry.connectivityListener = resume;
-		window.addEventListener('online', resume, {once: true});
-		return;
-	}
-	if (entry.retryOnSettle) {
-		entry.retryOnSettle = false;
-		resume();
-		return;
-	}
-	entry.retryResume = resume;
-	entry.retryTimeoutId = window.setTimeout(resume, retryDelayForAttempt(entry));
-}
-
-function expediteRetry(entry: ImageCacheEntry): void {
-	if (entry.retryResume != null) {
-		entry.retryResume();
-		return;
-	}
-	if (entry.image != null) entry.retryOnSettle = true;
-}
-
 function createEntry(src: string): ImageCacheEntry {
 	const entry: ImageCacheEntry = {
+		key: identityKey(src),
 		src,
 		loaded: false,
 		width: 0,
 		height: 0,
 		image: null,
 		subscribers: new Set(),
-		failedAttempts: 0,
-		failedCycles: 0,
-		retryDelayMs: IMAGE_RETRY_INITIAL_DELAY_MS,
+		failures: 0,
 		failedUntil: 0,
 		loadTimeoutId: 0,
-		retryTimeoutId: 0,
-		retryResume: null,
-		retryOnSettle: false,
-		connectivityListener: null,
 	};
-	imageCache.set(src, entry);
+	imageCache.set(entry.key, entry);
 	return entry;
+}
+
+function entryFor(src: string): ImageCacheEntry | undefined {
+	return imageCache.get(identityKey(src));
+}
+
+function peekEntry(src: string): ImageCacheEntry | undefined {
+	return imageCache.peek(identityKey(src));
 }
 
 function rejectImageLoad(onError: (() => void) | undefined): () => void {
@@ -282,42 +244,52 @@ function rejectImageLoad(onError: (() => void) | undefined): () => void {
 
 export function hasImage(src: string | null | undefined): boolean {
 	if (!acceptsImageSource(src)) return false;
-	return imageCache.get(src)?.loaded === true;
+	const entry = entryFor(src);
+	return entry?.loaded === true && entry.src === src;
+}
+
+export function loadedSrcFor(src: string | null | undefined): string | null {
+	if (!acceptsImageSource(src)) return null;
+	const entry = entryFor(src);
+	return entry?.loaded === true ? entry.src : null;
+}
+
+export function hasLoadedImageAtPath(src: string): boolean {
+	const path = attachmentCacheKey(src);
+	return path !== null && loadedPaths.has(path);
 }
 
 export function hasFailedImage(src: string | null | undefined): boolean {
 	if (!acceptsImageSource(src)) return false;
-	const entry = imageCache.peek(src);
-	return entry != null && isCoolingDown(entry);
+	const entry = peekEntry(src);
+	return entry != null && entry.src === src && isCoolingDown(entry);
 }
 
 export function getImageSize(src: string | null | undefined): CachedImageSize | undefined {
 	if (!acceptsImageSource(src)) return undefined;
-	const entry = imageCache.get(src);
+	const entry = entryFor(src);
 	if (entry == null || !entry.loaded || entry.width <= 0 || entry.height <= 0) return undefined;
 	return {width: entry.width, height: entry.height};
 }
 
 export function rememberImage(src: string | null | undefined, image: HTMLImageElement): void {
 	if (!acceptsImageSource(src) || !imageHasSource(image, src) || !isLoadedImage(image)) return;
-	const entry = imageCache.get(src) ?? createEntry(src);
+	const entry = entryFor(src) ?? createEntry(src);
 	if (entry.loaded) return;
+	entry.src = src;
 	settleLoaded(entry, image);
-}
-
-export function forgetImage(src: string | null | undefined): void {
-	if (!acceptsImageSource(src)) return;
-	const entry = imageCache.get(src);
-	if (entry == null) return;
-	dropEntry(entry);
 }
 
 export function loadImage(src: string | null | undefined, onLoad: () => void, onError?: () => void): () => void {
 	if (!acceptsImageSource(src)) return rejectImageLoad(onError);
-	const cached = imageCache.get(src);
+	const cached = entryFor(src);
 	if (cached?.loaded === true) {
 		onLoad();
 		return () => {};
+	}
+	if (cached != null && cached.src !== src && !isLoadInFlight(cached)) {
+		cached.failures = 0;
+		cached.failedUntil = 0;
 	}
 	if (cached != null && (isCoolingDown(cached) || cached.subscribers.size >= MAX_PENDING_IMAGE_CALLBACKS_PER_LOAD)) {
 		return rejectImageLoad(onError);
@@ -326,6 +298,7 @@ export function loadImage(src: string | null | undefined, onLoad: () => void, on
 	const subscriber: ImageSubscriber = {onLoad, onError};
 	entry.subscribers.add(subscriber);
 	if (!isLoadInFlight(entry)) {
+		entry.src = src;
 		entry.failedUntil = 0;
 		startImageLoad(entry);
 	}
@@ -336,22 +309,28 @@ export function loadImage(src: string | null | undefined, onLoad: () => void, on
 
 export function reportImageError(src: string | null | undefined): void {
 	if (!acceptsImageSource(src)) return;
-	const entry = imageCache.get(src) ?? createEntry(src);
+	const entry = entryFor(src) ?? createEntry(src);
 	if (isLoadInFlight(entry) || isCoolingDown(entry)) return;
+	forgetLoadedPath(entry);
 	entry.loaded = false;
 	entry.width = 0;
 	entry.height = 0;
 	failEntry(entry);
 }
 
-export function awaitImage(src: string | null | undefined, onLoad: () => void): () => void {
+export function awaitImage(
+	src: string | null | undefined,
+	onLoad: () => void,
+	options: AwaitImageOptions = {},
+): () => void {
 	if (!acceptsImageSource(src)) return () => {};
 	if (hasImage(src)) {
 		onLoad();
 		return () => {};
 	}
-	const recovery = recoveries.get(src) ?? createRecovery(src);
-	const waiter = (): void => onLoad();
+	const recovery = recoveries.get(identityKey(src)) ?? createRecovery(src);
+	recovery.src = src;
+	const waiter: RecoveryWaiter = {onLoad, onStuck: options.onStuck, element: options.element};
 	recovery.waiters.add(waiter);
 	if (recovery.timeoutId === 0 && recovery.cancelLoad == null) attemptRecovery(recovery);
 	return () => {
@@ -362,8 +341,8 @@ export function awaitImage(src: string | null | undefined, onLoad: () => void): 
 
 function createRecovery(src: string): ImageRecovery {
 	installRecoveryWakeListeners();
-	const recovery: ImageRecovery = {src, waiters: new Set(), timeoutId: 0, cancelLoad: null};
-	recoveries.set(src, recovery);
+	const recovery: ImageRecovery = {key: identityKey(src), src, waiters: new Set(), timeoutId: 0, cancelLoad: null};
+	recoveries.set(recovery.key, recovery);
 	return recovery;
 }
 
@@ -379,22 +358,31 @@ function clearRecoveryWork(recovery: ImageRecovery): void {
 
 function stopRecovery(recovery: ImageRecovery): void {
 	clearRecoveryWork(recovery);
-	if (recoveries.get(recovery.src) === recovery) recoveries.delete(recovery.src);
+	if (recoveries.get(recovery.key) === recovery) recoveries.delete(recovery.key);
 }
 
-function resolveRecovery(src: string): void {
-	const recovery = recoveries.get(src);
+function resolveRecovery(key: string): void {
+	const recovery = recoveries.get(key);
 	if (recovery == null) return;
 	const waiters = [...recovery.waiters];
 	recovery.waiters.clear();
 	stopRecovery(recovery);
-	runCallbacks(waiters);
+	runCallbacks(waiters.map((waiter) => waiter.onLoad));
+}
+
+function reportStuck(recovery: ImageRecovery): void {
+	const entry = imageCache.peek(recovery.key);
+	if (entry == null || entry.failures < IMAGE_STUCK_FAILURES) return;
+	const callbacks: Array<() => void> = [];
+	for (const waiter of recovery.waiters) if (waiter.onStuck) callbacks.push(waiter.onStuck);
+	runCallbacks(callbacks);
 }
 
 function scheduleRecovery(recovery: ImageRecovery): void {
-	if (recoveries.get(recovery.src) !== recovery) return;
-	const entry = imageCache.peek(recovery.src);
-	const delay = entry != null && isCoolingDown(entry) ? entry.failedUntil - Date.now() : IMAGE_RETRY_INITIAL_DELAY_MS;
+	if (recoveries.get(recovery.key) !== recovery) return;
+	const entry = imageCache.peek(recovery.key);
+	if (entry != null && hasGivenUp(entry)) return;
+	const delay = entry != null && isCoolingDown(entry) ? entry.failedUntil - Date.now() : MEDIA_RETRY_DELAYS_MS[0];
 	recovery.timeoutId = window.setTimeout(() => {
 		recovery.timeoutId = 0;
 		attemptRecovery(recovery);
@@ -404,10 +392,10 @@ function scheduleRecovery(recovery: ImageRecovery): void {
 function attemptRecovery(recovery: ImageRecovery): void {
 	clearRecoveryWork(recovery);
 	if (hasImage(recovery.src)) {
-		resolveRecovery(recovery.src);
+		resolveRecovery(recovery.key);
 		return;
 	}
-	const entry = imageCache.peek(recovery.src);
+	const entry = imageCache.peek(recovery.key);
 	if (entry != null && isCoolingDown(entry)) {
 		scheduleRecovery(recovery);
 		return;
@@ -422,38 +410,67 @@ function attemptRecovery(recovery: ImageRecovery): void {
 			settled = true;
 			recovery.cancelLoad = null;
 			scheduleRecovery(recovery);
+			reportStuck(recovery);
 		},
 	);
 	if (!settled) recovery.cancelLoad = cancelLoad;
 }
 
-function wakeRecoveries(): void {
-	for (const recovery of [...recoveries.values()]) {
-		const entry = imageCache.peek(recovery.src);
-		if (recovery.cancelLoad != null) {
-			if (entry != null) expediteRetry(entry);
-			continue;
-		}
-		if (entry != null && !isLoadInFlight(entry)) entry.failedUntil = 0;
-		attemptRecovery(recovery);
+function isRecoveryOnScreen(recovery: ImageRecovery): boolean {
+	for (const waiter of recovery.waiters) {
+		const element = waiter.element?.();
+		if (waiter.element == null || (element != null && isOnScreen(element))) return true;
 	}
+	return false;
 }
 
-function wakeRecoveriesOnAttention(): void {
+function grantFreshRounds(): void {
+	for (const recovery of [...recoveries.values()]) {
+		if (!isRecoveryOnScreen(recovery)) continue;
+		const entry = imageCache.peek(recovery.key);
+		if (entry != null) entry.failures = Math.min(entry.failures, MEDIA_RETRY_FRESH_ROUND_FAILURES);
+		if (recovery.cancelLoad != null) continue;
+		if (entry != null) entry.failedUntil = 0;
+		attemptRecovery(recovery);
+	}
+	runCallbacks([...wakeListeners].map((listener) => () => listener(true)));
+}
+
+function expediteRecoveries(): void {
 	const now = Date.now();
-	if (now - lastAttentionWakeAt < IMAGE_RECOVERY_ATTENTION_WAKE_INTERVAL_MS) return;
-	lastAttentionWakeAt = now;
-	wakeRecoveries();
+	if (now - lastExpediteAt < IMAGE_RECOVERY_EXPEDITE_INTERVAL_MS) return;
+	lastExpediteAt = now;
+	for (const recovery of [...recoveries.values()]) {
+		if (recovery.cancelLoad != null) continue;
+		const entry = imageCache.peek(recovery.key);
+		if (entry == null || hasGivenUp(entry)) continue;
+		entry.failedUntil = 0;
+		attemptRecovery(recovery);
+	}
+	runCallbacks([...wakeListeners].map((listener) => () => listener(false)));
 }
 
 function installRecoveryWakeListeners(): void {
 	if (recoveryWakeListenersInstalled || typeof window === 'undefined') return;
 	recoveryWakeListenersInstalled = true;
-	window.addEventListener('online', wakeRecoveries);
-	window.addEventListener('focus', wakeRecoveriesOnAttention);
+	window.addEventListener('online', grantFreshRounds);
+	onNetworkChange(expediteRecoveries);
 	document.addEventListener('visibilitychange', () => {
-		if (document.visibilityState === 'visible') wakeRecoveriesOnAttention();
+		if (document.visibilityState === 'visible') grantFreshRounds();
 	});
+}
+
+export function onRecoveryWake(listener: (fresh: boolean) => void): () => void {
+	installRecoveryWakeListeners();
+	wakeListeners.add(listener);
+	return () => {
+		wakeListeners.delete(listener);
+	};
+}
+
+export function onNetworkChange(listener: () => void): void {
+	const connection = (navigator as Navigator & {connection?: EventTarget}).connection;
+	connection?.addEventListener('change', listener);
 }
 
 export function pinImage(src: string | null | undefined): () => void {

@@ -530,32 +530,31 @@ function touchMenuGroups(
 	];
 }
 
-const INSPECTOR_THUMB_PX = 32;
-
 const Inspector = observer(({item}: {item: FavoriteItem | null}) => {
 	const {i18n} = useLingui();
-	const [failedThumb, setFailedThumb] = useState<string | null>(null);
 	if (!item) return <div className={styles.inspector} data-flx="favorites.favorites-collection.inspector.empty" />;
-	const thumb = favoriteThumbUrl(item, INSPECTOR_THUMB_PX);
+	const thumb = favoriteThumbUrl(item);
+	const glyph = (
+		<KindGlyph
+			item={item}
+			className={styles.inspectorGlyph}
+			data-flx="favorites.favorites-collection.inspector.glyph"
+		/>
+	);
 	return (
 		<div className={styles.inspector} data-flx="favorites.favorites-collection.inspector">
 			<span className={styles.inspectorThumb} data-flx="favorites.favorites-collection.inspector.thumb">
-				{(!thumb || failedThumb === thumb) && (
-					<KindGlyph
-						item={item}
-						className={styles.inspectorGlyph}
-						data-flx="favorites.favorites-collection.inspector.glyph"
-					/>
-				)}
-				{thumb && failedThumb !== thumb && (
+				{thumb ? (
 					<PickerThumbnail
-						key={thumb}
+						key={item.id}
 						src={thumb}
 						alt=""
 						placeholder={item.placeholder}
-						onError={() => setFailedThumb(thumb)}
+						fallback={glyph}
 						data-flx="favorites.favorites-collection.inspector.thumb-image"
 					/>
+				) : (
+					glyph
 				)}
 			</span>
 			<span className={styles.inspectorText} data-flx="favorites.favorites-collection.inspector.text">

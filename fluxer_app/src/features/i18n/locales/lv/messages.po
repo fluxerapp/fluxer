@@ -2143,11 +2143,6 @@ msgstr "Statuss: {effectiveStatusLabel}"
 msgid "{eightHours} hours"
 msgstr "{eightHours} stundas"
 
-#. Error message in the messaging emoji renderer.
-#: src/features/messaging/components/markdown/renderers/EmojiRenderer.tsx
-msgid "{emojiName} (failed to load)"
-msgstr "{emojiName} (neizdevās ielādēt)"
-
 #. Screen reader fragment for one reaction on a message, such as "thumbsup, 2 reactions". emojiName is the emoji name, count is how many people reacted with it.
 #: src/features/messaging/utils/MessageAccessibleName.ts
 msgid "{emojiName}, {count, plural, one {# reaction} other {# reactions}}"

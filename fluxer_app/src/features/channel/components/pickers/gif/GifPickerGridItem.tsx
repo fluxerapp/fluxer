@@ -7,11 +7,13 @@ import {useGifVideoPool} from '@app/features/channel/components/GifVideoPool';
 import {resolvesToVideo} from '@app/features/channel/components/pickers/gif/GifPickerMediaKind';
 import {selectGifPickerGif} from '@app/features/channel/components/pickers/gif/GifPickerSelect';
 import type {GifPickerGridItemData} from '@app/features/channel/components/pickers/gif/GifPickerTypes';
+import {PICKER_STILL_CSS_PX} from '@app/features/channel/components/pickers/shared/PickerConstants';
 import {PickerThumbnail} from '@app/features/channel/components/pickers/shared/PickerThumbnail';
 import {usePooledVideo} from '@app/features/channel/components/pickers/shared/usePooledVideo';
 import type {Gif} from '@app/features/expressions/commands/GifCommands';
 import * as GifSlugUtils from '@app/features/expressions/utils/GifSlugUtils';
 import * as FavoriteItemCommands from '@app/features/favorites/commands/FavoriteItemCommands';
+import {freshUrl} from '@app/features/favorites/components/FavoriteDisplay';
 import {
 	ADD_TO_FAVORITES_DESCRIPTOR as ADD_TO_FAVORITES_COLLECTION_DESCRIPTOR,
 	REMOVE_FROM_FAVORITES_DESCRIPTOR as REMOVE_FROM_FAVORITES_COLLECTION_DESCRIPTOR,
@@ -24,8 +26,7 @@ import {
 } from '@app/features/favorites/utils/FavoriteTargets';
 
 import {isKeyboardActivationKey} from '@app/features/input/utils/KeyboardUtils';
-import {buildStaticGifPreviewURL} from '@app/features/messaging/utils/MediaProxyUtils';
-import {decodeThumbHashDataURL} from '@app/features/messaging/utils/ThumbHashUtils';
+import {buildStaticGifPreviewURL, snapMediaProxyImageSize} from '@app/features/messaging/utils/MediaProxyUtils';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
@@ -64,7 +65,6 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 	onShowTrending,
 	onSearchCategory,
 	isFocused = false,
-	isInViewport,
 	itemKey,
 }: {
 	item: GifPickerGridItemData;
@@ -84,7 +84,6 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 	onShowTrending: () => void;
 	onSearchCategory: (term: string) => void;
 	isFocused?: boolean;
-	isInViewport: boolean;
 	itemKey?: string;
 }) {
 	const {i18n} = useLingui();
@@ -215,7 +214,6 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 						alt=""
 						isHovering={isHovering}
 						isFocused={isFocused}
-						isInViewport={isInViewport}
 						data-flx="channel.pickers.gif.gif-picker-grid-item.category-media"
 					/>
 				)}
@@ -297,7 +295,6 @@ export const GifPickerGridItem = observer(function GifPickerGridItem({
 					alt={gif.title || ''}
 					isHovering={isHovering}
 					isFocused={isFocused}
-					isInViewport={isInViewport}
 					data-flx="channel.pickers.gif.gif-picker-grid-item.gif-media"
 				/>
 				<div
@@ -354,7 +351,6 @@ export const GifTileMedia = observer(function GifTileMedia({
 	alt,
 	isHovering,
 	isFocused,
-	isInViewport,
 	className = clsx(styles.gifMediaContainer, styles.gifMediaContainerPlaceholder),
 }: {
 	proxySrc: string | null;
@@ -364,24 +360,23 @@ export const GifTileMedia = observer(function GifTileMedia({
 	alt: string;
 	isHovering: boolean;
 	isFocused: boolean;
-	isInViewport: boolean;
 	className?: string;
 }) {
 	const videoPool = useGifVideoPool();
 	const videoContainerRef = useRef<HTMLDivElement>(null);
-	const hasProxySrc = proxySrc !== null && proxySrc.length > 0;
-	const usesVideoElement = hasProxySrc && resolvesToVideo(contentType, proxySrc, mediaSourceUrl);
-	const videoThumbHashURL = decodeThumbHashDataURL(usesVideoElement ? placeholder : null);
-	const hasThumbnailContent = hasProxySrc || placeholder !== null;
+	const playableSrc = proxySrc ? freshUrl(proxySrc) : '';
+	const hasProxySrc = playableSrc.length > 0;
+	const usesVideoElement = hasProxySrc && resolvesToVideo(contentType, playableSrc, mediaSourceUrl);
 	const shouldAnimate = Accessibility.animateGifPicker || isHovering || isFocused;
-	const stillSrc = !Accessibility.animateGifPicker && proxySrc ? buildStaticGifPreviewURL(proxySrc) : null;
-	const thumbnailSrc = (shouldAnimate ? proxySrc : stillSrc) ?? '';
+	const stillSrc = hasProxySrc
+		? buildStaticGifPreviewURL(playableSrc, snapMediaProxyImageSize(PICKER_STILL_CSS_PX))
+		: '';
 	usePooledVideo({
-		src: usesVideoElement ? proxySrc : null,
+		src: usesVideoElement ? playableSrc : null,
 		containerRef: videoContainerRef,
 		videoPool,
 		autoPlay: true,
-		enabled: usesVideoElement && isInViewport && shouldAnimate,
+		enabled: usesVideoElement && shouldAnimate,
 		wholeFile: true,
 	});
 	return (
@@ -392,29 +387,18 @@ export const GifTileMedia = observer(function GifTileMedia({
 					className={styles.gifVideoContainer}
 					data-flx="channel.pickers.gif.gif-tile-media.gif-video-container"
 				>
-					{stillSrc !== null ? (
-						<PickerThumbnail
-							src={stillSrc}
-							alt=""
-							className={styles.gif}
-							placeholder={placeholder}
-							data-flx="channel.pickers.gif.gif-tile-media.still"
-						/>
-					) : (
-						videoThumbHashURL != null && (
-							<img
-								src={videoThumbHashURL}
-								alt=""
-								aria-hidden
-								data-flx="channel.pickers.gif.gif-tile-media.thumb-hash"
-							/>
-						)
-					)}
+					<PickerThumbnail
+						src={stillSrc}
+						alt=""
+						className={styles.gif}
+						placeholder={placeholder}
+						data-flx="channel.pickers.gif.gif-tile-media.still"
+					/>
 				</div>
 			) : (
-				hasThumbnailContent && (
+				(hasProxySrc || placeholder !== null) && (
 					<PickerThumbnail
-						src={thumbnailSrc}
+						src={shouldAnimate ? playableSrc : stillSrc}
 						alt={alt}
 						className={styles.gif}
 						placeholder={placeholder}

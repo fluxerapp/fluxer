@@ -5,7 +5,7 @@ import {useApiAttachmentSource} from '@app/features/messaging/hooks/useApiAttach
 import AttachmentUrlRefresher, {sameAttachmentSource} from '@app/features/messaging/state/AttachmentUrlRefresher';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
 import {decodeThumbHashDataURL} from '@app/features/messaging/utils/ThumbHashUtils';
-import {type SyntheticEvent, useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {type SyntheticEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 type MediaLoadingElement = HTMLImageElement | HTMLVideoElement;
 type MediaElementStatus = 'loaded' | 'error' | 'pending';
@@ -14,6 +14,7 @@ export interface MediaLoadingState {
 	src: string | undefined;
 	loaded: boolean;
 	error: boolean;
+	stuck: boolean;
 	cached: boolean;
 	cachedOnMount: boolean;
 	thumbHashURL?: string;
@@ -123,6 +124,17 @@ function pendingMediaLoadingState(src: string, loadEnabled: boolean): MediaLoadi
 	return {src, loadEnabled, cached: false, loaded: false, error: false};
 }
 
+function keepIfSame(next: MediaLoadingSourceState): (current: MediaLoadingSourceState) => MediaLoadingSourceState {
+	return (current) =>
+		current.src === next.src &&
+		current.loadEnabled === next.loadEnabled &&
+		current.cached === next.cached &&
+		current.loaded === next.loaded &&
+		current.error === next.error
+			? current
+			: next;
+}
+
 export function useMediaLoading(
 	requestedSrc: string,
 	placeholder?: string,
@@ -130,10 +142,10 @@ export function useMediaLoading(
 ): MediaLoadingState {
 	const {enabled = true} = options;
 	const {src: displaySrc, failed: fetchFailed} = useApiAttachmentSource(requestedSrc, enabled);
-	const src = displaySrc ?? '';
+	const wantedSrc = displaySrc ?? '';
 	const mediaElementRef = useRef<MediaLoadingElement | null>(null);
-	const refreshedSourceRef = useRef<string | null>(null);
-	const loadEnabled = enabled && src.length > 0;
+	const loadEnabled = enabled && wantedSrc.length > 0;
+	const src = (loadEnabled ? ImageCacheUtils.loadedSrcFor(wantedSrc) : null) ?? wantedSrc;
 	const sourceIdentity = useMemo<MediaLoadingSourceIdentity>(() => ({src, loadEnabled}), [loadEnabled, src]);
 	const committedSourceIdentityRef = useRef(sourceIdentity);
 	const initialCached = loadEnabled && (ImageCacheUtils.hasImage(src) || wasShownBeforeRestart(src));
@@ -143,6 +155,7 @@ export function useMediaLoading(
 		cached: initialCached,
 	}));
 	const cachedOnMount = cacheAtMount.src === src && cacheAtMount.loadEnabled === loadEnabled && cacheAtMount.cached;
+	const [stuckSrc, setStuckSrc] = useState<string | null>(null);
 	const [sourceState, setSourceState] = useState<MediaLoadingSourceState>(() =>
 		createMediaLoadingSourceState(src, loadEnabled, initialCached),
 	);
@@ -156,7 +169,7 @@ export function useMediaLoading(
 	useLayoutEffect(() => {
 		committedSourceIdentityRef.current = sourceIdentity;
 		if (!loadEnabled) {
-			setSourceState(pendingMediaLoadingState(src, loadEnabled));
+			setSourceState(keepIfSame(pendingMediaLoadingState(src, loadEnabled)));
 			return;
 		}
 		const element = mediaElementRef.current;
@@ -164,21 +177,23 @@ export function useMediaLoading(
 			const status = getMediaElementStatus(element);
 			if (status === 'loaded') {
 				if (element != null && isImageElement(element)) ImageCacheUtils.rememberImage(src, element);
-				setSourceState({src, loadEnabled, cached: true, loaded: true, error: false});
+				setSourceState(keepIfSame({src, loadEnabled, cached: true, loaded: true, error: false}));
 				return;
 			}
 			if (status === 'error') {
-				ImageCacheUtils.forgetImage(src);
+				if (element != null && isImageElement(element)) ImageCacheUtils.reportImageError(src);
 				forgetRestoredImageSource(src);
-				setSourceState({src, loadEnabled, cached: false, loaded: false, error: true});
+				setSourceState(keepIfSame({src, loadEnabled, cached: false, loaded: false, error: true}));
 				return;
 			}
 		}
 		const cached = ImageCacheUtils.hasImage(src) || wasShownBeforeRestart(src);
 		setSourceState((currentState) =>
-			keepsLoadedState(currentState, src, loadEnabled)
-				? {...currentState, src}
-				: createMediaLoadingSourceState(src, loadEnabled, cached),
+			keepIfSame(
+				keepsLoadedState(currentState, src, loadEnabled)
+					? {...currentState, src}
+					: createMediaLoadingSourceState(src, loadEnabled, cached),
+			)(currentState),
 		);
 	}, [loadEnabled, sourceIdentity, src]);
 	const onLoad = useCallback(
@@ -198,12 +213,9 @@ export function useMediaLoading(
 			if (!sourceIdentityMatches(committedSourceIdentityRef.current, sourceIdentity)) return;
 			if (mediaElementRef.current !== element) return;
 			if (!mediaElementMatchesSource(element, src)) return;
-			ImageCacheUtils.forgetImage(src);
+			if (isImageElement(element)) ImageCacheUtils.reportImageError(src);
 			forgetRestoredImageSource(src);
-			if (refreshedSourceRef.current !== src) {
-				refreshedSourceRef.current = src;
-				void AttachmentUrlRefresher.refresh(requestedSrc, {force: true});
-			}
+			void AttachmentUrlRefresher.refresh(requestedSrc);
 			setSourceState((currentState) => {
 				if (currentState.src === src && currentState.loadEnabled === loadEnabled && currentState.loaded) {
 					return {...currentState, cached: false};
@@ -213,10 +225,34 @@ export function useMediaLoading(
 		},
 		[loadEnabled, requestedSrc, sourceIdentity, src],
 	);
+	const recovering = currentSourceState.error && loadEnabled;
+	useEffect(() => {
+		if (!recovering) return;
+		const element = mediaElementRef.current;
+		if (element == null || !isImageElement(element)) return;
+		return ImageCacheUtils.awaitImage(
+			src,
+			() => {
+				if (!sourceIdentityMatches(committedSourceIdentityRef.current, sourceIdentity)) return;
+				setStuckSrc(null);
+				setSourceState(createMediaLoadingSourceState(src, loadEnabled, true));
+				const current = mediaElementRef.current;
+				if (current != null && isImageElement(current) && mediaElementMatchesSource(current, src)) current.src = src;
+			},
+			{
+				onStuck: () => {
+					void AttachmentUrlRefresher.refresh(requestedSrc, {force: true});
+					setStuckSrc(src);
+				},
+				element: () => mediaElementRef.current?.parentElement ?? null,
+			},
+		);
+	}, [recovering, loadEnabled, requestedSrc, sourceIdentity, src]);
 	return {
-		src: displaySrc,
+		src: displaySrc === undefined ? undefined : src,
 		loaded: currentSourceState.loaded,
 		error: currentSourceState.error || fetchFailed,
+		stuck: (recovering && stuckSrc === src) || fetchFailed,
 		cached: currentSourceState.cached,
 		cachedOnMount,
 		thumbHashURL,

@@ -3,75 +3,64 @@
 import styles from '@app/features/channel/components/EmojiPicker.module.css';
 import {
 	getEmojiSpriteSheetLayout,
-	getSpriteSheetBackground,
+	getSpriteSheetUrl,
+	subscribeDevicePixelRatio,
 } from '@app/features/channel/components/emoji_picker/EmojiPickerConstants';
 import EmojiPicker, {getEmojiUsageKey} from '@app/features/emoji/state/EmojiPicker';
 import type {FlatEmoji} from '@app/features/emoji/types/EmojiTypes';
 import type {AvailabilityCheck} from '@app/features/expressions/utils/ExpressionPermissionUtils';
 import {getEmojiDisplayDataWithSkinTone} from '@app/features/expressions/utils/SkinToneUtils';
 import UnicodeEmojis, {EMOJI_SPRITES} from '@app/features/expressions/utils/UnicodeEmojis';
-import {loadImage} from '@app/features/messaging/utils/ImageCacheUtils';
 import {getEmojiRenderUrl} from '@app/features/messaging/utils/markdown/EmojiDetector';
 import {EmojiContextMenuItems} from '@app/features/ui/action_menu/items/EmojiContextMenuItems';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {EmojiImage, useImageReady} from '@app/features/ui/components/RecoveringImage';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {isFirefoxBrowser} from '@app/features/ui/utils/NativeUtils';
 import {clsx} from 'clsx';
-import React, {useEffect, useImperativeHandle, useMemo, useRef} from 'react';
+import React, {useCallback, useEffect, useImperativeHandle, useMemo, useRef, useSyncExternalStore} from 'react';
 
-type PickerEmojiImageProps = React.ImgHTMLAttributes<HTMLImageElement> & {
-	src: string;
-	alt: string;
-};
-
-const PICKER_IMAGE_RETRY_LIMIT = 3;
-
-const PickerEmojiImage = ({src, alt, ...props}: PickerEmojiImageProps) => {
-	const imageRef = useRef<HTMLImageElement | null>(null);
-	const hasLoadedRef = useRef(false);
-	const retriesRef = useRef(0);
-	const cancelRetryRef = useRef<(() => void) | null>(null);
-	useEffect(() => {
-		retriesRef.current = 0;
-		return () => {
-			cancelRetryRef.current?.();
-			cancelRetryRef.current = null;
-		};
-	}, [src]);
-	const handleError = () => {
-		if (retriesRef.current >= PICKER_IMAGE_RETRY_LIMIT) {
-			return;
-		}
-		retriesRef.current += 1;
-		cancelRetryRef.current?.();
-		cancelRetryRef.current = loadImage(src, () => {
-			cancelRetryRef.current = null;
-			const image = imageRef.current;
-			if (image != null && image.getAttribute('src') === src) {
-				image.src = src;
-			}
-		});
-	};
-	const handleLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
-		const view = event.currentTarget?.ownerDocument?.defaultView ?? window;
-		view.requestAnimationFrame(() => {
-			if (imageRef.current == null) {
-				return;
-			}
-			hasLoadedRef.current = true;
-			imageRef.current.classList.remove(styles.emojiImageLoading);
-		});
-	};
-	return (
-		<img
-			data-flx="channel.emoji-picker.emoji-renderer.picker-emoji-image.emoji-image"
-			{...props}
-			ref={imageRef}
+const PickerEmojiImage = ({src, alt, 'data-flx': flx}: {src: string; alt: string; 'data-flx': string}) => (
+	<span className={styles.emojiSlot} data-flx="channel.emoji-picker.emoji-renderer.emoji-slot">
+		<EmojiImage
 			src={src}
 			alt={alt}
-			className={hasLoadedRef.current ? styles.emojiImage : clsx(styles.emojiImage, styles.emojiImageLoading)}
-			onLoad={hasLoadedRef.current ? undefined : handleLoad}
-			onError={hasLoadedRef.current ? undefined : handleError}
+			text={`:${alt}:`}
+			className={styles.emojiSlotImage}
+			textClassName={styles.emojiSlotText}
+			data-flx={flx}
+		/>
+	</span>
+);
+
+export const SpriteSheetEmoji = ({
+	skinTone,
+	layout,
+	className,
+	'data-flx': flx,
+}: {
+	skinTone: string;
+	layout: React.CSSProperties;
+	className: string;
+	'data-flx': string;
+}) => {
+	const ref = useRef<HTMLDivElement>(null);
+	const devicePixelRatio = useSyncExternalStore(
+		useCallback(
+			(listener: () => void) => subscribeDevicePixelRatio(ref.current?.ownerDocument.defaultView ?? window, listener),
+			[],
+		),
+		() => (ref.current?.ownerDocument.defaultView ?? window).devicePixelRatio,
+	);
+	const sheetUrl = getSpriteSheetUrl(skinTone, devicePixelRatio);
+	const ready = useImageReady(sheetUrl);
+	return (
+		<div
+			ref={ref}
+			className={className}
+			style={ready ? {...layout, backgroundImage: `url(${sheetUrl})`} : layout}
+			data-loading={ready ? undefined : true}
+			data-flx={flx}
 		/>
 	);
 };
@@ -219,14 +208,11 @@ export const EmojiRenderer = React.forwardRef<HTMLButtonElement, EmojiRendererPr
 		}
 		const perRow = hasSkinTones ? EMOJI_SPRITES.SkinTonePerRow : EMOJI_SPRITES.BasePerRow;
 		const rows = Math.ceil((hasSkinTones ? UnicodeEmojis.skinToneSpriteCount : UnicodeEmojis.baseSpriteCount) / perRow);
-		const spriteStyle = {
-			backgroundImage: getSpriteSheetBackground(hasSkinTones ? skinTone : ''),
-			...getEmojiSpriteSheetLayout(index, perRow, rows),
-		};
 		return renderButton(
-			<div
+			<SpriteSheetEmoji
+				skinTone={hasSkinTones ? skinTone : ''}
+				layout={getEmojiSpriteSheetLayout(index, perRow, rows)}
 				className={styles.spriteEmoji}
-				style={spriteStyle}
 				data-flx="channel.emoji-picker.emoji-renderer.sprite-emoji"
 			/>,
 		);

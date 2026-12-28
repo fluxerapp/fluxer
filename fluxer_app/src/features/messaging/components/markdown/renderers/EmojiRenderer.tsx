@@ -18,20 +18,13 @@ import type {EmojiNode} from '@app/features/messaging/utils/markdown/parser/Node
 import {EmojiContextMenuItems, EmojiInlineMenuItems} from '@app/features/ui/action_menu/items/EmojiContextMenuItems';
 import {MessageContextMenu} from '@app/features/ui/action_menu/MessageContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
+import {EmojiImage} from '@app/features/ui/components/RecoveringImage';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
-import {msg} from '@lingui/core/macro';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 import {useCallback, useMemo, useState} from 'react';
-
-const EMOJI_FAILED_TO_LOAD_DESCRIPTOR = msg({
-	message: '{emojiName} (failed to load)',
-	comment: 'Error message in the messaging emoji renderer.',
-});
-
-const FAILED_EMOJI_STYLE: React.CSSProperties = {opacity: 0.5};
 
 interface EmojiBottomSheetState {
 	isOpen: boolean;
@@ -53,7 +46,6 @@ export const EmojiRenderer = observer(function EmojiRenderer({
 		isOpen: false,
 		emoji: null,
 	});
-	const [failedUrl, setFailedUrl] = useState<string | null>(null);
 	const messageView = useMaybeMessageViewContext();
 	const isAnimatable = emojiData.isAnimatable;
 	const shouldAnimate = useShouldAnimate({
@@ -140,9 +132,6 @@ export const EmojiRenderer = observer(function EmojiRenderer({
 		node.kind.name,
 		standardEmojiSurrogate,
 	]);
-	const handleImageError = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
-		setFailedUrl((e.target as HTMLImageElement).getAttribute('src'));
-	}, []);
 	const handleContextMenu = useCallback(
 		(e: React.MouseEvent) => {
 			if (!isCustomEmoji || !emojiData.id) return;
@@ -180,10 +169,7 @@ export const EmojiRenderer = observer(function EmojiRenderer({
 		},
 		[buildEmojiForMenu, emojiData.id, emojiRecord, isCustomEmoji, channelId, messageId, i18n],
 	);
-	const hasFailed = emojiUrl != null && failedUrl === emojiUrl;
-	const accessibleName = hasFailed
-		? i18n._(EMOJI_FAILED_TO_LOAD_DESCRIPTOR, {emojiName: emojiData.label})
-		: emojiData.label;
+	const accessibleName = emojiData.label;
 	const emojiIdentityAttributes = {
 		'data-message-id': messageId,
 		'data-message-emoji': 'true',
@@ -196,15 +182,15 @@ export const EmojiRenderer = observer(function EmojiRenderer({
 			: node.kind.raw;
 	const renderEmojiElement = (contextMenu: boolean, dataFlx: string) =>
 		emojiUrl ? (
-			<img
+			<EmojiImage
 				draggable={false}
 				className={className}
+				text={isCustomEmoji ? `:${node.kind.name}:` : fallbackEmojiText}
+				textClassName={fallbackEmojiClassName}
 				alt={emojiCopyText}
 				aria-label={accessibleName}
 				src={emojiUrl}
-				style={hasFailed ? FAILED_EMOJI_STYLE : undefined}
 				{...emojiIdentityAttributes}
-				onError={handleImageError}
 				onContextMenu={contextMenu ? handleContextMenu : undefined}
 				loading="eager"
 				data-flx={dataFlx}
