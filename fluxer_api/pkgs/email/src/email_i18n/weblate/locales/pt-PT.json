@@ -64,7 +64,7 @@
 	"email_change_original": {
 		"expiry": "Este código expira daqui a {minutes, plural, one {# minuto} many {# minutos} other {# minutos}}.",
 		"footer_reason": "Recebeste este e-mail porque alguém pediu para alterar o endereço de e-mail da tua conta do {product_name}.",
-		"intro": "Para alterares o endereço de e-mail da tua conta do {product_name}, introduz este código na aplicação.",
+		"intro": "Introduz este código na aplicação para alterares o endereço de e-mail da tua conta do {product_name}.",
 		"note": "Se não pediste isto, altera já a tua palavra-passe.\nNão precisas de responder a este e-mail.",
 		"signoff": "A equipa do {product_name}",
 		"subject": "Confirma a alteração do teu e-mail do {product_name}"
@@ -166,7 +166,7 @@
 	"mfa_backup_codes_view": {
 		"expiry": "Este código expira daqui a {minutes, plural, one {# minuto} many {# minutos} other {# minutos}}.",
 		"footer_reason": "Recebeste este e-mail porque alguém pediu para ver os códigos de segurança da tua conta do {product_name}.",
-		"intro": "Para veres os teus códigos de segurança do {product_name}, introduz este código na aplicação.",
+		"intro": "Introduz este código na aplicação para veres os teus códigos de segurança do {product_name}.",
 		"note": "Se não pediste isto, alguém pode ter acesso à tua conta. Altera já a tua palavra-passe.\nNão precisas de responder a este e-mail.",
 		"signoff": "A equipa do {product_name}",
 		"subject": "Confirma o acesso aos teus códigos de segurança do {product_name}"
@@ -174,7 +174,7 @@
 	"password_change_verification": {
 		"expiry": "Este código expira daqui a {minutes, plural, one {# minuto} many {# minutos} other {# minutos}}.",
 		"footer_reason": "Recebeste este e-mail porque alguém pediu para alterar a palavra-passe da tua conta do {product_name}.",
-		"intro": "Para alterares a tua palavra-passe do {product_name}, introduz este código na aplicação.",
+		"intro": "Introduz este código na aplicação para alterares a tua palavra-passe do {product_name}.",
 		"note": "Se não pediste isto, alguém pode ter acesso à tua conta. Altera já a tua palavra-passe e ativa a autenticação de dois fatores.\nNão precisas de responder a este e-mail.",
 		"signoff": "A equipa do {product_name}",
 		"subject": "Confirma a alteração da tua palavra-passe do {product_name}"
@@ -289,7 +289,7 @@
 		"form_title": "Formulário de livre resolução",
 		"gift_note": "A ligação da tua oferta está nas definições, em «Ofertas». Copia-a daí e envia-a à pessoa a quem queres oferecer o {premiumName}. Qualquer pessoa com a ligação pode resgatá-la.",
 		"heading": "{gift, select, yes {Recibo da tua oferta do {premiumName}} other {Recibo do {premiumName}}}",
-		"held_gift_note": "",
+		"held_gift_note": "{giftCount, plural, =1 {O teu presente está à espera nas tuas definições, em \"Presentes\". Envia-o a alguém a partir de lá quando puderes.} other {Os teus # presentes estão à espera nas tuas definições, em \"Presentes\". Envia-os a alguém a partir de lá quando puderes.}}",
 		"intro": "{document, select, yes {{gift, select, yes {Obrigado por comprares uma oferta do {premiumName}.} other {Obrigado pelo teu pagamento.}}} other {{gift, select, yes {Obrigado por comprares uma oferta do {premiumName}. Este e-mail é o teu recibo.} other {Obrigado pelo teu pagamento. Este e-mail é o teu recibo.}}}}",
 		"invoice_label": "Número da fatura",
 		"manage_link": "Gerir a tua subscrição",
@@ -301,13 +301,13 @@
 		"preheader": "{amountFormatted} pagos pelo {premiumName}",
 		"product_label": "Produto",
 		"product_value": "{plan, select, monthly {{premiumName}, mensal} yearly {{premiumName}, anual} gift_1_month {Oferta do {premiumName}, 1 mês} gift_1_year {Oferta do {premiumName}, 1 ano} other {{premiumName}}}",
-		"quantity_label": "",
+		"quantity_label": "Quantidade",
 		"quantity_value": "",
 		"reverse_charge": "Não foi cobrado IVA porque se aplica a autoliquidação. A fatura tem os detalhes.",
 		"seller": "{sellerDetails} Escreve-nos para {sellerAddress} ou envia um e-mail para <mail>{sellerEmail}</mail>.",
 		"seller_short": "Vendedor: {sellerLine}, {sellerAddress}, <mail>{sellerEmail}</mail>",
 		"signoff": "A equipa do {product_name}",
-		"six_month_gift_product_value": "",
+		"six_month_gift_product_value": "Presente de {premiumName}, 6 meses",
 		"subject": "{gift, select, yes {O recibo da tua oferta do {premiumName} do {product_name}} other {O teu recibo do {premiumName} do {product_name}}}",
 		"tax_added": "{taxFormatted} de impostos acrescentados ao preço",
 		"tax_included": "Inclui {taxFormatted} de impostos",
@@ -336,7 +336,7 @@
 		"product_value": "{plan, select, monthly {{premiumName}, mensal} yearly {{premiumName}, anual} gift_1_month {Oferta do {premiumName}, 1 mês} gift_1_year {Oferta do {premiumName}, 1 ano} other {{premiumName}}}",
 		"refund_label": "Reembolsado",
 		"signoff": "A equipa do {product_name}",
-		"six_month_gift_product_value": "",
+		"six_month_gift_product_value": "Presente de {premiumName}, 6 meses",
 		"subject": "O reembolso do teu {premiumName} do {product_name}"
 	},
 	"plutonium_renewal_notice": {
