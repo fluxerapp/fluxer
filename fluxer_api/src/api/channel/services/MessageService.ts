@@ -164,6 +164,8 @@ export class MessageService {
 			mentionService: this.mention,
 			messageWriteLock: this.writeLock,
 			crosspostPropagation: this.crosspostPropagation,
+			storageService,
+			purgeQueue,
 		});
 		this.deletion = new MessageDeleteService({
 			channelRepository,

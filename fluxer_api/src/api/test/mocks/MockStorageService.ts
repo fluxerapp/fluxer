@@ -346,6 +346,24 @@ export class MockStorageService implements IStorageService {
 		return matches;
 	}
 
+	async listPrefixes(params: {bucket: string; prefix: string; startAfter?: string; limit: number}): Promise<{
+		prefixes: Array<string>;
+		truncated: boolean;
+	}> {
+		const keyOffset = params.bucket.length + OBJECT_ID_SEPARATOR.length;
+		const prefixes = new Set<string>();
+		for (const id of this.objects.keys()) {
+			if (!id.startsWith(this.objectId(params.bucket, params.prefix))) continue;
+			const rest = id.slice(keyOffset + params.prefix.length);
+			const slash = rest.indexOf('/');
+			if (slash > 0) prefixes.add(`${params.prefix}${rest.slice(0, slash + 1)}`);
+		}
+		const sorted = [...prefixes]
+			.filter((prefix) => params.startAfter === undefined || prefix > params.startAfter)
+			.sort(compareText);
+		return {prefixes: sorted.slice(0, params.limit), truncated: sorted.length > params.limit};
+	}
+
 	async createMultipartUpload(params: {bucket: string; key: string; contentType?: string}): Promise<{
 		uploadId: string;
 	}> {

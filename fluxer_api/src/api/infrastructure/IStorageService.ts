@@ -190,6 +190,10 @@ export interface IStorageService {
 			lastModified?: Date;
 		}>
 	>;
+	listPrefixes(params: {bucket: string; prefix: string; startAfter?: string; limit: number}): Promise<{
+		prefixes: Array<string>;
+		truncated: boolean;
+	}>;
 	createMultipartUpload(params: {bucket: string; key: string; contentType?: string}): Promise<{
 		uploadId: string;
 	}>;

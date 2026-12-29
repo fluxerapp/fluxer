@@ -281,6 +281,20 @@ export class DualStoreStorageService implements IStorageService {
 		return params.maxObjects === undefined ? all : all.slice(0, params.maxObjects);
 	}
 
+	async listPrefixes(params: {bucket: string; prefix: string; startAfter?: string; limit: number}): Promise<{
+		prefixes: Array<string>;
+		truncated: boolean;
+	}> {
+		const fromPrimary = await this.primary.listPrefixes({...params, bucket: this.p(params.bucket)});
+		if (!this.fallbackReadsEnabled) return fromPrimary;
+		const fromFallback = await this.fallback.listPrefixes({...params, bucket: this.f(params.bucket)});
+		const merged = [...new Set([...fromPrimary.prefixes, ...fromFallback.prefixes])].sort(compareKeys);
+		return {
+			prefixes: merged.slice(0, params.limit),
+			truncated: fromPrimary.truncated || fromFallback.truncated || merged.length > params.limit,
+		};
+	}
+
 	createMultipartUpload(params: {bucket: string; key: string; contentType?: string}): Promise<{uploadId: string}> {
 		return this.primary.createMultipartUpload({...params, bucket: this.p(params.bucket)});
 	}

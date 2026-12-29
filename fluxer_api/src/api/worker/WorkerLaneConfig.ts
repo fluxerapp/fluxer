@@ -132,6 +132,7 @@ const LANE_CONFIG = {
 			'repairThreadIndexes',
 			'deleteChannelThreads',
 			'purgeChannelMessages',
+			'sweepOrphanAttachments',
 			'dropDeletedReplyPings',
 			'removeThreadMembershipsForGuildMember',
 			'syncThreadSearchDocument',

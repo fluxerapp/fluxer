@@ -105,6 +105,10 @@ export class ChangeFeedStorageService implements IStorageService {
 		return this.inner.listObjects(...args);
 	}
 
+	listPrefixes(...args: Params<'listPrefixes'>): Result<'listPrefixes'> {
+		return this.inner.listPrefixes(...args);
+	}
+
 	createMultipartUpload(...args: Params<'createMultipartUpload'>): Result<'createMultipartUpload'> {
 		return this.inner.createMultipartUpload(...args);
 	}
