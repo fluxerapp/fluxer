@@ -329,6 +329,12 @@ jobs:
           cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
           --step set_workdir_unix
 
+      - name: Prepare hosted runner (macOS)
+        if: matrix.platform == 'macos'
+        run: >-
+          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
+          --step prepare_macos_runner
+
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -364,7 +370,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: source/target/native-cache
-          key: ${{ runner.os }}-${{ matrix.arch }}-fluxer-voice-native-${{ hashFiles('source/fluxer_voice/desktop/third-party/build-ffmpeg.sh', 'source/fluxer_voice/desktop/third-party/tarballs.lock', 'source/fluxer_voice/desktop/third-party/check-ffmpeg.c', 'source/fluxer_voice/dave/src/link_lines.rs') }}
+          key: ${{ matrix.os }}-${{ matrix.arch }}-fluxer-voice-native-${{ hashFiles('source/fluxer_voice/desktop/third-party/build-ffmpeg.sh', 'source/fluxer_voice/desktop/third-party/tarballs.lock', 'source/fluxer_voice/desktop/third-party/check-ffmpeg.c', 'source/fluxer_voice/dave/src/link_lines.rs') }}
 
       - name: Install Python setuptools (Windows ARM64)
         if: matrix.platform == 'windows' && matrix.arch == 'arm64'
@@ -473,6 +479,12 @@ jobs:
         run: >-
           cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
           --step build_app_macos
+
+      - name: Remove signing keychain (macOS)
+        if: always() && matrix.platform == 'macos'
+        run: >-
+          cargo run --locked --quiet --manifest-path ${{ github.workspace }}/_ci/tools/ci/Cargo.toml -- build-desktop
+          --step remove_signing_keychain
 
       - name: Verify macOS artifact (bundle ID + profile + signature)
         if: matrix.platform == 'macos'

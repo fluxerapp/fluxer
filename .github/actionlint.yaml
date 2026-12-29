@@ -2,6 +2,6 @@ self-hosted-runner:
   labels:
     - blacksmith-4vcpu-ubuntu-2404
     - blacksmith-16vcpu-ubuntu-2404
-    - fluxer-desktop-macos-arm64
+    - xcode-27
 
 config-variables: null
