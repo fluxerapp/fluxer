@@ -20191,14 +20191,18 @@ msgstr "Формы"
 msgid "Forum"
 msgstr "Форум"
 
-#. Desktop tabs. Button that goes forward in the history of the current tab.
 #. Message context menu item that opens the forward-to-channel picker.
 #. Tooltip on the forward button in the inline message hover action bar.
 #: src/features/channel/components/MessageActionBar.tsx
 #: src/features/channel/components/MessageActionMenu.tsx
-#: src/features/desktop_tabs/components/TabStripMessages.ts
 msgid "Forward"
 msgstr "Пераслаць"
+
+#. Desktop tabs. Button that goes forward in the history of the current tab.
+#: src/features/desktop_tabs/components/TabStripMessages.ts
+msgctxt "desktop-tab-history"
+msgid "Forward"
+msgstr "Наперад"
 
 #. Tooltip / aria label on the forward / fast-forward button in the standalone audio player. {defaultSeekAmount} is an integer second count.
 #: src/features/voice/components/media_player/components/AudioPlayer.tsx

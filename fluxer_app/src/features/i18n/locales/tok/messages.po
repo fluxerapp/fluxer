@@ -20191,12 +20191,16 @@ msgstr ""
 msgid "Forum"
 msgstr ""
 
-#. Desktop tabs. Button that goes forward in the history of the current tab.
 #. Message context menu item that opens the forward-to-channel picker.
 #. Tooltip on the forward button in the inline message hover action bar.
 #: src/features/channel/components/MessageActionBar.tsx
 #: src/features/channel/components/MessageActionMenu.tsx
+msgid "Forward"
+msgstr ""
+
+#. Desktop tabs. Button that goes forward in the history of the current tab.
 #: src/features/desktop_tabs/components/TabStripMessages.ts
+msgctxt "desktop-tab-history"
 msgid "Forward"
 msgstr ""
 
