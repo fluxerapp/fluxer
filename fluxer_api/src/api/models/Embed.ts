@@ -6,6 +6,7 @@ import {EmbedField} from '@app/api/models/EmbedField';
 import {EmbedFooter} from '@app/api/models/EmbedFooter';
 import {EmbedMedia} from '@app/api/models/EmbedMedia';
 import {EmbedProvider} from '@app/api/models/EmbedProvider';
+import {storableEmbedTimestamp} from '@app/api/utils/StoredEmbedValues';
 import {sanitizeOptionalAbsoluteUrlOrNull} from '@app/api/utils/UrlSanitizer';
 
 export class Embed {
@@ -34,7 +35,7 @@ export class Embed {
 		this.title = embed.title ?? null;
 		this.description = embed.description ?? null;
 		this.url = sanitizeOptionalAbsoluteUrlOrNull(embed.url);
-		this.timestamp = embed.timestamp ? new Date(embed.timestamp) : null;
+		this.timestamp = storableEmbedTimestamp(embed.timestamp);
 		this.color = embed.color ?? null;
 		this.author = embed.author ? new EmbedAuthor(embed.author) : null;
 		this.provider = embed.provider ? new EmbedProvider(embed.provider) : null;

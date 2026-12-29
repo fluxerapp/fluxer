@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
-import {IsoTimestampStringType} from '@fluxer/schema/src/primitives/DateValidators';
+import {IsoTimestampStringType, MAX_ISO_TIMESTAMP_MS} from '@fluxer/schema/src/primitives/DateValidators';
 import {z} from 'zod';
 
 const TRUE_VALUES = ['true', 'True', '1'];
@@ -39,6 +39,6 @@ export const DateTimeType = z.union([
 		.number()
 		.int()
 		.min(0)
-		.max(8640000000000000)
+		.max(MAX_ISO_TIMESTAMP_MS)
 		.transform((value) => new Date(value)),
 ]);

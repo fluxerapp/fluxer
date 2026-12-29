@@ -16,7 +16,7 @@ use crate::types::{
     MessageAttachment, MessageCall, MessageEmbed, MessageEmbedAuthor, MessageEmbedChild,
     MessageEmbedField, MessageEmbedFooter, MessageEmbedMedia, MessageEmbedProvider, MessagePoll,
     MessagePollAnswer, MessagePollEmoji, MessagePollMedia, MessageReference, MessageRequest,
-    MessageResponse, MessageSnapshot, MessageStickerItem,
+    MessageResponse, MessageSnapshot, MessageStickerItem, embed_epoch_millis,
 };
 use crate::udt;
 use base64::prelude::{BASE64_STANDARD, Engine};
@@ -4008,7 +4008,7 @@ fn convert_embed_child(c: udt::EmbedChildUdt) -> MessageEmbedChild {
         title: c.title,
         description: c.description,
         url: c.url,
-        timestamp: c.timestamp.as_ref().map(dt_to_epoch_millis),
+        timestamp: c.timestamp.and_then(|value| embed_epoch_millis(value.0)),
         color: c.color,
         author: c.author.map(convert_embed_author),
         provider: c.provider.map(convert_embed_provider),
@@ -4033,7 +4033,7 @@ fn convert_embed(e: udt::EmbedUdt) -> MessageEmbed {
         title: e.title,
         description: e.description,
         url: e.url,
-        timestamp: e.timestamp.as_ref().map(dt_to_epoch_millis),
+        timestamp: e.timestamp.and_then(|value| embed_epoch_millis(value.0)),
         color: e.color,
         author: e.author.map(convert_embed_author),
         provider: e.provider.map(convert_embed_provider),
