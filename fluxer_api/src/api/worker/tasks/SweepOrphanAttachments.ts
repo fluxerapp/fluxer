@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {setTimeout as sleep} from 'node:timers/promises';
-import {type ChannelID, channelIdToUserId, createChannelID, type MessageID} from '@app/api/BrandedTypes';
+import {
+	type ChannelID,
+	channelIdToUserId,
+	createAttachmentID,
+	createChannelID,
+	type MessageID,
+} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {purgeStorageObjects} from '@app/api/channel/services/message/MessageHelpers';
+import {referencedAttachmentId} from '@app/api/favorites/FavoriteItem';
+import {attachmentIdFromStorageKey} from '@app/api/favorites/FavoritesKeys';
+import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {Logger} from '@app/api/Logger';
 import {deleteChannelMessageSearchDocuments} from '@app/api/search/MessageSearchIndexCleanup';
 import {schedulePurgeChannelMessages} from '@app/api/worker/tasks/PurgeChannelMessages';
@@ -18,6 +27,7 @@ import {z} from 'zod';
 
 const ATTACHMENTS_PREFIX = 'attachments/';
 const PREFIXES_PER_CHUNK = 50;
+const MAX_ORPHANS_PER_CHUNK = PREFIXES_PER_CHUNK / 2;
 const MAX_OBJECTS_PER_CHANNEL = 10_000;
 const MESSAGE_COUNT_PAGE = 100;
 const MESSAGE_COUNT_CAP = 5000;
@@ -36,6 +46,7 @@ const TotalsSchema = z.object({
 	messages: z.number().int().nonnegative(),
 	excluded: z.number().int().nonnegative(),
 	skippedUserIds: z.number().int().nonnegative(),
+	favorited: z.number().int().nonnegative().default(0),
 });
 
 const PayloadSchema = z.object({
@@ -52,6 +63,7 @@ const PayloadSchema = z.object({
 		messages: 0,
 		excluded: 0,
 		skippedUserIds: 0,
+		favorited: 0,
 	}),
 });
 
@@ -83,7 +95,7 @@ export async function queueOrphanAttachmentSweep(
 
 function channelIdOfPrefix(prefix: string): ChannelID | null {
 	const segment = prefix.slice(ATTACHMENTS_PREFIX.length, -1);
-	return /^\d{1,20}$/.test(segment) ? createChannelID(BigInt(segment)) : null;
+	return /^[1-9]\d{0,18}$/.test(segment) ? createChannelID(BigInt(segment)) : null;
 }
 
 async function countMessages(channelId: ChannelID): Promise<number> {
@@ -106,31 +118,66 @@ async function isOrphan(channelId: ChannelID): Promise<'orphan' | 'live' | 'user
 	return 'orphan';
 }
 
-async function sweepPrefix(
-	payload: Payload,
-	prefix: string,
-	totals: Totals,
-	logger: WorkerTaskHelpers['logger'],
-): Promise<boolean> {
+async function favoritedKeys(keys: ReadonlyArray<string>, keepCopies: boolean): Promise<Set<string>> {
+	const favorites = getFavorites().service;
+	const favorited = new Set<string>();
+	for (const key of keys) {
+		const rawId = attachmentIdFromStorageKey(key);
+		if (rawId === null) continue;
+		const attachmentId = createAttachmentID(rawId);
+		const refs = await favorites.repository.sourceRefs(attachmentId);
+		if (refs.length === 0) continue;
+		if (!keepCopies) {
+			favorited.add(key);
+			continue;
+		}
+		for (const userId of new Set(refs.map((ref) => ref.user_id))) {
+			await favorites.keepOwnCopiesBeforeDelete(userId, [key]);
+		}
+		for (const ref of await favorites.repository.sourceRefs(attachmentId)) {
+			const row = await favorites.repository.getItem(ref.user_id, ref.item_id);
+			if (row !== null && referencedAttachmentId(row) === attachmentId) {
+				favorited.add(key);
+				break;
+			}
+		}
+	}
+	return favorited;
+}
+
+async function classifyPrefix(payload: Payload, prefix: string, totals: Totals): Promise<ChannelID | null> {
 	const channelId = channelIdOfPrefix(prefix);
-	if (channelId === null) return false;
+	if (channelId === null) return null;
 	if (payload.exclude_channel_ids.includes(channelId.toString())) {
 		totals.excluded++;
-		return false;
+		return null;
 	}
 	const state = await isOrphan(channelId);
 	if (state === 'user') totals.skippedUserIds++;
-	if (state !== 'orphan') return false;
+	return state === 'orphan' ? channelId : null;
+}
+
+async function sweepOrphan(
+	payload: Payload,
+	channelId: ChannelID,
+	totals: Totals,
+	logger: WorkerTaskHelpers['logger'],
+): Promise<void> {
 	const {storageService, purgeQueue, workerService} = getWorkerDependencies();
 	const objects = await storageService.listObjects({
 		bucket: Config.s3.buckets.cdn,
-		prefix,
+		prefix: `${ATTACHMENTS_PREFIX}${channelId}/`,
 		maxObjects: MAX_OBJECTS_PER_CHANNEL,
 	});
 	const messages = await countMessages(channelId);
+	const favorited = await favoritedKeys(
+		objects.map(({key}) => key),
+		!payload.dry_run,
+	);
 	totals.orphans++;
 	totals.objects += objects.length;
 	totals.messages += messages;
+	totals.favorited += favorited.size;
 	if (messages > 0) totals.channelsWithMessages++;
 	logger.info(
 		{
@@ -138,21 +185,27 @@ async function sweepPrefix(
 			dryRun: payload.dry_run,
 			channelId: channelId.toString(),
 			objects: objects.length,
+			favorited: favorited.size,
 			messages,
 		},
 		payload.dry_run ? 'Found attachments of a deleted channel' : 'Purging attachments of a deleted channel',
 	);
-	if (payload.dry_run) return false;
+	if (payload.dry_run) return;
 	if (messages > 0) {
 		await schedulePurgeChannelMessages(workerService, channelId);
 		await deleteChannelMessageSearchDocuments(channelId, {context: {source: 'orphan_attachment_sweep'}});
 	}
 	await purgeStorageObjects(
-		new Map(objects.map(({key}) => [key, `${Config.endpoints.media}/${key}`])),
+		new Map(objects.filter(({key}) => !favorited.has(key)).map(({key}) => [key, `${Config.endpoints.media}/${key}`])),
 		storageService,
 		purgeQueue,
 	);
-	return true;
+	await sleep(ORPHAN_PAUSE_MS);
+}
+
+function sharesCdnBucket(): boolean {
+	const {cdn, uploads, reports, harvests} = Config.s3.buckets;
+	return [uploads, reports, harvests].includes(cdn);
 }
 
 const sweepOrphanAttachments: WorkerTaskHandler = async (rawPayload, helpers) => {
@@ -163,6 +216,10 @@ const sweepOrphanAttachments: WorkerTaskHandler = async (rawPayload, helpers) =>
 	}
 	const {storageService, kvClient} = getWorkerDependencies();
 	if (payload.run_id === AUTO_RUN_ID && (await kvClient.get(SWEEP_DONE_KEY)) !== null) return;
+	if (sharesCdnBucket()) {
+		helpers.logger.error({runId: payload.run_id}, 'Orphan attachment sweep refused, the CDN bucket is shared');
+		return;
+	}
 	const page = await storageService.listPrefixes({
 		bucket: Config.s3.buckets.cdn,
 		prefix: ATTACHMENTS_PREFIX,
@@ -170,9 +227,21 @@ const sweepOrphanAttachments: WorkerTaskHandler = async (rawPayload, helpers) =>
 		limit: PREFIXES_PER_CHUNK,
 	});
 	const totals = {...payload.totals};
+	const orphans: Array<ChannelID> = [];
 	for (const prefix of page.prefixes) {
 		totals.prefixes++;
-		if (await sweepPrefix(payload, prefix, totals, helpers.logger)) await sleep(ORPHAN_PAUSE_MS);
+		const orphan = await classifyPrefix(payload, prefix, totals);
+		if (orphan !== null) orphans.push(orphan);
+	}
+	if (!payload.dry_run && orphans.length > MAX_ORPHANS_PER_CHUNK) {
+		helpers.logger.error(
+			{runId: payload.run_id, chunk: payload.chunk, cursor: payload.cursor, orphans: orphans.length},
+			'Orphan attachment sweep stopped, too many folders have no channel',
+		);
+		return;
+	}
+	for (const channelId of orphans) {
+		await sweepOrphan(payload, channelId, totals, helpers.logger);
 	}
 	const cursor = page.prefixes.at(-1) ?? null;
 	const summary = {runId: payload.run_id, dryRun: payload.dry_run, chunk: payload.chunk, cursor, ...totals};
