@@ -66,13 +66,7 @@ export class UserAccountSecurityService {
 		metadata: UserUpdateMetadata;
 	}> {
 		const {user, data, sudoContext} = params;
-		const updates: UserFieldUpdates = {
-			password_hash: user.passwordHash,
-			username: user.username,
-			discriminator: user.discriminator,
-			global_name: user.isBot ? null : user.globalName,
-			email: user.email,
-		};
+		const updates: UserFieldUpdates = {};
 		const metadata: UserUpdateMetadata = {
 			invalidateAuthSessions: false,
 		};
@@ -147,7 +141,7 @@ export class UserAccountSecurityService {
 		});
 		const usernameRealChange =
 			data.username !== undefined && data.username.toLowerCase() !== user.username.toLowerCase();
-		const discriminatorChanged = updates.discriminator !== user.discriminator;
+		const discriminatorChanged = updates.discriminator !== undefined && updates.discriminator !== user.discriminator;
 		const shouldMarkPremiumDiscriminator =
 			!usernameSignIn &&
 			(accountIdentity?.tagStyle ?? TagStyles.RANDOM) === TagStyles.RANDOM &&

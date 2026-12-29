@@ -268,6 +268,7 @@ On an instance that sends email, the address waits for [confirm the email addres
 | --- | --- | --- |
 | 200 | [claim result](#claim-result-object) object | The account was claimed or the address waits for its code |
 | 400 | [error response](/http-api/#error-response) | The input is invalid, or `ACCOUNT_ALREADY_CLAIMED` |
+| 409 | [error response](/http-api/#error-response) | `CONFLICT` when the email address or password changed during the request |
 
 Fluxer sends [User Update](/gateway/events/#user-update), and emails the code when `next_step` is `confirm_email`.
 

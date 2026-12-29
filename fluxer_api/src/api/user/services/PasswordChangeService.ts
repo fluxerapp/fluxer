@@ -129,7 +129,7 @@ export class PasswordChangeService {
 			throw InputValidationError.fromCode('new_password', ValidationErrorCodes.PASSWORD_IS_TOO_COMMON);
 		}
 		const newPasswordHash = await hashPassword(newPassword);
-		await users.patchUpsert(user.id, {
+		await users.patchCredentials(user, {
 			password_hash: newPasswordHash,
 			password_last_changed_at: new Date(),
 		});
@@ -145,13 +145,9 @@ export class PasswordChangeService {
 			throw InputValidationError.fromCode('new_password', ValidationErrorCodes.PASSWORD_IS_TOO_COMMON);
 		}
 		const newPasswordHash = await hashPassword(newPassword);
-		return await users.patchUpsert(
-			user.id,
-			{
-				password_hash: newPasswordHash,
-				password_last_changed_at: new Date(),
-			},
-			user.toRow(),
-		);
+		return await users.patchCredentials(user, {
+			password_hash: newPasswordHash,
+			password_last_changed_at: new Date(),
+		});
 	}
 }

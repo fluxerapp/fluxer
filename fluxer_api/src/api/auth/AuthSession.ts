@@ -13,6 +13,7 @@ import {Logger} from '@app/api/Logger';
 import {getInstanceConfigRepository, getKVAccountDeletionQueue} from '@app/api/middleware/ServiceSingletons';
 import type {AuthSession} from '@app/api/models/AuthSession';
 import type {User} from '@app/api/models/User';
+import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {BELOW_MINIMUM_AGE_TRAIT} from '@app/api/user/UserTraits';
 import {lookupGeoip} from '@app/api/utils/IpUtils';
 import {requireConfiguredClientIp} from '@app/api/utils/RequestClientIp';
@@ -124,14 +125,21 @@ function sameSsoSignIn(session: AuthSession): Pick<CreateAuthSessionParams, 'aut
 	return session.authMethod === 'sso' ? {authMethod: 'sso', signedInAt: session.createdAt} : {};
 }
 
+export async function isAuthSessionLive(
+	users: Pick<UserRepository, 'listAuthSessions'>,
+	{userId, sessionIdHash}: Pick<AuthSession, 'userId' | 'sessionIdHash'>,
+): Promise<boolean> {
+	const liveSessions = await users.listAuthSessions(userId);
+	return liveSessions.some((session) => session.sessionIdHash.equals(sessionIdHash));
+}
+
 async function createDerivedAuthSession(
 	ctx: ApiContext,
 	sourceSession: AuthSession,
 	{user, origin}: Pick<CreateAuthSessionParams, 'user' | 'origin'>,
 ): Promise<[token: string, AuthSession]> {
 	const [token, authSession] = await createAuthSession(ctx, {user, origin, ...sameSsoSignIn(sourceSession)});
-	const liveSessions = await ctx.services.users.listAuthSessions(authSession.userId);
-	if (!liveSessions.some((session) => session.sessionIdHash.equals(sourceSession.sessionIdHash))) {
+	if (!(await isAuthSessionLive(ctx.services.users, sourceSession))) {
 		await deleteAndTerminateAuthSessions(ctx, authSession.userId, [authSession]);
 		throw new InvalidTokenError();
 	}

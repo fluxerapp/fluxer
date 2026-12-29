@@ -174,6 +174,7 @@ export class UserDataRepository {
 		userId: UserID,
 		patch: UserPatch,
 		oldData?: UserRow | null,
+		expected?: Partial<UserRow>,
 	): Promise<{
 		finalVersion: number | null;
 		previousData: UserRow | null;
@@ -191,7 +192,7 @@ export class UserDataRepository {
 				return {pk: {user_id: userId}, patch: written};
 			},
 			Users,
-			{initialData: oldData},
+			{initialData: oldData, expected},
 		);
 		const previousData = result.previousData;
 		const updatedData = {

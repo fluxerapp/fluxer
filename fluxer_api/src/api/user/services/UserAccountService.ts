@@ -159,7 +159,10 @@ export class UserAccountService {
 		}
 		let updatedUser: User;
 		try {
-			updatedUser = await this.userAccountRepository.patchUpsert(user.id, updates, user.toRow());
+			updatedUser =
+				updates.password_hash !== undefined || updates.email !== undefined
+					? await this.userAccountRepository.patchCredentials(user, updates)
+					: await this.userAccountRepository.patchUpsert(user.id, updates, user.toRow());
 		} catch (error) {
 			Logger.error(
 				{error, userId: user.id},

@@ -165,11 +165,12 @@ export async function claimAccount(
 	}
 	await assertCodeSendAllowed(ctx, {email, request, clientIp});
 	const reused = await recentCode(ctx, user, email);
-	const updated = await ctx.services.users.patchUpsert(
-		user.id,
-		{email, email_verified: false, email_bounced: false, ...passwordPatch},
-		user.toRow(),
-	);
+	const updated = await ctx.services.users.patchCredentials(user, {
+		email,
+		email_verified: false,
+		email_bounced: false,
+		...passwordPatch,
+	});
 	const delivery = reused ?? (await sendCode(ctx, {user: updated, email, request, clientIp}));
 	await dispatchUserUpdate(ctx, updated);
 	emitClaimed(user, updated);
@@ -195,7 +196,7 @@ async function completeClaim(
 	ctx: ApiContext,
 	params: {user: User; patch: Partial<UserRow>},
 ): Promise<ClaimAccountResponse> {
-	const updated = await ctx.services.users.patchUpsert(params.user.id, params.patch, params.user.toRow());
+	const updated = await ctx.services.users.patchCredentials(params.user, params.patch);
 	await dispatchUserUpdate(ctx, updated);
 	emitClaimed(params.user, updated);
 	return {next_step: ClaimAccountNextSteps.NONE, user: mapUserToPrivateResponse(updated)};
