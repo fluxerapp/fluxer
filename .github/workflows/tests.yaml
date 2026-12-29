@@ -94,7 +94,7 @@ jobs:
           "$FLUXER_CI_BIN" ci --step test
 
   rust:
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Checkout code
