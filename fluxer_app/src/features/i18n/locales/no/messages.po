@@ -8938,6 +8938,11 @@ msgstr "Kan du ikke bruke noen av disse? Kontakt brukerstøtten fra e-postadress
 msgid "Cancel"
 msgstr "Avbryt"
 
+#. Text under the sign-in heading when someone chose a subscription on the website. User settings is the name of the settings screen.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Cancel any time in User settings."
+msgstr "Si opp når som helst i Brukerinnstillinger."
+
 #. Stops an in-progress download and deletes the partial file.
 #: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
@@ -39408,10 +39413,25 @@ msgstr "Logg inn på denne enheten i stedet"
 msgid "Sign in or create an account to continue."
 msgstr "Logg inn eller opprett en konto for å fortsette."
 
-#. Heading of the sign-in screen when someone came from a purchase button. premiumProductName is the subscription name.
+#. Heading of the sign-in screen when someone chose the monthly subscription on the website. premiumProductName is the subscription name.
 #: src/features/auth/components/pages/LoginPage.tsx
-msgid "Sign in or create an account to get {premiumProductName}"
-msgstr "Logg inn eller opprett en konto for å få {premiumProductName}"
+msgid "Sign in or create an account to get {premiumProductName} monthly"
+msgstr "Logg inn eller opprett en konto for å få {premiumProductName} månedlig"
+
+#. Heading of the sign-in screen when someone chose the yearly subscription on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to get {premiumProductName} yearly"
+msgstr "Logg inn eller opprett en konto for å få {premiumProductName} årlig"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 month gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 month of {premiumProductName}"
+msgstr "Logg inn eller opprett en konto for å gi 1 måned {premiumProductName} i gave"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 year gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 year of {premiumProductName}"
+msgstr "Logg inn eller opprett en konto for å gi 1 år {premiumProductName} i gave"
 
 #. Shown in the desktop app while it waits for the browser. instanceName is the server name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx

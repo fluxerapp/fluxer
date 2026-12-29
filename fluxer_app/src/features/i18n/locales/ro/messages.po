@@ -8938,6 +8938,11 @@ msgstr "Nu poți folosi niciuna dintre acestea? Contactează asistența de la ad
 msgid "Cancel"
 msgstr "Anulează"
 
+#. Text under the sign-in heading when someone chose a subscription on the website. User settings is the name of the settings screen.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Cancel any time in User settings."
+msgstr "Poți anula oricând din Setări utilizator."
+
 #. Stops an in-progress download and deletes the partial file.
 #: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
@@ -39408,10 +39413,25 @@ msgstr "Conectează-te pe acest dispozitiv"
 msgid "Sign in or create an account to continue."
 msgstr "Conectează-te sau creează un cont pentru a continua."
 
-#. Heading of the sign-in screen when someone came from a purchase button. premiumProductName is the subscription name.
+#. Heading of the sign-in screen when someone chose the monthly subscription on the website. premiumProductName is the subscription name.
 #: src/features/auth/components/pages/LoginPage.tsx
-msgid "Sign in or create an account to get {premiumProductName}"
-msgstr "Conectează-te sau creează un cont pentru a obține {premiumProductName}"
+msgid "Sign in or create an account to get {premiumProductName} monthly"
+msgstr "Conectează-te sau creează un cont pentru a obține {premiumProductName} lunar"
+
+#. Heading of the sign-in screen when someone chose the yearly subscription on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to get {premiumProductName} yearly"
+msgstr "Conectează-te sau creează un cont pentru a obține {premiumProductName} anual"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 month gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 month of {premiumProductName}"
+msgstr "Conectează-te sau creează un cont pentru a oferi 1 lună de {premiumProductName}"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 year gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 year of {premiumProductName}"
+msgstr "Conectează-te sau creează un cont pentru a oferi 1 an de {premiumProductName}"
 
 #. Shown in the desktop app while it waits for the browser. instanceName is the server name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx

@@ -174,6 +174,7 @@ export type AuthStepRunner = (
 export interface AuthIdentifierFirstStepProps {
 	readonly runtimeSnapshot: RuntimeConfigSnapshot;
 	readonly title: ReactNode | null;
+	readonly subtitle: ReactNode | null;
 	readonly showTitle: boolean;
 	readonly identity: AuthStepIdentity | null;
 	readonly notice: string | null;
@@ -189,6 +190,7 @@ export interface AuthIdentifierFirstStepProps {
 export function AuthIdentifierFirstStep({
 	runtimeSnapshot,
 	title,
+	subtitle,
 	showTitle,
 	identity,
 	notice,
@@ -754,9 +756,10 @@ export function AuthIdentifierFirstStep({
 			identity={identity}
 			title={title ?? i18n._(SIGN_IN_TITLE_DESCRIPTOR)}
 			subtitle={
-				entryAppName === null
+				subtitle ??
+				(entryAppName === null
 					? i18n._(SIGN_IN_SUBTITLE_DESCRIPTOR)
-					: i18n._(SIGN_IN_TO_CONTINUE_TO_DESCRIPTOR, {appName: entryAppName})
+					: i18n._(SIGN_IN_TO_CONTINUE_TO_DESCRIPTOR, {appName: entryAppName}))
 			}
 			notice={notice}
 			email={email}

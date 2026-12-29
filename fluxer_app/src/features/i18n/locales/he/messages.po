@@ -8938,6 +8938,11 @@ msgstr "אף אחת מהאפשרויות לא מתאימה? אפשר לפנות 
 msgid "Cancel"
 msgstr "ביטול"
 
+#. Text under the sign-in heading when someone chose a subscription on the website. User settings is the name of the settings screen.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Cancel any time in User settings."
+msgstr "אפשר לבטל בכל עת בהגדרות משתמש."
+
 #. Stops an in-progress download and deletes the partial file.
 #: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
@@ -39408,10 +39413,25 @@ msgstr "התחברות במכשיר הזה במקום זאת"
 msgid "Sign in or create an account to continue."
 msgstr "יש להתחבר או ליצור חשבון כדי להמשיך."
 
-#. Heading of the sign-in screen when someone came from a purchase button. premiumProductName is the subscription name.
+#. Heading of the sign-in screen when someone chose the monthly subscription on the website. premiumProductName is the subscription name.
 #: src/features/auth/components/pages/LoginPage.tsx
-msgid "Sign in or create an account to get {premiumProductName}"
-msgstr "התחברות או יצירת חשבון כדי לקבל את {premiumProductName}"
+msgid "Sign in or create an account to get {premiumProductName} monthly"
+msgstr "התחברות או יצירת חשבון כדי לקבל את {premiumProductName} במנוי חודשי"
+
+#. Heading of the sign-in screen when someone chose the yearly subscription on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to get {premiumProductName} yearly"
+msgstr "התחברות או יצירת חשבון כדי לקבל את {premiumProductName} במנוי שנתי"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 month gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 month of {premiumProductName}"
+msgstr "התחברות או יצירת חשבון כדי להעניק חודש אחד של {premiumProductName} במתנה"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 year gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 year of {premiumProductName}"
+msgstr "התחברות או יצירת חשבון כדי להעניק שנה אחת של {premiumProductName} במתנה"
 
 #. Shown in the desktop app while it waits for the browser. instanceName is the server name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx

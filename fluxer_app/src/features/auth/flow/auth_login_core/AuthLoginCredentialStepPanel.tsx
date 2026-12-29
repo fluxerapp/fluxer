@@ -62,6 +62,7 @@ interface AuthLoginCredentialStepPanelProps {
 	readonly submitLabel: ReactNode;
 	readonly switchError?: string | null;
 	readonly title: ReactNode;
+	readonly subtitle: ReactNode | null;
 	readonly onOtherWays: (() => void) | null;
 }
 
@@ -79,6 +80,7 @@ export function AuthLoginCredentialStepPanel({
 	submitLabel,
 	switchError,
 	title,
+	subtitle,
 	onOtherWays,
 }: AuthLoginCredentialStepPanelProps) {
 	const {i18n} = useLingui();
@@ -137,9 +139,10 @@ export function AuthLoginCredentialStepPanel({
 			showTitle={identity !== null || showTitle}
 			subtitle={
 				identity === null
-					? i18n._(
+					? (subtitle ??
+						i18n._(
 							identifierField === 'email' ? USE_EMAIL_AND_PASSWORD_DESCRIPTOR : USE_USERNAME_AND_PASSWORD_DESCRIPTOR,
-						)
+						))
 					: identity.meta
 			}
 			aside={identity?.aside}

@@ -8938,6 +8938,11 @@ msgstr "Werkt geen van deze? Neem contact op met support vanaf het e-mailadres v
 msgid "Cancel"
 msgstr "Annuleren"
 
+#. Text under the sign-in heading when someone chose a subscription on the website. User settings is the name of the settings screen.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Cancel any time in User settings."
+msgstr "Je kunt op elk moment opzeggen in Gebruikersinstellingen."
+
 #. Stops an in-progress download and deletes the partial file.
 #: src/features/app/components/layout/DownloadsMessages.ts
 msgid "Cancel download"
@@ -39408,10 +39413,25 @@ msgstr "In plaats daarvan op dit apparaat inloggen"
 msgid "Sign in or create an account to continue."
 msgstr "Log in of maak een account aan om door te gaan."
 
-#. Heading of the sign-in screen when someone came from a purchase button. premiumProductName is the subscription name.
+#. Heading of the sign-in screen when someone chose the monthly subscription on the website. premiumProductName is the subscription name.
 #: src/features/auth/components/pages/LoginPage.tsx
-msgid "Sign in or create an account to get {premiumProductName}"
-msgstr "Log in of maak een account aan om {premiumProductName} te krijgen"
+msgid "Sign in or create an account to get {premiumProductName} monthly"
+msgstr "Log in of maak een account aan om {premiumProductName} per maand te krijgen"
+
+#. Heading of the sign-in screen when someone chose the yearly subscription on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to get {premiumProductName} yearly"
+msgstr "Log in of maak een account aan om {premiumProductName} per jaar te krijgen"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 month gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 month of {premiumProductName}"
+msgstr "Log in of maak een account aan om 1 maand {premiumProductName} cadeau te geven"
+
+#. Heading of the sign-in screen when someone chose to buy a 1 year gift on the website. premiumProductName is the subscription name.
+#: src/features/auth/components/pages/LoginPage.tsx
+msgid "Sign in or create an account to give 1 year of {premiumProductName}"
+msgstr "Log in of maak een account aan om 1 jaar {premiumProductName} cadeau te geven"
 
 #. Shown in the desktop app while it waits for the browser. instanceName is the server name, such as Fluxer.
 #: src/features/auth/flow/auth_login_core/AuthLoginBrowserStep.tsx

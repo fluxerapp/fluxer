@@ -85,7 +85,3 @@ export function peekPurchaseIntent(): PurchasePlan | null {
 		return null;
 	}
 }
-
-export function hasPurchaseIntent(): boolean {
-	return peekPurchaseIntent() !== null;
-}
