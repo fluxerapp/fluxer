@@ -3,6 +3,7 @@
 import styles from '@app/features/auth/flow/AuthResourceIdentity.module.css';
 import type {AuthStepIdentity} from '@app/features/auth/flow/AuthStep';
 import {type DesktopDeepLinkKind, DesktopDeepLinkPrompt} from '@app/features/auth/flow/DesktopDeepLinkPrompt';
+import inviteEmbedStyles from '@app/features/channel/components/InviteEmbed.module.css';
 import type {Gift} from '@app/features/gift/commands/GiftCommands';
 import {getPremiumGiftDurationText} from '@app/features/gift/utils/GiftUtils';
 import {GuildBadge} from '@app/features/guild/components/GuildBadge';
@@ -65,11 +66,25 @@ function MemberCount({memberCount}: {readonly memberCount: number}) {
 	);
 }
 
-function Stats({items}: {readonly items: ReadonlyArray<{readonly key: string; readonly label: ReactNode}>}) {
+const STAT_DOT_CLASS = {
+	online: inviteEmbedStyles.statDotOnline,
+	members: inviteEmbedStyles.statDotMembers,
+} as const;
+
+function Stats({
+	items,
+}: {
+	readonly items: ReadonlyArray<{readonly key: keyof typeof STAT_DOT_CLASS; readonly label: ReactNode}>;
+}) {
 	return (
 		<span className={styles.stats} data-flx="auth.flow.auth-resource-identity.stats">
 			{items.map((item) => (
 				<span key={item.key} className={styles.stat} data-flx="auth.flow.auth-resource-identity.stat">
+					<span
+						className={`${inviteEmbedStyles.statDot} ${STAT_DOT_CLASS[item.key]}`}
+						aria-hidden="true"
+						data-flx="auth.flow.auth-resource-identity.stat-dot"
+					/>
 					{item.label}
 				</span>
 			))}
