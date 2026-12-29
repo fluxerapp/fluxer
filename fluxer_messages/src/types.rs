@@ -13,6 +13,24 @@ where
     Option::<T>::deserialize(deserializer).map(Some)
 }
 
+const MIN_ISO_TIMESTAMP_MS: i64 = -62_167_219_200_000;
+const MAX_ISO_TIMESTAMP_MS: i64 = 253_402_300_799_999;
+
+pub fn embed_epoch_millis(value: i64) -> Option<i64> {
+    (MIN_ISO_TIMESTAMP_MS..=MAX_ISO_TIMESTAMP_MS)
+        .contains(&value)
+        .then_some(value)
+}
+
+fn deserialize_embed_epoch_millis<'de, D>(deserializer: D) -> Result<Option<i64>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(serde_json::Value::deserialize(deserializer)?
+        .as_i64()
+        .and_then(embed_epoch_millis))
+}
+
 mod serde_id {
     use serde::Deserialize;
     use serde::de::{self, Deserializer};
@@ -611,6 +629,7 @@ pub struct MessageEmbedChild {
     pub title: Option<String>,
     pub description: Option<String>,
     pub url: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_embed_epoch_millis")]
     pub timestamp: Option<i64>,
     pub color: Option<i32>,
     pub author: Option<MessageEmbedAuthor>,
@@ -634,6 +653,7 @@ pub struct MessageEmbed {
     pub title: Option<String>,
     pub description: Option<String>,
     pub url: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_embed_epoch_millis")]
     pub timestamp: Option<i64>,
     pub color: Option<i32>,
     pub author: Option<MessageEmbedAuthor>,

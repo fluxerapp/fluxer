@@ -87,6 +87,44 @@ pub struct EmbedProviderUdt {
     pub url: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct EmbedTimestamp(pub i64);
+
+#[cfg(feature = "scylla")]
+mod embed_timestamp_cql {
+    use super::EmbedTimestamp;
+    use scylla::cluster::metadata::ColumnType;
+    use scylla::deserialize::value::DeserializeValue;
+    use scylla::deserialize::{DeserializationError, FrameSlice, TypeCheckError};
+    use scylla::serialize::SerializationError;
+    use scylla::serialize::value::SerializeValue;
+    use scylla::serialize::writers::{CellWriter, WrittenCellProof};
+    use scylla::value::CqlTimestamp;
+
+    impl<'frame, 'metadata> DeserializeValue<'frame, 'metadata> for EmbedTimestamp {
+        fn type_check(typ: &ColumnType<'_>) -> Result<(), TypeCheckError> {
+            <CqlTimestamp as DeserializeValue>::type_check(typ)
+        }
+
+        fn deserialize(
+            typ: &'metadata ColumnType<'metadata>,
+            v: Option<FrameSlice<'frame>>,
+        ) -> Result<Self, DeserializationError> {
+            <CqlTimestamp as DeserializeValue>::deserialize(typ, v).map(|value| Self(value.0))
+        }
+    }
+
+    impl SerializeValue for EmbedTimestamp {
+        fn serialize<'b>(
+            &self,
+            typ: &ColumnType<'_>,
+            writer: CellWriter<'b>,
+        ) -> Result<WrittenCellProof<'b>, SerializationError> {
+            CqlTimestamp(self.0).serialize(typ, writer)
+        }
+    }
+}
+
 #[cfg_attr(
     feature = "scylla",
     derive(scylla::DeserializeValue, scylla::SerializeValue)
@@ -98,7 +136,7 @@ pub struct EmbedChildUdt {
     pub title: Option<String>,
     pub description: Option<String>,
     pub url: Option<String>,
-    pub timestamp: Option<DateTime<Utc>>,
+    pub timestamp: Option<EmbedTimestamp>,
     pub color: Option<i32>,
     pub author: Option<EmbedAuthorUdt>,
     pub provider: Option<EmbedProviderUdt>,
@@ -125,7 +163,7 @@ pub struct EmbedUdt {
     pub title: Option<String>,
     pub description: Option<String>,
     pub url: Option<String>,
-    pub timestamp: Option<DateTime<Utc>>,
+    pub timestamp: Option<EmbedTimestamp>,
     pub color: Option<i32>,
     pub author: Option<EmbedAuthorUdt>,
     pub provider: Option<EmbedProviderUdt>,
