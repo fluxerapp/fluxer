@@ -182,6 +182,11 @@ pub(super) fn render_metrics(out: &mut String, metrics: &Metrics) -> fmt::Result
     )?;
     render_counter(
         out,
+        "fluxer_media_proxy_external_negative_cache_hits_total",
+        &metrics.external.negative_cache_hits,
+    )?;
+    render_counter(
+        out,
         "fluxer_media_proxy_blocked_url_attempts_total",
         &metrics.external.blocked_url_attempts,
     )?;
