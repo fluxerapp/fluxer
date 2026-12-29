@@ -12,7 +12,10 @@ use crate::{
     response_body_limit::RESPONSE_BODY_TRANSPORT_CHUNK_BYTES_MAX,
     server::{
         attachment_signature::WouldDenyLog,
-        external::{ExternalHintCache, new_external_hint_cache},
+        external::{
+            ExternalFailureCache, ExternalHintCache, new_external_failure_cache,
+            new_external_hint_cache,
+        },
         transform::TransformRuntime,
     },
     storage::Store,
@@ -33,6 +36,7 @@ pub(in crate::server) struct MediaRuntime {
     external_buffer_bytes: ByteBudget,
     stored_buffer_bytes: ByteBudget,
     external_hints: ExternalHintCache,
+    external_failures: ExternalFailureCache,
     transforms: TransformRuntime,
 }
 
@@ -90,6 +94,7 @@ impl MediaRuntime {
             external_buffer_bytes: ByteBudget::new(buffered_input_budget_bytes(cfg)),
             stored_buffer_bytes: ByteBudget::new(buffered_input_budget_bytes(cfg)),
             external_hints: new_external_hint_cache(cfg),
+            external_failures: new_external_failure_cache(),
             transforms: TransformRuntime::new(cfg, metrics)?,
         })
     }
@@ -120,6 +125,10 @@ impl MediaRuntime {
 
     pub(in crate::server) fn external_hints(&self) -> &ExternalHintCache {
         &self.external_hints
+    }
+
+    pub(in crate::server) fn external_failures(&self) -> &ExternalFailureCache {
+        &self.external_failures
     }
 
     pub(in crate::server) fn transforms(&self) -> &TransformRuntime {

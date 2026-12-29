@@ -2,6 +2,7 @@
 
 use super::{
     ExternalBody, ExternalFetchError, ExternalSuccessStatus, FetchedExternal,
+    RecentExternalFailure,
     byte_range::{ExternalRangeSelection, validate_external_partial},
     is_redirect_status,
     response::{ExternalStreamDecision, external_stream_decision},
@@ -58,6 +59,28 @@ pub(super) struct ExternalUpstream {
 }
 
 pub(super) async fn send_external_request(
+    app: &AppState,
+    url: &str,
+    method: Method,
+    range: Option<ExternalRangeSelection<'_>>,
+) -> Result<ExternalUpstream, ExternalFetchError> {
+    let key = public_net_policy::without_fragment(url);
+    if let Some(failure) = app.media.external_failures().get(key) {
+        app.metrics.external().negative_cache_hits.inc();
+        return Err(failure.into_error());
+    }
+    let result = send_external_request_uncached(app, url, method, range).await;
+    if let Err(err) = &result
+        && let Some(failure) = RecentExternalFailure::from_error(err)
+    {
+        app.media
+            .external_failures()
+            .insert(key.to_owned(), failure);
+    }
+    result
+}
+
+async fn send_external_request_uncached(
     app: &AppState,
     url: &str,
     method: Method,
