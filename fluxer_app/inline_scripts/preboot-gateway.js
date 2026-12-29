@@ -7,7 +7,8 @@
 			return;
 		}
 		const path = location.pathname;
-		if (path === '/' || path.startsWith('/migrate/') || path.startsWith('/oauth2/')) {
+		const standalonePrefixes = JSON.parse('{{STANDALONE_ROUTE_PREFIXES}}');
+		if (path === '/' || path.startsWith('/migrate/') || standalonePrefixes.some((prefix) => path.startsWith(prefix))) {
 			return;
 		}
 		if (localStorage.getItem('fluxer:gateway:preboot:session') !== '1') {
