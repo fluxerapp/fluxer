@@ -103,7 +103,7 @@ export pnpm_config_pm_on_fail=ignore
 export pnpm_config_trust_lockfile=true
 
 pnpm install --offline --frozen-lockfile --filter 'fluxer_desktop...' --filter 'fluxer_app...'
-pnpm --filter fluxer_desktop package:dir -c.electronDist=/path/to/electron -c.electronVersion=44.10.0
+pnpm --filter fluxer_desktop package:dir -c.electronDist=/path/to/electron -c.electronVersion=44.13.3
 ```
 
 The result is in `fluxer_desktop/dist-electron/linux-unpacked/`, or `linux-arm64-unpacked/` on arm64. The executable is `fluxer` for stable, `fluxer-canary` for canary.

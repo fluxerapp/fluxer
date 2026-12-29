@@ -387,7 +387,7 @@ function createEventSinkWindow(): BrowserWindow {
 			preload: getDesktopDistributionPath('preload', 'index.cjs'),
 			contextIsolation: true,
 			nodeIntegration: false,
-			sandbox: false,
+			sandbox: true,
 			webSecurity: true,
 			spellcheck: false,
 		},
