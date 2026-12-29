@@ -67,11 +67,12 @@ pub fn on_down(
     case reason {
       process.Normal -> ended(state, key)
       process.Abnormal(term) ->
-        case is_handoff(term) {
-          True -> after_handoff(state, key)
-          False -> unavailable(state, key)
+        case is_handoff(term), call_server.soft_exit(reason) {
+          True, _ -> after_handoff(state, key)
+          False, True -> after_soft_down(state, key)
+          False, False -> unavailable(state, key)
         }
-      process.Killed -> unavailable(state, key)
+      process.Killed -> after_soft_down(state, key)
     }
   })
 }
@@ -187,6 +188,27 @@ fn after_handoff(state: State, key: Int) -> State {
       process.send(state.internal, CallReconnect(key, 0))
       put(state, key, Lost)
     }
+  }
+}
+
+fn after_soft_down(state: State, key: Int) -> State {
+  let gone = case dict.get(state.calls, key) {
+    Ok(Watched(pid, _)) -> Ok(pid)
+    _ -> Error(Nil)
+  }
+  let successor = {
+    use gone <- result.try(gone)
+    use channel <- result.try(id.channel_id(key) |> result.replace_error(Nil))
+    use call <- result.try(manager.lookup(channel) |> result.replace_error(Nil))
+    use pid <- result.try(process.subject_owner(call))
+    case pid == gone {
+      True -> Error(Nil)
+      False -> Ok(pid)
+    }
+  }
+  case successor {
+    Ok(pid) -> put(state, key, Watched(pid, process.monitor(pid)))
+    Error(Nil) -> unavailable(state, key)
   }
 }
 
