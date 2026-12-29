@@ -1261,14 +1261,14 @@ msgstr "{channelName} v komunite {communityName} na účte {accountName}"
 msgid "{channelName} on {accountName}"
 msgstr "{channelName} na účte {accountName}"
 
+#. Heading above the list of permissions on the app consent screen. clientLabel is the app name. Each row title below completes it as a noun phrase, such as Your profile or Your email address.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
+msgid "{clientLabel} wants access to"
+msgstr "{clientLabel} žiada o prístup:"
+
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
 msgid "{clientLabel} wants to connect"
 msgstr "{clientLabel} sa chce pripojiť"
-
-#. Heading above the list of permissions on the app consent screen. clientLabel is the app name.
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "{clientLabel} will be able to"
-msgstr "{clientLabel} bude môcť:"
 
 #. OAuth authorization account step description. {clientName} is the OAuth application name requesting access.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthAccountStep.tsx
@@ -3939,6 +3939,11 @@ msgstr "kanál"
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "A community that is either invite-only or unavailable."
 msgstr "Komunita, ktorá je len na pozvánky alebo nie je dostupná."
+
+#. Title of the bot scope row on the app consent screen. Must read as a noun phrase.
+#: src/features/app/constants/AppConstants.ts
+msgid "A community you pick"
+msgstr "Komunita podľa tvojho výberu"
 
 #. Description of a custom emoji in the emoji info card when the viewer can use it outside the community. productName is the Fluxer product name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -23661,8 +23666,6 @@ msgid "Join {labsName}"
 msgstr "Pripojiť sa ku komunite {labsName}"
 
 #. Action button label in the add community modal. Starts the join-by-invite-code flow.
-#. Title of the bot scope row on the app consent screen.
-#: src/features/app/constants/AppConstants.ts
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Join a community"
 msgstr "Pripojiť sa ku komunite"

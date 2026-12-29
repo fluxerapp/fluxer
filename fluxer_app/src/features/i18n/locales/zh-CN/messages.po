@@ -1267,14 +1267,14 @@ msgstr "{communityName} 中的 {channelName}（{accountName}）"
 msgid "{channelName} on {accountName}"
 msgstr "{channelName}（{accountName}）"
 
+#. Heading above the list of permissions on the app consent screen. clientLabel is the app name. Each row title below completes it as a noun phrase, such as Your profile or Your email address.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
+msgid "{clientLabel} wants access to"
+msgstr "{clientLabel} 请求访问"
+
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
 msgid "{clientLabel} wants to connect"
 msgstr "{clientLabel} 想连接到你的账号"
-
-#. Heading above the list of permissions on the app consent screen. clientLabel is the app name.
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "{clientLabel} will be able to"
-msgstr "{clientLabel} 将能够"
 
 #. OAuth authorization account step description. {clientName} is the OAuth application name requesting access.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthAccountStep.tsx
@@ -3945,6 +3945,11 @@ msgstr "某个频道"
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "A community that is either invite-only or unavailable."
 msgstr "仅限邀请或不可用的社区。"
+
+#. Title of the bot scope row on the app consent screen. Must read as a noun phrase.
+#: src/features/app/constants/AppConstants.ts
+msgid "A community you pick"
+msgstr "你选择的社区"
 
 #. Description of a custom emoji in the emoji info card when the viewer can use it outside the community. productName is the Fluxer product name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -23667,8 +23672,6 @@ msgid "Join {labsName}"
 msgstr "加入 {labsName}"
 
 #. Action button label in the add community modal. Starts the join-by-invite-code flow.
-#. Title of the bot scope row on the app consent screen.
-#: src/features/app/constants/AppConstants.ts
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Join a community"
 msgstr "加入社区"

@@ -1265,13 +1265,13 @@ msgstr ""
 msgid "{channelName} on {accountName}"
 msgstr ""
 
+#. Heading above the list of permissions on the app consent screen. clientLabel is the app name. Each row title below completes it as a noun phrase, such as Your profile or Your email address.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "{clientLabel} wants to connect"
+msgid "{clientLabel} wants access to"
 msgstr ""
 
-#. Heading above the list of permissions on the app consent screen. clientLabel is the app name.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "{clientLabel} will be able to"
+msgid "{clientLabel} wants to connect"
 msgstr ""
 
 #. OAuth authorization account step description. {clientName} is the OAuth application name requesting access.
@@ -3942,6 +3942,11 @@ msgstr ""
 #. Shown under the "This emoji is from" or "This sticker is from" label in the expression info card when the source community is private to the viewer or cannot be reached.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "A community that is either invite-only or unavailable."
+msgstr ""
+
+#. Title of the bot scope row on the app consent screen. Must read as a noun phrase.
+#: src/features/app/constants/AppConstants.ts
+msgid "A community you pick"
 msgstr ""
 
 #. Description of a custom emoji in the emoji info card when the viewer can use it outside the community. productName is the Fluxer product name.
@@ -23665,8 +23670,6 @@ msgid "Join {labsName}"
 msgstr ""
 
 #. Action button label in the add community modal. Starts the join-by-invite-code flow.
-#. Title of the bot scope row on the app consent screen.
-#: src/features/app/constants/AppConstants.ts
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Join a community"
 msgstr ""

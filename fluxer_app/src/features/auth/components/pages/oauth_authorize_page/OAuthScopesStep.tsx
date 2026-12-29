@@ -140,8 +140,8 @@ export const OAuthScopesStep: React.FC<OAuthScopesStepProps> = ({
 				<div className={styles.panel} data-flx="auth.o-auth-authorize-page.panel">
 					<div className={styles.sectionHeader} data-flx="auth.o-auth-authorize-page.section-header">
 						<h3 className={styles.sectionTitle} data-flx="auth.o-auth-authorize-page.section-title">
-							<Trans comment="Heading above the list of permissions on the app consent screen. clientLabel is the app name.">
-								{clientLabel} will be able to
+							<Trans comment="Heading above the list of permissions on the app consent screen. clientLabel is the app name. Each row title below completes it as a noun phrase, such as Your profile or Your email address.">
+								{clientLabel} wants access to
 							</Trans>
 						</h3>
 						{scopes.some((scope) => !isScopeLocked(scope)) ? (
