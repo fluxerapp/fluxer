@@ -42,6 +42,7 @@ import type {ApplicationRepository} from '@app/api/oauth/repositories/Applicatio
 import type {OAuth2TokenRepository} from '@app/api/oauth/repositories/OAuth2TokenRepository';
 import {deletePremiumSources} from '@app/api/premium/PremiumSources';
 import {deleteSavedMessageAccountData} from '@app/api/saved_messages/SavedMessageAccount';
+import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
 import {isMissingOrCancelledSubscriptionError} from '@app/api/stripe/StripeUtils';
 import {
 	LegacySoundRepository,
@@ -58,6 +59,7 @@ import {
 	personalFieldsToClear,
 } from '@app/api/user/UserHelpers';
 import {extensionUserDeletionJobKey} from '@app/api/worker/tasks/DeleteExtensionUserData';
+import {schedulePurgeChannelMessages} from '@app/api/worker/tasks/PurgeChannelMessages';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import {ChannelTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
@@ -329,7 +331,9 @@ export async function processUserDeletion(
 				newOwnerId = Array.from(updatedRecipientIds)[0];
 			}
 			if (updatedRecipientIds.size === 0) {
+				await schedulePurgeChannelMessages(workerService, channel.id);
 				await channelRepository.channelData.delete(channel.id);
+				queueChannelMessageSearchDocumentDeletion(channel.id, {context: {source: 'group_dm_delete'}});
 				await userRepository.closeDmForUser(userId, channel.id);
 				const channelResponse = await mapChannelToResponse({
 					channel,

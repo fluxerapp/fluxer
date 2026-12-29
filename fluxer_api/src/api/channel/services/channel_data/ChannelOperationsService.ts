@@ -82,6 +82,7 @@ import {enqueueVoiceQos} from '@app/api/voice/qos/VoiceQosHooks';
 import {isRegionPickable, type VoiceAvailabilityService} from '@app/api/voice/VoiceAvailabilityService';
 import type {VoiceRegionAvailability} from '@app/api/voice/VoiceModel';
 import type {WebhookRepository} from '@app/api/webhook/WebhookRepository';
+import {schedulePurgeChannelMessages} from '@app/api/worker/tasks/PurgeChannelMessages';
 import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {
 	ANNOUNCEMENT_CONVERTIBLE_CHANNEL_TYPES,
@@ -108,8 +109,6 @@ import {resolveVoiceP2pAssignment} from '@fluxer/schema/src/domains/admin/VoiceP
 import {ChannelNameType} from '@fluxer/schema/src/primitives/ChannelValidators';
 import type {ICacheService} from '@pkgs/cache/src/ICacheService';
 import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
-
-const PURGE_CHANNEL_MESSAGES_DELAY_MS = 10_000;
 
 export interface ChannelUpdateData {
 	name?: string;
@@ -703,11 +702,7 @@ export class ChannelOperationsService {
 			for (const invite of channelInvites) {
 				if (invite.guildId) await enqueueEndGuildVisitsForCode(invite.guildId, invite.code);
 			}
-			await getWorkerService().addJob(
-				'purgeChannelMessages',
-				{channelId: channelId.toString()},
-				{jobKey: `purge-channel-messages-${channelId}`, runAt: new Date(Date.now() + PURGE_CHANNEL_MESSAGES_DELAY_MS)},
-			);
+			await schedulePurgeChannelMessages(getWorkerService(), channelId);
 			queueChannelMessageSearchDocumentDeletion(channelId, {context: {source: 'channel_delete'}});
 			await endStageForDeletedChannel({
 				channel,

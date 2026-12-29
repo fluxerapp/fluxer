@@ -1,9 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {createChannelID} from '@app/api/BrandedTypes';
+import {type ChannelID, createChannelID} from '@app/api/BrandedTypes';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
+import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
+import type {IWorkerService} from '@pkgs/worker/src/contracts/IWorkerService';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {z} from 'zod';
+
+const PURGE_CHANNEL_MESSAGES_DELAY_MS = 10_000;
+
+export async function schedulePurgeChannelMessages(
+	workerService: IWorkerService<WorkerTaskName>,
+	channelId: ChannelID,
+): Promise<void> {
+	await workerService.addJob(
+		'purgeChannelMessages',
+		{channelId: channelId.toString()},
+		{jobKey: `purge-channel-messages-${channelId}`, runAt: new Date(Date.now() + PURGE_CHANNEL_MESSAGES_DELAY_MS)},
+	);
+}
 
 const PayloadSchema = z.object({channelId: z.string().regex(/^\d{1,20}$/)});
 
