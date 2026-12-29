@@ -18,6 +18,7 @@ import {
 	collectMessageAttachments,
 	embedsKeptOnLinkChange,
 	isCrosspostCopy,
+	isMessageEmpty,
 	isOwnedEmbedAttachment,
 	keepOwnedEmbedAttachments,
 	makeAttachmentCdnKey,
@@ -49,7 +50,7 @@ import type {IStorageService} from '@app/api/infrastructure/IStorageService';
 import {resolveAttachmentMaxFileSize} from '@app/api/limits/AttachmentFileSizeLimit';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import type {Channel} from '@app/api/models/Channel';
-import type {Message} from '@app/api/models/Message';
+import {Message} from '@app/api/models/Message';
 import {MessageSnapshot} from '@app/api/models/MessageSnapshot';
 import type {User} from '@app/api/models/User';
 import type {ReadStateService} from '@app/api/read_state/ReadStateService';
@@ -62,6 +63,7 @@ import {
 	SENDABLE_MESSAGE_FLAGS,
 } from '@fluxer/constants/src/ChannelConstants';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
+import {CannotSendEmptyMessageError} from '@fluxer/errors/src/domains/channel/CannotSendEmptyMessageError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {GuildMemberResponse} from '@fluxer/schema/src/domains/guild/GuildMemberSchemas';
 import type {GuildResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
@@ -749,6 +751,10 @@ export class MessagePersistenceService {
 			}
 			hasUncachedUrls = embedUrls;
 			hasChanges = true;
+		}
+		const editsMessageBody = data.content !== undefined || data.embeds !== undefined || data.attachments !== undefined;
+		if (editsMessageBody && isMessageEmpty(new Message(updatedRowData))) {
+			throw new CannotSendEmptyMessageError();
 		}
 		let updatedMessage = message;
 		if (hasChanges) {
