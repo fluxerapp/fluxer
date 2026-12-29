@@ -59,7 +59,7 @@ export const RichEmbed: FC<EmbedProps> = observer(
 		const promotesThumbnailToImage = embed.type === MessageEmbedTypes.ARTICLE || embed.type === MessageEmbedTypes.IMAGE;
 		const isInlineThumbnail = !hasVideo && hasThumbnail && !hasImage && !promotesThumbnailToImage;
 		const shouldRenderInlineThumbnail = isInlineThumbnail && !showGallery;
-		const isYouTubeEmbed = getUrlHostname(embed.provider?.url) === 'www.youtube.com';
+		const isYouTubeEmbed = getUrlHostname(embed.provider?.url) === 'www.youtube.com' && embed.video;
 		const useNarrowWidth = shouldRenderMedia && !shouldRenderInlineThumbnail;
 		return (
 			<article
