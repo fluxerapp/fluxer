@@ -848,7 +848,7 @@ export class ModuleUpdater {
 			});
 			this.recordedManifestSha256 = observation.manifestSha256;
 		}
-		await this.store.collectGarbage({now: this.now()});
+		await this.store.collectGarbage();
 		return this.store.getStaged() != null;
 	}
 
@@ -917,7 +917,7 @@ export class ModuleUpdater {
 		if (!(await this.store.markLaunchAttemptSucceeded(attempt))) {
 			return;
 		}
-		await this.store.collectGarbage({now: this.now()});
+		await this.store.collectGarbage();
 	}
 
 	private async launchIfAtFloor(): Promise<ModuleUpdaterOutcome> {
