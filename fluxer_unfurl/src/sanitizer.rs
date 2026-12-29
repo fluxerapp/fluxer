@@ -39,7 +39,7 @@ pub fn sanitize_oembed_html_with_context(
 
 pub fn sanitize_oembed_html(html: &str) -> Option<String> {
     let trimmed = html.trim();
-    if trimmed.is_empty() {
+    if trimmed.is_empty() || !crate::html_parser::fragment_fits_parse_limits(trimmed) {
         return None;
     }
 
