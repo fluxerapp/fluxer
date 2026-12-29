@@ -25,23 +25,10 @@ pub type Bridge {
 
 pub const bridges: List(Bridge) = [
   Bridge(
-    from: 7,
+    from: 8,
     types: [
-      #("src/fluxer_gateway/core/session.gleam", "Identify"),
-      #("src/fluxer_gateway/core/session.gleam", "IdentifyFlags"),
-      #("src/fluxer_gateway/session/seed.gleam", "Seed"),
-      #("src/fluxer_gateway/voice/guild_state.gleam", "State"),
-      #("src/fluxer_gateway/voice/guild_state.gleam", "Update"),
-      #("src/fluxer_gateway/voice/guild_state.gleam", "StageCall"),
-      #("src/fluxer_gateway/voice/token.gleam", "Request"),
-      #("src/fluxer_gateway/voice/guild_state.gleam", "Job"),
-      #("src/fluxer_gateway/voice/guild_state.gleam", "RpcCall"),
-      #("src/fluxer_gateway/voice/stream/model.gleam", "StreamCall"),
-      #("src/fluxer_gateway/voice/call/server.gleam", "Message"),
-      #("src/fluxer_gateway/voice/call/manager.gleam", "Message"),
+      #("src/fluxer_gateway/voice/call/state.gleam", "MemberNote"),
       #("src/fluxer_gateway/voice/dm/server.gleam", "Message"),
-      #("src/fluxer_gateway/voice/dispatch_lane.gleam", "Job"),
-      #("src/fluxer_gateway/voice/dispatch_lane.gleam", "Lane"),
     ],
   ),
 ]
@@ -69,6 +56,8 @@ pub const rejoin_refused_epoch = 8
 pub const swept_join_epoch = 8
 
 pub const ring_cancel_epoch = 8
+
+pub const member_moved_epoch = 9
 
 pub type Assessment {
   Pending

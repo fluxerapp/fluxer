@@ -1225,6 +1225,7 @@ fn commit_move_to(server: Server, target: Subject(Message)) -> Server {
             )
           Error(Nil) -> Nil
         }
+        announce_move(member, server.call.channel, successor)
       })
     Error(Nil) -> Nil
   }
@@ -1238,6 +1239,39 @@ fn commit_move_to(server: Server, target: Subject(Message)) -> Server {
       MoveGraceOver,
     )
   Server(..server, mode: Handing(target:))
+}
+
+fn announce_move(member: Member, channel: ChannelId, successor: Pid) -> Nil {
+  case member.owner {
+    Some(owner) ->
+      case wire.pid_speaks(owner, wire.member_moved_epoch) {
+        True -> state.moved(member, channel, successor)
+        False -> Nil
+      }
+    None -> Nil
+  }
+}
+
+pub fn soft_exit(reason: process.ExitReason) -> Bool {
+  case reason {
+    process.Killed -> True
+    process.Normal -> False
+    process.Abnormal(term) ->
+      decode.run(term, soft_exit_decoder()) |> result.unwrap(False)
+  }
+}
+
+fn soft_exit_decoder() -> Decoder(Bool) {
+  let bare =
+    atom.decoder()
+    |> decode.map(fn(tag) {
+      list.contains(["shutdown", "killed", "noconnection"], atom.to_string(tag))
+    })
+  let tagged = {
+    use tag <- decode.field(0, atom.decoder())
+    decode.success(atom.to_string(tag) == "shutdown")
+  }
+  decode.one_of(bare, [tagged])
 }
 
 fn pass_on(target: Subject(Message), message: Message) -> Nil {

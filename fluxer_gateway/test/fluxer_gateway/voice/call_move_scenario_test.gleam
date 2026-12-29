@@ -53,6 +53,9 @@ fn get_state(pid: Pid) -> Dynamic
 @external(erlang, "gleam_stdlib", "identity")
 fn to_entry(value: Dynamic) -> Entry
 
+@external(erlang, "gleam_stdlib", "identity")
+fn to_dynamic(value: a) -> Dynamic
+
 fn queued(pid: Pid) -> Int {
   process_info(pid, atom.create("message_queue_len")).1
 }
@@ -77,6 +80,15 @@ fn short_grace() -> Nil {
     Durations(
       ..d,
       voice: VoiceDurations(..d.voice, server_forward_grace_ms: 200),
+    )
+  })
+}
+
+fn long_grace() -> Nil {
+  isolation.set_durations(fn(d) {
+    Durations(
+      ..d,
+      voice: VoiceDurations(..d.voice, server_forward_grace_ms: 60_000),
     )
   })
 }
@@ -448,7 +460,7 @@ pub fn a_join_report_that_lands_after_the_call_moved_keeps_the_dm_connection_tes
   let _ = complete(moves, frozen, arrival)
   assert wait_down(frozen.stub)
   assert call_pid(5307) == Ok(arrival.entity)
-  assert api.eventually(fn() { queued(dm) == 1 })
+  assert api.eventually(fn() { queued(dm) == 2 })
   assert resume(dm)
   assert api.eventually(fn() { monitored_by(arrival.entity, dm) })
   assert dm_connections(one) == [conn]
@@ -456,4 +468,74 @@ pub fn a_join_report_that_lands_after_the_call_moved_keeps_the_dm_connection_tes
   sink.stop(moves)
   leave_all(5307, [one])
   api.stop(stub)
+}
+
+pub fn a_source_killed_inside_the_grace_window_keeps_both_dm_voice_states_test() {
+  long_grace()
+  let stub = api.start()
+  api.set(stub, "get_dm_channel", dm_channel([1, 2]))
+  create_call(5308, [1, 2])
+  let one = fake.start(1)
+  let two = fake.start(2)
+  let c1 = joined(one, 5308)
+  let c2 = joined(two, 5308)
+  api.settle()
+  let dm_one = dm_pid(one)
+  let dm_two = dm_pid(two)
+  assert monitored_by(view_pid(5308), dm_one)
+  let moves = sink.start()
+  let frozen = freeze(5308, 8)
+  let arrival = install(5308, frozen)
+  let _ = complete(moves, frozen, arrival)
+  assert call_pid(5308) == Ok(arrival.entity)
+  assert api.eventually(fn() {
+    monitored_by(arrival.entity, dm_one) && monitored_by(arrival.entity, dm_two)
+  })
+  assert !monitored_by(frozen.stub, dm_one)
+  assert !monitored_by(frozen.stub, dm_two)
+  assert process.is_alive(frozen.stub)
+  api.settle()
+  let seen_one = dispatch_names(one)
+  let seen_two = dispatch_names(two)
+  process.kill(frozen.stub)
+  assert wait_down(frozen.stub)
+  api.settle()
+  assert dm_connections(one) == [c1]
+  assert dm_connections(two) == [c2]
+  assert list.sort(connection_ids(5308), string.compare)
+    == list.sort([c1, c2], string.compare)
+  assert dispatch_names(one) == seen_one
+  assert dispatch_names(two) == seen_two
+  assert process.is_alive(arrival.entity)
+  sink.stop(moves)
+  leave_all(5308, [one, two])
+  api.stop(stub)
+}
+
+fn view_pid(channel: Int) -> Pid {
+  let assert Ok(pid) = call_pid(channel)
+  pid
+}
+
+pub fn only_node_stops_and_kills_count_as_soft_call_exits_test() {
+  let shutdown = atom.create("shutdown")
+  assert call_server.soft_exit(process.Killed)
+  assert call_server.soft_exit(process.Abnormal(atom.to_dynamic(shutdown)))
+  assert call_server.soft_exit(
+    process.Abnormal(atom.to_dynamic(atom.create("noconnection"))),
+  )
+  assert call_server.soft_exit(
+    process.Abnormal(atom.to_dynamic(atom.create("killed"))),
+  )
+  assert call_server.soft_exit(
+    process.Abnormal(to_dynamic(#(shutdown, atom.create("drain")))),
+  )
+  assert !call_server.soft_exit(process.Normal)
+  assert !call_server.soft_exit(
+    process.Abnormal(atom.to_dynamic(atom.create("badarith"))),
+  )
+  assert !call_server.soft_exit(process.Abnormal(to_dynamic("shutdown")))
+  assert !call_server.soft_exit(
+    process.Abnormal(to_dynamic(#(atom.create("badmatch"), 1))),
+  )
 }

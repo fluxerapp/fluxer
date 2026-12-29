@@ -111,7 +111,7 @@ fn forward(
         session_id(conn),
         option.map(target, voice_key.connection_text),
       ))
-    state.Converted(_) -> Nil
+    state.Converted(_) | state.Moved(..) -> Nil
   }
   forward(notes, forced, conn)
 }

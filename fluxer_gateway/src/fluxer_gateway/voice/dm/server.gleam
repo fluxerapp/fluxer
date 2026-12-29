@@ -93,6 +93,7 @@ pub opaque type Message {
   ForceDisconnect(channel: ChannelId, connection_id: Option(ConnectionId))
   Converted(connection_id: ConnectionId)
   CallJoined(channel: ChannelId, call: Pid)
+  CallMoved(channel: ChannelId, call: Pid)
   Down(process.Down)
   Adopted(view: call_state.View, session: SessionRef, reply: Subject(Bool))
   Detach(session: SessionRef)
@@ -356,6 +357,7 @@ fn handle(dm: Dm, message: Message) -> actor.Next(Dm, Message) {
       hold_orphans(dm, channel)
       actor.continue(dm)
     }
+    CallMoved(channel, call) -> actor.continue(call_moved(dm, channel, call))
     Down(process.ProcessDown(monitor:, ..))
       if Some(monitor) == dm.session_monitor
     -> session_gone(dm, True)
@@ -501,6 +503,36 @@ fn watch_call(dm: Dm, channel: ChannelId, call: Pid) -> Dm {
   }
 }
 
+fn call_moved(dm: Dm, channel: ChannelId, call: Pid) -> Dm {
+  let #(moved, kept) =
+    dm.watched
+    |> dict.to_list
+    |> list.partition(fn(pair) {
+      { pair.1 }.channel == channel && pair.0 != call
+    })
+  list.each(moved, fn(pair) {
+    process.demonitor_process({ pair.1 }.monitor)
+    process.send(dm.calls, MovedCall(from: pair.0, to: call))
+  })
+  let connections =
+    list.fold(moved, set.new(), fn(acc, pair) {
+      set.union(acc, { pair.1 }.connections)
+    })
+  let dm = Dm(..dm, watched: dict.from_list(kept))
+  case moved, dict.get(dm.watched, call) {
+    [], _ -> dm
+    _, Ok(watch) -> {
+      let watch =
+        Watch(..watch, connections: set.union(watch.connections, connections))
+      Dm(..dm, watched: dict.insert(dm.watched, call, watch))
+    }
+    _, Error(Nil) -> {
+      let watch = Watch(channel:, monitor: process.monitor(call), connections:)
+      Dm(..dm, watched: dict.insert(dm.watched, call, watch))
+    }
+  }
+}
+
 fn held_by(dm: Dm, channel: ChannelId, call: Pid) -> Set(ConnectionId) {
   let mine =
     store.in_channel(dm.states, channel)
@@ -534,7 +566,8 @@ fn call_down(
     Ok(watch) if watch.monitor == monitor -> {
       let dm = Dm(..dm, watched: dict.delete(dm.watched, call))
       let gone = held_in(dm, watch.channel, watch.connections)
-      let exit = case is_handoff(reason), is_noproc(reason), reason {
+      let vanished = is_noproc(reason) || call_server.soft_exit(reason)
+      let exit = case is_handoff(reason), vanished, reason {
         True, _, _ -> HandedOff
         False, True, _ -> Vanished
         False, False, process.Normal -> Ended(watch.connections)
@@ -1771,6 +1804,7 @@ type CallOp {
     member: call_state.Member,
   )
   CallExited(channel: ChannelId, call: Pid, exit: Exit)
+  MovedCall(from: Pid, to: Pid)
   OwnerGone
   Stray
 }
@@ -1855,6 +1889,7 @@ fn run_op(worker: Worker, op: CallOp) -> Worker {
         Error(Nil) -> worker
       }
     CallExited(channel, call, exit) -> settle(worker, channel, call, exit)
+    MovedCall(from:, to:) -> moved(worker, from, to)
     AnnounceCall(channel, recipients, value) ->
       case lookup_call(channel, join_retries) {
         Ok(call) ->
@@ -1958,6 +1993,24 @@ fn run_op(worker: Worker, op: CallOp) -> Worker {
         }
         Error(Nil) -> worker
       }
+  }
+}
+
+fn moved(worker: Worker, from: Pid, to: Pid) -> Worker {
+  case dict.get(worker.joined, from) {
+    Error(Nil) -> worker
+    Ok(found) -> {
+      let held = case dict.get(worker.joined, to) {
+        Ok(existing) -> existing.connections
+        Error(Nil) -> set.new()
+      }
+      let found =
+        Joined(..found, connections: set.union(found.connections, held))
+      Worker(
+        ..worker,
+        joined: worker.joined |> dict.delete(from) |> dict.insert(to, found),
+      )
+    }
   }
 }
 
@@ -2221,6 +2274,7 @@ fn noted(note: call_state.MemberNote) -> Message {
     call_state.ForceDisconnect(channel:, connection:) ->
       ForceDisconnect(channel, connection)
     call_state.Converted(connection:) -> Converted(connection)
+    call_state.Moved(channel:, call:) -> CallMoved(channel, call)
   }
 }
 
