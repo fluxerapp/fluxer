@@ -20,6 +20,7 @@ import InstanceSnapshotStore, {
 	runtimeInstanceKey,
 } from '@app/features/app/state/InstanceSnapshotStore';
 import {requireRuntimeConfigSnapshot} from '@app/features/app/state/RuntimeConfigSnapshot';
+import {getServedDocumentBranding} from '@app/features/app/state/ServedDocumentBranding';
 import {
 	accountIdentityOf,
 	tagStyleOf,
@@ -880,7 +881,8 @@ class RuntimeConfig {
 	}
 
 	get productName(): string {
-		return this.appPublic.branding.product_name;
+		const snapshot = this.activeRuntime?.snapshot ?? this.retainedSnapshot;
+		return snapshot?.appPublic.branding.product_name ?? getServedDocumentBranding().productName;
 	}
 
 	get termsUrl(): string | null {
