@@ -134,36 +134,40 @@ func (n nativeSettings) checkConfig(ctx context.Context, p *deploy.Prepared) err
 var errNoCheck = errors.New("runtime: fluxerd can't check the settings here")
 
 func (n nativeSettings) runCheck(ctx context.Context, p *deploy.Prepared, against bool) (string, error) {
-	fluxerd := n.r.n.Fluxerd()
 	if os.Geteuid() != 0 {
 		return "", errNoCheck
 	}
-	if _, err := os.Stat(fluxerd); err != nil {
+	dir := n.r.n.SettingsDir()
+	for _, path := range []string{n.r.n.Fluxerd(), n.r.n.Root(), dir} {
+		if _, err := os.Stat(path); err != nil {
+			return "", errNoCheck
+		}
+	}
+	uid, gid, err := native.ServiceIDs()
+	if err != nil {
 		return "", errNoCheck
 	}
-	inst := n.r.inst
-	dir := inst.Path(instance.StateDirName)
 	env, secrets, err := n.candidate(p)
 	if err != nil {
 		return "", NativeError(err, "rexctl can't work out Fluxer's settings with that change.")
 	}
 	maps.Copy(env, secrets)
-	path, err := writeCheckEnv(dir, env)
+	path, err := writeCheckEnv(dir, env, uid, gid)
 	if path != "" {
 		defer os.Remove(path)
 	}
 	if err != nil {
 		return "", ui.Wrap(err, "rexctl couldn't write the settings for fluxerd to check, so it left your settings as they were.",
-			"Check that "+inst.Dir+" has free space and that you can write to it, then try again.")
+			"Check that "+dir+" has free space and that you can write to it, then try again.")
 	}
-	args := []string{"check-config", "--config", path, "--caddy-dir", inst.Path(instance.CaddyDropInDir), "--certs-dir", inst.Path(instance.CertsDir)}
+	var args []string
 	if against {
 		env, secrets, err := n.r.n.Environment(p.Set)
 		if err != nil {
 			return "", NativeError(err, "rexctl can't work out Fluxer's settings.")
 		}
 		maps.Copy(env, secrets)
-		cur, err := writeCheckEnv(dir, env)
+		cur, err := writeCheckEnv(dir, env, uid, gid)
 		if cur != "" {
 			defer os.Remove(cur)
 		}
@@ -174,9 +178,10 @@ func (n nativeSettings) runCheck(ctx context.Context, p *deploy.Prepared, agains
 	}
 	cctx, cancel := context.WithTimeout(ctx, checkConfigTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(cctx, fluxerd, args...)
-	cmd.Env = []string{"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME=" + n.r.n.Root(),
-		"FLUXER_DATA_DIR=" + n.r.n.Root(), "RUNTIME_DIRECTORY=" + n.r.n.RuntimeDir()}
+	cmd, err := n.r.n.CheckCommand(cctx, path, args...)
+	if err != nil {
+		return "", err
+	}
 	out, err := cmd.CombinedOutput()
 	switch {
 	case ctx.Err() != nil:
@@ -222,7 +227,7 @@ func reloadParts(out string) ([]string, bool) {
 	return nil, false
 }
 
-func writeCheckEnv(dir string, env map[string]string) (string, error) {
+func writeCheckEnv(dir string, env map[string]string, uid, gid int) (string, error) {
 	f, err := os.CreateTemp(dir, ".check-*.env")
 	if err != nil {
 		return "", err
@@ -232,7 +237,7 @@ func writeCheckEnv(dir string, env map[string]string) (string, error) {
 		b.WriteString(k + "=" + envfile.Quote(env[k]) + "\n")
 	}
 	_, werr := f.Write(b.Bytes())
-	return f.Name(), errors.Join(werr, f.Close())
+	return f.Name(), errors.Join(werr, f.Chown(uid, gid), f.Close())
 }
 
 func (n nativeSettings) Preview(ctx context.Context, p *deploy.Prepared) (Preview, error) {

@@ -110,6 +110,19 @@ func (s *Stack) CheckConfig(ctx context.Context) (*ConfigProblem, error) {
 	return p, nil
 }
 
+func (s *Stack) CheckCommand(ctx context.Context, config string, args ...string) (*exec.Cmd, error) {
+	c := exec.CommandContext(ctx, s.Fluxerd(), append([]string{"check-config", "--config", config,
+		"--caddy-dir", s.Inst.Path(instance.CaddyDropInDir), "--certs-dir", s.Inst.Path(instance.CertsDir)}, args...)...)
+	c.Dir = s.Root()
+	c.Env = []string{"PATH=" + hostPath, "HOME=" + s.Root(), dataDirEnv + "=" + s.Root(), runtimeDirEnv + "=" + s.RuntimeDir()}
+	c.WaitDelay = cancelGrace
+	if err := asService(c, false); err != nil {
+		return nil, fmt.Errorf("native: the account %s: %w", ServiceUser, err)
+	}
+	ownSession(c)
+	return c, nil
+}
+
 func (s *Stack) storageKeysMissing() []string {
 	env, err := envfile.LoadRaw(s.EnvFile())
 	if err != nil || strings.TrimSpace(env["FLUXER_S3_ENDPOINT"]) == "" {

@@ -16,6 +16,10 @@ func ownGroup(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 }
 
+func ownSession(cmd *exec.Cmd) {
+	cmd.SysProcAttr.Setsid = true
+}
+
 func asService(cmd *exec.Cmd, group bool) error {
 	attr := &syscall.SysProcAttr{Setpgid: group}
 	if os.Geteuid() == 0 {
