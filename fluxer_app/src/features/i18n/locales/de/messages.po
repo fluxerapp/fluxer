@@ -1267,14 +1267,14 @@ msgstr "{channelName} in {communityName} auf {accountName}"
 msgid "{channelName} on {accountName}"
 msgstr "{channelName} auf {accountName}"
 
+#. Heading above the list of permissions on the app consent screen. clientLabel is the app name. Each row title below completes it as a noun phrase, such as Your profile or Your email address.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
+msgid "{clientLabel} wants access to"
+msgstr "{clientLabel} möchte Zugriff auf"
+
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
 msgid "{clientLabel} wants to connect"
 msgstr "{clientLabel} möchte sich verbinden"
-
-#. Heading above the list of permissions on the app consent screen. clientLabel is the app name.
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "{clientLabel} will be able to"
-msgstr "{clientLabel} erhält folgende Rechte:"
 
 #. OAuth authorization account step description. {clientName} is the OAuth application name requesting access.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthAccountStep.tsx
@@ -3945,6 +3945,11 @@ msgstr "ein Kanal"
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "A community that is either invite-only or unavailable."
 msgstr "Eine Community, die nur auf Einladung zugänglich ist oder nicht verfügbar ist."
+
+#. Title of the bot scope row on the app consent screen. Must read as a noun phrase.
+#: src/features/app/constants/AppConstants.ts
+msgid "A community you pick"
+msgstr "Eine Community deiner Wahl"
 
 #. Description of a custom emoji in the emoji info card when the viewer can use it outside the community. productName is the Fluxer product name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -23667,8 +23672,6 @@ msgid "Join {labsName}"
 msgstr "{labsName} beitreten"
 
 #. Action button label in the add community modal. Starts the join-by-invite-code flow.
-#. Title of the bot scope row on the app consent screen.
-#: src/features/app/constants/AppConstants.ts
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Join a community"
 msgstr "Einer Community beitreten"

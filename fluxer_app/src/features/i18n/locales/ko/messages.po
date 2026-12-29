@@ -1267,14 +1267,14 @@ msgstr "{communityName}의 {channelName} ({accountName} 계정)"
 msgid "{channelName} on {accountName}"
 msgstr "{channelName} ({accountName} 계정)"
 
+#. Heading above the list of permissions on the app consent screen. clientLabel is the app name. Each row title below completes it as a noun phrase, such as Your profile or Your email address.
+#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
+msgid "{clientLabel} wants access to"
+msgstr "{clientLabel}에서 접근을 요청하는 항목"
+
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
 msgid "{clientLabel} wants to connect"
 msgstr "{clientLabel} 연결 요청"
-
-#. Heading above the list of permissions on the app consent screen. clientLabel is the app name.
-#: src/features/auth/components/pages/oauth_authorize_page/OAuthScopesStep.tsx
-msgid "{clientLabel} will be able to"
-msgstr "{clientLabel}에서 할 수 있는 작업"
 
 #. OAuth authorization account step description. {clientName} is the OAuth application name requesting access.
 #: src/features/auth/components/pages/oauth_authorize_page/OAuthAccountStep.tsx
@@ -3945,6 +3945,11 @@ msgstr "채널"
 #: src/features/expressions/components/ExpressionInfoCard.tsx
 msgid "A community that is either invite-only or unavailable."
 msgstr "초대 전용이거나 사용할 수 없는 커뮤니티입니다."
+
+#. Title of the bot scope row on the app consent screen. Must read as a noun phrase.
+#: src/features/app/constants/AppConstants.ts
+msgid "A community you pick"
+msgstr "선택한 커뮤니티"
 
 #. Description of a custom emoji in the emoji info card when the viewer can use it outside the community. productName is the Fluxer product name.
 #: src/features/expressions/components/ExpressionInfoCard.tsx
@@ -23667,8 +23672,6 @@ msgid "Join {labsName}"
 msgstr "{labsName}에 참여하기"
 
 #. Action button label in the add community modal. Starts the join-by-invite-code flow.
-#. Title of the bot scope row on the app consent screen.
-#: src/features/app/constants/AppConstants.ts
 #: src/features/guild/components/modals/add_guild_modal/shared.ts
 msgid "Join a community"
 msgstr "커뮤니티 참여하기"

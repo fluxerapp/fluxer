@@ -59,8 +59,8 @@ const SCOPE_TITLE_CONNECTIONS_DESCRIPTOR = msg({
 	comment: 'Title of the connections scope row on the app consent screen.',
 });
 const SCOPE_TITLE_BOT_DESCRIPTOR = msg({
-	message: 'Join a community',
-	comment: 'Title of the bot scope row on the app consent screen.',
+	message: 'A community you pick',
+	comment: 'Title of the bot scope row on the app consent screen. Must read as a noun phrase.',
 });
 const OAuth2ScopeTitleDescriptorsInternal: Record<OAuth2Scope, MessageDescriptor> = {
 	identify: SCOPE_TITLE_PROFILE_DESCRIPTOR,
