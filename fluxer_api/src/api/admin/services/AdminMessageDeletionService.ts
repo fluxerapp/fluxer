@@ -8,7 +8,10 @@ import type {ChannelRepository} from '@app/api/channel/ChannelRepository';
 import type {EnforcementDecisionRow} from '@app/api/database/types/EnforcementTypes';
 import type {EnforcementActor} from '@app/api/enforcement/EnforcementActor';
 import {decisionAuditMetadata, type EnforcementDecisionService} from '@app/api/enforcement/EnforcementDecisionService';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
+import {ConflictError} from '@fluxer/errors/src/domains/core/ConflictError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import type {DeleteAllUserMessagesResponse} from '@fluxer/schema/src/domains/admin/AdminMessageSchemas';
 import type {ModerationBasis} from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
@@ -37,6 +40,15 @@ export class AdminMessageDeletionService {
 	): Promise<DeleteAllUserMessagesResponse> {
 		if (!dryRun && !basis) {
 			throw InputValidationError.fromCode('basis', ValidationErrorCodes.MODERATION_BASIS_REQUIRED);
+		}
+		if (!dryRun) {
+			const user = await this.deps.apiContext.services.users.findUnique(userId);
+			if (user && isUnderLegalHold(user)) {
+				throw new ConflictError({
+					code: APIErrorCodes.CONFLICT,
+					message: 'This account is under legal hold, so its messages cannot be deleted until the hold is lifted',
+				});
+			}
 		}
 		const {entries, channelCount, messageCount} = await this.collectMessageRefs(userId, !dryRun);
 		const response: DeleteAllUserMessagesResponse = {
