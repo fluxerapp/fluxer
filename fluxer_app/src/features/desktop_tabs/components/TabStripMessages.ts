@@ -16,6 +16,7 @@ export const BACK_DESCRIPTOR = msg({
 });
 export const FORWARD_DESCRIPTOR = msg({
 	message: 'Forward',
+	context: 'desktop-tab-history',
 	comment: 'Desktop tabs. Button that goes forward in the history of the current tab.',
 });
 export const CLOSE_TAB_DESCRIPTOR = msg({
