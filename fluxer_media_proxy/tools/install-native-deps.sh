@@ -13,6 +13,10 @@ LIBHEIF_VERSION=1.23.7
 LIBHEIF_SHA256=f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475
 LIBHEIF_URL="https://github.com/strukturag/libheif/releases/download/v${LIBHEIF_VERSION}/libheif-${LIBHEIF_VERSION}.tar.gz"
 
+LIBDE265_VERSION=1.1.3
+LIBDE265_SHA256=554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905
+LIBDE265_URL="https://github.com/strukturag/libde265/releases/download/v${LIBDE265_VERSION}/libde265-${LIBDE265_VERSION}.tar.gz"
+
 DAV1D_VERSION=1.5.3
 DAV1D_SHA256=e099f53253f6c247580c554d53a13f1040638f2066edc3c740e4c2f15174ce22
 DAV1D_URL="https://code.videolan.org/videolan/dav1d/-/archive/${DAV1D_VERSION}/dav1d-${DAV1D_VERSION}.tar.bz2"
@@ -189,6 +193,11 @@ cmake_build() {
 build_dav1d() {
     fetch_source "$DAV1D_URL" "$DAV1D_SHA256" "${WORKDIR}/dav1d.tar.bz2" "${WORKDIR}/dav1d"
     meson_build dav1d -Denable_tools=false -Denable_examples=false -Denable_tests=false -Denable_docs=false
+}
+
+build_libde265() {
+    fetch_source "$LIBDE265_URL" "$LIBDE265_SHA256" "${WORKDIR}/libde265.tar.gz" "${WORKDIR}/libde265"
+    cmake_build libde265 -DENABLE_DECODER=OFF -DENABLE_ENCODER=OFF -DENABLE_SDL=OFF
 }
 
 build_highway() {
@@ -372,6 +381,13 @@ if [ "$BUNDLE" = 1 ]; then
     else
         log "building dav1d ${DAV1D_VERSION} into ${PREFIX}"
         build_dav1d
+    fi
+    if installed_here libde265 && pc --exact-version="$LIBDE265_VERSION" libde265; then
+        log "libde265 ${LIBDE265_VERSION} already installed under ${PREFIX}"
+    else
+        log "building libde265 ${LIBDE265_VERSION} into ${PREFIX}"
+        build_libde265
+        rm -f "${PREFIX}/lib/pkgconfig/libheif.pc"
     fi
 fi
 

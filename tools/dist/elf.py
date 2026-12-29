@@ -15,8 +15,8 @@ CEILINGS = {"GLIBC": (2, 35), "GLIBCXX": (3, 4, 30), "CXXABI": (1, 3, 13), "GCC"
 ROOTS = ("bin", "lib", "gateway")
 BUILT = (
     ("libavcodec", "ffmpeg"), ("libavfilter", "ffmpeg"), ("libavformat", "ffmpeg"), ("libavutil", "ffmpeg"),
-    ("libswresample", "ffmpeg"), ("libswscale", "ffmpeg"), ("libheif", "libheif"), ("libdav1d", "dav1d"),
-    ("libhwy", "highway"), ("libjxl", "libjxl"), ("libcgif", "cgif"), ("libvips", "libvips"),
+    ("libswresample", "ffmpeg"), ("libswscale", "ffmpeg"), ("libheif", "libheif"), ("libde265", "libde265"),
+    ("libdav1d", "dav1d"), ("libhwy", "highway"), ("libjxl", "libjxl"), ("libcgif", "cgif"), ("libvips", "libvips"),
     ("libgdk_pixbuf", "gdk-pixbuf"),
 )
 INDEX = "share/LICENSES/libraries"
