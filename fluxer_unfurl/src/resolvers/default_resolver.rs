@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::default_helpers::{
-    MediaWikiArticle, build_image_candidates, fetch_mediawiki_article, fetch_oembed_data,
-    merge_same_pictures, parse_hex_color, resolve_media_url,
+    MAX_GALLERY_IMAGES, MediaWikiArticle, build_image_candidates, fetch_mediawiki_article,
+    fetch_oembed_data, merge_same_pictures, parse_hex_color, resolve_media_url,
 };
 use super::media::{
     build_direct_media_embed, media_kind_from_content_type, media_kind_from_response,
@@ -20,8 +20,6 @@ use crate::types::{EmbedAuthor, EmbedMedia, EmbedProvider, MessageEmbed};
 use std::future::Future;
 use std::pin::Pin;
 use url::Url;
-
-const MAX_GALLERY_IMAGES: usize = 20;
 
 const PLAYER_HOSTS: [&str; 12] = [
     "youtube.com",
@@ -409,10 +407,7 @@ async fn resolve_image_media(
     oembed: Option<&oembed::OEmbedResponse>,
 ) -> Vec<EmbedMedia> {
     let mut resolved = Vec::new();
-    for candidate in build_image_candidates(&ctx.url, og, oembed)
-        .into_iter()
-        .take(MAX_GALLERY_IMAGES)
-    {
+    for candidate in build_image_candidates(&ctx.url, og, oembed) {
         if let Some(media) = resolve_media_with_metadata_and_size(
             ctx,
             &candidate.url,
