@@ -32,7 +32,7 @@ import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {StarIcon, TrendUpIcon} from '@phosphor-icons/react';
+import {ImageBrokenIcon, StarIcon, TrendUpIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -379,6 +379,15 @@ export const GifTileMedia = observer(function GifTileMedia({
 		enabled: usesVideoElement && shouldAnimate,
 		wholeFile: true,
 	});
+	const missing = (
+		<div className={styles.gifMissing} data-flx="channel.pickers.gif.gif-tile-media.missing">
+			<ImageBrokenIcon
+				weight="fill"
+				className={styles.gifMissingIcon}
+				data-flx="channel.pickers.gif.gif-tile-media.missing-icon"
+			/>
+		</div>
+	);
 	return (
 		<div className={className} data-flx="channel.pickers.gif.gif-tile-media.gif-media-container">
 			{usesVideoElement ? (
@@ -392,6 +401,7 @@ export const GifTileMedia = observer(function GifTileMedia({
 						alt=""
 						className={styles.gif}
 						placeholder={placeholder}
+						fallback={missing}
 						data-flx="channel.pickers.gif.gif-tile-media.still"
 					/>
 				</div>
@@ -402,6 +412,7 @@ export const GifTileMedia = observer(function GifTileMedia({
 						alt={alt}
 						className={styles.gif}
 						placeholder={placeholder}
+						fallback={missing}
 						data-flx="channel.pickers.gif.gif-tile-media.thumbnail"
 					/>
 				)
