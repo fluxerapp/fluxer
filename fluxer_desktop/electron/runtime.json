@@ -1,7 +1,7 @@
 {
-	"releaseTag": "desktop-electron-runtime-44.10.0-fluxer.1",
-	"electronVersion": "44.10.0",
-	"electronRevision": "dce120a548ef263f34ad5952e1fc701981172209",
+	"releaseTag": "desktop-electron-runtime-44.13.3-fluxer.1",
+	"electronVersion": "44.13.3",
+	"electronRevision": "d08824bbf911dfe2cb78fde33935b3a2e01ba8a8",
 	"patches": [
 		{
 			"file": "patches/fix_synchronize_vaapi_surfaces_before_output.patch",
@@ -11,10 +11,10 @@
 	],
 	"linux": {
 		"x64": {
-			"archiveSha256": "09348e1c71afec82e6bf752e560aefe47d4ef80e255c8b1641148bbe1d7b4c46"
+			"archiveSha256": "ebbb9387e1b04cf35ee3233e15e5287eb161a82dc5e561b503d296f8b9b23514"
 		},
 		"arm64": {
-			"archiveSha256": "f077b2ab72bc14191a9e79c8f5251ca632fb5c497e705155ca2efbecdbd1fa74"
+			"archiveSha256": "3da1f4dbdd2d2293169a6625079bd12631c20bfdb26762445326f7972ca58747"
 		}
 	}
 }

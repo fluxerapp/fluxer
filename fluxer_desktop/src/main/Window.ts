@@ -828,7 +828,7 @@ function getSharedWebPreferences(
 		enableBlinkFeatures: MEDIA_DEVICE_BLINK_FEATURES,
 		contextIsolation: true,
 		nodeIntegration: false,
-		sandbox: false,
+		sandbox: true,
 		webSecurity: true,
 		allowRunningInsecureContent: false,
 		spellcheck: process.platform !== 'linux',
