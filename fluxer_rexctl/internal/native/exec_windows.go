@@ -7,3 +7,5 @@ import "os/exec"
 func asService(*exec.Cmd, bool) error { return nil }
 
 func ownGroup(*exec.Cmd) {}
+
+func ownSession(*exec.Cmd) {}
