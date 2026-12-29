@@ -34,8 +34,10 @@ const STAT_SEP: &str = "\u{2002}";
 const QUOTE_EMPTY_LINE: &str = "> \u{FE00}";
 
 static FXSTATUS_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^https?://[A-Za-z0-9-]+\.[A-Za-z0-9]+/[A-Za-z0-9_]{3,15}/status/[0-9]{1,20}($|/)")
-        .unwrap()
+    Regex::new(
+        r"^https?://[A-Za-z0-9-]+\.[A-Za-z0-9]+/[A-Za-z0-9_]{3,15}/status/[0-9]{1,20}($|[/?#])",
+    )
+    .unwrap()
 });
 
 pub(super) async fn resolve_mirror(
