@@ -7,7 +7,8 @@ import {HTTP_STATUS} from '@app/api/test/TestConstants';
 import {createBuilderWithoutAuth} from '@app/api/test/TestRequestBuilder';
 import {createWebhook, deleteWebhook} from '@app/api/webhook/tests/WebhookTestUtils';
 import type {WebhookTokenResponse} from '@fluxer/schema/src/domains/webhook/WebhookSchemas';
-import {afterEach, beforeEach, describe, expect, it} from 'vitest';
+import {HonoRequest} from 'hono/request';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 describe('Webhook token authentication', () => {
 	let harness: ApiTestHarness;
@@ -137,6 +138,35 @@ describe('Webhook token authentication', () => {
 				.expect(HTTP_STATUS.NOT_FOUND)
 				.execute();
 			await deleteWebhook(harness, webhook.id, owner.token);
+		});
+	});
+	describe('request bodies', () => {
+		it.each([
+			['PATCH', ''],
+			['POST', ''],
+			['PATCH', '/messages/1'],
+			['POST', '/github'],
+			['POST', '/slack'],
+			['POST', '/instatus'],
+			['POST', '/libredesk'],
+		])('%s <webhook>%s checks the token before it reads the body', async (method, suffix) => {
+			const owner = await createTestAccount(harness);
+			const guild = await createGuild(harness, owner.token, 'Token Auth Guild');
+			const webhook = await createWebhook(harness, guild.system_channel_id!, owner.token, 'Body Webhook');
+			const text = vi.spyOn(HonoRequest.prototype, 'text');
+			try {
+				for (const path of [`/webhooks/${webhook.id}/wrong_token`, `/webhooks/1/${webhook.token}`]) {
+					const response = await harness.app.request(`${path}${suffix}`, {
+						method,
+						headers: {'x-forwarded-for': '127.0.0.1', 'content-type': 'application/json'},
+						body: JSON.stringify({content: 1, sender: []}),
+					});
+					expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
+				}
+				expect(text).not.toHaveBeenCalled();
+			} finally {
+				text.mockRestore();
+			}
 		});
 	});
 	describe('CORS', () => {

@@ -116,3 +116,32 @@ describe('parseJsonPreservingLargeIntegers digit-run gate', () => {
 		}
 	});
 });
+
+describe('JSON value count', () => {
+	it.each([
+		['empty arrays', '[],'],
+		['empty objects', '{},'],
+		['numbers', '1,'],
+	])('rejects a body made of millions of %s', (_name, item) => {
+		const body = `{"sender":[${item.repeat(2_000_000)}1]}`;
+		expect(() => parseJsonPreservingLargeIntegers(body)).toThrow(SyntaxError);
+	});
+
+	it.each([
+		['arrays', `${'['.repeat(60)}${']'.repeat(60)},`],
+		['objects', `${'{"a":'.repeat(60)}1${'}'.repeat(60)},`],
+	])('rejects a body made of over a million nested %s with few separators', (_name, item) => {
+		const body = `{"sender":[${item.repeat(20_000)}1]}`;
+		expect(() => parseJsonPreservingLargeIntegers(body)).toThrow('JSON has too many values');
+	});
+
+	it('does not count separators inside strings', () => {
+		const text = '[],{},'.repeat(500_000);
+		expect(parseJsonPreservingLargeIntegers(JSON.stringify({text}))).toEqual({text});
+	});
+
+	it('accepts a body with hundreds of thousands of values', () => {
+		const list = Array.from({length: 400_000}, (_, index) => index);
+		expect(parseJsonPreservingLargeIntegers(JSON.stringify({list}))).toEqual({list});
+	});
+});
