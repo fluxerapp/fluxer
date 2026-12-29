@@ -120,20 +120,16 @@ export async function revertEmailChange(
 		const passwordHash = await hashPassword(password);
 		const traits = user.traits;
 		traits.delete(UserTraits.PASSKEY);
-		updatedUser = await users.patchUpsert(
-			user.id,
-			{
-				email: tokenData.email,
-				email_verified: true,
-				email_bounced: false,
-				totp_secret: null,
-				authenticator_types: null,
-				password_hash: passwordHash,
-				password_last_changed_at: new Date(),
-				traits: traits.size > 0 ? traits : null,
-			},
-			user.toRow(),
-		);
+		updatedUser = await users.overrideCredentials(user, {
+			email: tokenData.email,
+			email_verified: true,
+			email_bounced: false,
+			totp_secret: null,
+			authenticator_types: null,
+			password_hash: passwordHash,
+			password_last_changed_at: new Date(),
+			traits: traits.size > 0 ? traits : null,
+		});
 	} catch (error) {
 		await releaseEmailRevertTokenClaim(token);
 		throw error;

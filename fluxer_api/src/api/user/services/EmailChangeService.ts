@@ -330,11 +330,11 @@ export class EmailChangeService {
 		}
 		const emailToken = await this.verifyNew(user, ticket, code, row.original_proof);
 		const updatedEmail = await this.getTokenEmail(user.id, emailToken);
-		const updatedUser = await users.patchUpsert(
-			user.id,
-			{email: updatedEmail, email_verified: true, email_bounced: false},
-			user.toRow(),
-		);
+		const updatedUser = await users.patchCredentials(user, {
+			email: updatedEmail,
+			email_verified: true,
+			email_bounced: false,
+		});
 		await this.deleteToken(emailToken);
 		await enqueueStripeCustomerEmailSync(worker, user, updatedUser);
 		return updatedUser;

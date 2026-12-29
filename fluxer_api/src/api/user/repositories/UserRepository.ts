@@ -106,6 +106,14 @@ export class UserRepository {
 		return this.accountRepo.patchUpsert(userId, patchData, oldData);
 	}
 
+	async patchCredentials(user: User, patchData: Partial<UserRow>): Promise<User> {
+		return this.accountRepo.patchCredentials(user, patchData);
+	}
+
+	async overrideCredentials(user: User, patchData: Partial<UserRow>): Promise<User> {
+		return this.accountRepo.overrideCredentials(user, patchData);
+	}
+
 	async compareAndSetFlags(user: User, flags: bigint): Promise<User | null> {
 		return this.accountRepo.compareAndSetFlags(user, flags);
 	}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as AuthMfa from '@app/api/auth/AuthMfa';
+import {isAuthSessionLive} from '@app/api/auth/AuthSession';
 import {verifySudoEmailCode} from '@app/api/auth/services/SudoEmailCode';
 import {
 	createSudoModeRequiredError,
@@ -19,6 +20,7 @@ import {verifyPassword} from '@app/api/utils/PasswordUtils';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {PasskeyConfirmationRequiredError} from '@fluxer/errors/src/domains/auth/PasskeyConfirmationRequiredError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
+import {UnauthorizedError} from '@fluxer/errors/src/domains/core/UnauthorizedError';
 import type {AuthenticationResponseJSON} from '@simplewebauthn/server';
 import type {Context} from 'hono';
 
@@ -61,6 +63,10 @@ async function verifySudoMode(
 		return {verified: true, method: 'sudo_token'};
 	}
 	const apiContext = ctx.get('apiContext');
+	const authSession = ctx.get('authSession');
+	if (authSession && !(await isAuthSessionLive(apiContext.services.users, authSession))) {
+		throw new UnauthorizedError();
+	}
 	const credentials = await apiContext.services.users.listWebAuthnCredentials(user.id);
 	const hasPasskeyCredentials = credentials.length > 0;
 	const hasSudoCapability = userHasSudoCapability(user, hasPasskeyCredentials);
@@ -106,7 +112,7 @@ async function verifySudoMode(
 	}
 	if (
 		hasNoVerifiableCredential(user, hasUsableMfa, hasPasskeyCredentials) &&
-		(!isSsoLinkedUser(user) || isRecentSsoSignIn(ctx.get('authSession')))
+		(!isSsoLinkedUser(user) || isRecentSsoSignIn(authSession))
 	) {
 		return {verified: true, method: 'password'};
 	}

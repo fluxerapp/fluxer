@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {upsertOne} from '@app/api/database/CassandraQueryExecution';
+import {executeConditional, upsertOne} from '@app/api/database/CassandraQueryExecution';
 import type {ColumnName, DbOp, PatchObject, RowValue, Table} from '@app/api/database/CassandraTypes';
 import {Db, nextVersion} from '@app/api/database/CassandraTypes';
+import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
+import {ConflictError} from '@fluxer/errors/src/domains/core/ConflictError';
 
 export async function executeVersionedUpdate<
 	Row extends {
@@ -19,6 +21,7 @@ export async function executeVersionedUpdate<
 	table: Table<Row, PK>,
 	opts?: {
 		initialData?: Row | null;
+		expected?: Partial<Row>;
 		bumpVersion?: (current: NonNullable<Row['version']> | null) => NonNullable<Row['version']>;
 	},
 ): Promise<{
@@ -31,14 +34,15 @@ export async function executeVersionedUpdate<
 		? opts.bumpVersion(currentVersion)
 		: (nextVersion(currentVersion as number | null) as NonNullable<Row['version']>);
 	const {pk, patch} = buildPatch(current);
-	await upsertOne(
-		table.patchByPk(
-			pk as Pick<Row, PK>,
-			{...patch, version: Db.set(newVersion)} as Partial<{
-				[K in Exclude<ColumnName<Row>, PK>]: DbOp<RowValue<Row, K>>;
-			}>,
-		),
-	);
+	const key = pk as Pick<Row, PK>;
+	const versionedPatch = {...patch, version: Db.set(newVersion)} as Partial<{
+		[K in Exclude<ColumnName<Row>, PK>]: DbOp<RowValue<Row, K>>;
+	}>;
+	if (!opts?.expected) {
+		await upsertOne(table.patchByPk(key, versionedPatch));
+	} else if (!(await executeConditional(table.conditionalPatchByPk(key, versionedPatch, opts.expected)))) {
+		throw new ConflictError({code: APIErrorCodes.CONFLICT, message: 'The row has changed since it was read'});
+	}
 	return {finalVersion: newVersion, previousData: current};
 }
 
