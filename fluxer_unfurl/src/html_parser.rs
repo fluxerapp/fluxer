@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use html5ever::driver::{self, ParseOpts, Parser};
 use html5ever::tendril::{StrTendril, TendrilSink};
@@ -12,7 +13,11 @@ use scraper::{Html, HtmlTreeSink, Selector};
 
 const MAX_NESTING_DEPTH: usize = 512;
 
-const PARSE_CHUNK_BYTES: usize = 4096;
+const MAX_TREE_WEIGHT: usize = 100_000;
+
+const MAX_PARSE_TIME: Duration = Duration::from_secs(2);
+
+const PARSE_CHUNK_BYTES: usize = 256;
 
 const TEXTUAL_KEYS: [&str; 5] = [
     "og:title",
@@ -28,14 +33,23 @@ const INERT_ELEMENTS: [&str; 4] = ["script", "style", "noscript", "template"];
 
 type Handle = <HtmlTreeSink as TreeSink>::Handle;
 
-struct DepthLimitedSink {
+struct BoundedSink {
     inner: HtmlTreeSink,
-    too_deep: Rc<Cell<bool>>,
+    weight: Cell<usize>,
+    exhausted: Rc<Cell<bool>>,
 }
 
-impl DepthLimitedSink {
+impl BoundedSink {
+    fn note_weight(&self, added: usize) {
+        let weight = self.weight.get().saturating_add(added);
+        self.weight.set(weight);
+        if weight > MAX_TREE_WEIGHT {
+            self.exhausted.set(true);
+        }
+    }
+
     fn note_depth_below(&self, node: &Handle) {
-        if self.too_deep.get() {
+        if self.exhausted.get() {
             return;
         }
         let html = self.inner.0.borrow();
@@ -44,12 +58,12 @@ impl DepthLimitedSink {
             .get(*node)
             .map_or(0, |node| node.ancestors().take(MAX_NESTING_DEPTH).count());
         if depth >= MAX_NESTING_DEPTH {
-            self.too_deep.set(true);
+            self.exhausted.set(true);
         }
     }
 }
 
-impl TreeSink for DepthLimitedSink {
+impl TreeSink for BoundedSink {
     type Output = Html;
     type Handle = Handle;
     type ElemName<'a> = <HtmlTreeSink as TreeSink>::ElemName<'a>;
@@ -71,14 +85,22 @@ impl TreeSink for DepthLimitedSink {
     }
 
     fn create_element(&self, name: QualName, attrs: Vec<Attribute>, flags: ElementFlags) -> Handle {
+        self.note_weight(1 + attrs.len());
+        let attrs = if self.exhausted.get() {
+            Vec::new()
+        } else {
+            attrs
+        };
         self.inner.create_element(name, attrs, flags)
     }
 
     fn create_comment(&self, text: StrTendril) -> Handle {
+        self.note_weight(1);
         self.inner.create_comment(text)
     }
 
     fn create_pi(&self, target: StrTendril, data: StrTendril) -> Handle {
+        self.note_weight(1);
         self.inner.create_pi(target, data)
     }
 
@@ -141,7 +163,10 @@ impl TreeSink for DepthLimitedSink {
     }
 
     fn add_attrs_if_missing(&self, target: &Handle, attrs: Vec<Attribute>) {
-        self.inner.add_attrs_if_missing(target, attrs);
+        self.note_weight(attrs.len());
+        if !self.exhausted.get() {
+            self.inner.add_attrs_if_missing(target, attrs);
+        }
     }
 
     fn remove_from_parent(&self, target: &Handle) {
@@ -154,32 +179,41 @@ impl TreeSink for DepthLimitedSink {
     }
 }
 
-fn parse_with_depth_limit(
+struct ParsedHtml {
+    html: Html,
+    complete: bool,
+}
+
+fn parse_bounded(
     input: &str,
     document: Html,
-    start: impl FnOnce(DepthLimitedSink) -> Parser<DepthLimitedSink>,
-) -> Html {
-    let too_deep = Rc::new(Cell::new(false));
-    let mut parser = start(DepthLimitedSink {
+    start: impl FnOnce(BoundedSink) -> Parser<BoundedSink>,
+) -> ParsedHtml {
+    let exhausted = Rc::new(Cell::new(false));
+    let mut parser = start(BoundedSink {
         inner: HtmlTreeSink::new(document),
-        too_deep: Rc::clone(&too_deep),
+        weight: Cell::new(0),
+        exhausted: Rc::clone(&exhausted),
     });
+    let started = Instant::now();
     let mut rest = input;
-    while !rest.is_empty() && !too_deep.get() {
+    while !rest.is_empty() && !exhausted.get() && started.elapsed() < MAX_PARSE_TIME {
         let (chunk, tail) = rest.split_at(rest.floor_char_boundary(PARSE_CHUNK_BYTES));
         parser.process(StrTendril::from_slice(chunk));
         rest = tail;
     }
-    parser.finish()
+    ParsedHtml {
+        html: parser.finish(),
+        complete: rest.is_empty() && !exhausted.get(),
+    }
 }
 
 pub(crate) fn with_document<T>(html: &str, read: impl FnOnce(&Html) -> T) -> T {
     off_worker(|| {
-        read(&parse_with_depth_limit(
-            html,
-            Html::new_document(),
-            |sink| driver::parse_document(sink, ParseOpts::default()),
-        ))
+        let parsed = parse_bounded(html, Html::new_document(), |sink| {
+            driver::parse_document(sink, ParseOpts::default())
+        });
+        read(&parsed.html)
     })
 }
 
@@ -193,7 +227,15 @@ fn off_worker<T>(work: impl FnOnce() -> T) -> T {
 }
 
 pub(crate) fn parse_fragment(fragment: &str) -> Html {
-    parse_with_depth_limit(fragment, Html::new_fragment(), |sink| {
+    parse_bounded_fragment(fragment).html
+}
+
+pub(crate) fn fragment_fits_parse_limits(fragment: &str) -> bool {
+    off_worker(|| parse_bounded_fragment(fragment).complete)
+}
+
+fn parse_bounded_fragment(fragment: &str) -> ParsedHtml {
+    parse_bounded(fragment, Html::new_fragment(), |sink| {
         driver::parse_fragment(
             sink,
             ParseOpts::default(),
