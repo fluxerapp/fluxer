@@ -23,6 +23,7 @@ use crate::release::{
 };
 use crate::source_maps::upload_sourcemaps;
 use anyhow::{Context, Result, anyhow, bail, ensure};
+use base64::{Engine, engine::general_purpose::STANDARD};
 use chrono::{DateTime, Utc};
 use clap::{Args, ValueEnum};
 use serde::{Deserialize, Serialize};
@@ -124,6 +125,7 @@ enum DesktopStep {
     SetMatrix,
     WindowsPaths,
     SetWorkdirUnix,
+    PrepareMacosRunner,
     EnsurePython3Windows,
     SetupPnpm,
     ResolvePnpmStoreWindows,
@@ -148,6 +150,7 @@ enum DesktopStep {
     BuildElectronMain,
     InstallVelopackCli,
     BuildAppMacos,
+    RemoveSigningKeychain,
     VerifyBundleId,
     BuildAppWindows,
     ValidateWindowsSigningInputs,
@@ -199,7 +202,7 @@ const PLATFORMS: &[Platform] = &[
     Platform {
         platform: "macos",
         arch: MACOS_UNIVERSAL_ARCH,
-        os: "fluxer-desktop-macos-arm64",
+        os: "xcode-27",
         electron_arch: MACOS_UNIVERSAL_ARCH,
     },
     Platform {
@@ -236,6 +239,7 @@ pub async fn run(args: BuildDesktopArgs) -> Result<()> {
             resolve_pnpm_store_step()
         }
         DesktopStep::InstallSetuptoolsWindowsArm64 => install_setuptools_windows_arm64_step(),
+        DesktopStep::PrepareMacosRunner => prepare_macos_runner_step(),
         DesktopStep::InstallSetuptoolsMacos => install_setuptools_macos_step(),
         DesktopStep::InstallLinuxDeps => install_linux_deps_step().await,
         DesktopStep::InstallMsvcArm64Tools => install_msvc_arm64_tools_step(),
@@ -268,6 +272,9 @@ pub async fn run(args: BuildDesktopArgs) -> Result<()> {
         DesktopStep::BuildElectronMain => build_electron_main_step(),
         DesktopStep::InstallVelopackCli => install_velopack_cli_step(),
         DesktopStep::BuildAppMacos => build_app_step(DesktopBuildPlatform::Macos),
+        DesktopStep::RemoveSigningKeychain => {
+            remove_signing_keychain(OsStr::new("security"), &signing_keychain_dir())
+        }
         DesktopStep::VerifyBundleId => verify_bundle_id_step(),
         DesktopStep::BuildAppWindows => build_app_step(DesktopBuildPlatform::Windows),
         DesktopStep::ValidateWindowsSigningInputs => validate_windows_signing_inputs_step(),
@@ -661,6 +668,75 @@ fn install_setuptools_windows_arm64_step() -> Result<()> {
         "setuptools>=69",
         "wheel",
     ]))
+}
+
+const MACOS_XCODE: &str = "Xcode_27.2.app";
+const MACOS_MINIMUM_FREE_GIB: u64 = 30;
+
+fn prepare_macos_runner_step() -> Result<()> {
+    ensure!(
+        env_string("RUNNER_ENVIRONMENT").as_deref() == Some("github-hosted"),
+        "This step deletes Xcode versions, so it only runs on a GitHub-hosted runner."
+    );
+    let applications = Path::new("/Applications");
+    let xcode = applications.join(MACOS_XCODE);
+    ensure!(
+        xcode.exists(),
+        "{} is not on this runner image. Update MACOS_XCODE to a version the image has.",
+        xcode.display()
+    );
+    run_command(
+        CommandSpec::new("sudo")
+            .args(["xcode-select", "--switch"])
+            .arg(xcode.as_os_str()),
+    )?;
+    for unused in unused_xcodes(applications, MACOS_XCODE)? {
+        println!("Removing {}", unused.display());
+        run_command(
+            CommandSpec::new("sudo")
+                .args(["rm", "-rf"])
+                .arg(unused.as_os_str()),
+        )?;
+    }
+    run_command(CommandSpec::new("xcodebuild").arg("-version"))?;
+
+    let free = free_gib(&output_text(
+        CommandSpec::new("df").args(["-g", "/System/Volumes/Data"]),
+    )?)?;
+    println!("{free} GiB free");
+    ensure!(
+        free >= MACOS_MINIMUM_FREE_GIB,
+        "The macOS build needs {MACOS_MINIMUM_FREE_GIB} GiB free, but this runner has {free} GiB."
+    );
+    Ok(())
+}
+
+fn unused_xcodes(applications: &Path, keep: &str) -> Result<Vec<PathBuf>> {
+    let mut unused = Vec::new();
+    for entry in fs::read_dir(applications)
+        .with_context(|| format!("Failed to read {}", applications.display()))?
+    {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if entry.file_type()?.is_dir()
+            && name.starts_with("Xcode_")
+            && name.ends_with(".app")
+            && name != keep
+        {
+            unused.push(entry.path());
+        }
+    }
+    unused.sort();
+    Ok(unused)
+}
+
+fn free_gib(df: &str) -> Result<u64> {
+    df.lines()
+        .nth(1)
+        .and_then(|line| line.split_whitespace().nth(3))
+        .and_then(|free| free.parse().ok())
+        .ok_or_else(|| anyhow!("Could not read the free space from df: {df}"))
 }
 
 fn install_setuptools_macos_step() -> Result<()> {
@@ -2604,31 +2680,135 @@ fn validate_macos_signing_env() -> Result<PathBuf> {
         missing.join(" ")
     );
 
-    let keychain = require_home()?.join("Library/Keychains/fluxer-build.keychain-db");
+    let certificate = require_env("CSC_LINK").context("CSC_LINK maps to APPLE_CERTIFICATE")?;
+    let certificate_password = require_env("CSC_KEY_PASSWORD")
+        .context("CSC_KEY_PASSWORD maps to APPLE_CERTIFICATE_PASSWORD")?;
+    create_signing_keychain(
+        OsStr::new("security"),
+        &signing_keychain_dir(),
+        &certificate,
+        &certificate_password,
+    )
+}
+
+const SIGNING_KEYCHAIN: &str = "signing.keychain-db";
+
+fn signing_keychain_dir() -> PathBuf {
+    runner_temp().join("fluxer-signing")
+}
+
+fn run_security(security: &OsStr, args: &[&str]) -> Result<String> {
+    let output = CommandSpec::new(security)
+        .args(args)
+        .env_remove("CSC_LINK")
+        .env_remove("CSC_KEY_PASSWORD")
+        .to_command()
+        .output()
+        .context("Failed to run security")?;
     ensure!(
-        keychain.exists(),
-        "Signing keychain {} not found on runner host. Run the runner's keychain bootstrap to import the Developer ID cert.",
-        keychain.display()
+        output.status.success(),
+        "security {} failed with exit code {}: {}",
+        args[0],
+        output.status.code().unwrap_or(1),
+        String::from_utf8_lossy(&output.stderr).trim()
     );
-    run_command(CommandSpec::new("security").args([
-        "unlock-keychain",
-        "-p",
-        "",
-        keychain.to_string_lossy().as_ref(),
-    ]))?;
-    let identities = output_text(CommandSpec::new("security").args([
-        "find-identity",
-        "-v",
-        "-p",
-        "codesigning",
-        keychain.to_string_lossy().as_ref(),
-    ]))?;
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+fn create_signing_keychain(
+    security: &OsStr,
+    dir: &Path,
+    certificate: &str,
+    certificate_password: &str,
+) -> Result<PathBuf> {
+    let certificate = STANDARD
+        .decode(certificate.split_whitespace().collect::<String>())
+        .map_err(|_| anyhow!("APPLE_CERTIFICATE must be a base64-encoded .p12 file"))?;
+    let mut password = [0; 32];
+    File::open("/dev/urandom")
+        .and_then(|mut random| random.read_exact(&mut password))
+        .context("Failed to make a keychain password")?;
+    let password = hex::encode(password);
+
+    remove_signing_keychain(security, dir)?;
+    fs::create_dir(dir).with_context(|| format!("Failed to create {}", dir.display()))?;
+    #[cfg(unix)]
+    fs::set_permissions(dir, std::os::unix::fs::PermissionsExt::from_mode(0o700))
+        .with_context(|| format!("Failed to restrict {}", dir.display()))?;
+
+    let keychain = dir.join(SIGNING_KEYCHAIN);
+    let keychain_arg = keychain.to_string_lossy();
+    let certificate_path = dir.join("certificate.p12");
+    fs::write(&certificate_path, certificate)
+        .with_context(|| format!("Failed to write {}", certificate_path.display()))?;
+    run_security(
+        security,
+        &["create-keychain", "-p", &password, &keychain_arg],
+    )?;
+    run_security(security, &["set-keychain-settings", &keychain_arg])?;
+    run_security(
+        security,
+        &["unlock-keychain", "-p", &password, &keychain_arg],
+    )?;
+    run_security(
+        security,
+        &[
+            "import",
+            &certificate_path.to_string_lossy(),
+            "-f",
+            "pkcs12",
+            "-k",
+            &keychain_arg,
+            "-P",
+            certificate_password,
+            "-T",
+            "/usr/bin/codesign",
+        ],
+    )?;
+    remove_file_if_exists(&certificate_path)?;
+    run_security(
+        security,
+        &[
+            "set-key-partition-list",
+            "-S",
+            "apple-tool:,apple:",
+            "-s",
+            "-k",
+            &password,
+            &keychain_arg,
+        ],
+    )?;
+
+    let listed = run_security(security, &["list-keychains", "-d", "user"])?;
+    let mut search = vec!["list-keychains", "-d", "user", "-s", &keychain_arg];
+    search.extend(
+        listed
+            .lines()
+            .map(|line| line.trim().trim_matches('"'))
+            .filter(|path| !path.is_empty() && *path != keychain_arg),
+    );
+    run_security(security, &search)?;
+
+    let identities = run_security(
+        security,
+        &["find-identity", "-v", "-p", "codesigning", &keychain_arg],
+    )?;
     ensure!(
         identities.contains("Developer ID Application"),
-        "No valid Developer ID Application identity in {}.",
-        keychain.display()
+        "APPLE_CERTIFICATE holds no valid Developer ID Application identity."
     );
     Ok(keychain)
+}
+
+fn remove_signing_keychain(security: &OsStr, dir: &Path) -> Result<()> {
+    let keychain = dir.join(SIGNING_KEYCHAIN);
+    let deleted = if keychain.exists() {
+        run_security(security, &["delete-keychain", &keychain.to_string_lossy()]).map(drop)
+    } else {
+        Ok(())
+    };
+    remove_dir_if_exists(dir)?;
+    deleted
 }
 
 fn is_transient_failure(log: &str, patterns: &[&str]) -> bool {
@@ -7941,6 +8121,125 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn every_platform_builds_on_a_github_hosted_runner() {
+        for platform in PLATFORMS {
+            assert!(
+                ["ubuntu-", "windows-", "xcode-"]
+                    .iter()
+                    .any(|image| platform.os.starts_with(image)),
+                "{} builds on {}",
+                platform.platform,
+                platform.os
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_unused_xcode_bundles_are_removed() {
+        let temp = tempfile::tempdir().unwrap();
+        for name in [
+            "Xcode_27.app",
+            "Xcode_27.2.app",
+            "Xcode_27.3_Release_Candidate.app",
+            "Safari.app",
+        ] {
+            fs::create_dir(temp.path().join(name)).unwrap();
+        }
+        std::os::unix::fs::symlink("Xcode_27.app", temp.path().join("Xcode_27.0.app")).unwrap();
+        assert_eq!(
+            unused_xcodes(temp.path(), MACOS_XCODE).unwrap(),
+            [
+                temp.path().join("Xcode_27.3_Release_Candidate.app"),
+                temp.path().join("Xcode_27.app"),
+            ]
+        );
+    }
+
+    #[test]
+    fn free_space_is_read_from_df() {
+        let df = "Filesystem   1G-blocks Used Available Capacity iused ifree %iused  Mounted on\n\
+                  /dev/disk3s5       294  240        41    86%    3M  429M    1%   /System/Volumes/Data\n";
+        assert_eq!(free_gib(df).unwrap(), 41);
+        assert!(free_gib("").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn signing_keychain_is_temporary_and_has_a_random_password() {
+        use std::os::unix::fs::PermissionsExt;
+
+        const FAKE_SECURITY: &str = r#"#!/bin/sh
+here=$(dirname "$0")
+echo "$*" >> "$here/log"
+case "$1" in
+create-keychain) : > "$4" ;;
+import)
+    [ "$(cat "$2")" = synthetic ] || exit 1
+    [ -z "$CSC_LINK$CSC_KEY_PASSWORD" ] || exit 1 ;;
+list-keychains) [ "$4" = -s ] || printf '    "%s"\n' "/keychains/login one" ;;
+find-identity) cat "$here/identities" ;;
+delete-keychain) rm "$2" ;;
+esac
+"#;
+        let temp = tempfile::tempdir().unwrap();
+        let security = temp.path().join("security");
+        fs::write(&security, FAKE_SECURITY).unwrap();
+        fs::set_permissions(&security, fs::Permissions::from_mode(0o755)).unwrap();
+        let identities = temp.path().join("identities");
+        fs::write(&identities, "1) AB \"Developer ID Application: Example\"").unwrap();
+        let dir = temp.path().join("fluxer-signing");
+        let create =
+            || create_signing_keychain(security.as_os_str(), &dir, "c3lu\ndGhldGlj\n", "p12 pass");
+
+        let mut passwords = BTreeSet::new();
+        for _ in 0..2 {
+            let keychain = create().unwrap();
+            assert_eq!(keychain, dir.join(SIGNING_KEYCHAIN));
+            assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+            let mode = fs::metadata(&dir).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o700);
+            let log = fs::read_to_string(temp.path().join("log")).unwrap();
+            let created = log
+                .lines()
+                .rfind(|line| line.starts_with("create-keychain"))
+                .unwrap();
+            let password = created.split(' ').nth(2).unwrap().to_string();
+            assert_eq!(password.len(), 64, "{created}");
+            passwords.insert(password);
+            assert!(log.contains(&format!(
+                "list-keychains -d user -s {} /keychains/login one\n",
+                keychain.display()
+            )));
+        }
+        assert_eq!(passwords.len(), 2);
+
+        remove_signing_keychain(security.as_os_str(), &dir).unwrap();
+        assert!(!dir.exists());
+        remove_signing_keychain(security.as_os_str(), &dir).unwrap();
+        let log = fs::read_to_string(temp.path().join("log")).unwrap();
+        assert_eq!(log.matches("delete-keychain").count(), 2, "{log}");
+
+        fs::write(&identities, "0 valid identities found").unwrap();
+        assert!(create().is_err());
+
+        fs::write(&security, "#!/bin/sh\necho denied >&2\nexit 1\n").unwrap();
+        fs::remove_dir_all(&dir).unwrap();
+        let error = format!("{:?}", create().unwrap_err());
+        assert!(error.contains("security create-keychain failed"), "{error}");
+        assert!(!error.contains("-p"), "{error}");
+    }
+
+    #[test]
+    fn macos_signing_keychain_is_removed_even_when_the_build_fails() {
+        let build = workflow_job("build");
+        let signed = workflow_step_index(build, "build_app_macos");
+        let removed = workflow_step_index(build, "remove_signing_keychain");
+        assert!(signed < removed);
+        assert!(build[signed..removed].contains("if: always() && matrix.platform == 'macos'\n"));
     }
 
     fn workflow_step_index(body: &str, step: &str) -> usize {
