@@ -5,8 +5,8 @@ set -euo pipefail
 PREFIX="${1:-/usr/local}"
 BUNDLE="${FLUXER_NATIVE_BUNDLE:-0}"
 
-FFMPEG_VERSION=9.0.2
-FFMPEG_SHA256=8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e
+FFMPEG_VERSION=9.0.3
+FFMPEG_SHA256=ca9648b3add91f598ae8fecdddc18d8e58adc210efff22fd14a3ed39664aa7da
 FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz"
 
 LIBHEIF_VERSION=1.23.7
@@ -330,6 +330,11 @@ require_listed() {
     done
 }
 
+ffmpeg_version_installed() {
+    [ -x "${PREFIX}/bin/ffmpeg" ] \
+        && grep -qF "ffmpeg version ${FFMPEG_VERSION} " <<<"$(ffmpeg_listing "${PREFIX}/bin/ffmpeg" -version)"
+}
+
 verify_ffmpeg_codecs() {
     local binary="${PREFIX}/bin/ffmpeg" listing
     [ -x "$binary" ] || die "expected an ffmpeg binary at ${binary}"
@@ -370,8 +375,8 @@ if [ "$BUNDLE" = 1 ]; then
     fi
 fi
 
-if installed_here libavfilter && pc --atleast-version="$LIBAVFILTER_FLOOR" libavfilter && [ -x "${PREFIX}/bin/ffmpeg" ]; then
-    log "libavfilter $(pc --modversion libavfilter) already installed under ${PREFIX}"
+if installed_here libavfilter && ffmpeg_version_installed; then
+    log "FFmpeg ${FFMPEG_VERSION} already installed under ${PREFIX}"
 else
     log "building FFmpeg ${FFMPEG_VERSION} into ${PREFIX}"
     build_ffmpeg
@@ -423,6 +428,7 @@ register_library_path
 
 installed_here libavfilter || die "libavfilter must resolve from ${PREFIX}"
 atleast libavfilter "$LIBAVFILTER_FLOOR" "FFmpeg >= 8.0 must resolve from ${PREFIX}"
+ffmpeg_version_installed || die "FFmpeg ${FFMPEG_VERSION} must resolve from ${PREFIX}"
 installed_here libheif || die "libheif must resolve from ${PREFIX}"
 pc --exact-version="$LIBHEIF_VERSION" libheif \
     || die "libheif ${LIBHEIF_VERSION} must resolve from ${PREFIX}, got $(pc --modversion libheif): ${LIBHEIF_FLOOR_REASON}"

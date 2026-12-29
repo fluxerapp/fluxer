@@ -10,8 +10,8 @@ meilisearch/LICENSE any license 315c57000333ab29e78c67d46e96494e987cdc2b76479fb7
 meilisearch/LICENSE-MIT any license 121168e4b0db909bf16badd9d1c51ad9aa356241487bf02ef69f8d1ef9e4be6f https://raw.githubusercontent.com/meilisearch/meilisearch/v1.53.3/LICENSE-MIT
 meilisearch/LICENSE-EE any license 941a2a776ed309d8ab8ef8c52cea052e9771394326bde8a4dfe8cfe61b63cfbb https://raw.githubusercontent.com/meilisearch/meilisearch/v1.53.3/LICENSE-EE
 livekit-server/LICENSE any license cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30 https://raw.githubusercontent.com/livekit/livekit/v1.12.0/LICENSE
-ffmpeg/COPYING.LGPLv2.1 any license 246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30 https://raw.githubusercontent.com/FFmpeg/FFmpeg/n9.0.2/COPYING.LGPLv2.1
-ffmpeg/LICENSE.md any license 2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af https://raw.githubusercontent.com/FFmpeg/FFmpeg/n9.0.2/LICENSE.md
+ffmpeg/COPYING.LGPLv2.1 any license 246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30 https://raw.githubusercontent.com/FFmpeg/FFmpeg/n9.0.3/COPYING.LGPLv2.1
+ffmpeg/LICENSE.md any license 2e1d16c72fd74e12063776371da757322f8b77589386532f4fd8634bde7de1af https://raw.githubusercontent.com/FFmpeg/FFmpeg/n9.0.3/LICENSE.md
 libheif/COPYING any license fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596 https://raw.githubusercontent.com/strukturag/libheif/v1.23.7/COPYING
 erlang-otp/LICENSE.txt any license 809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0 https://raw.githubusercontent.com/erlang/otp/OTP-29.1.3/LICENSE.txt
 libvips/LICENSE any license dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551 https://raw.githubusercontent.com/libvips/libvips/v8.18.7/LICENSE
