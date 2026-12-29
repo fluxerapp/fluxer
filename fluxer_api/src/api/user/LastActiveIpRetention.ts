@@ -2,8 +2,8 @@
 
 import type {User} from '@app/api/models/User';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
-import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ms} from 'itty-time';
 
 const DEFAULT_RETENTION_DAYS = 90;
@@ -21,7 +21,7 @@ lastActiveIpRetentionMs();
 
 export function lastActiveIpIndexTtlSeconds(flags: bigint): number | null {
 	const retentionMs = lastActiveIpRetentionMs();
-	return retentionMs === null || (flags & UserFlags.LEGAL_HOLD) !== 0n ? null : (retentionMs + ms('1 day')) / 1000;
+	return retentionMs === null || isUnderLegalHold({flags}) ? null : (retentionMs + ms('1 day')) / 1000;
 }
 
 export async function clearExpiredLastActiveIp(
@@ -30,7 +30,7 @@ export async function clearExpiredLastActiveIp(
 	now: Date,
 ): Promise<User> {
 	const retentionMs = lastActiveIpRetentionMs();
-	if (retentionMs === null || user.lastActiveIp === null || (user.flags & UserFlags.LEGAL_HOLD) !== 0n) return user;
+	if (retentionMs === null || user.lastActiveIp === null || isUnderLegalHold(user)) return user;
 	const lastActiveAt = user.lastActiveAt?.getTime() ?? 0;
 	if (now.getTime() - lastActiveAt < retentionMs) return user;
 	return users.patchUpsert(user.id, {last_active_ip: null}, user.toRow());

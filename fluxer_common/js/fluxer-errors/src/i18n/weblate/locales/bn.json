@@ -4,6 +4,7 @@
 	"account.communication_disabled": "যোগাযোগ বন্ধ করা আছে।",
 	"account.date_of_birth_already_set": "আপনার জন্মতারিখ আগেই দেওয়া আছে।",
 	"account.date_of_birth_required": "চালিয়ে যেতে আপনার জন্মতারিখ লিখুন।",
+	"account.deletion_unavailable": "{target, select, messages {এই মুহূর্তে আপনার মেসেজ মুছে ফেলা যাচ্ছে না। সাপোর্টের সাথে যোগাযোগ করুন।} other {এই মুহূর্তে আপনার অ্যাকাউন্ট মুছে ফেলা যাচ্ছে না। সাপোর্টের সাথে যোগাযোগ করুন।}}",
 	"account.email_verification_required": "এই কাজের জন্য ইমেইল যাচাই করা দরকার।",
 	"account.guild_verification_required": "{reason, select, membership_age {১০ মিনিট সদস্য থাকার পর আপনি এখানে কথা বলতে পারবেন।} other {এই কমিউনিটিতে কথা বলতে আপনার অ্যাকাউন্ট ক্লেইম করুন।}}",
 	"account.ip_authorization_required": "IP অনুমোদন দরকার।",

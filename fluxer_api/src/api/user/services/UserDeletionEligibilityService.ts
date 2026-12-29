@@ -5,7 +5,7 @@ import {extensionsKeepUser} from '@app/api/extension/ExtensionLifecycle';
 import {getCachedAccountsConfig} from '@app/api/instance/AccountsConfigCache';
 import type {User} from '@app/api/models/User';
 import {hasActivePremiumSource} from '@app/api/premium/PremiumSources';
-import {isTemporarilyBanned} from '@app/api/user/UserHelpers';
+import {isTemporarilyBanned, isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {getValidTimestamp, parseStoredTimestamp} from '@app/api/utils/TimestampUtils';
 import {UserFlags, UserPremiumTypes} from '@fluxer/constants/src/UserConstants';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
@@ -24,7 +24,7 @@ export class UserDeletionEligibilityService {
 		if (user.isSystem) {
 			return false;
 		}
-		if (this.isAppStoreReviewer(user)) {
+		if (this.isAppStoreReviewer(user) || isUnderLegalHold(user)) {
 			return false;
 		}
 		if (user.pendingDeletionAt !== null) {
@@ -45,7 +45,7 @@ export class UserDeletionEligibilityService {
 	}
 
 	async isProtectedFromSystemDeletion(user: User): Promise<boolean> {
-		return isTemporarilyBanned(user) || (await this.isProtectedByPurchase(user));
+		return isTemporarilyBanned(user) || isUnderLegalHold(user) || (await this.isProtectedByPurchase(user));
 	}
 
 	private async isProtectedByPurchase(user: User): Promise<boolean> {

@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Спілкування вимкнено.",
 	"account.date_of_birth_already_set": "Вашу дату народження вже встановлено.",
 	"account.date_of_birth_required": "Введіть дату народження, щоб продовжити.",
+	"account.deletion_unavailable": "{target, select, messages {Зараз не можна видалити ваші повідомлення. Зверніться до служби підтримки.} other {Зараз не можна видалити ваш обліковий запис. Зверніться до служби підтримки.}}",
 	"account.email_verification_required": "Для цієї дії потрібно підтвердити електронну адресу.",
 	"account.guild_verification_required": "{reason, select, membership_age {Писати тут можна через 10 хвилин після вступу.} other {Зареєструйте свій обліковий запис, щоб писати в цій спільноті.}}",
 	"account.ip_authorization_required": "Потрібне підтвердження IP-адреси.",

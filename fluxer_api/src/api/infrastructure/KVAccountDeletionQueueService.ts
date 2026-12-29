@@ -6,6 +6,7 @@ import {
 	isPendingDeletionBlocked,
 	resolvePendingDeletionReasonCode,
 } from '@app/api/user/services/PendingDeletionCoordinator';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {getValidTimestamp} from '@app/api/utils/TimestampUtils';
 import {Int32Type} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import type {IKVProvider} from '@pkgs/kv_client/src/IKVProvider';
@@ -40,7 +41,11 @@ export class KVAccountDeletionQueueService extends UserScheduledKvQueue<QueuedDe
 			},
 			scheduledItem: (userId, _score, reasonCode) => ({userId, deletionReasonCode: reasonCode}),
 			rebuildEntry: (user) => {
-				if (!user.pendingDeletionAt || (!user.deletionStartedAt && isPendingDeletionBlocked(user))) return null;
+				if (
+					!user.pendingDeletionAt ||
+					(!user.deletionStartedAt && !isUnderLegalHold(user) && isPendingDeletionBlocked(user))
+				)
+					return null;
 				return {
 					score: getValidTimestamp(user.pendingDeletionAt, `Pending deletion timestamp for user ${user.id}`),
 					item: {userId: user.id, deletionReasonCode: resolvePendingDeletionReasonCode(user, 0)},

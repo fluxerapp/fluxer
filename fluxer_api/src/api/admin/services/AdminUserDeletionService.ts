@@ -39,7 +39,7 @@ import {
 	propagateUserUpdate,
 } from '@app/api/user/services/PartialUserChangePropagation';
 import {reschedulePendingDeletion} from '@app/api/user/services/PendingDeletionCoordinator';
-import {isDeletionComplete, isHeldByDecision} from '@app/api/user/UserHelpers';
+import {isDeletionComplete, isHeldByDecision, isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {
@@ -158,6 +158,12 @@ export class AdminUserDeletionService {
 			throw new ConflictError({
 				code: APIErrorCodes.CONFLICT,
 				message: 'This account has already been deleted',
+			});
+		}
+		if (isUnderLegalHold(user)) {
+			throw new ConflictError({
+				code: APIErrorCodes.CONFLICT,
+				message: 'This account is under legal hold, so it cannot be scheduled for deletion until the hold is lifted',
 			});
 		}
 		if (

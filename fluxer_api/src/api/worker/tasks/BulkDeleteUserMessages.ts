@@ -2,6 +2,7 @@
 
 import {createUserID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
 import {z} from 'zod';
@@ -15,10 +16,15 @@ const bulkDeleteUserMessages: WorkerTaskHandler = async (payload, helpers) => {
 	helpers.logger.debug({payload: validated}, 'Processing bulkDeleteUserMessages task');
 	const userId = createUserID(BigInt(validated.userId));
 	const scheduledAtMs = validated.scheduledAt ?? Number.POSITIVE_INFINITY;
-	const {channelService, userRepository} = getWorkerDependencies();
+	const {channelService, userRepository, bulkMessageDeletionQueueService} = getWorkerDependencies();
 	const user = await userRepository.findUniqueAssert(userId);
 	if (!user.pendingBulkMessageDeletionAt) {
 		Logger.debug({userId}, 'User has no pending bulk message deletion, skipping (already completed)');
+		return;
+	}
+	if (isUnderLegalHold(user)) {
+		Logger.info({userId}, 'User is under legal hold, keeping the bulk message deletion queued');
+		await bulkMessageDeletionQueueService.scheduleDeletion(userId, user.pendingBulkMessageDeletionAt);
 		return;
 	}
 	const deletionService = channelService.userMessageDeletion;

@@ -12,10 +12,12 @@ import {
 	propagateUserUpdate,
 } from '@app/api/user/services/PartialUserChangePropagation';
 import {isPendingDeletionBlocked, reschedulePendingDeletion} from '@app/api/user/services/PendingDeletionCoordinator';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {runAllInOrder} from '@app/api/utils/ConcurrencyUtils';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {UserOwnsGuildsError} from '@fluxer/errors/src/domains/guild/UserOwnsGuildsError';
+import {AccountDeletionUnavailableError} from '@fluxer/errors/src/domains/user/AccountDeletionUnavailableError';
 import type {IEmailService} from '@pkgs/email/src/IEmailService';
 import {ms} from 'itty-time';
 
@@ -50,6 +52,9 @@ export class UserAccountLifecycleService {
 
 	async selfDelete(userId: UserID, options: SelfDeleteOptions): Promise<Date> {
 		const user = await this.deps.userAccountRepository.findUniqueAssert(userId);
+		if (isUnderLegalHold(user)) {
+			throw new AccountDeletionUnavailableError('account');
+		}
 		const ownedGuildIds = await this.deps.guildRepository.listOwnedGuildIds(userId);
 		if (ownedGuildIds.length > 0) {
 			throw new UserOwnsGuildsError();

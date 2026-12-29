@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Η επικοινωνία είναι απενεργοποιημένη.",
 	"account.date_of_birth_already_set": "Η ημερομηνία γέννησής σας έχει ήδη οριστεί.",
 	"account.date_of_birth_required": "Εισαγάγετε την ημερομηνία γέννησής σας για να συνεχίσετε.",
+	"account.deletion_unavailable": "{target, select, messages {Τα μηνύματά σας δεν μπορούν να διαγραφούν αυτή τη στιγμή. Επικοινωνήστε με την υποστήριξη.} other {Ο λογαριασμός σας δεν μπορεί να διαγραφεί αυτή τη στιγμή. Επικοινωνήστε με την υποστήριξη.}}",
 	"account.email_verification_required": "Απαιτείται επιβεβαίωση της διεύθυνσης email σας για αυτήν την ενέργεια.",
 	"account.guild_verification_required": "{reason, select, membership_age {Μπορείτε να γράφετε εδώ όταν συμπληρώσετε 10 λεπτά ως μέλος.} other {Διεκδικήστε τον λογαριασμό σας για να γράφετε σε αυτήν την κοινότητα.}}",
 	"account.ip_authorization_required": "Απαιτείται εξουσιοδότηση IP.",

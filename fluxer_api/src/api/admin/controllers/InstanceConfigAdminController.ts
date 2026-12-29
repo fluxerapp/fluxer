@@ -66,6 +66,7 @@ import {mergeDistributionRules} from '@app/api/stripe/DistributionPricing';
 import type {HonoApp, HonoEnv} from '@app/api/types/HonoEnv';
 import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import {noticeEmailAddress} from '@app/api/user/services/SystemDmMessage';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {Validator} from '@app/api/Validator';
 import {resyncDirectSwitch} from '@app/api/voice/FluxerVoiceDirectSwitch';
 import {startSingleCommunityJoin} from '@app/api/worker/tasks/JoinSingleCommunityMembers';
@@ -1689,7 +1690,8 @@ async function updatePendingRegistrationUser(
 	});
 }
 
-async function deleteRejectedRegistration(ctx: Context<HonoEnv>, user: User): Promise<string> {
+async function deleteRejectedRegistration(ctx: Context<HonoEnv>, user: User): Promise<string | null> {
+	if (isUnderLegalHold(user)) return null;
 	const scheduled = await scheduleSystemDeletion(
 		{users: ctx.get('userRepository'), gateway: ctx.get('gatewayService'), deletionQueue: getKVAccountDeletionQueue()},
 		user,

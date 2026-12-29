@@ -4,6 +4,7 @@
 	"account.communication_disabled": "La comunicazione è disattivata.",
 	"account.date_of_birth_already_set": "La tua data di nascita è già impostata.",
 	"account.date_of_birth_required": "Inserisci la tua data di nascita per continuare.",
+	"account.deletion_unavailable": "{target, select, messages {Al momento non è possibile eliminare i tuoi messaggi. Contatta l'assistenza.} other {Al momento non è possibile eliminare il tuo account. Contatta l'assistenza.}}",
 	"account.email_verification_required": "Per questa azione devi verificare la tua email.",
 	"account.guild_verification_required": "{reason, select, membership_age {Potrai scrivere qui dopo 10 minuti dall'ingresso nella community.} other {Completa la registrazione del tuo account per scrivere in questa community.}}",
 	"account.ip_authorization_required": "L'autorizzazione IP è obbligatoria.",

@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Komunikacija je onemogočena.",
 	"account.date_of_birth_already_set": "Datum rojstva je že nastavljen.",
 	"account.date_of_birth_required": "Za nadaljevanje vnesi datum rojstva.",
+	"account.deletion_unavailable": "{target, select, messages {Tvojih sporočil trenutno ni mogoče izbrisati. Obrni se na podporo.} other {Tvojega računa trenutno ni mogoče izbrisati. Obrni se na podporo.}}",
 	"account.email_verification_required": "Za to dejanje je treba potrditi e-poštni naslov.",
 	"account.guild_verification_required": "{reason, select, membership_age {Tukaj lahko pišeš, ko si v skupnosti že 10 minut.} other {Dokončaj nastavitev računa, da lahko pišeš v tej skupnosti.}}",
 	"account.ip_authorization_required": "Potrebna je odobritev naslova IP.",

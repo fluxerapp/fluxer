@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Зносіны адключаны.",
 	"account.date_of_birth_already_set": "Ваша дата нараджэння ўжо зададзена.",
 	"account.date_of_birth_required": "Увядзіце дату нараджэння, каб працягнуць.",
+	"account.deletion_unavailable": "{target, select, messages {Зараз немагчыма выдаліць вашы паведамленні. Звярніцеся ў службу падтрымкі.} other {Зараз немагчыма выдаліць ваш уліковы запіс. Звярніцеся ў службу падтрымкі.}}",
 	"account.email_verification_required": "Для гэтага дзеяння трэба пацвердзіць электронную пошту.",
 	"account.guild_verification_required": "{reason, select, membership_age {Пісаць тут можна будзе праз 10 хвілін пасля далучэння.} other {Замацуйце за сабой уліковы запіс, каб пісаць у гэтай суполцы.}}",
 	"account.ip_authorization_required": "Патрабуецца аўтарызацыя IP-адраса.",

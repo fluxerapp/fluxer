@@ -4,6 +4,7 @@
 	"account.communication_disabled": "المراسلة معطلة.",
 	"account.date_of_birth_already_set": "تم تعيين تاريخ ميلادك بالفعل.",
 	"account.date_of_birth_required": "أدخل تاريخ ميلادك للمتابعة.",
+	"account.deletion_unavailable": "{target, select, messages {لا يمكن حذف رسائلك الآن. تواصل مع الدعم.} other {لا يمكن حذف حسابك الآن. تواصل مع الدعم.}}",
 	"account.email_verification_required": "يلزم التحقق من بريدك الإلكتروني لهذا الإجراء.",
 	"account.guild_verification_required": "{reason, select, membership_age {يمكنك التحدث هنا بعد مرور 10 دقائق على انضمامك.} other {طالب بحسابك للتحدث في هذا المجتمع.}}",
 	"account.ip_authorization_required": "يلزم تفويض عنوان IP.",

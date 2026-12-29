@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Viestintä on poistettu käytöstä.",
 	"account.date_of_birth_already_set": "Syntymäaikasi on jo asetettu.",
 	"account.date_of_birth_required": "Anna syntymäaikasi jatkaaksesi.",
+	"account.deletion_unavailable": "{target, select, messages {Viestejäsi ei voi poistaa juuri nyt. Ota yhteyttä tukeen.} other {Tiliäsi ei voi poistaa juuri nyt. Ota yhteyttä tukeen.}}",
 	"account.email_verification_required": "Tämä toiminto vaatii sähköpostiosoitteesi vahvistamisen.",
 	"account.guild_verification_required": "{reason, select, membership_age {Voit kirjoittaa täällä, kun olet ollut jäsen 10 minuuttia.} other {Viimeistele tilisi rekisteröinti, jotta voit kirjoittaa tässä yhteisössä.}}",
 	"account.ip_authorization_required": "IP-osoitteen valtuutus vaaditaan.",

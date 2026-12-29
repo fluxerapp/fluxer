@@ -4,6 +4,7 @@
 	"account.communication_disabled": "A kommunikáció letiltva.",
 	"account.date_of_birth_already_set": "A születési dátumod már be van állítva.",
 	"account.date_of_birth_required": "Add meg a születési dátumodat a folytatáshoz.",
+	"account.deletion_unavailable": "{target, select, messages {Az üzeneteidet most nem lehet törölni. Fordulj az ügyfélszolgálathoz.} other {A fiókodat most nem lehet törölni. Fordulj az ügyfélszolgálathoz.}}",
 	"account.email_verification_required": "Ehhez a művelethez meg kell erősítened az e-mail-címedet.",
 	"account.guild_verification_required": "{reason, select, membership_age {Itt akkor írhatsz, ha már 10 perce tag vagy.} other {Fejezd be a fiókod regisztrációját, hogy írhass ebben a közösségben.}}",
 	"account.ip_authorization_required": "Az IP-cím engedélyezése szükséges.",

@@ -7,9 +7,11 @@ import {
 	isPendingDeletionBlocked,
 	resolvePendingDeletionReasonCode,
 } from '@app/api/user/services/PendingDeletionCoordinator';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {getValidTimestamp} from '@app/api/utils/TimestampUtils';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
+import {ms} from 'itty-time';
 
 const userProcessPendingDeletions: WorkerTaskHandler = async (_payload, helpers) => {
 	helpers.logger.debug('Processing userProcessPendingDeletions task');
@@ -30,13 +32,19 @@ const userProcessPendingDeletions: WorkerTaskHandler = async (_payload, helpers)
 					await deletionQueueService.removeFromQueue(userId);
 					continue;
 				}
+				const deletionReasonCode = resolvePendingDeletionReasonCode(user, deletion.deletionReasonCode);
+				const scheduledAt = getValidTimestamp(user.pendingDeletionAt, `Pending deletion timestamp for user ${userId}`);
+				if (isUnderLegalHold(user)) {
+					Logger.info({userId}, 'User is under legal hold, keeping the deletion queued');
+					const recheckAt = new Date(Math.max(scheduledAt, nowMs + ms('1 minute')));
+					await deletionQueueService.scheduleDeletion(userId, recheckAt, deletionReasonCode);
+					continue;
+				}
 				if (!user.deletionStartedAt && isPendingDeletionBlocked(user)) {
 					Logger.info({userId}, 'User is not eligible for automated deletion, removing from KV');
 					await deletionQueueService.removeFromQueue(userId);
 					continue;
 				}
-				const scheduledAt = getValidTimestamp(user.pendingDeletionAt, `Pending deletion timestamp for user ${userId}`);
-				const deletionReasonCode = resolvePendingDeletionReasonCode(user, deletion.deletionReasonCode);
 				if (scheduledAt > nowMs) {
 					Logger.debug({userId, scheduledAt}, 'Requeueing pending user deletion that is not due yet');
 					await deletionQueueService.scheduleDeletion(userId, user.pendingDeletionAt, deletionReasonCode);

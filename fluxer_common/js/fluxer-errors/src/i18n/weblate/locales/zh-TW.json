@@ -4,6 +4,7 @@
 	"account.communication_disabled": "通訊功能已停用。",
 	"account.date_of_birth_already_set": "您的出生日期已設定。",
 	"account.date_of_birth_required": "請輸入您的出生日期以繼續。",
+	"account.deletion_unavailable": "{target, select, messages {您的訊息目前無法刪除。請聯絡客服支援。} other {您的帳號目前無法刪除。請聯絡客服支援。}}",
 	"account.email_verification_required": "此操作需要驗證電子郵件。",
 	"account.guild_verification_required": "{reason, select, membership_age {成為成員滿 10 分鐘後，您就能在這裡發言。} other {請認領您的帳號，以便在此社群發言。}}",
 	"account.ip_authorization_required": "需要 IP 授權。",

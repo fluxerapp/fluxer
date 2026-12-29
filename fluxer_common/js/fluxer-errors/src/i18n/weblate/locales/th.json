@@ -4,6 +4,7 @@
 	"account.communication_disabled": "ปิดใช้งานการสื่อสารแล้ว",
 	"account.date_of_birth_already_set": "วันเกิดของคุณถูกตั้งค่าไว้แล้ว",
 	"account.date_of_birth_required": "ป้อนวันเกิดของคุณเพื่อดำเนินการต่อ",
+	"account.deletion_unavailable": "{target, select, messages {ขณะนี้ไม่สามารถลบข้อความของคุณได้ โปรดติดต่อฝ่ายสนับสนุน} other {ขณะนี้ไม่สามารถลบบัญชีของคุณได้ โปรดติดต่อฝ่ายสนับสนุน}}",
 	"account.email_verification_required": "ต้องยืนยันอีเมลสำหรับการดำเนินการนี้",
 	"account.guild_verification_required": "{reason, select, membership_age {คุณจะพูดคุยที่นี่ได้เมื่อเป็นสมาชิกครบ 10 นาที} other {ยืนยันบัญชีของคุณเพื่อพูดคุยในคอมมูนิตี้นี้}}",
 	"account.ip_authorization_required": "ต้องมีการอนุญาต IP",

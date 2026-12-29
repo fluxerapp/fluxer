@@ -4,6 +4,7 @@
 	"account.communication_disabled": "बातचीत करना बंद कर दिया गया है।",
 	"account.date_of_birth_already_set": "आपकी जन्मतिथि पहले से ही सेट है।",
 	"account.date_of_birth_required": "जारी रखने के लिए अपनी जन्मतिथि डालें।",
+	"account.deletion_unavailable": "{target, select, messages {आपके मैसेज अभी डिलीट नहीं किए जा सकते। सपोर्ट से संपर्क करें।} other {आपका अकाउंट अभी डिलीट नहीं किया जा सकता। सपोर्ट से संपर्क करें।}}",
 	"account.email_verification_required": "इस कार्रवाई के लिए ईमेल वेरिफ़िकेशन ज़रूरी है।",
 	"account.guild_verification_required": "{reason, select, membership_age {सदस्य बने 10 मिनट होने के बाद आप यहाँ बात कर सकते हैं।} other {इस कम्युनिटी में बात करने के लिए अपना अकाउंट क्लेम करें।}}",
 	"account.ip_authorization_required": "IP ऑथराइज़ेशन ज़रूरी है।",

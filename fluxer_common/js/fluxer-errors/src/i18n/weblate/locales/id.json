@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Komunikasi dinonaktifkan.",
 	"account.date_of_birth_already_set": "Tanggal lahirmu sudah diatur.",
 	"account.date_of_birth_required": "Masukkan tanggal lahirmu untuk melanjutkan.",
+	"account.deletion_unavailable": "{target, select, messages {Pesanmu tidak bisa dihapus saat ini. Hubungi dukungan.} other {Akunmu tidak bisa dihapus saat ini. Hubungi dukungan.}}",
 	"account.email_verification_required": "Verifikasi email diperlukan untuk tindakan ini.",
 	"account.guild_verification_required": "{reason, select, membership_age {Kamu bisa mengobrol di sini setelah menjadi anggota selama 10 menit.} other {Klaim akunmu untuk mengobrol di komunitas ini.}}",
 	"account.ip_authorization_required": "Otorisasi IP diperlukan.",

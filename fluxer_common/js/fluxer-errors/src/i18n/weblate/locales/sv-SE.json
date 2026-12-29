@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Kommunikationen är inaktiverad.",
 	"account.date_of_birth_already_set": "Ditt födelsedatum är redan angivet.",
 	"account.date_of_birth_required": "Ange ditt födelsedatum för att fortsätta.",
+	"account.deletion_unavailable": "{target, select, messages {Dina meddelanden kan inte raderas just nu. Kontakta supporten.} other {Ditt konto kan inte raderas just nu. Kontakta supporten.}}",
 	"account.email_verification_required": "Du måste verifiera din e-postadress för att utföra den här åtgärden.",
 	"account.guild_verification_required": "{reason, select, membership_age {Du kan skriva här när du har varit medlem i 10 minuter.} other {Säkra ditt konto för att skriva i den här communityn.}}",
 	"account.ip_authorization_required": "IP-adressen måste godkännas.",

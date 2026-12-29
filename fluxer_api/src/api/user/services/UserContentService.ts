@@ -49,6 +49,7 @@ import {
 } from '@app/api/user/services/WebPushOriginReplacement';
 import {queueUserHarvest} from '@app/api/user/UserHarvestQueue';
 import {UserHarvestRepository} from '@app/api/user/UserHarvestRepository';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {dispatchUserUpdate} from '@app/api/user/UserMappers';
 import {serializeSelfMessageFilter} from '@app/api/worker/utils/SelfMessageFilterPayload';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
@@ -65,6 +66,7 @@ import {HarvestFailedError} from '@fluxer/errors/src/domains/moderation/HarvestF
 import {HarvestNotReadyError} from '@fluxer/errors/src/domains/moderation/HarvestNotReadyError';
 import {NsfwContentAgeRestrictedError} from '@fluxer/errors/src/domains/moderation/NsfwContentAgeRestrictedError';
 import {UnknownHarvestError} from '@fluxer/errors/src/domains/moderation/UnknownHarvestError';
+import {AccountDeletionUnavailableError} from '@fluxer/errors/src/domains/user/AccountDeletionUnavailableError';
 import type {MessageResponse} from '@fluxer/schema/src/domains/message/MessageResponseSchemas';
 import type {HarvestCreationResponse, HarvestStatusResponse} from '@fluxer/schema/src/domains/user/UserHarvestSchemas';
 import type {
@@ -810,6 +812,9 @@ export class UserContentService {
 		const {userId, delayMs = ms('1 day')} = params;
 		const scheduledAt = new Date(Date.now() + delayMs);
 		const user = await this.userRepository.findUniqueAssert(userId);
+		if (isUnderLegalHold(user)) {
+			throw new AccountDeletionUnavailableError('messages');
+		}
 		await this.bulkMessageDeletionQueue.removeFromQueue(userId);
 		Logger.debug(
 			{userId: userId.toString(), scheduledAt: scheduledAt.toISOString()},
@@ -834,6 +839,9 @@ export class UserContentService {
 
 	async bulkDeleteSelfMessagesImmediate(params: {userId: UserID; filter: BulkDeleteSelfMessagesFilter}): Promise<void> {
 		const {userId, filter} = params;
+		if (isUnderLegalHold(await this.userRepository.findUniqueAssert(userId))) {
+			throw new AccountDeletionUnavailableError('messages');
+		}
 		Logger.debug({userId: userId.toString(), scope: filter.scope}, 'Enqueueing immediate bulk self message deletion');
 		await this.workerService.addJob(
 			'bulkDeleteSelfMessagesImmediate',

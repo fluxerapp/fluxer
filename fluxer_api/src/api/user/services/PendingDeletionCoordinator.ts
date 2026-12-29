@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {UserID} from '@app/api/BrandedTypes';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
 
@@ -80,7 +81,7 @@ export function resolvePendingDeletionReasonCode(
 }
 
 export function isPendingDeletionBlocked(user: PendingDeletionEligibilityUserLike): boolean {
-	if (user.isBot) {
+	if (user.isBot || isUnderLegalHold(user)) {
 		return true;
 	}
 	return (user.flags & UserFlags.APP_STORE_REVIEWER) !== 0n;

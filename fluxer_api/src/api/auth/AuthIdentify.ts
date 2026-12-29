@@ -463,7 +463,7 @@ async function takeOverUnconfirmedAccount(ctx: ApiContext, user: User): Promise<
 	await users.deleteAllMfaBackupCodes(user.id);
 	await new SsoIdentityRepository().releaseIdentitiesForUser(user.id);
 	await new RecoveryKitRepository().delete(user.id);
-	await users.deleteAllAuthorizedIps(user.id);
+	await users.deleteAllAuthorizedIps(user);
 	await revokeAppGrants(user.id);
 	await revokeAllAuthSessions(ctx.services, user.id);
 	await dispatchUserUpdate(gateway, updated);

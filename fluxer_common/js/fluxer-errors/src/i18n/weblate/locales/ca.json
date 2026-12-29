@@ -4,6 +4,7 @@
 	"account.communication_disabled": "La comunicació està desactivada.",
 	"account.date_of_birth_already_set": "La teva data de naixement ja està definida.",
 	"account.date_of_birth_required": "Introdueix la teva data de naixement per continuar.",
+	"account.deletion_unavailable": "{target, select, messages {Ara mateix no es poden suprimir els teus missatges. Contacta amb l'assistència.} other {Ara mateix no es pot suprimir el teu compte. Contacta amb l'assistència.}}",
 	"account.email_verification_required": "Cal verificar l'adreça electrònica per fer aquesta acció.",
 	"account.guild_verification_required": "{reason, select, membership_age {Podràs parlar aquí quan faci 10 minuts que ets membre.} other {Reclama el teu compte per parlar en aquesta comunitat.}}",
 	"account.ip_authorization_required": "Cal autoritzar l'adreça IP.",

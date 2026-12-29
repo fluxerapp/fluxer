@@ -13,6 +13,7 @@ import {scheduleSystemDeletion} from '@app/api/user/AccountCleanup';
 import type {TierContext} from '@app/api/user/AccountTier';
 import {executeEntries, type GuildEntryDeps, takePendingEntries} from '@app/api/user/GuildEntry';
 import {lockUserTag, reserveDerivedUsername, type UsernameReservation} from '@app/api/user/UniqueUsernames';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {mapUserSettingsToResponse, mapUserToPrivateResponse} from '@app/api/user/UserMappers';
 import {USERNAME_MODE_DISCRIMINATOR} from '@app/api/user/UserTag';
 import {BELOW_MINIMUM_AGE_TRAIT, DOB_DEFERRED_TRAIT, DOB_SKIPPED_TRAIT} from '@app/api/user/UserTraits';
@@ -150,16 +151,18 @@ async function handleUnderage(ctx: ApiContext, user: User): Promise<never> {
 	} finally {
 		await unlock();
 	}
-	await scheduleSystemDeletion(
-		{users: ctx.services.users, gateway: ctx.services.gateway, deletionQueue: getKVAccountDeletionQueue()},
-		updated,
-		{
-			reasonCode: DeletionReasons.BELOW_MINIMUM_AGE,
-			delayMs: UNDERAGE_DELETION_DELAY_MS,
-			cancelledBySignIn: false,
-			endSessions: true,
-		},
-	);
+	if (!isUnderLegalHold(updated)) {
+		await scheduleSystemDeletion(
+			{users: ctx.services.users, gateway: ctx.services.gateway, deletionQueue: getKVAccountDeletionQueue()},
+			updated,
+			{
+				reasonCode: DeletionReasons.BELOW_MINIMUM_AGE,
+				delayMs: UNDERAGE_DELETION_DELAY_MS,
+				cancelledBySignIn: false,
+				endSessions: true,
+			},
+		);
+	}
 	emitDateOfBirthSet(user.id, 'underage');
 	throw new AccountBelowMinimumAgeError();
 }

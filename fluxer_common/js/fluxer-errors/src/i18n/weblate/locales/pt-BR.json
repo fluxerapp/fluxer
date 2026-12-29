@@ -4,6 +4,7 @@
 	"account.communication_disabled": "A comunicação está desativada.",
 	"account.date_of_birth_already_set": "Sua data de nascimento já foi definida.",
 	"account.date_of_birth_required": "Informe sua data de nascimento para continuar.",
+	"account.deletion_unavailable": "{target, select, messages {Não é possível excluir suas mensagens agora. Entre em contato com o suporte.} other {Não é possível excluir sua conta agora. Entre em contato com o suporte.}}",
 	"account.email_verification_required": "A verificação do e-mail é necessária para esta ação.",
 	"account.guild_verification_required": "{reason, select, membership_age {Você poderá conversar aqui quando completar 10 minutos como membro.} other {Reivindique sua conta para conversar nesta comunidade.}}",
 	"account.ip_authorization_required": "A autorização de IP é necessária.",

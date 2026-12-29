@@ -4,6 +4,7 @@
 	"account.communication_disabled": "İletişim devre dışı.",
 	"account.date_of_birth_already_set": "Doğum tarihiniz zaten ayarlanmış.",
 	"account.date_of_birth_required": "Devam etmek için doğum tarihinizi girin.",
+	"account.deletion_unavailable": "{target, select, messages {Mesajlarınız şu anda silinemiyor. Destek ekibiyle iletişime geçin.} other {Hesabınız şu anda silinemiyor. Destek ekibiyle iletişime geçin.}}",
 	"account.email_verification_required": "Bu işlem için e-posta doğrulaması gerekiyor.",
 	"account.guild_verification_required": "{reason, select, membership_age {10 dakikadır üye olduğunuzda burada konuşabilirsiniz.} other {Bu toplulukta konuşmak için hesabınızı sahiplenin.}}",
 	"account.ip_authorization_required": "IP yetkilendirmesi gerekli.",
