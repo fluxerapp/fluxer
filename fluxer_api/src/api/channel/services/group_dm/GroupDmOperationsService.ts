@@ -24,6 +24,7 @@ import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
 import type {RequestCache} from '@app/api/middleware/RequestCacheMiddleware';
+import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
 import type {Channel} from '@app/api/models/Channel';
 import type {User} from '@app/api/models/User';
 import {queueChannelMessageSearchDocumentDeletion} from '@app/api/search/MessageSearchIndexCleanup';
@@ -32,6 +33,7 @@ import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {canUserAccessNsfwContent} from '@app/api/utils/AgeUtils';
 import {UserPermissionUtils} from '@app/api/utils/UserPermissionUtils';
 import type {VoiceAvailabilityService} from '@app/api/voice/VoiceAvailabilityService';
+import {schedulePurgeChannelMessages} from '@app/api/worker/tasks/PurgeChannelMessages';
 import {ChannelTypes, MessageTypes} from '@fluxer/constants/src/ChannelConstants';
 import type {LimitKey} from '@fluxer/constants/src/LimitConfigMetadata';
 import {MAX_GROUP_DM_RECIPIENTS} from '@fluxer/constants/src/LimitConstants';
@@ -268,9 +270,9 @@ export class GroupDmOperationsService {
 			newOwnerId = remaining[randomInt(remaining.length)] as UserID;
 		}
 		if (updatedRecipientIds.size === 0) {
-			await this.channelRepository.messages.deleteAllChannelMessages(channelId);
-			queueChannelMessageSearchDocumentDeletion(channelId, {context: {source: 'group_dm_delete'}});
+			await schedulePurgeChannelMessages(getWorkerService(), channelId);
 			await this.channelRepository.channelData.delete(channelId);
+			queueChannelMessageSearchDocumentDeletion(channelId, {context: {source: 'group_dm_delete'}});
 			await this.userRepository.closeDmForUser(recipientId, channelId);
 			await this.disconnectRemovedRecipientFromCall(channelId, recipientId);
 			await dispatchChannelDelete({
