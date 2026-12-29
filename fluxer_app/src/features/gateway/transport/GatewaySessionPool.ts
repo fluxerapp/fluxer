@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isStandaloneRoutePath} from '@app/app/router/StandaloneRoutes';
 import AccountEngine from '@app/features/account_engine/state/AccountEngine';
 import {
 	EngineForegroundHandoff,
@@ -19,6 +20,7 @@ import {
 	selectForegroundActivationGuildId,
 } from '@app/features/gateway/transport/PooledGatewayConnection';
 import LocationSplit from '@app/features/navigation/state/LocationSplit';
+import Navigation from '@app/features/navigation/state/Navigation';
 import SelectedGuild from '@app/features/navigation/state/SelectedGuild';
 import {AccountScopedWorkTransitionReason} from '@app/features/platform/state/AccountScopedWork';
 import SessionManager from '@app/features/platform/state/AuthSession';
@@ -37,6 +39,12 @@ type ForegroundRecoveryState =
 	| {readonly kind: 'running'; readonly accountKey: string}
 	| {readonly kind: 'failed'; readonly accountKey: string; readonly error: Error};
 
+type DeferredForegroundStart = 'restore' | 'recover' | null;
+
+function isOnStandaloneRoute(): boolean {
+	return isStandaloneRoutePath(Navigation.pathname);
+}
+
 class GatewaySessionPool {
 	readonly foregroundConnection = new PooledGatewayConnection();
 	private readonly handoff: EngineForegroundHandoff;
@@ -46,6 +54,7 @@ class GatewaySessionPool {
 	private foregroundRecoveryTimer: number | null = null;
 	private foregroundRecovery: ForegroundRecoveryState = {kind: 'idle'};
 	private failedRecoveryDisposer: (() => void) | null = null;
+	private deferredForegroundStart: DeferredForegroundStart = null;
 
 	constructor() {
 		const connection = this.foregroundConnection;
@@ -105,6 +114,17 @@ class GatewaySessionPool {
 		this.disposers.push(
 			installDeferredReaction(() =>
 				reaction(
+					() => isOnStandaloneRoute(),
+					(standalone) => {
+						if (!standalone) this.startDeferredForeground();
+					},
+					{fireImmediately: true},
+				),
+			),
+		);
+		this.disposers.push(
+			installDeferredReaction(() =>
+				reaction(
 					() => LocalPresence.presenceKey,
 					() => this.syncForegroundPresence(),
 				),
@@ -142,6 +162,15 @@ class GatewaySessionPool {
 	}
 
 	startRestoredSession(): void {
+		if (isOnStandaloneRoute()) {
+			this.start();
+			this.deferredForegroundStart = 'restore';
+			return;
+		}
+		this.restoreForegroundSession();
+	}
+
+	private restoreForegroundSession(): void {
 		const accountKey = SessionManager.currentAccountKey;
 		if (accountKey === null) {
 			return;
@@ -176,9 +205,23 @@ class GatewaySessionPool {
 		this.startForegroundRecovery(accountKey);
 	}
 
+	private startDeferredForeground(): void {
+		const deferred = this.deferredForegroundStart;
+		this.deferredForegroundStart = null;
+		if (deferred === 'restore') {
+			this.restoreForegroundSession();
+			return;
+		}
+		const accountKey = SessionManager.currentAccountKey;
+		if (deferred === 'recover' && accountKey !== null) {
+			this.startForegroundRecovery(accountKey);
+		}
+	}
+
 	dispose(): void {
 		this.stopForegroundRecovery();
 		this.started = false;
+		this.deferredForegroundStart = null;
 		const disposers = this.disposers;
 		this.disposers = [];
 		for (const dispose of disposers) {
@@ -325,6 +368,10 @@ class GatewaySessionPool {
 			);
 		}
 		if (this.foregroundConnection.foregroundAccountKey === targetAccountKey && this.foregroundConnection.isReady) {
+			return;
+		}
+		if (isOnStandaloneRoute()) {
+			this.deferredForegroundStart ??= 'recover';
 			return;
 		}
 		await this.foregroundConnection.startSessionAndWaitForReady(targetAccountKey);

@@ -40,6 +40,7 @@ import {getLinguiSwcPluginConfig} from './scripts/build/rspack/lingui.mjs';
 import {staticFilesPlugin} from './scripts/build/rspack/static-files.mjs';
 import {workerBaseUriPlugin} from './scripts/build/rspack/worker-base-uri.mjs';
 import {moduleMapPlugin} from './scripts/module-map/index.ts';
+import {STANDALONE_ROUTE_PREFIXES} from './src/app/router/StandaloneRoutes.ts';
 import * as BootStateBrowserFormat from './src/features/boot_state/BootStateBrowserFormat.ts';
 import {SNAPSHOT_SCHEMA_EPOCH} from './src/features/gateway/snapshot/SnapshotSchemaEpoch.ts';
 import {APP_SHELL_BUILD_META_NAME} from './src/features/platform/service_worker/WorkerCacheCleanup.ts';
@@ -290,6 +291,9 @@ function inlineScriptReplacements(buildVersion) {
 		},
 		'boot-shell': {
 			'{{BOOT_FRAME_ELEMENT_ID}}': BootStateBrowserFormat.BOOT_FRAME_ELEMENT_ID,
+		},
+		'preboot-gateway': {
+			'{{STANDALONE_ROUTE_PREFIXES}}': JSON.stringify(STANDALONE_ROUTE_PREFIXES),
 		},
 	};
 }
