@@ -18,7 +18,7 @@ APT_PACKAGES=(
     build-essential gcc-12 g++-12 pkg-config cmake meson ninja-build nasm yasm git curl ca-certificates xz-utils bzip2 zstd
     python3 brotli clang llvm patchelf perl libncurses-dev
     libssl-dev zlib1g-dev libbz2-dev liblzma-dev
-    libwebp-dev liblcms2-dev libyuv-dev libde265-dev libaom-dev libbrotli-dev
+    libwebp-dev liblcms2-dev libyuv-dev libaom-dev libbrotli-dev
     libglib2.0-dev libexpat1-dev libjpeg-dev libpng-dev libgif-dev libexif-dev libtiff-dev librsvg2-dev libimagequant-dev
 )
 
