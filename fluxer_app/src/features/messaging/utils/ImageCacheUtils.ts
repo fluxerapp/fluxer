@@ -36,7 +36,7 @@ const MAX_CACHE_ENTRIES = 1000;
 const MAX_IMAGE_SOURCE_LENGTH = 16 * 1024;
 const MAX_PENDING_IMAGE_CALLBACKS_PER_LOAD = 256;
 const IMAGE_LOAD_TIMEOUT_MS = 30_000;
-const IMAGE_RECOVERY_EXPEDITE_INTERVAL_MS = 1000;
+const RECOVERY_WAKE_INTERVAL_MS = 1000;
 const IMAGE_STUCK_FAILURES = 2;
 
 interface RecoveryWaiter {
@@ -61,7 +61,9 @@ export interface AwaitImageOptions {
 const recoveries = new Map<string, ImageRecovery>();
 const wakeListeners = new Set<(fresh: boolean) => void>();
 let recoveryWakeListenersInstalled = false;
-let lastExpediteAt = Number.NEGATIVE_INFINITY;
+let lastWakeAt = Number.NEGATIVE_INFINITY;
+let wakeTimerId = 0;
+let wakePendingFresh = false;
 
 const loadedPaths = new Map<string, number>();
 
@@ -188,7 +190,7 @@ function settleLoaded(entry: ImageCacheEntry, image: HTMLImageElement): void {
 		notifySubscribers(entry, true);
 	} finally {
 		resolveRecovery(entry.key);
-		if (recovered) expediteRecoveries();
+		if (recovered) wakeRecoveries(false);
 	}
 }
 
@@ -436,10 +438,26 @@ function grantFreshRounds(): void {
 	runCallbacks([...wakeListeners].map((listener) => () => listener(true)));
 }
 
+function wakeRecoveries(fresh: boolean): void {
+	wakePendingFresh ||= fresh;
+	const wait = lastWakeAt + RECOVERY_WAKE_INTERVAL_MS - Date.now();
+	if (wait > 0) {
+		if (wakeTimerId === 0) {
+			wakeTimerId = window.setTimeout(() => {
+				wakeTimerId = 0;
+				wakeRecoveries(false);
+			}, wait);
+		}
+		return;
+	}
+	lastWakeAt = Date.now();
+	const grant = wakePendingFresh;
+	wakePendingFresh = false;
+	if (grant) grantFreshRounds();
+	else expediteRecoveries();
+}
+
 function expediteRecoveries(): void {
-	const now = Date.now();
-	if (now - lastExpediteAt < IMAGE_RECOVERY_EXPEDITE_INTERVAL_MS) return;
-	lastExpediteAt = now;
 	for (const recovery of [...recoveries.values()]) {
 		if (recovery.cancelLoad != null) continue;
 		const entry = imageCache.peek(recovery.key);
@@ -453,10 +471,10 @@ function expediteRecoveries(): void {
 function installRecoveryWakeListeners(): void {
 	if (recoveryWakeListenersInstalled || typeof window === 'undefined') return;
 	recoveryWakeListenersInstalled = true;
-	window.addEventListener('online', grantFreshRounds);
-	onNetworkChange(expediteRecoveries);
+	window.addEventListener('online', () => wakeRecoveries(true));
+	onNetworkChange(() => wakeRecoveries(false));
 	document.addEventListener('visibilitychange', () => {
-		if (document.visibilityState === 'visible') grantFreshRounds();
+		if (document.visibilityState === 'visible') wakeRecoveries(true);
 	});
 }
 
