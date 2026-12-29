@@ -3,7 +3,12 @@
 import {safePause, safePlay} from '@app/features/channel/components/GifVideoPool';
 import {useApiAttachmentPlaybackSrc, useApiAttachmentSrc} from '@app/features/messaging/hooks/useApiAttachmentSources';
 import AttachmentUrlRefresher from '@app/features/messaging/state/AttachmentUrlRefresher';
-import {isOnScreen, onRecoveryWake} from '@app/features/messaging/utils/ImageCacheUtils';
+import {
+	claimFreshRound,
+	forgetFreshRounds,
+	isOnScreen,
+	onRecoveryWake,
+} from '@app/features/messaging/utils/ImageCacheUtils';
 import {MEDIA_RETRY_FRESH_ROUND_FAILURES, mediaRetryDelayMs} from '@app/features/messaging/utils/MediaRetryConstants';
 import {observeIntersection} from '@app/features/platform/utils/SharedIntersectionObserver';
 import {useEffect, useRef} from 'react';
@@ -133,7 +138,7 @@ export function usePooledVideo({
 			void AttachmentUrlRefresher.refresh(src, {force: failures > 1});
 			const delay = mediaRetryDelayMs(failures);
 			stopWake = onRecoveryWake((fresh) => {
-				if (fresh && isOnScreen(container)) {
+				if (fresh && isOnScreen(container) && claimFreshRound(src)) {
 					failures = Math.min(failures, MEDIA_RETRY_FRESH_ROUND_FAILURES);
 					retry();
 				} else if (!fresh && delay !== null) retry();
@@ -142,6 +147,7 @@ export function usePooledVideo({
 		};
 		const reveal = () => {
 			failures = 0;
+			forgetFreshRounds(src);
 			if (video) video.style.visibility = '';
 		};
 		const stopPlayback = () => {

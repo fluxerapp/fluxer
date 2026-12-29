@@ -3,8 +3,10 @@
 import {attachmentCacheKey, stripAttachmentSignature} from '@app/features/messaging/utils/AttachmentCdnUrl';
 import {retainImage} from '@app/features/messaging/utils/ImageRetention';
 import {
+	freshRoundSpacingMs,
 	MEDIA_RETRY_DELAYS_MS,
 	MEDIA_RETRY_FRESH_ROUND_FAILURES,
+	MEDIA_RETRY_FRESH_ROUNDS_MAX,
 	mediaRetryDelayMs,
 } from '@app/features/messaging/utils/MediaRetryConstants';
 import {LRUCache} from 'lru-cache';
@@ -66,6 +68,13 @@ let wakeTimerId = 0;
 let wakePendingFresh = false;
 
 const loadedPaths = new Map<string, number>();
+
+interface FreshRoundBudget {
+	rounds: number;
+	notBefore: number;
+}
+
+const freshRoundBudgets = new LRUCache<string, FreshRoundBudget>({max: MAX_CACHE_ENTRIES});
 
 const imageCache = new LRUCache<string, ImageCacheEntry>({
 	max: MAX_CACHE_ENTRIES,
@@ -186,6 +195,7 @@ function settleLoaded(entry: ImageCacheEntry, image: HTMLImageElement): void {
 	entry.height = image.naturalHeight;
 	entry.failures = 0;
 	entry.failedUntil = 0;
+	freshRoundBudgets.delete(entry.key);
 	try {
 		notifySubscribers(entry, true);
 	} finally {
@@ -334,6 +344,8 @@ export function awaitImage(
 	recovery.src = src;
 	const waiter: RecoveryWaiter = {onLoad, onStuck: options.onStuck, element: options.element};
 	recovery.waiters.add(waiter);
+	const entry = imageCache.peek(recovery.key);
+	if (entry != null && hasGivenUp(entry) && entry.failures >= IMAGE_STUCK_FAILURES) options.onStuck?.();
 	if (recovery.timeoutId === 0 && recovery.cancelLoad == null) attemptRecovery(recovery);
 	return () => {
 		recovery.waiters.delete(waiter);
@@ -426,9 +438,23 @@ function isRecoveryOnScreen(recovery: ImageRecovery): boolean {
 	return false;
 }
 
+export function claimFreshRound(src: string): boolean {
+	const key = identityKey(src);
+	const now = Date.now();
+	const budget = freshRoundBudgets.get(key) ?? {rounds: 0, notBefore: 0};
+	if (budget.rounds >= MEDIA_RETRY_FRESH_ROUNDS_MAX || now < budget.notBefore) return false;
+	freshRoundBudgets.set(key, {rounds: budget.rounds + 1, notBefore: now + freshRoundSpacingMs(budget.rounds)});
+	return true;
+}
+
+export function forgetFreshRounds(src: string): void {
+	freshRoundBudgets.delete(identityKey(src));
+}
+
 function grantFreshRounds(): void {
 	for (const recovery of [...recoveries.values()]) {
 		if (!isRecoveryOnScreen(recovery)) continue;
+		if (!claimFreshRound(recovery.src)) continue;
 		const entry = imageCache.peek(recovery.key);
 		if (entry != null) entry.failures = Math.min(entry.failures, MEDIA_RETRY_FRESH_ROUND_FAILURES);
 		if (recovery.cancelLoad != null) continue;
