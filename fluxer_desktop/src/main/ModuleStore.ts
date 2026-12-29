@@ -40,7 +40,6 @@ const MODULE_PACKAGE_FILE_EXTENSION = '.br';
 const MODULE_PARTIAL_PACKAGE_FILE_EXTENSION = '.partial';
 const MODULE_INCOMING_STORE_PREFIX = '.incoming-';
 const MODULE_REPLACED_STORE_PREFIX = '.replaced-';
-const MODULE_PACKAGE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 export const MODULE_BOOT_ATTEMPT_ROLLBACK_THRESHOLD = 2;
 
 const MODULE_STATE_MAX_BYTES = 4 * 1024 * 1024;
@@ -236,11 +235,6 @@ interface ModuleGarbageCollectionResult {
 	readonly removedPackages: ReadonlyArray<string>;
 }
 
-const EMPTY_GARBAGE_COLLECTION_RESULT: ModuleGarbageCollectionResult = Object.freeze({
-	removedDirectories: [],
-	removedPackages: [],
-});
-
 export interface ModulePackageDownload {
 	readonly offset: number;
 	readonly chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>;
@@ -395,15 +389,6 @@ async function makeInstallationDurable(directory: string, stamps: InstalledFileS
 	await fsyncTree(directory);
 	if (stamps != null) {
 		await writeInstalledFileStamps(directory, stamps.manifestSha256, stamps.files);
-	}
-}
-
-async function modifiedAt(target: string): Promise<number | null> {
-	try {
-		const stats = await fs.stat(target);
-		return stats.mtimeMs;
-	} catch {
-		return null;
 	}
 }
 
@@ -1416,7 +1401,11 @@ export class ModuleStore {
 			if (!cached) {
 				await this.downloadPackage(moduleName, sha256, packagePath, download);
 			}
-			return await this.withStoreTreeLock(() => this.publishInstallation(moduleName, sha256, packagePath, cached));
+			const installation = await this.withStoreTreeLock(() =>
+				this.publishInstallation(moduleName, sha256, packagePath, cached),
+			);
+			await fs.rm(packagePath, {force: true}).catch(() => undefined);
+			return installation;
 		} finally {
 			this.packagesInUse.delete(sha256);
 		}
@@ -1945,36 +1934,29 @@ export class ModuleStore {
 		return index;
 	}
 
-	public async collectGarbage({
-		now = Date.now(),
-	}: {
-		readonly now?: number;
-	} = {}): Promise<ModuleGarbageCollectionResult> {
-		if (!this.launchSucceeded) {
-			return EMPTY_GARBAGE_COLLECTION_RESULT;
-		}
-		const result = await this.withStoreTreeLock(() => this.collectGarbageExclusively(now));
+	public async collectGarbage(): Promise<ModuleGarbageCollectionResult> {
+		const result = await this.withStoreTreeLock(() => this.collectGarbageExclusively());
 		await this.pruneShellRanges();
 		return result;
 	}
 
-	private async collectGarbageExclusively(now: number): Promise<ModuleGarbageCollectionResult> {
+	private async collectGarbageExclusively(): Promise<ModuleGarbageCollectionResult> {
 		const keep = new Set<string>(this.installationsAwaitingCommit);
 		for (const map of [
 			this.state.committed,
 			this.state.previous,
 			this.state.staged?.modules ?? {},
 			this.launchedModules,
+			this.activeLaunchAttempt?.committed ?? {},
 		]) {
 			for (const [moduleName, sha256] of Object.entries(map)) {
 				keep.add(`${moduleName}/${sha256}`);
 			}
 		}
-		const keptPackages = new Set([...keep].map((key) => key.slice(key.indexOf('/') + 1)));
 		const removedDirectories = await this.removeUnkeptInstallations(keep);
 		this.validations.clear();
-		const stalePackages = await this.removeStalePackages(keptPackages, now);
-		const staleIncoming = await this.removeStaleIncomingDownloads(now);
+		const stalePackages = await this.removeStalePackages();
+		const staleIncoming = await this.removeStaleIncomingDownloads();
 		return {removedDirectories, removedPackages: [...stalePackages, ...staleIncoming]};
 	}
 
@@ -2007,7 +1989,7 @@ export class ModuleStore {
 		return removedDirectories;
 	}
 
-	private async removeStalePackages(keptPackages: ReadonlySet<string>, now: number): Promise<Array<string>> {
+	private async removeStalePackages(): Promise<Array<string>> {
 		const removedPackages: Array<string> = [];
 		for (const entry of await readDirectoryEntries(this.downloadRoot)) {
 			if (entry.name === MODULE_DOWNLOAD_INCOMING_DIRECTORY_NAME) {
@@ -2020,12 +2002,6 @@ export class ModuleStore {
 			if (named && this.packagesInUse.has(packageSha256)) {
 				continue;
 			}
-			if (named && keptPackages.has(packageSha256)) {
-				const modified = await modifiedAt(child);
-				if (modified == null || now - modified <= MODULE_PACKAGE_MAX_AGE_MS) {
-					continue;
-				}
-			}
 			if (await tryRemoveTree(child)) {
 				removedPackages.push(child);
 			}
@@ -2033,7 +2009,7 @@ export class ModuleStore {
 		return removedPackages;
 	}
 
-	private async removeStaleIncomingDownloads(now: number): Promise<Array<string>> {
+	private async removeStaleIncomingDownloads(): Promise<Array<string>> {
 		const removedPackages: Array<string> = [];
 		for (const entry of await readDirectoryEntries(this.incomingDownloadRoot)) {
 			if (
@@ -2043,10 +2019,6 @@ export class ModuleStore {
 				continue;
 			}
 			const child = path.join(this.incomingDownloadRoot, entry.name);
-			const modified = await modifiedAt(child);
-			if (modified == null || now - modified <= MODULE_PACKAGE_MAX_AGE_MS) {
-				continue;
-			}
 			if (await tryRemoveTree(child)) {
 				removedPackages.push(child);
 			}

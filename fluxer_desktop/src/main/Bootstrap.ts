@@ -810,6 +810,9 @@ async function runModuleBootstrap(
 		localNetworkHint.disarm();
 		await refreshModuleRoots(permit.launchAttempt.committed);
 		if (hasQuitStarted()) return;
+		void store.collectGarbage().catch((error: unknown) => {
+			logger.warn('Failed to remove old module versions and downloads', error);
+		});
 		if (desktopUpdate != null) {
 			setOnDemandModuleInstaller(
 				createOnDemandModuleInstaller({
