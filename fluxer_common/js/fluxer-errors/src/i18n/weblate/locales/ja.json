@@ -4,6 +4,7 @@
 	"account.communication_disabled": "コミュニケーションが無効になっています。",
 	"account.date_of_birth_already_set": "生年月日はすでに設定されています。",
 	"account.date_of_birth_required": "生年月日を入力して続行してください。",
+	"account.deletion_unavailable": "{target, select, messages {現在、メッセージを削除できません。サポートにお問い合わせください。} other {現在、アカウントを削除できません。サポートにお問い合わせください。}}",
 	"account.email_verification_required": "この操作にはメールアドレスの確認が必要です。",
 	"account.guild_verification_required": "{reason, select, membership_age {メンバーになってから10分経つと、ここで発言できます。} other {このコミュニティで発言するには、アカウントを登録してください。}}",
 	"account.ip_authorization_required": "IPアドレスの認証が必要です。",

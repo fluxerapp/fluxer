@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Комуникацията е изключена.",
 	"account.date_of_birth_already_set": "Датата ти на раждане вече е зададена.",
 	"account.date_of_birth_required": "Въведи датата си на раждане, за да продължиш.",
+	"account.deletion_unavailable": "{target, select, messages {Съобщенията ти не могат да бъдат изтрити в момента. Свържи се с поддръжката.} other {Акаунтът ти не може да бъде изтрит в момента. Свържи се с поддръжката.}}",
 	"account.email_verification_required": "За това действие се изисква потвърден имейл.",
 	"account.guild_verification_required": "{reason, select, membership_age {Можеш да пишеш тук, след като си член от 10 минути.} other {Заяви акаунта си, за да пишеш в тази общност.}}",
 	"account.ip_authorization_required": "Необходимо е потвърждение на IP адреса.",

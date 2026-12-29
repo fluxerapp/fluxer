@@ -88,6 +88,7 @@ These are the values of the top-level `code`, the `APIErrorCode` schema in the [
 | `ACCESS_DENIED` | You don't have access to this resource or feature |
 | `ACCOUNT_ALREADY_CLAIMED` | This account is already set up to sign in from other devices |
 | `ACCOUNT_BELOW_MINIMUM_AGE` | You aren't old enough to have an account here |
+| `ACCOUNT_DELETION_UNAVAILABLE` | Your account or messages can't be deleted right now. Contact support |
 | `ACCOUNT_IDENTITY_LOCKED` | The sign-in method is already set and can't be changed |
 | `ACCOUNT_LIMITED` | Messaging is paused on your account |
 | `ACCOUNT_SUSPENDED_PERMANENTLY` | This account has been permanently suspended |

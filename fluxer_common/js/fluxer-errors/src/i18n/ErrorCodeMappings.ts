@@ -30,6 +30,7 @@ export const ErrorCodeToI18nKey = {
 	[APIErrorCodes.UNKNOWN_VOICE_OPS_PIN]: 'calls_and_voice.unknown_voice_ops_pin',
 	[APIErrorCodes.USE_CLAIM_ROUTE]: 'account.use_claim_route',
 	[APIErrorCodes.PASSWORD_REQUIRED_TO_CLAIM]: 'account.password_required_to_claim',
+	[APIErrorCodes.ACCOUNT_DELETION_UNAVAILABLE]: 'account.deletion_unavailable',
 	[APIErrorCodes.ACCOUNT_IDENTITY_LOCKED]: 'auth_and_registration.account_identity_locked',
 	[APIErrorCodes.ACCOUNT_SUSPENDED_PERMANENTLY]: 'account.suspended_permanently',
 	[APIErrorCodes.ACCOUNT_SUSPENDED_TEMPORARILY]: 'account.suspended_temporarily',

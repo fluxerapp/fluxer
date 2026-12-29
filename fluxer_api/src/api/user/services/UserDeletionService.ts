@@ -35,6 +35,7 @@ import {getBillingRepository} from '@app/api/middleware/ServiceRegistry';
 import {
 	getEnforcementDecisionRepository,
 	getInstanceConfigRepository,
+	getKVAccountDeletionQueue,
 	getVoiceIdentityService,
 } from '@app/api/middleware/ServiceSingletons';
 import type {User} from '@app/api/models/User';
@@ -56,6 +57,7 @@ import {
 	deletedUserIdentity,
 	isEnforcementDeletion,
 	isSsoLinkedUser,
+	isUnderLegalHold,
 	personalFieldsToClear,
 } from '@app/api/user/UserHelpers';
 import {extensionUserDeletionJobKey} from '@app/api/worker/tasks/DeleteExtensionUserData';
@@ -170,6 +172,11 @@ export async function processUserDeletion(
 	} = deps;
 	Logger.debug({userId, deletionReasonCode}, 'Starting user account deletion');
 	const scheduledUser = await userRepository.findUnique(userId);
+	if (scheduledUser?.pendingDeletionAt && isUnderLegalHold(scheduledUser)) {
+		Logger.info({userId}, 'Account is under legal hold, keeping the deletion queued');
+		await getKVAccountDeletionQueue().scheduleDeletion(userId, scheduledUser.pendingDeletionAt, deletionReasonCode);
+		return;
+	}
 	if (
 		!scheduledUser ||
 		scheduledUser.pendingDeletionAt?.getTime() !== pendingDeletionAt.getTime() ||
@@ -523,6 +530,9 @@ export async function processUserDeletion(
 	} catch (error) {
 		Logger.error({error, userId}, 'Failed to schedule application deletions');
 	}
+	if (isUnderLegalHold(await userRepository.findUniqueAssert(userId))) {
+		throw new Error(`User ${userId} came under legal hold while the account deletion was running`);
+	}
 	Logger.debug({userId}, 'Deleting user data');
 	await Promise.all([
 		guildRepository.deleteAllBansForUser(userId),
@@ -546,7 +556,7 @@ export async function processUserDeletion(
 		deleteRecoveryKit(userId),
 		userRepository.deleteAllPushSubscriptions(userId),
 		userRepository.deleteAllRecentMentions(userId),
-		userRepository.deleteAllAuthorizedIps(userId),
+		userRepository.deleteAllAuthorizedIps(user),
 		userRepository.deletePinnedDmsByUserId(userId),
 	]);
 	const unlockUserTag = await lockUserTag(deps.cacheService, userId);

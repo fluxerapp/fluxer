@@ -16,6 +16,7 @@ import {
 } from '@app/api/user/repositories/account/crud/UserEmailOwnershipRepository';
 import {UserIndexRepository} from '@app/api/user/repositories/account/crud/UserIndexRepository';
 import {UserSearchRepository} from '@app/api/user/repositories/account/crud/UserSearchRepository';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {ConflictError} from '@fluxer/errors/src/domains/core/ConflictError';
 import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
@@ -209,6 +210,9 @@ export class UserAccountRepository {
 	}
 
 	async anonymizeForDeletion(user: User, patch: Partial<UserRow>): Promise<User> {
+		if (isUnderLegalHold(user)) {
+			throw new Error(`User ${user.id} is under legal hold and can't be anonymised`);
+		}
 		return this.patchAccount(user.id, patch, user.toRow(), 'anonymise');
 	}
 

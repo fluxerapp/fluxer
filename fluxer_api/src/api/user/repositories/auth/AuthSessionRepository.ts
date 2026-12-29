@@ -7,7 +7,14 @@ import type {AuthSessionRow, AuthSessionTombstoneRow} from '@app/api/database/ty
 import {Logger} from '@app/api/Logger';
 import {getCacheService, getUserActivityBuffer} from '@app/api/middleware/ServiceSingletons';
 import {AuthSession, AuthSessionTombstone} from '@app/api/models/AuthSession';
-import {AuthSessions, AuthSessionsByAppChannel, AuthSessionsByUserId, AuthSessionTombstones} from '@app/api/Tables';
+import {
+	AuthSessions,
+	AuthSessionsByAppChannel,
+	AuthSessionsByUserId,
+	AuthSessionTombstones,
+	Users,
+} from '@app/api/Tables';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {awaitAll} from '@app/api/utils/ConcurrencyUtils';
 import {isValidTimestamp} from '@app/api/utils/TimestampUtils';
 import {SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
@@ -152,6 +159,11 @@ const FETCH_APP_CHANNEL_SESSIONS_AFTER = AuthSessionsByAppChannel.select({
 const FETCH_AUTH_SESSION_TOMBSTONES_BY_USER_ID_CQL = AuthSessionTombstones.selectCql({
 	where: AuthSessionTombstones.where.eq('user_id'),
 });
+const FETCH_USER_FLAGS_CQL = Users.selectCql({
+	columns: ['flags'],
+	where: Users.where.eq('user_id'),
+	limit: 1,
+});
 const SCAN_AUTH_SESSION_IPS_CQL = AuthSessions.selectCql({
 	columns: ['session_id_hash', 'user_id', 'approx_last_used_at', 'client_ip', 'client_country'],
 });
@@ -275,6 +287,7 @@ export class AuthSessionRepository {
 			(await fetchRawAuthSessionRows(sessionIdHashes)).map((row) => [row.session_id_hash.toString('base64url'), row]),
 		);
 		const deletedAt = new Date();
+		const keepTombstones = await isUserUnderLegalHold(userId);
 		const revoked: Array<Buffer> = [];
 		const groups: Array<Array<PreparedQuery>> = [];
 		for (const sessionIdHash of sessionIdHashes) {
@@ -285,6 +298,7 @@ export class AuthSessionRepository {
 				revokeStatements(userId, sessionIdHash, original && isLiveAuthSessionRow(original) ? original : null, {
 					deletePrimary: original !== undefined,
 					deletedAt,
+					keepTombstones,
 				}),
 			);
 		}
@@ -330,16 +344,28 @@ async function deleteAuthSessionsOfUser(userId: UserID, sessionIdHashes: Array<B
 		);
 	}
 	const deletedAt = new Date();
+	const keepTombstones = await isUserUnderLegalHold(userId);
 	const groups = sessionIdHashes.map((sessionIdHash) => {
 		const original = originals.get(sessionIdHash.toString('base64url'));
 		return revokeStatements(userId, sessionIdHash, original?.user_id === userId ? original : null, {
 			deletePrimary: true,
 			deletedAt,
+			keepTombstones,
 		});
 	});
 	await executeSessionGroups(groups);
 	await forgetAuthSessionActivity(sessionIdHashes);
 	await invalidateAuthSessionCache(sessionIdHashes);
+}
+
+async function isUserUnderLegalHold(userId: UserID): Promise<boolean> {
+	try {
+		const row = await fetchOne<{flags: bigint | null}>(FETCH_USER_FLAGS_CQL, {user_id: userId});
+		return row?.flags != null && isUnderLegalHold({flags: row.flags});
+	} catch (error) {
+		Logger.warn({userId: userId.toString(), error}, 'Failed to read the legal hold flag; session tombstones are kept');
+		return true;
+	}
 }
 
 function isLiveAuthSessionRow(row: AuthSessionRow): boolean {
@@ -366,7 +392,7 @@ function revokeStatements(
 	userId: UserID,
 	sessionIdHash: Buffer,
 	original: AuthSessionRow | null,
-	options: {deletePrimary: boolean; deletedAt: Date},
+	options: {deletePrimary: boolean; deletedAt: Date; keepTombstones: boolean},
 ): Array<PreparedQuery> {
 	const statements: Array<PreparedQuery> = [];
 	if (options.deletePrimary) statements.push(AuthSessions.deleteByPk({session_id_hash: sessionIdHash}));
@@ -380,7 +406,14 @@ function revokeStatements(
 			}),
 		);
 	}
-	if (original) statements.push(AuthSessionTombstones.insert(toTombstoneRow(original, options.deletedAt)));
+	if (original) {
+		const tombstone = toTombstoneRow(original, options.deletedAt);
+		statements.push(
+			options.keepTombstones
+				? AuthSessionTombstones.insertWithTtl(tombstone, 0)
+				: AuthSessionTombstones.insert(tombstone),
+		);
+	}
 	return statements;
 }
 

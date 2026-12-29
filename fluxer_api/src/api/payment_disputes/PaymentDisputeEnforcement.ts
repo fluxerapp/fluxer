@@ -33,7 +33,7 @@ import {getBillingBranding} from '@app/api/stripe/BillingBranding';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {reschedulePendingDeletion} from '@app/api/user/services/PendingDeletionCoordinator';
 import {type SystemDmDeps, systemDmsHidden, trySendSystemDm} from '@app/api/user/services/SystemDmMessage';
-import {isAccountClosed} from '@app/api/user/UserHelpers';
+import {isAccountClosed, isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {APIErrorCodes} from '@fluxer/constants/src/ApiErrorCodes';
 import {DeletionReasons} from '@fluxer/constants/src/Core';
 import {UserFlags} from '@fluxer/constants/src/UserConstants';
@@ -280,7 +280,7 @@ export class PaymentDisputeEnforcementService {
 				continue;
 			}
 			const user = await this.deps.userRepository.findUnique(review.purchaser_id);
-			if (!user || user.deletionStartedAt) {
+			if (!user || user.deletionStartedAt || isUnderLegalHold(user)) {
 				continue;
 			}
 			try {
@@ -310,6 +310,13 @@ export class PaymentDisputeEnforcementService {
 		const user = await this.deps.userRepository.findUnique(review.purchaser_id);
 		if (!user || user.deletionStartedAt) {
 			Logger.warn({disputeId: review.dispute_id}, 'Account of a lost unjustified payment dispute is already gone');
+			return review;
+		}
+		if (isUnderLegalHold(user)) {
+			Logger.info(
+				{disputeId: review.dispute_id},
+				'Account of a lost unjustified payment dispute is under legal hold, the closure waits for the hold to end',
+			);
 			return review;
 		}
 		const reasonCode = DeletionReasons.BILLING_DISPUTE_OR_ABUSE;

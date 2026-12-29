@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Saziņa ir atspējota.",
 	"account.date_of_birth_already_set": "Tavs dzimšanas datums jau ir iestatīts.",
 	"account.date_of_birth_required": "Lai turpinātu, ievadi savu dzimšanas datumu.",
+	"account.deletion_unavailable": "{target, select, messages {Tavas ziņas šobrīd nevar izdzēst. Sazinies ar atbalsta dienestu.} other {Tavu kontu šobrīd nevar izdzēst. Sazinies ar atbalsta dienestu.}}",
 	"account.email_verification_required": "Šai darbībai ir nepieciešama e-pasta verifikācija.",
 	"account.guild_verification_required": "{reason, select, membership_age {Šeit varēsi rakstīt, kad būsi bijis dalībnieks 10 minūtes.} other {Pabeidz konta izveidi, lai rakstītu šajā kopienā.}}",
 	"account.ip_authorization_required": "Nepieciešama IP adreses autorizācija.",

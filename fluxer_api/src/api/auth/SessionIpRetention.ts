@@ -4,8 +4,8 @@ import type {UserID} from '@app/api/BrandedTypes';
 import {Logger} from '@app/api/Logger';
 import type {AuthSessionIpRow, AuthSessionRepository} from '@app/api/user/repositories/auth/AuthSessionRepository';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {readOptionalEnv} from '@app/api/utils/IntegerOptions';
-import {UserFlags} from '@fluxer/constants/src/UserConstants';
 import {ms} from 'itty-time';
 
 const SCAN_PAGE_SIZE = 500;
@@ -39,7 +39,7 @@ async function heldUsers(
 	const held = new Set<UserID>();
 	for (let index = 0; index < userIds.length; index += USER_LOOKUP_CHUNK) {
 		for (const user of await users.listUsers(userIds.slice(index, index + USER_LOOKUP_CHUNK))) {
-			if ((user.flags & UserFlags.LEGAL_HOLD) !== 0n) held.add(user.id);
+			if (isUnderLegalHold(user)) held.add(user.id);
 		}
 	}
 	return held;

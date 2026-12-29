@@ -325,7 +325,7 @@ export async function commitPasswordReset(
 	const updatedUser = await users.overrideCredentials(user, updates);
 	onPasswordWritten?.();
 	if (updates.authenticator_types) {
-		await users.deleteAllAuthorizedIps(user.id);
+		await users.deleteAllAuthorizedIps(user);
 		await ctx.services.botMfaMirror.syncAuthenticatorTypesForOwner(updatedUser);
 	}
 	await revokeAllAuthSessions(ctx.services, user.id);

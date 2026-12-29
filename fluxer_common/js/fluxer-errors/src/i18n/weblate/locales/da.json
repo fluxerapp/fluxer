@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Kommunikation er slået fra.",
 	"account.date_of_birth_already_set": "Din fødselsdato er allerede angivet.",
 	"account.date_of_birth_required": "Indtast din fødselsdato for at fortsætte.",
+	"account.deletion_unavailable": "{target, select, messages {Dine beskeder kan ikke slettes lige nu. Kontakt support.} other {Din konto kan ikke slettes lige nu. Kontakt support.}}",
 	"account.email_verification_required": "E-mailbekræftelse er påkrævet for denne handling.",
 	"account.guild_verification_required": "{reason, select, membership_age {Du kan skrive her, når du har været medlem i 10 minutter.} other {Fuldfør oprettelsen af din konto for at skrive i dette fællesskab.}}",
 	"account.ip_authorization_required": "Godkendelse af IP-adressen er påkrævet.",

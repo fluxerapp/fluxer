@@ -113,6 +113,10 @@ export function personalFieldsToClear(row: UserRow): Partial<UserRow> {
 	return patch;
 }
 
+export function isUnderLegalHold(user: Pick<User, 'flags'>): boolean {
+	return (user.flags & UserFlags.LEGAL_HOLD) !== 0n;
+}
+
 export function isTemporarilyBanned(user: Pick<User, 'flags' | 'tempBannedUntil'>, now = Date.now()): boolean {
 	return (
 		(user.flags & UserFlags.DISABLED) !== 0n && user.tempBannedUntil != null && user.tempBannedUntil.getTime() > now

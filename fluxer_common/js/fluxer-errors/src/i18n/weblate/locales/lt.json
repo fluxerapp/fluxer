@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Bendravimas išjungtas.",
 	"account.date_of_birth_already_set": "Jūsų gimimo data jau nustatyta.",
 	"account.date_of_birth_required": "Įveskite savo gimimo datą, kad galėtumėte tęsti.",
+	"account.deletion_unavailable": "{target, select, messages {Šiuo metu jūsų žinučių ištrinti negalima. Susisiekite su pagalbos tarnyba.} other {Šiuo metu jūsų paskyros ištrinti negalima. Susisiekite su pagalbos tarnyba.}}",
 	"account.email_verification_required": "Šiam veiksmui reikia patvirtinti el. paštą.",
 	"account.guild_verification_required": "{reason, select, membership_age {Rašyti čia galėsite po 10 minučių nuo prisijungimo.} other {Užregistruokite paskyrą, kad galėtumėte bendrauti šioje bendruomenėje.}}",
 	"account.ip_authorization_required": "Reikalinga IP adreso autorizacija.",

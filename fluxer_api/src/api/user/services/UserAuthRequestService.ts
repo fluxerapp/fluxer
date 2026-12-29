@@ -102,7 +102,7 @@ export class UserAuthRequestService {
 	}
 
 	async forgetAuthorizedIps(user: User): Promise<void> {
-		await this.userRepository.deleteAllAuthorizedIps(user.id);
+		await this.userRepository.deleteAllAuthorizedIps(user);
 	}
 
 	async listWebAuthnCredentials(user: User): Promise<WebAuthnCredentialListResponse> {

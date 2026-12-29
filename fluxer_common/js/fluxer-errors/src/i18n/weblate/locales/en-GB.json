@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Communication is disabled.",
 	"account.date_of_birth_already_set": "Your date of birth is already set.",
 	"account.date_of_birth_required": "Enter your date of birth to continue.",
+	"account.deletion_unavailable": "{target, select, messages {Your messages can't be deleted right now. Contact support.} other {Your account can't be deleted right now. Contact support.}}",
 	"account.email_verification_required": "Email verification is required for this action.",
 	"account.guild_verification_required": "{reason, select, membership_age {You can talk here once you've been a member for 10 minutes.} other {Claim your account to talk in this community.}}",
 	"account.ip_authorization_required": "IP authorisation is required.",

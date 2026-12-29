@@ -139,7 +139,7 @@ export async function revertEmailChange(
 	await users.deleteEmailRevertToken(token);
 	await users.deleteAllMfaBackupCodes(user.id);
 	await users.deleteAllWebAuthnCredentials(user.id);
-	await users.deleteAllAuthorizedIps(user.id);
+	await users.deleteAllAuthorizedIps(user);
 	await revokeAllAuthSessions(ctx.services, user.id);
 	await revokeAppGrants(user.id);
 	await users.createAuthorizedIp(updatedUser, requireConfiguredClientIp(request, config.proxy));

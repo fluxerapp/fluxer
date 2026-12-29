@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Quyền giao tiếp đã bị tắt.",
 	"account.date_of_birth_already_set": "Ngày sinh của bạn đã được thiết lập.",
 	"account.date_of_birth_required": "Nhập ngày sinh của bạn để tiếp tục.",
+	"account.deletion_unavailable": "{target, select, messages {Hiện không thể xóa tin nhắn của bạn. Hãy liên hệ bộ phận hỗ trợ.} other {Hiện không thể xóa tài khoản của bạn. Hãy liên hệ bộ phận hỗ trợ.}}",
 	"account.email_verification_required": "Cần xác minh email cho hành động này.",
 	"account.guild_verification_required": "{reason, select, membership_age {Bạn có thể trò chuyện ở đây sau khi đã là thành viên được 10 phút.} other {Xác nhận tài khoản của bạn để trò chuyện trong cộng đồng này.}}",
 	"account.ip_authorization_required": "Cần ủy quyền IP.",

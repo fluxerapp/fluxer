@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Komunikacja wyłączona.",
 	"account.date_of_birth_already_set": "Twoja data urodzenia jest już ustawiona.",
 	"account.date_of_birth_required": "Podaj datę urodzenia, aby kontynuować.",
+	"account.deletion_unavailable": "{target, select, messages {Nie można teraz usunąć Twoich wiadomości. Skontaktuj się z pomocą techniczną.} other {Nie można teraz usunąć Twojego konta. Skontaktuj się z pomocą techniczną.}}",
 	"account.email_verification_required": "Weryfikacja adresu e-mail jest wymagana do wykonania tej czynności.",
 	"account.guild_verification_required": "{reason, select, membership_age {Możesz pisać tutaj po 10 minutach od dołączenia.} other {Dokończ rejestrację konta, aby pisać w tej społeczności.}}",
 	"account.ip_authorization_required": "Wymagana jest autoryzacja adresu IP.",

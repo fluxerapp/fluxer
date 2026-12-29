@@ -5,6 +5,8 @@ export const ERROR_I18N_MESSAGES = {
 	'account.below_minimum_age': "You aren't old enough to have an account here.",
 	'account.date_of_birth_already_set': 'Your date of birth is already set.',
 	'account.date_of_birth_required': 'Enter your date of birth to continue.',
+	'account.deletion_unavailable':
+		"{target, select, messages {Your messages can't be deleted right now. Contact support.} other {Your account can't be deleted right now. Contact support.}}",
 	'account.password_required_to_claim':
 		"{reason, select, email_delivery_off {Set a password to keep this account. This instance can't send email codes.} local_credential_basis {Set a password to keep this account. This instance asks every account for a password or passkey.} other {Set a password to keep this account.}}",
 	'account.play_integrity_app_not_recognized':

@@ -5,6 +5,7 @@ import {loadSelfMessageEligibilityContext} from '@app/api/channel/services/messa
 import {getContentMessage} from '@app/api/content_i18n/ContentI18n';
 import {Logger} from '@app/api/Logger';
 import {noticeEmailAddress, systemDmsHidden} from '@app/api/user/services/SystemDmMessage';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {deserializeSelfMessageFilter, SelfMessageFilterPayload} from '@app/api/worker/utils/SelfMessageFilterPayload';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
@@ -23,6 +24,10 @@ const bulkDeleteSelfMessagesImmediate: WorkerTaskHandler = async (payload, helpe
 	const user = await userRepository.findUnique(userId);
 	if (!user) {
 		helpers.logger.info({userId: validated.userId}, 'User no longer exists, skipping deletion');
+		return;
+	}
+	if (isUnderLegalHold(user)) {
+		helpers.logger.info({userId: validated.userId}, 'User is under legal hold, skipping deletion');
 		return;
 	}
 	const eligibilityContext = await loadSelfMessageEligibilityContext(userId, {userRepository, guildRepository});

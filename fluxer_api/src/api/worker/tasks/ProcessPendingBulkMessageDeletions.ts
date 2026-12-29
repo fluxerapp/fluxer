@@ -3,9 +3,11 @@
 import {createUserID} from '@app/api/BrandedTypes';
 import {rebuildIfStale} from '@app/api/infrastructure/UserScheduledKvQueue';
 import {Logger} from '@app/api/Logger';
+import {isUnderLegalHold} from '@app/api/user/UserHelpers';
 import {getValidTimestamp} from '@app/api/utils/TimestampUtils';
 import {getWorkerDependencies} from '@app/api/worker/WorkerContext';
 import type {WorkerTaskHandler} from '@pkgs/worker/src/contracts/WorkerTask';
+import {ms} from 'itty-time';
 
 const processPendingBulkMessageDeletions: WorkerTaskHandler = async (_payload, helpers) => {
 	helpers.logger.debug('Processing pending bulk message deletions');
@@ -20,6 +22,11 @@ const processPendingBulkMessageDeletions: WorkerTaskHandler = async (_payload, h
 			const user = await userRepository.findUnique(userId);
 			if (!user?.pendingBulkMessageDeletionAt) {
 				await bulkMessageDeletionQueueService.removeFromQueue(userId);
+				continue;
+			}
+			if (isUnderLegalHold(user)) {
+				Logger.info({userId: userId.toString()}, 'User is under legal hold, keeping the bulk message deletion queued');
+				await bulkMessageDeletionQueueService.scheduleDeletion(userId, new Date(nowMs + ms('1 minute')));
 				continue;
 			}
 			const scheduledAt = getValidTimestamp(

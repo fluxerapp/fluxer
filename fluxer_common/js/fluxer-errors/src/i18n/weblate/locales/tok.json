@@ -4,6 +4,7 @@
 	"account.communication_disabled": "",
 	"account.date_of_birth_already_set": "",
 	"account.date_of_birth_required": "",
+	"account.deletion_unavailable": "",
 	"account.email_verification_required": "",
 	"account.guild_verification_required": "",
 	"account.ip_authorization_required": "",

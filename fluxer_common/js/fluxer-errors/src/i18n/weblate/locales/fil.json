@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Naka-disable ang komunikasyon.",
 	"account.date_of_birth_already_set": "Naka-set na ang petsa ng kapanganakan mo.",
 	"account.date_of_birth_required": "Ilagay ang petsa ng kapanganakan mo para magpatuloy.",
+	"account.deletion_unavailable": "{target, select, messages {Hindi mabubura ang mga mensahe mo sa ngayon. Makipag-ugnayan sa support.} other {Hindi mabubura ang account mo sa ngayon. Makipag-ugnayan sa support.}}",
 	"account.email_verification_required": "Kailangang ma-verify ang email para sa aksyong ito.",
 	"account.guild_verification_required": "{reason, select, membership_age {Puwede kang mag-chat dito kapag 10 minuto ka nang miyembro.} other {I-claim ang account mo para makapag-chat sa komunidad na ito.}}",
 	"account.ip_authorization_required": "Kailangan ng IP authorization.",

@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Komunikace je zakázána.",
 	"account.date_of_birth_already_set": "Vaše datum narození je již nastaveno.",
 	"account.date_of_birth_required": "Pokud chcete pokračovat, zadejte své datum narození.",
+	"account.deletion_unavailable": "{target, select, messages {Vaše zprávy teď nejde smazat. Kontaktujte podporu.} other {Váš účet teď nejde smazat. Kontaktujte podporu.}}",
 	"account.email_verification_required": "Pro tuto akci je vyžadováno ověření e-mailu.",
 	"account.guild_verification_required": "{reason, select, membership_age {Psát tady budete moct, až tu budete členem 10 minut.} other {Dokončete registraci účtu, abyste mohli psát v této komunitě.}}",
 	"account.ip_authorization_required": "Vyžaduje se autorizace IP adresy.",

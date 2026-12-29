@@ -4,6 +4,7 @@
 	"account.communication_disabled": "התקשורת מושבתת.",
 	"account.date_of_birth_already_set": "תאריך הלידה שלך כבר מוגדר.",
 	"account.date_of_birth_required": "יש להזין את תאריך הלידה שלך כדי להמשיך.",
+	"account.deletion_unavailable": "{target, select, messages {אי אפשר למחוק את ההודעות שלך כרגע. צריך לפנות לתמיכה.} other {אי אפשר למחוק את החשבון שלך כרגע. צריך לפנות לתמיכה.}}",
 	"account.email_verification_required": "נדרש אימות כתובת האימייל עבור פעולה זו.",
 	"account.guild_verification_required": "{reason, select, membership_age {אפשר לכתוב כאן אחרי 10 דקות של חברות בקהילה.} other {יש להשלים את ההרשמה כדי לכתוב בקהילה הזו.}}",
 	"account.ip_authorization_required": "נדרשת הרשאת IP.",

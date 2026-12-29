@@ -4,6 +4,7 @@
 	"account.communication_disabled": "你已被禁言。",
 	"account.date_of_birth_already_set": "你的出生日期已设置。",
 	"account.date_of_birth_required": "请输入你的出生日期以继续。",
+	"account.deletion_unavailable": "{target, select, messages {你的消息目前无法删除。请联系客服支持。} other {你的账号目前无法删除。请联系客服支持。}}",
 	"account.email_verification_required": "此操作需要验证邮箱。",
 	"account.guild_verification_required": "{reason, select, membership_age {成为成员满 10 分钟后，你就可以在这里发言。} other {请认领你的账号，以便在此社区发言。}}",
 	"account.ip_authorization_required": "需要 IP 授权。",

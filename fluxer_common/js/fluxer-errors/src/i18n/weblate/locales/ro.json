@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Comunicarea este dezactivată.",
 	"account.date_of_birth_already_set": "Data nașterii tale este deja setată.",
 	"account.date_of_birth_required": "Introdu data nașterii pentru a continua.",
+	"account.deletion_unavailable": "{target, select, messages {Mesajele tale nu pot fi șterse acum. Contactează asistența.} other {Contul tău nu poate fi șters acum. Contactează asistența.}}",
 	"account.email_verification_required": "Verificarea e-mailului este necesară pentru această acțiune.",
 	"account.guild_verification_required": "{reason, select, membership_age {Poți scrie aici după ce ești membru de 10 minute.} other {Revendică-ți contul ca să poți scrie în această comunitate.}}",
 	"account.ip_authorization_required": "Este necesară autorizarea IP.",

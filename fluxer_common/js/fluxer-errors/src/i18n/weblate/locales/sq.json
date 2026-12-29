@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Komunikimi është çaktivizuar.",
 	"account.date_of_birth_already_set": "Data e lindjes është vendosur tashmë.",
 	"account.date_of_birth_required": "Shkruaj datën e lindjes për të vazhduar.",
+	"account.deletion_unavailable": "{target, select, messages {Mesazhet e tua nuk mund të fshihen tani. Kontakto mbështetjen.} other {Llogaria jote nuk mund të fshihet tani. Kontakto mbështetjen.}}",
 	"account.email_verification_required": "Për këtë veprim duhet verifikimi i emailit.",
 	"account.guild_verification_required": "{reason, select, membership_age {Mund të flasësh këtu pasi të jesh anëtar për 10 minuta.} other {Siguro llogarinë tënde për të folur në këtë komunitet.}}",
 	"account.ip_authorization_required": "Duhet autorizimi i IP-së.",

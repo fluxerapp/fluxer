@@ -4,6 +4,7 @@
 	"account.communication_disabled": "메시지 보내기가 비활성화되었습니다.",
 	"account.date_of_birth_already_set": "생년월일이 이미 설정되어 있습니다.",
 	"account.date_of_birth_required": "계속하려면 생년월일을 입력하세요.",
+	"account.deletion_unavailable": "{target, select, messages {지금은 메시지를 삭제할 수 없습니다. 지원팀에 문의하세요.} other {지금은 계정을 삭제할 수 없습니다. 지원팀에 문의하세요.}}",
 	"account.email_verification_required": "이 작업에는 이메일 인증이 필요합니다.",
 	"account.guild_verification_required": "{reason, select, membership_age {멤버가 된 지 10분이 지나면 여기에서 대화할 수 있습니다.} other {이 커뮤니티에서 대화하려면 계정을 등록하세요.}}",
 	"account.ip_authorization_required": "IP 인증이 필요합니다.",

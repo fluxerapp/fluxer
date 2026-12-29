@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Общение отключено.",
 	"account.date_of_birth_already_set": "Дата рождения уже указана.",
 	"account.date_of_birth_required": "Введите дату рождения, чтобы продолжить.",
+	"account.deletion_unavailable": "{target, select, messages {Сейчас нельзя удалить ваши сообщения. Обратитесь в поддержку.} other {Сейчас нельзя удалить ваш аккаунт. Обратитесь в поддержку.}}",
 	"account.email_verification_required": "Для этого действия нужно подтвердить адрес электронной почты.",
 	"account.guild_verification_required": "{reason, select, membership_age {Писать здесь можно через 10 минут после вступления.} other {Подтвердите аккаунт, чтобы писать в этом сообществе.}}",
 	"account.ip_authorization_required": "Требуется авторизация по IP.",

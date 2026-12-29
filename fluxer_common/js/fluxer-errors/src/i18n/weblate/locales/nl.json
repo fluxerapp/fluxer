@@ -4,6 +4,7 @@
 	"account.communication_disabled": "Communicatie is uitgeschakeld.",
 	"account.date_of_birth_already_set": "Je geboortedatum is al ingesteld.",
 	"account.date_of_birth_required": "Voer je geboortedatum in om door te gaan.",
+	"account.deletion_unavailable": "{target, select, messages {Je berichten kunnen nu niet worden verwijderd. Neem contact op met support.} other {Je account kan nu niet worden verwijderd. Neem contact op met support.}}",
 	"account.email_verification_required": "Voor deze actie is e-mailverificatie vereist.",
 	"account.guild_verification_required": "{reason, select, membership_age {Je kunt hier praten zodra je 10 minuten lid bent.} other {Voltooi de registratie van je account om in deze community te praten.}}",
 	"account.ip_authorization_required": "IP-autorisatie is vereist.",
