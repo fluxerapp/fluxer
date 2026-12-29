@@ -16,6 +16,8 @@ const MEDIAWIKI_QUERY: &str =
 const MEDIAWIKI_MAX_BYTES: usize = 256 * 1024;
 const MEDIAWIKI_TIMEOUT: Duration = Duration::from_secs(5);
 
+pub const MAX_GALLERY_IMAGES: usize = 20;
+
 pub struct ImageCandidate {
     pub url: String,
     pub width: Option<u32>,
@@ -30,6 +32,9 @@ pub fn build_image_candidates(
     let mut candidates = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for url in &og.images {
+        if candidates.len() == MAX_GALLERY_IMAGES {
+            break;
+        }
         if let Some(resolved) = resolve_media_url(base_url, url)
             && let Some(n) = normalize_url(&resolved)
             && seen.insert(n)
@@ -79,7 +84,8 @@ fn add_candidate(
     w: Option<u32>,
     h: Option<u32>,
 ) {
-    if let Some(u) = url
+    if cs.len() < MAX_GALLERY_IMAGES
+        && let Some(u) = url
         && let Some(resolved) = resolve_media_url(base_url, u)
         && let Some(n) = normalize_url(&resolved)
         && seen.insert(n)
