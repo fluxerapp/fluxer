@@ -13,7 +13,7 @@ import {
 import type {ChannelOverride, UserGuildSettingsRow} from '@app/api/database/types/UserTypes';
 import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
 import {diffGifEntries, favoriteGifEntries} from '@app/api/favorites/FavoritesGifSync';
-import {enqueueFavoritesGifSync} from '@app/api/favorites/FavoritesJobs';
+import {enqueueFavoritesGifMirror, enqueueFavoritesGifSync} from '@app/api/favorites/FavoritesJobs';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
@@ -332,12 +332,7 @@ export class UserAccountSettingsService {
 		);
 		await this.deps.updatePropagator.dispatchUserSettingsUpdate({userId, settings: updatedSettings});
 		if (data.synced_preferences !== undefined) {
-			await this.applyFavoriteGifChanges(
-				userId,
-				currentSettings.syncedPreferences,
-				updatedSettings.syncedPreferences,
-				data.synced_preferences_base_hash !== undefined,
-			);
+			await this.applyFavoriteGifChanges(userId, currentSettings.syncedPreferences, updatedSettings.syncedPreferences);
 		}
 		if (updatedSettings.profilePrivacy !== currentSettings.profilePrivacy) {
 			emitProductEvent('user.preferences.changed', {user_id: userId.toString(), fields: ['profile_privacy']});
@@ -356,24 +351,19 @@ export class UserAccountSettingsService {
 		return updatedSettings;
 	}
 
-	private async applyFavoriteGifChanges(
-		userId: UserID,
-		stored: string,
-		next: string,
-		allowRemovals: boolean,
-	): Promise<void> {
+	private async applyFavoriteGifChanges(userId: UserID, stored: string, next: string): Promise<void> {
 		if (stored === next) return;
-		const diff = diffGifEntries(favoriteGifEntries(stored), favoriteGifEntries(next), allowRemovals);
-		const changes = diff.added.length + diff.removed.length;
-		if (changes === 0) return;
-		if (changes > INLINE_GIF_CHANGES) {
-			await enqueueFavoritesGifSync(userId, allowRemovals);
+		const {added, removed} = diffGifEntries(favoriteGifEntries(stored), favoriteGifEntries(next), true);
+		if (removed.length > 0) enqueueFavoritesGifMirror(userId);
+		if (added.length === 0) return;
+		if (added.length > INLINE_GIF_CHANGES) {
+			await enqueueFavoritesGifSync(userId, false);
 			return;
 		}
 		const user = await this.deps.userAccountRepository.findUnique(userId);
 		if (!user) return;
 		await getFavorites()
-			.gifSync.applyDiff(user, diff)
+			.gifSync.applyDiff(user, {added, removed: []})
 			.catch((error) =>
 				Logger.warn({error, userId: userId.toString()}, 'Failed to apply favourite GIF changes to Favorites'),
 			);
