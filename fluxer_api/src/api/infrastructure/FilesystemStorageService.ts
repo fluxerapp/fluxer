@@ -675,6 +675,30 @@ export class FilesystemStorageService implements IStorageService {
 		return result.map(({key, lastModified}) => ({key, lastModified}));
 	}
 
+	async listPrefixes(params: {bucket: string; prefix: string; startAfter?: string; limit: number}): Promise<{
+		prefixes: Array<string>;
+		truncated: boolean;
+	}> {
+		const dirSegments = params.prefix.split('/').slice(0, -1);
+		if (
+			!isValidStorageBucket(params.bucket) ||
+			params.prefix.startsWith('/') ||
+			!dirSegments.every((segment) => isValidStorageKey(segment))
+		) {
+			return {prefixes: [], truncated: false};
+		}
+		const entries = await ignoreMissing(
+			fs.promises.readdir(path.join(this.root, params.bucket, ...dirSegments.map(mapSegment)), {withFileTypes: true}),
+		);
+		const after = params.startAfter === undefined ? null : Buffer.from(params.startAfter, 'utf8');
+		const prefixes = (entries ?? [])
+			.filter((entry) => entry.isDirectory())
+			.map((entry) => `${params.prefix}${entry.name}/`)
+			.filter((prefix) => after === null || Buffer.compare(Buffer.from(prefix, 'utf8'), after) > 0)
+			.sort((a, b) => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8')));
+		return {prefixes: prefixes.slice(0, params.limit), truncated: prefixes.length > params.limit};
+	}
+
 	private async originalKey(bucket: string, segments: Array<string>): Promise<string> {
 		const stored = segments.join('/');
 		if (!segments.some(mayBeMappedSegment)) return stored;

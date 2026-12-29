@@ -702,6 +702,33 @@ export class StorageService implements IStorageService {
 		return result;
 	}
 
+	async listPrefixes(params: {bucket: string; prefix: string; startAfter?: string; limit: number}): Promise<{
+		prefixes: Array<string>;
+		truncated: boolean;
+	}> {
+		const prefixes: Array<string> = [];
+		let continuationToken: string | undefined;
+		let truncated = false;
+		do {
+			const response = await this.client.send(
+				new ListObjectsV2Command({
+					Bucket: params.bucket,
+					Prefix: params.prefix,
+					Delimiter: '/',
+					StartAfter: continuationToken || !params.startAfter ? undefined : `${params.startAfter.slice(0, -1)}0`,
+					ContinuationToken: continuationToken,
+					MaxKeys: Math.min(params.limit - prefixes.length, 1000),
+				}),
+			);
+			for (const entry of response.CommonPrefixes ?? []) {
+				if (entry.Prefix) prefixes.push(entry.Prefix);
+			}
+			truncated = response.IsTruncated === true;
+			continuationToken = truncated ? response.NextContinuationToken : undefined;
+		} while (continuationToken && prefixes.length < params.limit);
+		return {prefixes, truncated};
+	}
+
 	async createMultipartUpload(params: {bucket: string; key: string; contentType?: string}): Promise<{
 		uploadId: string;
 	}> {

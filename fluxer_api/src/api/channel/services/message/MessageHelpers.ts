@@ -439,38 +439,54 @@ export function collectOwnedEmbedAttachments(message: Message): Array<{key: stri
 	return owned;
 }
 
+function messageStorageObjects(message: Message): Map<string, string> {
+	const objects = new Map<string, string>();
+	if (isCrosspostCopy(message)) return objects;
+	for (const attachment of collectMessageAttachments(message)) {
+		const cdnKey = makeAttachmentCdnKey(message.channelId, attachment.id, attachment.filename);
+		if (!objects.has(cdnKey)) {
+			objects.set(cdnKey, makeAttachmentCdnUrl(message.channelId, attachment.id, attachment.filename));
+		}
+	}
+	for (const {key: embedKey} of collectOwnedEmbedAttachments(message)) {
+		if (!objects.has(embedKey)) objects.set(embedKey, `${Config.endpoints.media}/${embedKey}`);
+	}
+	return objects;
+}
+
+export async function purgeStorageObjects(
+	objects: ReadonlyMap<string, string>,
+	storageService: IStorageService,
+	purgeQueue: IPurgeQueue,
+	keepFavoritesOf: UserID | null = null,
+): Promise<void> {
+	if (objects.size === 0) return;
+	const cdnKeys = [...objects.keys()];
+	if (keepFavoritesOf !== null) await keepOwnFavoritesBeforeDelete(keepFavoritesOf, cdnKeys);
+	await Promise.all(cdnKeys.map((cdnKey) => storageService.deleteObject(Config.s3.buckets.cdn, cdnKey)));
+	await purgeQueue.addUrls([...objects.values()]);
+	await noteFavoriteSourcesGone(cdnKeys);
+}
+
 export async function purgeMessageAttachments(
 	message: Message,
 	storageService: IStorageService,
 	purgeQueue: IPurgeQueue,
 	keepFavoritesOf: UserID | null = null,
 ): Promise<void> {
-	if (isCrosspostCopy(message)) {
-		return;
-	}
-	const cdnKeys = new Set<string>();
-	const cdnUrls: Array<string> = [];
-	for (const attachment of collectMessageAttachments(message)) {
-		const cdnKey = makeAttachmentCdnKey(message.channelId, attachment.id, attachment.filename);
-		if (cdnKeys.has(cdnKey)) {
-			continue;
-		}
-		cdnKeys.add(cdnKey);
-		cdnUrls.push(makeAttachmentCdnUrl(message.channelId, attachment.id, attachment.filename));
-	}
-	for (const {key: embedKey} of collectOwnedEmbedAttachments(message)) {
-		if (cdnKeys.has(embedKey)) {
-			continue;
-		}
-		cdnKeys.add(embedKey);
-		cdnUrls.push(`${Config.endpoints.media}/${embedKey}`);
-	}
-	if (keepFavoritesOf !== null && cdnKeys.size > 0) await keepOwnFavoritesBeforeDelete(keepFavoritesOf, cdnKeys);
-	await Promise.all([...cdnKeys].map((cdnKey) => storageService.deleteObject(Config.s3.buckets.cdn, cdnKey)));
-	if (cdnUrls.length > 0) {
-		await purgeQueue.addUrls(cdnUrls);
-	}
-	await noteFavoriteSourcesGone(cdnKeys);
+	await purgeStorageObjects(messageStorageObjects(message), storageService, purgeQueue, keepFavoritesOf);
+}
+
+export async function purgeDroppedMessageAttachments(
+	before: Message,
+	after: Message,
+	storageService: IStorageService,
+	purgeQueue: IPurgeQueue,
+	keepFavoritesOf: UserID | null = null,
+): Promise<void> {
+	const kept = messageStorageObjects(after);
+	const dropped = new Map([...messageStorageObjects(before)].filter(([cdnKey]) => !kept.has(cdnKey)));
+	await purgeStorageObjects(dropped, storageService, purgeQueue, keepFavoritesOf);
 }
 
 export function isOperationDisabled(guild: GuildResponse | null, operation: number): boolean {
