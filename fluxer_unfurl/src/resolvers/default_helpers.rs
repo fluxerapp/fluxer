@@ -133,6 +133,11 @@ fn same_picture(a: &EmbedMedia, b: &EmbedMedia) -> bool {
     let (Some(x), Some(y)) = (parse(a), parse(b)) else {
         return false;
     };
+    if let (Some(x_id), Some(y_id)) = (youtube_video_id(&x), youtube_video_id(&y))
+        && x_id == y_id
+    {
+        return true;
+    }
     if picture_query(&x) != picture_query(&y) {
         return false;
     }
@@ -146,6 +151,17 @@ fn same_picture(a: &EmbedMedia, b: &EmbedMedia) -> bool {
         (Some(x), Some(y)) => x == y,
         _ => same_host && x_path == y_path,
     }
+}
+
+fn youtube_video_id(url: &Url) -> Option<&str> {
+    if url.host_str() != Some("i.ytimg.com") {
+        return None;
+    }
+    let mut segments = url.path_segments()?;
+    if segments.next() != Some("vi") {
+        return None;
+    }
+    segments.next().filter(|id| !id.is_empty())
 }
 
 fn picture_query(url: &Url) -> Vec<(String, String)> {
@@ -390,5 +406,46 @@ mod tests {
         assert!(resolve_media_url(&base, "javascript:alert(1)").is_none());
         assert!(resolve_media_url(&base, "data:image/png;base64,abcd").is_none());
         assert!(resolve_media_url(&base, "bad url.png").is_none());
+    }
+
+    fn image(url: &str, width: u32, height: u32) -> EmbedMedia {
+        EmbedMedia {
+            url: Some(url.to_owned()),
+            width: Some(width),
+            height: Some(height),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn merges_youtube_thumbnails_of_the_same_video() {
+        let merged = merge_same_pictures(vec![
+            image("https://i.ytimg.com/vi/abc123/hqdefault.jpg", 480, 360),
+            image("https://i.ytimg.com/vi/abc123/maxresdefault.jpg", 1280, 720),
+        ]);
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].width, Some(1280));
+    }
+
+    #[test]
+    fn merges_youtube_thumbnails_with_and_without_params() {
+        let merged = merge_same_pictures(vec![
+            image(
+                "https://i.ytimg.com/vi/abc123/hqdefault.jpg?sqp=aaa&rs=bbb",
+                480,
+                360,
+            ),
+            image("https://i.ytimg.com/vi/abc123/hqdefault.jpg", 480, 360),
+        ]);
+        assert_eq!(merged.len(), 1);
+    }
+
+    #[test]
+    fn keeps_youtube_thumbnails_of_different_videos() {
+        let merged = merge_same_pictures(vec![
+            image("https://i.ytimg.com/vi/abc123/hqdefault.jpg", 480, 360),
+            image("https://i.ytimg.com/vi/xyz789/hqdefault.jpg", 480, 360),
+        ]);
+        assert_eq!(merged.len(), 2);
     }
 }
