@@ -30,7 +30,7 @@ const (
 	composeService  = "fluxer"
 )
 
-var detachDropped = []string{"FLUXER_SIZING_SOURCE", "FLUXER_BACKUP_ON_UPGRADE", "FLUXER_INSTALL_METHOD", "FLUXER_UPGRADE_COMMAND"}
+var detachDropped = []string{"FLUXER_BACKUP_ON_UPGRADE", "FLUXER_INSTALL_METHOD", "FLUXER_UPGRADE_COMMAND"}
 
 func ComposeYAML(spec engine.SingleSpec, project string, podman bool) []byte {
 	var b strings.Builder

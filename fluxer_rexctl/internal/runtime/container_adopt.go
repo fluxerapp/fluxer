@@ -30,7 +30,7 @@ var adoptKeys = []string{"image", "restart", "stop_grace_period", "env_file", "e
 
 const EdgeModeVar = "FLUXER_EDGE_MODE"
 
-var adoptDropped = []string{"FLUXER_INSTALL_METHOD", "FLUXER_UPGRADE_COMMAND"}
+var adoptDropped = []string{"FLUXER_SIZING_SOURCE", "FLUXER_INSTALL_METHOD", "FLUXER_UPGRADE_COMMAND"}
 
 type PortLine struct {
 	File  string
