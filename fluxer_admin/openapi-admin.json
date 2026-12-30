@@ -4253,6 +4253,16 @@
 							"type": "string"
 						},
 						"description": "Guilds to skip before returning results (default 0)"
+					},
+					{
+						"name": "sort_order",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Order guilds by creation time, asc for oldest first or desc for newest first. Defaults to asc",
+							"allOf": [{"$ref": "#/components/schemas/AdminSearchOrderType"}]
+						},
+						"description": "Order guilds by creation time, asc for oldest first or desc for newest first. Defaults to asc"
 					}
 				]
 			}
@@ -8582,6 +8592,16 @@
 							"type": "string"
 						},
 						"description": "Number of users to skip before returning results"
+					},
+					{
+						"name": "sort_order",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"description": "Order users by creation time, asc for oldest first or desc for newest first. Defaults to asc. Applies when listing without q, with q set to *, or with acl. Ignored with any other q, where results stay ranked by relevance, and with email or last_active_ip",
+							"allOf": [{"$ref": "#/components/schemas/AdminSearchOrderType"}]
+						},
+						"description": "Order users by creation time, asc for oldest first or desc for newest first. Defaults to asc. Applies when listing without q, with q set to *, or with acl. Ignored with any other q, where results stay ranked by relevance, and with email or last_active_ip"
 					}
 				]
 			},
@@ -19574,6 +19594,13 @@
 				},
 				"required": ["user", "password_reset"],
 				"additionalProperties": false
+			},
+			"AdminSearchOrderType": {
+				"description": "Direction of the creation time order",
+				"x-enumNames": ["asc", "desc"],
+				"x-enumDescriptions": ["Oldest first", "Newest first"],
+				"enum": ["asc", "desc"],
+				"type": "string"
 			},
 			"AdminAclType": {
 				"type": "string",

@@ -7,6 +7,7 @@ import {
 } from '@fluxer/constants/src/GuildConstants';
 import {STAGE_LIMITS} from '@fluxer/constants/src/StageConstants';
 import {CustomBadgeIdsType} from '@fluxer/schema/src/domains/admin/AdminBadgeSchemas';
+import {AdminSearchOrderType} from '@fluxer/schema/src/domains/admin/AdminUserSchemas';
 import {CommunityRemovalBasis, ModerationBasis} from '@fluxer/schema/src/domains/admin/EnforcementSchemas';
 import {GuildAuditLogListResponse} from '@fluxer/schema/src/domains/guild/GuildAuditLogSchemas';
 import {GuildBanCreateRequest} from '@fluxer/schema/src/domains/guild/GuildRequestSchemas';
@@ -291,6 +292,9 @@ export const ListGuildsQuery = z.object({
 	),
 	offset: createQueryIntegerType({defaultValue: 0, minValue: 0, maxValue: 10000}).describe(
 		'Guilds to skip before returning results (default 0)',
+	),
+	sort_order: AdminSearchOrderType.optional().describe(
+		'Order guilds by creation time, asc for oldest first or desc for newest first. Defaults to asc',
 	),
 });
 

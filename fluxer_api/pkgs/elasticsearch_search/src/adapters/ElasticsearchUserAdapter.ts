@@ -49,7 +49,7 @@ function buildUserSort(filters: UserSearchFilters): Array<SortCombinations> | un
 	const sortBy = filters.sortBy ?? 'createdAt';
 	if (sortBy === 'relevance') return undefined;
 	const sortOrder = filters.sortOrder ?? 'desc';
-	return [{[sortBy]: {order: sortOrder}}];
+	return [{[sortBy]: {order: sortOrder}}, {id: {order: sortOrder}}];
 }
 
 export interface ElasticsearchUserAdapterOptions {

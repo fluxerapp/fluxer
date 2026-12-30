@@ -26,7 +26,12 @@ impl AdminApiClient {
         let offset = offset.to_string();
         let response = self
             .generated()
-            .list_admin_guilds(Some(limit.as_str()), Some(offset.as_str()), Some(query))
+            .list_admin_guilds(
+                Some(limit.as_str()),
+                Some(offset.as_str()),
+                Some(query),
+                None,
+            )
             .await
             .map_err(|e| self.generated_error(e))?;
         search_guilds_response(response.into_inner())

@@ -118,6 +118,7 @@ export function GuildAdminController(app: HonoApp) {
 				query: query.q,
 				limit: query.limit,
 				offset: query.offset,
+				sortOrder: query.sort_order,
 			});
 			await recordAdminRead(ctx, {
 				targetType: 'guild',

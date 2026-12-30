@@ -33,7 +33,7 @@ function buildGuildSort(filters: GuildSearchFilters): Array<SortCombinations> | 
 	const sortBy = filters.sortBy ?? 'createdAt';
 	if (sortBy === 'relevance') return undefined;
 	const sortOrder = filters.sortOrder ?? 'desc';
-	return [{[sortBy]: {order: sortOrder}}];
+	return [{[sortBy]: {order: sortOrder}}, {id: {order: sortOrder}}];
 }
 
 export interface ElasticsearchGuildAdapterOptions {
