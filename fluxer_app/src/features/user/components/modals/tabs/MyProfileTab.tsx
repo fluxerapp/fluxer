@@ -1050,6 +1050,7 @@ const MyProfileTabComponent = observer(function MyProfileTabComponent({
 											initialValue={bioValue}
 											initialSegments={bioSegments}
 											hydrationKey={bioHydrationKey}
+											guildId={selectedGuildId}
 											onChange={handleBioChange}
 											onHydrated={handleBioHydrated}
 											onEmojiSelect={handleBioEmojiSelect}
