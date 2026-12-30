@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2025-10-05 17:08+0200\n"
-"PO-Revision-Date: 2026-12-09 21:44+0000\n"
+"PO-Revision-Date: 2026-12-28 23:43+0000\n"
 "Last-Translator: mesub <49169805+mesub7@users.noreply.github.com>\n"
 "Language-Team: English (United Kingdom) <https://weblate.fluxer.tools/projects/fluxer/app/en_GB/>\n"
 "Language: en-GB\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.2\n"
+"X-Generator: Weblate 2026.12.2\n"
 
 #. Problem shown in the quick CSS editor on var() of a CSS variable that does not exist. {name} is the variable name without its leading dashes.
 #: src/features/theme_settings/editor/CssLint.ts
@@ -4003,7 +4003,7 @@ msgstr "A description is required."
 #. Explains why a call goes through the voice server: connecting directly to the other person did not work.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "A direct connection couldn't be made. The app will try again."
-msgstr ""
+msgstr "A direct connection couldn't be made. The app will try again."
 
 #. Body of the dialog shown when a direct connection to a participant of a peer-to-peer call failed.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -4058,7 +4058,7 @@ msgstr "A moderator moved you back to listening."
 #. Explains why a call goes through the voice server: someone in the call was server muted, deafened or had video turned off by a moderator.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "A moderator setting keeps this call on the voice server."
-msgstr ""
+msgstr "A moderator setting keeps this call on the voice server."
 
 #. Title of the invite dialog and message of the strip at the top of the stage when a stage moderator asks you to come on stage. Shown at the same time as the invite dialog. Both have the Go on stage and Keep listening buttons.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -8711,7 +8711,7 @@ msgstr "Calls"
 #. Shown when the voice server ended a call in a channel that connects people directly (peer to peer), because the instance turned that kind of call off. A channel here is a voice channel in a community.
 #: src/features/voice/components/alerts/FluxerVoiceRefusalModal.tsx
 msgid "Calls that connect people directly are turned off right now, so this channel disconnected you. You can join again once they are back on."
-msgstr ""
+msgstr "Calls that connect people directly are turned off right now, so this channel disconnected you. You can join again once they are back on."
 
 #: src/features/user/components/modals/tabs/privacy_safety_tab/CommunicationTab.tsx
 msgid "Calls you allow still come through, but they don't ring."
@@ -8901,7 +8901,7 @@ msgstr "Can't play this video on your device. Switching to a format that works."
 #. Shown in a voice channel that connects everyone directly when your app cannot reach one person, even through a relay. {name} is that person.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Can't reach {name} directly."
-msgstr ""
+msgstr "Can't reach {name} directly."
 
 #. Status line in the desktop update window when the update server cannot be reached. {appName} is the desktop app name (typically Fluxer).
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -9222,7 +9222,7 @@ msgstr "Centre"
 #: src/features/ui/action_menu/items/voice_participant_menu_data/shared.ts
 msgctxt "voice-balance"
 msgid "Center"
-msgstr "Centre"
+msgstr "Center"
 
 #. Audit log value for invite splash alignment: centered image placement.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogSharedMessages.ts
@@ -15972,32 +15972,32 @@ msgstr "Dim strikethrough text"
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgctxt "voice-direct-status"
 msgid "Direct"
-msgstr ""
+msgstr "Direct"
 
 #. Explains why a call goes through the voice server: the service has turned direct calls off for now.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Direct calls are turned off right now."
-msgstr ""
+msgstr "Direct calls are turned off right now."
 
 #. Description under the switch that hides your IP address in direct calls.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Direct calls go through a relay server. This can add a little delay."
-msgstr ""
+msgstr "Direct calls go through a relay server. This can add a little delay."
 
 #. Explains why a call on the web app goes through the voice server: browsers cannot connect directly to other people.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Direct calls need the desktop app."
-msgstr ""
+msgstr "Direct calls need the desktop app."
 
 #. Label of a switch in the call details. When on, your voice and video go directly to the other person when you are both on the desktop app.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Direct connection"
-msgstr ""
+msgstr "Direct connection"
 
 #. Explains why a call goes through the voice server: you or the other person turned direct connection off.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Direct connection is off."
-msgstr ""
+msgstr "Direct connection is off."
 
 #. Tooltip on the P2P indicator of a peer-to-peer call. Do not say or suggest that the call is end-to-end encrypted.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -16088,7 +16088,7 @@ msgstr "Direct messages from others"
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgctxt "voice-direct-status"
 msgid "Direct through relay"
-msgstr ""
+msgstr "Direct through relay"
 
 #. Status pill shown in the upload drop modal when shift is currently held.
 #: src/features/messaging/components/modals/UploadDropModal.tsx
@@ -17960,7 +17960,7 @@ msgstr "Encoder path"
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Encoder path and content hint"
-msgstr ""
+msgstr "Encoder path and content hint"
 
 #. Settings search entry description. One-line summary of what the settings search entry controls.
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
@@ -19876,7 +19876,7 @@ msgstr "Fluxer trusts the new certificate now. Restart Fluxer to finish connecti
 #. Nagbar body in the desktop app when the app files were replaced by a newer version while the app kept running, for example by a Linux package update. The app does not work fully until it restarts. Keep the tone calm, nothing is broken.
 #: src/features/app/components/layout/app_layout/nagbars/DesktopUpdatedNagbar.tsx
 msgid "Fluxer was updated while it was open. Restart Fluxer to finish updating."
-msgstr ""
+msgstr "Fluxer was updated while it was open. Restart Fluxer to finish updating."
 
 #. Shown in the modal that applies a shared theme when the theme points at files the app will not load.
 #: src/features/theme/components/modals/ThemeAcceptModal.tsx
@@ -21935,7 +21935,7 @@ msgstr "Hide muted channels by default?"
 #. Label of a switch in the call details. When on, direct calls go through a relay server so the other person never sees your IP address.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Hide my IP address in direct calls"
-msgstr ""
+msgstr "Hide my IP address in direct calls"
 
 #. Short label for an advanced stream privacy preference.
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
@@ -24229,7 +24229,7 @@ msgstr "Keep window dimensions and placement between reloads"
 #. Description under the Use Windows audio effects switch in the voice tab.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
 msgid "Keeps the effects Windows and your microphone software add, like an equalizer, noise removal or boost. Applies to this microphone only."
-msgstr "Keeps the effects Windows and your microphone software add, like an equaliser, noise removal or boost. Applies to this microphone only."
+msgstr "Keeps the effects Windows and your microphone software add, like an equalizer, noise removal or boost. Applies to this microphone only."
 
 #. Privacy > Voice encryption: description under the saved identity switch. productName is the name of the service the app is signed in to.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/VoiceEncryptionTab.tsx
@@ -24531,7 +24531,7 @@ msgstr "Leave call"
 #. Button on the dialog shown after turning off direct connections in a peer-to-peer channel. Leaves the voice channel.
 #: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
 msgid "Leave channel"
-msgstr ""
+msgstr "Leave channel"
 
 #. Destructive action label that removes the current user from a community.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -29798,7 +29798,7 @@ msgstr "On the Roles page, in section {sectionNumber}"
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgctxt "voice-direct-status"
 msgid "On the voice server"
-msgstr ""
+msgstr "On the voice server"
 
 #. Label in front of the name and avatar the Operators' wall shows for this account right now.
 #: src/features/user/components/modals/tabs/operator_pass_tab/OperatorPassWallSettings.tsx
@@ -36713,7 +36713,7 @@ msgstr "Screen share stop"
 #. Shown in a direct call when someone shares their screen: the screen share still goes through the voice server.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Screen shares in this call go through the voice server."
-msgstr ""
+msgstr "Screen shares in this call go through the voice server."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Status badge label shown on a live tile when the participant is sharing their screen.
@@ -40266,7 +40266,7 @@ msgstr "Some users can't be added"
 #. Explains why a direct call moved back to the voice server: a third person is joining the call.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Someone else is joining."
-msgstr ""
+msgstr "Someone else is joining."
 
 #. Plutonium page hero subtitle for gifted members. date is a formatted calendar date.
 #: src/features/premium/components/plutonium_page/PlutoniumPageMessages.ts
@@ -42811,7 +42811,7 @@ msgstr "The bot has been added."
 #. Explains why a direct call moved back to the voice server for a moment: the call is being moved between servers.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "The call is moving to another voice server."
-msgstr ""
+msgstr "The call is moving to another voice server."
 
 #. Status shown when a device preview has not released the camera before the bounded handoff deadline.
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
@@ -42894,7 +42894,7 @@ msgstr "The desktop update could not be downloaded. Try again from the update bu
 #. Explains why a call moved back to the voice server: the direct connection to the other person stopped working.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "The direct connection dropped. The app will try again."
-msgstr ""
+msgstr "The direct connection dropped. The app will try again."
 
 #. Activity log detail line under a deleted emoji, shown only when someone other than the person who deleted it had uploaded it. {user} is the user who uploaded the emoji, shown as a clickable user chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogExpressionMessageMessages.ts
@@ -43080,17 +43080,17 @@ msgstr "The Operator badge"
 #. Description under the direct connection switch in the call details.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "The other person can see your IP address in a direct call unless you hide it."
-msgstr ""
+msgstr "The other person can see your IP address in a direct call unless you hide it."
 
 #. Explains why a call goes through the voice server: the other person uses the web app, which cannot connect directly.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "The other person is on the web."
-msgstr ""
+msgstr "The other person is on the web."
 
 #. Explains why a call goes through the voice server: the other person uses an app version without direct calls.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "The other person's app can't connect directly."
-msgstr ""
+msgstr "The other person's app can't connect directly."
 
 #. Activity log detail row under a removed channel permission override, listing the permissions it explicitly allowed before it was removed. It describes the removed override. It does not mean these permissions are allowed now. A permission override is a channel-level exception to the permissions of a role or member. It allows or denies chosen permissions in one channel or category only. Use the same word for override as the channel permissions settings, such as Add override. {permissions} is a list of permission names joined into one phrase, for example "View channel and Send messages". A long list ends with a count, for example "View channel, Send messages, and 3 more permissions".
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogChannelMessages.ts
@@ -43855,11 +43855,11 @@ msgstr "This channel can publish 10 messages in a row, then one more every 6 min
 #. Error shown when someone on the web app tries to join a voice channel that is set to peer-to-peer on the new voice server. Browsers cannot connect directly to other people, so only the desktop app can join.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "This channel connects people directly. Join it from the desktop app."
-msgstr ""
+msgstr "This channel connects people directly. Join it from the desktop app."
 
 #: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
 msgid "This channel connects people directly. With direct connections off, you stay in the channel but nobody can hear or see you, and you can't hear or see them, until you turn direct connections back on or leave."
-msgstr ""
+msgstr "This channel connects people directly. With direct connections off, you stay in the channel but nobody can hear or see you, and you can't hear or see them, until you turn direct connections back on or leave."
 
 #: src/features/channel/components/modals/channel_tabs/ChannelWebhooksTab.tsx
 msgid "This channel does not support webhooks."
@@ -46115,7 +46115,7 @@ msgstr "Turn custom CSS on or off"
 #. Button on the dialog shown after turning off direct connections in a peer-to-peer channel. Restores direct connections so the user hears people again.
 #: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
 msgid "Turn direct connections back on"
-msgstr ""
+msgstr "Turn direct connections back on"
 
 #. Button label that turns off streaming privacy.
 #. Security settings: confirm button for turning off passkey-based two-factor authentication.
@@ -51205,7 +51205,7 @@ msgstr "You can't have more than {maxBackgroundImages} backgrounds. Remove one t
 
 #: src/features/voice/components/modals/MeshConsentWithdrawnModal.tsx
 msgid "You can't hear anyone right now"
-msgstr ""
+msgstr "You can't hear anyone right now"
 
 #. Title of the error modal shown when the user is banned from a community in Explore.
 #: src/features/discovery/commands/DiscoveryJoinCommands.tsx
@@ -51728,7 +51728,7 @@ msgstr "You won't be asked for a passkey after your password any more. Your auth
 #. Shown in a voice channel that connects everyone directly after you turned direct connection off. Nobody can reach you until you turn it back on or leave the channel.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "You won't hear anyone in this channel until you turn direct connection back on or leave."
-msgstr ""
+msgstr "You won't hear anyone in this channel until you turn direct connection back on or leave."
 
 #: src/features/app/components/floating/UserAreaPopout.tsx
 #: src/features/user/components/modals/StatusChangeBottomSheet.tsx
