@@ -9,6 +9,7 @@
 }
 
 .profileCard {
+	max-height: var(--popout-available-height, none);
 	position: relative;
 	display: flex;
 	width: var(--profile-card-width, 18.75rem);
