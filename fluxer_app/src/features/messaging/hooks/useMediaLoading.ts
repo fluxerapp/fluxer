@@ -225,7 +225,8 @@ export function useMediaLoading(
 		},
 		[loadEnabled, requestedSrc, sourceIdentity, src],
 	);
-	const recovering = currentSourceState.error && loadEnabled;
+	const blocked = loadEnabled && !currentSourceState.loaded && ImageCacheUtils.hasFailedImage(src);
+	const recovering = (currentSourceState.error || blocked) && loadEnabled;
 	useEffect(() => {
 		if (!recovering) return;
 		const element = mediaElementRef.current;
@@ -249,9 +250,9 @@ export function useMediaLoading(
 		);
 	}, [recovering, loadEnabled, requestedSrc, sourceIdentity, src]);
 	return {
-		src: displaySrc === undefined ? undefined : src,
+		src: displaySrc === undefined || blocked ? undefined : src,
 		loaded: currentSourceState.loaded,
-		error: currentSourceState.error || fetchFailed,
+		error: currentSourceState.error || blocked || fetchFailed,
 		stuck: (recovering && stuckSrc === src) || fetchFailed,
 		cached: currentSourceState.cached,
 		cachedOnMount,

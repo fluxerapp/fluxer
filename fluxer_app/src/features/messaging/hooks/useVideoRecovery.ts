@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import {isOnScreen, onRecoveryWake} from '@app/features/messaging/utils/ImageCacheUtils';
+import {
+	claimFreshRound,
+	forgetFreshRounds,
+	isOnScreen,
+	onRecoveryWake,
+} from '@app/features/messaging/utils/ImageCacheUtils';
 import {MEDIA_RETRY_FRESH_ROUND_FAILURES, mediaRetryDelayMs} from '@app/features/messaging/utils/MediaRetryConstants';
 import {type RefObject, useCallback, useEffect, useState} from 'react';
 
@@ -36,7 +41,8 @@ export function useVideoRecovery(
 		const delay = mediaRetryDelayMs(failures);
 		const stopWake = onRecoveryWake((fresh) => {
 			const video = videoRef.current;
-			if (fresh && video != null && isOnScreen(video)) retry(Math.min(failures, MEDIA_RETRY_FRESH_ROUND_FAILURES));
+			if (fresh && video != null && isOnScreen(video) && claimFreshRound(src))
+				retry(Math.min(failures, MEDIA_RETRY_FRESH_ROUND_FAILURES));
 			else if (!fresh && delay !== null) retry(failures);
 		});
 		const timer = delay === null ? 0 : window.setTimeout(() => retry(failures), delay);
@@ -53,9 +59,9 @@ export function useVideoRecovery(
 			}),
 		[src],
 	);
-	const onLoaded = useCallback(
-		() => setState((value) => (value.src === src && value.failures > 0 ? {...value, failures: 0} : value)),
-		[src],
-	);
+	const onLoaded = useCallback(() => {
+		forgetFreshRounds(src);
+		setState((value) => (value.src === src && value.failures > 0 ? {...value, failures: 0} : value));
+	}, [src]);
 	return {attempt: current.attempt, failed: failures > 0, onError, onLoaded};
 }
