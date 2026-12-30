@@ -27,7 +27,8 @@ import {
 } from '@electron/main/PrivilegedRendererDocuments';
 import {isSameRendererDocument, type RendererDocumentOwner} from '@electron/main/RendererDocumentOwnership';
 import {setStreamingPriorityVoiceHosts} from '@electron/main/StreamingPriority';
-import {getMainWindow} from '@electron/main/Window';
+import {isActiveOrLeaseHolderContents} from '@electron/main/TabsViewLookup';
+import {getMainWindow, isAppDocumentWindowContents} from '@electron/main/Window';
 import {
 	FLUXER_VOICE_HOST_ENGINE_METHODS,
 	FLUXER_VOICE_HOST_OUTPUT_FILE_NAME,
@@ -1094,7 +1095,7 @@ export function registerFluxerVoiceHost(): void {
 	const owners = createPrivilegedRendererDocumentOwners('FluxerVoiceHost');
 	ipcMain.handle(FLUXER_VOICE_CHANNELS.requestPort, async (event): Promise<FluxerVoicePortResult> => {
 		requirePrivilegedRendererDocumentSender(event, FLUXER_VOICE_CHANNELS.requestPort);
-		if (getMainWindow()?.webContents !== event.sender) {
+		if (!isFluxerVoiceAppContents(event.sender)) {
 			return refuse(FluxerVoicePortRefusal.NOT_MAIN_WINDOW);
 		}
 		const owner = owners.capture(event, FLUXER_VOICE_CHANNELS.requestPort);
@@ -1102,7 +1103,7 @@ export function registerFluxerVoiceHost(): void {
 	});
 	ipcMain.handle(FLUXER_VOICE_CHANNELS.prewarm, async (event): Promise<boolean> => {
 		requirePrivilegedRendererDocumentSender(event, FLUXER_VOICE_CHANNELS.prewarm);
-		if (getMainWindow()?.webContents !== event.sender) {
+		if (!isFluxerVoiceAppContents(event.sender)) {
 			return false;
 		}
 		const owner = owners.capture(event, FLUXER_VOICE_CHANNELS.prewarm);
@@ -1110,8 +1111,12 @@ export function registerFluxerVoiceHost(): void {
 	});
 }
 
-export function fluxerVoiceScreenAudioTarget(sender: unknown): FluxerVoiceScreenAudioTarget | null {
-	if (controller === null || getMainWindow()?.webContents !== sender) {
+function isFluxerVoiceAppContents(contents: Electron.WebContents): boolean {
+	return isAppDocumentWindowContents(contents) && isActiveOrLeaseHolderContents(contents);
+}
+
+export function fluxerVoiceScreenAudioTarget(sender: Electron.WebContents): FluxerVoiceScreenAudioTarget | null {
+	if (controller === null || !isFluxerVoiceAppContents(sender)) {
 		return null;
 	}
 	return controller.screenAudioTarget();

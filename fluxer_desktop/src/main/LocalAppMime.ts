@@ -32,6 +32,7 @@ const CONTENT_TYPES_BY_EXTENSION: ReadonlyMap<string, string> = new Map([
 	['.webmanifest', 'application/manifest+json'],
 	['.map', 'application/json'],
 	['.onnx', OCTET_STREAM_CONTENT_TYPE],
+	['.gz', 'application/gzip'],
 	['.wasm', 'application/wasm'],
 ]);
 
