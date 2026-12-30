@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {adoptSharedAppStorageChange, flushAppStorageWrites} from '@app/features/platform/state/PersistentStorage';
-import {getElectronAPI, isCanaryDesktop} from '@app/features/ui/utils/NativeUtils';
+import {getElectronAPI} from '@app/features/ui/utils/NativeUtils';
 import type {
 	DesktopTabsAPI,
 	DesktopTabsFeature,
@@ -64,14 +64,12 @@ export function isGlobalStripActive(): boolean {
 	return isGlobalStripView() && isDesktopTabsActive();
 }
 
-export function canToggleDesktopTabsFeature(feature: DesktopTabsFeature): boolean {
-	const bridge = getDesktopTabsBridge();
-	return bridge?.setFeature !== undefined && (isCanaryDesktop() || desktopTabsFeatures[feature] === true);
+export function canToggleDesktopTabsFeatures(): boolean {
+	return getDesktopTabsBridge()?.setFeature !== undefined;
 }
 
 export function canToggleDesktopTabs(): boolean {
-	const bridge = getDesktopTabsBridge();
-	return bridge !== null && (isCanaryDesktop() || bridge.getEnabledSetting());
+	return getDesktopTabsBridge() !== null;
 }
 
 export function installDesktopTabsStorageBridge(): void {
@@ -175,16 +173,12 @@ export function canToggleGlobalTabs(): boolean {
 		isDesktopTabsView() &&
 		desktopTabsFeatures.globalTabs !== undefined &&
 		desktopTabsFeatures.locationTabs &&
-		canToggleDesktopTabsFeature('globalTabs')
+		canToggleDesktopTabsFeatures()
 	);
 }
 
 export function canToggleTabGuildIcons(): boolean {
-	return (
-		isLocationTabsActive() &&
-		desktopTabsFeatures.tabGuildIcons !== undefined &&
-		canToggleDesktopTabsFeature('tabGuildIcons')
-	);
+	return isLocationTabsActive() && desktopTabsFeatures.tabGuildIcons !== undefined && canToggleDesktopTabsFeatures();
 }
 
 export function canChooseAccountBarIcons(): boolean {
