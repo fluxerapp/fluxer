@@ -552,6 +552,7 @@ export const UserProfileConnections: React.FC<{
 						return (
 							<Tooltip
 								key={connection.id}
+								maxWidth="xl"
 								text={() => (
 									<span
 										className={styles.connectionTooltipContent}
