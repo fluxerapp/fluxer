@@ -16,6 +16,7 @@ const RUST_INDEX_SUFFIXES = ['expires_idx', 'partition_idx', 'row_key_c_idx', 's
 const API_ONLY_INDEX_SUFFIXES = [
 	'message_reactions_message_idx',
 	'messages_message_idx',
+	'partition_lookup_idx',
 	'partition_row_idx',
 	'row_key_numeric_idx',
 ];

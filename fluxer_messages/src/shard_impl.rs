@@ -2348,22 +2348,23 @@ impl PostgresMessagesStorage {
         if wanted.is_empty() {
             return HashMap::new();
         }
-        let partition_key = match postgres::kv_key(&[
-            KeyPart::BigInt(channel_id),
-            KeyPart::Number(bucket as i64),
-        ]) {
-            Ok(key) => key,
+        let prefixes = match wanted
+            .iter()
+            .map(|message_id| {
+                postgres::kv_key(&[
+                    KeyPart::BigInt(channel_id),
+                    KeyPart::Number(bucket as i64),
+                    KeyPart::BigInt(*message_id),
+                ])
+            })
+            .collect::<anyhow::Result<Vec<_>>>()
+        {
+            Ok(prefixes) => prefixes,
             Err(_) => return HashMap::new(),
         };
-        let wanted_values = wanted.iter().copied().collect::<Vec<_>>();
         let rows = match self
             .kv
-            .get_partition_rows_by_bigint_field_values(
-                "message_reactions",
-                &partition_key,
-                "message_id",
-                &wanted_values,
-            )
+            .get_rows_by_key_prefixes("message_reactions", &prefixes)
             .await
         {
             Ok(rows) => rows,
@@ -2409,14 +2410,14 @@ impl PostgresMessagesStorage {
         user_id: i64,
         message_ids: Vec<i64>,
     ) -> anyhow::Result<HashSet<i64>> {
-        let partition_key = postgres::kv_key(&[KeyPart::BigInt(user_id)])?;
+        let keys = message_ids
+            .iter()
+            .map(|message_id| {
+                postgres::kv_key(&[KeyPart::BigInt(user_id), KeyPart::BigInt(*message_id)])
+            })
+            .collect::<anyhow::Result<Vec<_>>>()?;
         self.kv
-            .get_partition_rows_by_bigint_field_values(
-                "saved_messages",
-                &partition_key,
-                "message_id",
-                &message_ids,
-            )
+            .get_rows("saved_messages", &keys)
             .await?
             .into_iter()
             .map(|(_, row)| {
