@@ -9,7 +9,7 @@ import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as ToastCommands from '@app/features/ui/commands/ToastCommands';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
-import {sendSoundboardSound} from '@app/features/voice/commands/SoundboardCommands';
+import {SoundboardCallBusyError, sendSoundboardSound} from '@app/features/voice/commands/SoundboardCommands';
 import styles from '@app/features/voice/components/soundboard/SoundboardPicker.module.css';
 import {
 	filterSoundboardPickerSections,
@@ -22,7 +22,7 @@ import {
 import MediaEngine, {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import SoundboardPlaybackEngine from '@app/features/voice/engine/SoundboardPlaybackEngine';
 import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
-import SoundboardCooldowns from '@app/features/voice/state/SoundboardCooldowns';
+import SoundboardSendTokens from '@app/features/voice/state/SoundboardSendTokens';
 import SoundboardSounds, {type SoundboardSound} from '@app/features/voice/state/SoundboardSounds';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
@@ -70,6 +70,11 @@ const NO_SEARCH_RESULTS_DESCRIPTOR = msg({
 const SEND_FAILED_DESCRIPTOR = msg({
 	message: "Couldn't play that sound.",
 	comment: 'Error toast when sending a soundboard sound to the voice channel fails.',
+});
+const CALL_BUSY_DESCRIPTOR = msg({
+	message: 'Too many sounds in this call, try again in {seconds}s',
+	comment:
+		'Error toast when the voice call has played too many soundboard sounds recently. {seconds} is a whole number of seconds; the s after it is the abbreviation for seconds.',
 });
 const UNAVAILABLE_SOUND_DESCRIPTOR = msg({
 	message: "This sound can't be played here.",
@@ -242,7 +247,7 @@ export const SoundboardPicker = observer(function SoundboardPicker({embedded = f
 		canUseSoundboard,
 		canUseExternalSounds,
 		voiceBlocked,
-		cooldown: channelId === null ? null : SoundboardCooldowns.get(channelId),
+		sendBucket: channelId === null ? null : SoundboardSendTokens.get(channelId),
 		now: Date.now(),
 	});
 	const [query, setQuery] = useState('');
@@ -269,6 +274,11 @@ export const SoundboardPicker = observer(function SoundboardPicker({embedded = f
 		(sound: SoundboardSound) => {
 			if (!channelId) return;
 			sendSoundboardSound(channelId, sound).catch((error: unknown) => {
+				if (error instanceof SoundboardCallBusyError) {
+					const seconds = Math.max(1, Math.ceil(error.retryAfterMs / 1000));
+					ToastCommands.createToast({type: 'error', children: i18n._(CALL_BUSY_DESCRIPTOR, {seconds})});
+					return;
+				}
 				logger.warn('Failed to send a soundboard sound', {soundId: sound.soundId, error});
 				ToastCommands.createToast({type: 'error', children: i18n._(SEND_FAILED_DESCRIPTOR)});
 			});

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {SoundboardCooldown} from '@app/features/voice/state/SoundboardCooldowns';
+import type {SoundboardSendBucket} from '@app/features/voice/state/SoundboardSendTokens';
 import type {SoundboardSound} from '@app/features/voice/state/SoundboardSounds';
 
 type SoundboardSendBlock = 'permission' | 'voice' | 'cooldown' | null;
@@ -14,7 +14,7 @@ interface SoundboardPickerInput {
 	readonly canUseSoundboard: boolean;
 	readonly canUseExternalSounds: boolean;
 	readonly voiceBlocked: boolean;
-	readonly cooldown: SoundboardCooldown | null;
+	readonly sendBucket: SoundboardSendBucket | null;
 	readonly now: number;
 }
 
@@ -43,12 +43,12 @@ interface SoundboardPickerModel {
 	readonly visibleGuildIds: ReadonlyArray<string>;
 }
 
-function activeCooldown(cooldown: SoundboardCooldown | null, now: number): SoundboardPickerCooldown | null {
-	if (cooldown === null || now >= cooldown.endsAt) return null;
-	const remainingMs = cooldown.endsAt - now;
-	const durationMs = cooldown.endsAt - cooldown.startedAt;
+function activeCooldown(bucket: SoundboardSendBucket | null, now: number): SoundboardPickerCooldown | null {
+	if (bucket === null || bucket.tokens > 0 || now >= bucket.nextTokenAt) return null;
+	const remainingMs = bucket.nextTokenAt - now;
+	const durationMs = bucket.nextTokenAt - bucket.refillStartedAt;
 	return {
-		endsAt: cooldown.endsAt,
+		endsAt: bucket.nextTokenAt,
 		remainingMs,
 		remainingFraction: durationMs > 0 ? Math.min(1, remainingMs / durationMs) : 1,
 	};
@@ -58,7 +58,7 @@ export function selectSoundboardPickerModel(input: SoundboardPickerInput): Sound
 	let sendBlock: SoundboardSendBlock = null;
 	if (!input.canUseSoundboard) sendBlock = 'permission';
 	else if (input.voiceBlocked) sendBlock = 'voice';
-	const cooldown = sendBlock === null ? activeCooldown(input.cooldown, input.now) : null;
+	const cooldown = sendBlock === null ? activeCooldown(input.sendBucket, input.now) : null;
 	if (cooldown !== null) sendBlock = 'cooldown';
 	const coolingDown = cooldown !== null;
 	const canSend = sendBlock === null;

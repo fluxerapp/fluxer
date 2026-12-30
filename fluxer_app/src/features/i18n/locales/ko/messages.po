@@ -45650,6 +45650,11 @@ msgstr "요청이 너무 많습니다. {duration} 후 다시 시도하세요."
 msgid "Too many requests. Try again later."
 msgstr "요청이 너무 많습니다. 나중에 다시 시도해 주세요."
 
+#. Error toast when the voice call has played too many soundboard sounds recently. {seconds} is a whole number of seconds; the s after it is the abbreviation for seconds.
+#: src/features/voice/components/soundboard/SoundboardPicker.tsx
+msgid "Too many sounds in this call, try again in {seconds}s"
+msgstr "이 통화에서 사운드가 너무 많이 재생되었습니다. {seconds}초 후 다시 시도해 주세요"
+
 #. Notice in the Operator Pass checkout dialog when checkout was rate limited.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Too many tries. Wait a minute and try again."

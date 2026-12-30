@@ -227,7 +227,7 @@ You need to be connected to the channel, and you can't be server muted, deafened
 | 403 | [error response](/http-api/#error-response) | `MISSING_PERMISSIONS` when you are server muted, deafened or suppressed, or a permission or premium is missing |
 | 404 | [error response](/http-api/#error-response) | `UNKNOWN_SOUNDBOARD_SOUND` when the sound doesn't exist or isn't available |
 
-The rate limit is 1 request per 1.75 seconds, on the `voice:soundboard:send::user_id::channel_id` bucket. Official clients wait 2 seconds between sends in a channel.
+The rate limit is a burst of 4 requests that refills at 1 every 1.25 seconds, on the `voice:soundboard:send::user_id::channel_id` bucket. A send counts only once it passes the checks above. Everyone in a call also shares 8 sounds per 10 seconds on the `voice:soundboard:channel::channel_id` bucket, and that 429 has `X-RateLimit-Scope` set to [`shared`](/topics/rate-limits/#scopes). Official clients send up to 4 sounds in a row and then 1 every 1.5 seconds, and play at most 1 sound from each person and 3 sounds in a call at once.
 
 ## Send custom call sound
 

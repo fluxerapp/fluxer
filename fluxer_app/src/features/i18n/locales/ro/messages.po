@@ -45650,6 +45650,11 @@ msgstr "Prea multe solicitări. Încearcă din nou în {duration}."
 msgid "Too many requests. Try again later."
 msgstr "Prea multe solicitări. Încearcă din nou mai târziu."
 
+#. Error toast when the voice call has played too many soundboard sounds recently. {seconds} is a whole number of seconds; the s after it is the abbreviation for seconds.
+#: src/features/voice/components/soundboard/SoundboardPicker.tsx
+msgid "Too many sounds in this call, try again in {seconds}s"
+msgstr "Prea multe sunete în acest apel, încearcă din nou peste {seconds}s"
+
 #. Notice in the Operator Pass checkout dialog when checkout was rate limited.
 #: src/features/premium/components/modals/OperatorPassCheckoutModal.tsx
 msgid "Too many tries. Wait a minute and try again."

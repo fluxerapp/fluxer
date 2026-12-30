@@ -60,12 +60,14 @@ export class SoundboardSendService {
 		channelId: ChannelID;
 		soundId: bigint;
 		sourceGuildId: bigint | null;
+		chargeSend: () => Promise<void>;
 	}): Promise<void> {
-		const {userId, channelId, soundId, sourceGuildId} = params;
+		const {userId, channelId, soundId, sourceGuildId, chargeSend} = params;
 		const context = await this.loadSendContext(userId, channelId);
 		const resolved = await this.access.resolvePlayable(soundId, sourceGuildId);
 		if (!resolved) throw new UnknownGuildSoundboardSoundError();
 		await this.assertSoundUsableHere(userId, context.channel, resolved);
+		await chargeSend();
 		await this.fanOut(context, await this.buildEvent(userId, context.channel, resolved, null, 0));
 	}
 

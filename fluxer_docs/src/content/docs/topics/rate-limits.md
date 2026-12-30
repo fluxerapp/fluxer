@@ -67,7 +67,7 @@ The reset headers say when the bucket is full again, and `retry_after` says when
 | --- | --- |
 | user | A route bucket, counted for you alone |
 | global | The global bucket |
-| shared | An allowance shared with other members, such as the announcement channel limits |
+| shared | An allowance shared with other members, such as the announcement channel limits or the sounds in a voice call |
 
 ## Handling a 429
 

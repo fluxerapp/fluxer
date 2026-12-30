@@ -3,7 +3,8 @@
 import type {RouteRateLimitConfig} from '@app/api/middleware/RateLimitMiddleware';
 import {
 	SOUNDBOARD_SOUND_SEND_ARRIVAL_JITTER_MS,
-	SOUNDBOARD_SOUND_SEND_INTERVAL_MS,
+	SOUNDBOARD_SOUND_SEND_BURST,
+	SOUNDBOARD_SOUND_SEND_REFILL_MS,
 } from '@fluxer/constants/src/SoundboardConstants';
 import {ms} from 'itty-time';
 
@@ -206,7 +207,16 @@ export const ChannelRateLimitConfigs = {
 	} as RouteRateLimitConfig,
 	VOICE_SOUNDBOARD_SOUND_SEND: {
 		bucket: 'voice:soundboard:send::user_id::channel_id',
-		config: {limit: 1, windowMs: SOUNDBOARD_SOUND_SEND_INTERVAL_MS - SOUNDBOARD_SOUND_SEND_ARRIVAL_JITTER_MS},
+		config: {
+			limit: SOUNDBOARD_SOUND_SEND_BURST,
+			windowMs:
+				SOUNDBOARD_SOUND_SEND_BURST * (SOUNDBOARD_SOUND_SEND_REFILL_MS - SOUNDBOARD_SOUND_SEND_ARRIVAL_JITTER_MS),
+		},
+	} as RouteRateLimitConfig,
+	VOICE_SOUNDBOARD_CHANNEL_SEND: {
+		bucket: 'voice:soundboard:channel::channel_id',
+		config: {limit: 8, windowMs: ms('10 seconds'), exemptFromGlobal: true},
+		scope: 'shared',
 	} as RouteRateLimitConfig,
 	VOICE_CUSTOM_CALL_SOUND_SEND: {
 		bucket: 'voice:custom_call_sound:send::user_id::channel_id',

@@ -16,7 +16,8 @@ export const SOUNDBOARD_SOUND_CONTENT_TYPES: Readonly<Record<SoundboardSoundForm
 
 export const SOUNDBOARD_SOUND_VOLUME_DEFAULT = 1;
 
-export const SOUNDBOARD_SOUND_SEND_INTERVAL_MS = 2000;
+export const SOUNDBOARD_SOUND_SEND_BURST = 4;
+export const SOUNDBOARD_SOUND_SEND_REFILL_MS = 1500;
 export const SOUNDBOARD_SOUND_SEND_ARRIVAL_JITTER_MS = 250;
 
 const SOUNDBOARD_SOUND_FORMAT_ALIASES: Readonly<Record<string, SoundboardSoundFormat>> = Object.freeze({
