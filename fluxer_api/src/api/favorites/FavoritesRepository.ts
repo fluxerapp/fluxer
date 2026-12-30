@@ -32,6 +32,7 @@ import {
 } from '@app/api/Tables';
 
 const WRITE_CONCURRENCY = 16;
+const BUCKET_PAGE = 500;
 
 const GET_ITEM = FavoriteItems.selectCql({
 	where: [FavoriteItems.where.eq('user_id'), FavoriteItems.where.eq('bucket'), FavoriteItems.where.eq('item_id')],
@@ -40,12 +41,12 @@ const GET_ITEM = FavoriteItems.selectCql({
 const PAGE_BUCKET = FavoriteItems.select({
 	where: [FavoriteItems.where.eq('user_id'), FavoriteItems.where.eq('bucket')],
 	orderBy: {col: 'item_id', direction: 'DESC'},
-	limit: 500,
+	limit: BUCKET_PAGE,
 });
 const PAGE_BUCKET_BEFORE = FavoriteItems.select({
 	where: [FavoriteItems.where.eq('user_id'), FavoriteItems.where.eq('bucket'), FavoriteItems.where.lt('item_id')],
 	orderBy: {col: 'item_id', direction: 'DESC'},
-	limit: 500,
+	limit: BUCKET_PAGE,
 });
 const LIST_BUCKETS = FavoritesBuckets.selectCql({
 	where: FavoritesBuckets.where.eq('user_id'),
@@ -112,41 +113,48 @@ export class FavoritesRepository {
 		options: {before?: FavoriteItemID | null; limit: number; buckets?: ReadonlyArray<number>},
 	): Promise<FavoritesPage> {
 		const buckets = options.buckets ?? (await this.listBuckets(userId));
-		const before = options.before ?? null;
-		const startBucket = before === null ? null : bucketForItemId(before);
 		const rows: Array<FavoriteItemRow> = [];
-		for (const bucket of buckets) {
-			if (startBucket !== null && bucket > startBucket) continue;
-			const remaining = options.limit - rows.length;
-			if (remaining <= 0) return {rows: rows.slice(0, options.limit), exhausted: false};
-			const bucketRows = (
-				before !== null && bucket === startBucket
-					? await fetchMany<FavoriteItemRow>(PAGE_BUCKET_BEFORE.bind({user_id: userId, bucket, item_id: before}))
-					: await fetchMany<FavoriteItemRow>(PAGE_BUCKET.bind({user_id: userId, bucket}))
-			).sort((a, b) => compareBigInt(b.item_id, a.item_id));
-			rows.push(...bucketRows.filter(isWholeRow));
-			if (bucketRows.length === 500 && rows.length < options.limit) {
-				const last = bucketRows.at(-1)!.item_id;
-				const more = await this.pageItems(userId, {
-					before: last,
-					limit: options.limit - rows.length,
-					buckets: [bucket],
-				});
-				rows.push(...more.rows);
-			}
+		for await (const page of this.scanItems(userId, buckets, options.before ?? null)) {
+			rows.push(...page);
+			if (rows.length > options.limit) return {rows: rows.slice(0, options.limit), exhausted: false};
 		}
-		if (rows.length > options.limit) return {rows: rows.slice(0, options.limit), exhausted: false};
 		return {rows, exhausted: true};
 	}
 
-	async *walkItems(userId: UserID, pageSize = 500): AsyncGenerator<Array<FavoriteItemRow>> {
-		const buckets = await this.listBuckets(userId);
-		let before: FavoriteItemID | null = null;
-		for (;;) {
-			const page = await this.pageItems(userId, {before, limit: pageSize, buckets});
-			if (page.rows.length > 0) yield page.rows;
-			if (page.exhausted || page.rows.length === 0) return;
-			before = page.rows.at(-1)!.item_id;
+	async *walkItems(userId: UserID, pageSize = BUCKET_PAGE): AsyncGenerator<Array<FavoriteItemRow>> {
+		let pending: Array<FavoriteItemRow> = [];
+		for await (const page of this.scanItems(userId, await this.listBuckets(userId), null)) {
+			pending.push(...page);
+			while (pending.length >= pageSize) {
+				yield pending.slice(0, pageSize);
+				pending = pending.slice(pageSize);
+			}
+		}
+		if (pending.length > 0) yield pending;
+	}
+
+	private async *scanItems(
+		userId: UserID,
+		buckets: ReadonlyArray<number>,
+		before: FavoriteItemID | null,
+	): AsyncGenerator<Array<FavoriteItemRow>> {
+		const startBucket = before === null ? null : bucketForItemId(before);
+		for (const bucket of buckets) {
+			if (startBucket !== null && bucket > startBucket) continue;
+			let cursor = bucket === startBucket ? before : null;
+			for (;;) {
+				const rows = (
+					await fetchMany<FavoriteItemRow>(
+						cursor === null
+							? PAGE_BUCKET.bind({user_id: userId, bucket})
+							: PAGE_BUCKET_BEFORE.bind({user_id: userId, bucket, item_id: cursor}),
+					)
+				).sort((a, b) => compareBigInt(b.item_id, a.item_id));
+				const whole = rows.filter(isWholeRow);
+				if (whole.length > 0) yield whole;
+				if (rows.length < BUCKET_PAGE) break;
+				cursor = rows.at(-1)!.item_id;
+			}
 		}
 	}
 
@@ -353,7 +361,7 @@ export class FavoritesRepository {
 					WRITE_CONCURRENCY,
 				);
 				await this.deleteSourceRefs(sourceRefsOf(rows, {includeStored: true}));
-				if (rows.length < 500) break;
+				if (rows.length < BUCKET_PAGE) break;
 				before = rows.reduce((min, row) => (compareBigInt(row.item_id, min) < 0 ? row.item_id : min), rows[0]!.item_id);
 			}
 			await deleteOneOrMany(FavoriteItems.deletePartition({user_id: userId, bucket}));
