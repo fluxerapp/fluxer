@@ -24,7 +24,7 @@ func (e *EjectedError) Error() string {
 
 func (e *EjectedError) Fix() string {
 	if e.Detached {
-		return "It runs from compose.yaml in " + e.Dir + ". Run " + e.Tool + " ps there to check it, or rexctl adopt to have rexctl run it again."
+		return "It runs from compose.yaml and fluxer.env in " + e.Dir + ". Run " + e.Tool + " ps there to check it, or rexctl adopt to have rexctl run it again."
 	}
 	return "Run rexctl migrate --to docker --dry-run in " + e.Dir + " to see the move."
 }

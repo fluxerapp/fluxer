@@ -123,6 +123,7 @@ func handOver(ctx context.Context, app *App, inst *instance.Instance, o handOver
 	if res.out.EnvLeft {
 		u.Detail("couldn't remove %s from Fluxer's volume", rt.ContainerData+"/"+rt.EnvFileName)
 	}
+	removeHostCopy(app, inst)
 	if e, err := app.anyEngine(ctx, inst); err == nil {
 		if _, err := removeAutoUpgrade(ctx, inst, e); err != nil {
 			u.Detail("%v", err)
@@ -142,12 +143,17 @@ func handOverFailed(err error, tool string, inst *instance.Instance) error {
 }
 
 func stepAway(app *App, inst *instance.Instance) {
-	for _, dir := range []string{inst.StateDir(), rt.ConfigDir(inst)} {
-		if err := os.RemoveAll(dir); err != nil {
-			app.UI.Detail("removing %s: %v", dir, err)
-		}
+	if err := os.RemoveAll(inst.StateDir()); err != nil {
+		app.UI.Detail("removing %s: %v", inst.StateDir(), err)
 	}
+	removeHostCopy(app, inst)
 	app.forget(inst.Dir)
+}
+
+func removeHostCopy(app *App, inst *instance.Instance) {
+	if err := rt.RemoveHostCopy(inst); err != nil {
+		app.UI.Detail("removing rexctl's old copy of fluxer.env: %v", err)
+	}
 }
 
 func checkComposed(ctx context.Context, app *App, inst *instance.Instance, out rt.Detached) error {

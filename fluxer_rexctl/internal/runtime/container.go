@@ -99,8 +99,6 @@ func composeVolumeLabels(project, volume string) map[string]string {
 	return map[string]string{"com.docker.compose.project": project, "com.docker.compose.volume": volume}
 }
 
-func ConfigDir(inst *instance.Instance) string { return inst.Path(configDirName) }
-
 func ContainerLabel(kind engine.Kind) string {
 	if kind == "" {
 		kind = engine.Docker
@@ -438,7 +436,7 @@ func (r *containerRT) spec(set *stack.Set, version string) (engine.SingleSpec, e
 }
 
 func (r *containerRT) keepAdded(ctx context.Context, e containerEngine, set *stack.Set) error {
-	host := ConfigDir(r.inst) + "/fluxer.env"
+	host := hostCopy(r.inst)
 	data, err := os.ReadFile(host)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
@@ -456,20 +454,34 @@ func (r *containerRT) keepAdded(ctx context.Context, e containerEngine, set *sta
 	return r.n.KeepAdded(set, "fluxer.env in the container", inside, r.u.Warn)
 }
 
-func (r *containerRT) writeHostCopy(envData []byte) error {
-	dir := ConfigDir(r.inst)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	_, err := writeChanged(dir+"/fluxer.env", envData)
-	return err
+func hostCopy(inst *instance.Instance) string { return inst.Path(configDirName, EnvFileName) }
+
+func HostCopyLeft(inst *instance.Instance) (string, bool) {
+	path := hostCopy(inst)
+	env, err := envfile.LoadRaw(path)
+	return path, err == nil && native.WrittenByRexctl(env) && !composeNamesConfig(inst)
 }
 
-func writeChanged(path string, data []byte) (bool, error) {
-	if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, data) {
-		return false, nil
+func composeNamesConfig(inst *instance.Instance) bool {
+	for _, name := range []string{ComposeFileName, overrideFileName} {
+		data, err := os.ReadFile(inst.Path(name))
+		if err == nil && bytes.Contains(data, []byte(configDirName)) {
+			return true
+		}
 	}
-	return true, envfile.WriteFileAtomic(path, data, true)
+	return false
+}
+
+func RemoveHostCopy(inst *instance.Instance) error {
+	path, ok := HostCopyLeft(inst)
+	if !ok {
+		return nil
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	_ = os.Remove(inst.Path(configDirName))
+	return nil
 }
 
 func (r *containerRT) push(ctx context.Context, e containerEngine, set *stack.Set) (bool, error) {
@@ -477,11 +489,8 @@ func (r *containerRT) push(ctx context.Context, e containerEngine, set *stack.Se
 	if err != nil {
 		return false, err
 	}
-	if err := r.writeHostCopy(envData); err != nil {
-		return false, err
-	}
 	files := append([]engine.File{
-		{Name: "fluxer.env", Data: envData, Mode: 0o600},
+		{Name: EnvFileName, Data: envData, Mode: 0o600},
 		{Name: containerSecrets, Data: secretsData, Mode: 0o600},
 	}, hostFiles(r.inst)...)
 	changed := false
@@ -721,7 +730,13 @@ func (r *containerRT) apply(ctx context.Context, mode applyMode) (containerAppli
 
 func (r *containerRT) save() error {
 	r.inst.State.Stopped = false
-	return saveState(r.inst)
+	if err := saveState(r.inst); err != nil {
+		return err
+	}
+	if err := RemoveHostCopy(r.inst); err != nil {
+		r.u.Warn("rexctl couldn't remove its old copy of fluxer.env, which Fluxer doesn't read.", "Delete "+hostCopy(r.inst)+".")
+	}
+	return nil
 }
 
 func (r *containerRT) Prepare(ctx context.Context) error {
