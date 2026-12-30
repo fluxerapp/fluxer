@@ -18,6 +18,7 @@ import {downloadWithNative, isElectron, isFirefoxBrowser, openExternalUrl} from 
 const logger = new Logger('FileDownloadUtils');
 
 type MediaType = 'image' | 'gif' | 'video' | 'audio' | 'file';
+const ANIMATED_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set(['gif', 'png', 'apng', 'webp', 'avif', 'jxl']);
 
 function appendMediaProxyDownloadParam(src: string): string {
 	return updateDesktopLocalResourceURLTarget(src, (target) => {
@@ -54,7 +55,7 @@ function applyDefaultExtension(fileName: string, type: MediaType): string {
 	if (!defaultExtension) return fileName;
 	const lastDotIndex = fileName.lastIndexOf('.');
 	if (lastDotIndex === -1) return `${fileName}${defaultExtension}`;
-	if (type === 'gif' && fileName.slice(lastDotIndex).toLowerCase() !== '.gif') {
+	if (type === 'gif' && !ANIMATED_IMAGE_EXTENSIONS.has(fileName.slice(lastDotIndex + 1).toLowerCase())) {
 		return `${fileName.slice(0, lastDotIndex)}${defaultExtension}`;
 	}
 	return fileName;
@@ -73,6 +74,10 @@ function defaultExtensionFor(type: MediaType): string {
 		default:
 			return '';
 	}
+}
+
+function savePickerExtensionFor(suggestedName: string, type: MediaType): string {
+	return /\.[a-z0-9]{1,15}$/i.exec(suggestedName)?.[0] ?? defaultExtensionFor(type);
 }
 
 function mimeForType(type: MediaType): string | undefined {
@@ -106,7 +111,7 @@ async function downloadViaFileSystemAccess(src: string, suggestedName: string, t
 	) {
 		return false;
 	}
-	const extension = defaultExtensionFor(type);
+	const extension = savePickerExtensionFor(suggestedName, type);
 	const mime = mimeForType(type);
 	let handle: FileSystemFileHandle;
 	try {
