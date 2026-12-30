@@ -43,7 +43,7 @@ export const MentionWithTooltip = observer(({children, userId, guildId, channelI
 				>
 					<UserIdentityRow
 						user={user}
-						guildId={guildId}
+						guildId={guildId ?? null}
 						channelId={channelId}
 						avatarSize={40}
 						data-flx="lexical.composer.nodes.mention-tooltip-content.mention-with-tooltip.user-identity-row"

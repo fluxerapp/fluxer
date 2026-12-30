@@ -121,7 +121,7 @@ export const ComposerMentionPill = observer(({mentionType, mentionId, display}: 
 
 	if (mentionType === 'user') {
 		const user = Users.getUser(mentionId);
-		const label = user ? `@${DisplayNameUtils.getNickname(user, guildId, channelId)}` : display;
+		const label = user ? `@${DisplayNameUtils.getNickname(user, guildId ?? null, channelId)}` : display;
 		const fullTag = user ? `@${DisplayNameUtils.formatUserTagForStreamerMode(user)}` : null;
 		const pill = (
 			<span

@@ -27,6 +27,7 @@ interface LexicalRichInputProps {
 	placeholder: string;
 	disabled?: boolean;
 	channel?: Channel | null;
+	guildId?: string | null;
 	allowedTriggers?: Array<TriggerType>;
 	allowSpecialMentions?: boolean;
 	markdown?: boolean;
@@ -65,6 +66,7 @@ export const LexicalRichInput = ({
 	placeholder,
 	disabled = false,
 	channel = null,
+	guildId = null,
 	allowedTriggers,
 	allowSpecialMentions = true,
 	markdown = true,
@@ -201,7 +203,7 @@ export const LexicalRichInput = ({
 				emojiShortcodeResolver={emojiShortcodeResolver}
 				specialMentionsAllowed={specialMentionsAllowed}
 				channelId={channel == null ? undefined : channel.id}
-				guildId={channel == null ? undefined : channel.guildId}
+				guildId={channel == null ? (guildId ?? undefined) : channel.guildId}
 				submitOnEnter={submitOnEnter ?? singleLine}
 				autocompleteOptions={autocompleteOptions}
 				autocompleteType={autocompleteType}

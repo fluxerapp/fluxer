@@ -41,6 +41,7 @@ interface BioEditorProps {
 	initialValue: string;
 	initialSegments: ReadonlyArray<MentionSegment>;
 	hydrationKey: number;
+	guildId: string | null;
 	onChange: (display: string, segments: Array<MentionSegment>, wire: string) => void;
 	onHydrated: (wire: string) => void;
 	onEmojiSelect: (emoji: FlatEmoji, shiftKey: boolean) => boolean;
@@ -60,6 +61,7 @@ export const BioEditor = observer(
 		initialValue,
 		initialSegments,
 		hydrationKey,
+		guildId,
 		onChange,
 		onHydrated,
 		onEmojiSelect,
@@ -241,6 +243,7 @@ export const BioEditor = observer(
 									placeholder={resolvedPlaceholder}
 									disabled={disabled}
 									channel={null}
+									guildId={guildId}
 									markdown={true}
 									markdownParserFlags={BIO_MARKDOWN_PARSER_FLAGS}
 									singleLine={false}
