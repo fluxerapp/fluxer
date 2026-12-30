@@ -22,10 +22,18 @@ import (
 func init() {
 	Register(Check{ID: "dns", Phases: Preinstall | Installed, Run: runDNS})
 	Register(Check{ID: "admin-dns", Phases: Installed, Run: runAdminDNS})
+	Register(Check{ID: "media-dns", Phases: Installed, Run: runMediaDNS})
 }
 
 func runAdminDNS(ctx context.Context, e *Env) Result {
-	host := e.adminHost()
+	return e.siteDNS(ctx, e.adminHost(), "the admin panel doesn't load there")
+}
+
+func runMediaDNS(ctx context.Context, e *Env) Result {
+	return e.siteDNS(ctx, settings.MediaHost(e.value(settings.MediaEndpointVar), e.Domain), "uploads and media don't load")
+}
+
+func (e *Env) siteDNS(ctx context.Context, host, broken string) Result {
 	if host == "" || e.mode() != modeBundled {
 		return skip("")
 	}
@@ -33,8 +41,11 @@ func runAdminDNS(ctx context.Context, e *Env) Result {
 	case PointsHere:
 		return pass(fmt.Sprintf("%s points to this machine (%s).", host, a.Addr))
 	case PointsNowhere:
-		return fail(fmt.Sprintf("%s doesn't point to this machine yet, so the admin panel doesn't load there.", host),
+		return fail(fmt.Sprintf("%s doesn't point to this machine yet, so %s.", host, broken),
 			fmt.Sprintf("Add a DNS record for it that points to the same place as %s, then run rexctl doctor.", e.Domain))
+	case PointsCloudflare:
+		return warn(fmt.Sprintf("%s goes through the Cloudflare proxy, so rexctl can't check that it leads to this machine.", host),
+			"If Cloudflare passes requests for it through to this machine, you can ignore this. Otherwise set the record to DNS only and point it at this machine, then run rexctl doctor.")
 	case PointsElsewhere:
 		return warn(fmt.Sprintf("%s points to %s and this machine is %s.", host, a.Addr, a.Public),
 			fmt.Sprintf("If %s passes ports 80 and 443 through to this machine, you can ignore this. Otherwise change the record to %s, then run rexctl doctor.", a.Addr, a.Public))

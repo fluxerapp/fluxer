@@ -586,7 +586,20 @@ func Edge(c Config) (edge.Config, error) {
 	default:
 		return e, fmt.Errorf("FLUXER_EDGE_MODE must be bundled, proxy or tunnel, not %q", mode)
 	}
+	c.mediaSite(&e)
 	return e, c.adminSite(&e)
+}
+
+func (c Config) mediaSite(e *edge.Config) {
+	u, err := url.Parse(strings.TrimSpace(c.Vars["FLUXER_MEDIA_ENDPOINT"]))
+	if err != nil || u.Host == "" || strings.Trim(u.Path, "/") != "" || strings.EqualFold(NormalDomain(u.Hostname()), NormalDomain(c.Vars["FLUXER_DOMAIN"])) {
+		return
+	}
+	host := NormalDomain(u.Hostname())
+	e.MediaSite = u.Scheme + "://" + host
+	if strings.HasPrefix(e.Site, ":") {
+		e.MediaSite = "http://" + host + e.Site
+	}
 }
 
 func (c Config) adminSite(e *edge.Config) error {

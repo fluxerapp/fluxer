@@ -187,7 +187,7 @@ Every address comes from `FLUXER_DOMAIN`. Set these only for a part on another a
 </div>
 <div class="flx-setting" id="fluxer_media_endpoint">
 <dt>`FLUXER_MEDIA_ENDPOINT`</dt>
-<dd>The public address of the media proxy. When it's empty, Fluxer uses the public origin followed by `/media`.</dd>
+<dd>A separate hostname Fluxer serves uploads and media from, or empty to serve them from your domain followed by `/media`. It's the public address of the media proxy. When it's an address with only a host other than `FLUXER_DOMAIN`, such as `https://media.example.com`, the edge also serves that host, and the public origin followed by `/media` keeps working for uploads and older links. rexctl also calls it `media.endpoint`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_media_proxy_public_endpoint">
 <dt>`FLUXER_MEDIA_PROXY_PUBLIC_ENDPOINT`</dt>
@@ -524,7 +524,7 @@ A new instance keeps uploads as plain files in its data folder. To use an S3-com
 </div>
 <div class="flx-setting" id="fluxer_s3_public_endpoint">
 <dt>`FLUXER_S3_PUBLIC_ENDPOINT`</dt>
-<dd>The object store address browsers use, when it differs from the one Fluxer uses. When it's empty, the api and worker use `FLUXER_S3_ENDPOINT`, and the web app doesn't let browsers upload to the object store. rexctl also calls it `storage.public_endpoint`.</dd>
+<dd>The object store's own public address that browsers use for presigned links and direct uploads, when it differs from the one Fluxer uses. Uploads and media are served from `media.endpoint`. When it's empty, the api and worker use `FLUXER_S3_ENDPOINT`, and the web app doesn't let browsers upload to the object store. rexctl also calls it `storage.public_endpoint`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_s3_read_bucket">
 <dt>`FLUXER_S3_READ_BUCKET`</dt>

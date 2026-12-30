@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/checks"
@@ -99,6 +100,9 @@ func (in *installer) writeCommon(inst *instance.Instance) {
 	f := in.f
 	st := inst.State
 	st.Settings[settings.Domain] = normaliseDomain(f.Domain)
+	if media := strings.TrimSpace(f.Media); media != "" {
+		st.Settings[settings.MediaEndpoint] = media
+	}
 	maps.Copy(st.Settings, in.networkSettings())
 	if f.BehindProxy && f.Proxy == settings.ProxyInstance && in.net.edge != nil {
 		st.ProxiedBy = in.net.edge.Dir
@@ -181,7 +185,7 @@ func (in *installer) waitCertificate(ctx context.Context, s *ui.Step) error {
 }
 
 func (in *installer) writeProxyConfigs(ctx context.Context, s *ui.Step) error {
-	files, err := proxyconf.Write(in.inst.Dir, proxyParams(in.f.Domain, in.f.Bind))
+	files, err := proxyconf.Write(in.inst.Dir, proxyParams(in.f.Domain, settings.MediaHost(in.f.Media, in.f.Domain), in.f.Bind))
 	if err != nil {
 		return ui.Wrap(err, "Couldn't write the proxy configs.", "Run rexctl proxy config "+string(in.net.server)+" to print one.")
 	}

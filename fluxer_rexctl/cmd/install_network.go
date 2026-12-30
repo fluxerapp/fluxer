@@ -3,6 +3,7 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net"
@@ -68,6 +69,19 @@ func (in *installer) addressFields() []ui.Field {
 		Default:     settings.NormalDomain(in.publicIP),
 		Value:       &in.f.Domain,
 		Validate:    validateDomain,
+	}, {
+		Flag:      "media-endpoint",
+		FlagLabel: "--media-endpoint",
+		Title:     "Separate hostname for uploads and media",
+		DescriptionFunc: func() string {
+			return "Leave it empty to serve them from " + cmp.Or(normaliseDomain(in.f.Domain), "your domain") + "/media."
+		},
+		Placeholder: "https://media.example.com",
+		Value:       &in.f.Media,
+		Optional:    true,
+		Validate: optional(func(v string) error {
+			return settings.CheckMediaEndpoint(strings.TrimSpace(v), normaliseDomain(in.f.Domain), "")
+		}),
 	}}
 }
 
@@ -130,6 +144,14 @@ func (in *installer) detectPublicIP(ctx context.Context) string {
 }
 
 func (in *installer) addressSummary() string {
+	summary := in.domainSummary()
+	if host := settings.MediaHost(in.f.Media, in.f.Domain); host != "" {
+		summary += ", uploads and media on " + host
+	}
+	return summary
+}
+
+func (in *installer) domainSummary() string {
 	in.f.Domain = normaliseDomain(in.f.Domain)
 	d := in.f.Domain
 	switch {

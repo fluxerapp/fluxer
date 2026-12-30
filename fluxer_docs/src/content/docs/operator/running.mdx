@@ -494,6 +494,49 @@ rexctl doctor
 
 Fluxer asks again by itself after a while. To ask right away once the problem is gone, [stop and start Fluxer](#start-with-the-machine).
 
+## Serve media from its own hostname
+
+Fluxer serves uploads and media from your domain followed by `/media`. To serve them from a hostname of their own, such as `media.example.com`, first add a DNS record for that hostname that points at the same place as your domain. Then set the media address, with no path.
+
+<Tabs syncKey="runtime">
+<TabItem label="Docker">
+
+Add the address to `fluxer.env`, then recreate the container with `docker compose up -d`. With `docker run`, run `docker stop fluxer && docker rm fluxer`, then the same `docker run` line again.
+
+```sh title="fluxer.env"
+FLUXER_MEDIA_ENDPOINT=https://media.example.com
+```
+
+</TabItem>
+<TabItem label="Linux by hand">
+
+Add the address to `/etc/fluxer/fluxer.env`, then reload with `systemctl reload fluxerd`.
+
+```sh title="fluxer.env"
+FLUXER_MEDIA_ENDPOINT=https://media.example.com
+```
+
+</TabItem>
+<TabItem label="Kubernetes">
+
+Add `FLUXER_MEDIA_ENDPOINT` with the address under `extraEnv`, and send the hostname to the Service in your Ingress or HTTPRoute, the same way as your domain.
+
+</TabItem>
+<TabItem label="With rexctl">
+
+```sh
+rexctl config set media.endpoint https://media.example.com
+```
+
+rexctl checks the address, shows what restarts and asks first. On systemd, put `sudo` in front. `rexctl install --media-endpoint https://media.example.com` sets it while you install. Then run `rexctl doctor`, which checks that the hostname points at this machine. `rexctl config unset media.endpoint` goes back to `/media` on your domain.
+
+</TabItem>
+</Tabs>
+
+When Fluxer serves HTTPS itself, it gets a certificate for the hostname too. Behind your own proxy or a tunnel, send the hostname to Fluxer like your domain and keep its `Host` header. With rexctl, `rexctl proxy config nginx` prints a config for your domain and the media hostname, and the same command works for the other proxies. With [Cloudflare Tunnel](/operator/platforms/cloudflare-tunnel/), add a published application route for the hostname with the same address as your domain's route.
+
+Uploads still go to your domain followed by `/media`, and older links there keep working. The hostname can't be your domain or the admin panel's hostname. The object store's own public address, `FLUXER_S3_PUBLIC_ENDPOINT` or `storage.public_endpoint` in rexctl, is a different setting. Browsers use it only for presigned links straight to the object store.
+
 ## Change how Fluxer runs
 
 [Change any setting](/operator/configuration/). Behind your own proxy, [add your own routes and headers there](/operator/reverse-proxy/).

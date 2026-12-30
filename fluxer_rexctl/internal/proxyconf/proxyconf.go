@@ -35,6 +35,7 @@ const Dir = "proxy"
 
 type Params struct {
 	Domain   string
+	Media    string
 	Upstream string
 	Private  bool
 }
@@ -55,14 +56,26 @@ func (p Params) Key() string {
 	return "/etc/letsencrypt/live/" + p.Domain + "/privkey.pem"
 }
 
+func (p Params) hosts() []string {
+	if p.Media == "" {
+		return []string{p.Domain}
+	}
+	return []string{p.Domain, p.Media}
+}
+
 func (p Params) certCommands(plugin string) []string {
 	if !p.Private {
-		return []string{"sudo certbot certonly --" + plugin + " -d " + p.Domain}
+		return []string{"sudo certbot certonly --" + plugin + " -d " + strings.Join(p.hosts(), " -d ")}
 	}
-	san := "DNS:" + p.Domain
-	if net.ParseIP(p.Domain) != nil {
-		san = "IP:" + p.Domain
+	var sans []string
+	for _, h := range p.hosts() {
+		if net.ParseIP(strings.Trim(h, "[]")) != nil {
+			sans = append(sans, "IP:"+strings.Trim(h, "[]"))
+		} else {
+			sans = append(sans, "DNS:"+h)
+		}
 	}
+	san := strings.Join(sans, ",")
 	return []string{
 		"sudo mkdir -p " + ownCertDir,
 		"sudo openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=" + p.Domain + " -addext subjectAltName=" + san + " -keyout " + p.Key() + " -out " + p.Cert(),
@@ -179,11 +192,11 @@ func Enable(s Server, path string, p Params) []string {
 	case Traefik:
 		return []string{"Copy " + path + " into the folder Traefik's file provider watches."}
 	case Cloudflared:
-		return []string{
-			"cloudflared tunnel create fluxer",
-			"cloudflared tunnel route dns fluxer " + p.Domain,
-			"cloudflared tunnel --config " + path + " run fluxer",
+		out := []string{"cloudflared tunnel create fluxer"}
+		for _, h := range p.hosts() {
+			out = append(out, "cloudflared tunnel route dns fluxer "+h)
 		}
+		return append(out, "cloudflared tunnel --config "+path+" run fluxer")
 	}
 	return nil
 }

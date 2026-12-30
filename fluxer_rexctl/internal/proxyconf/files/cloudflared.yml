@@ -6,4 +6,11 @@ ingress:
     originRequest:
       connectTimeout: 30s
       keepAliveTimeout: 1h
+{{- if .Media}}
+  - hostname: {{.Media}}
+    service: http://{{.Upstream}}
+    originRequest:
+      connectTimeout: 30s
+      keepAliveTimeout: 1h
+{{- end}}
   - service: http_status:404

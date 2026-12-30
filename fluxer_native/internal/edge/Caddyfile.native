@@ -231,6 +231,26 @@
 {{- end}}
 }
 {{- end}}
+{{- if .MediaSite}}
+
+{{.MediaSite}} {
+	{{.TLS}}
+{{- if .Ready}}
+	encode {{.Encode}}
+
+	@internal path_regexp ^/+_
+	handle @internal {
+		respond 404
+	}
+
+	handle {
+		import upstream {{.Media}}
+	}
+{{- else}}
+{{- template "down" .}}
+{{- end}}
+}
+{{- end}}
 {{- if and .Ready .SiteDropIns}}
 
 import {{quote (print .CaddyDir "/sites/*.caddy")}}

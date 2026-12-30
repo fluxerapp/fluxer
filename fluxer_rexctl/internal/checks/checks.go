@@ -131,6 +131,7 @@ var order = []string{
 	"low-ports",
 	"dns",
 	"admin-dns",
+	"media-dns",
 	"env-file",
 	"stack-files",
 	"stack-edits",

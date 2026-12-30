@@ -257,6 +257,46 @@ func validURL(v string) error {
 	return nil
 }
 
+func validMediaEndpoint(v string) error {
+	u, err := url.Parse(v)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Opaque != "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return errors.New("Use an https address with only a hostname, like https://media.example.com.")
+	}
+	return nil
+}
+
+func CheckMediaEndpoint(v, domain, admin string) error {
+	if err := validMediaEndpoint(v); err != nil {
+		return err
+	}
+	switch host := hostOf(v); host {
+	case NormalDomain(strings.ToLower(strings.TrimSpace(domain))):
+		return fmt.Errorf("Use a hostname other than %s, which serves the web app.", host)
+	case hostOf(admin):
+		return fmt.Errorf("Use a hostname other than %s, which serves the admin panel.", host)
+	}
+	return nil
+}
+
+func MediaHost(endpoint, domain string) string {
+	u, err := url.Parse(strings.TrimSpace(endpoint))
+	if err != nil || u.Hostname() == "" || strings.Trim(u.Path, "/") != "" {
+		return ""
+	}
+	if host := hostOf(endpoint); host != NormalDomain(strings.ToLower(strings.TrimSpace(domain))) {
+		return host
+	}
+	return ""
+}
+
+func hostOf(v string) string {
+	u, err := url.Parse(strings.TrimSpace(v))
+	if err != nil || u.Hostname() == "" {
+		return ""
+	}
+	return NormalDomain(strings.ToLower(u.Hostname()))
+}
+
 func validImage(v string) error {
 	if _, err := reference.ParseNormalizedNamed(v); err != nil {
 		return errors.New("Use an image reference such as postgres:16-alpine.")
