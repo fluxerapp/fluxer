@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {Routes} from '@app/app/Routes';
+import {isStandaloneRoutePath} from '@app/app/router/StandaloneRoutes';
 import {KeyboardModeListener} from '@app/features/app/components/layout/KeyboardModeListener';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import Authentication from '@app/features/auth/state/Authentication';
@@ -19,35 +20,12 @@ const SelfHostedSetupWizardGate = createNamedLoadableComponent({
 		(await import('@app/features/app/components/setup/SelfHostedSetupWizardGate')).SelfHostedSetupWizardGate,
 });
 
-const STANDALONE_AUTH_PREFIXES = [
-	Routes.LOGIN,
-	Routes.REGISTER,
-	Routes.FORGOT_PASSWORD,
-	Routes.RESET_PASSWORD,
-	Routes.RECOVER_ACCOUNT,
-	Routes.VERIFY_EMAIL,
-	Routes.AUTHORIZE_IP,
-	Routes.EMAIL_REVERT,
-	Routes.OAUTH_AUTHORIZE,
-	Routes.SSO_CALLBACK,
-	Routes.REPORT,
-	Routes.PREMIUM_CALLBACK,
-	Routes.CONNECTION_CALLBACK,
-	'/invite/',
-	'/gift/',
-	'/theme/',
-];
-
-function isStandaloneAuthPath(pathname: string): boolean {
-	return pathname === '/__notfound' || STANDALONE_AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-}
-
 export const AuthRootComponent: React.FC<{children?: React.ReactNode}> = observer(({children}) => {
 	useHolidayClasses();
 	const pathname = useLocation().pathname;
 	const isAuthenticated = Authentication.isAuthenticated;
 	const requiresSelfHostedSetup = RuntimeConfig.requiresSelfHostedSetup();
-	const isStandaloneRoute = isStandaloneAuthPath(pathname);
+	const isStandaloneRoute = isStandaloneRoutePath(pathname);
 	const pendingRedirectRef = useRef<string | null>(null);
 	useEffect(() => {
 		if (isAuthenticated) return;

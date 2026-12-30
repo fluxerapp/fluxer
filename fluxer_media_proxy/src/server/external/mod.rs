@@ -54,8 +54,45 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 
 const EXTERNAL_SNIFF_PREFIX_BYTES: usize = 8192;
 const EXTERNAL_HINT_CACHE_ENTRIES: u64 = 4096;
+const EXTERNAL_FAILURE_CACHE_ENTRIES: u64 = 16_384;
+const EXTERNAL_FAILURE_TTL: Duration = Duration::from_secs(30);
 
 pub(in crate::server) type ExternalHintCache = moka::sync::Cache<String, ExternalHint>;
+pub(in crate::server) type ExternalFailureCache = moka::sync::Cache<String, RecentExternalFailure>;
+
+#[derive(Clone, Copy)]
+pub(in crate::server) enum RecentExternalFailure {
+    Upstream(StatusCode),
+    Unreachable,
+}
+
+impl RecentExternalFailure {
+    fn from_error(err: &ExternalFetchError) -> Option<Self> {
+        match err {
+            ExternalFetchError::UpstreamFailure(status)
+                if status.is_server_error() || *status == StatusCode::TOO_MANY_REQUESTS =>
+            {
+                Some(Self::Upstream(*status))
+            }
+            ExternalFetchError::FetchFailed => Some(Self::Unreachable),
+            _ => None,
+        }
+    }
+
+    fn into_error(self) -> ExternalFetchError {
+        match self {
+            Self::Upstream(status) => ExternalFetchError::UpstreamFailure(status),
+            Self::Unreachable => ExternalFetchError::FetchFailed,
+        }
+    }
+}
+
+pub(in crate::server) fn new_external_failure_cache() -> ExternalFailureCache {
+    moka::sync::Cache::builder()
+        .max_capacity(EXTERNAL_FAILURE_CACHE_ENTRIES)
+        .time_to_live(EXTERNAL_FAILURE_TTL)
+        .build()
+}
 
 #[derive(Clone)]
 pub(in crate::server) struct ExternalHint {
