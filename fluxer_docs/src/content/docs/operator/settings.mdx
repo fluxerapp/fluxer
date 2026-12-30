@@ -1129,15 +1129,15 @@ The admin panel can also save the delivery mode, the sender and the SMTP server.
 <div class="flx-setting" id="fluxer_media_proxy_transform_cache_bytes">
 <dt>`FLUXER_MEDIA_PROXY_TRANSFORM_CACHE_BYTES`</dt>
 <dd class="flx-setting-default">Default `67108864`, 64 MiB</dd>
-<dd>How much memory the media proxy's transform cache may use, in bytes from 0 to 4 GiB. When it's empty, it uses `268435456`, which is 256 MiB.</dd>
+<dd>How much memory the media proxy's transform cache may use, and its cache of source files as much again, in bytes from 0 to 4 GiB. When it's empty, it uses `268435456`, which is 256 MiB.</dd>
 </div>
 <div class="flx-setting" id="fluxer_media_proxy_transform_cache_max_entry_bytes">
 <dt>`FLUXER_MEDIA_PROXY_TRANSFORM_CACHE_MAX_ENTRY_BYTES`</dt>
-<dd>The largest transform result the media proxy caches, in bytes from 0 to 512 MiB. When it's empty, it uses `67108864`, which is 64 MiB.</dd>
+<dd>The largest transform result or source file the media proxy caches, in bytes from 0 to 512 MiB. When it's empty, it uses `67108864`, which is 64 MiB.</dd>
 </div>
 <div class="flx-setting" id="fluxer_media_proxy_transform_cache_ttl_ms">
 <dt>`FLUXER_MEDIA_PROXY_TRANSFORM_CACHE_TTL_MS`</dt>
-<dd>How long the media proxy keeps a transform result in its cache, in milliseconds from 0 to 3600000. When it's empty, it uses `120000`.</dd>
+<dd>How long the media proxy keeps a transform result or source file in its cache, in milliseconds from 0 to 3600000. When it's empty, it uses `120000`.</dd>
 </div>
 <div class="flx-setting" id="fluxer_media_proxy_transform_timeout_ms">
 <dt>`FLUXER_MEDIA_PROXY_TRANSFORM_TIMEOUT_MS`</dt>

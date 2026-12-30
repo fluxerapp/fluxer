@@ -2,6 +2,7 @@
 
 use crate::{
     byte_budget::ByteBudget,
+    byte_cache::ByteCacheSettings,
     config::Config,
     constants,
     http_client::{self, HTTPClientOptions},
@@ -18,6 +19,7 @@ use crate::{
         },
         transform::TransformRuntime,
     },
+    source_cache::SourceCache,
     storage::Store,
 };
 use std::sync::Arc;
@@ -35,6 +37,7 @@ pub(in crate::server) struct MediaRuntime {
     external_client: http_client::HttpClient,
     external_buffer_bytes: ByteBudget,
     stored_buffer_bytes: ByteBudget,
+    stored_sources: SourceCache,
     external_hints: ExternalHintCache,
     external_failures: ExternalFailureCache,
     transforms: TransformRuntime,
@@ -93,6 +96,14 @@ impl MediaRuntime {
             external_client,
             external_buffer_bytes: ByteBudget::new(buffered_input_budget_bytes(cfg)),
             stored_buffer_bytes: ByteBudget::new(buffered_input_budget_bytes(cfg)),
+            stored_sources: SourceCache::new(
+                ByteCacheSettings::clamped(
+                    cfg.media.transform_cache_capacity_bytes,
+                    cfg.media.transform_cache_max_entry_bytes,
+                    cfg.media.transform_cache_ttl_ms,
+                ),
+                metrics.source_cache(),
+            ),
             external_hints: new_external_hint_cache(cfg),
             external_failures: new_external_failure_cache(),
             transforms: TransformRuntime::new(cfg, metrics)?,
@@ -121,6 +132,10 @@ impl MediaRuntime {
 
     pub(in crate::server) fn stored_buffer_bytes(&self) -> &ByteBudget {
         &self.stored_buffer_bytes
+    }
+
+    pub(in crate::server) fn stored_sources(&self) -> &SourceCache {
+        &self.stored_sources
     }
 
     pub(in crate::server) fn external_hints(&self) -> &ExternalHintCache {

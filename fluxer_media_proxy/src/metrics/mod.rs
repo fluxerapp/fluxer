@@ -13,7 +13,7 @@ pub mod transform;
 
 use self::{
     attachment_signature::AttachmentSignatureMetrics,
-    cache::{CoalescerMetrics, TransformCacheMetrics},
+    cache::{CoalescerMetrics, SourceCacheMetrics, TransformCacheMetrics},
     external::ExternalMetrics,
     http_client::HTTPClientMetrics,
     nsfw::NSFWMetrics,
@@ -36,6 +36,7 @@ pub struct Metrics {
     native_transform: Arc<NativeTransformMetrics>,
     coalescer: Arc<CoalescerMetrics>,
     transform_cache: Arc<TransformCacheMetrics>,
+    source_cache: Arc<SourceCacheMetrics>,
     storage: Arc<StorageMetrics>,
     nsfw: Arc<NSFWMetrics>,
     external: Arc<ExternalMetrics>,
@@ -53,6 +54,7 @@ impl Metrics {
             native_transform: Arc::new(NativeTransformMetrics::new()),
             coalescer: Arc::new(CoalescerMetrics::default()),
             transform_cache: Arc::new(TransformCacheMetrics::default()),
+            source_cache: Arc::new(SourceCacheMetrics::default()),
             storage: Arc::new(StorageMetrics::default()),
             nsfw: Arc::new(NSFWMetrics::default()),
             external: Arc::new(ExternalMetrics::default()),
@@ -81,6 +83,10 @@ impl Metrics {
 
     pub fn transform_cache(&self) -> Arc<TransformCacheMetrics> {
         Arc::clone(&self.transform_cache)
+    }
+
+    pub fn source_cache(&self) -> Arc<SourceCacheMetrics> {
+        Arc::clone(&self.source_cache)
     }
 
     pub fn storage(&self) -> Arc<StorageMetrics> {

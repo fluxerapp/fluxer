@@ -44,6 +44,7 @@ use crate::{
             serve_bytes_or_transform,
         },
     },
+    source_cache::CachedSource,
     storage::{self, StorageError},
 };
 use axum::{
@@ -271,32 +272,44 @@ async fn read_cdn_object_with_fallback(
     key: &str,
     original_ext: AssetExtension,
 ) -> Result<CdnSourceObject, StorageError> {
-    let bucket = &app.cfg.storage.bucket_cdn;
-    let limit = constants::MAX_MEDIA_PROXY_BYTES;
-    let budget = app.media.stored_buffer_bytes();
-    let read = match app
-        .store
-        .read_object_limited_with_digest(bucket, key, limit, budget)
-        .await
-    {
+    let source = match read_cdn_source(app, key).await {
         Err(StorageError::NotFound) => {
-            let fallback_key = format!("{key}.{}", original_ext.name());
-            app.store
-                .read_object_limited_with_digest(bucket, &fallback_key, limit, budget)
-                .await?
+            read_cdn_source(app, &format!("{key}.{}", original_ext.name())).await?
         }
         other => other?,
     };
     Ok(CdnSourceObject {
-        content_identity: hex::encode(
-            read.content_digest
-                .expect("a digested read always reports its content digest"),
-        ),
+        content_identity: hex::encode(source.content_digest),
         object: storage::Object {
-            data: Bytes::from_owner(read.data),
-            content_type: read.content_type,
+            data: Bytes::from_owner(source.data),
+            content_type: source.content_type,
         },
     })
+}
+
+async fn read_cdn_source(app: &Arc<AppState>, key: &str) -> Result<CachedSource, StorageError> {
+    let bucket = &app.cfg.storage.bucket_cdn;
+    app.media
+        .stored_sources()
+        .get_or_read(format!("{bucket}/{key}"), || async {
+            let read = app
+                .store
+                .read_object_limited_with_digest(
+                    bucket,
+                    key,
+                    constants::MAX_MEDIA_PROXY_BYTES,
+                    app.media.stored_buffer_bytes(),
+                )
+                .await?;
+            Ok(CachedSource {
+                content_digest: read
+                    .content_digest
+                    .expect("a digested read always reports its content digest"),
+                data: read.data,
+                content_type: read.content_type,
+            })
+        })
+        .await
 }
 
 pub(in crate::server) async fn serve_attachment(
@@ -337,16 +350,8 @@ async fn read_attachment(
         )
         .await;
     }
-    let object = match app
-        .store
-        .read_object_within(
-            &app.cfg.storage.bucket_cdn,
-            key,
-            app.media.stored_buffer_bytes(),
-        )
-        .await
-    {
-        Ok(object) => object,
+    let source = match read_cdn_source(app, key).await {
+        Ok(source) => source,
         Err(StorageError::StreamTooLong) => {
             return serve_spooled_attachment_video(app, method, key, params, headers).await;
         }
@@ -356,8 +361,8 @@ async fn read_attachment(
         app.media.transforms(),
         ServeBytesRequest {
             method,
-            data: object.data,
-            content_type: object.content_type,
+            data: Bytes::from_owner(source.data),
+            content_type: source.content_type,
             cache_identity: key,
             filename,
             route: TransformRoute::Attachment,

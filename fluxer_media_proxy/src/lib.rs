@@ -27,6 +27,7 @@ pub mod range;
 pub mod request_log;
 mod response_body_limit;
 pub mod server;
+mod source_cache;
 pub mod spool;
 pub mod storage;
 pub mod thumbhash;

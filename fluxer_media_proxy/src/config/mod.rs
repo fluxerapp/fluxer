@@ -436,6 +436,10 @@ pub(crate) fn parse_bucket_map(value: &str) -> anyhow::Result<Vec<(String, Strin
 }
 
 impl MediaServingConfig {
+    pub fn resident_cache_bytes(&self) -> usize {
+        self.transform_cache_capacity_bytes.saturating_mul(2)
+    }
+
     fn load(env: &EnvMap) -> anyhow::Result<Self> {
         let max_native_transforms = parse_usize(
             "FLUXER_MEDIA_PROXY_MAX_NATIVE_TRANSFORMS",
