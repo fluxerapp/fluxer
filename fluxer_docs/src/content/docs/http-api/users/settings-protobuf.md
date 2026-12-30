@@ -4,7 +4,7 @@ title: User settings Protobuf
 description: The Protobuf messages and enumerations in the synced_preferences field of user settings.
 ---
 
-The `synced_preferences` field of the [user settings object](/http-api/users/#user-settings-object) is a base64-encoded `fluxer.user.preferences.v1.SyncedPreferences` message with the client preferences an account shares between its devices. The API stores the snapshot and doesn't act on any field in it. The schema is in this folder of the Fluxer repository.
+The `synced_preferences` field of the [user settings object](/http-api/users/#user-settings-object) is a base64-encoded `fluxer.user.preferences.v1.SyncedPreferences` message with the client preferences an account shares between its devices. The API stores the snapshot and doesn't act on any field in it, apart from dropping the retired [favourite GIF](#favorite-gif-settings-object) entries. The schema is in this folder of the Fluxer repository.
 
 ```text
 fluxer_common/js/fluxer-schema/proto/fluxer/user/preferences/v1
@@ -42,7 +42,7 @@ A field marked `?` is absent until a client sets it. Every other scalar field is
 | memes_picker? | [memes picker state](#memes-picker-state-object) object | Memes picker usage and favourites |
 | emoji? | [emoji state](#emoji-state-object) object | Emoji skin tone |
 | emoji_sticker_layout? | [emoji and sticker layout settings](#emoji-and-sticker-layout-settings-object) object | Emoji and sticker picker layout |
-| favorite_gifs? | [favourite GIF settings](#favorite-gif-settings-object) object | Favourite GIFs |
+| favorite_gifs? | [favourite GIF settings](#favorite-gif-settings-object) object | Retired favourite GIF list |
 | favorites? | [favourites state](#favorites-state-object) object | Favourite channels and their categories |
 | recent_mentions? | [recent mentions settings](#recent-mentions-settings-object) object | Recent mentions filters |
 | sidebar? | [sidebar preferences](#sidebar-preferences-object) object | Direct message sidebar state |
@@ -282,7 +282,7 @@ Meme usage, favourites and collapsed categories. The memes are in the account's 
 
 ## Favourite GIF settings object
 
-Fluxer clients keep favourite GIFs here, or in the account's [memes](/http-api/memes/) when `save_as_saved_media` is true.
+Retired. Favourite GIFs live in [Favorites](/http-api/favorites/). The API ignores `entries` and drops them from the stored snapshot once the account's GIFs are in Favorites. Older clients can still send the field.
 
 <a id="favorite-gif-settings-object-structure"></a>
 
@@ -290,7 +290,7 @@ Fluxer clients keep favourite GIFs here, or in the account's [memes](/http-api/m
 
 | Field | Type | Description |
 | --- | --- | --- |
-| entries | array[[favourite GIF entry](#favorite-gif-entry-object) object] | Favourite GIFs in display order |
+| entries | array[[favourite GIF entry](#favorite-gif-entry-object) object] | Ignored. Favourite GIFs from older clients |
 | save_as_saved_media | bool | Whether favouriting a GIF saves it as a meme |
 | seen_first_time_prompt | bool | Whether the first-time favourite prompt was shown |
 

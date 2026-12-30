@@ -35,7 +35,6 @@ import {
 import {FAVORITES_RAM_LIMIT, FAVORITES_SEARCH_SCAN_LIMIT} from '@app/api/favorites/FavoritesConfig';
 import {FavoritesCopyDecay, favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
 import {
-	enqueueFavoritesGifMirror,
 	enqueueFavoritesReindex,
 	enqueueFavoritesResolve,
 	enqueueFavoritesSourceCheck,
@@ -391,7 +390,6 @@ export class FavoritesService {
 		if ((added & FavoritesSurface.MEMES) !== 0) {
 			await this.dispatch(row.user_id, 'FAVORITE_MEME_CREATE', mapFavoriteItemToFavoriteMeme(row));
 		}
-		if ((added & FavoritesSurface.GIFS) !== 0) enqueueFavoritesGifMirror(row.user_id);
 	}
 
 	private async draftFromSource(user: User, input: FavoriteInput): Promise<Partial<FavoriteItemRow>> {
@@ -1016,7 +1014,6 @@ export class FavoritesService {
 		if ((removed & FavoritesSurface.MEMES) !== 0) {
 			await this.dispatch(row.user_id, 'FAVORITE_MEME_DELETE', {meme_id: row.item_id.toString()});
 		}
-		if ((removed & FavoritesSurface.GIFS) !== 0) enqueueFavoritesGifMirror(row.user_id);
 	}
 
 	async recordUse(userId: UserID, row: FavoriteItemRow): Promise<void> {

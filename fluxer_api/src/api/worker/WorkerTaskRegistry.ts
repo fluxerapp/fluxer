@@ -32,11 +32,9 @@ import expireStaleJobs from '@app/api/worker/tasks/ExpireStaleJobs';
 import expireVoiceQosRules from '@app/api/worker/tasks/ExpireVoiceQosRules';
 import extractEmbeds from '@app/api/worker/tasks/ExtractEmbeds';
 import {
-	favoritesApplyGifSync,
 	favoritesBackfillSweep,
 	favoritesBackfillUser,
 	favoritesCheckSources,
-	favoritesGifMirror,
 	favoritesReindexUser,
 	favoritesResolveItem,
 	favoritesSourcesGone,
@@ -195,11 +193,9 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	seedThreadPermissions,
 	scanBillingNotices,
 	sendBillingEmail,
-	favoritesApplyGifSync,
 	favoritesBackfillSweep,
 	favoritesBackfillUser,
 	favoritesCheckSources,
-	favoritesGifMirror,
 	favoritesReindexUser,
 	favoritesResolveItem,
 	favoritesSourcesGone,
