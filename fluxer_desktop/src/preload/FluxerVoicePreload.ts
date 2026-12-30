@@ -279,7 +279,17 @@ export function createFluxerVoicePreloadAPI(
 	previewSurfaces: FluxerVoicePreviewSurfaceDependencies | null = null,
 	onNativePortDelivered: () => void = () => {},
 ): FluxerVoicePreloadAPI {
-	const textures = native && previewSurfaces !== null ? new FluxerVoicePreviewTextures(previewSurfaces, target) : null;
+	let nativeEnabled = native;
+	let enabling: Promise<boolean> | null = null;
+	let textures: FluxerVoicePreviewTextures | null = null;
+	const attachTextures = (): void => {
+		if (previewSurfaces !== null) {
+			textures = new FluxerVoicePreviewTextures(previewSurfaces, target);
+		}
+	};
+	if (nativeEnabled) {
+		attachTextures();
+	}
 	const delivered = new Map<number, MessagePort>();
 	const waiters = new Map<number, PortWaiter>();
 	const timedOut = new Set<number>();
@@ -343,7 +353,7 @@ export function createFluxerVoicePreloadAPI(
 	};
 
 	const requestPort = async (): Promise<FluxerVoicePortResult> => {
-		if (!native) {
+		if (!nativeEnabled) {
 			return {ok: false, reason: FluxerVoicePortRefusal.UNAVAILABLE};
 		}
 		let result: FluxerVoicePortResult;
@@ -374,7 +384,7 @@ export function createFluxerVoicePreloadAPI(
 	};
 
 	const prewarm = async (): Promise<boolean> => {
-		if (!native) {
+		if (!nativeEnabled) {
 			return false;
 		}
 		try {
@@ -384,11 +394,33 @@ export function createFluxerVoicePreloadAPI(
 		}
 	};
 
+	const enableNative = (): Promise<boolean> => {
+		if (nativeEnabled) {
+			return Promise.resolve(true);
+		}
+		enabling ??= renderer.invoke(FLUXER_VOICE_CHANNELS.enableNative).then(
+			(available) => {
+				if (available === true && !nativeEnabled) {
+					nativeEnabled = true;
+					attachTextures();
+				}
+				enabling = null;
+				return nativeEnabled;
+			},
+			() => {
+				enabling = null;
+				return false;
+			},
+		);
+		return enabling;
+	};
+
 	return Object.freeze({
 		fluxerVoice: Object.freeze<FluxerVoiceRendererAPI>({
 			capabilities: Object.freeze({native}),
 			requestPort,
 			prewarm,
+			enableNative,
 			onHostExit: (listener) => {
 				exitListeners.add(listener);
 				return () => {

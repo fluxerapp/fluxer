@@ -37,6 +37,8 @@ export const FLUXER_VOICE_NATIVE_CAPABILITIES_TIMEOUT_MS = 5_000;
 export const FLUXER_VOICE_NATIVE_OPEN_RETRY_BASE_MS = 250;
 export const FLUXER_VOICE_NATIVE_OPEN_RETRY_MAX_MS = 2_000;
 export const FLUXER_VOICE_NATIVE_REQUIRED_JOIN_OPEN_ATTEMPTS = 3;
+const FLUXER_VOICE_NATIVE_LATE_GRANT_WAIT_MS = 3_000;
+const FLUXER_VOICE_NATIVE_LATE_GRANT_DETAIL = 'late';
 
 export const FluxerVoiceEngineKind = Object.freeze({
 	NATIVE: 'native',
@@ -123,6 +125,7 @@ export interface FluxerVoiceNativeBridge {
 	onHostExit(listener: (exit: FluxerVoiceHostExit) => void): () => void;
 	openPreviewSurfaces?(): boolean;
 	prewarm?(): Promise<boolean>;
+	enableNative?(): Promise<boolean>;
 }
 
 export interface FluxerVoicePortWindowMessage {
@@ -356,6 +359,8 @@ export class FluxerVoiceEngineSelector {
 	private joined: JoinedEngine | null = null;
 	private opening: Promise<unknown> = Promise.resolve();
 	private previewSurfaces: NativePreviewSurfaceSource | null | undefined;
+	private lateNative: Promise<boolean> | null = null;
+	private lateNativeEnabled = false;
 
 	constructor(deps: FluxerVoiceEngineSelectorDependencies) {
 		this.deps = deps;
@@ -367,7 +372,54 @@ export class FluxerVoiceEngineSelector {
 	}
 
 	willSelectNative(electron: unknown, nativeDesktop: boolean): boolean {
-		return this.failure === null && fluxerVoiceNativeDesktopAvailable(electron) && nativeDesktop;
+		return this.failure === null && nativeDesktop && this.nativeDesktopAvailable(electron);
+	}
+
+	private nativeDesktopAvailable(electron: unknown): boolean {
+		return this.lateNativeEnabled || fluxerVoiceNativeDesktopAvailable(electron);
+	}
+
+	private enableLateNative(electron: unknown): Promise<boolean> | null {
+		if (typeof electron !== 'object' || electron === null || fluxerVoiceNativeProbePassed(electron)) {
+			return null;
+		}
+		const bridge = readBridge(electron);
+		if (bridge?.enableNative === undefined) {
+			return null;
+		}
+		this.lateNative ??= bridge.enableNative().then(
+			(enabled) => {
+				this.deps.logger.info('voice.fluxer_voice_native_engine.late_grant', {enabled});
+				if (enabled) {
+					this.lateNativeEnabled = true;
+				} else {
+					this.lateNative = null;
+				}
+				return enabled;
+			},
+			() => {
+				this.lateNative = null;
+				return false;
+			},
+		);
+		return this.lateNative;
+	}
+
+	private async lateNativeWithin(electron: object): Promise<FluxerVoiceNativeUnavailable | null> {
+		const enabling = this.enableLateNative(electron);
+		if (enabling === null) {
+			return unavailable(FluxerVoiceNativeUnavailableReason.PROBE_FAILED, null);
+		}
+		const deadline = startDeadline(this.deps.scheduler, FLUXER_VOICE_NATIVE_LATE_GRANT_WAIT_MS);
+		try {
+			const enabled = await deadline.race(enabling);
+			if (enabled === DEADLINE_EXPIRED) {
+				return unavailable(FluxerVoiceNativeUnavailableReason.NOT_GRANTED, FLUXER_VOICE_NATIVE_LATE_GRANT_DETAIL);
+			}
+			return enabled ? null : unavailable(FluxerVoiceNativeUnavailableReason.PROBE_FAILED, null);
+		} finally {
+			deadline.clear();
+		}
 	}
 
 	prewarm(electron: unknown): FluxerVoicePrewarmPath {
@@ -386,7 +438,15 @@ export class FluxerVoiceEngineSelector {
 
 	noteGrant(electron: unknown, nativeDesktop: boolean): FluxerVoicePrewarmPath | null {
 		this.deps.grants.write(nativeDesktop);
-		return nativeDesktop ? this.prewarm(electron) : null;
+		if (!nativeDesktop) {
+			return null;
+		}
+		if (!this.lateNativeEnabled) {
+			void this.enableLateNative(electron)?.then((enabled) => {
+				if (enabled) this.prewarm(electron);
+			});
+		}
+		return this.prewarm(electron);
 	}
 
 	async select(request: FluxerVoiceEngineRequest): Promise<FluxerVoiceEngineChoice> {
@@ -447,8 +507,11 @@ export class FluxerVoiceEngineSelector {
 		if (!request.nativeDesktop && !keptNative) {
 			return web(unavailable(FluxerVoiceNativeUnavailableReason.NOT_GRANTED, null));
 		}
-		if (!fluxerVoiceNativeProbePassed(electron)) {
-			return web(unavailable(FluxerVoiceNativeUnavailableReason.PROBE_FAILED, null));
+		if (!fluxerVoiceNativeProbePassed(electron) && !this.lateNativeEnabled) {
+			const late = await this.lateNativeWithin(electron);
+			if (late !== null) {
+				return web(late);
+			}
 		}
 		if (this.failure !== null) {
 			return web(this.failure);
@@ -642,10 +705,16 @@ function stopDetail(stop: NativeHostStop): string {
 	return stop.detail === null ? stop.cause : `${stop.cause}:${stop.detail}`;
 }
 
-export const browserNativeGrantStore: FluxerVoiceNativeGrantStore = Object.freeze({
+let nativeGrantStorage: Storage | null = null;
+
+export function setFluxerVoiceNativeGrantStorage(storage: Storage | null): void {
+	nativeGrantStorage = storage;
+}
+
+const browserNativeGrantStore: FluxerVoiceNativeGrantStore = Object.freeze({
 	read: () => {
 		try {
-			return window.localStorage.getItem(FLUXER_VOICE_NATIVE_GRANT_STORAGE_KEY) === '1';
+			return nativeGrantStorage?.getItem(FLUXER_VOICE_NATIVE_GRANT_STORAGE_KEY) === '1';
 		} catch {
 			return false;
 		}
@@ -653,9 +722,9 @@ export const browserNativeGrantStore: FluxerVoiceNativeGrantStore = Object.freez
 	write: (granted: boolean) => {
 		try {
 			if (granted) {
-				window.localStorage.setItem(FLUXER_VOICE_NATIVE_GRANT_STORAGE_KEY, '1');
+				nativeGrantStorage?.setItem(FLUXER_VOICE_NATIVE_GRANT_STORAGE_KEY, '1');
 			} else {
-				window.localStorage.removeItem(FLUXER_VOICE_NATIVE_GRANT_STORAGE_KEY);
+				nativeGrantStorage?.removeItem(FLUXER_VOICE_NATIVE_GRANT_STORAGE_KEY);
 			}
 		} catch {}
 	},
