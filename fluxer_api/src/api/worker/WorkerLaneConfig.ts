@@ -64,6 +64,7 @@ const LANE_CONFIG = {
 			'reconcileUserPayments',
 			'syncStripeCustomerEmail',
 			'bulkUpdateUserFlags',
+			'bulkUpdateUserBadges',
 			'bulkScheduleUserDeletion',
 			'bulkUpdateGuildFeatures',
 			'bulkAddGuildMembers',

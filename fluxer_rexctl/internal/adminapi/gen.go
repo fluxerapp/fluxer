@@ -145,6 +145,7 @@ const (
 	BulkDeleteUserMessages        AdminAclType = "bulk:delete:user_messages"
 	BulkDeleteUsers               AdminAclType = "bulk:delete:users"
 	BulkUpdateGuildFeatures       AdminAclType = "bulk:update:guild_features"
+	BulkUpdateUserBadges          AdminAclType = "bulk:update:user_badges"
 	BulkUpdateUserFlags           AdminAclType = "bulk:update:user_flags"
 	DiscoveryRemove               AdminAclType = "discovery:remove"
 	DiscoveryReview               AdminAclType = "discovery:review"
@@ -337,6 +338,8 @@ func (e AdminAclType) Valid() bool {
 	case BulkDeleteUsers:
 		return true
 	case BulkUpdateGuildFeatures:
+		return true
+	case BulkUpdateUserBadges:
 		return true
 	case BulkUpdateUserFlags:
 		return true

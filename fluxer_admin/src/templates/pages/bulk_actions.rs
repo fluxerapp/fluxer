@@ -3,7 +3,10 @@
 use crate::admin_flags::{DEPRECATED_GUILD_FEATURES, GUILD_FEATURES};
 use crate::{
     acl,
-    api::generated::types::EnforcementKindType,
+    api::{
+        generated::types::EnforcementKindType,
+        types::{AdminCustomBadge, BadgeChoices},
+    },
     config::AdminConfig,
     middleware::auth::AuthContext,
     templates::{
@@ -13,8 +16,9 @@ use crate::{
                 internal_note_field, radio_group, reason_select,
             },
             form::{
-                Checkbox, csrf_input, danger_button, form_actions, form_field_group, submit_button,
-                text_input, textarea_input,
+                Checkbox, FORM_INPUT_CLASS, FORM_LABEL_CLASS, csrf_input, danger_button,
+                form_actions, form_field_group, secondary_button, submit_button, text_input,
+                textarea_input,
             },
             page_container::page_header,
             section_card::section_card_simple,
@@ -32,7 +36,12 @@ fn guild_feature_label(feature: &str) -> String {
     }
 }
 
-pub fn bulk_actions_page(config: &AdminConfig, auth: &AuthContext, csrf_token: &str) -> Markup {
+pub fn bulk_actions_page(
+    config: &AdminConfig,
+    auth: &AuthContext,
+    csrf_token: &str,
+    user_badges: Option<&BadgeChoices>,
+) -> Markup {
     let base = &config.base_path;
     let admin_acls = auth.acls();
 
@@ -41,6 +50,9 @@ pub fn bulk_actions_page(config: &AdminConfig, auth: &AuthContext, csrf_token: &
         div class="space-y-6" {
             @if acl::has_permission(admin_acls, acl::BULK_UPDATE_USER_FLAGS) {
                 (bulk_update_user_flags_section(base, csrf_token))
+            }
+            @if acl::has_permission(admin_acls, acl::BULK_UPDATE_USER_BADGES) {
+                (bulk_update_user_badges_section(base, csrf_token, user_badges))
             }
             @if acl::has_permission(admin_acls, acl::BULK_UPDATE_GUILD_FEATURES) {
                 (bulk_update_guild_features_section(base, csrf_token))
@@ -116,6 +128,94 @@ fn bulk_update_user_flags_section(base: &str, csrf_token: &str) -> Markup {
                     (text_input("audit_log_reason", "Audit Log Reason (optional)", "", "Reason for this bulk operation"))
                     (form_actions(html! {
                         (submit_button("Update User Flags"))
+                    }))
+                }
+            }
+        },
+    )
+}
+
+fn user_badge_checkbox_grid(name: &str, badges: &[AdminCustomBadge]) -> Markup {
+    html! {
+        div class="grid grid-cols-1 gap-2 sm:grid-cols-2" {
+            @for badge in badges {
+                label class="flex items-center gap-2 text-sm text-neutral-800" {
+                    input type="checkbox" name=(name) value=(badge.id) class="h-4 w-4 rounded border-neutral-300";
+                    img src=(badge.image_url()) alt="" loading="lazy" class="h-5 w-5 object-contain";
+                    (badge.name)
+                }
+            }
+        }
+    }
+}
+
+fn user_badge_search(base: &str, choices: &BadgeChoices) -> Markup {
+    html! {
+        form method="get" action={(base) "/bulk-actions"} class="mb-4 flex flex-wrap items-end gap-2" {
+            label class="flex min-w-0 flex-1 flex-col gap-1" for="bulk-badge-search" {
+                span class=(FORM_LABEL_CLASS) { "Find badges" }
+                input type="search" id="bulk-badge-search" name="badge_q"
+                    value=(choices.query.as_deref().unwrap_or("")) maxlength="64"
+                    placeholder="Name or ID" class=(FORM_INPUT_CLASS);
+            }
+            (secondary_button("Search"))
+        }
+    }
+}
+
+fn bulk_update_user_badges_section(
+    base: &str,
+    csrf_token: &str,
+    user_badges: Option<&BadgeChoices>,
+) -> Markup {
+    section_card_simple(
+        "Bulk Update User Badges",
+        html! {
+            @if let Some(choices) = user_badges {
+                @if choices.more || choices.query.is_some() {
+                    (user_badge_search(base, choices))
+                }
+                @if choices.more {
+                    p class="mb-4 text-neutral-500 text-xs" { "More badges match. Search to narrow the list." }
+                }
+            }
+            form method="post" action={(base) "/bulk-actions?action=bulk-update-user-badges"} {
+                (csrf_input(csrf_token))
+                div class="space-y-4" {
+                    (textarea_input("user_ids", "User IDs (one per line)", "123456789\n987654321", "", 5, true))
+                    @match user_badges {
+                        None => {
+                            p class="text-neutral-500 text-sm" { "You need the badge list permission to pick badges." }
+                        }
+                        Some(choices) if choices.badges.is_empty() => {
+                            p class="text-neutral-500 text-sm" {
+                                @if choices.query.is_some() { "No user badges match the search." } @else {
+                                    "No user badges yet. "
+                                    a href={(base) "/badges?type=user"} class="text-blue-600 underline" { "Open badges" }
+                                }
+                            }
+                        }
+                        Some(choices) => {
+                            div {
+                                p class="font-semibold text-neutral-500 text-xs uppercase tracking-wide mb-2" {
+                                    "Badges to Add"
+                                }
+                                (user_badge_checkbox_grid("add_badge_ids[]", &choices.badges))
+                            }
+                            div {
+                                p class="font-semibold text-neutral-500 text-xs uppercase tracking-wide mb-2" {
+                                    "Badges to Remove"
+                                }
+                                (user_badge_checkbox_grid("remove_badge_ids[]", &choices.badges))
+                            }
+                        }
+                    }
+                    p class="text-neutral-500 text-xs" {
+                        "Other badges each user has stay. A user who would go over the badge limit is skipped and listed as failed."
+                    }
+                    (text_input("audit_log_reason", "Audit Log Reason (optional)", "", "Reason for this bulk operation"))
+                    (form_actions(html! {
+                        (submit_button("Update User Badges"))
                     }))
                 }
             }

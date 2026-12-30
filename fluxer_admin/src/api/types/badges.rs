@@ -188,6 +188,13 @@ pub struct BadgeAssignment {
     pub limit: u32,
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct BadgeChoices {
+    pub badges: Vec<AdminCustomBadge>,
+    pub more: bool,
+    pub query: Option<String>,
+}
+
 pub struct CustomBadgeFields {
     pub name: String,
     pub description: Option<String>,

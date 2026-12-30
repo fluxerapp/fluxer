@@ -25,6 +25,7 @@ import type {
 	CustomBadgeCatalogState,
 	InstanceConfigRepository,
 } from '@app/api/instance/InstanceConfigRepository';
+import type {User} from '@app/api/models/User';
 import {PROFILE_BADGE_ASSETS} from '@app/api/user/profile_badges/ProfileBadgeAssets';
 import type {UserRepository} from '@app/api/user/repositories/UserRepository';
 import {
@@ -275,17 +276,28 @@ export class AdminBadgeService {
 		badgeIds: ReadonlyArray<bigint>;
 		acls: ReadonlySet<string>;
 	}): Promise<UserMutationResponse> {
-		const {userRepository, cacheService, catalog} = this.deps;
-		const user = await userRepository.findUniqueAssert(params.userId);
-		await assertCustomBadgeIdsOfType(catalog, 'user', params.badgeIds);
-		const badgeIds = new Set(params.badgeIds);
+		const user = await this.deps.userRepository.findUniqueAssert(params.userId);
+		await assertCustomBadgeIdsOfType(this.deps.catalog, 'user', params.badgeIds);
+		const updatedUser = await this.writeUserBadges(user, new Set(params.badgeIds));
+		return {user: await mapUserToAdminResponse(updatedUser, this.deps.cacheService, params.acls)};
+	}
+
+	async changeUserBadges(params: {
+		userId: UserID;
+		addBadgeIds: ReadonlyArray<bigint>;
+		removeBadgeIds: ReadonlyArray<bigint>;
+	}): Promise<ReadonlySet<bigint>> {
+		const user = await this.deps.userRepository.findUniqueAssert(params.userId);
+		await assertCustomBadgeIdsOfType(this.deps.catalog, 'user', params.addBadgeIds);
+		const removed = new Set(params.removeBadgeIds);
+		const badgeIds = new Set([...user.badgeIds, ...params.addBadgeIds].filter((badgeId) => !removed.has(badgeId)));
+		return (await this.writeUserBadges(user, badgeIds)).badgeIds;
+	}
+
+	private async writeUserBadges(user: User, badgeIds: ReadonlySet<bigint>): Promise<User> {
+		const {userRepository, catalog} = this.deps;
 		assertCustomBadgeAssignmentLimit(user.badgeIds, badgeIds, (await catalog.state()).max_per_user);
-		const updatedUser = await userRepository.patchUpsert(
-			params.userId,
-			{badge_ids: badgeIds.size > 0 ? badgeIds : null},
-			user.toRow(),
-		);
-		return {user: await mapUserToAdminResponse(updatedUser, cacheService, params.acls)};
+		return userRepository.patchUpsert(user.id, {badge_ids: badgeIds.size > 0 ? new Set(badgeIds) : null}, user.toRow());
 	}
 
 	private async uploadImage(

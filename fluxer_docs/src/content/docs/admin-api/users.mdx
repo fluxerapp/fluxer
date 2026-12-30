@@ -963,7 +963,7 @@ The rate limit is 100 requests per minute, on the `admin:user:modify` bucket.
 
 <RouteHeader method="PATCH" path="/v1/admin/users/{user_id}/badges" auditReason />
 
-Replaces the [custom badges](/admin-api/badges/) given to the account and returns the account. You need `user:update:badges`.
+Replaces the [custom badges](/admin-api/badges/) given to the account and returns the account. You need `user:update:badges`. [Bulk jobs](/admin-api/bulk-jobs/) can give and take badges on many accounts.
 
 ### JSON body
 

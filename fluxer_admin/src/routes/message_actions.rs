@@ -205,6 +205,14 @@ pub(crate) async fn bulk_actions_post(
                 .bulk_update_user_flags(&user_ids, &add, &remove, audit_log_reason.as_deref())
                 .await
         }
+        "bulk-update-user-badges" => {
+            let user_ids = form.list_values_any(&["user_ids[]", "user_ids"]);
+            let add = form.list_values_any(&["add_badge_ids[]", "add_badge_ids"]);
+            let remove = form.list_values_any(&["remove_badge_ids[]", "remove_badge_ids"]);
+            client
+                .bulk_update_user_badges(&user_ids, &add, &remove, audit_log_reason.as_deref())
+                .await
+        }
         "bulk-update-guild-features" => {
             let guild_ids = form.list_values_any(&["guild_ids[]", "guild_ids"]);
             let mut add = form.list_values_any(&["add_features[]", "add_features"]);
