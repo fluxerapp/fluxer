@@ -26,6 +26,7 @@
 	--chat-horizontal-padding: 1rem;
 	box-sizing: border-box;
 	overflow: hidden;
+	font-size: var(--font-size, 1rem);
 }
 
 .previewContainerCompact .previewMessagesContainer,
