@@ -111,7 +111,7 @@ A new instance lets only people with an invite link create an account, and rexct
 
 rexctl keeps your settings in its own record and writes the settings file Fluxer reads. On Docker or Podman that file is inside the container, and the instance folder has no settings file. `rexctl config list` shows your settings. Change them only through rexctl, with `rexctl config set` and the other commands, so the next upgrade keeps your changes.
 
-After `rexctl detach` or `rexctl migrate --to compose`, `fluxer.env` in the instance folder is the only settings file, and docker compose passes it to Fluxer. A `config/fluxer.env` that an older rexctl left there is a copy Fluxer doesn't read, and you can delete it. `rexctl status` shows which file Fluxer runs from.
+After `rexctl detach` or `rexctl migrate --to compose`, the settings file in the instance folder is the only one, and docker compose passes it to Fluxer. A copy that an older rexctl left in the `config` folder isn't read by Fluxer, and you can delete it. `rexctl status` shows which file Fluxer runs from.
 
 ## Stop using rexctl
 
