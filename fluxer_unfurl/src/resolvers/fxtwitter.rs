@@ -210,8 +210,8 @@ fn build_api_branding(url: &Url, page: Option<&PageMetadata>) -> Branding {
     let is = |domains: &[&str]| domains.contains(&host.as_str());
 
     let default = Branding {
-        text: "FixupX".to_owned(),
-        icon_url: "https://assets.fxembed.com/logos/fixupx64.png".to_owned(),
+        text: "FxTwitter".to_owned(),
+        icon_url: "https://assets.fxembed.com/logos/fxtwitter64.png".to_owned(),
     };
 
     if is(&["fixupx.com", "xfixup.com"]) {
