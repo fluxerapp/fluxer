@@ -2,7 +2,11 @@
 
 import {createChannelID} from '@app/api/BrandedTypes';
 import {LoginRequired} from '@app/api/middleware/AuthMiddleware';
-import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
+import {
+	chargeRouteRateLimit,
+	chargeSharedRouteRateLimit,
+	RateLimitMiddleware,
+} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
@@ -19,7 +23,7 @@ export function SoundboardSendController(app: HonoApp) {
 	app.post(
 		'/channels/:channel_id/send-soundboard-sound',
 		SoundboardRouteGate,
-		RateLimitMiddleware(RateLimitConfigs.VOICE_SOUNDBOARD_SOUND_SEND),
+		RateLimitMiddleware(RateLimitConfigs.VOICE_SOUNDBOARD_SOUND_SEND, {skipRouteLimit: async () => true}),
 		LoginRequired,
 		Validator('param', ChannelIdParam),
 		Validator('json', SoundboardSoundSendRequest),
@@ -40,6 +44,10 @@ export function SoundboardSendController(app: HonoApp) {
 				channelId: createChannelID(ctx.req.valid('param').channel_id),
 				soundId: sound_id,
 				sourceGuildId: source_guild_id ?? null,
+				chargeSend: async () => {
+					await chargeRouteRateLimit(ctx, RateLimitConfigs.VOICE_SOUNDBOARD_SOUND_SEND, 1);
+					await chargeSharedRouteRateLimit(ctx, RateLimitConfigs.VOICE_SOUNDBOARD_CHANNEL_SEND);
+				},
 			});
 			return ctx.body(null, 204);
 		},

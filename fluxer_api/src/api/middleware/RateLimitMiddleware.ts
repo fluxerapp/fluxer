@@ -122,13 +122,17 @@ function getGlobalRateLimit(ctx: Context<HonoEnv>): number {
 	return 50;
 }
 
-function resolveBucket(bucket: string, clientId: string, ctx: Context<HonoEnv>): string {
+function resolveBucketParams(bucket: string, ctx: Context<HonoEnv>): string {
 	let resolved = bucket;
 	const params = ctx.req.param();
 	for (const [key, value] of Object.entries(params)) {
 		resolved = resolved.replace(`:${key}`, String(value));
 	}
-	return `${clientId}:${resolved}`;
+	return resolved;
+}
+
+function resolveBucket(bucket: string, clientId: string, ctx: Context<HonoEnv>): string {
+	return `${clientId}:${resolveBucketParams(bucket, ctx)}`;
 }
 
 function getBucketHash(bucket: string): string {
@@ -192,6 +196,19 @@ export async function chargeRouteRateLimit(
 	);
 	const denied = results.find((result) => !result.allowed);
 	if (denied) throw bucketRateLimitError(denied, getBucketHash(routeConfig.bucket), routeConfig.scope ?? 'user');
+}
+
+export async function chargeSharedRouteRateLimit(
+	ctx: Context<HonoEnv>,
+	routeConfig: RouteRateLimitConfig,
+): Promise<void> {
+	const rateLimitService = enforcingRateLimitService(ctx);
+	if (!rateLimitService) return;
+	const result = await rateLimitService.checkBucketLimit(
+		resolveBucketParams(routeConfig.bucket, ctx),
+		routeConfig.config,
+	);
+	if (!result.allowed) throw bucketRateLimitError(result, getBucketHash(routeConfig.bucket), 'shared');
 }
 
 interface RateLimitMiddlewareOptions {

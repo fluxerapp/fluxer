@@ -23,6 +23,7 @@ const logger = new Logger('SoundboardPlaybackEngine');
 const BUFFER_CACHE_LIMIT = 32;
 const DECODE_SAMPLE_RATE_HZ = 48_000;
 const GAIN_RAMP_SECONDS = 0.01;
+const MAX_CONCURRENT_SOUNDS_PER_CHANNEL = 3;
 
 interface SoundboardEffectPlayback {
 	userId: string;
@@ -46,6 +47,34 @@ interface VoiceOutputPlayback {
 class SoundboardPlaybackEngine {
 	private decodeContext: OfflineAudioContext | null = null;
 	private bufferCache: Map<string, AudioBuffer> = new Map();
+	private readonly playingByChannel = new Map<string, Map<string, VoiceOutputPlayback>>();
+
+	private claimSlot(effect: SoundboardEffectPlayback): boolean {
+		const playing = this.playingByChannel.get(effect.channelId);
+		if (!playing) return true;
+		const previous = playing.get(effect.userId);
+		if (previous) {
+			playing.delete(effect.userId);
+			previous.stop();
+		}
+		return playing.size < MAX_CONCURRENT_SOUNDS_PER_CHANNEL;
+	}
+
+	private holdSlot(effect: SoundboardEffectPlayback, playback: VoiceOutputPlayback): void {
+		let playing = this.playingByChannel.get(effect.channelId);
+		if (!playing) {
+			playing = new Map();
+			this.playingByChannel.set(effect.channelId, playing);
+		}
+		playing.set(effect.userId, playback);
+	}
+
+	private releaseSlot(effect: SoundboardEffectPlayback, playback: VoiceOutputPlayback | null): void {
+		const playing = this.playingByChannel.get(effect.channelId);
+		if (!playing || playback === null || playing.get(effect.userId) !== playback) return;
+		playing.delete(effect.userId);
+		if (playing.size === 0) this.playingByChannel.delete(effect.channelId);
+	}
 
 	private ensureDecodeContext(): OfflineAudioContext | null {
 		if (this.decodeContext) return this.decodeContext;
@@ -194,8 +223,15 @@ class SoundboardPlaybackEngine {
 				if (effectToken !== null) SoundboardEffects.clear(effect.userId, effectToken);
 			},
 		);
+		if (!this.claimSlot(effect)) {
+			stopFollowing();
+			return;
+		}
 		try {
-			playback = this.startOnVoiceOutput(buffer, gainOf(), stopFollowing);
+			playback = this.startOnVoiceOutput(buffer, gainOf(), () => {
+				stopFollowing();
+				this.releaseSlot(effect, playback);
+			});
 		} catch (error) {
 			stopFollowing();
 			logger.warn('Failed to play a soundboard sound', {soundId: effect.soundId, error});
@@ -205,6 +241,7 @@ class SoundboardPlaybackEngine {
 			stopFollowing();
 			return;
 		}
+		this.holdSlot(effect, playback);
 		effectToken = SoundboardEffects.show(effect.userId, effect.soundId, effect.emoji, buffer.duration * 1000);
 	}
 
