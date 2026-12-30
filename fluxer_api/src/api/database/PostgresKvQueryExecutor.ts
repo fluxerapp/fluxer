@@ -97,7 +97,7 @@ interface QueryShape {
 }
 
 interface PlanFragments {
-	using: string;
+	source: string;
 	predicate: string;
 	params: Array<unknown>;
 }
@@ -681,38 +681,35 @@ export function buildCandidatePlan(meta: KvQueryMeta, params: CassandraParams): 
 	return {candidates: {kind: 'scan'}, exact: planIsExact(meta, shape, [])};
 }
 
-function rangeFragments(group: RangeGroup): PlanFragments {
+function rangeFragments(table: string, group: RangeGroup): PlanFragments {
 	return {
-		using: 'unnest($2::text[], $3::text[]) AS r(lo, hi)',
-		predicate: ' AND kv.row_key COLLATE "C" >= r.lo AND kv.row_key COLLATE "C" < r.hi',
+		source: `unnest($2::text[], $3::text[]) AS r(lo, hi) CROSS JOIN LATERAL (SELECT * FROM ${table} WHERE table_name = $1 AND row_key COLLATE "C" >= r.lo AND row_key COLLATE "C" < r.hi OFFSET 0) kv`,
+		predicate: '',
 		params: [group.lowerBounds, group.upperBounds],
 	};
 }
 
-function fromPlan(table: string, fragments: PlanFragments): string {
-	return fragments.using === '' ? `${table} kv` : `${table} kv, ${fragments.using}`;
-}
-
-function planFragments(plan: Exclude<CandidatePlan, {kind: 'rangeGroups'}>): PlanFragments {
+function planFragments(table: string, plan: Exclude<CandidatePlan, {kind: 'rangeGroups'}>): PlanFragments {
+	const source = `${table} kv`;
 	switch (plan.kind) {
 		case 'rowKeys':
-			return {using: '', predicate: ' AND kv.row_key = ANY($2::text[])', params: [plan.rowKeys]};
+			return {source, predicate: ' AND kv.row_key = ANY($2::text[])', params: [plan.rowKeys]};
 		case 'range':
 			return {
-				using: '',
+				source,
 				predicate: ' AND kv.row_key COLLATE "C" >= $2 AND kv.row_key COLLATE "C" < $3',
 				params: [plan.lowerBound, plan.upperBound],
 			};
 		case 'ranges':
-			return rangeFragments(plan);
+			return rangeFragments(table, plan);
 		default:
-			return {using: '', predicate: '', params: []};
+			return {source, predicate: '', params: []};
 	}
 }
 
-function planFragmentGroups(plan: CandidatePlan): Array<PlanFragments> {
-	if (plan.kind === 'rangeGroups') return plan.groups.map(rangeFragments);
-	return [planFragments(plan)];
+function planFragmentGroups(table: string, plan: CandidatePlan): Array<PlanFragments> {
+	if (plan.kind === 'rangeGroups') return plan.groups.map((group) => rangeFragments(table, group));
+	return [planFragments(table, plan)];
 }
 
 function logDebug(details: Record<string, unknown>, message: string): void {
@@ -959,7 +956,7 @@ function jsonbSortIndexNames(kvTable: string): Array<string> {
 }
 
 function retiredIndexNames(kvTable: string): Array<string> {
-	return [...jsonbSortIndexNames(kvTable), `${kvTable}_partition_row_idx`];
+	return [...jsonbSortIndexNames(kvTable), `${kvTable}_partition_row_idx`, `${kvTable}_partition_lookup_idx`];
 }
 
 async function repairInvalidPostgresKvIndexes(db: PostgresQueryable, kvTable: string): Promise<void> {
@@ -1785,7 +1782,7 @@ DO UPDATE SET partition_key = EXCLUDED.partition_key, row_data = CASE WHEN ${EXP
 		name: string,
 	): Promise<Array<StoredRow>> {
 		const result = await db.query<StoredRow>(
-			`SELECT kv.row_key, kv.row_data FROM ${fromPlan(this.table, fragments)} WHERE kv.table_name = $1${fragments.predicate} AND (kv.expires_at IS NULL OR kv.expires_at > now())`,
+			`SELECT kv.row_key, kv.row_data FROM ${fragments.source} WHERE kv.table_name = $1${fragments.predicate} AND (kv.expires_at IS NULL OR kv.expires_at > now())`,
 			[meta.table.name, ...fragments.params],
 			name,
 		);
@@ -1795,7 +1792,7 @@ DO UPDATE SET partition_key = EXCLUDED.partition_key, row_data = CASE WHEN ${EXP
 	private async candidates(meta: KvQueryMeta, plan: QueryPlan, db: PostgresQueryable): Promise<Array<StoredRow>> {
 		if (plan.candidates.kind === 'none') return [];
 		if (plan.candidates.kind === 'scan') logFullScan(meta);
-		const groups = planFragmentGroups(plan.candidates);
+		const groups = planFragmentGroups(this.table, plan.candidates);
 		const name = planStatementName('kv_sel', plan.candidates);
 		if (groups.length === 1) return this.candidateGroup(meta, groups[0]!, db, name);
 		const byRowKey = new Map<string, StoredRow>();
@@ -1883,9 +1880,9 @@ DO UPDATE SET partition_key = EXCLUDED.partition_key, row_data = CASE WHEN ${EXP
 		if (plan.candidates.kind === 'none') return [{count: 0}];
 		if (plan.candidates.kind === 'scan') logFullScan(meta);
 		let total = 0;
-		for (const fragments of planFragmentGroups(plan.candidates)) {
+		for (const fragments of planFragmentGroups(this.table, plan.candidates)) {
 			const result = await db.query<{count: string}>(
-				`SELECT count(*) AS count FROM ${fromPlan(this.table, fragments)} WHERE kv.table_name = $1${fragments.predicate} AND (kv.expires_at IS NULL OR kv.expires_at > now())`,
+				`SELECT count(*) AS count FROM ${fragments.source} WHERE kv.table_name = $1${fragments.predicate} AND (kv.expires_at IS NULL OR kv.expires_at > now())`,
 				[meta.table.name, ...fragments.params],
 				planStatementName('kv_count', plan.candidates),
 			);
@@ -2130,9 +2127,13 @@ DO UPDATE SET row_data = kv.row_data || jsonb_build_object($6::text, jsonb_build
 		if (plan.candidates.kind === 'none') return;
 		if (plan.exact) {
 			if (plan.candidates.kind === 'scan') logFullScan(meta);
-			for (const fragments of planFragmentGroups(plan.candidates)) {
+			const ranged = plan.candidates.kind === 'ranges' || plan.candidates.kind === 'rangeGroups';
+			for (const fragments of planFragmentGroups(this.table, plan.candidates)) {
+				const live = `kv.table_name = $1${fragments.predicate} AND (kv.expires_at IS NULL OR kv.expires_at > now())`;
 				await db.query(
-					`DELETE FROM ${this.table} kv${fragments.using === '' ? '' : ` USING ${fragments.using}`} WHERE kv.table_name = $1${fragments.predicate} AND (kv.expires_at IS NULL OR kv.expires_at > now())`,
+					ranged
+						? `DELETE FROM ${this.table} WHERE table_name = $1 AND row_key = ANY(ARRAY(SELECT kv.row_key FROM ${fragments.source} WHERE ${live}))`
+						: `DELETE FROM ${this.table} kv WHERE ${live}`,
 					[meta.table.name, ...fragments.params],
 					planStatementName('kv_del', plan.candidates),
 				);

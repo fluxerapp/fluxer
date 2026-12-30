@@ -495,6 +495,7 @@ pub struct KvClient {
     get_rows_sql: String,
     get_partition_rows_sql: String,
     get_ordered_rows_sql: String,
+    get_prefixed_rows_sql: String,
     delete_row_sql: String,
     table: String,
     sort_ids: Arc<SortIdState>,
@@ -517,6 +518,9 @@ impl KvClient {
             ),
             get_ordered_rows_sql: format!(
                 "SELECT row_key, row_data FROM {table} WHERE table_name = $1 AND partition_key = $2 AND (expires_at IS NULL OR expires_at > now())"
+            ),
+            get_prefixed_rows_sql: format!(
+                r#"SELECT kv.row_key, kv.row_data FROM unnest($2::text[], $3::text[]) AS r(lo, hi) CROSS JOIN LATERAL (SELECT row_key, row_data FROM {table} WHERE table_name = $1 AND row_key COLLATE "C" >= r.lo AND row_key COLLATE "C" < r.hi AND (expires_at IS NULL OR expires_at > now()) OFFSET 0) kv"#
             ),
             delete_row_sql: format!("DELETE FROM {table} WHERE table_name = $1 AND row_key = $2"),
             table,
@@ -569,7 +573,6 @@ impl KvClient {
         table_name: &str,
         field_name: &str,
     ) -> anyhow::Result<(String, String)> {
-        let base = &self.get_ordered_rows_sql;
         if field_name == "message_id"
             && let Some(sorted) = POSTGRES_KV_SORT_ID_TABLES
                 .iter()
@@ -577,11 +580,14 @@ impl KvClient {
             && self.sort_ids_ready(client).await
         {
             return Ok((
-                format!("{base} AND table_name = '{sorted}'"),
+                format!("{} AND table_name = '{sorted}'", self.get_ordered_rows_sql),
                 "sort_id".to_owned(),
             ));
         }
-        Ok((base.clone(), json_field_expr(field_name)?))
+        Ok((
+            self.get_partition_rows_sql.clone(),
+            json_field_expr(field_name)?,
+        ))
     }
 
     async fn query_rows(
@@ -762,30 +768,30 @@ impl KvClient {
         Ok(rows.into_iter().map(row_key_and_data).collect())
     }
 
-    pub async fn get_partition_rows_by_bigint_field_values(
+    pub async fn get_rows_by_key_prefixes(
         &self,
         table_name: &str,
-        partition_key: &str,
-        field_name: &str,
-        values: &[i64],
+        prefixes: &[String],
     ) -> anyhow::Result<Vec<(String, Value)>> {
-        if values.is_empty() {
+        if prefixes.is_empty() {
             return Ok(Vec::new());
         }
+        let mut lower_bounds = prefixes.to_vec();
+        lower_bounds.sort_unstable();
+        lower_bounds.dedup();
+        let upper_bounds = lower_bounds
+            .iter()
+            .map(|prefix| format!("{prefix} "))
+            .collect::<Vec<_>>();
         let client = self.pool.get().await?;
-        let (base, field_expr) = self
-            .ordered_rows_sql(&client, table_name, field_name)
-            .await?;
-        let sql = format!("{base} AND {field_expr} = ANY($3::bigint[])");
         let rows = self
-            .query_dynamic_rows(
+            .query_rows(
                 &client,
-                &sql,
-                field_name,
+                &self.get_prefixed_rows_sql,
                 &[
                     (&table_name, Type::TEXT),
-                    (&partition_key, Type::TEXT),
-                    (&values, Type::INT8_ARRAY),
+                    (&lower_bounds, Type::TEXT_ARRAY),
+                    (&upper_bounds, Type::TEXT_ARRAY),
                 ],
             )
             .await?;

@@ -1011,15 +1011,11 @@ impl PostgresCountStore {
         bucket: i32,
         message_ids: &[i64],
     ) -> anyhow::Result<Vec<Value>> {
-        let rows = self
-            .kv
-            .get_partition_rows_by_bigint_field_values(
-                table,
-                &Self::partition(channel_id, bucket)?,
-                "message_id",
-                message_ids,
-            )
-            .await?;
+        let prefixes = message_ids
+            .iter()
+            .map(|message_id| Self::state_key((channel_id, bucket, *message_id)))
+            .collect::<anyhow::Result<Vec<_>>>()?;
+        let rows = self.kv.get_rows_by_key_prefixes(table, &prefixes).await?;
         Ok(rows.into_iter().map(|(_, row)| row).collect())
     }
 
