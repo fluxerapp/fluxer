@@ -316,7 +316,7 @@ export function createInitializer(config: APIConfig, logger: LoggerInterface): (
 			if (config.instance.selfHosted) {
 				await removeStoredSyntheticUsers(getUserRepository(), logger);
 			}
-			if (config.voice.enabled && config.voice.defaultRegion) {
+			if (config.voice.enabled) {
 				const voiceDataInitializer = new VoiceDataInitializer();
 				await voiceDataInitializer.initialize();
 				await ensureVoiceResourcesInitialized();
