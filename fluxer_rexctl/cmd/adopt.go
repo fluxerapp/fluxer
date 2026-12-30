@@ -65,7 +65,6 @@ type adoption struct {
 	composed rt.Composed
 	tool     string
 	unknown  []string
-	config   bool
 }
 
 func runAdopt(ctx context.Context, app *App, dryRun bool) error {
@@ -362,8 +361,6 @@ func secretKeys() []string {
 }
 
 func (a *adoption) takeOver(ctx context.Context, app *App) error {
-	_, err := os.Stat(rt.ConfigDir(a.inst))
-	a.config = err == nil
 	for _, d := range []string{instance.StateDirName, instance.BackupsDir} {
 		if err := os.MkdirAll(a.inst.Path(d), 0o700); err != nil {
 			return err
@@ -412,11 +409,6 @@ func (a *adoption) rollBack(ctx context.Context, app *App, cause error) error {
 		}
 	} else if err := os.RemoveAll(a.inst.StateDir()); err != nil {
 		u.Detail("%v", err)
-	}
-	if !a.config {
-		if err := os.RemoveAll(rt.ConfigDir(a.inst)); err != nil {
-			u.Detail("%v", err)
-		}
 	}
 	if err := a.composed.Project.Start(bg); err != nil {
 		return rt.ContainerError(errors.Join(cause, err), fmt.Sprintf("rexctl couldn't start Fluxer in its own container, and couldn't start it again with %s. Run %s up -d in %s.", a.tool, a.tool, a.dir))

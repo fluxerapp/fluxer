@@ -107,9 +107,11 @@ A new instance lets only people with an invite link create an account, and rexct
 
 `--help` on any command prints [its flags](/operator/rexctl/). On systemd, root manages the instance, so run every rexctl command with `sudo`. On Docker or Podman, run rexctl as the account that installed Fluxer, and leave out `sudo` with Podman without root. When a command needs root, rexctl offers to run itself with `sudo`.
 
-rexctl keeps its own record of each install and the settings file it writes.
+## Where settings live
 
-Change them only through rexctl, with `rexctl config set` and the other commands, so the next upgrade keeps your changes.
+rexctl keeps your settings in its own record and writes the settings file Fluxer reads. On Docker or Podman that file is inside the container, and the instance folder has no settings file. `rexctl config list` shows your settings. Change them only through rexctl, with `rexctl config set` and the other commands, so the next upgrade keeps your changes.
+
+After `rexctl detach` or `rexctl migrate --to compose`, the settings file in the instance folder is the only one, and docker compose passes it to Fluxer. A copy that an older rexctl left in the `config` folder isn't read by Fluxer, and you can delete it. `rexctl status` shows which file Fluxer runs from.
 
 ## Stop using rexctl
 

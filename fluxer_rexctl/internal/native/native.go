@@ -557,6 +557,8 @@ func fluxerdSecrets() []string {
 	return keys
 }
 
+func WrittenByRexctl(env map[string]string) bool { return env[installMethodEnv] == installedByRexctl }
+
 func (s *Stack) ReadSecrets() (map[string]string, error) {
 	return envfile.LoadRaw(s.SecretsFile())
 }

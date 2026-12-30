@@ -435,6 +435,9 @@ func showStatus(ctx context.Context, app *App, inst *instance.Instance, r rt.Run
 	var ej *instance.EjectedError
 	if errors.As(inst.Managed(), &ej) {
 		app.UI.Info("%s %s", ej.Error(), ej.Fix())
+		if path, ok := rt.HostCopyLeft(inst); ok {
+			app.UI.Info("Fluxer doesn't read %s. It's an old copy from rexctl, and you can delete it.", path)
+		}
 	}
 	if u := inst.State.Upgrade; u != nil && ej == nil && !inst.Busy() {
 		app.UI.Warn(fmt.Sprintf("The upgrade to %s didn't finish.", u.To), release.UnfinishedFix(u))
