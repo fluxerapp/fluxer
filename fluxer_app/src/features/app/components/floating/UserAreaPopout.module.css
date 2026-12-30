@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
+.container {
+	--popout-available-height: none;
+}
+
 .customStatusRow {
 	display: flex;
 	align-items: center;

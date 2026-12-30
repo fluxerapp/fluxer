@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 
 .headerSection {
+	flex-shrink: 0;
 	height: 8.75rem;
 	position: relative;
 }
