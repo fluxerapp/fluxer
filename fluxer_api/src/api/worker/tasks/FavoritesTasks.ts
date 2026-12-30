@@ -3,8 +3,8 @@
 import {createAttachmentID, createFavoriteItemID, createUserID, type UserID} from '@app/api/BrandedTypes';
 import {fetchMany, hasDatabaseQueryExecutor} from '@app/api/database/CassandraQueryExecution';
 import {Db} from '@app/api/database/CassandraTypes';
+import {favoriteGifEntries} from '@app/api/favorites/FavoritesBackfill';
 import {FAVORITES_BACKFILL_USERS_PER_SECOND} from '@app/api/favorites/FavoritesConfig';
-import {favoriteGifEntries} from '@app/api/favorites/FavoritesGifSync';
 import {enqueueFavoritesBackfillSweep} from '@app/api/favorites/FavoritesJobs';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
 import {favoritesSearchDocument} from '@app/api/favorites/FavoritesSearch';
@@ -20,7 +20,6 @@ import {z} from 'zod';
 const SnowflakeString = z.string().regex(/^\d{1,20}$/);
 const UserPayload = z.object({userId: SnowflakeString});
 const ItemPayload = z.object({userId: SnowflakeString, itemId: SnowflakeString});
-const GifSyncPayload = z.object({userId: SnowflakeString, allowRemovals: z.boolean()});
 const SweepPayload = z.object({cursor: z.string().max(64).optional()});
 const SourcesGonePayload = z.object({attachmentIds: z.array(SnowflakeString).min(1).max(1000)});
 
@@ -136,16 +135,6 @@ export const favoritesBackfillSweep: WorkerTaskHandler = async (payload) => {
 		after = page.last;
 	}
 	await enqueueFavoritesBackfillSweep(`${source}:${after ?? ''}`);
-};
-
-export const favoritesGifMirror: WorkerTaskHandler = async (payload) => {
-	const userId = createUserID(BigInt(UserPayload.parse(payload).userId));
-	await favorites().gifSync.mirror(userId);
-};
-
-export const favoritesApplyGifSync: WorkerTaskHandler = async (payload) => {
-	const parsed = GifSyncPayload.parse(payload);
-	await favorites().gifSync.reconcile(createUserID(BigInt(parsed.userId)), parsed.allowRemovals);
 };
 
 export const favoritesResolveItem: WorkerTaskHandler = async (payload) => {

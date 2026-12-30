@@ -6,7 +6,6 @@ import {Logger} from '@app/api/Logger';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import type {WorkerJobOptions} from '@pkgs/worker/src/contracts/WorkerTypes';
 
-const GIF_MIRROR_DEBOUNCE_MS = 1000;
 const SOURCE_CHECK_INTERVAL_SECONDS = 6 * 60 * 60;
 
 async function workerService() {
@@ -22,15 +21,6 @@ function enqueue(task: WorkerTaskName, payload: Record<string, unknown>, options
 
 function enqueueQuietly(task: WorkerTaskName, payload: Record<string, unknown>, options?: WorkerJobOptions): void {
 	enqueue(task, payload, options).catch((error) => Logger.warn({error, task}, 'Failed to enqueue a favorites job'));
-}
-
-function debounced(prefix: string, userId: UserID, windowMs: number): WorkerJobOptions {
-	const window = Math.floor(Date.now() / windowMs);
-	return {
-		jobKey: `${prefix}-${userId}-${window}`,
-		runAt: new Date((window + 1) * windowMs),
-		skipLedger: true,
-	};
 }
 
 export function enqueueFavoritesBackfillUser(userId: UserID, delayMs = 0): Promise<void> {
@@ -50,22 +40,6 @@ export function enqueueFavoritesBackfillSweep(cursor?: string): Promise<void> {
 		jobKey: `favorites-backfill-sweep-${cursor ?? 'start'}`,
 		runAt: cursor ? new Date(Date.now() + 1000) : undefined,
 	});
-}
-
-export function enqueueFavoritesGifMirror(userId: UserID): void {
-	enqueueQuietly(
-		'favoritesGifMirror',
-		{userId: userId.toString()},
-		debounced('favorites-gif-mirror', userId, GIF_MIRROR_DEBOUNCE_MS),
-	);
-}
-
-export function enqueueFavoritesGifSync(userId: UserID, allowRemovals: boolean): Promise<void> {
-	return enqueue(
-		'favoritesApplyGifSync',
-		{userId: userId.toString(), allowRemovals},
-		{jobKey: `favorites-gifsync-${userId}`, skipLedger: true},
-	);
 }
 
 export function enqueueFavoritesReindex(userId: UserID): void {

@@ -12,15 +12,13 @@ import {
 } from '@app/api/BrandedTypes';
 import type {ChannelOverride, UserGuildSettingsRow} from '@app/api/database/types/UserTypes';
 import {type ThreadViewer, userViewerActive} from '@app/api/experiment/ChannelThreadsGate';
-import {diffGifEntries, favoriteGifEntries} from '@app/api/favorites/FavoritesGifSync';
-import {enqueueFavoritesGifMirror, enqueueFavoritesGifSync} from '@app/api/favorites/FavoritesJobs';
 import {getFavorites} from '@app/api/favorites/FavoritesModule';
+import {isBackfilled} from '@app/api/favorites/FavoritesStateStore';
 import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import {guildVisitRepository} from '@app/api/guild/visits/GuildVisitorAccess';
 import {emitProductEvent} from '@app/api/infrastructure/events/ProductEvents';
 import type {IGatewayService} from '@app/api/infrastructure/IGatewayService';
 import type {UserCacheService} from '@app/api/infrastructure/UserCacheService';
-import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
 import {createLimitMatchContext} from '@app/api/limits/LimitMatchContextBuilder';
@@ -324,16 +322,18 @@ export class UserAccountSettingsService {
 			) {
 				throw new SyncedPreferencesConflictError();
 			}
-			updatedRowData.synced_preferences = normalizeSyncedPreferencesSnapshot(data.synced_preferences);
+			const preferences = decodeSyncedPreferencesSnapshot(data.synced_preferences);
+			if (preferences?.favoriteGifs?.entries.length && (await this.legacyGifsImported(userId))) {
+				dropLegacyFavoriteGifs(preferences);
+			}
+			updatedRowData.synced_preferences =
+				preferences === null ? null : encodeSyncedPreferences(withRetiredNagbarsDismissed(preferences));
 		}
 		const updatedSettings = await this.deps.userAccountRepository.upsertSettings(
 			updatedRowData,
 			currentSettings.toRow(),
 		);
 		await this.deps.updatePropagator.dispatchUserSettingsUpdate({userId, settings: updatedSettings});
-		if (data.synced_preferences !== undefined) {
-			await this.applyFavoriteGifChanges(userId, currentSettings.syncedPreferences, updatedSettings.syncedPreferences);
-		}
 		if (updatedSettings.profilePrivacy !== currentSettings.profilePrivacy) {
 			emitProductEvent('user.preferences.changed', {user_id: userId.toString(), fields: ['profile_privacy']});
 		}
@@ -351,22 +351,11 @@ export class UserAccountSettingsService {
 		return updatedSettings;
 	}
 
-	private async applyFavoriteGifChanges(userId: UserID, stored: string, next: string): Promise<void> {
-		if (stored === next) return;
-		const {added, removed} = diffGifEntries(favoriteGifEntries(stored), favoriteGifEntries(next), true);
-		if (removed.length > 0) enqueueFavoritesGifMirror(userId);
-		if (added.length === 0) return;
-		if (added.length > INLINE_GIF_CHANGES) {
-			await enqueueFavoritesGifSync(userId, false);
-			return;
-		}
-		const user = await this.deps.userAccountRepository.findUnique(userId);
-		if (!user) return;
-		await getFavorites()
-			.gifSync.applyDiff(user, {added, removed: []})
-			.catch((error) =>
-				Logger.warn({error, userId: userId.toString()}, 'Failed to apply favourite GIF changes to Favorites'),
-			);
+	private async legacyGifsImported(userId: UserID): Promise<boolean> {
+		const state = await getFavorites()
+			.service.repository.getState(userId)
+			.catch(() => null);
+		return state !== null && isBackfilled(state);
 	}
 
 	async updateGuildSettings(params: {
@@ -630,13 +619,18 @@ export class UserAccountSettingsService {
 	}
 }
 
-const INLINE_GIF_CHANGES = 50;
-
 function hashSyncedPreferencesSnapshot(stored: string): string {
 	return createHash('sha256').update(Buffer.from(stored, 'base64')).digest('hex');
 }
 
-function normalizeSyncedPreferencesSnapshot(value: string | null | undefined): string | null {
+function dropLegacyFavoriteGifs(preferences: SyncedPreferences): void {
+	const gifs = preferences.favoriteGifs;
+	if (!gifs) return;
+	gifs.entries = [];
+	if (!gifs.saveAsSavedMedia && !gifs.seenFirstTimePrompt) preferences.favoriteGifs = undefined;
+}
+
+function decodeSyncedPreferencesSnapshot(value: string | null | undefined): SyncedPreferences | null {
 	if (value == null || value === '') return null;
 	if (encodedSyncedPreferencesByteLength(value) > SYNCED_PREFERENCES_MAX_BYTES) {
 		throw ValidationError.fromPath(
@@ -655,5 +649,5 @@ function normalizeSyncedPreferencesSnapshot(value: string | null | undefined): s
 			error instanceof Error ? error.message : 'invalid synced_preferences encoding',
 		);
 	}
-	return encodeSyncedPreferences(withRetiredNagbarsDismissed(decoded));
+	return decoded;
 }

@@ -8,18 +8,7 @@ import type {FavoriteMemeRepository} from '@app/api/favorite_meme/FavoriteMemeRe
 import {FavoritesSurface, hasSurface, kindFor} from '@app/api/favorites/FavoriteItem';
 import {FAVORITES_INLINE_BACKFILL_LIMIT} from '@app/api/favorites/FavoritesConfig';
 import {favoriteCopyGraceFloor} from '@app/api/favorites/FavoritesCopyDecay';
-import {
-	diffGifEntries,
-	type FavoritesGifSync,
-	favoriteGifEntries,
-	gifEntryToRowFields,
-	hashGifEntries,
-} from '@app/api/favorites/FavoritesGifSync';
-import {
-	enqueueFavoritesBackfillUser,
-	enqueueFavoritesGifMirror,
-	enqueueFavoritesResolve,
-} from '@app/api/favorites/FavoritesJobs';
+import {enqueueFavoritesBackfillUser, enqueueFavoritesResolve} from '@app/api/favorites/FavoritesJobs';
 import {
 	compareBigInt,
 	filenameFromUrl,
@@ -39,7 +28,8 @@ import {
 import type {NatsGifProvider} from '@app/api/gif/NatsGifProvider';
 import {Logger} from '@app/api/Logger';
 import type {FavoriteMeme} from '@app/api/models/FavoriteMeme';
-import type {User} from '@app/api/models/User';
+import {decodeSyncedPreferences} from '@fluxer/schema/src/domains/user/SyncedPreferencesCodec';
+import type {FavoriteGifEntry} from '@fluxer/schema/src/gen/fluxer/user/preferences/v1/pickers_pb';
 import {snowflakeToDate} from '@fluxer/snowflake/src/Snowflake';
 
 const MEME_WRITE_TIMES_CQL =
@@ -50,13 +40,38 @@ const INDEX_CHUNK = 500;
 const WRITE_CHUNK = 256;
 const CATCH_UP_ROUNDS = 3;
 
+export function favoriteGifEntries(encoded: string | null | undefined): Array<FavoriteGifEntry> {
+	try {
+		return decodeSyncedPreferences(encoded).favoriteGifs?.entries ?? [];
+	} catch {
+		return [];
+	}
+}
+
+function gifEntryToRowFields(entry: FavoriteGifEntry): Partial<FavoriteItemRow> {
+	const media: Record<string, {src: string; proxy_src: string; width: number; height: number}> = {};
+	for (const [key, format] of Object.entries(entry.media)) {
+		media[key] = {src: format.src, proxy_src: format.proxySrc, width: format.width, height: format.height};
+	}
+	return {
+		source_type: 'url',
+		source_url: entry.url,
+		proxy_url: entry.proxyUrl || null,
+		width: entry.width || null,
+		height: entry.height || null,
+		content_type: entry.contentType || null,
+		placeholder: entry.placeholder || null,
+		media_formats: Object.keys(media).length > 0 ? JSON.stringify(media) : null,
+		is_gifv: true,
+		kind: 'gif',
+	};
+}
+
 export interface FavoritesBackfillDeps {
 	service: FavoritesService;
-	gifSync: FavoritesGifSync;
 	legacy: FavoritesLegacyBridge;
 	favoriteMemeRepository: FavoriteMemeRepository;
 	gifService: NatsGifProvider;
-	findUser: (userId: UserID) => Promise<User | null>;
 }
 
 function micros(date: Date): bigint {
@@ -155,8 +170,6 @@ export class FavoritesBackfillRunner {
 	}
 
 	async run(userId: UserID): Promise<FavoritesStateRow> {
-		let consumedHash: string | null = null;
-		let consumed: ReturnType<typeof favoriteGifEntries> = [];
 		let consumedMemes: Array<FavoriteMeme> = [];
 		let unprobed: Array<FavoriteItemID> = [];
 		const finished = await this.service.stateStore.withLease(userId, async (lease) => {
@@ -182,8 +195,7 @@ export class FavoritesBackfillRunner {
 				return null;
 			};
 			consumedMemes = memes;
-			consumed = favoriteGifEntries(settings?.synced_preferences);
-			consumedHash = hashGifEntries(consumed);
+			const consumed = favoriteGifEntries(settings?.synced_preferences);
 			const blobMicros = blobWrittenAt ?? micros(new Date());
 			const byKey = new Map<string, FavoriteItemRow>();
 			const writeAt = new Map<FavoriteItemID, bigint>();
@@ -294,14 +306,11 @@ export class FavoritesBackfillRunner {
 					item_count: Db.set(itemCount),
 					mode: Db.set(nextMode(itemCount, current.mode)),
 					collection_version: Db.set(version),
-					gif_mirror_hash: Db.set(consumedHash),
 				};
 			});
 		});
 		for (const itemId of unprobed) enqueueFavoritesResolve(userId, itemId);
 		await this.catchUpMemeChanges(userId, consumedMemes);
-		await this.catchUpGifChanges(userId, consumed, consumedHash);
-		enqueueFavoritesGifMirror(userId);
 		await this.service.dispatchState(userId, finished, true);
 		return finished;
 	}
@@ -322,24 +331,6 @@ export class FavoritesBackfillRunner {
 				await this.deps.legacy.mirrorDeleted(userId, createMemeID(BigInt(meme.id)));
 			}
 			known = current;
-		}
-	}
-
-	private async catchUpGifChanges(
-		userId: UserID,
-		consumed: ReturnType<typeof favoriteGifEntries>,
-		consumedHash: string | null,
-	): Promise<void> {
-		if (consumedHash === null) return;
-		for (let round = 0; round < CATCH_UP_ROUNDS; round++) {
-			const settings = await this.service.repository.readSettings(userId);
-			const current = favoriteGifEntries(settings?.synced_preferences);
-			if (hashGifEntries(current) === consumedHash) return;
-			const user = await this.deps.findUser(userId);
-			if (!user) return;
-			await this.deps.gifSync.applyDiff(user, diffGifEntries(consumed, current, true));
-			consumed = current;
-			consumedHash = hashGifEntries(current);
 		}
 	}
 }

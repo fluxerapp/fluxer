@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import type {FavoriteItemID, UserID} from '@app/api/BrandedTypes';
 import {createFavoriteItemID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
-import {favoriteDedupeKeys, normalizeFavoriteUrl} from '@fluxer/schema/src/domains/favorites/FavoriteDedupeKeys';
+import {favoriteDedupeKeys} from '@fluxer/schema/src/domains/favorites/FavoriteDedupeKeys';
 import {createSnowflakeFromTimestamp, snowflakeToDate, TIMESTAMP_SHIFT} from '@fluxer/snowflake/src/Snowflake';
 import {
 	attachmentStorageKeyFromUrl,
@@ -36,10 +36,6 @@ export function legacyGifItemId(userId: UserID, blobWrittenAtMs: number, index: 
 
 function stripOwnSignature(url: string): string {
 	return attachmentStorageKeyFromUrl(url, Config.endpoints.media) !== null ? stripAttachmentSignature(url) : url;
-}
-
-export function normalizeMediaUrl(url: string): string {
-	return normalizeFavoriteUrl(url, stripOwnSignature);
 }
 
 function attachmentIdFromOwnUrl(url: string): bigint | null {
