@@ -94,15 +94,13 @@ impl TransformRuntime {
         metrics: &Arc<metrics::Metrics>,
     ) -> anyhow::Result<Self> {
         let memory_limit_bytes = process_memory_limit_bytes();
-        let memory_budget_bytes = native_memory_budget_bytes(
-            memory_limit_bytes,
-            cfg.media.transform_cache_capacity_bytes,
-        );
+        let memory_budget_bytes =
+            native_memory_budget_bytes(memory_limit_bytes, cfg.media.resident_cache_bytes());
         let limits =
             MediaLimits::default_from_config().with_native_memory_budget(memory_budget_bytes);
         tracing::info!(
             memory_limit_bytes,
-            transform_cache_bytes = cfg.media.transform_cache_capacity_bytes,
+            resident_cache_bytes = cfg.media.resident_cache_bytes(),
             memory_budget_bytes,
             max_native_transforms = cfg.media.max_native_transforms,
             "native memory budget"
@@ -172,8 +170,8 @@ impl TransformRuntime {
     }
 }
 
-fn native_memory_budget_bytes(memory_limit_bytes: usize, transform_cache_bytes: usize) -> usize {
-    let cache = transform_cache_bytes.min(memory_limit_bytes / 2);
+fn native_memory_budget_bytes(memory_limit_bytes: usize, resident_cache_bytes: usize) -> usize {
+    let cache = resident_cache_bytes.min(memory_limit_bytes / 2);
     let headroom = NATIVE_MEMORY_HEADROOM_BYTES.min(memory_limit_bytes / 8);
     memory_limit_bytes
         .saturating_sub(cache)

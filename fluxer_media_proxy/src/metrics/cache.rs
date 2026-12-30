@@ -19,4 +19,13 @@ pub struct TransformCacheMetrics {
 
 impl TransformCacheMetrics {}
 
+#[derive(Debug, Default)]
+pub struct SourceCacheMetrics {
+    pub source_cache_hits: Counter,
+    pub source_cache_misses: Counter,
+    pub source_cache_coalesced: Counter,
+    pub source_cache_insert_rejected: Counter,
+    pub source_cache_evictions: Counter,
+}
+
 use super::Counter;
