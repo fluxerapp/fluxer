@@ -24,6 +24,7 @@ import Authentication from '@app/features/auth/state/Authentication';
 import GatewaySessions from '@app/features/gateway/transport/GatewaySessionPool';
 import {setPathQueryParams} from '@app/features/messaging/utils/MessagingUrlUtils';
 import {useLastLocationPersistence} from '@app/features/navigation/hooks/useLastLocationPersistence';
+import {abandonUnreachableLastLocation} from '@app/features/navigation/utils/ChannelRouteReachability';
 import {getDefaultLandingPath} from '@app/features/navigation/utils/DefaultLandingUtils';
 import {navigateToWithMobileHistory} from '@app/features/navigation/utils/MobileNavigation';
 import * as RouterUtils from '@app/features/navigation/utils/RouterUtils';
@@ -205,6 +206,10 @@ export const RootComponent: React.FC<{children?: React.ReactNode}> = observer(({
 	useEffect(() => {
 		if (pathname !== Routes.ME) endAccountHandoffArrival();
 	}, [pathname]);
+	useEffect(() => {
+		if (!isAuthenticated || !isLocationStateHydrated || !Initialization.isReady || Accounts.isSwitching) return;
+		abandonUnreachableLastLocation();
+	}, [isAuthenticated, isLocationStateHydrated, Initialization.isReady, Accounts.isSwitching]);
 	useEffect(() => {
 		if (
 			isHandoffArrival ||
