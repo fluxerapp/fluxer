@@ -6,6 +6,7 @@ import type {UserID} from '@app/api/BrandedTypes';
 import {Config} from '@app/api/Config';
 import {Logger} from '@app/api/Logger';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
+import {getRequestClientIp} from '@app/api/utils/RequestClientIp';
 import {AppNotFoundHandler} from '@fluxer/errors/src/domains/core/ErrorHandlers';
 import {registerCounter} from '@fluxer/hono/src/middleware/Metrics';
 import type {Context} from 'hono';
@@ -13,6 +14,10 @@ import {createMiddleware} from 'hono/factory';
 
 type AdminRequestPort = 'public' | 'admin' | 'operator';
 type AdminRequestOutcome = 'allowed' | 'logged' | 'refused';
+
+const REFUSED_PROBE_LOG_INTERVAL_MS = 60_000;
+const REFUSED_PROBE_LOG_KEY_LIMIT = 1024;
+const refusedProbeLoggedAt = new Map<string, number>();
 
 const adminRequestsTotal = registerCounter(
 	'fluxer_api_admin_requests_total',
@@ -55,9 +60,23 @@ export function sessionTokenOutcome(ctx: Context<HonoEnv>, userId: UserID, token
 	return mode === 'refuse' ? 'refused' : 'logged';
 }
 
+function logRefusedPublicAdminPath(ctx: Context<HonoEnv>): void {
+	const clientIp = getRequestClientIp(ctx) ?? 'unknown';
+	const now = Date.now();
+	const last = refusedProbeLoggedAt.get(clientIp);
+	if (last !== undefined && now - last < REFUSED_PROBE_LOG_INTERVAL_MS) return;
+	if (refusedProbeLoggedAt.size >= REFUSED_PROBE_LOG_KEY_LIMIT) refusedProbeLoggedAt.clear();
+	refusedProbeLoggedAt.set(clientIp, now);
+	Logger.warn(
+		{method: ctx.req.method, path: ctx.req.path, client_ip: clientIp},
+		'Admin path refused on the public port',
+	);
+}
+
 export const PublicPortAdminPathMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 	if (Config.adminAccess.publicPort === 'refuse' && requestPort(ctx) === 'public' && isAdminPath(ctx.req.path)) {
 		countAdminRequest('unchecked', 'public', 'refused');
+		logRefusedPublicAdminPath(ctx);
 		return AppNotFoundHandler(ctx);
 	}
 	return next();
