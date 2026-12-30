@@ -1109,6 +1109,13 @@ export function registerFluxerVoiceHost(): void {
 		const owner = owners.capture(event, FLUXER_VOICE_CHANNELS.prewarm);
 		return host.prewarm(rendererLink(owner));
 	});
+	ipcMain.handle(FLUXER_VOICE_CHANNELS.enableNative, async (event): Promise<boolean> => {
+		requirePrivilegedRendererDocumentSender(event, FLUXER_VOICE_CHANNELS.enableNative);
+		if (!isFluxerVoiceAppContents(event.sender)) {
+			return false;
+		}
+		return resolveFluxerVoiceNative();
+	});
 }
 
 function isFluxerVoiceAppContents(contents: Electron.WebContents): boolean {

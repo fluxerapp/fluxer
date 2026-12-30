@@ -3,6 +3,7 @@
 export const FLUXER_VOICE_CHANNELS = Object.freeze({
 	requestPort: 'fluxer-voice:request-port',
 	prewarm: 'fluxer-voice:prewarm',
+	enableNative: 'fluxer-voice:enable-native',
 	port: 'fluxer-voice:port',
 	hostExited: 'fluxer-voice:host-exited',
 } as const);
@@ -461,6 +462,7 @@ export interface FluxerVoiceRendererAPI {
 	readonly capabilities: FluxerVoiceRendererCapabilities;
 	requestPort(): Promise<FluxerVoicePortResult>;
 	prewarm(): Promise<boolean>;
+	enableNative(): Promise<boolean>;
 	onHostExit(listener: (exit: FluxerVoiceHostExit) => void): () => void;
 	openPreviewSurfaces(): boolean;
 }

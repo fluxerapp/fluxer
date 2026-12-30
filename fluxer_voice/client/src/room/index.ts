@@ -25,6 +25,7 @@ export {
 	fluxerVoiceNativeFailure,
 	noteFluxerVoiceNativeGrant,
 	selectFluxerVoiceEngine,
+	setFluxerVoiceNativeGrantStorage,
 } from '../media/EngineSelection';
 export {
 	type FluxerVoiceOutcomeReport,

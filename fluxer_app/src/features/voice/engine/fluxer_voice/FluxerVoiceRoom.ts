@@ -4,6 +4,7 @@ import Config from '@app/features/app/config/Config';
 import {Endpoints} from '@app/features/app/constants/Endpoints';
 import AuthSession from '@app/features/auth/state/AuthSession';
 import InputKeybind from '@app/features/input/state/InputKeybind';
+import {getProtectedLocalStorage} from '@app/features/platform/state/ProtectedWebStorage';
 import {http} from '@app/features/platform/transport/RestTransport';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {getClientInfoSync} from '@app/features/platform/utils/ClientInfo';
@@ -129,8 +130,11 @@ export type FluxerVoiceRoomMount<R extends object> = (
 	events: FluxerVoiceRoomMountEvents,
 ) => R;
 
-function loadFluxerVoiceClient(): Promise<typeof import('@fluxer/voice_client/room')> {
-	return import(/* webpackChunkName: "fluxer-voice" */ '@fluxer/voice_client/room');
+export function loadFluxerVoiceClient(): Promise<typeof import('@fluxer/voice_client/room')> {
+	return import(/* webpackChunkName: "fluxer-voice" */ '@fluxer/voice_client/room').then((client) => {
+		client.setFluxerVoiceNativeGrantStorage(getProtectedLocalStorage());
+		return client;
+	});
 }
 
 const fluxerVoicePrewarmLogger = new Logger('FluxerVoice');
