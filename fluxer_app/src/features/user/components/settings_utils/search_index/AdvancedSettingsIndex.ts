@@ -3,7 +3,7 @@
 import {
 	canChooseAccountBarIcons,
 	canToggleDesktopTabs,
-	canToggleDesktopTabsFeature,
+	canToggleDesktopTabsFeatures,
 	canToggleGlobalTabs,
 	canToggleTabGuildIcons,
 	isLocationTabsActive,
@@ -212,7 +212,7 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		tags: ['desktop'],
 		addedAt: '2026-12-19T00:00:00.000Z',
 		badges: ['experimental'],
-		isVisible: () => canToggleDesktopTabsFeature('locationTabs'),
+		isVisible: canToggleDesktopTabsFeatures,
 	},
 	{
 		id: 'advanced-global-tabs',
@@ -260,7 +260,7 @@ export const advancedSettingsIndex: Array<SearchableSettingDescriptor> = [
 		tags: ['desktop'],
 		addedAt: '2026-12-19T00:00:00.000Z',
 		badges: ['experimental'],
-		isVisible: () => canToggleDesktopTabsFeature('navigationBar'),
+		isVisible: canToggleDesktopTabsFeatures,
 	},
 	{
 		id: 'advanced-hide-blocked-messages',
