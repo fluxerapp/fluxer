@@ -387,6 +387,7 @@ export interface FluxerVoiceEngineHooks {
 	readonly onOwnStreamEnded: (reason: FluxerVoiceOwnStreamEndReason) => void;
 	readonly onLocalIdentityUnsaved: () => void;
 	readonly onCaptureProcessing: (processing: FluxerVoiceCapturePath | null) => void;
+	readonly onPrioritySpeakers: (identities: ReadonlyArray<string>) => void;
 	readonly onLocalVideoEncodeFailed: (source: MediaEngineVideoSource) => void;
 	readonly onScreenEncoder: (encoder: FluxerVoiceScreenEncoderReport) => void;
 }
@@ -657,7 +658,7 @@ export class FluxerVoiceRoom<Pump extends FluxerVoiceEnginePump> extends EventEm
 	private outputDeviceRequest = 0;
 	private streamsOutput: StreamsOutput | null = null;
 	private streamsOutputRequest = 0;
-	private readonly prioritySpeakers = new Set<string>();
+	private readonly prioritySpeakers = new Map<string, string>();
 	private microphoneVadOpen = false;
 	private microphoneFailing = false;
 	private outboundSilenced = false;
@@ -1583,6 +1584,10 @@ export class FluxerVoiceRoom<Pump extends FluxerVoiceEnginePump> extends EventEm
 		}
 	}
 
+	private notifyPrioritySpeakers(): void {
+		this.hooks.onPrioritySpeakers(Array.from(this.prioritySpeakers.values()));
+	}
+
 	get localMicrophoneSpeaking(): boolean {
 		const binding = this.binding;
 		const microphone = binding?.published.get(FluxerVoicePublishSource.MICROPHONE);
@@ -2122,6 +2127,7 @@ export class FluxerVoiceRoom<Pump extends FluxerVoiceEnginePump> extends EventEm
 		this.connectionQuality.forget(id);
 		if (this.prioritySpeakers.delete(id)) {
 			this.applyPrioritySpeakerAttenuation();
+			this.notifyPrioritySpeakers();
 		}
 		this.syncSinkWants();
 	}
@@ -2137,11 +2143,12 @@ export class FluxerVoiceRoom<Pump extends FluxerVoiceEnginePump> extends EventEm
 		const prioritized = active && priority;
 		if (prioritized !== this.prioritySpeakers.has(id)) {
 			if (prioritized) {
-				this.prioritySpeakers.add(id);
+				this.prioritySpeakers.set(id, this.identityOf(key));
 			} else {
 				this.prioritySpeakers.delete(id);
 			}
 			this.applyPrioritySpeakerAttenuation();
+			this.notifyPrioritySpeakers();
 		}
 		if (active) {
 			this.signalledSpeaking.add(id);
@@ -2804,7 +2811,10 @@ export class FluxerVoiceRoom<Pump extends FluxerVoiceEnginePump> extends EventEm
 			this.setFrozen(sid, false);
 		}
 		this.screenEncoderReported = null;
-		this.prioritySpeakers.clear();
+		if (this.prioritySpeakers.size > 0) {
+			this.prioritySpeakers.clear();
+			this.notifyPrioritySpeakers();
+		}
 		this.microphoneVadOpen = false;
 		this.infoVersions.clear();
 		this.trackSettings.clear();

@@ -18,3 +18,7 @@
 .iconGuildAction {
 	color: rgb(239 68 68);
 }
+
+.iconPriority {
+	color: var(--text-primary);
+}

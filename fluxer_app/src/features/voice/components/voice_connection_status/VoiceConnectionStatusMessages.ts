@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {VoiceConnectionPanelFailedStatus} from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
+import type {
+	VoiceConnectionPanelFailure,
+	VoiceConnectionQualityLevel,
+} from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
 import type {FluxerVoiceDirectNotice, FluxerVoiceDirectSnapshot} from '@fluxer/voice_client/room';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
@@ -8,6 +11,20 @@ import {msg} from '@lingui/core/macro';
 export const VOICE_CONNECTION_CONNECTING_DESCRIPTOR = msg({
 	message: 'Connecting...',
 	comment: 'Voice connection status while joining or reconnecting.',
+	context: 'voice-connection-status',
+});
+
+export const VOICE_CONNECTION_SECURING_DESCRIPTOR = msg({
+	message: 'Securing...',
+	comment:
+		'Voice connection panel status above the user area while the call sets up end-to-end encryption keys, right before audio starts. Trailing dots mean in progress. Keep it short, the panel is narrow.',
+	context: 'voice-connection-status',
+});
+
+export const VOICE_CONNECTION_MOVING_DESCRIPTOR = msg({
+	message: 'Switching server...',
+	comment:
+		'Voice connection panel status above the user area while the call moves to another voice server. The person stays in the channel. Trailing dots mean in progress. Keep it short, the panel is narrow.',
 	context: 'voice-connection-status',
 });
 
@@ -24,48 +41,242 @@ export const VOICE_CONNECTION_CONNECTED_DESCRIPTOR = msg({
 	context: 'voice-connection-status',
 });
 
+export const VOICE_CONNECTION_POOR_DESCRIPTOR = msg({
+	message: 'Poor connection',
+	comment:
+		'Voice connection panel status above the user area while the call is connected but audio is very late or much of it is lost. Shown in red. Keep it short, the panel is narrow.',
+	context: 'voice-connection-status',
+});
+
 export const VOICE_CONNECTION_FAILED_DESCRIPTOR = msg({
 	message: 'Connection failed',
 	comment: 'Voice connection status when the most recent attempt to join the channel failed.',
 	context: 'voice-connection-status',
 });
 
-export const VOICE_CONNECTION_NO_ROUTE_DESCRIPTOR = msg({
-	message: 'No route',
+export const VOICE_CONNECTION_MEDIA_UNREACHABLE_DESCRIPTOR = msg({
+	message: 'Voice calls need UDP, and your network seems to block it.',
 	comment:
-		'Voice connection panel status, shown in red, when the call could not connect because UDP traffic to the voice server seems blocked by the network. Matches the "No Route" status people know from other voice apps. Keep it short, the panel is narrow.',
+		'Shown when a call could not connect because UDP traffic to the voice server seems blocked by the network. The app cannot detect this for sure, so keep the hedge ("seems"). UDP is a technical term, keep it as is.',
+});
+
+export const VOICE_CONNECTION_FAILURE_TITLES: Readonly<Record<VoiceConnectionPanelFailure, MessageDescriptor>> =
+	Object.freeze({
+		connectTimeout: msg({
+			message: 'Timed out',
+			comment:
+				'Voice connection panel status, shown in red, when the voice server took too long to answer the join. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		gatewayTimeout: msg({
+			message: 'No reply',
+			comment:
+				'Voice connection panel status, shown in red, when Fluxer did not answer the request to join the call in time. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		refused: msg({
+			message: "Couldn't join",
+			comment:
+				'Voice connection panel status, shown in red, when the voice server turned down the request to join, for example because the channel is full. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		mediaUnreachable: msg({
+			message: 'No route',
+			comment:
+				'Voice connection panel status, shown in red, when the call could not connect because UDP traffic to the voice server seems blocked by the network. Matches the "No route" status people know from other voice apps. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		engineUnavailable: msg({
+			message: 'Voice unavailable',
+			comment:
+				'Voice connection panel status, shown in red, when the voice server for the call could not take it right now. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		engineStopped: msg({
+			message: 'Voice stopped',
+			comment:
+				'Voice connection panel status, shown in red, when the voice engine on this device stopped during the call and the call ended. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		transportLost: msg({
+			message: 'Disconnected',
+			comment:
+				'Voice connection panel status, shown in red, when the connection to the voice server kept dropping and the call ended. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		audibleTimeout: msg({
+			message: 'No audio',
+			comment:
+				'Voice connection panel status, shown in red, when the call connected but audio never started. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		engine: msg({
+			message: 'Voice error',
+			comment:
+				'Voice connection panel status, shown in red, when the voice engine hit an error while joining. Keep it short, the panel is narrow.',
+			context: 'voice-connection-status',
+		}),
+		transport: VOICE_CONNECTION_FAILED_DESCRIPTOR,
+	});
+
+const CHECK_CONNECTION_ADVICE_DESCRIPTOR = msg({
+	message: 'Check your internet connection, then try again.',
+	comment:
+		'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+});
+
+export const VOICE_CONNECTION_FAILURE_ADVICE: Readonly<Record<VoiceConnectionPanelFailure, MessageDescriptor>> =
+	Object.freeze({
+		connectTimeout: msg({
+			message: 'The server may be busy. Wait a moment, then try again.',
+			comment:
+				'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+		}),
+		gatewayTimeout: CHECK_CONNECTION_ADVICE_DESCRIPTOR,
+		refused: msg({
+			message: 'The channel may be full, or it may need a newer version of Fluxer.',
+			comment:
+				'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+		}),
+		mediaUnreachable: msg({
+			message: 'Voice calls need UDP. Try another network, or ask whoever runs this one to allow UDP.',
+			comment:
+				'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+		}),
+		engineUnavailable: msg({
+			message: 'This usually clears up within a minute.',
+			comment:
+				'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+		}),
+		engineStopped: msg({
+			message: 'Joining again restarts the voice engine.',
+			comment:
+				'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+		}),
+		transportLost: msg({
+			message: 'Check your internet connection, then join again.',
+			comment:
+				'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+		}),
+		audibleTimeout: msg({
+			message: 'Trying again usually fixes this.',
+			comment:
+				'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+		}),
+		engine: msg({
+			message: 'Try again. If it keeps happening, copy the voice diagnostics for a bug report.',
+			comment:
+				'Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.',
+		}),
+		transport: CHECK_CONNECTION_ADVICE_DESCRIPTOR,
+	});
+
+export const VOICE_CONNECTION_FAILURE_LINES: Readonly<Record<VoiceConnectionPanelFailure, MessageDescriptor>> =
+	Object.freeze({
+		connectTimeout: msg({
+			message: 'The voice server took too long to answer.',
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		gatewayTimeout: msg({
+			message: "Fluxer didn't reply to the join in time.",
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		refused: msg({
+			message: 'The voice server turned down the join.',
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		mediaUnreachable: msg({
+			message: 'Your network seems to block UDP.',
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		engineUnavailable: msg({
+			message: 'No voice server can take the call.',
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		engineStopped: msg({
+			message: 'The voice engine on this device stopped.',
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		transportLost: msg({
+			message: 'The connection kept dropping.',
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		audibleTimeout: msg({
+			message: 'Audio never started.',
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		engine: msg({
+			message: 'The voice engine hit an error.',
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+		transport: msg({
+			message: "Fluxer couldn't reach the voice server.",
+			comment:
+				'Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.',
+		}),
+	});
+
+export const VOICE_CONNECTION_QUALITY_TITLES: Readonly<Record<VoiceConnectionQualityLevel, MessageDescriptor>> =
+	Object.freeze({
+		4: msg({
+			message: 'Excellent connection',
+			comment: 'Headline of the voice connection details popout when audio arrives quickly and nothing is lost.',
+		}),
+		3: msg({
+			message: 'Good connection',
+			comment: 'Headline of the voice connection details popout when audio is a little slower than usual.',
+		}),
+		2: msg({
+			message: 'Unstable connection',
+			comment: 'Headline of the voice connection details popout when audio is late or some of it is lost.',
+		}),
+		1: VOICE_CONNECTION_POOR_DESCRIPTOR,
+	});
+
+export const MUTE_STREAM_AUDIO_DESCRIPTOR = msg({
+	message: 'Mute stream audio',
+	comment:
+		'Button on your screen share row in the voice panel above the user area and in the voice connection details popout. Stops sending the sound of your share. Keep it short.',
+});
+
+export const UNMUTE_STREAM_AUDIO_DESCRIPTOR = msg({
+	message: 'Unmute stream audio',
+	comment:
+		'Button on your screen share row in the voice panel above the user area and in the voice connection details popout. Sends the sound of your share again. Keep it short.',
+});
+
+export const STREAMING_ROW_TITLE_DESCRIPTOR = msg({
+	message: 'Streaming',
+	comment:
+		'Title of the row that appears at the top of the voice panel above the user area while you share your screen. The shared window or screen is shown under it.',
 	context: 'voice-connection-status',
 });
 
-export const VOICE_CONNECTION_UNAVAILABLE_DESCRIPTOR = msg({
-	message: 'Voice unavailable',
+export const STREAMING_ROW_SOURCE_AND_CAMERA_DESCRIPTOR = msg({
+	message: '{sourceName} and camera',
 	comment:
-		'Voice connection panel status, shown in red, when the voice server for the call could not take it right now. Keep it short, the panel is narrow.',
-	context: 'voice-connection-status',
+		'Shown under Streaming in the voice panel above the user area while you share your screen and your camera is on too. {sourceName} is the shared window title, or Your screen, or A window.',
 });
 
-export const VOICE_CONNECTION_STOPPED_DESCRIPTOR = msg({
-	message: 'Voice stopped',
+export const STREAMING_ROW_YOUR_SCREEN_DESCRIPTOR = msg({
+	message: 'Your screen',
 	comment:
-		'Voice connection panel status, shown in red, when the voice engine on this device stopped during the call and the call ended. Keep it short, the panel is narrow.',
-	context: 'voice-connection-status',
+		'Shown under Streaming in the voice panel above the user area while you share a whole screen and its name is hidden.',
 });
 
-export const VOICE_CONNECTION_DISCONNECTED_DESCRIPTOR = msg({
-	message: 'Disconnected',
+export const STREAMING_ROW_A_WINDOW_DESCRIPTOR = msg({
+	message: 'A window',
 	comment:
-		'Voice connection panel status, shown in red, when the connection to the voice server kept dropping and the call ended. Keep it short, the panel is narrow.',
-	context: 'voice-connection-status',
-});
-
-export const VOICE_CONNECTION_FAILED_STATUS_DESCRIPTORS: Readonly<
-	Record<VoiceConnectionPanelFailedStatus, MessageDescriptor>
-> = Object.freeze({
-	failed: VOICE_CONNECTION_FAILED_DESCRIPTOR,
-	noRoute: VOICE_CONNECTION_NO_ROUTE_DESCRIPTOR,
-	unavailable: VOICE_CONNECTION_UNAVAILABLE_DESCRIPTOR,
-	stopped: VOICE_CONNECTION_STOPPED_DESCRIPTOR,
-	disconnected: VOICE_CONNECTION_DISCONNECTED_DESCRIPTOR,
+		'Shown under Streaming in the voice panel above the user area while you share one window and its title is hidden.',
 });
 
 export const SHOW_CALL_AVATARS_DESCRIPTOR = msg({

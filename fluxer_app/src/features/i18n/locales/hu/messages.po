@@ -1405,6 +1405,10 @@ msgstr "{count, plural, one {{countLabel} év} other {{countLabel} év}}"
 msgid "{count, plural, one {{duration}, # ready} other {{duration}, # ready}}"
 msgstr "{count, plural, one {{duration}, # küldésre kész} other {{duration}, # küldésre kész}}"
 
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "{count, plural, one {{verifiedCount} of # person verified} other {{verifiedCount} of # people verified}}"
+msgstr "{count, plural, one {{verifiedCount}/# személy ellenőrizve} other {{verifiedCount}/# személy ellenőrizve}}"
+
 #: src/features/channel/components/channel_header_components/developer_tools/StateSummaryMenu.tsx
 msgid "{count, plural, one {# active override} other {# active overrides}}"
 msgstr "{count, plural, one {# aktív felülbírálás} other {# aktív felülbírálás}}"
@@ -2498,6 +2502,11 @@ msgstr "{lines, plural, one {# sor} other {# sor}} és {characters, plural, one 
 msgid "{lines, plural, one {# line} other {# lines}} of quick CSS."
 msgstr "Gyors CSS: {lines, plural, one {# sor} other {# sor}}."
 
+#. Explains the voice connection details popout headline when much incoming audio is lost. {loss} is a percentage such as 12.0%.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "{loss} of incoming audio is getting lost, so people may sound choppy."
+msgstr "A bejövő hangból {loss} elvész, ezért mások hangja szaggatott lehet."
+
 #: src/features/app/components/dialogs/components/AllSettingsRenderer.tsx
 msgid "{matchCount, plural, one {# match} other {# matches}}"
 msgstr "{matchCount, plural, one {# találat} other {# találat}}"
@@ -3258,6 +3267,11 @@ msgstr "{shown}/{count, plural, one {# szerepkör} other {# szerepkör}}"
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{size} px"
 msgstr "{size} px"
+
+#. Shown under Streaming in the voice panel above the user area while you share your screen and your camera is on too. {sourceName} is the shared window title, or Your screen, or A window.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "{sourceName} and camera"
+msgstr "{sourceName} és kamera"
 
 #. Summary row value when both a start and end date are set. Both values are localized dates.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
@@ -4155,6 +4169,11 @@ msgstr "az üzenet szövegébe írt URL"
 #: src/features/search/utils/SearchUtils.ts
 msgid "a user"
 msgstr "egy felhasználó"
+
+#. Shown under Streaming in the voice panel above the user area while you share one window and its title is hidden.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "A window"
+msgstr "Egy ablak"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -7066,12 +7085,14 @@ msgstr "A mellékletek megmaradnak, amíg valaki nem törli őket."
 #. Fallback name of a new favorite audio clip.
 #. Filter that shows only audio favorites.
 #. Generic tab / section / category label for audio content or settings.
+#. Section heading in the voice connection details popout. Holds the microphone processing and input mode rows.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Type of a favorite, shown in its details line.
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Audio"
 msgstr "Hang"
 
@@ -7107,11 +7128,6 @@ msgctxt "screen-share"
 msgid "Audio capture ran into an error."
 msgstr "Hiba történt a hangrögzítés közben."
 
-#. Label in the voice connection details popout. The value below it is the estimated time from when someone speaks to when you hear them.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Audio delay"
-msgstr "Hangkésleltetés"
-
 #. Section header in the stream settings menu. Selects the audio capture device for the share.
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Audio device"
@@ -7121,11 +7137,6 @@ msgstr "Hangeszköz"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Audio device alerts"
 msgstr "Hangeszköz-értesítések"
-
-#. Label in the voice connection details popout. The value below it is the share of incoming speech that had to be filled in because audio arrived late or was lost.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Audio dropouts"
-msgstr "Hangkimaradások"
 
 #. Name given to a new favorite audio clip when its file name says nothing. name is the person who posted it.
 #: src/features/favorites/utils/FavoriteAutofill.ts
@@ -7137,15 +7148,32 @@ msgstr "Hang tőle: {name}"
 msgid "Audio input"
 msgstr "Hangbemenet"
 
+#. Explains the voice connection details popout headline right after the call connected, before the first round trip time is known.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Audio is connected. Measuring the connection quality."
+msgstr "A hang csatlakozott. A kapcsolat minőségének mérése folyamatban."
+
+#. Explains the voice connection details popout headline when the call is healthy. {ping} is a duration such as 42 ms.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Audio is flowing smoothly at {ping}."
+msgstr "A hang akadásmentes, a ping {ping}."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Audio level"
 msgstr "Hangszint"
 
 #. Footer summary status shown when capture-device audio is disabled.
+#. Shown under your screen share row in the voice connection details popout when the share has sound but you muted it for everyone. Keep it short.
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Audio muted"
 msgstr "Hang némítva"
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Audio never started."
+msgstr "A hang el sem indult."
 
 #. Short label in the channel and chat media action bottom sheet. Keep it concise.
 #: src/features/channel/components/MediaActionBottomSheet.tsx
@@ -7172,8 +7200,10 @@ msgstr "Hanglejátszó"
 msgid "Audio preview"
 msgstr "Hang előnézete"
 
+#. Row in the voice connection details popout that opens the microphone processing options, such as noise suppression. The current profile is shown under it.
 #. Voice settings modal title for microphone processing options.
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Audio processing"
 msgstr "Hangfeldolgozás"
 
@@ -7244,6 +7274,11 @@ msgstr "Hangbeállítások"
 #: src/features/voice/components/AudioSourcePickerLinux.tsx
 msgid "Audio sources: {summaryLabel}"
 msgstr "Hangforrások: {summaryLabel}"
+
+#. Explains the voice connection details popout headline when audio arrives late. {ping} is a duration such as 320 ms.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Audio takes {ping} to make the round trip, so replies may feel delayed."
+msgstr "A hang oda-vissza útja {ping}, ezért a válaszok késve érkezhetnek."
 
 #. Label for the has:sound filter option in the mobile channel search sheet.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -7581,10 +7616,10 @@ msgstr "A botod profilképe, címkéje és részletes profiladatai."
 msgid "Avatars"
 msgstr "Profilképek"
 
-#. Label in the voice connection details popout. The value below it is the average round trip time.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Average ping"
-msgstr "Átlagos ping"
+#. Label in the voice connection details popout. The value below it is the average round trip time of the call. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
+msgid "Average"
+msgstr "Átlag"
 
 #. Field label in the voice connection status popout. Shows the average RTT in ms over the recent window.
 #: src/features/voice/components/livekit_connection_status/shared.ts
@@ -8689,9 +8724,11 @@ msgstr "A Visionaryvel járt, {date}"
 
 #. Generic voice/video setting label for the active camera device.
 #. Name of the macOS Camera permission. Use the name macOS shows under System Settings, Privacy & Security in this language.
+#. Row in the voice connection details popout while your camera is on in the call.
 #. Row label in the Quality tab of the voice connection details popout.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/permissions/system/components/useMacPermissionControl.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 #: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
 msgid "Camera"
 msgstr "Kamera"
@@ -10054,6 +10091,16 @@ msgstr "Keresd az ellenőrző e-mailt a postaládádban."
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Check your internet connection and try again."
 msgstr "Ellenőrizd az internetkapcsolatodat, és próbáld újra."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Check your internet connection, then join again."
+msgstr "Ellenőrizd az internetkapcsolatot, majd csatlakozz újra."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Check your internet connection, then try again."
+msgstr "Ellenőrizd az internetkapcsolatot, majd próbáld újra."
 
 #. Report flow: title of the summary screen shown before the report is sent.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
@@ -12039,8 +12086,8 @@ msgstr "Csatlakozás…"
 msgid "Connecting…"
 msgstr "Csatlakozás…"
 
-#. Tab in the voice connection details popout. Shows ping, packet loss and region for the current call.
-#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+#. Section heading in the voice connection details popout. Shows ping, packet loss and jitter for the current call.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
 msgid "Connection"
 msgstr "Kapcsolat"
 
@@ -12789,7 +12836,7 @@ msgstr "Videólink másolása"
 
 #. Button in the voice connection details popout. Copies every connection detail as JSON for a bug report or support request.
 #: src/features/app/components/floating/UserAreaPopout.tsx
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Copy voice diagnostics"
 msgstr "Hangdiagnosztika másolása"
 
@@ -13199,6 +13246,12 @@ msgstr "Nem sikerült figyelmen kívül hagyni az ismerősjelölést"
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't ignore the friend request. Try again."
 msgstr "Nem sikerült figyelmen kívül hagyni az ismerősjelölést. Próbáld újra."
+
+#. Voice connection panel status, shown in red, when the voice server turned down the request to join, for example because the channel is full. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Couldn't join"
+msgstr "Nem sikerült csatlakozni"
 
 #. Error modal title shown when accepting a community invite fails.
 #: src/features/invite/commands/InviteCommands.tsx
@@ -14526,6 +14579,21 @@ msgstr "Egyéni érték"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Custom voice processing"
 msgstr "Egyéni hangfeldolgozás"
+
+#. Shown under the Audio processing row in the voice connection details popout for the custom profile with enhanced noise suppression.
+#: src/features/voice/components/voice_connection_status/shared.ts
+msgid "Custom, enhanced noise suppression"
+msgstr "Egyéni, továbbfejlesztett zajszűrés"
+
+#. Shown under the Audio processing row in the voice connection details popout for the custom profile without noise suppression.
+#: src/features/voice/components/voice_connection_status/shared.ts
+msgid "Custom, no noise suppression"
+msgstr "Egyéni, zajszűrés nélkül"
+
+#. Shown under the Audio processing row in the voice connection details popout for the custom profile with the browser built-in noise suppression.
+#: src/features/voice/components/voice_connection_status/shared.ts
+msgid "Custom, standard noise suppression"
+msgstr "Egyéni, normál zajszűrés"
 
 #. Last "Custom…" option in dropdown menus that opens a custom-value picker.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -15941,6 +16009,11 @@ msgstr "Közvetlen kapcsolat. A hang és a videó közvetlenül a hívás részt
 msgid "Direct input"
 msgstr "Közvetlen bemenet"
 
+#. Shown under the Audio processing row in the voice connection details popout for the studio profile.
+#: src/features/voice/components/voice_connection_status/shared.ts
+msgid "Direct input, raw"
+msgstr "Közvetlen bemenet, nyers"
+
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
 #. Context shown under a mention from a direct message on another account in the inbox.
 #. Desktop tabs. Name of a tab showing a direct message whose name is not loaded yet.
@@ -16328,9 +16401,7 @@ msgid "Dismiss"
 msgstr "Elvetés"
 
 #. Button that dismisses the failed voice connection status banner.
-#. Button that dismisses the failed voice connection status banner.
 #: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
-#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
 msgctxt "voice-connection-status"
 msgid "Dismiss"
 msgstr "Elvetés"
@@ -18545,6 +18616,11 @@ msgstr "Mindenki látja a számokat, amíg a szavazás nyitva van."
 msgid "Everyone in {channel} will be able to hear you."
 msgstr "A(z) {channel} csatornában mindenki hallani fog."
 
+#. Shown under the Camera row in the voice connection details popout while your camera is on. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Everyone in the call can see you"
+msgstr "A hívásban mindenki lát"
+
 #. Bullet point in the P2P call dialog. Preserve {premiumProductName}; it is inserted by code. 4K and fps are video terms.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Everyone in the call gets {premiumProductName} stream quality for free, with up to 4K source resolution and 60 fps."
@@ -18599,6 +18675,16 @@ msgstr "Itt semmi sem kötelező."
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Everything you add shows up in this tab. Select one to send it, or rename and tag it from its menu."
 msgstr "Minden, amit hozzáadsz, ezen a lapon jelenik meg. Válassz ki egyet a küldéshez, vagy a menüjében nevezd át és címkézd fel."
+
+#. Headline of the voice connection details popout when audio arrives quickly and nothing is lost.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Excellent connection"
+msgstr "Kiváló kapcsolat"
+
+#. Explains the voice connection details popout headline while the call sets up end-to-end encryption.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Exchanging end-to-end encryption keys with everyone in the call."
+msgstr "Végpontok közötti titkosítási kulcsok cseréje a hívás minden résztvevőjével."
 
 #. Hint shown beside -has: (negation). Lists all supported content categories in lowercase.
 #: src/features/search/utils/SearchUtils.ts
@@ -19727,10 +19813,20 @@ msgstr "A Fluxer nem tudta kihagyni a hívást a megosztott hangból."
 msgid "Fluxer couldn't open this link."
 msgstr "A Fluxer nem tudta megnyitni ezt a linket."
 
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Fluxer couldn't reach the voice server."
+msgstr "A Fluxer nem éri el a hangszervert."
+
 #. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
 msgid "Fluxer couldn't verify the certificate for {domain}. Check the address and try again."
 msgstr "A Fluxer nem tudta ellenőrizni a(z) {domain} tanúsítványát. Ellenőrizd a címet, és próbáld újra."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Fluxer didn't reply to the join in time."
+msgstr "A Fluxer nem válaszolt időben a csatlakozásra."
 
 #. Reason in a screen share audio toast: the operating system denied audio capture.
 #: src/features/voice/utils/ScreenShareAudioNotice.ts
@@ -19827,7 +19923,9 @@ msgstr "Felhasználó kiemelése"
 msgid "Focus window"
 msgstr "Ablak fókuszba helyezése"
 
+#. Shown under the Audio processing row in the voice connection details popout for the focused voice profile.
 #. Voice input processing profile optimized for spoken voice.
+#: src/features/voice/components/voice_connection_status/shared.ts
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Focused voice"
 msgstr "Beszédkiemelés"
@@ -21236,6 +21334,11 @@ msgstr "Ugrás a(z) {number}. lapra"
 msgid "Go to third community"
 msgstr "Ugrás a harmadik közösséghez"
 
+#. Headline of the voice connection details popout when audio is a little slower than usual.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Good connection"
+msgstr "Jó kapcsolat"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Google Lens"
@@ -21450,6 +21553,12 @@ msgstr "Csoportosítás"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
 msgid "H.265 (requires opt-in)"
 msgstr "H.265 (külön engedélyezést igényel)"
+
+#. Status in the voice panel above the user area while you listen in a stage and asked to speak. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
+msgctxt "voice-connection-status"
+msgid "Hand raised"
+msgstr "Kéz felemelve"
 
 #. Toast shown right after a stage listener raises their hand while a stage moderator is in the stage.
 #: src/features/voice/commands/StageCommands.ts
@@ -21946,6 +22055,11 @@ msgstr "A külön megjelenített szerepkörök sorrendje visszaállítva az alap
 msgid "Hold {keyboardShortcut} while choosing this action to skip this confirmation."
 msgstr "Tartsd lenyomva a(z) {keyboardShortcut} billentyűkombinációt a művelet kiválasztásakor, hogy kihagyd ezt a megerősítést."
 
+#. Shown under the Push to talk row in the voice connection details popout. {pushToTalkHint} is the key the person set, such as F or Ctrl+Space.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Hold {pushToTalkHint} to talk"
+msgstr "A beszédhez tartsd lenyomva ezt: {pushToTalkHint}"
+
 #. Hint chip shown in the upload drop modal explaining how to enable direct upload.
 #: src/features/messaging/components/modals/UploadDropModal.tsx
 msgid "Hold for instant upload"
@@ -21968,6 +22082,16 @@ msgstr "Tartsd lenyomva a Shiftet kattintáskor, hogy ezt kihagyd, és csengeté
 #: src/features/channel/components/VoiceMessageRecorder.tsx
 msgid "Hold to record. Drag up to lock, or release to send."
 msgstr "Tartsd nyomva a felvételhez. Húzd felfelé a kéz nélküli folytatáshoz, vagy engedd el a küldéshez."
+
+#. Shown under the Priority speaker row in the voice connection details popout when you may use priority speaker but are not holding its key. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Hold your priority speaker key to talk over others"
+msgstr "Tartsd lenyomva az elsőbbségi beszélő billentyűjét, hogy a többiek fölött beszélhess"
+
+#. Shown under the Push to talk row in the voice connection details popout when the key has no name to show, for example when the desktop assigns it.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Hold your push to talk key to talk"
+msgstr "A beszédhez tartsd lenyomva az adásgomb billentyűjét"
 
 #. Hint under a system-wide hold shortcut such as push-to-talk on Linux. The desktop ignores the key while other modifier keys are held.
 #: src/features/user/components/modals/tabs/keybinds_tab/SystemShortcutRowHint.tsx
@@ -23446,6 +23570,12 @@ msgstr "Meghívóval csatlakozható közösség"
 msgid "Invited by {inviterDisplay}"
 msgstr "Meghívta: {inviterDisplay}"
 
+#. Status in the voice panel above the user area while you listen in a stage and a moderator invited you to speak. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
+msgctxt "voice-connection-status"
+msgid "Invited to speak"
+msgstr "Szólásra felkérve"
+
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Inviter"
 msgstr "Meghívó felhasználó"
@@ -23640,7 +23770,9 @@ msgstr "Olaszország"
 msgid "Japanese"
 msgstr "Japán"
 
+#. Label in the voice connection details popout. The value below it is how much the arrival time of incoming audio varies.
 #. Voice stats field label (mobile voice lobby). Shows network jitter in ms.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Jitter"
 msgstr "Jitter"
@@ -23828,6 +23960,11 @@ msgstr "Csatlakoztál"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 msgid "Joined {productName}"
 msgstr "Csatlakozott a(z) {productName} szolgáltatáshoz"
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Joining again restarts the voice engine."
+msgstr "Az újracsatlakozás újraindítja a hangmotort."
 
 #. Button on the stage card at the top of the channel list while you are being connected to the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -27288,6 +27425,11 @@ msgstr "A szerepkört feljebb helyezte a szerepkörlistában"
 msgid "Movies & TV"
 msgstr "Filmek és TV"
 
+#. Explains the voice connection details popout headline while the call moves to another voice server.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Moving the call to another voice server. You stay in the channel."
+msgstr "A hívás átkerül egy másik hangszerverre. A csatornában maradsz."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "MP3"
@@ -27527,6 +27669,11 @@ msgstr "Hangpanel némítása"
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Mute sounds"
 msgstr "Hangok némítása"
+
+#. Button on your screen share row in the voice panel above the user area and in the voice connection details popout. Stops sending the sound of your share. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Mute stream audio"
+msgstr "Stream hangjának némítása"
 
 #. Action that mutes notifications and unread badges for a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -28246,6 +28393,18 @@ msgstr "Még nincsenek erőforrások"
 msgid "No audio"
 msgstr "Nincs hang"
 
+#. Voice connection panel status, shown in red, when the call connected but audio never started. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "No audio"
+msgstr "Nincs hang"
+
+#. Shown under your screen share row in the voice connection details popout when the share has no sound. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgctxt "voice-details-stream-audio"
+msgid "No audio"
+msgstr "Hang nélkül"
+
 #. Screen-share audio summary on a video device share whose capture device has no audio input of its own.
 #: src/features/voice/utils/ScreenShareAudioSummary.ts
 msgid "No audio from this device"
@@ -28634,11 +28793,6 @@ msgstr "Egy jogosultság sem felel meg a keresésnek."
 msgid "No personal words yet."
 msgstr "Még nincsenek személyes szavak."
 
-#. Shown inside the empty ping graph in the voice connection details popout before the first ping arrives.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "No ping data yet"
-msgstr "Még nincs pingadat"
-
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "No pinned messages"
@@ -28688,6 +28842,12 @@ msgstr "Nincs helyreállítási készleted? Kérj visszaállítási linket attó
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
 msgid "No remaining recipients to create a group DM with."
 msgstr "Nincs több címzett, akivel csoportos beszélgetést hozhatnál létre."
+
+#. Voice connection panel status, shown in red, when Fluxer did not answer the request to join the call in time. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "No reply"
+msgstr "Nincs válasz"
 
 #. Title of the empty speaker requests panel that stage moderators see when no hand is raised.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -28744,7 +28904,7 @@ msgstr "Még nincsenek szerepkörök."
 msgid "No roles yet. Add roles in {rolesSettingsPath}"
 msgstr "Még nincsenek szerepkörök. Szerepkörök hozzáadása itt: {rolesSettingsPath}"
 
-#. Voice connection panel status, shown in red, when the call could not connect because UDP traffic to the voice server seems blocked by the network. Matches the "No Route" status people know from other voice apps. Keep it short, the panel is narrow.
+#. Voice connection panel status, shown in red, when the call could not connect because UDP traffic to the voice server seems blocked by the network. Matches the "No route" status people know from other voice apps. Keep it short, the panel is narrow.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgctxt "voice-connection-status"
 msgid "No route"
@@ -28911,6 +29071,11 @@ msgstr "Nincs elérhető ellenőrzési módszer"
 #: src/features/voice/e2ee/DAVEVerificationMessages.ts
 msgid "No viewers yet"
 msgstr "Még nincsenek nézők"
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "No voice server can take the call."
+msgstr "Egyik hangszerver sem tudja fogadni a hívást."
 
 #. Empty state in the list of people who voted for a poll answer.
 #: src/features/messaging/utils/PollUtils.ts
@@ -29109,11 +29274,6 @@ msgstr "Még nincs alkalmazva"
 msgid "Not assigned"
 msgstr "Nincs hozzárendelve"
 
-#. Value in the voice connection details popout when the call is connected but this detail is not known, for example packet loss while nobody else is talking.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Not available"
-msgstr "Nem érhető el"
-
 #. Hint under the noise suppression picker on the new voice system when the stereo microphone is on, explaining why DeepFilterNet and RNNoise are greyed out.
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
 msgid "Not available with stereo input"
@@ -29128,6 +29288,11 @@ msgstr "A jelenlegi hanghelyek számával nem érhető el"
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Not claimed yet"
 msgstr "Még nincs beváltva"
+
+#. Row in the voice connection details popout when someone in the call cannot use end-to-end encryption. Opens the privacy view with the details. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Not end-to-end encrypted"
+msgstr "Nincs végpontok között titkosítva"
 
 #. Explanation in the desktop update window when the computer has no free disk space left for the update files.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -29646,6 +29811,11 @@ msgstr "Ezen a rendszeren a kétbillentyűs parancsok csak akkor működnek, ha 
 #: src/features/auth/flow/OtherDeviceSignInStep.tsx
 msgid "On your other device, sign in at {signInAddress} and enter this code when asked."
 msgstr "A másik eszközödön jelentkezz be a(z) {signInAddress} címen, és add meg ezt a kódot, amikor a rendszer kéri."
+
+#. Shown under the Priority speaker row in the voice connection details popout while you hold the priority speaker key. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "On, other people sound quieter"
+msgstr "Be, a többiek halkabban szólnak"
 
 #: src/features/user/components/modals/tabs/applications_tab/ApplicationDetail.tsx
 msgid "Once deleted, the application and its credentials are permanently removed."
@@ -30910,6 +31080,11 @@ msgstr "Egyéb bejelentkezési módok"
 msgid "Other ways to support {productName}"
 msgstr "További módok a(z) {productName} támogatására"
 
+#. Shown under the Muted by moderators row in the voice connection details popout. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Others cannot hear you until a moderator unmutes you"
+msgstr "Mások nem hallanak, amíg egy moderátor fel nem oldja a némításodat"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
 msgid "OTP"
@@ -31066,7 +31241,7 @@ msgstr "Csak P2P hívások"
 
 #. Label in the voice connection details popout. The value below it is the share of incoming audio lost.
 #. Voice stats field label (mobile voice lobby). Shows packet loss percentage.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Packet loss"
 msgstr "Csomagvesztés"
@@ -32001,7 +32176,7 @@ msgstr "Kitűzés a matricaválasztóba"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Ping"
 msgstr "Ping"
@@ -32012,9 +32187,7 @@ msgid "Ping on reply"
 msgstr "Értesítés válasz esetén"
 
 #. Compact latency badge on the voice control bar. {currentLatency} is an integer millisecond count.
-#. Compact latency badge on the voice control bar. {currentLatency} is an integer millisecond count.
 #: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
-#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
 msgid "Ping: {currentLatency}ms"
 msgstr "Ping: {currentLatency} ms"
 
@@ -32271,6 +32444,12 @@ msgstr "Szavazás lezárva: {question}"
 #: src/features/messaging/utils/PollUtils.ts
 msgid "Poll: {question}"
 msgstr "Szavazás: {question}"
+
+#. Voice connection panel status above the user area while the call is connected but audio is very late or much of it is lost. Shown in red. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Poor connection"
+msgstr "Gyenge kapcsolat"
 
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
@@ -32800,9 +32979,17 @@ msgid "Prioritize speakers"
 msgstr "Beszélők előtérbe helyezése"
 
 #. Permission name: allows a voice participant to be heard over others.
+#. Row in the voice connection details popout when you may use priority speaker. While you hold its key, other people sound quieter to everyone.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Priority speaker"
 msgstr "Elsőbbségi beszélő"
+
+#. Tooltip and screen reader label on the megaphone icon in the voice panel above the user area while you hold the priority speaker key. Other people sound quieter to everyone while you talk.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
+msgctxt "voice-connection-status"
+msgid "Priority speaker on"
+msgstr "Elsőbbségi beszélő bekapcsolva"
 
 #. Link in the footer of the sign-in screens to the privacy policy.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -33221,9 +33408,11 @@ msgid "Push to mute"
 msgstr "Nyomva tartva némítás"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
+#. Row in the voice connection details popout when your microphone only sends while you hold the push to talk key.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/input/state/input_keybind/shared.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Push to talk"
 msgstr "Adásgomb"
 
@@ -33233,7 +33422,7 @@ msgid "Push to talk (priority)"
 msgstr "Adásgomb (elsőbbségi)"
 
 #. User-area voice status text shown when push-to-talk is active. The hint is the user-configured keybind label.
-#: src/features/app/components/layout/UserArea.tsx
+#: src/features/input/utils/PushToTalkHint.ts
 msgid "Push to talk is on. Hold {pushToTalkHint} to speak."
 msgstr "Az adásgomb be van kapcsolva. A beszédhez tartsd lenyomva ezt: {pushToTalkHint}."
 
@@ -33538,6 +33727,11 @@ msgstr "Beépített billentyűparancs újraengedélyezése"
 #: src/features/voice/components/VoiceMessageComposerModal.tsx
 msgid "Re-record"
 msgstr "Újrafelvétel"
+
+#. Explains the voice connection details popout headline while the call is still connecting.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Reaching the voice server."
+msgstr "Kapcsolódás a hangszerverhez."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
@@ -33997,10 +34191,8 @@ msgstr "Az újragenerálás érvényteleníti a jelenlegi titkos kulcsot. Friss�
 msgid "Regenerating will invalidate the current token. Update any code that uses the old value."
 msgstr "Az újragenerálás érvényteleníti az aktuális tokent. Frissítsd az összes kódot, amely a régi értéket használja."
 
-#. Label in the voice connection details popout. The value below it is the voice region the call uses.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
 msgid "Region"
 msgstr "Régió"
 
@@ -37088,6 +37280,12 @@ msgstr "A fiókod védelme"
 msgid "Securing stream"
 msgstr "Stream titkosítása"
 
+#. Voice connection panel status above the user area while the call sets up end-to-end encryption keys, right before audio starts. Trailing dots mean in progress. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Securing..."
+msgstr "Titkosítás…"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Security"
@@ -37770,6 +37968,11 @@ msgstr "Mindkét sztereó mikrofoncsatornát küldi. Minden feldolgozás kikapcs
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
 msgid "Sends raw mic audio with no processing."
 msgstr "Nyers mikrofonhang küldése feldolgozás nélkül."
+
+#. Shown under the Voice activity row in the voice connection details popout. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Sends when you speak"
+msgstr "Akkor küld, amikor beszélsz"
 
 #. Description for the direct input profile option in the voice tab.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
@@ -38525,6 +38728,11 @@ msgstr "Megosztott ablak"
 #: src/features/voice/components/AudioSourcePickerLinux.tsx
 msgid "Shared window audio"
 msgstr "Megosztott ablak hangja"
+
+#. Shown under your screen share row in the voice connection details popout when the share includes its sound. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Sharing audio"
+msgstr "Hang megosztva"
 
 #. Reason in a screen share audio toast: audio capture is not supported on this device or setup.
 #: src/features/voice/utils/ScreenShareAudioNotice.ts
@@ -40455,6 +40663,11 @@ msgstr "Beszélj most. Ha végeztél, nyomd meg a Leállítás gombot. A felvét
 msgid "Speaker"
 msgstr "Hangszóró"
 
+#. Voice chat status label on the megaphone icon next to a person in the voice channel list and on call tiles while they talk as priority speaker, so everyone else sounds quieter.
+#: src/features/voice/utils/VoiceMessageDescriptors.ts
+msgid "Speaking with priority"
+msgstr "Elsőbbséggel beszél"
+
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Special features"
@@ -41393,6 +41606,12 @@ msgstr "Streamerek, videósok és művészek"
 msgid "Streaming"
 msgstr "Streamelés"
 
+#. Title of the row that appears at the top of the voice panel above the user area while you share your screen. The shared window or screen is shown under it.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Streaming"
+msgstr "Streamelés"
+
 #. Shown in the voice panel and the screen share tooltip while you share. {sourceName} is the shared window title or display name.
 #: src/features/voice/components/ActiveScreenShareLabel.ts
 msgid "Streaming {sourceName}"
@@ -41848,6 +42067,12 @@ msgstr "Hangcsatorna váltása"
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Switches"
 msgstr "Kapcsolók"
+
+#. Voice connection panel status above the user area while the call moves to another voice server. The person stays in the channel. Trailing dots mean in progress. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Switching server..."
+msgstr "Szerverváltás…"
 
 #. Label for the symbol branding image in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -42608,6 +42833,11 @@ msgstr "A(z) {domain} tanúsítványa lejárt vagy még nem érvényes, ezért a
 msgid "The certificate for {domain} was issued for a different address, so Fluxer can't trust it. Ask the instance's admin for a certificate that covers {domain}."
 msgstr "A(z) {domain} tanúsítványát egy másik címre állították ki, ezért a Fluxer nem bízhat meg benne. Kérj a példány adminisztrátorától olyan tanúsítványt, amely a(z) {domain} címre is érvényes."
 
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The channel may be full, or it may need a newer version of Fluxer."
+msgstr "Lehet, hogy a csatorna megtelt, vagy a Fluxer újabb verziója kell hozzá."
+
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "The channel you're looking for may have been deleted or you may not have access to it."
 msgstr "Lehet, hogy a csatornát, amit keresel, törölték, vagy nincs hozzáférésed."
@@ -42626,6 +42856,16 @@ msgstr "A forrásközösség letiltotta a másolást, ezért ez nem másolható.
 #: src/features/app/components/layout/GuildLayout.tsx
 msgid "The community you're looking for may have been deleted or you may not have access to it."
 msgstr "Lehet, hogy a keresett közösséget törölték, vagy nincs hozzáférésed."
+
+#. Explains the voice connection details popout headline while the call reconnects after a drop.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "The connection dropped for a moment. Fluxer is getting you back in."
+msgstr "A kapcsolat egy pillanatra megszakadt. A Fluxer visszacsatlakoztat."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The connection kept dropping."
+msgstr "A kapcsolat folyamatosan megszakadt."
 
 #: src/features/connection/components/pages/ConnectionCallbackPage.tsx
 msgid "The connection was not allowed. You can close this tab and try again."
@@ -42947,6 +43187,11 @@ msgstr "A képernyőmegosztás forrása nem küldött tovább videót, ezért a 
 msgid "The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Write to us at {OPERATOR_PASS_SELLER_ADDRESS}, call {sellerPhone} or email {SUPPORT_EMAIL}."
 msgstr "Az eladó a Fluxer Platform AB (nyilvántartási szám: 559537-3993), egy svéd társaság, amelynek székhelye Haninge. Írj nekünk a(z) {OPERATOR_PASS_SELLER_ADDRESS} címre, hívj minket a(z) {sellerPhone} számon, vagy küldj e-mailt a(z) {SUPPORT_EMAIL} címre."
 
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The server may be busy. Wait a moment, then try again."
+msgstr "Lehet, hogy a szerver túlterhelt. Várj egy kicsit, majd próbáld újra."
+
 #. Setup wizard body explaining what the setup token is for.
 #: src/features/app/components/setup/SetupTokenStep.tsx
 msgid "The setup token shows that you're the person who installed this instance."
@@ -43072,6 +43317,26 @@ msgstr "A profilkép felhasználóneve."
 #: src/features/theme_settings/editor/AppSelectors.ts
 msgid "The username of the person who sent a message."
 msgstr "Az üzenetküldő felhasználóneve."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The voice engine hit an error."
+msgstr "Hiba történt a hangmotorban."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The voice engine on this device stopped."
+msgstr "Leállt a hangmotor ezen az eszközön."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The voice server took too long to answer."
+msgstr "A hangszerver túl sokáig nem válaszolt."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The voice server turned down the join."
+msgstr "A hangszerver elutasította a csatlakozást."
 
 #. Activity log detail under a deleted webhook, used when someone other than the member who deleted it had created it. {user} is the member who created the webhook, shown as a clickable user chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
@@ -44809,6 +45074,11 @@ msgstr "Ez a felhasználónév már foglalt."
 msgid "This username is available"
 msgstr "Ez a felhasználónév szabad"
 
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "This usually clears up within a minute."
+msgstr "Ez általában egy percen belül rendeződik."
+
 #. Body of the voice-channel-full modal.
 #: src/features/voice/components/alerts/VoiceChannelFullModal.tsx
 msgid "This voice channel is at its user limit. Try again later or join a different channel."
@@ -45062,6 +45332,12 @@ msgstr "Idő: {currentFormatted} / {durationFormatted}"
 #: src/features/channel/components/MessageTimeoutIndicator.tsx
 msgid "Timed out"
 msgstr "Ideiglenesen korlátozva"
+
+#. Voice connection panel status, shown in red, when the voice server took too long to answer the join. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Timed out"
+msgstr "Időtúllépés"
 
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
 #: src/features/moderation/components/modals/TimeoutMemberSheet.tsx
@@ -45689,9 +45965,7 @@ msgid "Try again"
 msgstr "Újra"
 
 #. Button that retries connecting to the voice channel after a failed attempt.
-#. Button that retries connecting to the voice channel after a failed attempt.
 #: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
-#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
 msgctxt "voice-connection-status"
 msgid "Try again"
 msgstr "Újra"
@@ -45714,6 +45988,11 @@ msgstr "Próbáld újra, vagy térj vissza az alkalmazások listájához."
 #: src/features/auth/flow/AuthRuntimeTargetBoundary.tsx
 msgid "Try again, or refresh {productName} if the problem continues."
 msgstr "Próbáld újra, vagy frissítsd a(z) {productName} alkalmazást, ha a hiba továbbra is fennáll."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Try again. If it keeps happening, copy the voice diagnostics for a bug report."
+msgstr "Próbáld újra. Ha továbbra is előfordul, másold ki a hangdiagnosztikát egy hibajelentéshez."
 
 #. Empty state body in the friends list when the search query returns no results.
 #: src/features/channel/components/friends/views/FriendsList.tsx
@@ -45782,6 +46061,11 @@ msgstr "Próbáld meg újra elküldeni az üzenetet."
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "Trying again usually fixes it. Sending a report helps us find the cause."
 msgstr "Az újrapróbálkozás általában megoldja. Egy jelentés segít megtalálni az okát."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Trying again usually fixes this."
+msgstr "Az újrapróbálkozás általában megoldja."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -46727,6 +47011,11 @@ msgstr "Kedvenc csatornák némításának feloldása"
 msgid "Unmute microphone"
 msgstr "Mikrofon némításának feloldása"
 
+#. Button on your screen share row in the voice panel above the user area and in the voice connection details popout. Sends the sound of your share again. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Unmute stream audio"
+msgstr "Stream hangjának visszakapcsolása"
+
 #. Action that unmutes a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Unmute thread"
@@ -46934,6 +47223,11 @@ msgstr "Olvasatlanok"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Unsaved changes"
 msgstr "Nem mentett változások"
+
+#. Headline of the voice connection details popout when audio is late or some of it is lost.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Unstable connection"
+msgstr "Instabil kapcsolat"
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts
@@ -48381,16 +48675,6 @@ msgstr "Videokodek"
 msgid "Video codec for screen sharing"
 msgstr "Videokodek képernyőmegosztáshoz"
 
-#. Label in the voice connection details popout. The value below it is the number of incoming video frames shown per second, lowered by stutters.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Video frame rate"
-msgstr "Videó képkockasebessége"
-
-#. Label in the voice connection details popout. The value below it is how many times incoming video stopped moving during the call.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Video freezes"
-msgstr "Videóakadások"
-
 #. Name given to a new favorite video when its file name says nothing. name is the person who posted it.
 #: src/features/favorites/utils/FavoriteAutofill.ts
 msgid "Video from {name}"
@@ -48429,6 +48713,11 @@ msgstr "Videóelőnézet"
 #: src/features/voice/components/modals/MobileVideoViewer.tsx
 msgid "Video progress"
 msgstr "Videó előrehaladása"
+
+#. Row in the voice connection details popout that opens the video and audio quality the voice service allows right now.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Video quality limits"
+msgstr "Videóminőségi korlátok"
 
 #. Field label in the voice connection status popout. Shows current inbound video bitrate.
 #: src/features/voice/components/livekit_connection_status/shared.ts
@@ -48821,8 +49110,10 @@ msgstr "Hangaktiválás"
 msgid "voice activity"
 msgstr "hangtevékenység"
 
+#. Row in the voice connection details popout when your microphone sends whenever it hears you speak.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Voice activity"
 msgstr "Hangaktivitás"
 
@@ -48870,9 +49161,14 @@ msgid "Voice call. {statusText}."
 msgstr "Hanghívás. {statusText}."
 
 #. Shown when a call could not connect because UDP traffic to the voice server seems blocked by the network. The app cannot detect this for sure, so keep the hedge ("seems"). UDP is a technical term, keep it as is.
-#: src/features/voice/components/alerts/FluxerVoiceRefusalModal.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Voice calls need UDP, and your network seems to block it."
 msgstr "A hanghívásokhoz UDP kell, és úgy tűnik, a hálózatod blokkolja."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Voice calls need UDP. Try another network, or ask whoever runs this one to allow UDP."
+msgstr "A hanghívásokhoz UDP kell. Próbálj ki egy másik hálózatot, vagy kérd meg a hálózat üzemeltetőjét, hogy engedélyezze az UDP-t."
 
 #. Title of the dialog shown when a call could not connect because UDP traffic to the voice server seems blocked by the network.
 #: src/features/voice/components/alerts/FluxerVoiceRefusalModal.tsx
@@ -48918,10 +49214,8 @@ msgctxt "voice-connection-status"
 msgid "Voice connected"
 msgstr "Hang csatlakoztatva"
 
-#. Title of the voice connection details popout in calls that have no privacy tab.
 #. Voice status popout title.
 #: src/features/voice/components/livekit_connection_status/VoiceDetailsPopout.tsx
-#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Voice connection"
 msgstr "Hangkapcsolat"
 
@@ -48929,11 +49223,6 @@ msgstr "Hangkapcsolat"
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Voice connection confirmation"
 msgstr "Hangkapcsolat megerősítése"
-
-#. Accessible name of the tab list at the top of the voice connection details popout.
-#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
-msgid "Voice connection details"
-msgstr "Hangkapcsolat részletei"
 
 #. Notification sound label for the event where the user becomes deafened in voice chat. Distinct from voice mute.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -48954,6 +49243,12 @@ msgstr "Hangtitkosítás"
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Voice entrance sound"
 msgstr "Belépési hang"
+
+#. Voice connection panel status, shown in red, when the voice engine hit an error while joining. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Voice error"
+msgstr "Hanghiba"
 
 #. Error shown when the voice server for a call is at capacity or cannot take the call right now. A call is a voice channel or a direct call.
 #: src/features/voice/engine/media_engine_facade/shared.ts
@@ -50519,6 +50814,11 @@ msgstr "Ki lettél tiltva ebből a közösségből, és nem csatlakozhatsz."
 msgid "You are deafened"
 msgstr "Ki van kapcsolva nálad a hang"
 
+#. Shown under the input mode row in the voice connection details popout while you deafened yourself, so you hear nothing and send nothing. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "You are deafened and muted"
+msgstr "Hang kikapcsolva, mikrofon némítva"
+
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileTypeSelector.tsx
 msgid "You are editing your per-community profile. This profile will only be visible in this community and will override your global profile."
 msgstr "A közösségi profilodat szerkeszted. Ez a profil csak ebben a közösségben lesz látható, és felülírja a globális profilodat."
@@ -51048,6 +51348,11 @@ msgstr "Ezt a szerepkört nem szerkesztheted, mert a legmagasabb szerepkörödde
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "You cannot grant a permission you don't have"
 msgstr "Nem adhatsz meg olyan jogosultságot, amellyel te sem rendelkezel"
+
+#. Shown under the deafened by moderators row in the voice connection details popout. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "You cannot hear or speak until a moderator lets you"
+msgstr "Nem hallasz és nem beszélhetsz, amíg egy moderátor meg nem engedi"
 
 #. Error message in the pin failed modal.
 #: src/features/messaging/components/alerts/PinFailedModal.tsx
@@ -52296,6 +52601,11 @@ msgstr "Az üzenet küldése sikertelen"
 msgid "Your message didn't update"
 msgstr "Az üzenet frissítése sikertelen"
 
+#. Shown under the input mode row in the voice connection details popout while you muted yourself, so nothing is sent. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Your microphone is muted"
+msgstr "A mikrofonod némítva van"
+
 #. Body of the error modal shown when a self-serve refund is no longer within the eligible window.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Your most recent purchase is no longer within the refund window. Contact support for billing issues."
@@ -52315,6 +52625,11 @@ msgstr "A neved saját betűformákkal. Megjelenik a logó alatt a bejelentkezé
 #: src/features/premium/components/operator_pass/OperatorPassWallNameField.tsx
 msgid "Your name on the Operators' wall"
 msgstr "A neved az Operators-falon"
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Your network seems to block UDP."
+msgstr "Úgy tűnik, a hálózatod blokkolja az UDP-t."
 
 #. Heading when someone made a new account on the website while already signed in to another account.
 #: src/features/auth/components/pages/StartPage.tsx
@@ -52510,6 +52825,11 @@ msgstr "A mentett {savedResolution} {savedFrameRate} FPS minőséghez {premiumPr
 msgid "Your saved {savedResolution} is not available, so your camera sends {resolution}."
 msgstr "A mentett {savedResolution} felbontás nem érhető el, ezért a kamerád {resolution} felbontással küld."
 
+#. Shown under Streaming in the voice panel above the user area while you share a whole screen and its name is hidden.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Your screen"
+msgstr "A képernyőd"
+
 #. Toast shown when the audio of a running screen share stops and could not be restarted. The video keeps going. A second sentence with the reason follows.
 #: src/features/voice/utils/ScreenShareAudioNotice.ts
 msgctxt "screen-share"
@@ -52582,6 +52902,11 @@ msgstr "A streamed továbbra is élőben megy"
 #: src/features/voice/components/VoiceQualityNotice.tsx
 msgid "Your stream quality changed to match your plan."
 msgstr "A streamed minősége a csomagodhoz igazodott."
+
+#. Section heading in the voice connection details popout. Lists what you share in the call right now, such as your screen and your camera.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Your streams"
+msgstr "A streamjeid"
 
 #. Toast error shown when the server refuses to move a Plutonium subscription down to the current price, whatever the reason.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts

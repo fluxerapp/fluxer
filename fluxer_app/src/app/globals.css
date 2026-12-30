@@ -230,13 +230,17 @@ var {
 	);
 	--voice-connection-padding-y: var(--spacing-2);
 	--voice-connection-padding-x: var(--footer-box-inner-inset);
-	--voice-connection-panel-height: calc(
-		var(--voice-connection-padding-y) *
-		2 +
-		4.625rem +
-		var(--voice-connection-streaming-row, 0rem) +
-		var(--voice-connection-id-row, 0rem) +
-		var(--voice-connection-avatar-row, 0rem)
+	--voice-connection-panel-height: calc(var(--voice-connection-padding-y) * 2 + 4.875rem);
+	--voice-stream-row-height: calc(var(--voice-connection-padding-y) + 2.125rem);
+	--voice-connection-id-row-height: calc(var(--voice-connection-padding-y) + 1rem);
+	--voice-connection-avatar-row-height: calc(var(--voice-connection-padding-y) + 2rem);
+	--voice-panel-stream-extra: 0px;
+	--voice-panel-id-extra: 0px;
+	--voice-panel-avatar-extra: 0px;
+	--voice-panel-extra-height: calc(
+		var(--voice-panel-stream-extra) +
+		var(--voice-panel-id-extra) +
+		var(--voice-panel-avatar-extra)
 	);
 	--layout-header-popout-width: calc(var(--layout-sidebar-width) - (var(--spacing-4) * 2));
 
@@ -358,16 +362,16 @@ var {
 	--layout-voice-connection-height: calc(var(--voice-connection-panel-height) + 0.0625rem);
 }
 
-:root[data-voice-panel~='streaming'] {
-	--voice-connection-streaming-row: calc(1rem + var(--spacing-2));
+:root:has([data-voice-streaming]) {
+	--voice-panel-stream-extra: var(--voice-stream-row-height);
 }
 
-:root[data-voice-panel-rows~='connection-id'] {
-	--voice-connection-id-row: calc(1rem + var(--spacing-2));
+:root:has([data-voice-connection-id]) {
+	--voice-panel-id-extra: var(--voice-connection-id-row-height);
 }
 
-:root[data-voice-panel-rows~='avatars'] {
-	--voice-connection-avatar-row: calc(2rem + var(--spacing-2));
+:root:has([data-voice-avatars]) {
+	--voice-panel-avatar-extra: var(--voice-connection-avatar-row-height);
 }
 
 html.platform-native.platform-macos {

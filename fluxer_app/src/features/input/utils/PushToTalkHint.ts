@@ -10,6 +10,11 @@ import {msg} from '@lingui/core/macro';
 
 const PUSH_TO_TALK_ACTIONS = ['voice_push_to_talk', 'voice_push_to_talk_priority'] as const;
 
+export const PUSH_TO_TALK_IS_ON_HOLD_TO_SPEAK_DESCRIPTOR = msg({
+	message: 'Push to talk is on. Hold {pushToTalkHint} to speak.',
+	comment:
+		'User-area voice status text shown when push-to-talk is active. The hint is the user-configured keybind label.',
+});
 const PUSH_TO_TALK_ON_WITHOUT_KEY_DESCRIPTOR = msg({
 	message: 'Push-to-talk is on. Hold your push-to-talk key to speak.',
 	comment:
@@ -30,7 +35,7 @@ export function showPushToTalkKeyMissing(i18n: I18n): void {
 	ToastCommands.createToast({type: 'info', children: i18n._(PUSH_TO_TALK_REQUIRED_WITHOUT_KEY_DESCRIPTOR)});
 }
 
-function getPushToTalkHint(i18n: I18n): string | null {
+export function getPushToTalkHint(i18n: I18n): string | null {
 	for (const action of PUSH_TO_TALK_ACTIONS) {
 		const trigger = GlobalShortcuts.getPortalTrigger(action);
 		if (trigger) return trigger;

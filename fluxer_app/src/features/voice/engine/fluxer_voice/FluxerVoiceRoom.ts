@@ -309,6 +309,7 @@ export async function mountFluxerVoiceRoom<R extends object>(
 		const identityThisCallOnly = observable.box(false);
 		const mediaConnecting = observable.box(false);
 		const captureProcessing = observable.box<FluxerVoiceCaptureProcessing | null>(null, {deep: false});
+		const prioritySpeakers = observable.box<ReadonlyArray<string>>([], {deep: false});
 		const migration = new FluxerVoiceMigration(target.connectionId);
 		const regionId = observable.box(grant.regionId);
 		migration.subscribe(() => {
@@ -378,6 +379,7 @@ export async function mountFluxerVoiceRoom<R extends object>(
 				onOwnStreamEnded: showFluxerVoiceOwnStreamEnded,
 				onLocalIdentityUnsaved: () => runInAction(() => identityThisCallOnly.set(true)),
 				onCaptureProcessing: (processing) => runInAction(() => captureProcessing.set(processing)),
+				onPrioritySpeakers: (identities) => runInAction(() => prioritySpeakers.set(identities)),
 				onLocalVideoEncodeFailed: showFluxerVoiceLocalVideoEncodeFailed,
 				onScreenEncoder: (report) =>
 					noteFluxerVoiceScreenEncoder(report, screenEncoderMode, hardwareScreenCodecs.has(report.codec)),
@@ -416,6 +418,7 @@ export async function mountFluxerVoiceRoom<R extends object>(
 			captureProcessing: () => captureProcessing.get(),
 			nativeCapture: engine.kind === FluxerVoiceEngineKind.NATIVE,
 			localSpeaking: () => current()?.localMicrophoneSpeaking ?? false,
+			prioritySpeakers,
 			outcome: rooms.outcome,
 			setPan: (identity, pan) => current()?.setRemotePan(identity, pan),
 			setRemoteVolume: (identity, screenAudio, volume, muted) =>

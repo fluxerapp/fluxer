@@ -7,6 +7,7 @@ import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuComma
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useFrozenRender} from '@app/features/ui/hooks/useFrozenRender';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {isDesktop} from '@app/features/ui/utils/NativeUtils';
 import {
@@ -38,8 +39,6 @@ import ActiveScreenShareSource from '@app/features/voice/state/ActiveScreenShare
 import {resolveDisplayShareEnvironment} from '@app/features/voice/utils/ScreenShareEnvironment';
 import {
 	STAGE_CAMERA_SPEAKERS_ONLY_DESCRIPTOR,
-	STAGE_PANEL_SCREEN_DESCRIPTOR,
-	STAGE_PANEL_VIDEO_DESCRIPTOR,
 	STAGE_SCREEN_SPEAKERS_ONLY_DESCRIPTOR,
 } from '@app/features/voice/utils/StageMessageDescriptors';
 import {
@@ -54,7 +53,7 @@ import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {VOICE_CHANNEL_CAMERA_USER_LIMIT} from '@fluxer/constants/src/LimitConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {CameraIcon, CameraSlashIcon, MonitorPlayIcon} from '@phosphor-icons/react';
+import {CameraIcon, CameraSlashIcon, MonitorArrowUpIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {type MouseEvent as ReactMouseEvent, useCallback} from 'react';
@@ -233,11 +232,13 @@ const LocalParticipantControlsUnscoped = observer(function LocalParticipantContr
 				return i18n._(VOICE_SHARE_SCREEN_DESCRIPTOR);
 		}
 	})();
+	const streamingLabel = isScreenShareEnabled ? formatActiveScreenShareLabel(i18n, readActiveScreenShareLabel()) : null;
 	const screenShareTooltip =
 		screenShareControlState.labelKey === 'configureOrEndScreenShare'
-			? (formatActiveScreenShareLabel(i18n, readActiveScreenShareLabel()) ?? screenShareLabel)
+			? (streamingLabel ?? screenShareLabel)
 			: screenShareLabel;
-	return (
+	const screenShareAriaLabel = streamingLabel === null ? screenShareLabel : `${streamingLabel}, ${screenShareLabel}`;
+	return useFrozenRender(
 		<>
 			<Tooltip text={cameraLabel} data-flx="voice.voice-connection-status.local-participant-controls.tooltip">
 				<FocusRing
@@ -247,40 +248,32 @@ const LocalParticipantControlsUnscoped = observer(function LocalParticipantContr
 				>
 					<button
 						type="button"
-						className={clsx(
-							styles.mediaButton,
-							stage && styles.mediaButtonLabeled,
-							isCameraEnabled && styles.cameraActive,
-						)}
+						className={clsx(styles.mediaButton, isCameraEnabled && styles.mediaActive)}
 						onClick={cameraControlState.disabled ? undefined : handleToggleCamera}
 						onContextMenu={cameraControlState.canOpenSettings ? openCameraSettingsMenu : undefined}
 						disabled={cameraControlState.disabled && !audienceLocked}
 						aria-disabled={cameraControlState.disabled || undefined}
 						aria-label={cameraLabel}
 						aria-pressed={isCameraEnabled}
-						data-flx="voice.voice-connection-status.local-participant-controls.media-button.undefined"
+						data-flx="voice.voice-connection-status.local-participant-controls.media-button.camera"
 					>
-						{isCameraEnabled ? (
-							<CameraIcon
-								weight="fill"
-								className={styles.mediaIcon}
-								data-flx="voice.voice-connection-status.local-participant-controls.media-icon"
-							/>
-						) : (
+						<span
+							className={styles.iconSwap}
+							data-flx="voice.voice-connection-status.local-participant-controls.camera-icons"
+						>
 							<CameraSlashIcon
 								weight="fill"
 								className={styles.mediaIcon}
+								data-active={!isCameraEnabled || undefined}
 								data-flx="voice.voice-connection-status.local-participant-controls.media-icon--2"
 							/>
-						)}
-						{stage && (
-							<span
-								className={styles.mediaButtonText}
-								data-flx="voice.voice-connection-status.local-participant-controls.camera-text"
-							>
-								{i18n._(STAGE_PANEL_VIDEO_DESCRIPTOR)}
-							</span>
-						)}
+							<CameraIcon
+								weight="fill"
+								className={styles.mediaIcon}
+								data-active={isCameraEnabled || undefined}
+								data-flx="voice.voice-connection-status.local-participant-controls.media-icon"
+							/>
+						</span>
 					</button>
 				</FocusRing>
 			</Tooltip>
@@ -292,11 +285,7 @@ const LocalParticipantControlsUnscoped = observer(function LocalParticipantContr
 				>
 					<button
 						type="button"
-						className={clsx(
-							styles.mediaButton,
-							stage && styles.mediaButtonLabeled,
-							isScreenShareEnabled && styles.screenShareActive,
-						)}
+						className={clsx(styles.mediaButton, isScreenShareEnabled && styles.mediaActive)}
 						onClick={
 							screenShareControlState.disabled
 								? undefined
@@ -315,27 +304,20 @@ const LocalParticipantControlsUnscoped = observer(function LocalParticipantContr
 						onPointerEnter={screenShareControlState.canPreloadPicker ? handleScreenSharePreload : undefined}
 						disabled={screenShareControlState.disabled && !audienceLocked}
 						aria-disabled={screenShareControlState.disabled || undefined}
-						aria-label={screenShareLabel}
+						aria-label={screenShareAriaLabel}
 						aria-pressed={isScreenShareEnabled}
-						data-flx="voice.voice-connection-status.local-participant-controls.media-button.undefined--2"
+						aria-haspopup={isScreenShareEnabled ? 'menu' : 'dialog'}
+						data-flx="voice.voice-connection-status.local-participant-controls.media-button.screen-share"
 					>
-						<MonitorPlayIcon
-							weight={stage ? 'fill' : 'bold'}
+						<MonitorArrowUpIcon
+							weight="fill"
 							className={styles.mediaIcon}
 							data-flx="voice.voice-connection-status.local-participant-controls.media-icon--3"
 						/>
-						{stage && (
-							<span
-								className={styles.mediaButtonText}
-								data-flx="voice.voice-connection-status.local-participant-controls.screen-text"
-							>
-								{i18n._(STAGE_PANEL_SCREEN_DESCRIPTOR)}
-							</span>
-						)}
 					</button>
 				</FocusRing>
 			</Tooltip>
-		</>
+		</>,
 	);
 });
 

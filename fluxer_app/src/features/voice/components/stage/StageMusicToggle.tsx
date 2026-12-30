@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
+import {useFrozenRender} from '@app/features/ui/hooks/useFrozenRender';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import tokens from '@app/features/voice/components/stage/StageTokens.module.css';
 import StageWaitingMusic, {type StageMusicBlock} from '@app/features/voice/state/StageWaitingMusic';
@@ -76,9 +77,11 @@ function MusicIcon({muted, className}: {muted: boolean; className?: string}) {
 
 export const StageMusicToggle = observer(function StageMusicToggle({
 	className,
+	activeClassName,
 	iconClassName,
 }: {
 	className: string;
+	activeClassName?: string;
 	iconClassName: string;
 }) {
 	const {i18n} = useLingui();
@@ -86,12 +89,12 @@ export const StageMusicToggle = observer(function StageMusicToggle({
 	const muted = blocked !== null || !StageWaitingMusic.on;
 	let label = i18n._(muted ? UNMUTE_STAGE_MUSIC_DESCRIPTOR : MUTE_STAGE_MUSIC_DESCRIPTOR);
 	if (blocked !== null) label = i18n._(BLOCKED_LABELS[blocked]);
-	return (
+	return useFrozenRender(
 		<Tooltip text={label} nudge={6} maxWidth="xl" data-flx="voice.stage.stage-music-toggle.tooltip">
 			<FocusRing offset={-2} data-flx="voice.stage.stage-music-toggle.focus-ring">
 				<button
 					type="button"
-					className={clsx(className, blocked !== null && tokens.musicBlocked)}
+					className={clsx(className, !muted && activeClassName, blocked !== null && tokens.musicBlocked)}
 					onClick={StageWaitingMusic.toggle}
 					aria-label={label}
 					aria-disabled={blocked !== null ? true : undefined}
@@ -101,6 +104,6 @@ export const StageMusicToggle = observer(function StageMusicToggle({
 					<MusicIcon muted={muted} className={iconClassName} data-flx="voice.stage.stage-music-toggle.music-icon" />
 				</button>
 			</FocusRing>
-		</Tooltip>
+		</Tooltip>,
 	);
 });

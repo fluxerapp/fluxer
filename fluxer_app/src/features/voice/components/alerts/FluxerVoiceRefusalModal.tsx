@@ -10,6 +10,7 @@ import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as HelpCenterUtils from '@app/features/ui/utils/HelpCenterUtils';
 import styles from '@app/features/voice/components/alerts/FluxerVoiceRefusalModal.module.css';
+import {VOICE_CONNECTION_MEDIA_UNREACHABLE_DESCRIPTOR} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages';
 import type {FluxerVoiceRefusal} from '@app/features/voice/engine/fluxer_voice/FluxerVoiceRoomRegistry';
 import {showsInstanceVoicePortHint} from '@app/features/voice/utils/MediaUnreachableHint';
 import type {MessageDescriptor} from '@lingui/core';
@@ -46,11 +47,6 @@ const MEDIA_UNREACHABLE_TITLE_DESCRIPTOR = msg({
 	message: "Voice can't connect",
 	comment:
 		'Title of the dialog shown when a call could not connect because UDP traffic to the voice server seems blocked by the network.',
-});
-const MEDIA_UNREACHABLE_DESCRIPTOR = msg({
-	message: 'Voice calls need UDP, and your network seems to block it.',
-	comment:
-		'Shown when a call could not connect because UDP traffic to the voice server seems blocked by the network. The app cannot detect this for sure, so keep the hedge ("seems"). UDP is a technical term, keep it as is.',
 });
 const INSTANCE_VOICE_PORT_DESCRIPTOR = msg({
 	message:
@@ -125,7 +121,7 @@ function fluxerVoiceRefusalDescriptor(
 		case 'CLIENT_DISABLED':
 			return BROWSER_UNSUPPORTED_DESCRIPTOR;
 		case 'mediaUnreachable':
-			return MEDIA_UNREACHABLE_DESCRIPTOR;
+			return VOICE_CONNECTION_MEDIA_UNREACHABLE_DESCRIPTOR;
 		case 'cspBlocked':
 			return CSP_BLOCKED_DESCRIPTOR;
 		case 'daveControl':

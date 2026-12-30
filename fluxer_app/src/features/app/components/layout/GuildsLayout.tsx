@@ -52,7 +52,8 @@ import {
 	type GuildDropPosition,
 	type GuildDropResult,
 } from '@app/features/app/components/layout/types/DndTypes';
-import {getResizeObserverEntryBlockSize, UserArea} from '@app/features/app/components/layout/UserArea';
+import {UserArea} from '@app/features/app/components/layout/UserArea';
+import {useUserAreaOverlayHeight} from '@app/features/app/components/layout/useUserAreaOverlayHeight';
 import {getChannelUnreadState} from '@app/features/app/components/layout/utils/ChannelUnreadState';
 import {
 	getRememberedSkeletonGuildRailScrollTopPx,
@@ -82,7 +83,7 @@ import {
 import {useRovingFocusList} from '@app/features/app/hooks/useRovingFocusList';
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {afterBootReveal} from '@app/features/boot_state/BootReveal';
-import {currentUserAreaOverlayHeight, recordUserAreaOverlayHeight} from '@app/features/boot_state/BootViewport';
+import {currentUserAreaOverlayHeight} from '@app/features/boot_state/BootViewport';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
 import {LocationSplitLayout} from '@app/features/desktop_tabs/components/LocationSplitLayout';
@@ -2257,44 +2258,7 @@ export const GuildsLayout = observer(({children}: {children: React.ReactNode}) =
 		}
 		reportSkeletonNagbarLayout(skeletonNagbarRows);
 	}, [skeletonNagbarRowKey, skeletonNagbarRows, isVoiceCallFullscreenActive]);
-	useEffect(() => {
-		const layoutElement = layoutRef.current;
-		if (!layoutElement) return;
-		const clearOverlayHeight = () => {
-			recordUserAreaOverlayHeight(null);
-			layoutElement.style.removeProperty('--layout-user-area-overlay-height');
-		};
-		if (!shouldReserveUserAreaSpace) {
-			clearOverlayHeight();
-			return;
-		}
-		const userAreaWrapperElement = userAreaWrapperRef.current;
-		if (!userAreaWrapperElement || typeof ResizeObserver === 'undefined') {
-			clearOverlayHeight();
-			return;
-		}
-		const applyOverlayHeight = (height: number) => {
-			const roundedHeight = Math.ceil(height);
-			if (roundedHeight > 0) {
-				if (currentUserAreaOverlayHeight() === roundedHeight) return;
-				recordUserAreaOverlayHeight(roundedHeight);
-				layoutElement.style.setProperty('--layout-user-area-overlay-height', `${roundedHeight}px`);
-			} else {
-				clearOverlayHeight();
-			}
-		};
-		applyOverlayHeight(userAreaWrapperElement.getBoundingClientRect().height);
-		const observer = new ResizeObserver((entries) => {
-			const entry = entries[0];
-			if (!entry) return;
-			applyOverlayHeight(getResizeObserverEntryBlockSize(entry));
-		});
-		observer.observe(userAreaWrapperElement);
-		return () => {
-			observer.disconnect();
-			clearOverlayHeight();
-		};
-	}, [shouldReserveUserAreaSpace]);
+	useUserAreaOverlayHeight(layoutRef, userAreaWrapperRef, shouldReserveUserAreaSpace);
 	useEffect(() => {
 		afterBootReveal(preloadMacPermissionsModal);
 	}, []);

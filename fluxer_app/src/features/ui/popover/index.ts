@@ -9,7 +9,7 @@ export function usePopoutKeyContext(): PopoutKey | null {
 }
 
 export type PopoutKey = string | number;
-export type PopoutAnimationType = 'profile-slide' | 'profile-slide-inverted';
+export type PopoutAnimationType = 'profile-slide' | 'profile-slide-inverted' | 'rise';
 export type PopoutPosition =
 	| 'top'
 	| 'bottom'

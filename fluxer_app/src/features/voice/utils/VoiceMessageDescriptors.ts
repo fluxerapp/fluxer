@@ -43,6 +43,11 @@ export const VOICE_MUTED_BY_MODERATORS_DESCRIPTOR = msg({
 	comment:
 		'Voice chat status label. A moderator muted the user in this community, so they cannot speak but can still hear others.',
 });
+export const VOICE_PRIORITY_SPEAKING_DESCRIPTOR = msg({
+	message: 'Speaking with priority',
+	comment:
+		'Voice chat status label on the megaphone icon next to a person in the voice channel list and on call tiles while they talk as priority speaker, so everyone else sounds quieter.',
+});
 export const VOICE_MUTED_FOR_YOU_DESCRIPTOR = msg({
 	message: 'Muted for you',
 	comment:
