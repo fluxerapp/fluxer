@@ -5,22 +5,20 @@ import Channels from '@app/features/channel/state/Channels';
 import * as ChannelUtils from '@app/features/channel/utils/ChannelUtils';
 import Guilds from '@app/features/guild/state/Guilds';
 import Permission from '@app/features/permissions/state/Permission';
-import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
-import {modal} from '@app/features/ui/commands/ModalCommands';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {leaveVoiceChannelAsUser} from '@app/features/voice/commands/VoiceLeaveCommands';
-import {
-	formatActiveScreenShareLabel,
-	readActiveScreenShareLabel,
-} from '@app/features/voice/components/ActiveScreenShareLabel';
+import {readActiveScreenShareLabel} from '@app/features/voice/components/ActiveScreenShareLabel';
+import {stopActiveScreenShare} from '@app/features/voice/components/ActiveScreenShareMenu';
 import {LazyVoiceDetailsPopout} from '@app/features/voice/components/LazyVoiceComponents';
+import {SoundboardControlButton} from '@app/features/voice/components/soundboard/SoundboardControlButton';
 import {StageMusicToggle} from '@app/features/voice/components/stage/StageMusicToggle';
-import {StageAcceptInviteButton} from '@app/features/voice/components/stage/StageRoleControls';
+import {StageAcceptInviteButton, StageHandButton} from '@app/features/voice/components/stage/StageRoleControls';
 import styles from '@app/features/voice/components/VoiceConnectionStatus.module.css';
 import {
 	useVoiceParticipantAvatarEntries,
 	VoiceParticipantSpeakingAvatarStack,
 } from '@app/features/voice/components/VoiceParticipantAvatarList';
+import {openAudioProcessingModal} from '@app/features/voice/components/voice_connection_status/AudioProcessingButton';
 import {
 	getAudioProcessingTooltip,
 	isAudioProcessingActive,
@@ -30,42 +28,56 @@ import {
 	VoiceConnectionPanel,
 	type VoiceConnectionPanelChannel,
 	type VoiceConnectionPanelConnectionId,
+	type VoiceConnectionPanelStreaming,
 } from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanel';
 import {
 	selectVoiceConnectionPanelView,
 	type VoiceConnectionPanelView,
+	type VoiceConnectionQuality,
 } from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
 import {openVoiceConnectionStatusContextMenu} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusContextMenu';
-import {voiceDirectLabelDescriptor} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages';
+import {
+	STREAMING_ROW_A_WINDOW_DESCRIPTOR,
+	STREAMING_ROW_YOUR_SCREEN_DESCRIPTOR,
+} from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages';
+import {useMediaEngineVersion} from '@app/features/voice/engine/MediaEngineFacade';
 import {isSameVoiceCallTarget, type VoiceCallTarget} from '@app/features/voice/engine/VoiceCallSlot';
 import VoiceRuntime, {useVoiceRuntimeVersion} from '@app/features/voice/engine/VoiceRuntime';
-import {useFluxerVoiceDirect} from '@app/features/voice/hooks/useFluxerVoicePrivacy';
-import StageOptimisticRoles from '@app/features/voice/state/StageOptimisticRoles';
+import {useVoiceConnectionQualityHold} from '@app/features/voice/hooks/useVoiceConnectionQualityHold';
+import {isSoundboardEnabled} from '@app/features/voice/state/SoundboardSwitch';
+import {
+	readLiveVoiceConnectionQuality,
+	voiceQualityHoldKey,
+} from '@app/features/voice/state/VoiceConnectionQualityHold';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
+import {selectLocalStreams, toggleLocalStreamAudio} from '@app/features/voice/utils/LocalStreamAudio';
 import {readEffectiveNoiseSuppressionBackend} from '@app/features/voice/utils/noise_suppression/NoiseSuppressionRuntime';
-import {IN_STAGE_STATUS_DESCRIPTOR} from '@app/features/voice/utils/StageMessageDescriptors';
 import {isStageVideoAllowed} from '@app/features/voice/utils/VoicePermissionUtils';
+import {selectVoicePrioritySpeaker} from '@app/features/voice/utils/VoicePrioritySpeaker';
 import {getActiveVoiceProcessingMode} from '@app/features/voice/utils/VoiceProcessingProfile';
+import {selectVoiceStageRole} from '@app/features/voice/utils/VoiceStageRole';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {VoiceConnectStep, voiceConnectTimeline} from '@fluxer/voice_client/support';
+import type {I18n} from '@lingui/core';
 import {useLingui} from '@lingui/react/macro';
+import {ConfettiIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
-import {useCallback, useEffect, useLayoutEffect} from 'react';
+import {cloneElement, useCallback, useEffect, useRef} from 'react';
 
-const LATENCY_HISTORY_SAMPLES = 30;
-const PANEL_ROWS_ATTRIBUTE = 'data-voice-panel-rows';
+const RAISE_HAND_ROLE = 'audience';
+const LOWER_HAND_ROLE = 'requesting';
 
 function resolveChannel(target: VoiceCallTarget): VoiceConnectionPanelChannel {
 	const channel = Channels.getChannel(target.channelId);
-	if (!channel) return {label: '', route: null};
+	if (!channel) return {name: '', guild: null, route: null};
 	if (channel.isPrivate()) {
-		return {label: ChannelUtils.getDMDisplayName(channel), route: Routes.dmChannel(channel.id)};
+		return {name: ChannelUtils.getDMDisplayName(channel), guild: null, route: Routes.dmChannel(channel.id)};
 	}
-	const channelName = channel.name?.trim() || ChannelUtils.getName(channel);
+	const name = channel.name?.trim() || ChannelUtils.getName(channel);
 	const guild = target.guildId === null ? null : (Guilds.getGuild(target.guildId) ?? null);
-	if (guild === null) return {label: channelName, route: null};
-	return {label: `${channelName} / ${guild.name}`, route: Routes.guildChannel(guild.id, channel.id)};
+	if (guild === null) return {name, guild: null, route: null};
+	return {name, guild: guild.name, route: Routes.guildChannel(guild.id, channel.id)};
 }
 
 interface VoiceConnectionPanelRows {
@@ -73,53 +85,18 @@ interface VoiceConnectionPanelRows {
 	readonly avatars: boolean;
 }
 
-const NO_PANEL_ROWS: VoiceConnectionPanelRows = Object.freeze({connectionId: null, avatars: false});
-
-function selectVoiceConnectionPanelRows(input: {
-	target: VoiceCallTarget;
-	view: VoiceConnectionPanelView;
-	hasAvatarEntries: boolean;
-}): VoiceConnectionPanelRows {
-	if (Channels.getChannel(input.target.channelId)?.isStage()) return NO_PANEL_ROWS;
-	if (!isSameVoiceCallTarget(VoiceRuntime.presentation.target, input.target)) return NO_PANEL_ROWS;
-	const connectionId = VoiceRuntime.connectionId;
+function selectVoiceConnectionPanelRows(target: VoiceCallTarget): VoiceConnectionPanelRows {
+	const current = isSameVoiceCallTarget(VoiceRuntime.presentation.target, target);
+	const connectionId = current ? VoiceRuntime.connectionId : null;
 	return {
-		connectionId:
-			VoiceSettings.showVoiceConnectionId && connectionId
-				? {id: connectionId, mobile: VoiceRuntime.engine?.getCurrentUserVoiceState()?.is_mobile ?? false}
-				: null,
-		avatars:
-			VoiceSettings.showVoiceConnectionAvatarStack && input.view.status === 'connected' && input.hasAvatarEntries,
+		connectionId: VoiceSettings.showVoiceConnectionId
+			? {
+					id: connectionId || null,
+					mobile: (current && VoiceRuntime.engine?.getCurrentUserVoiceState()?.is_mobile) ?? false,
+				}
+			: null,
+		avatars: VoiceSettings.showVoiceConnectionAvatarStack,
 	};
-}
-
-function formatPanelRowsAttribute(rows: VoiceConnectionPanelRows): string {
-	const tokens: Array<string> = [];
-	if (rows.connectionId !== null) tokens.push('connection-id');
-	if (rows.avatars) tokens.push('avatars');
-	return tokens.join(' ');
-}
-
-function usePanelRowsAttribute(rows: VoiceConnectionPanelRows): void {
-	const value = formatPanelRowsAttribute(rows);
-	useLayoutEffect(() => {
-		if (value === '') return;
-		const root = document.documentElement;
-		root.setAttribute(PANEL_ROWS_ATTRIBUTE, value);
-		return () => root.removeAttribute(PANEL_ROWS_ATTRIBUTE);
-	}, [value]);
-}
-
-function openAudioProcessingModal(): void {
-	void import('@app/features/voice/components/voice_connection_status/AudioProcessingModal').then(
-		({AudioProcessingModal}) => {
-			ModalCommands.push(
-				modal(() => (
-					<AudioProcessingModal data-flx="voice.voice-connection-status.open-noise-suppression-modal.audio-processing-modal" />
-				)),
-			);
-		},
-	);
 }
 
 function preloadDetailsPopoutWhenIdle(): () => void {
@@ -132,6 +109,23 @@ function preloadDetailsPopoutWhenIdle(): () => void {
 	return () => window.clearTimeout(handle);
 }
 
+function streamSourceName(i18n: I18n): string {
+	const label = readActiveScreenShareLabel();
+	if (label?.kind === 'name') return label.name;
+	if (label?.kind === 'window') return i18n._(STREAMING_ROW_A_WINDOW_DESCRIPTOR);
+	return i18n._(STREAMING_ROW_YOUR_SCREEN_DESCRIPTOR);
+}
+
+function selectStreaming(i18n: I18n): VoiceConnectionPanelStreaming | null {
+	const streams = selectLocalStreams();
+	if (!streams.screen) return null;
+	return {source: streamSourceName(i18n), camera: streams.camera, audio: streams.audio};
+}
+
+function stopStreaming(): void {
+	void stopActiveScreenShare().catch(() => {});
+}
+
 function retry(): void {
 	void VoiceRuntime.retryFailedVoiceConnection();
 }
@@ -140,21 +134,37 @@ function dismiss(): void {
 	VoiceRuntime.engine?.dismissFailedVoiceConnection();
 }
 
+function useShownQuality(
+	channelId: string,
+	view: VoiceConnectionPanelView,
+	live: VoiceConnectionQuality | null,
+): VoiceConnectionQuality | null {
+	const lastRef = useRef<{channelId: string; quality: VoiceConnectionQuality} | null>(null);
+	if (view.signal === 'live' && live !== null) lastRef.current = {channelId, quality: live};
+	if (view.signal === 'live') return live;
+	if (view.signal === 'idle') return null;
+	return lastRef.current?.channelId === channelId ? lastRef.current.quality : null;
+}
+
 const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionStatus({
 	target,
+	leaving,
 }: {
 	target: VoiceCallTarget;
+	leaving: boolean;
 }) {
 	const {i18n} = useLingui();
 	useVoiceRuntimeVersion();
-	const direct = useFluxerVoiceDirect();
-	const engine = VoiceRuntime.engine;
+	useMediaEngineVersion();
 	const presentation = VoiceRuntime.presentation;
-	const view = selectVoiceConnectionPanelView({
-		presentation,
-		targetIsCurrent: isSameVoiceCallTarget(presentation.target, target),
-		audible: VoiceRuntime.audibleInput,
-	});
+	const targetIsCurrent = isSameVoiceCallTarget(presentation.target, target);
+	const view = selectVoiceConnectionPanelView({presentation, targetIsCurrent, audible: VoiceRuntime.audibleInput});
+	const liveQuality = useVoiceConnectionQualityHold(
+		targetIsCurrent ? voiceQualityHoldKey(presentation.attemptId, target.channelId) : null,
+		view.signal === 'live' ? readLiveVoiceConnectionQuality() : null,
+		view.signal === 'live',
+	);
+	const quality = useShownQuality(target.channelId, view, liveQuality);
 	const processingMode = getActiveVoiceProcessingMode(VoiceSettings);
 	const noiseSuppressionBackend = readEffectiveNoiseSuppressionBackend();
 	const processing = {
@@ -164,11 +174,7 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 	const MediaRow = VoiceRuntime.module?.LocalParticipantControls ?? null;
 	const channel = Channels.getChannel(target.channelId);
 	const stageChannel = channel?.isStage() ? channel : null;
-	const voiceState = engine?.getCurrentUserVoiceState() ?? null;
-	const stageRole =
-		stageChannel === null
-			? null
-			: StageOptimisticRoles.roleOf(voiceState?.channel_id === stageChannel.id ? voiceState : null);
+	const stageRole = selectVoiceStageRole(target.channelId);
 	const stageSpeaker = stageRole === 'speaker';
 	const stageMedia =
 		stageChannel === null
@@ -181,23 +187,46 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 						isStageVideoAllowed(stageChannel.guildId ?? '', stageChannel.id),
 				};
 	const stage =
-		stageChannel === null
+		stageChannel === null || stageRole === null
 			? null
 			: {
-					statusLabel: i18n._(IN_STAGE_STATUS_DESCRIPTOR),
-					speaker: stageSpeaker,
-					acceptInvite:
-						view.status === 'connected' && stageRole === 'invited' ? (
-							<StageAcceptInviteButton
-								channel={stageChannel}
-								className={styles.controlButton}
-								data-flx="voice.voice-connection-status.stage-accept-invite-button"
-							/>
-						) : null,
+					role: stageRole,
+					acceptInvite: (
+						<StageAcceptInviteButton
+							channel={stageChannel}
+							className={styles.acceptButton}
+							iconClassName={styles.acceptIcon}
+							labelClassName={styles.buttonText}
+							data-flx="voice.voice-connection-status.stage-accept-invite-button"
+						/>
+					),
+					raiseHand: (
+						<StageHandButton
+							channel={stageChannel}
+							role={RAISE_HAND_ROLE}
+							className={styles.handButton}
+							activeClassName={styles.handButtonRaised}
+							iconClassName={styles.acceptIcon}
+							labelClassName={styles.buttonText}
+							data-flx="voice.voice-connection-status.stage-raise-hand-button"
+						/>
+					),
+					lowerHand: (
+						<StageHandButton
+							channel={stageChannel}
+							role={LOWER_HAND_ROLE}
+							className={styles.handButton}
+							activeClassName={styles.handButtonRaised}
+							iconClassName={styles.acceptIcon}
+							labelClassName={styles.buttonText}
+							data-flx="voice.voice-connection-status.stage-lower-hand-button"
+						/>
+					),
 					music: (
 						<StageMusicToggle
-							className={styles.controlButton}
-							iconClassName={styles.icon}
+							className={styles.mediaButton}
+							activeClassName={styles.mediaButton}
+							iconClassName={styles.mediaIcon}
 							data-flx="voice.voice-connection-status.stage-music-toggle"
 						/>
 					),
@@ -205,30 +234,22 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 	useEffect(() => preloadDetailsPopoutWhenIdle(), []);
 	useEffect(() => voiceConnectTimeline.mark(VoiceConnectStep.PANEL_MOUNTED), [target.guildId, target.channelId]);
 	const avatarEntries = useVoiceParticipantAvatarEntries({guildId: target.guildId, channelId: target.channelId});
-	const rows = selectVoiceConnectionPanelRows({target, view, hasAvatarEntries: avatarEntries.length > 0});
-	usePanelRowsAttribute(rows);
+	const rows = selectVoiceConnectionPanelRows(target);
 	const onContextMenu = useCallback(
 		(event: React.MouseEvent<HTMLElement>) => openVoiceConnectionStatusContextMenu(event, i18n),
 		[i18n],
 	);
 	const onOpenProcessing = useCallback(openAudioProcessingModal, []);
 	const onDisconnect = useCallback(() => leaveVoiceChannelAsUser({fromLeaveButton: true}), []);
-	return (
+	const frozenRef = useRef<React.ReactElement<{leaving?: boolean}> | null>(null);
+	if (leaving && frozenRef.current !== null) return cloneElement(frozenRef.current, {leaving: true});
+	const panel = (
 		<VoiceConnectionPanel
 			view={view}
-			latency={engine?.currentLatency ?? null}
-			latencyHistory={engine?.latencyHistory.slice(-LATENCY_HISTORY_SAMPLES) ?? []}
+			quality={quality}
+			prioritySpeaker={selectVoicePrioritySpeaker(target.channelId)}
 			channel={resolveChannel(target)}
 			processing={processing}
-			streaming={formatActiveScreenShareLabel(i18n, readActiveScreenShareLabel())}
-			directLine={
-				direct !== null &&
-				view.status === 'connected' &&
-				VoiceRuntime.channelId === target.channelId &&
-				(direct.mode !== 'hosted' || direct.notice !== null)
-					? i18n._(voiceDirectLabelDescriptor(direct))
-					: null
-			}
 			stage={stage}
 			connectionId={rows.connectionId}
 			avatars={
@@ -252,6 +273,26 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 					<MediaRow stage={stageMedia} data-flx="voice.voice-connection-status.local-participant-controls" />
 				)
 			}
+			streaming={selectStreaming(i18n)}
+			onStopStreaming={stopStreaming}
+			onToggleStreamAudio={toggleLocalStreamAudio}
+			soundboard={
+				!isSoundboardEnabled() ? null : (
+					<SoundboardControlButton
+						className={styles.mediaButton}
+						activeClassName={styles.mediaOpen}
+						iconClassName={styles.mediaIcon}
+						icon={
+							<ConfettiIcon
+								weight="fill"
+								className={styles.mediaIcon}
+								data-flx="voice.voice-connection-status.soundboard-icon"
+							/>
+						}
+						data-flx="voice.voice-connection-status.soundboard-button"
+					/>
+				)
+			}
 			onOpenProcessing={onOpenProcessing}
 			onDisconnect={onDisconnect}
 			onRetry={retry}
@@ -259,11 +300,22 @@ const ResolvedVoiceConnectionStatus = observer(function ResolvedVoiceConnectionS
 			data-flx="voice.voice-connection-status.voice-connection-panel"
 		/>
 	);
+	frozenRef.current = panel;
+	return panel;
 });
 
-export const VoiceConnectionStatus = observer(() => {
+export const VoiceConnectionStatus = observer(({leaving = false}: {leaving?: boolean}) => {
 	useVoiceRuntimeVersion();
 	const target = VoiceRuntime.panelTarget;
-	if (MobileLayout.enabled || target === null) return null;
-	return <ResolvedVoiceConnectionStatus target={target} data-flx="voice.voice-connection-status.resolved" />;
+	const lastTargetRef = useRef(target);
+	if (target !== null) lastTargetRef.current = target;
+	const shown = target ?? (leaving ? lastTargetRef.current : null);
+	if (MobileLayout.enabled || shown === null) return null;
+	return (
+		<ResolvedVoiceConnectionStatus
+			target={shown}
+			leaving={target === null}
+			data-flx="voice.voice-connection-status.resolved"
+		/>
+	);
 });

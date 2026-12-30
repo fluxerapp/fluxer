@@ -1405,6 +1405,10 @@ msgstr "{count, plural, one {{countLabel} anno} many {{countLabel} anni} other {
 msgid "{count, plural, one {{duration}, # ready} other {{duration}, # ready}}"
 msgstr "{count, plural, one {{duration}, # pronto} many {{duration}, # pronti} other {{duration}, # pronti}}"
 
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "{count, plural, one {{verifiedCount} of # person verified} other {{verifiedCount} of # people verified}}"
+msgstr "{count, plural, one {{verifiedCount} su # persona verificata} many {{verifiedCount} su # persone verificate} other {{verifiedCount} su # persone verificate}}"
+
 #: src/features/channel/components/channel_header_components/developer_tools/StateSummaryMenu.tsx
 msgid "{count, plural, one {# active override} other {# active overrides}}"
 msgstr "{count, plural, one {# override attivo} many {# override attivi} other {# override attivi}}"
@@ -2498,6 +2502,11 @@ msgstr "{lines, plural, one {# riga} many {# righe} other {# righe}} e {characte
 msgid "{lines, plural, one {# line} other {# lines}} of quick CSS."
 msgstr "{lines, plural, one {# riga} many {# righe} other {# righe}} di CSS rapido."
 
+#. Explains the voice connection details popout headline when much incoming audio is lost. {loss} is a percentage such as 12.0%.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "{loss} of incoming audio is getting lost, so people may sound choppy."
+msgstr "Si sta perdendo il {loss} dell'audio in arrivo, quindi le voci potrebbero risultare a scatti."
+
 #: src/features/app/components/dialogs/components/AllSettingsRenderer.tsx
 msgid "{matchCount, plural, one {# match} other {# matches}}"
 msgstr "{matchCount, plural, one {# corrispondenza} many {# corrispondenze} other {# corrispondenze}}"
@@ -3258,6 +3267,11 @@ msgstr "{shown} di {count, plural, one {# ruolo} many {# ruoli} other {# ruoli}}
 #: src/features/theme_settings/components/QuickCssEditorSettings.tsx
 msgid "{size} px"
 msgstr "{size} px"
+
+#. Shown under Streaming in the voice panel above the user area while you share your screen and your camera is on too. {sourceName} is the shared window title, or Your screen, or A window.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "{sourceName} and camera"
+msgstr "{sourceName} e fotocamera"
 
 #. Summary row value when both a start and end date are set. Both values are localized dates.
 #: src/features/user/components/modals/tabs/privacy_safety_tab/data_request_modal/DataRequestModal.tsx
@@ -4155,6 +4169,11 @@ msgstr "un URL digitato nel testo del messaggio"
 #: src/features/search/utils/SearchUtils.ts
 msgid "a user"
 msgstr "un utente"
+
+#. Shown under Streaming in the voice panel above the user area while you share one window and its title is hidden.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "A window"
+msgstr "Una finestra"
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccessibilitySections.ts
@@ -7066,12 +7085,14 @@ msgstr "Gli allegati restano finché qualcuno non li elimina."
 #. Fallback name of a new favorite audio clip.
 #. Filter that shows only audio favorites.
 #. Generic tab / section / category label for audio content or settings.
+#. Section heading in the voice connection details popout. Holds the microphone processing and input mode rows.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Type of a favorite, shown in its details line.
 #: src/features/favorites/components/FavoritesMessages.ts
 #: src/features/favorites/utils/FavoriteAutofill.ts
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Audio"
 msgstr "Audio"
 
@@ -7107,11 +7128,6 @@ msgctxt "screen-share"
 msgid "Audio capture ran into an error."
 msgstr "Si è verificato un errore durante l'acquisizione dell'audio."
 
-#. Label in the voice connection details popout. The value below it is the estimated time from when someone speaks to when you hear them.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Audio delay"
-msgstr "Ritardo audio"
-
 #. Section header in the stream settings menu. Selects the audio capture device for the share.
 #: src/features/voice/components/StreamSettingsMenuContent.tsx
 msgid "Audio device"
@@ -7121,11 +7137,6 @@ msgstr "Dispositivo audio"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Audio device alerts"
 msgstr "Avvisi sui dispositivi audio"
-
-#. Label in the voice connection details popout. The value below it is the share of incoming speech that had to be filled in because audio arrived late or was lost.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Audio dropouts"
-msgstr "Interruzioni audio"
 
 #. Name given to a new favorite audio clip when its file name says nothing. name is the person who posted it.
 #: src/features/favorites/utils/FavoriteAutofill.ts
@@ -7137,15 +7148,32 @@ msgstr "Audio di {name}"
 msgid "Audio input"
 msgstr "Ingresso audio"
 
+#. Explains the voice connection details popout headline right after the call connected, before the first round trip time is known.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Audio is connected. Measuring the connection quality."
+msgstr "Audio connesso. Misurazione della qualità della connessione in corso."
+
+#. Explains the voice connection details popout headline when the call is healthy. {ping} is a duration such as 42 ms.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Audio is flowing smoothly at {ping}."
+msgstr "L'audio è fluido, con un ping di {ping}."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Audio level"
 msgstr "Livello audio"
 
 #. Footer summary status shown when capture-device audio is disabled.
+#. Shown under your screen share row in the voice connection details popout when the share has sound but you muted it for everyone. Keep it short.
 #: src/features/voice/components/modals/ScreenSharePickerModal.tsx
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Audio muted"
 msgstr "Audio disattivato"
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Audio never started."
+msgstr "L'audio non è mai partito."
 
 #. Short label in the channel and chat media action bottom sheet. Keep it concise.
 #: src/features/channel/components/MediaActionBottomSheet.tsx
@@ -7172,8 +7200,10 @@ msgstr "Lettore audio"
 msgid "Audio preview"
 msgstr "Anteprima audio"
 
+#. Row in the voice connection details popout that opens the microphone processing options, such as noise suppression. The current profile is shown under it.
 #. Voice settings modal title for microphone processing options.
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Audio processing"
 msgstr "Elaborazione audio"
 
@@ -7244,6 +7274,11 @@ msgstr "Impostazioni audio"
 #: src/features/voice/components/AudioSourcePickerLinux.tsx
 msgid "Audio sources: {summaryLabel}"
 msgstr "Sorgenti audio: {summaryLabel}"
+
+#. Explains the voice connection details popout headline when audio arrives late. {ping} is a duration such as 320 ms.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Audio takes {ping} to make the round trip, so replies may feel delayed."
+msgstr "L'audio impiega {ping} per andata e ritorno, quindi le risposte potrebbero sembrare in ritardo."
 
 #. Label for the has:sound filter option in the mobile channel search sheet.
 #: src/features/channel/components/bottomsheets/ChannelSearchBottomSheet.tsx
@@ -7581,10 +7616,10 @@ msgstr "Avatar, tag e dettagli del profilo avanzati per il tuo bot."
 msgid "Avatars"
 msgstr "Avatar"
 
-#. Label in the voice connection details popout. The value below it is the average round trip time.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Average ping"
-msgstr "Ping medio"
+#. Label in the voice connection details popout. The value below it is the average round trip time of the call. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
+msgid "Average"
+msgstr "Media"
 
 #. Field label in the voice connection status popout. Shows the average RTT in ms over the recent window.
 #: src/features/voice/components/livekit_connection_status/shared.ts
@@ -8689,9 +8724,11 @@ msgstr "Arrivato con Visionary, {date}"
 
 #. Generic voice/video setting label for the active camera device.
 #. Name of the macOS Camera permission. Use the name macOS shows under System Settings, Privacy & Security in this language.
+#. Row in the voice connection details popout while your camera is on in the call.
 #. Row label in the Quality tab of the voice connection details popout.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
 #: src/features/permissions/system/components/useMacPermissionControl.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 #: src/features/voice/components/voice_connection_status/VoiceQualityTab.tsx
 msgid "Camera"
 msgstr "Fotocamera"
@@ -10054,6 +10091,16 @@ msgstr "Controlla la tua casella di posta per un'email di verifica."
 #: src/features/platform/utils/DesktopLocaleBridge.ts
 msgid "Check your internet connection and try again."
 msgstr "Controlla la tua connessione Internet e riprova."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Check your internet connection, then join again."
+msgstr "Controlla la connessione a Internet, poi entra di nuovo."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Check your internet connection, then try again."
+msgstr "Controlla la connessione a Internet, poi riprova."
 
 #. Report flow: title of the summary screen shown before the report is sent.
 #: src/features/moderation/components/report_flow/ReportFlowCopy.ts
@@ -12039,8 +12086,8 @@ msgstr "Connessione..."
 msgid "Connecting…"
 msgstr "Connessione in corso…"
 
-#. Tab in the voice connection details popout. Shows ping, packet loss and region for the current call.
-#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+#. Section heading in the voice connection details popout. Shows ping, packet loss and jitter for the current call.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
 msgid "Connection"
 msgstr "Connessione"
 
@@ -12789,7 +12836,7 @@ msgstr "Copia link video"
 
 #. Button in the voice connection details popout. Copies every connection detail as JSON for a bug report or support request.
 #: src/features/app/components/floating/UserAreaPopout.tsx
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Copy voice diagnostics"
 msgstr "Copia diagnostica vocale"
 
@@ -13199,6 +13246,12 @@ msgstr "Impossibile ignorare la richiesta di amicizia"
 #: src/features/relationship/components/alerts/RelationshipErrorModalUtils.tsx
 msgid "Couldn't ignore the friend request. Try again."
 msgstr "Impossibile ignorare la richiesta di amicizia. Riprova."
+
+#. Voice connection panel status, shown in red, when the voice server turned down the request to join, for example because the channel is full. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Couldn't join"
+msgstr "Impossibile entrare"
 
 #. Error modal title shown when accepting a community invite fails.
 #: src/features/invite/commands/InviteCommands.tsx
@@ -14526,6 +14579,21 @@ msgstr "Valore personalizzato"
 #: src/features/user/components/settings_utils/search_index/VoiceVideoIndex.ts
 msgid "Custom voice processing"
 msgstr "Elaborazione vocale personalizzata"
+
+#. Shown under the Audio processing row in the voice connection details popout for the custom profile with enhanced noise suppression.
+#: src/features/voice/components/voice_connection_status/shared.ts
+msgid "Custom, enhanced noise suppression"
+msgstr "Personalizzata, soppressione del rumore migliorata"
+
+#. Shown under the Audio processing row in the voice connection details popout for the custom profile without noise suppression.
+#: src/features/voice/components/voice_connection_status/shared.ts
+msgid "Custom, no noise suppression"
+msgstr "Personalizzata, senza soppressione del rumore"
+
+#. Shown under the Audio processing row in the voice connection details popout for the custom profile with the browser built-in noise suppression.
+#: src/features/voice/components/voice_connection_status/shared.ts
+msgid "Custom, standard noise suppression"
+msgstr "Personalizzata, soppressione del rumore standard"
 
 #. Last "Custom…" option in dropdown menus that opens a custom-value picker.
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
@@ -15941,6 +16009,11 @@ msgstr "Connessione diretta. Audio e video passano direttamente tra le persone n
 msgid "Direct input"
 msgstr "Input diretto"
 
+#. Shown under the Audio processing row in the voice connection details popout for the studio profile.
+#: src/features/voice/components/voice_connection_status/shared.ts
+msgid "Direct input, raw"
+msgstr "Input diretto, non elaborato"
+
 #. Channel details bottom sheet label or action (channel type, settings, toast, confirmation, or notification option).
 #. Context shown under a mention from a direct message on another account in the inbox.
 #. Desktop tabs. Name of a tab showing a direct message whose name is not loaded yet.
@@ -16328,9 +16401,7 @@ msgid "Dismiss"
 msgstr "Ignora"
 
 #. Button that dismisses the failed voice connection status banner.
-#. Button that dismisses the failed voice connection status banner.
 #: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
-#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
 msgctxt "voice-connection-status"
 msgid "Dismiss"
 msgstr "Ignora"
@@ -18545,6 +18616,11 @@ msgstr "Tutti vedono i conteggi mentre il sondaggio è aperto."
 msgid "Everyone in {channel} will be able to hear you."
 msgstr "Tutti in {channel} potranno sentirti."
 
+#. Shown under the Camera row in the voice connection details popout while your camera is on. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Everyone in the call can see you"
+msgstr "Tutti nella chiamata possono vederti"
+
 #. Bullet point in the P2P call dialog. Preserve {premiumProductName}; it is inserted by code. 4K and fps are video terms.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Everyone in the call gets {premiumProductName} stream quality for free, with up to 4K source resolution and 60 fps."
@@ -18599,6 +18675,16 @@ msgstr "Qui è tutto facoltativo."
 #: src/features/favorites/components/FavoritesMessages.ts
 msgid "Everything you add shows up in this tab. Select one to send it, or rename and tag it from its menu."
 msgstr "Tutto ciò che aggiungi compare in questa scheda. Selezionane uno per inviarlo, oppure rinominalo e aggiungi tag dal suo menu."
+
+#. Headline of the voice connection details popout when audio arrives quickly and nothing is lost.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Excellent connection"
+msgstr "Connessione eccellente"
+
+#. Explains the voice connection details popout headline while the call sets up end-to-end encryption.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Exchanging end-to-end encryption keys with everyone in the call."
+msgstr "Scambio delle chiavi di crittografia end-to-end con tutti i partecipanti alla chiamata."
 
 #. Hint shown beside -has: (negation). Lists all supported content categories in lowercase.
 #: src/features/search/utils/SearchUtils.ts
@@ -19727,10 +19813,20 @@ msgstr "Fluxer non è riuscito a escludere la chiamata dall'audio condiviso."
 msgid "Fluxer couldn't open this link."
 msgstr "Fluxer non è riuscito ad aprire questo link."
 
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Fluxer couldn't reach the voice server."
+msgstr "Fluxer non è riuscito a raggiungere il server vocale."
+
 #. Instance selector error shown when the instance certificate failed verification and no details about it are available. Domain is interpolated.
 #: src/features/auth/flow/instance_selector/InstanceDiscoveryFailure.ts
 msgid "Fluxer couldn't verify the certificate for {domain}. Check the address and try again."
 msgstr "Fluxer non è riuscito a verificare il certificato di {domain}. Controlla l'indirizzo e riprova."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Fluxer didn't reply to the join in time."
+msgstr "Fluxer non ha risposto in tempo alla richiesta di accesso."
 
 #. Reason in a screen share audio toast: the operating system denied audio capture.
 #: src/features/voice/utils/ScreenShareAudioNotice.ts
@@ -19827,7 +19923,9 @@ msgstr "Metti in evidenza questa persona"
 msgid "Focus window"
 msgstr "Porta la finestra in primo piano"
 
+#. Shown under the Audio processing row in the voice connection details popout for the focused voice profile.
 #. Voice input processing profile optimized for spoken voice.
+#: src/features/voice/components/voice_connection_status/shared.ts
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
 msgid "Focused voice"
 msgstr "Voce isolata"
@@ -21236,6 +21334,11 @@ msgstr "Vai alla scheda {number}"
 msgid "Go to third community"
 msgstr "Vai alla terza community"
 
+#. Headline of the voice connection details popout when audio is a little slower than usual.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Good connection"
+msgstr "Buona connessione"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/ChatSettingsIndex.ts
 msgid "Google Lens"
@@ -21450,6 +21553,12 @@ msgstr "Raggruppamento"
 #: src/features/user/components/modals/tabs/advanced_settings_tab/AdvancedVideoControls.tsx
 msgid "H.265 (requires opt-in)"
 msgstr "H.265 (richiede attivazione)"
+
+#. Status in the voice panel above the user area while you listen in a stage and asked to speak. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
+msgctxt "voice-connection-status"
+msgid "Hand raised"
+msgstr "Mano alzata"
 
 #. Toast shown right after a stage listener raises their hand while a stage moderator is in the stage.
 #: src/features/voice/commands/StageCommands.ts
@@ -21946,6 +22055,11 @@ msgstr "Ordine di visualizzazione ripristinato al valore predefinito"
 msgid "Hold {keyboardShortcut} while choosing this action to skip this confirmation."
 msgstr "Tieni premuto {keyboardShortcut} mentre scegli questa azione per saltare la conferma."
 
+#. Shown under the Push to talk row in the voice connection details popout. {pushToTalkHint} is the key the person set, such as F or Ctrl+Space.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Hold {pushToTalkHint} to talk"
+msgstr "Tieni premuto {pushToTalkHint} per parlare"
+
 #. Hint chip shown in the upload drop modal explaining how to enable direct upload.
 #: src/features/messaging/components/modals/UploadDropModal.tsx
 msgid "Hold for instant upload"
@@ -21968,6 +22082,16 @@ msgstr "Tieni premuto Maiusc mentre fai clic per saltare questo passaggio e chia
 #: src/features/channel/components/VoiceMessageRecorder.tsx
 msgid "Hold to record. Drag up to lock, or release to send."
 msgstr "Tieni premuto per registrare. Trascina in alto per bloccare, o rilascia per inviare."
+
+#. Shown under the Priority speaker row in the voice connection details popout when you may use priority speaker but are not holding its key. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Hold your priority speaker key to talk over others"
+msgstr "Tieni premuto il tasto della priorità di parola per parlare sopra gli altri"
+
+#. Shown under the Push to talk row in the voice connection details popout when the key has no name to show, for example when the desktop assigns it.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Hold your push to talk key to talk"
+msgstr "Tieni premuto il tasto push-to-talk per parlare"
 
 #. Hint under a system-wide hold shortcut such as push-to-talk on Linux. The desktop ignores the key while other modifier keys are held.
 #: src/features/user/components/modals/tabs/keybinds_tab/SystemShortcutRowHint.tsx
@@ -23446,6 +23570,12 @@ msgstr "Community solo su invito"
 msgid "Invited by {inviterDisplay}"
 msgstr "Invitato da {inviterDisplay}"
 
+#. Status in the voice panel above the user area while you listen in a stage and a moderator invited you to speak. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
+msgctxt "voice-connection-status"
+msgid "Invited to speak"
+msgstr "Invitato a parlare"
+
 #: src/features/invite/components/InviteListItem.tsx
 msgid "Inviter"
 msgstr "Invitato da"
@@ -23640,7 +23770,9 @@ msgstr "Italia"
 msgid "Japanese"
 msgstr "Giapponese"
 
+#. Label in the voice connection details popout. The value below it is how much the arrival time of incoming audio varies.
 #. Voice stats field label (mobile voice lobby). Shows network jitter in ms.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Jitter"
 msgstr "Jitter"
@@ -23828,6 +23960,11 @@ msgstr "A cui partecipi"
 #: src/features/channel/components/guild_members_page/MembersTableHeaderRow.tsx
 msgid "Joined {productName}"
 msgstr "Registrato su {productName}"
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Joining again restarts the voice engine."
+msgstr "Rientrare riavvia il motore vocale."
 
 #. Button on the stage card at the top of the channel list while you are being connected to the stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -27288,6 +27425,11 @@ msgstr "Spostato il ruolo più in alto nell'elenco dei ruoli"
 msgid "Movies & TV"
 msgstr "Film e TV"
 
+#. Explains the voice connection details popout headline while the call moves to another voice server.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Moving the call to another voice server. You stay in the channel."
+msgstr "Spostamento della chiamata su un altro server vocale. Rimani nel canale."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/NotificationsSections.ts
 msgid "MP3"
@@ -27527,6 +27669,11 @@ msgstr "Silenzia soundboard"
 #: src/features/user/components/settings_utils/section_registry/AppearanceSections.ts
 msgid "Mute sounds"
 msgstr "Disattiva suoni"
+
+#. Button on your screen share row in the voice panel above the user area and in the voice connection details popout. Stops sending the sound of your share. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Mute stream audio"
+msgstr "Disattiva audio dello stream"
 
 #. Action that mutes notifications and unread badges for a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
@@ -28246,6 +28393,18 @@ msgstr "Ancora nessuna risorsa"
 msgid "No audio"
 msgstr "Nessun audio"
 
+#. Voice connection panel status, shown in red, when the call connected but audio never started. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "No audio"
+msgstr "Nessun audio"
+
+#. Shown under your screen share row in the voice connection details popout when the share has no sound. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgctxt "voice-details-stream-audio"
+msgid "No audio"
+msgstr "Senza audio"
+
 #. Screen-share audio summary on a video device share whose capture device has no audio input of its own.
 #: src/features/voice/utils/ScreenShareAudioSummary.ts
 msgid "No audio from this device"
@@ -28634,11 +28793,6 @@ msgstr "Nessun permesso corrisponde alla tua ricerca."
 msgid "No personal words yet."
 msgstr "Ancora nessuna parola personale."
 
-#. Shown inside the empty ping graph in the voice connection details popout before the first ping arrives.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "No ping data yet"
-msgstr "Ancora nessun dato sul ping"
-
 #. Short label in the shared app channel pins content.
 #: src/features/app/components/shared/ChannelPinsContent.tsx
 msgid "No pinned messages"
@@ -28688,6 +28842,12 @@ msgstr "Non hai un kit di recupero? Chiedi un link di reimpostazione a chi gesti
 #: src/features/channel/components/modals/UnaddableRecipientsConfirmModal.tsx
 msgid "No remaining recipients to create a group DM with."
 msgstr "Non rimangono destinatari con cui creare un DM di gruppo."
+
+#. Voice connection panel status, shown in red, when Fluxer did not answer the request to join the call in time. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "No reply"
+msgstr "Nessuna risposta"
 
 #. Title of the empty speaker requests panel that stage moderators see when no hand is raised.
 #: src/features/voice/utils/StageMessageDescriptors.ts
@@ -28744,7 +28904,7 @@ msgstr "Ancora nessun ruolo."
 msgid "No roles yet. Add roles in {rolesSettingsPath}"
 msgstr "Ancora nessun ruolo. Aggiungi ruoli in {rolesSettingsPath}"
 
-#. Voice connection panel status, shown in red, when the call could not connect because UDP traffic to the voice server seems blocked by the network. Matches the "No Route" status people know from other voice apps. Keep it short, the panel is narrow.
+#. Voice connection panel status, shown in red, when the call could not connect because UDP traffic to the voice server seems blocked by the network. Matches the "No route" status people know from other voice apps. Keep it short, the panel is narrow.
 #: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgctxt "voice-connection-status"
 msgid "No route"
@@ -28911,6 +29071,11 @@ msgstr "Nessun metodo di verifica disponibile"
 #: src/features/voice/e2ee/DAVEVerificationMessages.ts
 msgid "No viewers yet"
 msgstr "Ancora nessuno spettatore"
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "No voice server can take the call."
+msgstr "Nessun server vocale può gestire la chiamata."
 
 #. Empty state in the list of people who voted for a poll answer.
 #: src/features/messaging/utils/PollUtils.ts
@@ -29109,11 +29274,6 @@ msgstr "Non ancora applicato"
 msgid "Not assigned"
 msgstr "Non assegnato"
 
-#. Value in the voice connection details popout when the call is connected but this detail is not known, for example packet loss while nobody else is talking.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Not available"
-msgstr "Non disponibile"
-
 #. Hint under the noise suppression picker on the new voice system when the stereo microphone is on, explaining why DeepFilterNet and RNNoise are greyed out.
 #: src/features/voice/utils/noise_suppression/NoiseSuppressionLabels.ts
 msgid "Not available with stereo input"
@@ -29128,6 +29288,11 @@ msgstr "Non disponibile con il numero di slot attuale"
 #: src/features/gift/utils/GiftLinkExport.ts
 msgid "Not claimed yet"
 msgstr "Non ancora riscattato"
+
+#. Row in the voice connection details popout when someone in the call cannot use end-to-end encryption. Opens the privacy view with the details. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Not end-to-end encrypted"
+msgstr "Non crittografato end-to-end"
 
 #. Explanation in the desktop update window when the computer has no free disk space left for the update files.
 #: src/features/platform/utils/DesktopLocaleBridge.ts
@@ -29646,6 +29811,11 @@ msgstr "Su questo sistema, le scorciatoie a due tasti funzionano solo quando {pr
 #: src/features/auth/flow/OtherDeviceSignInStep.tsx
 msgid "On your other device, sign in at {signInAddress} and enter this code when asked."
 msgstr "Sul tuo altro dispositivo, accedi a {signInAddress} e inserisci questo codice quando richiesto."
+
+#. Shown under the Priority speaker row in the voice connection details popout while you hold the priority speaker key. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "On, other people sound quieter"
+msgstr "Attiva, gli altri si sentono più piano"
 
 #: src/features/user/components/modals/tabs/applications_tab/ApplicationDetail.tsx
 msgid "Once deleted, the application and its credentials are permanently removed."
@@ -30910,6 +31080,11 @@ msgstr "Altri modi per accedere"
 msgid "Other ways to support {productName}"
 msgstr "Altri modi per sostenere {productName}"
 
+#. Shown under the Muted by moderators row in the voice connection details popout. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Others cannot hear you until a moderator unmutes you"
+msgstr "Gli altri non ti sentono finché un moderatore non riattiva il tuo microfono"
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/AccountSecuritySections.ts
 msgid "OTP"
@@ -31066,7 +31241,7 @@ msgstr "Solo chiamate P2P"
 
 #. Label in the voice connection details popout. The value below it is the share of incoming audio lost.
 #. Voice stats field label (mobile voice lobby). Shows packet loss percentage.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Packet loss"
 msgstr "Perdita di pacchetti"
@@ -32001,7 +32176,7 @@ msgstr "Fissa nel selettore sticker"
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #. Voice stats field label (mobile voice lobby). Shows current latency in ms.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionCard.tsx
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
 msgid "Ping"
 msgstr "Ping"
@@ -32012,9 +32187,7 @@ msgid "Ping on reply"
 msgstr "Notifica alla risposta"
 
 #. Compact latency badge on the voice control bar. {currentLatency} is an integer millisecond count.
-#. Compact latency badge on the voice control bar. {currentLatency} is an integer millisecond count.
 #: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
-#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
 msgid "Ping: {currentLatency}ms"
 msgstr "Ping: {currentLatency}ms"
 
@@ -32271,6 +32444,12 @@ msgstr "Sondaggio terminato: {question}"
 #: src/features/messaging/utils/PollUtils.ts
 msgid "Poll: {question}"
 msgstr "Sondaggio: {question}"
+
+#. Voice connection panel status above the user area while the call is connected but audio is very late or much of it is lost. Shown in red. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Poor connection"
+msgstr "Connessione scarsa"
 
 #. Button label in a popped-out voice window titlebar that restores the content into the main app window.
 #: src/features/voice/utils/VoiceSharedMessageDescriptors.ts
@@ -32800,9 +32979,17 @@ msgid "Prioritize speakers"
 msgstr "Dai priorità a chi parla"
 
 #. Permission name: allows a voice participant to be heard over others.
+#. Row in the voice connection details popout when you may use priority speaker. While you hold its key, other people sound quieter to everyone.
 #: src/features/permissions/utils/PermissionLabelDescriptors.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Priority speaker"
 msgstr "Priorità di parola"
+
+#. Tooltip and screen reader label on the megaphone icon in the voice panel above the user area while you hold the priority speaker key. Other people sound quieter to everyone while you talk.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
+msgctxt "voice-connection-status"
+msgid "Priority speaker on"
+msgstr "Priorità di parola attiva"
 
 #. Link in the footer of the sign-in screens to the privacy policy.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
@@ -33221,9 +33408,11 @@ msgid "Push to mute"
 msgstr "Push-to-mute"
 
 #. Keyboard shortcut action label shown in the shortcuts list and keybind editor. Keep short, sentence case.
+#. Row in the voice connection details popout when your microphone only sends while you hold the push to talk key.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/input/state/input_keybind/shared.ts
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Push to talk"
 msgstr "Push-to-talk"
 
@@ -33233,7 +33422,7 @@ msgid "Push to talk (priority)"
 msgstr "Push-to-talk (priorità)"
 
 #. User-area voice status text shown when push-to-talk is active. The hint is the user-configured keybind label.
-#: src/features/app/components/layout/UserArea.tsx
+#: src/features/input/utils/PushToTalkHint.ts
 msgid "Push to talk is on. Hold {pushToTalkHint} to speak."
 msgstr "Push to talk attivo. Tieni premuto {pushToTalkHint} per parlare."
 
@@ -33538,6 +33727,11 @@ msgstr "Riattiva scorciatoia integrata"
 #: src/features/voice/components/VoiceMessageComposerModal.tsx
 msgid "Re-record"
 msgstr "Registra di nuovo"
+
+#. Explains the voice connection details popout headline while the call is still connecting.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "Reaching the voice server."
+msgstr "Connessione al server vocale."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/ChatSettingsSections.ts
@@ -33997,10 +34191,8 @@ msgstr "La rigenerazione invaliderà il segreto attuale. Aggiorna qualsiasi codi
 msgid "Regenerating will invalidate the current token. Update any code that uses the old value."
 msgstr "La rigenerazione invaliderà il token attuale. Aggiorna qualsiasi codice che usa il vecchio valore."
 
-#. Label in the voice connection details popout. The value below it is the voice region the call uses.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/search_index/LanguageIndex.ts
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
 msgid "Region"
 msgstr "Regione"
 
@@ -37088,6 +37280,12 @@ msgstr "Proteggi il tuo account"
 msgid "Securing stream"
 msgstr "Protezione dello stream in corso"
 
+#. Voice connection panel status above the user area while the call sets up end-to-end encryption keys, right before audio starts. Trailing dots mean in progress. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Securing..."
+msgstr "Protezione..."
+
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
 msgid "Security"
@@ -37770,6 +37968,11 @@ msgstr "Invia entrambi i canali di un microfono stereo. Richiede l'elaborazione 
 #: src/features/voice/components/voice_connection_status/AudioProcessingModal.tsx
 msgid "Sends raw mic audio with no processing."
 msgstr "Invia l'audio grezzo del microfono senza elaborazione."
+
+#. Shown under the Voice activity row in the voice connection details popout. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Sends when you speak"
+msgstr "Trasmette quando parli"
 
 #. Description for the direct input profile option in the voice tab.
 #: src/features/user/components/modals/tabs/UserVoiceTab.tsx
@@ -38525,6 +38728,11 @@ msgstr "Finestra condivisa"
 #: src/features/voice/components/AudioSourcePickerLinux.tsx
 msgid "Shared window audio"
 msgstr "Audio della finestra condivisa"
+
+#. Shown under your screen share row in the voice connection details popout when the share includes its sound. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Sharing audio"
+msgstr "Audio condiviso"
 
 #. Reason in a screen share audio toast: audio capture is not supported on this device or setup.
 #: src/features/voice/utils/ScreenShareAudioNotice.ts
@@ -40455,6 +40663,11 @@ msgstr "Parla ora. Premi Ferma quando hai finito, poi potrai tagliare la registr
 msgid "Speaker"
 msgstr "Altoparlante"
 
+#. Voice chat status label on the megaphone icon next to a person in the voice channel list and on call tiles while they talk as priority speaker, so everyone else sounds quieter.
+#: src/features/voice/utils/VoiceMessageDescriptors.ts
+msgid "Speaking with priority"
+msgstr "Parla con priorità"
+
 #. Short label in the markdown tab. Keep it concise.
 #: src/features/user/components/modals/tabs/component_gallery_tab/MarkdownTab.tsx
 msgid "Special features"
@@ -41393,6 +41606,12 @@ msgstr "Streamer, videomaker e artisti"
 msgid "Streaming"
 msgstr "In streaming"
 
+#. Title of the row that appears at the top of the voice panel above the user area while you share your screen. The shared window or screen is shown under it.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Streaming"
+msgstr "In trasmissione"
+
 #. Shown in the voice panel and the screen share tooltip while you share. {sourceName} is the shared window title or display name.
 #: src/features/voice/components/ActiveScreenShareLabel.ts
 msgid "Streaming {sourceName}"
@@ -41848,6 +42067,12 @@ msgstr "Cambia canale vocale"
 #: src/features/user/components/modals/tabs/component_gallery_tab/SelectionsTab.tsx
 msgid "Switches"
 msgstr "Interruttori"
+
+#. Voice connection panel status above the user area while the call moves to another voice server. The person stays in the channel. Trailing dots mean in progress. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Switching server..."
+msgstr "Cambio server..."
 
 #. Label for the symbol branding image in the setup wizard.
 #: src/features/app/components/setup/SetupBrandingAssetField.tsx
@@ -42608,6 +42833,11 @@ msgstr "Il certificato di {domain} è scaduto o non è ancora valido, quindi Flu
 msgid "The certificate for {domain} was issued for a different address, so Fluxer can't trust it. Ask the instance's admin for a certificate that covers {domain}."
 msgstr "Il certificato di {domain} è stato rilasciato per un indirizzo diverso, quindi Fluxer non può considerarlo attendibile. Chiedi all'amministratore dell'istanza un certificato valido per {domain}."
 
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The channel may be full, or it may need a newer version of Fluxer."
+msgstr "Il canale potrebbe essere pieno o richiedere una versione più recente di Fluxer."
+
 #: src/features/channel/components/ChannelLayout.tsx
 msgid "The channel you're looking for may have been deleted or you may not have access to it."
 msgstr "Il canale che cerchi potrebbe essere stato eliminato o potresti non averci accesso."
@@ -42626,6 +42856,16 @@ msgstr "La community da cui proviene ha disattivato la clonazione, quindi non si
 #: src/features/app/components/layout/GuildLayout.tsx
 msgid "The community you're looking for may have been deleted or you may not have access to it."
 msgstr "La community che cerchi potrebbe essere stata eliminata o potresti non averci accesso."
+
+#. Explains the voice connection details popout headline while the call reconnects after a drop.
+#: src/features/voice/components/voice_connection_status/VoiceHealthSummary.tsx
+msgid "The connection dropped for a moment. Fluxer is getting you back in."
+msgstr "La connessione si è interrotta per un attimo. Fluxer ti sta riconnettendo."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The connection kept dropping."
+msgstr "La connessione continuava a cadere."
 
 #: src/features/connection/components/pages/ConnectionCallbackPage.tsx
 msgid "The connection was not allowed. You can close this tab and try again."
@@ -42947,6 +43187,11 @@ msgstr "La sorgente della condivisione dello schermo ha smesso di inviare video,
 msgid "The seller is Fluxer Platform AB (reg. no. 559537-3993), a Swedish company with its registered seat in Haninge. Write to us at {OPERATOR_PASS_SELLER_ADDRESS}, call {sellerPhone} or email {SUPPORT_EMAIL}."
 msgstr "Il venditore è Fluxer Platform AB (n. di registrazione 559537-3993), una società svedese con sede legale a Haninge. Scrivici a {OPERATOR_PASS_SELLER_ADDRESS}, chiamaci al {sellerPhone} o inviaci un'email a {SUPPORT_EMAIL}."
 
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The server may be busy. Wait a moment, then try again."
+msgstr "Il server potrebbe essere occupato. Attendi un momento, poi riprova."
+
 #. Setup wizard body explaining what the setup token is for.
 #: src/features/app/components/setup/SetupTokenStep.tsx
 msgid "The setup token shows that you're the person who installed this instance."
@@ -43072,6 +43317,26 @@ msgstr "Il nome utente di un avatar."
 #: src/features/theme_settings/editor/AppSelectors.ts
 msgid "The username of the person who sent a message."
 msgstr "Il nome utente di chi ha inviato un messaggio."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The voice engine hit an error."
+msgstr "Il motore vocale ha riscontrato un errore."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The voice engine on this device stopped."
+msgstr "Il motore vocale su questo dispositivo si è arrestato."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The voice server took too long to answer."
+msgstr "Il server vocale ha impiegato troppo a rispondere."
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "The voice server turned down the join."
+msgstr "Il server vocale ha rifiutato l'accesso."
 
 #. Activity log detail under a deleted webhook, used when someone other than the member who deleted it had created it. {user} is the member who created the webhook, shown as a clickable user chip.
 #: src/features/guild/utils/guild_tabs/audit_log/AuditLogInviteWebhookMessages.ts
@@ -44809,6 +45074,11 @@ msgstr "Questo nome utente è già in uso."
 msgid "This username is available"
 msgstr "Questo nome utente è disponibile"
 
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "This usually clears up within a minute."
+msgstr "Di solito si risolve entro un minuto."
+
 #. Body of the voice-channel-full modal.
 #: src/features/voice/components/alerts/VoiceChannelFullModal.tsx
 msgid "This voice channel is at its user limit. Try again later or join a different channel."
@@ -45062,6 +45332,12 @@ msgstr "Tempo: {currentFormatted} di {durationFormatted}"
 #: src/features/channel/components/MessageTimeoutIndicator.tsx
 msgid "Timed out"
 msgstr "In timeout"
+
+#. Voice connection panel status, shown in red, when the voice server took too long to answer the join. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Timed out"
+msgstr "Tempo scaduto"
 
 #: src/features/moderation/components/modals/TimeoutMemberModal.tsx
 #: src/features/moderation/components/modals/TimeoutMemberSheet.tsx
@@ -45689,9 +45965,7 @@ msgid "Try again"
 msgstr "Riprova"
 
 #. Button that retries connecting to the voice channel after a failed attempt.
-#. Button that retries connecting to the voice channel after a failed attempt.
 #: src/features/voice/components/livekit_connection_status/VoiceConnectionStatusInner.tsx
-#: src/features/voice/components/voice_connection_status/VoiceConnectionPanel.tsx
 msgctxt "voice-connection-status"
 msgid "Try again"
 msgstr "Riprova"
@@ -45714,6 +45988,11 @@ msgstr "Riprova o torna all'elenco delle applicazioni."
 #: src/features/auth/flow/AuthRuntimeTargetBoundary.tsx
 msgid "Try again, or refresh {productName} if the problem continues."
 msgstr "Riprova oppure aggiorna {productName} se il problema persiste."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Try again. If it keeps happening, copy the voice diagnostics for a bug report."
+msgstr "Riprova. Se continua a succedere, copia la diagnostica vocale per una segnalazione di bug."
 
 #. Empty state body in the friends list when the search query returns no results.
 #: src/features/channel/components/friends/views/FriendsList.tsx
@@ -45782,6 +46061,11 @@ msgstr "Prova a inviare di nuovo il messaggio."
 #: src/features/app/components/BootstrapErrorScreen.tsx
 msgid "Trying again usually fixes it. Sending a report helps us find the cause."
 msgstr "Di solito riprovare risolve il problema. Inviare una segnalazione ci aiuta a trovarne la causa."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Trying again usually fixes this."
+msgstr "Di solito basta riprovare."
 
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
@@ -46727,6 +47011,11 @@ msgstr "Riattiva notifiche dei canali preferiti"
 msgid "Unmute microphone"
 msgstr "Riattiva microfono"
 
+#. Button on your screen share row in the voice panel above the user area and in the voice connection details popout. Sends the sound of your share again. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Unmute stream audio"
+msgstr "Riattiva audio dello stream"
+
 #. Action that unmutes a thread.
 #: src/features/threads/utils/ThreadMessageDescriptors.ts
 msgid "Unmute thread"
@@ -46934,6 +47223,11 @@ msgstr "Non letti"
 #: src/features/theme_settings/components/QuickCssFiles.tsx
 msgid "Unsaved changes"
 msgstr "Modifiche non salvate"
+
+#. Headline of the voice connection details popout when audio is late or some of it is lost.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Unstable connection"
+msgstr "Connessione instabile"
 
 #. Error modal body shown when an entrance sound upload has an unsupported audio format.
 #: src/features/user/components/modals/tabs/hooks/useEntranceSound.ts
@@ -48381,16 +48675,6 @@ msgstr "Codec video"
 msgid "Video codec for screen sharing"
 msgstr "Codec video per la condivisione dello schermo"
 
-#. Label in the voice connection details popout. The value below it is the number of incoming video frames shown per second, lowered by stutters.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Video frame rate"
-msgstr "Frequenza fotogrammi video"
-
-#. Label in the voice connection details popout. The value below it is how many times incoming video stopped moving during the call.
-#: src/features/voice/components/voice_connection_status/VoiceConnectionTab.tsx
-msgid "Video freezes"
-msgstr "Blocchi del video"
-
 #. Name given to a new favorite video when its file name says nothing. name is the person who posted it.
 #: src/features/favorites/utils/FavoriteAutofill.ts
 msgid "Video from {name}"
@@ -48429,6 +48713,11 @@ msgstr "Anteprima video"
 #: src/features/voice/components/modals/MobileVideoViewer.tsx
 msgid "Video progress"
 msgstr "Avanzamento video"
+
+#. Row in the voice connection details popout that opens the video and audio quality the voice service allows right now.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Video quality limits"
+msgstr "Limiti di qualità video"
 
 #. Field label in the voice connection status popout. Shows current inbound video bitrate.
 #: src/features/voice/components/livekit_connection_status/shared.ts
@@ -48821,8 +49110,10 @@ msgstr "Attivazione vocale"
 msgid "voice activity"
 msgstr "attività vocale"
 
+#. Row in the voice connection details popout when your microphone sends whenever it hears you speak.
 #. Settings search synonym. Used to match this term when the user types it in the settings search bar.
 #: src/features/user/components/settings_utils/section_registry/SharedDescriptors.ts
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Voice activity"
 msgstr "Attività vocale"
 
@@ -48870,9 +49161,14 @@ msgid "Voice call. {statusText}."
 msgstr "Chiamata vocale. {statusText}."
 
 #. Shown when a call could not connect because UDP traffic to the voice server seems blocked by the network. The app cannot detect this for sure, so keep the hedge ("seems"). UDP is a technical term, keep it as is.
-#: src/features/voice/components/alerts/FluxerVoiceRefusalModal.tsx
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
 msgid "Voice calls need UDP, and your network seems to block it."
 msgstr "Le chiamate vocali richiedono UDP e sembra che la tua rete lo blocchi."
+
+#. Advice under the reason in the red callout of the voice connection details popout after a call failed. Tells the person what to do next. One or two short sentences.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Voice calls need UDP. Try another network, or ask whoever runs this one to allow UDP."
+msgstr "Le chiamate vocali richiedono UDP. Prova un'altra rete o chiedi a chi la gestisce di consentire UDP."
 
 #. Title of the dialog shown when a call could not connect because UDP traffic to the voice server seems blocked by the network.
 #: src/features/voice/components/alerts/FluxerVoiceRefusalModal.tsx
@@ -48918,10 +49214,8 @@ msgctxt "voice-connection-status"
 msgid "Voice connected"
 msgstr "Voce connessa"
 
-#. Title of the voice connection details popout in calls that have no privacy tab.
 #. Voice status popout title.
 #: src/features/voice/components/livekit_connection_status/VoiceDetailsPopout.tsx
-#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
 msgid "Voice connection"
 msgstr "Connessione vocale"
 
@@ -48929,11 +49223,6 @@ msgstr "Connessione vocale"
 #: src/features/voice/components/alerts/VoiceConnectionConfirmModal.tsx
 msgid "Voice connection confirmation"
 msgstr "Conferma connessione vocale"
-
-#. Accessible name of the tab list at the top of the voice connection details popout.
-#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
-msgid "Voice connection details"
-msgstr "Dettagli della connessione vocale"
 
 #. Notification sound label for the event where the user becomes deafened in voice chat. Distinct from voice mute.
 #: src/features/voice/utils/VoiceMessageDescriptors.ts
@@ -48954,6 +49243,12 @@ msgstr "Crittografia vocale"
 #: src/features/user/components/settings_utils/section_registry/VoiceVideoSections.ts
 msgid "Voice entrance sound"
 msgstr "Suono di ingresso vocale"
+
+#. Voice connection panel status, shown in red, when the voice engine hit an error while joining. Keep it short, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgctxt "voice-connection-status"
+msgid "Voice error"
+msgstr "Errore vocale"
 
 #. Error shown when the voice server for a call is at capacity or cannot take the call right now. A call is a voice channel or a direct call.
 #: src/features/voice/engine/media_engine_facade/shared.ts
@@ -50519,6 +50814,11 @@ msgstr "Sei stato bannato da questa community e non puoi unirti."
 msgid "You are deafened"
 msgstr "Hai disattivato l'audio"
 
+#. Shown under the input mode row in the voice connection details popout while you deafened yourself, so you hear nothing and send nothing. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "You are deafened and muted"
+msgstr "Audio e microfono disattivati"
+
 #: src/features/user/components/modals/tabs/my_profile_tab/ProfileTypeSelector.tsx
 msgid "You are editing your per-community profile. This profile will only be visible in this community and will override your global profile."
 msgstr "Stai modificando il tuo profilo per questa community. Sarà visibile solo qui e sostituirà il tuo profilo globale."
@@ -51048,6 +51348,11 @@ msgstr "Non puoi modificare questo ruolo perché è il tuo ruolo più alto o sup
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "You cannot grant a permission you don't have"
 msgstr "Non puoi concedere un permesso che non hai"
+
+#. Shown under the deafened by moderators row in the voice connection details popout. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "You cannot hear or speak until a moderator lets you"
+msgstr "Non puoi sentire né parlare finché un moderatore non te lo consente"
 
 #. Error message in the pin failed modal.
 #: src/features/messaging/components/alerts/PinFailedModal.tsx
@@ -52296,6 +52601,11 @@ msgstr "Messaggio non inviato"
 msgid "Your message didn't update"
 msgstr "Non è stato possibile aggiornare il messaggio"
 
+#. Shown under the input mode row in the voice connection details popout while you muted yourself, so nothing is sent. Keep it short.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Your microphone is muted"
+msgstr "Il tuo microfono è disattivato"
+
 #. Body of the error modal shown when a self-serve refund is no longer within the eligible window.
 #: src/features/app/components/dialogs/components/plutonium/RefundsSection.tsx
 msgid "Your most recent purchase is no longer within the refund window. Contact support for billing issues."
@@ -52315,6 +52625,11 @@ msgstr "Il tuo nome scritto con il tuo lettering. Appare sotto il logo nella pag
 #: src/features/premium/components/operator_pass/OperatorPassWallNameField.tsx
 msgid "Your name on the Operators' wall"
 msgstr "Il tuo nome nella bacheca degli Operator"
+
+#. Short reason next to the Try again button in the voice panel above the user area, under the red status. Two short lines at most, the panel is narrow.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Your network seems to block UDP."
+msgstr "Sembra che la tua rete blocchi UDP."
 
 #. Heading when someone made a new account on the website while already signed in to another account.
 #: src/features/auth/components/pages/StartPage.tsx
@@ -52510,6 +52825,11 @@ msgstr "La tua impostazione salvata {savedResolution} a {savedFrameRate} FPS ric
 msgid "Your saved {savedResolution} is not available, so your camera sends {resolution}."
 msgstr "La risoluzione salvata {savedResolution} non è disponibile, quindi la fotocamera invia in {resolution}."
 
+#. Shown under Streaming in the voice panel above the user area while you share a whole screen and its name is hidden.
+#: src/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages.ts
+msgid "Your screen"
+msgstr "Il tuo schermo"
+
 #. Toast shown when the audio of a running screen share stops and could not be restarted. The video keeps going. A second sentence with the reason follows.
 #: src/features/voice/utils/ScreenShareAudioNotice.ts
 msgctxt "screen-share"
@@ -52582,6 +52902,11 @@ msgstr "Il tuo stream è ancora attivo"
 #: src/features/voice/components/VoiceQualityNotice.tsx
 msgid "Your stream quality changed to match your plan."
 msgstr "La qualità dello stream è stata adattata al tuo piano."
+
+#. Section heading in the voice connection details popout. Lists what you share in the call right now, such as your screen and your camera.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "Your streams"
+msgstr "I tuoi stream"
 
 #. Toast error shown when the server refuses to move a Plutonium subscription down to the current price, whatever the reason.
 #: src/features/app/components/dialogs/components/plutonium/hooks/useSubscriptionActions.ts

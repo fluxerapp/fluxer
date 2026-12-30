@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {safeReaction} from '@app/features/platform/utils/SafeReaction';
-import {selectVoiceConnectionFailedStatus} from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
+import {selectVoiceConnectionFailure} from '@app/features/voice/components/voice_connection_status/VoiceConnectionPanelModel';
 import {
 	VOICE_CONNECTION_CONNECTED_DESCRIPTOR,
 	VOICE_CONNECTION_CONNECTING_DESCRIPTOR,
-	VOICE_CONNECTION_FAILED_STATUS_DESCRIPTORS,
+	VOICE_CONNECTION_FAILURE_TITLES,
 	VOICE_CONNECTION_RECONNECTING_DESCRIPTOR,
 } from '@app/features/voice/components/voice_connection_status/VoiceConnectionStatusMessages';
 import type {VoiceAnnouncement, VoicePresentation} from '@app/features/voice/presentation/VoicePresentation';
@@ -25,7 +25,7 @@ function announcementDescriptor(
 	failureReason: VoicePresentation['failureReason'],
 ): MessageDescriptor {
 	if (announce === 'failed') {
-		return VOICE_CONNECTION_FAILED_STATUS_DESCRIPTORS[selectVoiceConnectionFailedStatus(failureReason)];
+		return VOICE_CONNECTION_FAILURE_TITLES[selectVoiceConnectionFailure(failureReason)];
 	}
 	return ANNOUNCEMENT_DESCRIPTORS[announce];
 }

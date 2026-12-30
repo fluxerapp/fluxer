@@ -470,9 +470,16 @@ export type ThemeVariableName =
 	| "--user-area-padding-x"
 	| "--user-area-padding-y"
 	| "--user-select"
+	| "--voice-connection-avatar-row-height"
+	| "--voice-connection-id-row-height"
 	| "--voice-connection-padding-x"
 	| "--voice-connection-padding-y"
 	| "--voice-connection-panel-height"
+	| "--voice-panel-avatar-extra"
+	| "--voice-panel-extra-height"
+	| "--voice-panel-id-extra"
+	| "--voice-panel-stream-extra"
+	| "--voice-stream-row-height"
 	| "--z-index-base"
 	| "--z-index-contextmenu"
 	| "--z-index-elevated-1"
@@ -946,9 +953,16 @@ export const THEME_VARIABLES: ReadonlyArray<ThemeVariableDefinition> = [
 	{name: "--user-area-padding-x", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--user-area-padding-y", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--user-select", kind: "other", groupId: "other", groupLabel: "Other", source: "globals"},
+	{name: "--voice-connection-avatar-row-height", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
+	{name: "--voice-connection-id-row-height", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--voice-connection-padding-x", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--voice-connection-padding-y", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--voice-connection-panel-height", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
+	{name: "--voice-panel-avatar-extra", kind: "dimension", groupId: "media", groupLabel: "Media", source: "globals"},
+	{name: "--voice-panel-extra-height", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
+	{name: "--voice-panel-id-extra", kind: "dimension", groupId: "other", groupLabel: "Other", source: "globals"},
+	{name: "--voice-panel-stream-extra", kind: "dimension", groupId: "other", groupLabel: "Other", source: "globals"},
+	{name: "--voice-stream-row-height", kind: "dimension", groupId: "layout", groupLabel: "Layout", source: "globals"},
 	{name: "--z-index-base", kind: "number", groupId: "layering", groupLabel: "Layering", source: "globals"},
 	{name: "--z-index-contextmenu", kind: "number", groupId: "layering", groupLabel: "Layering", source: "globals"},
 	{name: "--z-index-elevated-1", kind: "number", groupId: "layering", groupLabel: "Layering", source: "globals"},
@@ -1423,9 +1437,16 @@ export const THEME_VARIABLE_NAMES: ReadonlyArray<string> = [
 	"--user-area-padding-x",
 	"--user-area-padding-y",
 	"--user-select",
+	"--voice-connection-avatar-row-height",
+	"--voice-connection-id-row-height",
 	"--voice-connection-padding-x",
 	"--voice-connection-padding-y",
 	"--voice-connection-panel-height",
+	"--voice-panel-avatar-extra",
+	"--voice-panel-extra-height",
+	"--voice-panel-id-extra",
+	"--voice-panel-stream-extra",
+	"--voice-stream-row-height",
 	"--z-index-base",
 	"--z-index-contextmenu",
 	"--z-index-elevated-1",
@@ -1900,9 +1921,16 @@ export const THEME_DARK_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string>
 	"--user-area-padding-x": "0.5rem",
 	"--user-area-padding-y": "max(0rem, calc((3.625rem - 2rem) / 2))",
 	"--user-select": "auto",
+	"--voice-connection-avatar-row-height": "calc(0.5rem + 2rem)",
+	"--voice-connection-id-row-height": "calc(0.5rem + 1rem)",
 	"--voice-connection-padding-x": "0.5rem",
 	"--voice-connection-padding-y": "0.5rem",
-	"--voice-connection-panel-height": "calc( 0.5rem * 2 + 4.625rem + 0rem + 0rem + 0rem )",
+	"--voice-connection-panel-height": "calc(0.5rem * 2 + 4.875rem)",
+	"--voice-panel-avatar-extra": "0px",
+	"--voice-panel-extra-height": "calc( 0px + 0px + 0px )",
+	"--voice-panel-id-extra": "0px",
+	"--voice-panel-stream-extra": "0px",
+	"--voice-stream-row-height": "calc(0.5rem + 2.125rem)",
 	"--z-index-base": "0",
 	"--z-index-contextmenu": "44000",
 	"--z-index-elevated-1": "10",
@@ -2377,9 +2405,16 @@ export const THEME_LIGHT_DEFAULT_VARIABLE_VALUES: Readonly<Record<string, string
 	"--user-area-padding-x": "0.5rem",
 	"--user-area-padding-y": "max(0rem, calc((3.625rem - 2rem) / 2))",
 	"--user-select": "auto",
+	"--voice-connection-avatar-row-height": "calc(0.5rem + 2rem)",
+	"--voice-connection-id-row-height": "calc(0.5rem + 1rem)",
 	"--voice-connection-padding-x": "0.5rem",
 	"--voice-connection-padding-y": "0.5rem",
-	"--voice-connection-panel-height": "calc( 0.5rem * 2 + 4.625rem + 0rem + 0rem + 0rem )",
+	"--voice-connection-panel-height": "calc(0.5rem * 2 + 4.875rem)",
+	"--voice-panel-avatar-extra": "0px",
+	"--voice-panel-extra-height": "calc( 0px + 0px + 0px )",
+	"--voice-panel-id-extra": "0px",
+	"--voice-panel-stream-extra": "0px",
+	"--voice-stream-row-height": "calc(0.5rem + 2.125rem)",
 	"--z-index-base": "0",
 	"--z-index-contextmenu": "44000",
 	"--z-index-elevated-1": "10",

@@ -12,17 +12,20 @@ import {useLingui} from '@lingui/react/macro';
 import {WaveformIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
+import type React from 'react';
 
 interface SoundboardControlButtonProps {
 	className: string;
 	activeClassName: string;
 	iconClassName: string;
+	icon?: React.ReactNode;
 }
 
 const SoundboardPopoutButton = observer(function SoundboardPopoutButton({
 	className,
 	activeClassName,
 	iconClassName,
+	icon,
 }: SoundboardControlButtonProps) {
 	const {i18n} = useLingui();
 	const {isOpen, openProps} = usePopout('voice-soundboard-picker');
@@ -45,7 +48,9 @@ const SoundboardPopoutButton = observer(function SoundboardPopoutButton({
 					aria-expanded={isOpen}
 					data-flx="voice.soundboard-control-button.button"
 				>
-					<WaveformIcon weight="bold" className={iconClassName} data-flx="voice.soundboard-control-button.icon" />
+					{icon ?? (
+						<WaveformIcon weight="bold" className={iconClassName} data-flx="voice.soundboard-control-button.icon" />
+					)}
 				</button>
 			</FocusRingWrapper>
 		</Popout>
@@ -56,6 +61,7 @@ export const SoundboardControlButton = observer(function SoundboardControlButton
 	className,
 	activeClassName,
 	iconClassName,
+	icon,
 }: SoundboardControlButtonProps) {
 	if (!isSoundboardCallActive()) return null;
 	return (
@@ -63,6 +69,7 @@ export const SoundboardControlButton = observer(function SoundboardControlButton
 			className={className}
 			activeClassName={activeClassName}
 			iconClassName={iconClassName}
+			icon={icon}
 			data-flx="voice.soundboard.soundboard-control-button.soundboard-popout-button"
 		/>
 	);

@@ -10,10 +10,11 @@ import {
 	getVoiceNoSpeakPermissionLabel,
 	VOICE_MUTED_BY_MODERATORS_DESCRIPTOR,
 	VOICE_MUTED_FOR_YOU_DESCRIPTOR,
+	VOICE_PRIORITY_SPEAKING_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MicrophoneSlashIcon, SpeakerSlashIcon, VideoCameraIcon} from '@phosphor-icons/react';
+import {MegaphoneSimpleIcon, MicrophoneSlashIcon, SpeakerSlashIcon, VideoCameraIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 
@@ -33,6 +34,7 @@ interface Props {
 	isCurrentUser?: boolean;
 	isCameraOn?: boolean;
 	isScreenSharing?: boolean;
+	isPrioritySpeaker?: boolean;
 	className?: string;
 }
 
@@ -47,6 +49,7 @@ export const VoiceStateIcons = observer(
 		isCurrentUser = false,
 		isCameraOn,
 		isScreenSharing,
+		isPrioritySpeaker = false,
 		className,
 	}: Props) => {
 		const {i18n} = useLingui();
@@ -67,6 +70,23 @@ export const VoiceStateIcons = observer(
 			: getVoiceDeafenedStatusLabel(i18n, isCurrentUser);
 		return (
 			<div className={clsx(styles.container, className)} data-flx="app.voice-state-icons.container">
+				{isPrioritySpeaker && (
+					<Tooltip text={i18n._(VOICE_PRIORITY_SPEAKING_DESCRIPTOR)} data-flx="app.voice-state-icons.priority-tooltip">
+						<span
+							role="img"
+							aria-label={i18n._(VOICE_PRIORITY_SPEAKING_DESCRIPTOR)}
+							className={clsx(styles.icon, styles.iconPriority)}
+							data-flx="app.voice-state-icons.priority-icon-slot"
+						>
+							<MegaphoneSimpleIcon
+								weight="fill"
+								aria-hidden={true}
+								className={clsx(styles.icon, styles.iconPriority)}
+								data-flx="app.voice-state-icons.priority-icon"
+							/>
+						</span>
+					</Tooltip>
+				)}
 				{isCameraOn && (
 					<Tooltip text={i18n._(CAMERA_ON_DESCRIPTOR)} data-flx="app.voice-state-icons.tooltip">
 						<VideoCameraIcon

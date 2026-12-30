@@ -108,12 +108,15 @@ const findInitialFocusTarget = (root: HTMLElement): HTMLElement | null => {
 	}
 	return null;
 };
-function getPopoutCloseDuration(prefersReducedMotion: boolean): number {
-	return prefersReducedMotion ? 0 : 140;
+const REDUCED_RISE_CLOSE_MS = 120;
+
+function getPopoutCloseDuration(prefersReducedMotion: boolean, animationType?: PopoutAnimationType | null): number {
+	if (!prefersReducedMotion) return 140;
+	return animationType === 'rise' ? REDUCED_RISE_CLOSE_MS : 0;
 }
 
 function getPopoutMotion(
-	animationType: PopoutAnimationType,
+	animationType: Exclude<PopoutAnimationType, 'rise'>,
 	shouldAnimate: boolean,
 	isOpen: boolean,
 	isRtl: boolean,
@@ -222,7 +225,7 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 				return;
 			}
 			setIsVisible(false);
-			const closeDuration = getPopoutCloseDuration(prefersReducedMotion);
+			const closeDuration = getPopoutCloseDuration(prefersReducedMotion, animationType);
 			if (ownerWindow == null) {
 				PopoutCommands.finishClose(popoutKey);
 				return;
@@ -289,7 +292,7 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 		const motionOpen = shouldShowOpenState && hasUsableReference && isPositioned;
 		const popoutMotion = useMemo(
 			() =>
-				animationType == null
+				animationType == null || animationType === 'rise'
 					? null
 					: getPopoutMotion(
 							animationType,
@@ -455,6 +458,9 @@ const PopoutItem: React.FC<PopoutItemProps> = observer(
 									...transitionStyles,
 									visibility: state.isReady && hasUsableReference ? 'visible' : 'hidden',
 								}}
+								data-animation={animationType === 'rise' ? animationType : undefined}
+								data-placement={animationType === 'rise' ? state.placement : undefined}
+								data-closing={animationType === 'rise' && !motionOpen ? true : undefined}
 								initial={popoutMotion?.initial}
 								animate={popoutMotion?.animate}
 								transition={popoutMotion?.transition}

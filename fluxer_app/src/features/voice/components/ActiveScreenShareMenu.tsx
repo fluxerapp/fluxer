@@ -22,7 +22,7 @@ import {LockIcon, MonitorPlayIcon, StopCircleIcon} from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
 
-const STOP_STREAMING_DESCRIPTOR = msg({
+export const STOP_STREAMING_DESCRIPTOR = msg({
 	message: 'Stop streaming',
 	comment: 'Danger action that stops the active screen share.',
 });

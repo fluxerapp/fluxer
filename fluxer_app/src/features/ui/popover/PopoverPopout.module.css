@@ -10,6 +10,41 @@
 	box-shadow: 0 0.5rem 1rem var(--popout-shadow);
 }
 
+.popout[data-animation='rise'] {
+	transform-origin: 50% 100%;
+	transition:
+		opacity 180ms cubic-bezier(0.2, 0, 0.38, 0.9),
+		transform 180ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.popout[data-animation='rise'][data-placement^='bottom'] {
+	transform-origin: 50% 0;
+}
+
+@starting-style {
+	.popout[data-animation='rise'] {
+		opacity: 0;
+		transform: translateY(0.25rem);
+	}
+}
+
+.popout[data-animation='rise'][data-closing] {
+	opacity: 0;
+	transform: translateY(0.25rem);
+	transition:
+		opacity 120ms cubic-bezier(0.3, 0, 0.8, 0.15),
+		transform 120ms cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+
+.popout[data-animation='rise'][data-placement^='bottom'][data-closing] {
+	transform: translateY(-0.25rem);
+}
+
+:global(html.reduced-motion) .popout[data-animation='rise'] {
+	transform: none !important;
+	transition: opacity 120ms linear !important;
+}
+
 :global(.theme-light) .popout {
 	--popout-shadow: rgb(0 0 0 / 0.14);
 }

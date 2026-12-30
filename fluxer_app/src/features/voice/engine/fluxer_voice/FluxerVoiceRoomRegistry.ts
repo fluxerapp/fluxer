@@ -56,6 +56,7 @@ interface FluxerVoiceRoomInfo {
 	readonly captureProcessing: () => FluxerVoiceCaptureProcessing | null;
 	readonly nativeCapture: boolean;
 	readonly localSpeaking: () => boolean;
+	readonly prioritySpeakers: IObservableValue<ReadonlyArray<string>>;
 	readonly outcome: () => FluxerVoiceOutcome | null;
 	readonly setPan: (identity: string, pan: number) => void;
 	readonly setRemoteVolume: (identity: string, screenAudio: boolean, volume: number, muted: boolean) => void;
@@ -218,6 +219,12 @@ export function activeFluxerVoiceSessionDiagnostics(): FluxerVoiceSessionDiagnos
 
 export function fluxerVoiceRoomFacade(room: Room | null): FluxerVoiceMediaRoom | null {
 	return room === null ? null : (fluxerVoiceRooms.get(room)?.voiceRoom() ?? null);
+}
+
+const NO_PRIORITY_SPEAKERS: ReadonlyArray<string> = Object.freeze([]);
+
+export function activeFluxerVoicePrioritySpeakers(): ReadonlyArray<string> {
+	return activeFluxerVoiceRoomInfo()?.prioritySpeakers.get() ?? NO_PRIORITY_SPEAKERS;
 }
 
 export function fluxerVoiceRoomLocalSpeaking(room: Room): boolean | null {

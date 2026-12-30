@@ -40,7 +40,7 @@ export function formatActiveScreenShareLabel(i18n: I18n, label: ScreenShareSourc
 	if (label === null) return null;
 	switch (label.kind) {
 		case 'name':
-			return i18n._(STREAMING_SOURCE_NAME_DESCRIPTOR, {sourceName: label.name});
+			return i18n._(STREAMING_SOURCE_NAME_DESCRIPTOR, {sourceName: `\u2068${label.name}\u2069`});
 		case 'screen':
 			return i18n._(STREAMING_YOUR_SCREEN_DESCRIPTOR);
 		case 'window':

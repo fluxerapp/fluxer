@@ -32,8 +32,10 @@ import LocalVoiceState from '@app/features/voice/state/LocalVoiceState';
 import ParticipantVolume from '@app/features/voice/state/ParticipantVolume';
 import VoiceSettings from '@app/features/voice/state/VoiceSettings';
 import {isStageChannelId} from '@app/features/voice/utils/StageUtils';
+import {VOICE_PRIORITY_SPEAKING_DESCRIPTOR} from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {buildVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
+import {isVoiceParticipantPrioritySpeaker} from '@app/features/voice/utils/VoicePrioritySpeaker';
 import {ME} from '@fluxer/constants/src/AppConstants';
 import {Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {msg} from '@lingui/core/macro';
@@ -145,6 +147,9 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 	const isActuallySpeaking = displayState.speaking && isVoiceSpeakingShown(currentChannelId);
 	const displayCameraOn = displayState.cameraOn;
 	const displayLive = displayState.streaming;
+	const isPrioritySpeaker =
+		!isGroupedItem &&
+		isVoiceParticipantPrioritySpeaker(participant?.identity ?? null, isLocalParticipant, currentChannelId);
 	const participantMenuSource = useMemo<VoiceParticipantMenuSource>(() => {
 		if (displayCameraOn) return {kind: 'participant', focusSource: 'camera'};
 		if (displayLive) return {kind: 'participant', focusSource: 'screen-share'};
@@ -156,6 +161,7 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 	);
 	const showStreamHover = displayLive && Boolean(connectionId);
 	const hasVoiceStateIcons =
+		isPrioritySpeaker ||
 		displayCameraOn ||
 		displayLive ||
 		isSelfMuted ||
@@ -221,7 +227,13 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 	const displayName = isGroupedItem
 		? deviceName
 		: NicknameUtils.getNickname(user, guildId, currentChannelId ?? undefined);
-	const openProfileAriaLabel = !isGroupedItem ? i18n._(OPEN_PROFILE_FOR_DESCRIPTOR, {displayName}) : undefined;
+	const openProfileLabel = i18n._(OPEN_PROFILE_FOR_DESCRIPTOR, {displayName});
+	let openProfileAriaLabel: string | undefined;
+	if (!isGroupedItem) {
+		openProfileAriaLabel = isPrioritySpeaker
+			? `${openProfileLabel}, ${i18n._(VOICE_PRIORITY_SPEAKING_DESCRIPTOR)}`
+			: openProfileLabel;
+	}
 	const row = (
 		<FocusRing
 			offset={-2}
@@ -311,6 +323,7 @@ export const VoiceParticipantItem = observer(function VoiceParticipantItem({
 							isCurrentUser={isCurrentUser}
 							isCameraOn={displayCameraOn}
 							isScreenSharing={displayLive}
+							isPrioritySpeaker={isPrioritySpeaker}
 							className={styles.flexShrinkZero}
 							data-flx="app.voice-participant-item.flex-shrink-zero"
 						/>

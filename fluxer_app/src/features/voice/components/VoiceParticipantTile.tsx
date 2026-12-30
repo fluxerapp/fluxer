@@ -184,10 +184,12 @@ import {
 	getVoiceNoSpeakPermissionLabel,
 	VOICE_MUTED_BY_MODERATORS_DESCRIPTOR,
 	VOICE_MUTED_FOR_YOU_DESCRIPTOR,
+	VOICE_PRIORITY_SPEAKING_DESCRIPTOR,
 	VOICE_STOP_WATCHING_DESCRIPTOR,
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {parseVoiceParticipantIdentity} from '@app/features/voice/utils/VoiceParticipantIdentity';
 import {isParticipantVoicePermissionMuted} from '@app/features/voice/utils/VoicePermissionUtils';
+import {isVoiceParticipantPrioritySpeaker} from '@app/features/voice/utils/VoicePrioritySpeaker';
 import {
 	ADD_STREAM_TOOLTIP_DESCRIPTOR,
 	UNKNOWN_USER_DESCRIPTOR,
@@ -202,6 +204,7 @@ import {
 	DeviceMobileIcon,
 	DotsThreeIcon,
 	EyeIcon,
+	MegaphoneSimpleIcon,
 	MicrophoneSlashIcon,
 	MonitorIcon,
 	PauseIcon,
@@ -341,6 +344,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 	const isModeratorMuted = displayState.guildMute;
 	const isModeratorDeafened = displayState.guildDeaf;
 	const isMuteStatusVisible = isModeratorMuted || isSelfMuted || isLocallyMuted;
+	const isPrioritySpeaker = isVoiceParticipantPrioritySpeaker(identity, isLocalParticipant, MediaEngine.channelId);
 	let muteStatusLabel: string;
 	if (isModeratorMuted) {
 		muteStatusLabel = i18n._(VOICE_MUTED_BY_MODERATORS_DESCRIPTOR);
@@ -1656,6 +1660,27 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 									data-flx="voice.voice-participant-tile.voice-participant-tile-inner.div--3"
 								>
 									{nameBadge}
+									{isPrioritySpeaker && !isStageStreamTile && (
+										<Tooltip
+											text={i18n._(VOICE_PRIORITY_SPEAKING_DESCRIPTOR)}
+											position="top"
+											data-flx="voice.voice-participant-tile.voice-participant-tile-inner.priority-tooltip"
+										>
+											<span
+												role="img"
+												aria-label={i18n._(VOICE_PRIORITY_SPEAKING_DESCRIPTOR)}
+												className={styles.participantIconWhite}
+												data-flx="voice.voice-participant-tile.voice-participant-tile-inner.priority-icon-slot"
+											>
+												<MegaphoneSimpleIcon
+													weight="fill"
+													aria-hidden={true}
+													className={styles.participantIconWhite}
+													data-flx="voice.voice-participant-tile.voice-participant-tile-inner.priority-icon"
+												/>
+											</span>
+										</Tooltip>
+									)}
 									{isStageStreamTile && (
 										<MonitorIcon
 											weight="fill"
