@@ -35,6 +35,7 @@ import Users from '@app/features/user/state/Users';
 import * as FormUtils from '@app/lib/forms';
 import {ClaimAccountNextSteps, VerificationBases} from '@fluxer/constants/src/AccountConfigConstants';
 import {AccountTiers, AccountVerificationNeeds, LocalCredentialKinds} from '@fluxer/constants/src/AccountTierConstants';
+import {PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH} from '@fluxer/schema/src/primitives/UserValidators';
 import type {MessageDescriptor} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -169,8 +170,8 @@ const UsernameClaimAccountModal = observer(({onComplete, onDismiss, reason}: Cla
 								autoComplete="new-password"
 								error={form.formState.errors.newPassword?.message}
 								label={i18n._(PASSWORD_DESCRIPTOR)}
-								maxLength={128}
-								minLength={8}
+								maxLength={PASSWORD_MAX_LENGTH}
+								minLength={PASSWORD_MIN_LENGTH}
 								placeholder={'•'.repeat(32)}
 								required={!hasPasskey}
 								type="password"
@@ -181,8 +182,8 @@ const UsernameClaimAccountModal = observer(({onComplete, onDismiss, reason}: Cla
 								autoComplete="new-password"
 								error={form.formState.errors.confirmPassword?.message}
 								label={i18n._(CONFIRM_PASSWORD_DESCRIPTOR)}
-								maxLength={128}
-								minLength={8}
+								maxLength={PASSWORD_MAX_LENGTH}
+								minLength={PASSWORD_MIN_LENGTH}
 								placeholder={'•'.repeat(32)}
 								required={!hasPasskey}
 								type="password"
@@ -322,8 +323,8 @@ const EmailClaimAccountModal = observer(() => {
 					autoComplete="new-password"
 					error={form.formState.errors.newPassword?.message}
 					label={i18n._(PASSWORD_DESCRIPTOR)}
-					maxLength={128}
-					minLength={8}
+					maxLength={PASSWORD_MAX_LENGTH}
+					minLength={PASSWORD_MIN_LENGTH}
 					placeholder={'•'.repeat(32)}
 					required={true}
 					type="password"
@@ -354,8 +355,8 @@ const EmailClaimAccountModal = observer(() => {
 					autoComplete="new-password"
 					error={form.formState.errors.newPassword?.message}
 					label={i18n._(PASSWORD_DESCRIPTOR)}
-					maxLength={128}
-					minLength={8}
+					maxLength={PASSWORD_MAX_LENGTH}
+					minLength={PASSWORD_MIN_LENGTH}
 					placeholder={'•'.repeat(32)}
 					required={true}
 					type="password"
@@ -723,8 +724,8 @@ const AccountEmailFlowModal = observer(function AccountEmailFlowModal({
 									error={form.formState.errors.password?.message}
 									autoFocus={existingEmail !== null}
 									label={i18n._(PASSWORD_DESCRIPTOR)}
-									maxLength={128}
-									minLength={8}
+									maxLength={PASSWORD_MAX_LENGTH}
+									minLength={PASSWORD_MIN_LENGTH}
 									required={passwordRequired}
 									type="password"
 								/>

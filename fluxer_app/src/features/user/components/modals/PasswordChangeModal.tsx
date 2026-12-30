@@ -26,6 +26,7 @@ import {
 } from '@app/features/user/utils/UserMessageDescriptors';
 import * as FormUtils from '@app/lib/forms';
 import {pushApiErrorModal} from '@app/lib/forms';
+import {PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH} from '@fluxer/schema/src/primitives/UserValidators';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
@@ -208,8 +209,8 @@ export const PasswordChangeModal = observer(() => {
 					autoFocus={true}
 					error={passwordForm.formState.errors.new_password?.message}
 					label={i18n._(NEW_PASSWORD_DESCRIPTOR)}
-					maxLength={128}
-					minLength={8}
+					maxLength={PASSWORD_MAX_LENGTH}
+					minLength={PASSWORD_MIN_LENGTH}
 					placeholder={'•'.repeat(32)}
 					required={true}
 					type="password"
@@ -220,8 +221,8 @@ export const PasswordChangeModal = observer(() => {
 					autoComplete="new-password"
 					error={passwordForm.formState.errors.confirm_password?.message}
 					label={i18n._(CONFIRM_NEW_PASSWORD_DESCRIPTOR)}
-					maxLength={128}
-					minLength={8}
+					maxLength={PASSWORD_MAX_LENGTH}
+					minLength={PASSWORD_MIN_LENGTH}
 					placeholder={'•'.repeat(32)}
 					required={true}
 					type="password"
