@@ -569,6 +569,14 @@ export const AdminAclListResponse = z.object({
 
 export type AdminAclListResponse = z.infer<typeof AdminAclListResponse>;
 
+export const AdminSearchOrderType = createNamedStringLiteralUnion(
+	[
+		['asc', 'asc', 'Oldest first'],
+		['desc', 'desc', 'Newest first'],
+	],
+	'Direction of the creation time order',
+);
+
 export const AdminUserListQuery = z.object({
 	q: createStringType(1, 1024).optional().describe('Restrict the results to the users matching this free-text query'),
 	user_id: z
@@ -592,6 +600,9 @@ export const AdminUserListQuery = z.object({
 	),
 	offset: createQueryIntegerType({defaultValue: 0, minValue: 0, maxValue: 100000}).describe(
 		'Number of users to skip before returning results',
+	),
+	sort_order: AdminSearchOrderType.optional().describe(
+		'Order users by creation time, asc for oldest first or desc for newest first. Defaults to asc. Applies when listing without q, with q set to *, or with acl. Ignored with any other q, where results stay ranked by relevance, and with email or last_active_ip',
 	),
 });
 

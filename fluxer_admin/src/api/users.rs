@@ -37,6 +37,7 @@ impl AdminApiClient {
                 nonempty(query),
                 None,
                 None,
+                None,
             )
             .await
             .map_err(|e| self.generated_error(e))?;

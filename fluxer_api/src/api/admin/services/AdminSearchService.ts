@@ -53,7 +53,7 @@ function compareUserIds(a: UserID, b: UserID): number {
 export class AdminSearchService {
 	constructor(private readonly deps: AdminSearchServiceDeps) {}
 
-	async searchGuilds(data: {query?: string; limit: number; offset: number}) {
+	async searchGuilds(data: {query?: string; limit: number; offset: number; sortOrder?: 'asc' | 'desc'}) {
 		const {guildRepository} = this.deps;
 		Logger.debug(
 			{query: data.query, limit: data.limit, offset: data.offset},
@@ -69,7 +69,7 @@ export class AdminSearchService {
 		const [searchResult, directGuild] = await Promise.all([
 			guildSearchService.searchGuilds(
 				query,
-				{sortBy: 'createdAt', sortOrder: 'asc'},
+				{sortBy: 'createdAt', sortOrder: data.sortOrder ?? 'asc'},
 				{limit: data.limit, offset: data.offset},
 			),
 			isIdQuery && data.offset === 0
@@ -109,6 +109,7 @@ export class AdminSearchService {
 			acl?: string;
 			limit: number;
 			offset: number;
+			sortOrder?: 'asc' | 'desc';
 		},
 		acls: ReadonlySet<string>,
 		locale?: string,
@@ -135,7 +136,7 @@ export class AdminSearchService {
 		if (data.acl !== undefined) {
 			const userIds = (await userRepository.listUserIdsWithAcl(data.acl))
 				.filter((userId) => !isSyntheticUserId(userId))
-				.sort(compareUserIds);
+				.sort((a, b) => (data.sortOrder === 'desc' ? compareUserIds(b, a) : compareUserIds(a, b)));
 			const response = await this.mapOrderedUsers(userIds.slice(data.offset, data.offset + data.limit), acls, locale);
 			return {users: response, total: userIds.length};
 		}
@@ -147,7 +148,7 @@ export class AdminSearchService {
 		const isBrowseAll = query === '' || query === '*';
 		const excludeEmail = !hasAdminACL(acls, AdminACLs.USER_VIEW_EMAIL);
 		const searchFilters: UserSearchFilters = isBrowseAll
-			? {sortBy: 'createdAt', sortOrder: 'asc', excludeEmail}
+			? {sortBy: 'createdAt', sortOrder: data.sortOrder ?? 'asc', excludeEmail}
 			: {sortBy: 'relevance', excludeEmail};
 		const directUserId = /^\d+$/.test(query) ? createUserID(BigInt(query)) : null;
 		const canResolveDirectUser = directUserId !== null && !isSyntheticUserId(directUserId) && data.offset === 0;

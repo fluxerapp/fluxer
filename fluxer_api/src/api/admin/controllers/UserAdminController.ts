@@ -224,6 +224,7 @@ export function UserAdminController(app: HonoApp) {
 					acl: selector === 'acl' ? query.acl : undefined,
 					limit: query.limit,
 					offset: query.offset,
+					sortOrder: query.sort_order,
 				},
 				adminUserAcls,
 				ctx.get('requestLocale'),

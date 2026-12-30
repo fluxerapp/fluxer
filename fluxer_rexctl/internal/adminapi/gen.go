@@ -543,6 +543,24 @@ func (e AdminAclType) Valid() bool {
 	}
 }
 
+// Defines values for AdminSearchOrderType.
+const (
+	Asc  AdminSearchOrderType = "asc"
+	Desc AdminSearchOrderType = "desc"
+)
+
+// Valid indicates whether the value is a known member of the AdminSearchOrderType enum.
+func (e AdminSearchOrderType) Valid() bool {
+	switch e {
+	case Asc:
+		return true
+	case Desc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BrandingAssetUploadRequestKind.
 const (
 	Favicon                    BrandingAssetUploadRequestKind = "favicon"
@@ -1933,6 +1951,9 @@ type AdminProfileBadgeResponse struct {
 	// Suppressed True when the public profile does not show this badge, because of a privacy setting or account state
 	Suppressed bool `json:"suppressed"`
 }
+
+// AdminSearchOrderType Direction of the creation time order
+type AdminSearchOrderType string
 
 // AdminSignInLinkResponse defines model for AdminSignInLinkResponse.
 type AdminSignInLinkResponse struct {
@@ -4642,6 +4663,9 @@ type ListAdminUsersParams struct {
 
 	// Offset Number of users to skip before returning results
 	Offset *string `form:"offset,omitempty" json:"offset,omitempty"`
+
+	// SortOrder Order users by creation time, asc for oldest first or desc for newest first. Defaults to asc. Applies when listing without q, with q set to *, or with acl. Ignored with any other q, where results stay ranked by relevance, and with email or last_active_ip
+	SortOrder *AdminSearchOrderType `form:"sort_order,omitempty" json:"sort_order,omitempty"`
 }
 
 // ListAdminUsersParamsUserId1 defines parameters for ListAdminUsers.
