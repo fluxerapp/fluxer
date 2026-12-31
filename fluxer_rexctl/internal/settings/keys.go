@@ -72,6 +72,7 @@ const (
 	NetworkAliases  = "network.aliases"
 	ssoPrivate      = "sso.allow_private_addresses"
 	SignedMedia     = "media.signed_attachments"
+	MediaEndpoint   = "media.endpoint"
 	GeoIPDatabase   = "geoip.database"
 	ImagesRegistry  = "images.registry"
 	MemoryProfile   = "memory.profile"
@@ -163,6 +164,8 @@ const (
 )
 
 const (
+	MediaEndpointVar    = "FLUXER_MEDIA_ENDPOINT"
+	adminEndpointVar    = "FLUXER_ADMIN_ENDPOINT"
 	SignatureModeVar    = "FLUXER_MEDIA_PROXY_ATTACHMENT_SIGNATURE_MODE"
 	SignatureSecretsVar = "FLUXER_MEDIA_PROXY_ATTACHMENT_URL_SECRETS_BASE64"
 )
@@ -216,7 +219,7 @@ func buildNamed() []Key {
 		{Name: StorageEndpoint, Type: "url", Vars: []string{"FLUXER_S3_ENDPOINT"}, Validate: validURL, Confirm: storageConfirm,
 			Help: "The address of the S3-compatible object store"},
 		{Name: StoragePublic, Type: "url", Vars: []string{"FLUXER_S3_PUBLIC_ENDPOINT"}, Validate: validURL, Confirm: storageConfirm,
-			Help: "The object store address browsers use, when it differs from the one Fluxer uses"},
+			Help: "The object store's own public address that browsers use for presigned links and direct uploads, when it differs from the one Fluxer uses. Uploads and media are served from media.endpoint"},
 		{Name: StorageRegion, Type: "text", Vars: []string{"FLUXER_S3_REGION"}, Validate: validText, Confirm: storageConfirm,
 			Help: "The object store region"},
 		{Name: StoragePath, Type: "bool", Vars: []string{"FLUXER_S3_FORCE_PATH_STYLE"}, Validate: validBool, Confirm: storageConfirm,
@@ -247,6 +250,10 @@ func buildNamed() []Key {
 		{Name: SignedMedia, Type: "choice", Vars: []string{SignatureModeVar}, Options: []string{"off", "report", "enforce"}, Validate: oneOf("off", "report", "enforce"),
 			Confirm: "With enforce, attachment links without a valid signature stop working. That includes links copied out of Fluxer more than a day ago, links a bot saved and data packages made before signing was on. Fluxer's apps get new links by themselves.",
 			Help:    "Whether attachment downloads need a signed link"},
+		{Name: MediaEndpoint, Type: "url", Vars: []string{MediaEndpointVar}, Validate: validMediaEndpoint,
+			Takes:   "an https address with only a hostname, like https://media.example.com, or empty for your domain followed by /media",
+			Confirm: "Links to your domain followed by /media keep working either way. A new hostname needs a DNS record that points at this machine first, so Fluxer can get a certificate for it.",
+			Help:    "A separate hostname Fluxer serves uploads and media from, or empty to serve them from your domain followed by /media"},
 		{Name: GeoIPDatabase, Type: "file", Vars: []string{GeoIPVar}, Validate: validText, Takes: "the path to a MaxMind .mmdb file on this machine",
 			Help: "The MaxMind GeoLite2 or GeoIP2 database the api and worker use to look up where an IP address is"},
 		{Name: ImagesRegistry, Type: "registry", Validate: validRegistry,
@@ -466,6 +473,13 @@ func checkCombination(chosen map[string]string) error {
 		return &Error{Key: StorageBackend,
 			Problem: "storage.backend filesystem keeps files on this machine, and storage.endpoint points at another object store.",
 			Fix:     "Run rexctl config unset storage.endpoint, or rexctl config set storage.backend s3."}
+	}
+	if media := strings.TrimSpace(chosen[MediaEndpoint]); media != "" {
+		if err := CheckMediaEndpoint(media, chosen[Domain], chosen[adminEndpointVar]); err != nil {
+			return &Error{Key: MediaEndpoint,
+				Problem: fmt.Sprintf("media.endpoint can't be %s. %s", media, err.Error()),
+				Fix:     "Run rexctl config set media.endpoint with a hostname of its own, or rexctl config unset media.endpoint to serve media from your domain followed by /media."}
+		}
 	}
 	return nil
 }

@@ -37,7 +37,7 @@ func edgeSitePath(edge *instance.Instance, project string) string {
 	return edge.Path(instance.CaddySitesDir, "fluxer-"+project+".caddy")
 }
 
-func edgeSite(domain, bind string) []byte {
+func edgeSite(domain, media, bind string) []byte {
 	tls := ""
 	_, ip := settings.DomainIP(domain)
 	switch {
@@ -46,7 +46,11 @@ func edgeSite(domain, bind string) []byte {
 	case ip:
 		tls = "\ttls {\n\t\tissuer acme {\n\t\t\tprofile shortlived\n\t\t}\n\t\tissuer internal\n\t}\n"
 	}
-	return fmt.Appendf(nil, "%s {\n%s\treverse_proxy %s {\n\t\theader_up X-Forwarded-For {client_ip}\n\t\theader_up X-Real-IP {client_ip}\n\t\theader_up -Forwarded\n\t\tstream_close_delay 5m\n\t}\n}\n", domain, tls, bind)
+	sites := domain
+	if media != "" {
+		sites += ", " + media
+	}
+	return fmt.Appendf(nil, "%s {\n%s\treverse_proxy %s {\n\t\theader_up X-Forwarded-For {client_ip}\n\t\theader_up X-Real-IP {client_ip}\n\t\theader_up -Forwarded\n\t\tstream_close_delay 5m\n\t}\n}\n", sites, tls, bind)
 }
 
 func localAddresses() []netip.Addr {
@@ -81,9 +85,9 @@ func noSNIWarning(domain string, edge *instance.Instance, local []netip.Addr) (s
 	return msg, "Run rexctl config set " + globalOptionsVar + " " + shellWord("default_sni "+ip.String()) + " --dir " + shellWord(edge.Dir) + "."
 }
 
-func putEdgeSite(edge *instance.Instance, project, domain, bind string) (bool, error) {
+func putEdgeSite(edge *instance.Instance, project, domain, media, bind string) (bool, error) {
 	path := edgeSitePath(edge, project)
-	want := edgeSite(domain, bind)
+	want := edgeSite(domain, media, bind)
 	if have, err := os.ReadFile(path); err == nil && bytes.Equal(have, want) {
 		return false, nil
 	}
@@ -96,7 +100,7 @@ func putEdgeSite(edge *instance.Instance, project, domain, bind string) (bool, e
 func (in *installer) routeThroughEdge(ctx context.Context, s *ui.Step) error {
 	edge := in.net.edge
 	fix := "Run rexctl install again, or put your own proxy in front of " + in.f.Bind + "."
-	if _, err := putEdgeSite(edge, in.inst.Project(), in.f.Domain, in.f.Bind); err != nil {
+	if _, err := putEdgeSite(edge, in.inst.Project(), in.f.Domain, settings.MediaHost(in.f.Media, in.f.Domain), in.f.Bind); err != nil {
 		return ui.Wrap(err, "Couldn't add "+in.f.Domain+" to the Fluxer in "+edge.Dir+".", fix)
 	}
 	if err := rt.ReloadEdge(ctx, edge); err != nil {
@@ -173,7 +177,7 @@ func syncEdgeSite(ctx context.Context, app *App, inst *instance.Instance) error 
 	if err != nil {
 		return err
 	}
-	changed, err := putEdgeSite(edge, inst.Project(), inst.Domain(), bind)
+	changed, err := putEdgeSite(edge, inst.Project(), inst.Domain(), mediaHost(inst), bind)
 	if err != nil {
 		return ui.Wrap(err, "Couldn't update "+inst.Domain()+" in the Fluxer in "+edge.Dir+".", "Check that you can write to "+edge.Dir+", then run the same command again.")
 	}

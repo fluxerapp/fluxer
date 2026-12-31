@@ -1,7 +1,7 @@
 http:
   routers:
     fluxer:
-      rule: "Host(`{{.Domain}}`)"
+      rule: "Host(`{{.Domain}}`){{if .Media}} || Host(`{{.Media}}`){{end}}"
       entryPoints:
         - websecure
       service: fluxer

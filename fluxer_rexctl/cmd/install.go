@@ -33,6 +33,7 @@ const defaultProject = "fluxer"
 
 type installFlags struct {
 	Domain        string
+	Media         string
 	Engine        string
 	Runtime       string
 	Native        bool
@@ -126,6 +127,7 @@ func newInstallCmd(app *App) *cobra.Command {
 	}
 	fl := c.Flags()
 	fl.StringVar(&f.Domain, "domain", "", "domain or IP address people will use to open your instance, like chat.example.com or 203.0.113.7, and without it --yes uses this machine's public IP address")
+	fl.StringVar(&f.Media, "media-endpoint", "", "separate https address for uploads and media, like https://media.example.com. Without it, Fluxer serves them from --domain followed by /media")
 	fl.StringVar(&f.Runtime, "runtime", "", "where Fluxer runs, systemd for a service on this machine or docker or podman for one container. Without it, rexctl picks systemd on Debian or Ubuntu as root and one container everywhere else")
 	fl.StringVar(&f.Engine, "engine", "", "")
 	_ = fl.MarkHidden("engine")

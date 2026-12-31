@@ -120,7 +120,7 @@ func runProxyConfig(app *App, name string) error {
 	if err != nil {
 		bind = settings.DefaultBind
 	}
-	p := proxyParams(inst.Domain(), bind)
+	p := proxyParams(inst.Domain(), mediaHost(inst), bind)
 	text, err := proxyconf.Render(s, p)
 	if err != nil {
 		return err
@@ -503,7 +503,7 @@ func reportProxy(app *App, inst *instance.Instance, on bool, change *deploy.Chan
 		u.OK("Fluxer already serves HTTPS itself.")
 	case on:
 		u.OK("Fluxer serves plain HTTP on %s.", *changes[settings.EdgeBind])
-		proxyInstructions(u, inst.Dir, inst.Domain(), *changes[settings.EdgeBind], inst.State.Settings[settings.EdgeProxyKind], "")
+		proxyInstructions(u, inst.Dir, inst.Domain(), mediaHost(inst), *changes[settings.EdgeBind], inst.State.Settings[settings.EdgeProxyKind], "")
 		if plainHTTP {
 			u.Info(plainHTTPNote, inst.Domain())
 		}
@@ -563,14 +563,18 @@ func allowLowPorts(ctx context.Context, app *App, inst *instance.Instance) error
 	return nil
 }
 
-func proxyInstructions(u *ui.UI, dir, domain, bind, kind string, server proxyconf.Server) {
+func proxyInstructions(u *ui.UI, dir, domain, media, bind, kind string, server proxyconf.Server) {
 	server = proxyServer(kind, server)
 	path := proxyconf.Path(dir, server)
-	p := proxyParams(domain, bind)
+	p := proxyParams(domain, media, bind)
 	if _, err := proxyconf.Write(dir, p); err != nil {
 		path = ""
 	}
-	body := []string{fmt.Sprintf("Send all traffic for %s to http://%s.", domain, bind)}
+	sites := domain
+	if media != "" {
+		sites += " and " + media
+	}
+	body := []string{fmt.Sprintf("Send all traffic for %s to http://%s.", sites, bind)}
 	if p.Private && (server == proxyconf.Nginx || server == proxyconf.Apache) {
 		body = append(body, domain+" is a "+privateKind(domain)+", so no public authority signs a certificate for it. The commands below make one of your own, and your devices ask you to trust it.")
 	}
@@ -641,8 +645,12 @@ func proxyServer(kind string, server proxyconf.Server) proxyconf.Server {
 	return server
 }
 
-func proxyParams(domain, bind string) proxyconf.Params {
-	return proxyconf.Params{Domain: domain, Upstream: bind, Private: checks.PrivateDomain(domain)}
+func proxyParams(domain, media, bind string) proxyconf.Params {
+	return proxyconf.Params{Domain: domain, Media: media, Upstream: bind, Private: checks.PrivateDomain(domain)}
+}
+
+func mediaHost(inst *instance.Instance) string {
+	return settings.MediaHost(inst.Setting(settings.MediaEndpointVar), inst.Domain())
 }
 
 func proxyNoun(kind string) string {
@@ -658,7 +666,7 @@ func proxyNoun(kind string) string {
 }
 
 func (in *installer) proxyCard() {
-	proxyInstructions(in.app.UI, in.inst.Dir, in.f.Domain, in.f.Bind, in.f.Proxy, in.net.server)
+	proxyInstructions(in.app.UI, in.inst.Dir, in.f.Domain, settings.MediaHost(in.f.Media, in.f.Domain), in.f.Bind, in.f.Proxy, in.net.server)
 }
 
 const (

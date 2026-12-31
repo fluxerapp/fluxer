@@ -658,6 +658,7 @@ rexctl install --runtime docker --domain chat.example.com --behind-proxy --yes
 | `--dry-run` |  | Show what would happen without changing anything. |
 | `--force` |  | Use a `--data-folder` on NTFS, FUSE or a network share, which rexctl refuses otherwise. |
 | `--install-docker` | On | Install Docker if it's missing. Turn it off with `--install-docker=false`. |
+| `--media-endpoint string` |  | Separate https address for uploads and media, like `https://media.example.com`. Without it, Fluxer serves them from `--domain` followed by /media. |
 | `--memory-profile string` |  | Use small, medium or large on every start, without sizing Fluxer to this machine. |
 | `--name string` |  | Your instance's name. |
 | `--network string` |  | Existing Docker or Podman network for Fluxer's container, like a macvlan or ipvlan network. Fluxer then publishes no ports on this machine and is at the container's own address. |
@@ -684,7 +685,7 @@ rexctl install --runtime docker --domain chat.example.com --behind-proxy --yes
 | `--storage-bucket-prefix string` |  | Text to put before each bucket name, like chat- for chat-fluxer. |
 | `--storage-endpoint string` |  | Your own S3-compatible object store, like `https://s3.example.com`. Without it, Fluxer keeps uploads as files in its data folder. |
 | `--storage-path-style` | On | Put the bucket in the path of object store addresses, like `https://s3.example.com/bucket`. Turn it off with `--storage-path-style=false`. |
-| `--storage-public-endpoint string` |  | The object store address browsers use, when it differs from `--storage-endpoint`. |
+| `--storage-public-endpoint string` |  | The object store's own public address for presigned links, when it differs from `--storage-endpoint`. Uploads and media are served from `--media-endpoint`. |
 | `--storage-region string` |  | The object store region (found from `--storage-endpoint` when it can be). |
 | `--storage-secret-key-file string` |  | File with the object store secret key, or - for stdin. |
 | `--voice-ip string` |  | Public IP address for voice and video (found automatically). |

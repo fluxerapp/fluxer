@@ -54,6 +54,7 @@ type Config struct {
 	AdminBasePath  string
 	AdminSite      string
 	AdminEndpoint  string
+	MediaSite      string
 	Dir            string
 	CaddyDir       string
 	Static         string

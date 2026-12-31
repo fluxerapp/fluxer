@@ -57,7 +57,7 @@ var bucketPrefixPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 func (f *storageFlags) bind(c *cobra.Command) {
 	fl := c.Flags()
 	fl.StringVar(&f.Endpoint, "storage-endpoint", "", "your own S3-compatible object store, like https://s3.example.com. Without it, Fluxer keeps uploads as files in its data folder")
-	fl.StringVar(&f.Public, "storage-public-endpoint", "", "the object store address browsers use, when it differs from --storage-endpoint")
+	fl.StringVar(&f.Public, "storage-public-endpoint", "", "the object store's own public address for presigned links, when it differs from --storage-endpoint. Uploads and media are served from --media-endpoint")
 	fl.StringVar(&f.Region, "storage-region", "", "the object store region (found from --storage-endpoint when it can be)")
 	fl.BoolVar(&f.PathStyle, "storage-path-style", true, "put the bucket in the path of object store addresses, like https://s3.example.com/bucket")
 	fl.StringVar(&f.AccessKey, "storage-access-key", "", "the object store access key")
@@ -266,7 +266,7 @@ func (in *installer) storageFields() []ui.Field {
 			return ""
 		}, Validate: optional(storageValidator(settings.StorageRegion)), Hide: s3},
 		{Flag: "storage-bucket-prefix", FlagLabel: "--storage-bucket-prefix", Title: "Text to put before each bucket name", Description: "Bucket names are shared by every account on some providers. A prefix like chat- makes them yours.", Value: &f.Prefix, Optional: true, Validate: optional(validBucketPrefix), Hide: s3},
-		{Flag: "storage-public-endpoint", FlagLabel: "--storage-public-endpoint", Title: "Address browsers use, if it's different", Value: &f.Public, Optional: true, Validate: optional(validPublicEndpoint), Hide: s3},
+		{Flag: "storage-public-endpoint", FlagLabel: "--storage-public-endpoint", Title: "Object store's own public address for presigned links, if it's different", Description: "Browsers use it only for presigned links straight to the object store. It isn't where Fluxer serves uploads and media. For that, give a separate hostname under Address.", Value: &f.Public, Optional: true, Validate: optional(validPublicEndpoint), Hide: s3},
 		{
 			Title: "How often should rexctl back up your instance?",
 			Value: &in.backups,
