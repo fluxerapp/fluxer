@@ -42,6 +42,7 @@ import MobileLayout from '@app/features/ui/state/MobileLayout';
 import {MessageAttachmentFlags, MessageEmbedTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {POLL_RESULT_EMBED_TYPE} from '@fluxer/constants/src/PollConstants';
+import {ServerMessageFlags} from '@fluxer/constants/src/ThreadConstants';
 import type {MessageEmbed} from '@fluxer/schema/src/domains/message/EmbedSchemas';
 import {useLingui} from '@lingui/react/macro';
 import {XIcon} from '@phosphor-icons/react';
@@ -132,9 +133,11 @@ export const Embed: FC<EmbedProps> = observer((props: EmbedProps) => {
 			} as const)
 		: {};
 	const spoilerSourceContent = contextualContent ?? message.content;
+	const isAppMessage = message.author.bot || message.webhookId != null;
+	const embedsFromLinks = !isAppMessage || message.hasFlag(ServerMessageFlags.EMBEDS_FROM_LINKS);
 	const matchingSpoilerUrls = useMemo(
-		() => getEmbedSpoilerUrls(embed, spoilerSourceContent),
-		[embed, spoilerSourceContent],
+		() => getEmbedSpoilerUrls(embed, spoilerSourceContent, embedsFromLinks),
+		[embed, spoilerSourceContent, embedsFromLinks],
 	);
 	const isSpoilerEmbed = matchingSpoilerUrls.length > 0;
 	const {hidden: spoilerHidden, reveal: revealSpoiler} = useSpoilerState(
