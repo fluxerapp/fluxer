@@ -930,6 +930,15 @@ function validateDomain(value: string, envName: string): void {
 	}
 }
 
+function trimEndpointSlashes(endpoints: DerivedEndpoints): DerivedEndpoints {
+	const trimmed = {...endpoints};
+	for (const key of Object.keys(trimmed) as Array<keyof DerivedEndpoints>) {
+		const value = trimmed[key];
+		if (typeof value === 'string') trimmed[key] = value.replace(/\/+$/u, '');
+	}
+	return trimmed;
+}
+
 function validatePublicEndpoints(endpoints: DerivedEndpoints): void {
 	for (const [key, value] of Object.entries(endpoints)) {
 		const envName = `FLUXER_${key.toUpperCase()}_ENDPOINT`;
@@ -1182,7 +1191,7 @@ export async function loadConfig(): Promise<MasterConfig> {
 	);
 	const normalized = normalizeConfig(merged);
 	const derived = deriveEndpointsFromDomain(normalized.domain);
-	const endpoints = {...derived, ...(normalized.endpoint_overrides ?? {})};
+	const endpoints = trimEndpointSlashes({...derived, ...(normalized.endpoint_overrides ?? {})});
 	validatePublicEndpoints(endpoints);
 	const withPublicPort = applyPublicPort(normalized, endpoints);
 	normalizePasskeys(
