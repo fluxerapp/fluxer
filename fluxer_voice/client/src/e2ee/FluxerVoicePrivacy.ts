@@ -36,6 +36,7 @@ export interface FluxerVoicePrivacyStream {
 
 export interface FluxerVoicePrivacySnapshot {
 	readonly keyed: boolean;
+	readonly alone: boolean;
 	readonly privacyCode: string | null;
 	readonly streams: ReadonlyArray<FluxerVoicePrivacyStream>;
 	readonly peers: ReadonlyArray<FluxerVoicePrivacyPeer>;
@@ -44,6 +45,7 @@ export interface FluxerVoicePrivacySnapshot {
 export interface FluxerVoicePrivacySource {
 	readonly participants: ReadonlyArray<FluxerVoiceParticipant>;
 	on(event: 'media', listener: (media: object | null) => void): unknown;
+	on(event: 'sendMedia', listener: (media: object | null) => void): unknown;
 	on(event: 'epochAuthenticator', listener: (bytes: Uint8Array) => void): unknown;
 	on(
 		event: 'streamPreviewSecret',
@@ -89,6 +91,7 @@ interface PeerEntry {
 
 const EMPTY_SNAPSHOT: FluxerVoicePrivacySnapshot = Object.freeze({
 	keyed: false,
+	alone: false,
 	privacyCode: null,
 	streams: [],
 	peers: [],
@@ -111,6 +114,7 @@ export class FluxerVoicePrivacy {
 	private readonly peers = new Map<string, PeerEntry>();
 	private readonly codeDemand = new Map<string, number>();
 	private keyed = false;
+	private sending = false;
 	private privacyCode: string | null = null;
 	private readonly streamLinks = new Map<string, StreamLinkEntry>();
 	private streams: FluxerVoicePrivacyStreams | null = null;
@@ -136,6 +140,7 @@ export class FluxerVoicePrivacy {
 	attach(source: FluxerVoicePrivacySource): void {
 		this.source = source;
 		source.on('media', (media) => this.setKeyed(media != null));
+		source.on('sendMedia', (media) => this.setSending(media != null));
 		source.on('epochAuthenticator', (bytes) => this.setEpochAuthenticator(bytes));
 		source.on('streamPreviewSecret', (epoch, secret) => {
 			if (!this.closed) {
@@ -257,6 +262,18 @@ export class FluxerVoicePrivacy {
 		this.publish();
 	}
 
+	private setSending(sending: boolean): void {
+		if (this.closed) {
+			return;
+		}
+		this.sending = sending;
+		this.publish();
+	}
+
+	private isAlone(): boolean {
+		return this.sending && this.source != null && this.source.participants.length === 0;
+	}
+
 	private setEpochAuthenticator(bytes: Uint8Array): void {
 		if (this.closed) {
 			return;
@@ -340,7 +357,11 @@ export class FluxerVoicePrivacy {
 	private removePeer(key: ParticipantKey): void {
 		const id = participantKeyId(key);
 		const entry = this.peers.get(id);
-		if (this.closed || entry == null) {
+		if (this.closed) {
+			return;
+		}
+		if (entry == null) {
+			this.publish();
 			return;
 		}
 		this.peers.delete(id);
@@ -361,6 +382,7 @@ export class FluxerVoicePrivacy {
 		this.localPublicKey?.fill(0);
 		this.localPublicKey = null;
 		this.keyed = false;
+		this.sending = false;
 		this.privacyCode = null;
 		this.streamPreviews.clear();
 		this.streamLinks.clear();
@@ -474,6 +496,7 @@ export class FluxerVoicePrivacy {
 			);
 		this.snapshotValue = Object.freeze({
 			keyed: this.keyed,
+			alone: this.isAlone(),
 			privacyCode: this.privacyCode,
 			streams: Object.freeze(this.streamRows()),
 			peers: Object.freeze(peers),

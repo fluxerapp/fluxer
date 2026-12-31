@@ -140,6 +140,11 @@ const PUSH_TO_TALK_HOLD_ANY_KEY_DESCRIPTOR = msg({
 	comment:
 		'Shown under the Push to talk row in the voice connection details popout when the key has no name to show, for example when the desktop assigns it.',
 });
+const ALONE_DETAIL_DESCRIPTOR = msg({
+	message: 'No one else is here yet',
+	comment:
+		'Detail under the end-to-end encrypted row in the voice connection details popout while you are the only one in the call.',
+});
 const E2EE_OFF_DESCRIPTOR = msg({
 	message: 'Not end-to-end encrypted',
 	comment:
@@ -678,26 +683,27 @@ const VoiceDetailsPopoutUnscoped = observer((props: VoiceDetailsPopoutProps) => 
 	const peers = snapshot?.peers ?? [];
 	const verifiedCount = peers.filter((peer) => peer.verified).length;
 	const e2eeUnavailable = panelView.lock === 'unavailable';
-	const keyed = snapshot?.keyed === true && !e2eeUnavailable;
+	const alone = snapshot?.alone === true && !e2eeUnavailable;
+	const keyed = snapshot?.keyed === true && !e2eeUnavailable && !alone;
 	let privacyLabel = i18n._(SETTING_UP_ENCRYPTION_DESCRIPTOR);
 	if (e2eeUnavailable) privacyLabel = i18n._(E2EE_OFF_DESCRIPTOR);
-	else if (keyed) privacyLabel = i18n._(END_TO_END_ENCRYPTED_DESCRIPTOR);
-	const privacyDetail =
-		keyed && peers.length > 0
-			? plural(
-					{count: peers.length},
-					{
-						one: `${verifiedCount} of # person verified`,
-						other: `${verifiedCount} of # people verified`,
-					},
-				)
-			: null;
+	else if (keyed || alone) privacyLabel = i18n._(END_TO_END_ENCRYPTED_DESCRIPTOR);
+	let privacyDetail: string | null = alone ? i18n._(ALONE_DETAIL_DESCRIPTOR) : null;
+	if (keyed && peers.length > 0) {
+		privacyDetail = plural(
+			{count: peers.length},
+			{
+				one: `${verifiedCount} of # person verified`,
+				other: `${verifiedCount} of # people verified`,
+			},
+		);
+	}
 	let PrivacyIcon = LockSimpleIcon;
 	if (e2eeUnavailable) PrivacyIcon = LockSimpleOpenIcon;
 	else if (keyed && peers.length > 0 && verifiedCount === peers.length) PrivacyIcon = ShieldCheckIcon;
 	let privacyTone: 'good' | 'warning' | null = null;
 	if (e2eeUnavailable) privacyTone = 'warning';
-	else if (keyed) privacyTone = 'good';
+	else if (keyed || alone) privacyTone = 'good';
 	const backToMain = () => setSelectedView('main');
 	const privacyCard =
 		privacy === null ? null : (

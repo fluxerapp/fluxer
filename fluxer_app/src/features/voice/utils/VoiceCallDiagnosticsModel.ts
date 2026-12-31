@@ -27,7 +27,7 @@ export const VOICE_CALL_PING_HISTORY_LENGTH = 30;
 export type VoiceCallState = 'connecting' | 'reconnecting' | 'connected' | 'failed';
 export type VoiceCallDevice = 'desktop' | 'web' | 'mobile';
 export type VoiceCallTransport = 'sfu' | 'p2p';
-export type VoiceCallE2eeState = 'off' | 'pending' | 'keyed' | 'unavailable';
+export type VoiceCallE2eeState = 'off' | 'pending' | 'keyed' | 'alone' | 'unavailable';
 export type VoiceCallStreamState = 'securing' | 'keyed' | 'notWatching' | 'noViewers';
 
 export interface VoiceCallQoe {
@@ -262,6 +262,7 @@ export interface VoiceCallDiagnosticsInput {
 	readonly e2ee: {
 		readonly privacy: {
 			readonly keyed: boolean;
+			readonly alone: boolean;
 			readonly peers: ReadonlyArray<{readonly verified: boolean}>;
 			readonly streams: ReadonlyArray<VoiceCallPrivacyStreamInput>;
 		} | null;
@@ -607,6 +608,7 @@ function streamState(stream: VoiceCallPrivacyStreamInput): VoiceCallStreamState 
 
 function e2eeState(e2ee: VoiceCallDiagnosticsInput['e2ee']): VoiceCallE2eeState {
 	if (e2ee.memberUnsupported && (e2ee.privacy !== null || e2ee.transportEncrypted)) return 'unavailable';
+	if (e2ee.privacy?.alone === true) return 'alone';
 	if (e2ee.privacy !== null) return e2ee.privacy.keyed ? 'keyed' : 'pending';
 	return e2ee.transportEncrypted ? 'keyed' : 'off';
 }

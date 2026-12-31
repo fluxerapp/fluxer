@@ -52,6 +52,12 @@ const PRIVACY_CODE_PENDING_DESCRIPTOR = msg({
 		'Hint under the placeholder privacy code in the voice connection details popout while the encrypted call is still being set up.',
 });
 
+const ALONE_HINT_DESCRIPTOR = msg({
+	message: "You're the only one here. A privacy code shows up once someone else joins.",
+	comment:
+		'Shown in the voice privacy details while you are alone in an end-to-end encrypted call, where no privacy code exists yet.',
+});
+
 const CALL_MEMBER_DESCRIPTOR = msg({
 	message: 'Call member',
 	comment: 'Fallback name for a member of an encrypted call whose user details are not loaded.',
@@ -67,6 +73,7 @@ const STREAM_CELL_DESCRIPTORS: Readonly<
 
 const CALL_STATE_DESCRIPTORS: Readonly<Record<VoicePrivacyCallState, MessageDescriptor>> = {
 	[VoicePrivacyCallState.KEYED]: END_TO_END_ENCRYPTED_DESCRIPTOR,
+	[VoicePrivacyCallState.ALONE]: END_TO_END_ENCRYPTED_DESCRIPTOR,
 	[VoicePrivacyCallState.PENDING]: SETTING_UP_ENCRYPTION_DESCRIPTOR,
 	[VoicePrivacyCallState.UNAVAILABLE]: END_TO_END_ENCRYPTION_UNAVAILABLE_DESCRIPTOR,
 };
@@ -95,7 +102,7 @@ function CallStateIcon({state}: {state: VoicePrivacyCallState}) {
 			/>
 		);
 	}
-	if (state === VoicePrivacyCallState.KEYED) {
+	if (state === VoicePrivacyCallState.KEYED || state === VoicePrivacyCallState.ALONE) {
 		return (
 			<LockIcon
 				weight="fill"
@@ -271,7 +278,7 @@ export const VoicePrivacySection = observer(
 		const listRef = useRef<HTMLDivElement | null>(null);
 		const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
 		const callState = voicePrivacyCallState(
-			snapshot?.keyed === true,
+			snapshot,
 			computeChannelE2EEStatus(MediaEngine.guildId, MediaEngine.channelId),
 		);
 		const callCode = callState === VoicePrivacyCallState.KEYED ? (snapshot?.privacyCode ?? null) : null;
@@ -308,7 +315,7 @@ export const VoicePrivacySection = observer(
 			event.preventDefault();
 			next.focus();
 		};
-		const showCode = callState !== VoicePrivacyCallState.UNAVAILABLE;
+		const showCode = callState === VoicePrivacyCallState.KEYED || callState === VoicePrivacyCallState.PENDING;
 		return (
 			<div ref={ref} className={styles.panel} data-flx={`voice.voice-privacy-section.panel.${callState}`}>
 				<div className={styles.stateLine} role="status" data-flx="voice.voice-privacy-section.state">
@@ -322,6 +329,11 @@ export const VoicePrivacySection = observer(
 						{i18n._(CALL_STATE_DESCRIPTORS[callState])}
 					</span>
 				</div>
+				{callState === VoicePrivacyCallState.ALONE && (
+					<p className={styles.hint} data-flx="voice.voice-privacy-section.alone-hint">
+						{i18n._(ALONE_HINT_DESCRIPTOR)}
+					</p>
+				)}
 				{showCode && (
 					<div className={styles.codeBlock} data-flx="voice.voice-privacy-section.code-block">
 						<span className={styles.label} data-flx="voice.voice-privacy-section.privacy-code-label">
