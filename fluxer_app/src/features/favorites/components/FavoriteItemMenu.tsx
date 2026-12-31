@@ -18,7 +18,7 @@ import {
 import {useFavoriteToggle} from '@app/features/favorites/hooks/useFavoriteToggle';
 import type {FavoriteItem} from '@app/features/favorites/models/FavoriteItem';
 import FavoritesCopies from '@app/features/favorites/state/FavoritesCopies';
-import {fetchableFileUrl} from '@app/features/favorites/utils/FavoritesFiles';
+import {downloadNameFor, fetchableFileUrl} from '@app/features/favorites/utils/FavoritesFiles';
 import {type FavoriteTarget, favoriteItemLink} from '@app/features/favorites/utils/FavoriteTargets';
 import {createDownloadHandler} from '@app/features/messaging/utils/FileDownloadUtils';
 import {goToMessage} from '@app/features/messaging/utils/MessageNavigator';
@@ -157,7 +157,7 @@ function entriesFor(i18n: I18n, item: FavoriteItem, actions: FavoriteItemActions
 			onClick: () => {
 				void fetchableFileUrl(item.wire)
 					.then((url) => {
-						if (url) void createDownloadHandler(url, downloadType(item), item.name)();
+						if (url) void createDownloadHandler(url, downloadType(item), downloadNameFor(item.wire))();
 					})
 					.catch((error) => {
 						logger.warn('Failed to download a favorite:', error);
