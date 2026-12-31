@@ -25,6 +25,7 @@ const EXTENSIONS: Record<string, string> = {
 	'image/gif': 'gif',
 	'image/webp': 'webp',
 	'image/avif': 'avif',
+	'image/jxl': 'jxl',
 	'image/svg+xml': 'svg',
 	'video/mp4': 'mp4',
 	'video/webm': 'webm',
@@ -101,11 +102,14 @@ export class FavoritesTransferCancelled extends Error {
 	}
 }
 
-function extensionFor(contentType: string | null, url: string): string {
-	const known = contentType ? EXTENSIONS[contentType.split(';')[0]!.trim().toLowerCase()] : undefined;
-	if (known) return known;
+function urlExtension(url: string): string | null {
 	const match = /\.([a-z0-9]{2,5})(?:$|[?#])/i.exec(url);
-	return match ? match[1]!.toLowerCase() : 'bin';
+	return match ? match[1]!.toLowerCase() : null;
+}
+
+function extensionFor(contentType: string | null, url: string): string | null {
+	const known = contentType ? EXTENSIONS[contentType.split(';')[0]!.trim().toLowerCase()] : undefined;
+	return known ?? urlExtension(url);
 }
 
 function safeFileStem(name: string, id: string): string {
@@ -126,7 +130,15 @@ function safeFileStem(name: string, id: string): string {
 }
 
 export function archivePathFor(wire: FavoriteItemWire): string {
-	return `files/${KIND_FOLDERS[wire.kind]}/${safeFileStem(wire.name, wire.id)}.${extensionFor(wire.content_type, wire.url)}`;
+	return `files/${KIND_FOLDERS[wire.kind]}/${safeFileStem(wire.name, wire.id)}.${extensionFor(wire.content_type, wire.url) ?? 'bin'}`;
+}
+
+export function downloadNameFor(wire: FavoriteItemWire): string {
+	const extension = extensionFor(wire.content_type, wire.url);
+	if (!extension) return wire.name;
+	const name = wire.name.toLowerCase();
+	const hasExtension = [extension, urlExtension(wire.url) ?? extension].some((known) => name.endsWith(`.${known}`));
+	return hasExtension ? wire.name : `${wire.name}.${extension}`;
 }
 
 export function manifestItemFor(
