@@ -85,6 +85,7 @@ import {installThumbButtonGuard} from '@app/features/input/utils/MouseThumbButto
 import {showPushToTalkKeyMissing} from '@app/features/input/utils/PushToTalkHint';
 import {jsKeyToUiohookKeycode} from '@app/features/input/utils/UiohookKeycodes';
 import type {Message} from '@app/features/messaging/models/MessagingMessage';
+import Favorites from '@app/features/messaging/state/Favorites';
 import MessageFocus from '@app/features/messaging/state/MessageFocus';
 import {focusChannelTextareaIfFocusLost} from '@app/features/messaging/utils/ChannelTextareaFocusUtils';
 import {getSortedDmChannels} from '@app/features/messaging/utils/DmChannelUtils';
@@ -122,7 +123,7 @@ import type {
 	GlobalShortcutsApi,
 	GlobalShortcutsSyncPayload,
 } from '@app/types/electron.d';
-import {ME} from '@fluxer/constants/src/AppConstants';
+import {FAVORITES_GUILD_ID, ME} from '@fluxer/constants/src/AppConstants';
 import {ChannelTypes, isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
 import {shouldPreferLayoutKey} from '@fluxer/desktop_ipc/src/GlobalShortcutKeyNames';
 import type {I18n} from '@lingui/core';
@@ -423,6 +424,25 @@ class KeybindManager {
 		return flat;
 	}
 
+	private flattenFavoriteChannelsByDisplayOrder(): Array<Channel> {
+		const flat: Array<Channel> = [];
+		for (const categoryId of [null, ...Favorites.sortedCategories.map((category) => category.id)]) {
+			for (const {channelId} of Favorites.getChannelsInCategory(categoryId)) {
+				const channel = Channels.getChannel(channelId);
+				if (channel && Favorites.isChannelAccessible(channelId) && this.isNavigableChannel(channel)) flat.push(channel);
+			}
+		}
+		return flat;
+	}
+
+	private cycleFavoriteChannelContext(direction: 1 | -1): void {
+		const channels = this.flattenFavoriteChannelsByDisplayOrder();
+		if (!channels.length) return;
+		const target = this.getNextChannel(channels, direction);
+		NavigationCommands.selectChannel(FAVORITES_GUILD_ID, target.id);
+		focusChannelTextareaIfFocusLost(target.id);
+	}
+
 	private cycleDirectMessageContext(direction: 1 | -1): void {
 		const dmChannels = getSortedDmChannels(Channels.dmChannels, Authentication.currentUserId);
 		const slotCount = dmChannels.length + 1;
@@ -454,6 +474,10 @@ class KeybindManager {
 	cycleChannelInCurrentContext(direction: 1 | -1): void {
 		if (Navigation.context === 'dm') {
 			this.cycleDirectMessageContext(direction);
+			return;
+		}
+		if (Navigation.context === 'favorites') {
+			this.cycleFavoriteChannelContext(direction);
 			return;
 		}
 		const channels = this.getNavigableChannelsInCurrentContext();
