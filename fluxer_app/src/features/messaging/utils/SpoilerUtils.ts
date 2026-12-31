@@ -71,7 +71,11 @@ function isWebUrl(url: string): boolean {
 	}
 }
 
-export function getEmbedSpoilerUrls(embed: MessageEmbed, content: string | null | undefined): Array<string> {
+export function getEmbedSpoilerUrls(
+	embed: MessageEmbed,
+	content: string | null | undefined,
+	embedsFromLinks: boolean,
+): Array<string> {
 	const links = parseMessageMarkdownRefs(content).links.filter((link) => !link.escaped && isWebUrl(link.url));
 	const spoileredUrls = new Set<string>();
 	for (const link of links) {
@@ -94,7 +98,7 @@ export function getEmbedSpoilerUrls(embed: MessageEmbed, content: string | null 
 	const matches = urlsToCheck
 		.map((url) => canonicalizeMediaUrl(url))
 		.filter((canonical): canonical is string => !!canonical && spoileredUrls.has(canonical));
-	if (matches.length > 0 || embed.type === MessageEmbedTypes.RICH) return matches;
+	if (matches.length > 0 || (embed.type === MessageEmbedTypes.RICH && !embedsFromLinks)) return matches;
 	return links.some((link) => !link.inSpoiler) ? [] : Array.from(spoileredUrls);
 }
 
