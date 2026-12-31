@@ -189,6 +189,13 @@
     ]
   },
   {
+    "name": "FLUXER_API_ADMIN_KEYS_ENABLED",
+    "default": "true",
+    "readers": [
+      "api"
+    ]
+  },
+  {
     "name": "FLUXER_API_CLIENT_ENDPOINT",
     "readers": [
       "admin",

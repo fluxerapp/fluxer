@@ -19559,7 +19559,8 @@
 				"type": "object",
 				"properties": {
 					"user": {"$ref": "#/components/schemas/UserAdminResponseSchema"},
-					"pending_registration_count": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Int32Type"}]}
+					"pending_registration_count": {"nullable": true, "allOf": [{"$ref": "#/components/schemas/Int32Type"}]},
+					"api_keys_enabled": {"description": "Whether personal admin API keys are enabled", "type": "boolean"}
 				},
 				"required": ["user", "pending_registration_count"],
 				"additionalProperties": false
@@ -25400,7 +25401,7 @@
 						"maximum": 365
 					},
 					"service": {
-						"description": "Create a service key that never expires. It authenticates only once its ID is in the service key IDs of the instance",
+						"description": "Reserved for older clients. Setting this to true is rejected. Configure service accounts on the API server.",
 						"type": "boolean"
 					},
 					"acls": {

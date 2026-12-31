@@ -4,7 +4,7 @@ import {adminPortOutcome, countAdminRequestOutcome, sessionTokenOutcome} from '@
 import {type AdminAuditAttribution, runWithAdminAuditAttribution} from '@app/api/admin/AdminAuditAttribution';
 import {isOperatorRequest, readOperatorClient, readOperatorHostUser} from '@app/api/admin/operator/OperatorRequests';
 import {createApplicationID, createUserID} from '@app/api/BrandedTypes';
-import {assertMutableUserId} from '@app/api/constants/Core';
+import {assertMutableUserId, SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {Logger} from '@app/api/Logger';
 import type {User} from '@app/api/models/User';
 import type {HonoEnv} from '@app/api/types/HonoEnv';
@@ -124,6 +124,17 @@ function requireAdminAccess(requiredACLs: ReadonlyArray<string>) {
 		if (portOutcome === 'refused') {
 			countAdminRequestOutcome(ctx, ctx.get('authTokenType') ?? 'none', portOutcome);
 			return AppNotFoundHandler(ctx);
+		}
+		if (ctx.get('authTokenType') === 'admin_service') {
+			const principal = ctx.get('adminServicePrincipal');
+			if (!principal) throw new UnauthorizedError();
+			const acls = new Set(principal.acls);
+			if (!hasAnyAdminACL(acls, requiredACLs)) throw new MissingACLError(requiredACLs[0] ?? AdminACLs.AUTHENTICATE);
+			ensureAdminTargetIsMutable(ctx);
+			countAdminRequestOutcome(ctx, 'admin_service', portOutcome);
+			ctx.set('adminUserId', SYSTEM_USER_ID);
+			ctx.set('adminUserAcls', acls);
+			return runWithAdminAuditAttribution({via: `service:${principal.name}`, service_key: principal.key}, next);
 		}
 		const adminUser = ctx.get('user');
 		if (!adminUser) throw new UnauthorizedError();

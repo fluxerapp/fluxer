@@ -87,6 +87,8 @@ function getForwardedClientIdentifier(ctx: Context<HonoEnv>, bucket: string): st
 }
 
 function getClientIdentifier(ctx: Context<HonoEnv>, routeConfig: RouteRateLimitConfig): string {
+	const principal = ctx.get('adminServicePrincipal');
+	if (principal) return `admin-service:${principal.name}`;
 	const user = ctx.get('user');
 	if (user?.id) {
 		const tokenType = ctx.get('authTokenType') ?? 'session';

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type {AdminServiceAccounts} from '@app/api/admin/AdminServiceAccounts';
 import type {WorkerTaskName} from '@app/api/worker/WorkerLaneConfig';
 import type {
 	AdminAccessMode,
@@ -291,6 +292,8 @@ export interface APIConfig {
 	adminAccess: {
 		sessionTokens: AdminAccessMode;
 		publicPort: AdminAccessMode;
+		apiKeysEnabled: boolean;
+		serviceAccounts: AdminServiceAccounts | null;
 		apiKeyMaxDays: number;
 		serviceApiKeyIds: ReadonlySet<string>;
 		operatorSocketEnabled: boolean;

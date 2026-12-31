@@ -1770,7 +1770,7 @@ export const CreateAdminApiKeyRequest = z.object({
 		.boolean()
 		.optional()
 		.describe(
-			'Create a service key that never expires. It authenticates only once its ID is in the service key IDs of the instance',
+			'Reserved for older clients. Setting this to true is rejected. Configure service accounts on the API server.',
 		),
 	acls: z.array(AdminAclType).max(ADMIN_ACL_COUNT).describe('List of access control permissions for the key'),
 });

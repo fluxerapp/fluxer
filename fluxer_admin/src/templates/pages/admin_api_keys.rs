@@ -106,20 +106,6 @@ fn create_form(base: &str, csrf_token: &str, acls: &[&str]) -> Markup {
                             }
                         }
                     }
-                    div class="flex flex-col gap-1" {
-                        (Checkbox {
-                            name: "service",
-                            value: "true",
-                            label: "Service key that never expires",
-                            checked: false,
-                            enabled: true,
-                        }.render())
-                        p class="text-xs text-neutral-500" {
-                            "For a service, not a person. It only works once its key ID \
-                             is in FLUXER_API_ADMIN_SERVICE_KEY_IDS, and it can't hold *, \
-                             acl:set:user or admin_api_key:manage."
-                        }
-                    }
                     (form_actions(html! {
                         button type="submit"
                             class="inline-flex items-center justify-center gap-2 font-medium \

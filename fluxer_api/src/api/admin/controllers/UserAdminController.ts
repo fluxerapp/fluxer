@@ -5,6 +5,7 @@ import {recordAdminRead} from '@app/api/admin/AdminAuditRecorder';
 import {mapUserToAdminResponse} from '@app/api/admin/models/UserTypes';
 import {createSignInLink} from '@app/api/auth/SignInLinks';
 import {createUserID} from '@app/api/BrandedTypes';
+import {Config} from '@app/api/Config';
 import {enforcementActor} from '@app/api/enforcement/EnforcementActor';
 import {
 	RequireEmailAccountIdentity,
@@ -151,7 +152,11 @@ export function UserAdminController(app: HonoApp) {
 				),
 				canReviewRegistrations ? getInstanceConfigRepository().getPendingRegistrations() : null,
 			]);
-			return ctx.json({user, pending_registration_count: pendingRegistrations?.length ?? null});
+			return ctx.json({
+				user,
+				api_keys_enabled: Config.adminAccess.apiKeysEnabled,
+				pending_registration_count: pendingRegistrations?.length ?? null,
+			});
 		},
 	);
 	app.get(

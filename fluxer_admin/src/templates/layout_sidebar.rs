@@ -13,8 +13,7 @@ pub fn render_sidebar(
     admin_acls: &[String],
     active_page: &str,
     inspected_voice_region_id: Option<&str>,
-    pending_registration_count: Option<u32>,
-    discovery_enabled: bool,
+    auth: &crate::middleware::auth::AuthContext,
 ) -> Markup {
     let base = &config.base_path;
     let new_release = has_new_release(config, admin_acls);
@@ -39,7 +38,8 @@ pub fn render_sidebar(
                         .filter(|item| {
                             item.active_key != "voice-servers" || inspected_voice_region_id.is_some()
                         })
-                        .filter(|item| item.active_key != "discovery" || discovery_enabled)
+                        .filter(|item| item.active_key != "discovery" || auth.discovery_enabled())
+                        .filter(|item| item.active_key != "admin-api-keys" || auth.api_keys_enabled)
                         .collect();
                     @if !visible_items.is_empty() {
                         div {
@@ -66,7 +66,7 @@ pub fn render_sidebar(
                                     a href={(base) (item_path)} class=(classes) aria-current=[active.then_some("page")] data-active=[active.then_some("")] {
                                         (item.title)
                                         @if item.active_key == PENDING_REGISTRATIONS_KEY {
-                                            (pending_registration_count_markup(pending_registration_count, false))
+                                            (pending_registration_count_markup(auth.pending_registration_count, false))
                                         }
                                         @if item.active_key == UPDATES_KEY && new_release {
                                             span class="rounded-full bg-blue-500 px-2 py-0.5 font-medium text-white text-xs" { "New" }

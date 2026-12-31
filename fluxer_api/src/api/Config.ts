@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {availableParallelism} from 'node:os';
+import {loadAdminServiceAccounts} from '@app/api/admin/AdminServiceAccounts';
 import type {AgePolicyConfig, APIConfig, BlueskyOAuthConfig, TrustedCallerConfig} from '@app/api/config/APIConfig';
 import {parseIpBanEntry} from '@app/api/utils/IpRangeUtils';
 import {trimTrailingSlash} from '@app/api/utils/UrlUtils';
@@ -488,6 +489,8 @@ export function buildAPIConfigFromMaster(master: MasterConfig): APIConfig {
 		adminAccess: {
 			sessionTokens: master.services.api.admin_access.session_tokens,
 			publicPort: master.services.api.admin_access.public_port,
+			apiKeysEnabled: master.services.api.admin_access.api_keys_enabled,
+			serviceAccounts: loadAdminServiceAccounts(master.services.api.admin_access.service_accounts_file),
 			apiKeyMaxDays: master.services.api.admin_access.api_key_max_days,
 			serviceApiKeyIds: new Set(master.services.api.admin_access.service_api_key_ids),
 			operatorSocketEnabled: master.services.api.admin_access.operator_socket_enabled,

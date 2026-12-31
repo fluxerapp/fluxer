@@ -352,6 +352,7 @@ var childEnv = map[string]map[string]string{
 	},
 
 	spec.API: with(fluxerEnv, map[string]string{
+		"FLUXER_API_ADMIN_KEYS_ENABLED":                    "${FLUXER_API_ADMIN_KEYS_ENABLED:-true}",
 		"FLUXER_API_PORT":                                  "8080",
 		"FLUXER_SETUP_TOKEN":                               "${FLUXER_SETUP_TOKEN:-}",
 		"NODE_OPTIONS":                                     "--max-old-space-size${FLUXER_API_NODE_HEAP_MB:+=}${FLUXER_API_NODE_HEAP_MB:--percentage=60}${FLUXER_API_NODE_OPTIONS:+ ${FLUXER_API_NODE_OPTIONS:-}}",
