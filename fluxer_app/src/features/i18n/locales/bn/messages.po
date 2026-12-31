@@ -28743,6 +28743,11 @@ msgstr "আপনার অন্য অ্যাকাউন্টগুলো�
 msgid "No one can add you to group chats without asking"
 msgstr "জিজ্ঞেস না করে কেউ আপনাকে গ্রুপ চ্যাটে যোগ করতে পারবেন না"
 
+#. Detail under the end-to-end encrypted row in the voice connection details popout while you are the only one in the call.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "No one else is here yet"
+msgstr "এখানে এখনও আর কেউ নেই"
+
 #. Empty state title in the desktop quick switcher when it only searches other accounts and there are none.
 #: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
 msgid "No other accounts are signed in"
@@ -51990,6 +51995,11 @@ msgstr "আপনি স্ট্রিম করছেন!"
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You're the last moderator on stage."
 msgstr "স্টেজে আপনিই শেষ মডারেটর।"
+
+#. Shown in the voice privacy details while you are alone in an end-to-end encrypted call, where no privacy code exists yet.
+#: src/features/voice/components/voice_connection_status/VoicePrivacySection.tsx
+msgid "You're the only one here. A privacy code shows up once someone else joins."
+msgstr "এখানে শুধু আপনি আছেন। অন্য কেউ যোগ দিলেই একটি গোপনীয়তা কোড দেখা যাবে।"
 
 #. Notice on the Roles page when a moderator has timed out the member. A sentence after it says when the timeout ends.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRolesVerificationNotice.tsx

@@ -95,6 +95,7 @@ export function collectVoiceCallDiagnostics(): VoiceCallDiagnostics {
 					? null
 					: {
 							keyed: privacySnapshot.keyed,
+							alone: privacySnapshot.alone,
 							peers: privacySnapshot.peers.map((peer) => ({verified: peer.verified})),
 							streams: privacyStreams(privacySnapshot, guildId, channelId),
 						},

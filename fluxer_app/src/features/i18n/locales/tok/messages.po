@@ -28747,6 +28747,11 @@ msgstr ""
 msgid "No one can add you to group chats without asking"
 msgstr ""
 
+#. Detail under the end-to-end encrypted row in the voice connection details popout while you are the only one in the call.
+#: src/features/voice/components/voice_connection_status/VoiceDetailsPopout.tsx
+msgid "No one else is here yet"
+msgstr ""
+
 #. Empty state title in the desktop quick switcher when it only searches other accounts and there are none.
 #: src/features/search/components/quick_switcher/QuickSwitcherModal.tsx
 msgid "No other accounts are signed in"
@@ -51993,6 +51998,11 @@ msgstr ""
 #. Body of the dialog when the last stage moderator on stage disconnects from a live stage.
 #: src/features/voice/utils/StageMessageDescriptors.ts
 msgid "You're the last moderator on stage."
+msgstr ""
+
+#. Shown in the voice privacy details while you are alone in an end-to-end encrypted call, where no privacy code exists yet.
+#: src/features/voice/components/voice_connection_status/VoicePrivacySection.tsx
+msgid "You're the only one here. A privacy code shows up once someone else joins."
 msgstr ""
 
 #. Notice on the Roles page when a moderator has timed out the member. A sentence after it says when the timeout ends.

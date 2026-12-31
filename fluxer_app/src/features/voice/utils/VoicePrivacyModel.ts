@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type {ChannelE2EEStatus} from '@app/features/voice/state/ChannelE2EEStatus';
-import {type FluxerVoicePrivacyStream, FluxerVoicePrivacyStreamState} from '@fluxer/voice_client/room';
+import {
+	type FluxerVoicePrivacySnapshot,
+	type FluxerVoicePrivacyStream,
+	FluxerVoicePrivacyStreamState,
+} from '@fluxer/voice_client/room';
 
 export const VOICE_CALL_CODE_GROUPS = 6;
 export const VOICE_PEER_CODE_GROUPS = 9;
@@ -30,17 +34,24 @@ export function voiceCodeAccessibleLabel(groups: ReadonlyArray<string>): string 
 
 export const VoicePrivacyCallState = Object.freeze({
 	KEYED: 'keyed',
+	ALONE: 'alone',
 	PENDING: 'pending',
 	UNAVAILABLE: 'unavailable',
 } as const);
 
 export type VoicePrivacyCallState = (typeof VoicePrivacyCallState)[keyof typeof VoicePrivacyCallState];
 
-export function voicePrivacyCallState(keyed: boolean, channelStatus: ChannelE2EEStatus): VoicePrivacyCallState {
+export function voicePrivacyCallState(
+	snapshot: Pick<FluxerVoicePrivacySnapshot, 'keyed' | 'alone'> | null,
+	channelStatus: ChannelE2EEStatus,
+): VoicePrivacyCallState {
 	if (channelStatus === 'broken') {
 		return VoicePrivacyCallState.UNAVAILABLE;
 	}
-	return keyed ? VoicePrivacyCallState.KEYED : VoicePrivacyCallState.PENDING;
+	if (snapshot?.alone === true) {
+		return VoicePrivacyCallState.ALONE;
+	}
+	return snapshot?.keyed === true ? VoicePrivacyCallState.KEYED : VoicePrivacyCallState.PENDING;
 }
 
 export const VoicePrivacyStreamCellKind = Object.freeze({
