@@ -64,9 +64,9 @@ class Navigation {
 	}
 
 	get context(): 'dm' | 'favorites' | 'guild' {
+		if (Routes.isFavoritesRoute(this.pathname)) return 'favorites';
 		const guildId = this.guildId;
 		if (!guildId || guildId === ME) return 'dm';
-		if (guildId === '@favorites') return 'favorites';
 		return 'guild';
 	}
 
