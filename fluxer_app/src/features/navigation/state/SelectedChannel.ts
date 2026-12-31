@@ -99,7 +99,7 @@ class SelectedChannel {
 	}
 
 	private getCurrentGuildId(): string | null {
-		return this.normalizeGuildId(Navigation.guildId);
+		return this.normalizeGuildId(this.navigatedGuildId);
 	}
 
 	private isStoredChannelNavigable(channelId: string): boolean {
