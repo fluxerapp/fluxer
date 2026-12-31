@@ -717,6 +717,14 @@
 	max-inline-size: 100%;
 }
 
+.markup .blockSpoiler > .spoilerContent > ul {
+	margin-inline-start: 1.25rem;
+}
+
+.markup .blockSpoiler > .spoilerContent > ol {
+	margin-inline-start: calc(0.65em + var(--totalCharacters, 1) * 0.6em);
+}
+
 .markup .blockSpoiler:has(> .spoilerContent > .codeContainer:only-child),
 .markup .blockSpoiler:has(> .spoilerContent > .latexCodeBlock:only-child) {
 	padding: 0;
