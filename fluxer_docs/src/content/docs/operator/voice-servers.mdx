@@ -172,7 +172,7 @@ Without a hostname, a joined server uses the machine's IPv4 address with a short
 
 ## Tunnels and proxies
 
-A tunnel, such as Cloudflare Tunnel, or a proxy, such as Cloudflare's, passes signalling, the WebSocket an app opens to set up a call. It never passes call audio or video. Media goes from apps directly to the voice server on its media ports, so those ports have to be open to the internet on the machine that runs the server. LiveKit gives apps its public IP address for media, so its endpoint can be behind a proxy. `rexctl voice add` refuses to add a server while Fluxer runs through a tunnel, unless you pass `--force`.
+A tunnel that passes only web traffic, such as Cloudflare Tunnel, or a proxy, such as Cloudflare's, passes signalling, the WebSocket an app opens to set up a call. It never passes call audio or video. Media goes from apps to the voice server on its media ports, so those ports have to be open to the internet on the machine that runs the server, or forwarded to it by a tunnel that forwards TCP and UDP ports, such as [Pangolin](/operator/reverse-proxy/#pangolin). LiveKit gives apps its public IP address for media, so its endpoint can be behind a proxy. `rexctl voice add` refuses to add a server while Fluxer runs through a tunnel, unless `voice.public_ip` is set to the tunnel's public address or you pass `--force`.
 
 Each call runs on one voice server, and the audio, video and screen shares of everyone in it go through that server. Fluxer works only with voice servers you run. Hosted media services can't take their place.
 

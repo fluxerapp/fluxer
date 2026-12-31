@@ -331,8 +331,9 @@ func runVoiceAdd(ctx context.Context, app *App, c *cobra.Command, f *voiceFlags)
 	}
 	switch inst.State.Settings[settings.EdgeMode] {
 	case settings.EdgeTunnel:
-		if !f.Force {
-			return ui.Refused("Fluxer runs through a tunnel here. Signalling works through a tunnel and call audio doesn't.", "Pass --force to add the server anyway, then open its ports to the internet.")
+		if !f.Force && f.IP == "" && strings.TrimSpace(inst.State.Settings[settings.VoicePublicIP]) == "" {
+			return ui.Refused("Fluxer runs through a tunnel here. A tunnel that passes only web traffic, such as Cloudflare Tunnel, passes signalling and not call audio.",
+				"If your tunnel forwards UDP, such as Pangolin, run rexctl config set voice.public_ip with its public address first. Otherwise pass --force to add the server anyway, then open its ports to the internet.")
 		}
 	case settings.EdgeProxy:
 		app.UI.Info("Your proxy must pass WebSocket upgrades on the new paths, as it does for /livekit/.")

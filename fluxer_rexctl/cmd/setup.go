@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/mail"
+	"net/netip"
 	"os"
 	"regexp"
 	"strconv"
@@ -555,6 +556,13 @@ func validateSetupName(v string) error {
 func validateSetupHost(v string) error {
 	if !setupHostPattern.MatchString(strings.TrimSpace(v)) {
 		return setupInputError("Enter a server name, like smtp.example.com.")
+	}
+	return nil
+}
+
+func validateSetupIP(v string) error {
+	if a, err := netip.ParseAddr(strings.TrimSpace(v)); err != nil || !a.Is4() {
+		return setupInputError("Enter an IPv4 address, like 203.0.113.10.")
 	}
 	return nil
 }

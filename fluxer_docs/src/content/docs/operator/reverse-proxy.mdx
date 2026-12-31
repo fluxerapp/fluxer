@@ -6,7 +6,7 @@ description: You put nginx, Caddy, Traefik, Apache, Cloudflare or a tunnel in fr
 
 import {Tabs, TabItem} from '@astrojs/starlight/components';
 
-By default Fluxer listens on ports 80 and 443 and gets its own certificate from Let's Encrypt. In proxy mode it serves plain HTTP on port 8080, and your reverse proxy or tunnel handles HTTPS in front of it. Voice and video skip the proxy, and always connect to the machine on TCP port 7881 and UDP port 7882.
+By default Fluxer listens on ports 80 and 443 and gets its own certificate from Let's Encrypt. In proxy mode it serves plain HTTP on port 8080, and your reverse proxy or tunnel handles HTTPS in front of it. Voice and video skip the proxy, and connect on TCP port 7881 and UDP port 7882 to the machine, or to a tunnel that forwards those ports.
 
 ## <span id="serve-plain-http-for-your-proxy"></span><span id="go-back-to-https"></span><span id="run-the-proxy-on-another-machine"></span>Turn on proxy mode
 
@@ -281,10 +281,64 @@ Cloudflare keeps serving cached media after someone deletes it. To purge it righ
 
 ## <span id="voice-and-video"></span><span id="voice-behind-a-tunnel"></span>Calls behind a tunnel
 
-A tunnel can't forward call audio and video. Without ports 7881 and 7882 open on the machine, calls need a TURN server on a machine with a public address, such as coturn on a small VPS, or a [voice server](/operator/voice-servers/) on such a machine. Add a TURN server with the `FLUXER_LIVEKIT_TURN_SERVERS` [setting](/operator/settings/#fluxer_livekit_turn_servers) or with rexctl.
+A tunnel that passes only web traffic, such as Cloudflare Tunnel, Tailscale Funnel or ngrok, can't forward call audio and video. A tunnel that forwards TCP and UDP ports, such as [Pangolin](#pangolin) or WireGuard to a VPS, can. Forward TCP port 7881 and UDP port 7882 to the same ports on the machine, and set `voice.public_ip` to the tunnel's public address, so calls connect there.
+
+```sh
+rexctl config set voice.public_ip 203.0.113.10
+```
+
+Without ports 7881 and 7882 open on the machine or forwarded by the tunnel, calls need a TURN server on a machine with a public address, such as coturn on a small VPS, or a [voice server](/operator/voice-servers/) on such a machine. Add a TURN server with the `FLUXER_LIVEKIT_TURN_SERVERS` [setting](/operator/settings/#fluxer_livekit_turn_servers) or with rexctl.
 
 ```sh
 rexctl voice turn add --host turn.example.com --secret-file secret.txt
 ```
 
 When calls still don't connect with a TURN server, check that the router lets the voice server connect out to the relay, or open ports 7881 and 7882.
+
+## Pangolin
+
+[Pangolin](https://docs.pangolin.net/) runs on a VPS and connects to Fluxer through Newt. It forwards web traffic as an HTTP resource, and call media as raw TCP and UDP resources. In this example the VPS is `203.0.113.10`, Newt runs on `192.168.1.2` and Fluxer on `192.168.1.3`.
+
+1. Set Fluxer up behind Pangolin. When Newt runs on another machine, bind Fluxer to an address Newt can connect to, and give the VPS address for calls.
+
+   ```sh
+   rexctl install --proxy remote --bind 192.168.1.3:8080 --proxy-from 192.168.1.2 --voice-ip 203.0.113.10
+   ```
+
+   When Newt runs on the Fluxer machine outside a container or with host networking, pick "A tunnel" in setup and "Yes, my tunnel forwards them" for calls, and use the target `http://127.0.0.1:8080` below. On an instance you already installed, run `rexctl proxy on --bind 192.168.1.3:8080 --proxy-from 192.168.1.2` and `rexctl config set voice.public_ip 203.0.113.10`.
+
+2. In Pangolin, add an HTTP resource for `chat.example.com` with the target `http://192.168.1.3:8080` on Newt's site. Add one the same way for [a media hostname](/operator/running/#serve-media-from-its-own-hostname) or [an admin hostname](/operator/configuration/#serve-the-admin-panel-on-its-own-address) of their own.
+
+3. Turn off Pangolin's authentication for these resources, with Platform SSO off. Fluxer has its own sign-in, and Pangolin's sign-in page stops the web app, the apps and their API and WebSocket requests.
+
+4. Add no `X-Forwarded-For` header to the resources. Pangolin sets it to the visitor's address, and Fluxer trusts it from Newt's private address. A fixed value makes every visitor look like one address to rate limits and IP bans.
+
+5. On the VPS, turn on raw resources in Pangolin's config file.
+
+   ```yaml title="config/config.yml"
+   flags:
+     allow_raw_resources: true
+   ```
+
+6. Publish the call ports on the `gerbil` service in Pangolin's Compose file, and add a Traefik entry point for each.
+
+   ```yaml title="docker-compose.yml"
+   gerbil:
+     ports:
+       - 7881:7881
+       - 7882:7882/udp
+   ```
+
+   ```yaml title="config/traefik/traefik_config.yml"
+   entryPoints:
+     tcp-7881:
+       address: ":7881/tcp"
+     udp-7882:
+       address: ":7882/udp"
+   ```
+
+   Open TCP port 7881 and UDP port 7882 in the VPS firewall, then restart Pangolin with `docker compose down` and `docker compose up -d`.
+
+7. Add a raw TCP resource on public port 7881 with the target `192.168.1.3:7881`, and a raw UDP resource on public port 7882 with the target `192.168.1.3:7882`. Keep the same port numbers, because Fluxer gives apps the port it listens on. Leave Proxy Protocol off.
+
+8. Run `rexctl doctor`. It connects to `203.0.113.10` on port 7881 to check that the forward works.

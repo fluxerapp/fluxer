@@ -33,7 +33,7 @@ rexctl picks the values as for a [LiveKit server](/operator/voice-servers/#on-th
 rexctl registers the server with the `fluxer_voice` backend and the `https://` origin of its UDP port, such as `https://chat.example.com:7900`, as `media_origin`.
 
 :::caution[Media needs a DNS-only hostname]
-Clients send media over QUIC to the media hostname on the server's UDP port. That hostname has to resolve directly to the machine that runs the server. On Cloudflare, set its record to **DNS only**. A proxy or a tunnel such as Cloudflare Tunnel passes signalling only. When media goes to one, no call on this server connects, and calls don't move to LiveKit then.
+Clients send media over QUIC to the media hostname on the server's UDP port. That hostname has to resolve to the machine that runs the server, or to a tunnel that forwards the UDP port to it. On Cloudflare, set its record to **DNS only**. A proxy, or a tunnel that passes only web traffic such as Cloudflare Tunnel, passes signalling only. When media goes to one, no call on this server connects, and calls don't move to LiveKit then.
 :::
 
 By default the media hostname is the endpoint's hostname. When your domain is proxied, give media a hostname of its own that points at this machine with DNS only.
@@ -42,7 +42,7 @@ By default the media hostname is the endpoint's hostname. When your domain is pr
 rexctl voice add --engine fluxer-voice --hostname media.example.com
 ```
 
-rexctl looks up the `A` and `AAAA` records of the hostname first. It refuses one that goes through the Cloudflare proxy or points at another machine. Signalling stays on the endpoint, the server takes media at the hostname, such as `https://media.example.com:7900`, and rexctl registers that as `media_origin`. Your instance accepts a `media_origin` on another host than the endpoint only when the server reports the same origin in a ping signed with its secret.
+rexctl looks up the `A` and `AAAA` records of the hostname first. It refuses one that goes through the Cloudflare proxy or points at another machine than this one, or than `voice.public_ip` when you set it. Signalling stays on the endpoint, the server takes media at the hostname, such as `https://media.example.com:7900`, and rexctl registers that as `media_origin`. Your instance accepts a `media_origin` on another host than the endpoint only when the server reports the same origin in a ping signed with its secret.
 
 The server checks its media hostname when it starts. When the hostname resolves to a Cloudflare address, or to another address than the public one the server listens on, its log has a `voice_media_host_proxied` warning.
 
@@ -86,7 +86,14 @@ The join works as in [With rexctl on another machine](/operator/voice-servers/#w
 
 rexctl opens the UDP port in ufw or firewalld when one of them is on. Open it in your provider's firewall too. Behind a router or another NAT, forward it to the same port number on the machine, because the server sends clients the port it listens on.
 
-UDP media can't go through a tunnel. With Fluxer behind a tunnel, `rexctl voice add` refuses unless you pass `--force`, and the media hostname and port still have to be reachable from the internet.
+UDP media can't go through a tunnel that passes only web traffic, such as Cloudflare Tunnel. With Fluxer behind a tunnel, `rexctl voice add` refuses unless `voice.public_ip` is set or you pass `--force`, and the media hostname and port still have to be reachable from the internet.
+
+Media works through a tunnel that forwards UDP, such as [Pangolin](/operator/reverse-proxy/#pangolin). Forward the server's UDP port to the same port on the machine, point the media hostname at the tunnel's public address with DNS only, and set `voice.public_ip` to that address before you add the server.
+
+```sh
+rexctl config set voice.public_ip 203.0.113.10
+rexctl voice add --engine fluxer-voice --hostname media.example.com
+```
 
 Bot protection in front of your instance, such as Cloudflare's, has to let the server's events through to `/api/webhooks/fluxer-voice`.
 
