@@ -100,19 +100,19 @@
 					"type": "object",
 					"additionalProperties": false,
 					"properties": {
-						"edge": { "$ref": "#/definitions/edgeService" },
-						"api": { "$ref": "#/definitions/service" },
-						"worker": { "$ref": "#/definitions/service" },
-						"gateway": { "$ref": "#/definitions/service" },
-						"media-proxy": { "$ref": "#/definitions/service" },
-						"app-proxy": { "$ref": "#/definitions/service" },
-						"admin": { "$ref": "#/definitions/service" },
-						"push": { "$ref": "#/definitions/service" },
-						"snowflakes": { "$ref": "#/definitions/service" },
-						"users": { "$ref": "#/definitions/service" },
-						"messages": { "$ref": "#/definitions/service" },
-						"gifs": { "$ref": "#/definitions/service" },
-						"unfurl": { "$ref": "#/definitions/service" }
+						"edge": {"$ref": "#/definitions/edgeService"},
+						"api": {"$ref": "#/definitions/service"},
+						"worker": {"$ref": "#/definitions/service"},
+						"gateway": {"$ref": "#/definitions/service"},
+						"media-proxy": {"$ref": "#/definitions/service"},
+						"app-proxy": {"$ref": "#/definitions/service"},
+						"admin": {"$ref": "#/definitions/service"},
+						"push": {"$ref": "#/definitions/service"},
+						"snowflakes": {"$ref": "#/definitions/service"},
+						"users": {"$ref": "#/definitions/service"},
+						"messages": {"$ref": "#/definitions/service"},
+						"gifs": {"$ref": "#/definitions/service"},
+						"unfurl": {"$ref": "#/definitions/service"}
 					}
 				}
 			}

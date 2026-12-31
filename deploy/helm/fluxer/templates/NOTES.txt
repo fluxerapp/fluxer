@@ -13,7 +13,7 @@ Objects of the release
   kubectl -n {{ .Release.Namespace }} get deploy,svc,pdb -l app.kubernetes.io/instance={{ .Release.Name }}
 
 {{- if eq (include "fluxer.edgeMode" .) "bundled" }}
-Traffic reaches the edge pods through the Service {{ $fullname }}. Point {{ $v.domain }} at its address.
+Traffic goes to the edge pods through the Service {{ $fullname }}. Point {{ $v.domain }} at its address.
   kubectl -n {{ .Release.Namespace }} get service {{ $fullname }}
 {{- else if $v.ingress.enabled }}
 Traffic goes to the edge pods through the Ingress {{ $fullname }}.{{ if $v.ingress.tls.enabled }} It expects a certificate for {{ $v.domain }} in the Secret {{ $v.ingress.tls.secretName | default (printf "%s-tls" $fullname) }}, from cert-manager or made by you.{{ end }}
@@ -27,7 +27,7 @@ Nothing routes traffic to Fluxer yet. Send it to port 8080 of the Service {{ $fu
 Calls need a LiveKit server. Add yours under Voice servers in the admin panel.
 {{- end }}
 
-Back up the external PostgreSQL and S3 storage yourself; distributed pods keep no data.
+Back up the external PostgreSQL and S3 storage yourself. Distributed pods keep no data.
 
 Upgrade, with Helm 3.14 or later, Helm 4 included, and the new release in place of <version>
   {{ include "fluxer.upgradeCommand" . | replace "{version}" "<version>" }}

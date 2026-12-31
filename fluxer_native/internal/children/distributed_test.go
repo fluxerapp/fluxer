@@ -124,7 +124,7 @@ func TestDistributedSpecsRequireNatsURL(t *testing.T) {
 func TestDistributedSpecsMissingService(t *testing.T) {
 	c := distributedConfig(t, "unfurl", map[string]string{"FLUXER_UNFURL_ENABLED": "false"})
 	if _, err := Specs(c); err == nil || !strings.Contains(err.Error(), "unfurl") {
-		t.Fatalf("expected an error naming the missing unfurl service, got %v", err)
+		t.Fatalf("expected an error about the missing unfurl service, got %v", err)
 	}
 }
 

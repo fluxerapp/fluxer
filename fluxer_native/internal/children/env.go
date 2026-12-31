@@ -44,13 +44,6 @@ type Config struct {
 
 func (c Config) distributed() bool { return c.Distributed }
 
-func (c Config) selected(svc string) bool {
-	if !c.Distributed {
-		return true
-	}
-	return c.Services[svc]
-}
-
 var imageEnv = map[string]map[string]string{
 	spec.API: {
 		"HOME":                "/usr/src/app",

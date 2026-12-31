@@ -25,7 +25,7 @@ func TestSelectedServices(t *testing.T) {
 func TestSelectedServicesRejectsUnknown(t *testing.T) {
 	_, err := SelectedServices(map[string]string{ServicesEnv: "api,postgres"})
 	if err == nil || !strings.Contains(err.Error(), "postgres") {
-		t.Fatalf("expected an error naming postgres, got %v", err)
+		t.Fatalf("expected an error about postgres, got %v", err)
 	}
 }
 

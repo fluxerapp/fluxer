@@ -18,7 +18,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -40,7 +41,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -58,7 +60,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -74,7 +77,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -89,7 +93,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -105,7 +110,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -121,7 +127,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -149,7 +156,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -170,7 +178,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -185,14 +194,16 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
     "name": "FLUXER_API_ADMIN_KEYS_ENABLED",
     "default": "true",
     "readers": [
-      "api"
+      "api",
+      "worker"
     ]
   },
   {
@@ -207,7 +218,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -222,7 +234,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -244,7 +257,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -259,7 +273,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -274,7 +289,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -289,7 +305,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -304,7 +321,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -319,20 +337,23 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
     "name": "FLUXER_API_NODE_HEAP_MB",
     "sized": "640",
     "readers": [
-      "api"
+      "api",
+      "worker"
     ]
   },
   {
     "name": "FLUXER_API_NODE_OPTIONS",
     "readers": [
-      "api"
+      "api",
+      "worker"
     ]
   },
   {
@@ -340,14 +361,16 @@
     "default": "25",
     "sized": "15",
     "readers": [
-      "api"
+      "api",
+      "worker"
     ]
   },
   {
     "name": "FLUXER_API_PRESIGNED_ATTACHMENT_UPLOADS_ENABLED",
     "default": "true",
     "readers": [
-      "api"
+      "api",
+      "worker"
     ]
   },
   {
@@ -363,7 +386,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -378,7 +402,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -393,7 +418,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -408,7 +434,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -423,7 +450,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -438,7 +466,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -454,7 +483,15 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
+    ]
+  },
+  {
+    "name": "FLUXER_API_WORKER_ENABLE_CRON_SCHEDULER",
+    "default": "true",
+    "readers": [
+      "worker"
     ]
   },
   {
@@ -469,7 +506,15 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
+    ]
+  },
+  {
+    "name": "FLUXER_API_WORKER_MODE",
+    "default": "all_lanes",
+    "readers": [
+      "worker"
     ]
   },
   {
@@ -485,7 +530,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -501,7 +547,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -517,7 +564,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -532,7 +580,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -540,7 +589,8 @@
     "default": "90s",
     "readers": [
       "api",
-      "gateway"
+      "gateway",
+      "worker"
     ]
   },
   {
@@ -556,7 +606,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -572,7 +623,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -587,7 +639,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -603,7 +656,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -644,7 +698,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -659,7 +714,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -675,7 +731,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -691,7 +748,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -707,7 +765,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -723,7 +782,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -738,7 +798,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -753,7 +814,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -768,7 +830,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -783,7 +846,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -799,7 +863,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -814,7 +879,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -829,7 +895,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -844,7 +911,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -893,7 +961,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -908,7 +977,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -923,7 +993,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -938,7 +1009,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -953,7 +1025,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -968,7 +1041,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -983,7 +1057,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -999,7 +1074,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1014,7 +1090,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1029,7 +1106,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1044,7 +1122,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -1060,7 +1139,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1075,7 +1155,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1090,7 +1171,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -1113,7 +1195,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1128,7 +1211,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1143,7 +1227,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1158,7 +1243,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1173,7 +1259,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1188,7 +1275,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -1270,7 +1358,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1285,7 +1374,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1300,7 +1390,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1315,7 +1406,14 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
+    ]
+  },
+  {
+    "name": "FLUXER_DISTRIBUTED",
+    "readers": [
+      "fluxerd"
     ]
   },
   {
@@ -1331,7 +1429,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1346,7 +1445,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1357,6 +1457,24 @@
   },
   {
     "name": "FLUXER_EDGE_ACME_CA_ROOT",
+    "readers": [
+      "edge"
+    ]
+  },
+  {
+    "name": "FLUXER_EDGE_ADMIN_UPSTREAM",
+    "readers": [
+      "edge"
+    ]
+  },
+  {
+    "name": "FLUXER_EDGE_API_UPSTREAM",
+    "readers": [
+      "edge"
+    ]
+  },
+  {
+    "name": "FLUXER_EDGE_APP_UPSTREAM",
     "readers": [
       "edge"
     ]
@@ -1376,6 +1494,12 @@
     ]
   },
   {
+    "name": "FLUXER_EDGE_GATEWAY_UPSTREAM",
+    "readers": [
+      "edge"
+    ]
+  },
+  {
     "name": "FLUXER_EDGE_GLOBAL_OPTIONS",
     "readers": [
       "edge"
@@ -1383,6 +1507,18 @@
   },
   {
     "name": "FLUXER_EDGE_LISTEN_ADDRESS",
+    "readers": [
+      "edge"
+    ]
+  },
+  {
+    "name": "FLUXER_EDGE_LIVEKIT_UPSTREAM",
+    "readers": [
+      "edge"
+    ]
+  },
+  {
+    "name": "FLUXER_EDGE_MEDIA_UPSTREAM",
     "readers": [
       "edge"
     ]
@@ -1426,7 +1562,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1441,7 +1578,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1456,7 +1594,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1471,7 +1610,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1486,7 +1626,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1501,7 +1642,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1516,7 +1658,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1531,7 +1674,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -1547,7 +1691,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1562,7 +1707,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1577,7 +1723,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1593,7 +1740,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1608,7 +1756,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1623,7 +1772,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1638,7 +1788,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1653,7 +1804,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1668,7 +1820,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1683,7 +1836,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1698,7 +1852,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1713,7 +1868,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -1729,7 +1885,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1744,7 +1901,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1759,7 +1917,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1774,7 +1933,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1789,7 +1949,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -1842,7 +2003,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1857,7 +2019,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1872,7 +2035,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1887,7 +2051,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -1999,7 +2164,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -2028,7 +2194,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2051,7 +2218,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2066,7 +2234,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2081,7 +2250,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2096,7 +2266,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2111,7 +2282,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2132,7 +2304,8 @@
       "snowflakes",
       "unfurl",
       "users",
-      "valkey"
+      "valkey",
+      "worker"
     ]
   },
   {
@@ -2181,7 +2354,8 @@
       "snowflakes",
       "unfurl",
       "users",
-      "valkey"
+      "valkey",
+      "worker"
     ]
   },
   {
@@ -2196,7 +2370,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2232,7 +2407,42 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
+    ]
+  },
+  {
+    "name": "FLUXER_INTERNAL_API_ENDPOINT",
+    "default": "http://api:8080",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users",
+      "worker"
+    ]
+  },
+  {
+    "name": "FLUXER_INTERNAL_MEDIA_PROXY_ENDPOINT",
+    "default": "http://media-proxy:8080",
+    "readers": [
+      "admin",
+      "api",
+      "gateway",
+      "gifs",
+      "media-proxy",
+      "messages",
+      "push",
+      "snowflakes",
+      "unfurl",
+      "users",
+      "worker"
     ]
   },
   {
@@ -2247,7 +2457,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2262,7 +2473,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2277,7 +2489,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2292,7 +2505,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -2308,7 +2522,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2323,7 +2538,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2338,7 +2554,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2354,7 +2571,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2370,7 +2588,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2386,7 +2605,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2401,7 +2621,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2416,7 +2637,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2432,7 +2654,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2448,7 +2671,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2464,7 +2688,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2488,7 +2713,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2539,7 +2765,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2563,7 +2790,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2600,7 +2828,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2617,7 +2846,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2631,7 +2861,8 @@
     "readers": [
       "api",
       "media-proxy",
-      "messages"
+      "messages",
+      "worker"
     ],
     "secret": true
   },
@@ -2667,7 +2898,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -2708,7 +2940,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2729,7 +2962,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -2804,7 +3038,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2819,7 +3054,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2834,7 +3070,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -2855,7 +3092,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -2890,7 +3128,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -2906,7 +3145,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -2980,7 +3220,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -3004,7 +3245,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3034,14 +3276,16 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
     "name": "FLUXER_NODE_EXTRA_CA_CERTS",
     "default": "/etc/ssl/certs/ca-certificates.crt",
     "readers": [
-      "api"
+      "api",
+      "worker"
     ]
   },
   {
@@ -3054,7 +3298,8 @@
     "name": "FLUXER_OPERATOR_SOCKET_ENABLED",
     "default": "true",
     "readers": [
-      "api"
+      "api",
+      "worker"
     ]
   },
   {
@@ -3070,7 +3315,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3085,7 +3331,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3101,7 +3348,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3116,7 +3364,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3131,7 +3380,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3203,7 +3453,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3241,7 +3492,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3263,7 +3515,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3313,7 +3566,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3328,7 +3582,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3372,7 +3627,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3387,7 +3643,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3409,7 +3666,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3425,7 +3683,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3462,7 +3721,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3477,7 +3737,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3492,7 +3753,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3507,7 +3769,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3522,7 +3785,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3537,7 +3801,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -3553,7 +3818,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3569,7 +3835,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3586,7 +3853,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3601,7 +3869,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3622,7 +3891,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3637,7 +3907,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3652,7 +3923,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -3668,7 +3940,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -3684,7 +3957,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3798,7 +4072,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3813,7 +4088,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3850,7 +4126,8 @@
       "seaweedfs-init",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3867,7 +4144,8 @@
       "seaweedfs-init",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3884,7 +4162,8 @@
       "seaweedfs-init",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3901,7 +4180,8 @@
       "seaweedfs-init",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3919,7 +4199,8 @@
       "seaweedfs-init",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3935,7 +4216,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3951,7 +4233,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -3968,7 +4251,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4009,7 +4293,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4025,7 +4310,8 @@
       "seaweedfs-init",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -4049,7 +4335,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -4066,7 +4353,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4081,7 +4369,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -4097,7 +4386,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4113,7 +4403,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4128,7 +4419,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4211,6 +4503,12 @@
     ]
   },
   {
+    "name": "FLUXER_SERVICES",
+    "readers": [
+      "fluxerd"
+    ]
+  },
+  {
     "name": "FLUXER_SESSION_IP_RETENTION_DAYS",
     "readers": [
       "admin",
@@ -4222,13 +4520,15 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
     "name": "FLUXER_SETUP_TOKEN",
     "readers": [
-      "api"
+      "api",
+      "worker"
     ],
     "secret": true
   },
@@ -4244,7 +4544,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4259,7 +4560,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4274,7 +4576,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4289,7 +4592,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4304,7 +4608,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4319,7 +4624,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4334,7 +4640,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4349,7 +4656,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4364,7 +4672,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4379,7 +4688,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -4395,7 +4705,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4410,7 +4721,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4425,7 +4737,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4440,7 +4753,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4455,7 +4769,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4470,7 +4785,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4485,7 +4801,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4500,7 +4817,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4516,7 +4834,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4553,7 +4872,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4568,7 +4888,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4583,7 +4904,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4598,7 +4920,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4613,7 +4936,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4628,7 +4952,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4643,7 +4968,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4658,7 +4984,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4673,7 +5000,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4688,7 +5016,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4703,7 +5032,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -4719,7 +5049,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4734,7 +5065,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4749,7 +5081,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -4765,7 +5098,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -4781,7 +5115,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4796,7 +5131,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4824,7 +5160,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4840,7 +5177,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4855,7 +5193,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4886,7 +5225,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4900,7 +5240,8 @@
     "default": "true",
     "readers": [
       "api",
-      "fluxerd"
+      "fluxerd",
+      "worker"
     ]
   },
   {
@@ -4949,7 +5290,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4964,7 +5306,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -4979,7 +5322,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5023,7 +5367,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5038,7 +5383,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -5054,7 +5400,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5069,7 +5416,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -5085,7 +5433,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5100,7 +5449,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5115,7 +5465,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5130,7 +5481,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5145,7 +5497,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5160,7 +5513,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5175,7 +5529,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5190,7 +5545,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -5206,7 +5562,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5221,7 +5578,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -5237,7 +5595,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5252,7 +5611,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5268,7 +5628,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -5285,7 +5646,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -5307,7 +5669,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5323,7 +5686,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -5339,7 +5703,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   },
   {
@@ -5355,7 +5720,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ],
     "secret": true
   },
@@ -5372,7 +5738,8 @@
       "push",
       "snowflakes",
       "unfurl",
-      "users"
+      "users",
+      "worker"
     ]
   }
 ]

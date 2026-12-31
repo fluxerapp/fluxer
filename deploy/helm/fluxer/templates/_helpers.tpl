@@ -273,10 +273,10 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- fail "voice.mode is external, so set config.FLUXER_LIVEKIT_INTERNAL_URL to the http address of your LiveKit server" }}
 {{- end }}
 {{- if $v.backup.schedule }}
-{{- fail "architecture is distributed keeps no data of its own, so backup.schedule does not apply; back up the external PostgreSQL and S3 storage yourself" }}
+{{- fail "architecture is distributed keeps no data of its own, so backup.schedule does not apply. Back up the external PostgreSQL and S3 storage yourself" }}
 {{- end }}
 {{- if $v.maintenance }}
-{{- fail "maintenance starts one pod without Fluxer, which distributed mode does not have; restore into the external services instead" }}
+{{- fail "maintenance starts one pod without Fluxer, which distributed mode does not have. Restore into the external services instead" }}
 {{- end }}
 {{- if $v.persistence.existingClaim }}
 {{- fail "architecture is distributed keeps no data claim, so persistence.existingClaim does not apply" }}
