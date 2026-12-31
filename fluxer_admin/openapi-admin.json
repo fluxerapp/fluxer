@@ -19541,7 +19541,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 144,
+						"maxItems": 145,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions to assign"
@@ -19651,6 +19651,7 @@
 					"bulk:delete:users",
 					"bulk:delete:user_messages",
 					"bulk:update:guild_features",
+					"bulk:update:user_badges",
 					"bulk:update:user_flags",
 					"discovery:remove",
 					"discovery:review",
@@ -24527,6 +24528,35 @@
 					{
 						"type": "object",
 						"properties": {
+							"user_ids": {
+								"maxItems": 1000,
+								"type": "array",
+								"items": {"$ref": "#/components/schemas/SnowflakeType"},
+								"description": "List of user IDs to update"
+							},
+							"add_badge_ids": {
+								"description": "User badges to give to all specified users, keeping the badges they already have",
+								"maxItems": 1000,
+								"type": "array",
+								"items": {"$ref": "#/components/schemas/SnowflakeType"}
+							},
+							"remove_badge_ids": {
+								"description": "User badges to take from all specified users. A badge in both lists is removed",
+								"maxItems": 1000,
+								"type": "array",
+								"items": {"$ref": "#/components/schemas/SnowflakeType"}
+							},
+							"task": {
+								"type": "string",
+								"enum": ["update_user_badges"],
+								"description": "Gives and takes custom badges on every targeted user"
+							}
+						},
+						"required": ["user_ids", "task"]
+					},
+					{
+						"type": "object",
+						"properties": {
 							"guild_ids": {
 								"maxItems": 1000,
 								"type": "array",
@@ -25322,7 +25352,7 @@
 					},
 					"acls": {
 						"description": "Replacement list of access control permissions for the key",
-						"maxItems": 144,
+						"maxItems": 145,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"}
 					}
@@ -25340,7 +25370,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 144,
+						"maxItems": 145,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -25374,7 +25404,7 @@
 						"type": "boolean"
 					},
 					"acls": {
-						"maxItems": 144,
+						"maxItems": 145,
 						"type": "array",
 						"items": {"$ref": "#/components/schemas/AdminAclType"},
 						"description": "List of access control permissions for the key"
@@ -25395,7 +25425,7 @@
 						"type": "string"
 					},
 					"acls": {
-						"maxItems": 144,
+						"maxItems": 145,
 						"type": "array",
 						"items": {"type": "string"},
 						"description": "List of access control permissions for the key"
@@ -25408,7 +25438,7 @@
 				"type": "object",
 				"properties": {
 					"acls": {
-						"maxItems": 144,
+						"maxItems": 145,
 						"type": "array",
 						"items": {"type": "string", "minLength": 1, "maxLength": 64},
 						"description": "Every admin access control permission the admin API recognises"
@@ -31259,7 +31289,7 @@
 						"description": "The enforcement decision behind the current suspension or closure, null when none owns it",
 						"allOf": [{"$ref": "#/components/schemas/SnowflakeStringType"}]
 					},
-					"acls": {"maxItems": 144, "type": "array", "items": {"type": "string"}},
+					"acls": {"maxItems": 145, "type": "array", "items": {"type": "string"}},
 					"traits": {"maxItems": 100, "type": "array", "items": {"type": "string"}},
 					"badge_ids": {"allOf": [{"$ref": "#/components/schemas/CustomBadgeIdListResponse"}]},
 					"has_totp": {"type": "boolean"},

@@ -2,6 +2,7 @@
 
 import type {ApiContext} from '@app/api/ApiContext';
 import {AdminAuditService} from '@app/api/admin/services/AdminAuditService';
+import {AdminBadgeService} from '@app/api/admin/services/AdminBadgeService';
 import {AdminBanManagementService} from '@app/api/admin/services/AdminBanManagementService';
 import {AdminGuildService} from '@app/api/admin/services/AdminGuildService';
 import {AdminReportService} from '@app/api/admin/services/AdminReportService';
@@ -17,6 +18,7 @@ import {
 	getEnforcementDecisionRepository,
 	getEntityAssetService,
 	getGuildDiscoveryRepository,
+	getInstanceConfigRepository,
 	getInviteRepository,
 } from '@app/api/middleware/ServiceSingletons';
 import {queuePaymentDisputeClosures} from '@app/api/payment_disputes/PaymentDisputeEnforcement';
@@ -26,6 +28,7 @@ import type {WorkerDependencies} from '@app/api/worker/WorkerDependencies';
 
 interface AdminBulkServices {
 	auditService: AdminAuditService;
+	badgeService: AdminBadgeService;
 	banManagementService: AdminBanManagementService;
 	userService: AdminUserService;
 	guildService: AdminGuildService;
@@ -138,5 +141,14 @@ export function createAdminBulkServices(deps: WorkerDependencies): AdminBulkServ
 		customBadgeCatalog: getCustomBadgeCatalog(),
 		kvClient: deps.kvClient,
 	});
-	return {auditService, banManagementService, userService, guildService};
+	const badgeService = new AdminBadgeService({
+		instanceConfigRepository: getInstanceConfigRepository(),
+		catalog: getCustomBadgeCatalog(),
+		entityAssetService: getEntityAssetService(),
+		assetDeletionQueue: deps.assetDeletionQueue,
+		snowflakeService: deps.snowflakeService,
+		userRepository: deps.userRepository,
+		cacheService: deps.cacheService,
+	});
+	return {auditService, badgeService, banManagementService, userService, guildService};
 }

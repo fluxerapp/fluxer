@@ -4,8 +4,9 @@ use crate::api::generated::{snowflake, types as generated_types};
 
 use super::client::{AdminApiClient, ApiError, ApiResult};
 use super::types::{
-    AdminCustomBadge, AdminCustomBadgeList, AdminUser, BadgeAssignment, BadgeListQuery, BadgeMove,
-    BadgeSettings, CustomBadgeFields, CustomBadgeType, UserMutationResponse,
+    AdminCustomBadge, AdminCustomBadgeList, AdminUser, BadgeAssignment, BadgeChoices,
+    BadgeListQuery, BadgeMove, BadgeSettings, CustomBadgeFields, CustomBadgeType,
+    UserMutationResponse,
 };
 
 const LOOKUP_CHUNK: usize = 100;
@@ -13,6 +14,7 @@ const ASSIGNMENT_CANDIDATES: usize = 25;
 const ASSIGNMENT_CANDIDATE_PAGE: u32 = 50;
 const ASSIGNMENT_SEARCH_PAGES: usize = 4;
 const ASSIGNMENT_PICKS_MAX: usize = 100;
+const CHOICE_PAGES: usize = 4;
 
 pub fn parse_badge_picks(value: Option<&str>) -> Vec<String> {
     let mut picks: Vec<String> = Vec::new();
@@ -152,6 +154,39 @@ impl AdminApiClient {
                 CustomBadgeType::User => settings.max_per_user,
                 CustomBadgeType::Guild => settings.max_per_guild,
             },
+        })
+    }
+
+    pub async fn load_badge_choices(
+        &self,
+        badge_type: CustomBadgeType,
+        query: Option<&str>,
+    ) -> ApiResult<BadgeChoices> {
+        let query = query
+            .map(str::trim)
+            .filter(|query| !query.is_empty())
+            .map(|query| query.chars().take(64).collect::<String>());
+        let mut badges = Vec::new();
+        let mut after = None;
+        for _ in 0..CHOICE_PAGES {
+            let list = self
+                .list_badges(&BadgeListQuery {
+                    badge_type: Some(badge_type),
+                    query: query.clone(),
+                    after: after.take(),
+                    limit: Some(ASSIGNMENT_CANDIDATE_PAGE),
+                })
+                .await?;
+            badges.extend(list.badges);
+            after = list.next;
+            if after.is_none() {
+                break;
+            }
+        }
+        Ok(BadgeChoices {
+            badges,
+            more: after.is_some(),
+            query,
         })
     }
 

@@ -211,6 +211,22 @@ export const UpdateUserCustomBadgesRequest = z.object({
 
 export type UpdateUserCustomBadgesRequest = z.infer<typeof UpdateUserCustomBadgesRequest>;
 
+export const BulkUpdateUserBadgesRequest = z.object({
+	user_ids: z.array(SnowflakeType).max(1000).describe('List of user IDs to update'),
+	add_badge_ids: z
+		.array(SnowflakeType)
+		.max(CUSTOM_BADGES_PER_USER_CEILING)
+		.default([])
+		.describe('User badges to give to all specified users, keeping the badges they already have'),
+	remove_badge_ids: z
+		.array(SnowflakeType)
+		.max(CUSTOM_BADGES_PER_USER_CEILING)
+		.default([])
+		.describe('User badges to take from all specified users. A badge in both lists is removed'),
+});
+
+export type BulkUpdateUserBadgesRequest = z.infer<typeof BulkUpdateUserBadgesRequest>;
+
 export const ReorderCustomBadgesRequest = z.object({
 	badge_ids: z
 		.array(SnowflakeType)

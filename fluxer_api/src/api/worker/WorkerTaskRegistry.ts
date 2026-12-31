@@ -11,6 +11,7 @@ import bulkBanFileShas from '@app/api/worker/tasks/admin_bulk/BulkBanFileShas';
 import bulkDeleteMessagesForUsers from '@app/api/worker/tasks/admin_bulk/BulkDeleteMessagesForUsers';
 import bulkScheduleUserDeletion from '@app/api/worker/tasks/admin_bulk/BulkScheduleUserDeletion';
 import bulkUpdateGuildFeatures from '@app/api/worker/tasks/admin_bulk/BulkUpdateGuildFeatures';
+import bulkUpdateUserBadges from '@app/api/worker/tasks/admin_bulk/BulkUpdateUserBadges';
 import bulkUpdateUserFlags from '@app/api/worker/tasks/admin_bulk/BulkUpdateUserFlags';
 import backfillFavoriteCopyDecay from '@app/api/worker/tasks/BackfillFavoriteCopyDecay';
 import batchGuildAuditLogMessageDeletes from '@app/api/worker/tasks/BatchGuildAuditLogMessageDeletes';
@@ -133,6 +134,7 @@ export const workerTasks: Record<WorkerTaskName, WorkerTaskHandler> = {
 	bulkScheduleUserDeletion: bulkScheduleUserDeletion,
 	bulkUpdateGuildFeatures: bulkUpdateGuildFeatures,
 	bulkUpdateUserFlags: bulkUpdateUserFlags,
+	bulkUpdateUserBadges: bulkUpdateUserBadges,
 	closePaymentDisputeAccounts,
 	deleteExtensionUserData,
 	countBulkMessageDeletionTargets,

@@ -31,6 +31,27 @@ impl AdminApiClient {
         .await
     }
 
+    pub async fn bulk_update_user_badges(
+        &self,
+        user_ids: &[String],
+        add_badge_ids: &[String],
+        remove_badge_ids: &[String],
+        audit_log_reason: Option<&str>,
+    ) -> ApiResult<BulkJobResponse> {
+        let body = generated_types::AdminBulkJobCreateRequest::UpdateUserBadges {
+            add_badge_ids: snowflakes(add_badge_ids),
+            remove_badge_ids: snowflakes(remove_badge_ids),
+            user_ids: snowflakes(user_ids),
+        };
+        self.send(
+            Method::POST,
+            "/admin/bulk-jobs",
+            Some(&body),
+            audit_log_reason,
+        )
+        .await
+    }
+
     pub async fn bulk_update_guild_features(
         &self,
         guild_ids: &[String],

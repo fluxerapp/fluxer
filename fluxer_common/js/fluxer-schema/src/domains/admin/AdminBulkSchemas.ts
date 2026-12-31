@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {BulkUpdateUserBadgesRequest} from '@fluxer/schema/src/domains/admin/AdminBadgeSchemas';
 import {
 	BulkAddGuildMembersRequest,
 	BulkUpdateGuildFeaturesRequest,
@@ -13,6 +14,7 @@ import {z} from 'zod';
 
 export const AdminBulkTaskType = {
 	UPDATE_USER_FLAGS: 'update_user_flags',
+	UPDATE_USER_BADGES: 'update_user_badges',
 	UPDATE_GUILD_FEATURES: 'update_guild_features',
 	ADD_GUILD_MEMBERS: 'add_guild_members',
 	SCHEDULE_USER_DELETION: 'schedule_user_deletion',
@@ -26,6 +28,11 @@ export const AdminBulkJobCreateRequest = z.discriminatedUnion('task', [
 		task: z
 			.literal(AdminBulkTaskType.UPDATE_USER_FLAGS)
 			.describe('Adds and removes account flags on every targeted user'),
+	}),
+	BulkUpdateUserBadgesRequest.extend({
+		task: z
+			.literal(AdminBulkTaskType.UPDATE_USER_BADGES)
+			.describe('Gives and takes custom badges on every targeted user'),
 	}),
 	BulkUpdateGuildFeaturesRequest.extend({
 		task: z

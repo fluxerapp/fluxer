@@ -82,6 +82,7 @@ Each route needs one or more ACLs, and the caller needs at least one of them. Th
 | bulk:delete:users | Queues the bulk account deletion task |
 | bulk:delete:user_messages | Queues the bulk message deletion task |
 | bulk:update:guild_features | Queues the bulk guild feature task |
+| bulk:update:user_badges | Queues the bulk user badge task |
 | bulk:update:user_flags | Queues the bulk account flag task |
 | discovery:remove | Removes a guild from [discovery](/admin-api/discovery/) |
 | discovery:review | Reads, reviews and edits discovery applications, categories and listings |
@@ -455,6 +456,7 @@ These entries have `access` set to `write`.
 | bulk_delete_user_messages | A queued bulk message deletion job was applied |
 | bulk_schedule_deletion | A bulk account deletion schedule was queued or applied |
 | bulk_update_guild_features | A bulk guild feature change was queued or applied |
+| bulk_update_user_badges | A bulk user badge change was applied |
 | bulk_update_user_flags | A bulk account flag change was queued or applied |
 | cancel_bulk_message_deletion | A bulk message deletion an account scheduled for itself was cancelled |
 | cancel_deletion | A scheduled account deletion was cancelled |

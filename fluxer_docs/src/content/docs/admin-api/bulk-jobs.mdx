@@ -21,6 +21,7 @@ A bulk job applies one operation to a list of user or guild IDs. Queueing one re
 The `task` field selects the body and the [Admin ACL](/admin-api/#acl-registry) you need:
 
 - `update_user_flags` adds and removes account flags on each user, and needs `bulk:update:user_flags`.
+- `update_user_badges` gives and takes [custom badges](/admin-api/badges/) on each user, and needs `bulk:update:user_badges`.
 - `update_guild_features` adds and removes features on each guild, and needs `bulk:update:guild_features`.
 - `add_guild_members` adds each user to one guild, and needs `bulk:add:guild_members`.
 - `schedule_user_deletion` closes each account and schedules its deletion, and needs `bulk:delete:users`.
@@ -31,6 +32,7 @@ The `task` field selects the body and the [Admin ACL](/admin-api/#acl-registry) 
 | Task | Job task type |
 | --- | --- |
 | update_user_flags | `bulkUpdateUserFlags` |
+| update_user_badges | `bulkUpdateUserBadges` |
 | update_guild_features | `bulkUpdateGuildFeatures` |
 | add_guild_members | `bulkAddGuildMembers` |
 | schedule_user_deletion | `bulkScheduleUserDeletion` |
@@ -52,6 +54,15 @@ Queues one bulk operation and returns a [bulk job creation](#bulk-job-creation-o
 | user_ids | array[snowflake] | The users to update (up to 1000) |
 | add_flags? | array[string] | [Account flag](/admin-api/users/#account-flags) values to add, as unsigned decimal strings (up to 64, default empty) |
 | remove_flags? | array[string] | [Account flag](/admin-api/users/#account-flags) values to remove, as unsigned decimal strings (up to 64, default empty) |
+
+#### Update user badges structure
+
+| Field | Type | Description |
+| --- | --- | --- |
+| task | string | Always `update_user_badges` |
+| user_ids | array[snowflake] | The users to update (up to 1000) |
+| add_badge_ids? | array[snowflake] | User badges to give, keeping the badges each user already has (up to 1000, default empty) |
+| remove_badge_ids? | array[snowflake] | User badges to take away (up to 1000, default empty). A badge in both lists is taken away |
 
 #### Update guild features structure
 
@@ -95,6 +106,7 @@ Queues one bulk operation and returns a [bulk job creation](#bulk-job-creation-o
 | --- | --- | --- |
 | 200 | [bulk job creation](#bulk-job-creation-object) object | The job was queued |
 | 400 | [error response](/admin-api/#error-response) | `INVALID_FORM_BODY`, also when `add_flags` has a restriction flag |
+| 404 | [error response](/admin-api/#error-response) | `UNKNOWN_BADGE` when an ID in `add_badge_ids` isn't a user badge |
 | 400 | [error response](/admin-api/#error-response) | `ENFORCEMENT_INTERNAL_NOTE_REQUIRED` when an `enforcement` basis has no `X-Audit-Log-Reason` |
 | 403 | [error response](/admin-api/#error-response) | `MISSING_ACL` without the ACL that `task` selects |
 
@@ -107,6 +119,7 @@ Queueing writes a `queue_bulk_job` audit entry, and each job writes one summary 
 Each task works like its single-target route and sends the same Gateway events:
 
 - `update_user_flags` works like [Update user flags](/admin-api/users/#update-user-flags).
+- `update_user_badges` works like [Update user badges](/admin-api/users/#update-user-badges) on each user's current badges plus `add_badge_ids` minus `remove_badge_ids`. A user who would go over `max_per_user` is listed as failed, and each user gets an `update_user_badges` audit entry.
 - `update_guild_features` works like [Update guild](/admin-api/guilds/#update-guild) and sends [Guild Update](/gateway/events/#guild-update).
 - `add_guild_members` works like [Add guild member](/admin-api/guilds/#add-guild-member) but posts no join message, and users who are already members count as successful.
 - `schedule_user_deletion` works like [Schedule user deletion](/admin-api/users/#schedule-user-deletion).

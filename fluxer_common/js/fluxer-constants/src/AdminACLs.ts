@@ -47,6 +47,7 @@ export const AdminACLs = {
 	BULK_DELETE_USERS: 'bulk:delete:users',
 	BULK_DELETE_USER_MESSAGES: 'bulk:delete:user_messages',
 	BULK_UPDATE_GUILD_FEATURES: 'bulk:update:guild_features',
+	BULK_UPDATE_USER_BADGES: 'bulk:update:user_badges',
 	BULK_UPDATE_USER_FLAGS: 'bulk:update:user_flags',
 	DISCOVERY_REMOVE: 'discovery:remove',
 	DISCOVERY_REVIEW: 'discovery:review',

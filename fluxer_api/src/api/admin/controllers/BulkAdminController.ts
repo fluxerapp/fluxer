@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {recordAdminWrite} from '@app/api/admin/AdminAuditRecorder';
+import {assertCustomBadgeIdsOfType} from '@app/api/admin/services/AdminBadgeService';
 import {assertNoRestrictionFlagsAdded} from '@app/api/admin/services/AdminUserSecurityService';
 import type {UserID} from '@app/api/BrandedTypes';
 import {requireAnyAdminACL, requireGrantedAdminACLs} from '@app/api/middleware/AdminMiddleware';
 import {RateLimitMiddleware} from '@app/api/middleware/RateLimitMiddleware';
 import {OpenAPI} from '@app/api/middleware/ResponseTypeMiddleware';
 import {getWorkerService} from '@app/api/middleware/ServiceRegistry';
+import {getCustomBadgeCatalog} from '@app/api/middleware/ServiceSingletons';
 import {RateLimitConfigs} from '@app/api/RateLimitConfig';
 import type {HonoApp} from '@app/api/types/HonoEnv';
 import {Validator} from '@app/api/Validator';
@@ -18,6 +20,7 @@ import {BulkJobResponse} from '@fluxer/schema/src/domains/admin/AdminSchemas';
 
 const BULK_TASK_ACLS: Record<AdminBulkTaskType, string> = {
 	[AdminBulkTaskType.UPDATE_USER_FLAGS]: AdminACLs.BULK_UPDATE_USER_FLAGS,
+	[AdminBulkTaskType.UPDATE_USER_BADGES]: AdminACLs.BULK_UPDATE_USER_BADGES,
 	[AdminBulkTaskType.UPDATE_GUILD_FEATURES]: AdminACLs.BULK_UPDATE_GUILD_FEATURES,
 	[AdminBulkTaskType.ADD_GUILD_MEMBERS]: AdminACLs.BULK_ADD_GUILD_MEMBERS,
 	[AdminBulkTaskType.SCHEDULE_USER_DELETION]: AdminACLs.BULK_DELETE_USERS,
@@ -39,6 +42,18 @@ async function queueBulkJob(
 					user_ids: body.user_ids.map((id) => id.toString()),
 					add_flags: body.add_flags,
 					remove_flags: body.remove_flags,
+					admin_user_id: adminUserId.toString(),
+					audit_log_reason: auditLogReason,
+				},
+				options,
+			);
+		case AdminBulkTaskType.UPDATE_USER_BADGES:
+			return await workerService.addJob(
+				'bulkUpdateUserBadges',
+				{
+					user_ids: body.user_ids.map((id) => id.toString()),
+					add_badge_ids: body.add_badge_ids.map((id) => id.toString()),
+					remove_badge_ids: body.remove_badge_ids.map((id) => id.toString()),
 					admin_user_id: adminUserId.toString(),
 					audit_log_reason: auditLogReason,
 				},
@@ -100,6 +115,7 @@ export function BulkAdminController(app: HonoApp) {
 		Validator('json', AdminBulkJobCreateRequest),
 		requireAnyAdminACL([
 			AdminACLs.BULK_UPDATE_USER_FLAGS,
+			AdminACLs.BULK_UPDATE_USER_BADGES,
 			AdminACLs.BULK_UPDATE_GUILD_FEATURES,
 			AdminACLs.BULK_ADD_GUILD_MEMBERS,
 			AdminACLs.BULK_DELETE_USERS,
@@ -123,6 +139,9 @@ export function BulkAdminController(app: HonoApp) {
 			requireGrantedAdminACLs(adminAcls, [requiredAcl]);
 			if (body.task === AdminBulkTaskType.UPDATE_USER_FLAGS) {
 				assertNoRestrictionFlagsAdded(body.add_flags.map((flag) => BigInt(flag)));
+			}
+			if (body.task === AdminBulkTaskType.UPDATE_USER_BADGES) {
+				await assertCustomBadgeIdsOfType(getCustomBadgeCatalog(), 'user', body.add_badge_ids);
 			}
 			if ('basis' in body && body.basis.type === 'enforcement' && !auditLogReason) {
 				throw InputValidationError.fromCode(
