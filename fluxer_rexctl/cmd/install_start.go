@@ -113,7 +113,7 @@ func (in *installer) writeCommon(inst *instance.Instance) {
 	if f.VoiceUDPPort > 0 {
 		st.Settings[settings.VoiceUDPPort] = strconv.Itoa(f.VoiceUDPPort)
 	}
-	voiceIP := f.VoiceIP
+	voiceIP := strings.TrimSpace(f.VoiceIP)
 	if voiceIP == "" && checks.TailnetDomain(f.Domain) {
 		voiceIP = in.tailnetInfo(in.ctx).IPv4
 	}

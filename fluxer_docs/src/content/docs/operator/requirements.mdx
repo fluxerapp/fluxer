@@ -110,7 +110,7 @@ With `FLUXER_PUBLIC_SCHEME=http` and `FLUXER_PUBLIC_PORT=80`, Fluxer serves plai
 
 Open every port but 8080 in each firewall in front of the machine, such as your hosting provider's, and forward them from your router at home. Keep 8080 closed to the internet.
 
-Voice and video calls always connect to the machine directly on ports 7881 and 7882, also when Fluxer is behind a proxy or tunnel.
+Voice and video calls connect on ports 7881 and 7882 directly to the machine, also when Fluxer is behind a proxy or tunnel, unless a tunnel that forwards TCP and UDP ports, such as [Pangolin](/operator/reverse-proxy/#pangolin), forwards them.
 
 ## Software
 

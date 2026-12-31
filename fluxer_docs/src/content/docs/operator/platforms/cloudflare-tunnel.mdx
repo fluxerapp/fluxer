@@ -21,7 +21,7 @@ A machine at home with Fluxer in tunnel mode on `127.0.0.1:8080`, a domain on Cl
 
 - Check the [requirements](/operator/requirements/).
 - Your domain's DNS must be on Cloudflare, on any plan. The Free and Pro plans limit one request to 100 MB. The apps send a large file in parts of 10 to 64 MiB, or larger for a file over 625 GiB. A file sent in a single request has to fit in that 100 MB limit.
-- Decide how calls will work, since a tunnel can't forward them. Forward ports 7881 and 7882 from your router to the machine, add a [voice server](/operator/voice-servers/) on a VPS, or turn voice off.
+- Decide how calls will work, since Cloudflare Tunnel can't forward them. Forward ports 7881 and 7882 from your router to the machine, add a [voice server](/operator/voice-servers/) on a VPS, or turn voice off.
 
 ## Install
 

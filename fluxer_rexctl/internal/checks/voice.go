@@ -19,6 +19,7 @@ import (
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/engine"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/host"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/instance"
+	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/settings"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/ui"
 	"github.com/fluxerapp/fluxer/fluxer_rexctl/internal/voice"
 )
@@ -246,13 +247,14 @@ func runVoiceNodeIP(ctx context.Context, e *Env) Result {
 	public4, err4 := host.PublicIPv4(ctx)
 	seen6, _ := host.PublicIPv6(ctx)
 	public6 := voice.MachineIPv6(seen6)
+	chosen := strings.TrimSpace(e.Instance.State.Settings[settings.VoicePublicIP])
 	var problems []string
 	for _, s := range servers {
 		if s.NodeIPv6 != "" && public6 != "" && s.NodeIPv6 != public6 {
 			problems = append(problems, fmt.Sprintf("%s gives clients %s and this machine's public IPv6 address is %s", s.ID, s.NodeIPv6, public6))
 		}
 		if s.NodeIP != "" {
-			if err4 == nil && s.NodeIP != public4 && s.BindIP == "" {
+			if err4 == nil && s.NodeIP != public4 && s.BindIP == "" && s.NodeIP != chosen {
 				problems = append(problems, fmt.Sprintf("%s gives clients %s and this machine's public IPv4 address is %s", s.ID, s.NodeIP, public4))
 			}
 			continue
@@ -557,7 +559,7 @@ func runVoiceReach(ctx context.Context, e *Env) Result {
 		fixes = append(fixes, fmt.Sprintf("Open %s in the firewall on this machine and at your provider.", ui.JoinAnd(slices.Sorted(maps.Keys(ports)))))
 	}
 	if proxied {
-		fixes = append(fixes, "Set the media host to DNS only and point it at this machine. Call media can't go through a proxy or a tunnel.")
+		fixes = append(fixes, "Set the media host to DNS only and point it at this machine, or at a tunnel that forwards its UDP port, and run rexctl config set voice.public_ip with the tunnel's address. Call media can't go through a web proxy or a tunnel that passes only web traffic.")
 	}
 	fixes = append(fixes, "Run rexctl voice logs <id> to read the server's log output.")
 	r := fail(strings.Join(problems, ", ")+".", strings.Join(fixes, " "))
