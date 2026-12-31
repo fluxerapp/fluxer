@@ -169,6 +169,8 @@ export interface MasterConfig {
 			admin_access: {
 				session_tokens: AdminAccessMode;
 				public_port: AdminAccessMode;
+				api_keys_enabled: boolean;
+				service_accounts_file: string;
 				api_key_max_days: number;
 				service_api_key_ids: Array<string>;
 				operator_socket_enabled: boolean;

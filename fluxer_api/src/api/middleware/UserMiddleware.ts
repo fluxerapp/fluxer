@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import {isAdminPortRequest} from '@app/api/admin/AdminPort';
 import {isAdminPath, isOperatorRequest} from '@app/api/admin/operator/OperatorRequests';
 import {openAttachmentMediaToken} from '@app/api/attachment/AttachmentMediaToken';
 import {isAttachmentMediaRequest} from '@app/api/attachment/AttachmentPublicUrl';
 import * as AuthSession from '@app/api/auth/AuthSession';
+import {Config} from '@app/api/Config';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {recordRefusedCredential} from '@app/api/infrastructure/events/RequestOutcomeCounts';
 import {Logger} from '@app/api/Logger';
@@ -138,6 +140,19 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 		return next();
 	}
 	const {token, type} = parsed;
+	if (type === 'admin_api_key' && token.startsWith('fas_')) {
+		const principal =
+			isAdminPortRequest(ctx) && path.startsWith('/admin/')
+				? Config.adminAccess.serviceAccounts?.authenticate(token, ctx.req.method, path)
+				: null;
+		if (principal) {
+			ctx.set('adminServicePrincipal', principal);
+			ctx.set('authTokenType', 'admin_service');
+		} else {
+			recordRefusedCredential(ctx, token);
+		}
+		return next();
+	}
 	ctx.set('authToken', token);
 	if (type === 'session') {
 		const apiContext = ctx.get('apiContext');
@@ -206,6 +221,10 @@ export const UserMiddleware = createMiddleware<HonoEnv>(async (ctx, next) => {
 		if (!(path === '/admin' || path.startsWith('/admin/'))) {
 			await next();
 			return;
+		}
+		if (!Config.adminAccess.apiKeysEnabled) {
+			recordRefusedCredential(ctx, token);
+			return next();
 		}
 		const adminApiKeyService = ctx.get('adminApiKeyService');
 		const apiKey = await adminApiKeyService.validateApiKey(token);

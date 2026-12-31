@@ -10,14 +10,13 @@ impl AdminApiClient {
         &self,
         name: &str,
         acls: &[String],
-        service: bool,
     ) -> ApiResult<CreateAdminApiKeyResponse> {
         let body = generated_types::CreateAdminApiKeyRequest {
             acls: parse_acls(acls),
             expires_in_days: None,
             name: generated_types::CreateAdminApiKeyRequestName::try_from(name)
                 .map_err(|e| ApiError::Parse(e.to_string()))?,
-            service: service.then_some(true),
+            service: None,
         };
         let response = self
             .generated()

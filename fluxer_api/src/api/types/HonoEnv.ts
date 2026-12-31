@@ -2,6 +2,7 @@
 
 import type {ApiContext} from '@app/api/ApiContext';
 import type {AdminService} from '@app/api/admin/AdminService';
+import type {AdminServicePrincipal} from '@app/api/admin/AdminServiceAccounts';
 import type {AdminApiKeyService} from '@app/api/admin/services/AdminApiKeyService';
 import type {AdminArchiveService} from '@app/api/admin/services/AdminArchiveService';
 import type {AttachmentMediaTokenPayload} from '@app/api/attachment/AttachmentMediaToken';
@@ -85,7 +86,14 @@ import type {IRateLimitService} from '@pkgs/rate_limit/src/IRateLimitService';
 import type {IWorkerService} from '@pkgs/worker/src/contracts/IWorkerService';
 import type {Hono} from 'hono';
 
-export type AuthTokenType = 'session' | 'bearer' | 'bot' | 'admin_api_key' | 'operator' | 'attachment_media';
+export type AuthTokenType =
+	| 'session'
+	| 'bearer'
+	| 'bot'
+	| 'admin_api_key'
+	| 'admin_service'
+	| 'operator'
+	| 'attachment_media';
 
 export interface HonoEnv {
 	Variables: {
@@ -100,6 +108,7 @@ export interface HonoEnv {
 		adminApiKeyService: AdminApiKeyService;
 		adminApiKeyAcls: Set<string> | null;
 		adminApiKeyId: bigint | null;
+		adminServicePrincipal?: AdminServicePrincipal;
 		adminUserId: UserID;
 		adminUserAcls: Set<string>;
 		authTokenType?: AuthTokenType;

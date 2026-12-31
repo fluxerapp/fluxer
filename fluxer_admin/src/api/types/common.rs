@@ -39,6 +39,7 @@ pub fn deserialize_string_or_u64<'de, D: Deserializer<'de>>(d: D) -> Result<u64,
 pub struct AdminUserMeResponse {
     pub user: AdminUser,
     pub pending_registration_count: Option<u32>,
+    pub api_keys_enabled: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

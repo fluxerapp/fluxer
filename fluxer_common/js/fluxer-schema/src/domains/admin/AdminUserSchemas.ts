@@ -167,6 +167,7 @@ export const ListUserChangeLogResponseSchema = z.object({
 export const AdminUsersMeResponse = z.object({
 	user: UserAdminResponseSchema,
 	pending_registration_count: Int32Type.nullable(),
+	api_keys_enabled: z.boolean().optional().describe('Whether personal admin API keys are enabled'),
 });
 
 export type AdminUsersMeResponse = z.infer<typeof AdminUsersMeResponse>;

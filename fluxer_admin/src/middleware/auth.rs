@@ -18,6 +18,7 @@ pub struct AuthContext {
     pub session: Session,
     pub admin_user: Option<AdminUser>,
     pub pending_registration_count: Option<u32>,
+    pub api_keys_enabled: bool,
     pub branding: Option<PremiumBranding>,
 }
 
@@ -54,7 +55,7 @@ pub async fn require_auth(
         remember_return_to(&mut response, &request, config);
         return response;
     };
-    let (admin_user, pending_registration_count) =
+    let (admin_user, pending_registration_count, api_keys_enabled) =
         match fetch_admin_user(state.http_client(), config, &session).await {
             AdminFetchResult::Unauthorized => {
                 let login_url = format!("{}/login", config.base_path);
@@ -62,13 +63,18 @@ pub async fn require_auth(
                 remember_return_to(&mut response, &request, config);
                 return response;
             }
-            AdminFetchResult::Ok(me) => (Some(me.user), me.pending_registration_count),
-            AdminFetchResult::None => (None, None),
+            AdminFetchResult::Ok(me) => (
+                Some(me.user),
+                me.pending_registration_count,
+                me.api_keys_enabled.unwrap_or(true),
+            ),
+            AdminFetchResult::None => (None, None, false),
         };
     request.extensions_mut().insert(AuthContext {
         session,
         admin_user,
         pending_registration_count,
+        api_keys_enabled,
         branding: state.self_hosted_branding().await,
     });
 
