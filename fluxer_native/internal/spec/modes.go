@@ -163,6 +163,7 @@ var (
 
 func ResolveModes(env map[string]string, dataDir string) (Modes, error) {
 	get := func(k string) string { return strings.TrimSpace(env[k]) }
+	distributed := Distributed(env)
 	m := Modes{
 		Rust:    RustProcess(get(RustProcessEnv)),
 		Storage: StorageBackend(get(StorageBackendEnv)),
@@ -174,6 +175,9 @@ func ResolveModes(env map[string]string, dataDir string) (Modes, error) {
 	case RustSingle, RustPerService:
 	default:
 		return Modes{}, fmt.Errorf("%w: %s is %q, use %s or %s", ErrInvalidMode, RustProcessEnv, m.Rust, RustSingle, RustPerService)
+	}
+	if distributed && m.Rust == RustSingle {
+		return Modes{}, fmt.Errorf("%w: %s=%s runs every Rust service in one process, but %s runs one service per pod, so use %s=%s", ErrModeCombination, RustProcessEnv, RustSingle, DistributedEnv, RustProcessEnv, RustPerService)
 	}
 	switch m.Storage {
 	case "":
@@ -210,6 +214,9 @@ func ResolveModes(env map[string]string, dataDir string) (Modes, error) {
 
 	layout := Layout{Data: dataDir}
 	if m.Storage == StorageFilesystem {
+		if distributed {
+			return Modes{}, fmt.Errorf("%w: %s=%s stores files on one machine, but %s runs services in separate pods that share no disk, so use %s=%s with an external S3 endpoint", ErrModeCombination, StorageBackendEnv, StorageFilesystem, DistributedEnv, StorageBackendEnv, StorageS3)
+		}
 		if get(S3EndpointEnv) != "" {
 			return Modes{}, fmt.Errorf("%w: %s=%s stores files on this machine, so %s must be empty", ErrModeCombination, StorageBackendEnv, StorageFilesystem, S3EndpointEnv)
 		}

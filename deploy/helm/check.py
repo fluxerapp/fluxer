@@ -57,6 +57,39 @@ SCENARIOS = {
     "maintenance": {"domain": DOMAIN, "maintenance": True, "voice": {"mode": "external", "expose": "loadBalancer"}},
 }
 
+DISTRIBUTED = {
+    "domain": DOMAIN,
+    "architecture": "distributed",
+    "existingSecret": "fluxer-secrets",
+    "postgres": {"externalSecret": "db-app"},
+    "config": {
+        "FLUXER_KV_URL": "redis://:pw@valkey.databases.svc.cluster.local:6379/0",
+        "FLUXER_NATS_URL": "nats://nats.databases.svc.cluster.local:4222",
+        "FLUXER_S3_ENDPOINT": "http://minio.databases.svc.cluster.local:9000",
+        "FLUXER_SEARCH_URL": "http://meilisearch.databases.svc.cluster.local:7700",
+        "FLUXER_LIVEKIT_INTERNAL_URL": "http://livekit.voice.svc.cluster.local:7880",
+    },
+    "voice": {"mode": "external"},
+}
+
+SCENARIOS.update({
+    "distributed": DISTRIBUTED,
+    "distributedha": {
+        **DISTRIBUTED,
+        "distributed": {"services": {
+            "edge": {"replicas": 3, "persistence": {"enabled": True, "size": "2Gi", "storageClass": "fast", "accessModes": ["ReadWriteMany"], "annotations": {"k8up.io/backup": "true"}}},
+            "api": {"replicas": 3, "resources": {"requests": {"cpu": "500m"}}, "pdb": {"minAvailable": 2}},
+            "worker": {"replicas": 2, "terminationGracePeriodSeconds": 200},
+        }},
+        "networkPolicy": {"enabled": True, "from": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "traefik"}}}]},
+        "podAnnotations": {"a": "b"},
+    },
+    "distributededgeclaim": {
+        **DISTRIBUTED,
+        "distributed": {"services": {"edge": {"persistence": {"enabled": True, "existingClaim": "nas-certs"}}}},
+    },
+})
+
 OLD_VALUES = {
     "domain": DOMAIN,
     "secrets": {"values": {"FLUXER_SUDO_MODE_SECRET": "x" * 32}},
@@ -100,6 +133,20 @@ REFUSED = [
     ("unknown voice mode", {"domain": DOMAIN, "voice": {"mode": "on"}}, ("at '/voice/mode': value must be one of 'bundled', 'external', 'off'", 'voice.mode must be one of the following: "bundled", "external", "off"')),
     ("node port out of range", {"domain": DOMAIN, "voice": {"nodePorts": {"tcp": 7881}}}, ("at '/voice/nodePorts/tcp': minimum: got 7,881, want 30,000", "voice.nodePorts.tcp: Must be greater than or equal to 30000")),
     ("bad backup schedule", {"domain": DOMAIN, "backup": {"schedule": "hourly"}}, ("at '/backup/schedule': value must be one of '', 'daily', 'weekly'", 'backup.schedule must be one of the following: "", "daily", "weekly"')),
+    ("bad architecture", {"domain": DOMAIN, "architecture": "mesh"}, "must be one of"),
+    ("distributed without a secret", {"domain": DOMAIN, "architecture": "distributed"}, "existingSecret"),
+    ("distributed with bundled voice", {**DISTRIBUTED, "voice": {"mode": "bundled"}}, "voice.mode"),
+    ("distributed without nats", {**DISTRIBUTED, "config": {k: v for k, v in DISTRIBUTED["config"].items() if k != "FLUXER_NATS_URL"}}, "FLUXER_NATS_URL"),
+    ("distributed without kv", {**DISTRIBUTED, "config": {k: v for k, v in DISTRIBUTED["config"].items() if k != "FLUXER_KV_URL"}}, "FLUXER_KV_URL"),
+    ("distributed without s3", {**DISTRIBUTED, "config": {k: v for k, v in DISTRIBUTED["config"].items() if k != "FLUXER_S3_ENDPOINT"}}, "FLUXER_S3_ENDPOINT"),
+    ("distributed without search", {**DISTRIBUTED, "config": {k: v for k, v in DISTRIBUTED["config"].items() if k != "FLUXER_SEARCH_URL"}}, "FLUXER_SEARCH_URL"),
+    ("distributed with external voice and no url", {**DISTRIBUTED, "config": {k: v for k, v in DISTRIBUTED["config"].items() if k != "FLUXER_LIVEKIT_INTERNAL_URL"}}, "FLUXER_LIVEKIT_INTERNAL_URL"),
+    ("distributed with a backup schedule", {**DISTRIBUTED, "backup": {"schedule": "daily"}}, "backup.schedule"),
+    ("distributed with maintenance", {**DISTRIBUTED, "maintenance": True}, "maintenance"),
+    ("distributed with a data claim", {**DISTRIBUTED, "persistence": {"existingClaim": "old"}}, "persistence.existingClaim"),
+    ("distributed with filesystem storage", {**DISTRIBUTED, "config": {**DISTRIBUTED["config"], "FLUXER_STORAGE_BACKEND": "filesystem"}}, "FLUXER_STORAGE_BACKEND"),
+    ("distributed with an internal endpoint", {**DISTRIBUTED, "config": {**DISTRIBUTED["config"], "FLUXER_INTERNAL_API_ENDPOINT": "http://api:8080"}}, "derived from the release name"),
+    ("distributed with chart-owned config", {**DISTRIBUTED, "config": {**DISTRIBUTED["config"], "FLUXER_DISTRIBUTED": "true"}}, "Use architecture instead"),
 ]
 
 VALID_IPS = ["192.0.2.10", "2001:DB8::7", "::1", "2001:db8::", "[2001:db8::7]", "1:2:3:4:5:6:7:8", "1:2:3:4:5:6:7::", "::2:3:4:5:6:7:8", "::ffff:192.0.2.7", "[64:ff9b::192.0.2.7]", "1:2:3:4:5:6:192.0.2.7", "fe80::1"]
@@ -315,6 +362,107 @@ def check_render(rendered):
         fail(f"external voice config is {config(m)}")
 
 
+def check_distributed(rendered):
+    d = rendered["distributed"]
+    k = kinds(d)
+    if any(x["kind"] == "StatefulSet" for x in d):
+        fail("distributed renders a StatefulSet")
+    deploys = {x["metadata"]["name"]: x for x in d if x["kind"] == "Deployment"}
+    want = {"fluxer-edge", "fluxer-api", "fluxer-worker", "fluxer-gateway", "fluxer-media-proxy", "fluxer-app-proxy", "fluxer-admin", "fluxer-push", "fluxer-snowflakes", "fluxer-users", "fluxer-messages", "fluxer-gifs", "fluxer-unfurl"}
+    if set(deploys) != want:
+        fail(f"distributed deployments are {sorted(deploys)}, want {sorted(want)}")
+    cfg = config(d)
+    for key, value in {"FLUXER_DISTRIBUTED": "true", "FLUXER_RUST_PROCESS": "per-service", "FLUXER_INTERNAL_API_ENDPOINT": "http://fluxer-api:18080", "FLUXER_INTERNAL_MEDIA_PROXY_ENDPOINT": "http://fluxer-media-proxy:18082", "FLUXER_MEILISEARCH_BUNDLED": "false", "FLUXER_LIVEKIT_BUNDLED": "false"}.items():
+        if cfg.get(key) != value:
+            fail(f"distributed config {key} is {cfg.get(key)!r}, want {value!r}")
+    svc = k[("Service", "fluxer")]["spec"]
+    if svc["selector"].get("app.kubernetes.io/component") != "edge":
+        fail(f"the distributed main Service does not select the edge pods: {svc['selector']}")
+    for name, svc_name, port in [("fluxer-api", "api", 18080), ("fluxer-gateway", "gateway", 18081), ("fluxer-media-proxy", "media-proxy", 18082), ("fluxer-unfurl", "unfurl", 18094)]:
+        dep = deploys[name]
+        c = dep["spec"]["template"]["spec"]["containers"][0]
+        env = {e["name"]: e.get("value") for e in c.get("env", [])}
+        if env.get("FLUXER_SERVICES") != svc_name:
+            fail(f"{name} FLUXER_SERVICES is {env.get('FLUXER_SERVICES')!r}")
+        if c.get("ports") != [{"name": "http", "containerPort": port, "protocol": "TCP"}]:
+            fail(f"{name} ports are {c.get('ports')}")
+        if dep["spec"]["strategy"]["rollingUpdate"] != {"maxSurge": 1, "maxUnavailable": 0}:
+            fail(f"{name} does not roll with maxSurge 1 and maxUnavailable 0: {dep['spec']['strategy']}")
+        ready = c["readinessProbe"]["exec"]["command"]
+        if ready != ["/opt/fluxer/current/bin/fluxerd", "health"]:
+            fail(f"{name} readiness probe is {ready}")
+        if ("Service", name) not in k or k[("Service", name)]["spec"]["ports"][0]["port"] != port:
+            fail(f"{name} has no Service on port {port}")
+    worker = deploys["fluxer-worker"]
+    wc = worker["spec"]["template"]["spec"]["containers"][0]
+    if wc.get("ports") or ("Service", "fluxer-worker") in k:
+        fail("the worker opens a port or a Service")
+    if worker["spec"]["template"]["spec"]["terminationGracePeriodSeconds"] != 150:
+        fail(f"the worker grace period is {worker['spec']['template']['spec']['terminationGracePeriodSeconds']}, want 150 for the job drain")
+    if deploys["fluxer-snowflakes"]["spec"]["strategy"] != {"type": "Recreate"}:
+        fail(f"snowflakes must roll with Recreate because of its worker guard: {deploys['fluxer-snowflakes']['spec']['strategy']}")
+    gw = deploys["fluxer-gateway"]
+    genv = {e["name"]: e.get("value") for e in gw["spec"]["template"]["spec"]["containers"][0].get("env", [])}
+    if genv.get("FLUXER_NATIVE_GATEWAY__FLUXER_GATEWAY_CLUSTER_DISCOVERY_DNS_NAME") != "fluxer-gateway-headless.chat.svc.cluster.local":
+        fail(f"gateway discovery name is {genv.get('FLUXER_NATIVE_GATEWAY__FLUXER_GATEWAY_CLUSTER_DISCOVERY_DNS_NAME')!r}")
+    headless = k.get(("Service", "fluxer-gateway-headless"))
+    if not headless or headless["spec"].get("clusterIP") != "None":
+        fail("the gateway headless Service is missing")
+    edge = deploys["fluxer-edge"]
+    eenv = {e["name"]: e.get("value") for e in edge["spec"]["template"]["spec"]["containers"][0].get("env", [])}
+    for key, value in {"FLUXER_EDGE_API_UPSTREAM": "fluxer-api:18080", "FLUXER_EDGE_GATEWAY_UPSTREAM": "fluxer-gateway:18081", "FLUXER_EDGE_MEDIA_UPSTREAM": "fluxer-media-proxy:18082", "FLUXER_EDGE_ADMIN_UPSTREAM": "fluxer-admin:18083", "FLUXER_EDGE_APP_UPSTREAM": "fluxer-app-proxy:18084", "FLUXER_EDGE_LIVEKIT_UPSTREAM": "livekit.voice.svc.cluster.local:7880"}.items():
+        if eenv.get(key) != value:
+            fail(f"edge {key} is {eenv.get(key)!r}, want {value!r}")
+    if edge["spec"]["template"]["spec"]["containers"][0]["readinessProbe"].get("httpGet", {}).get("path") != "/_health":
+        fail("the edge readiness probe does not hit caddy's /_health")
+    pdbs = {x["metadata"]["name"] for x in d if x["kind"] == "PodDisruptionBudget"}
+    if pdbs != {"fluxer-edge", "fluxer-api", "fluxer-gateway", "fluxer-media-proxy", "fluxer-users", "fluxer-messages"}:
+        fail(f"distributed PDBs are {sorted(pdbs)}")
+
+    h = rendered["distributedha"]
+    hk = kinds(h)
+    api = next(x for x in h if x["kind"] == "Deployment" and x["metadata"]["name"] == "fluxer-api")
+    if api["spec"]["replicas"] != 3:
+        fail(f"distributedha api replicas are {api['spec']['replicas']}")
+    if api["spec"]["template"]["spec"]["containers"][0].get("resources", {}).get("requests", {}).get("cpu") != "500m":
+        fail("distributedha api resources did not render")
+    pdb = hk[("PodDisruptionBudget", "fluxer-api")]["spec"]
+    if pdb.get("minAvailable") != 2:
+        fail(f"distributedha api PDB is {pdb}")
+    worker = next(x for x in h if x["kind"] == "Deployment" and x["metadata"]["name"] == "fluxer-worker")
+    if worker["spec"]["replicas"] != 2 or worker["spec"]["template"]["spec"]["terminationGracePeriodSeconds"] != 200:
+        fail("distributedha worker replicas or grace period did not render")
+    if ("NetworkPolicy", "fluxer") not in hk:
+        fail("distributedha renders no NetworkPolicy")
+    if hk[("Deployment", "fluxer-api")]["spec"]["template"]["metadata"]["annotations"].get("a") != "b":
+        fail("distributedha podAnnotations did not render")
+    claim = hk.get(("PersistentVolumeClaim", "fluxer-edge-certs"))
+    if not claim:
+        fail("distributedha renders no edge certificate claim")
+    else:
+        spec = claim["spec"]
+        if spec.get("storageClassName") != "fast" or spec.get("accessModes") != ["ReadWriteMany"] or spec["resources"]["requests"]["storage"] != "2Gi":
+            fail(f"distributedha edge claim spec is {spec}")
+        annotations = claim["metadata"].get("annotations", {})
+        if annotations.get("helm.sh/resource-policy") != "keep" or annotations.get("k8up.io/backup") != "true":
+            fail(f"distributedha edge claim annotations are {annotations}")
+    edge = hk[("Deployment", "fluxer-edge")]["spec"]["template"]["spec"]
+    vols = {v["name"]: v for v in edge["volumes"]}
+    if vols.get("edge-certs", {}).get("persistentVolumeClaim", {}).get("claimName") != "fluxer-edge-certs":
+        fail(f"distributedha edge volumes are {list(vols)}")
+    mounts = {m["name"]: m["mountPath"] for m in edge["containers"][0]["volumeMounts"]}
+    if mounts.get("edge-certs") != "/var/lib/fluxer/edge":
+        fail(f"distributedha edge mounts are {mounts}")
+
+    c = rendered["distributededgeclaim"]
+    if any(x["kind"] == "PersistentVolumeClaim" for x in c):
+        fail("distributededgeclaim renders a claim despite existingClaim")
+    edge = next(x for x in c if x["kind"] == "Deployment" and x["metadata"]["name"] == "fluxer-edge")
+    vols = {v["name"]: v for v in edge["spec"]["template"]["spec"]["volumes"]}
+    if vols.get("edge-certs", {}).get("persistentVolumeClaim", {}).get("claimName") != "nas-certs":
+        fail(f"distributededgeclaim edge volumes are {list(vols)}")
+
+
 def check_refusals(tmp):
     for name, values, message in REFUSED:
         r = helm("template", "-f", values_file(tmp, "refused", values))
@@ -380,6 +528,7 @@ def main():
         rendered = check_scenarios(tmp)
         if len(rendered) == len(SCENARIOS):
             check_render(rendered)
+            check_distributed(rendered)
         check_refusals(tmp)
         check_ip_domains(tmp)
         check_notes(tmp)

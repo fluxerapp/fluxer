@@ -1,5 +1,37 @@
 {{- $v := .Values }}
 {{- $fullname := include "fluxer.fullname" . }}
+{{- if eq (include "fluxer.distributed" .) "true" }}
+Fluxer is starting in distributed mode at https://{{ include "fluxer.host" . }}, with one Deployment per service behind its own Service. Every Deployment rolls with maxSurge 1 and maxUnavailable 0, so upgrades and node drains keep serving.
+
+Watch the pods become ready
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }} -w
+
+If a pod doesn't become ready, its log says why
+  kubectl -n {{ .Release.Namespace }} logs deployment/{{ $fullname }}-api
+
+Objects of the release
+  kubectl -n {{ .Release.Namespace }} get deploy,svc,pdb -l app.kubernetes.io/instance={{ .Release.Name }}
+
+{{- if eq (include "fluxer.edgeMode" .) "bundled" }}
+Traffic reaches the edge pods through the Service {{ $fullname }}. Point {{ $v.domain }} at its address.
+  kubectl -n {{ .Release.Namespace }} get service {{ $fullname }}
+{{- else if $v.ingress.enabled }}
+Traffic goes to the edge pods through the Ingress {{ $fullname }}.{{ if $v.ingress.tls.enabled }} It expects a certificate for {{ $v.domain }} in the Secret {{ $v.ingress.tls.secretName | default (printf "%s-tls" $fullname) }}, from cert-manager or made by you.{{ end }}
+{{- else if $v.httpRoute.enabled }}
+Traffic goes to the edge pods through the HTTPRoute {{ $fullname }}.
+{{- else }}
+Nothing routes traffic to Fluxer yet. Send it to port 8080 of the Service {{ $fullname }}.
+{{- end }}
+{{- if eq $v.voice.mode "external" }}
+
+Calls need a LiveKit server. Add yours under Voice servers in the admin panel.
+{{- end }}
+
+Back up the external PostgreSQL and S3 storage yourself; distributed pods keep no data.
+
+Upgrade, with Helm 3.14 or later, Helm 4 included, and the new release in place of <version>
+  {{ include "fluxer.upgradeCommand" . | replace "{version}" "<version>" }}
+{{- else }}
 {{- if $v.maintenance }}
 Fluxer is in maintenance and does not start. Restore a backup into it
   kubectl -n {{ .Release.Namespace }} exec -i {{ $fullname }}-0 -- fluxerd restore - < fluxer-backup.tar.zst
@@ -70,4 +102,5 @@ Upgrade, with Helm 3.14 or later, Helm 4 included, and the new release in place 
 Fluxer backs up its database before every upgrade. After a helm rollback to an older release it stays up but not ready and logs the restore command to run with kubectl exec.
 
 A 0.x release can't be upgraded to this chart. Install this chart under a new release name and move the data with fluxerd import, as in https://docs.fluxer.com/operator/moving/#moving-from-the-0x-chart
+{{- end }}
 {{- end }}

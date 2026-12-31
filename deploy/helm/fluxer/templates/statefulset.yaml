@@ -1,4 +1,5 @@
 {{- include "fluxer.validate" . }}
+{{- if ne (include "fluxer.distributed" .) "true" }}
 {{- $v := .Values }}
 {{- $fullname := include "fluxer.fullname" . }}
 {{- $bundled := eq (include "fluxer.edgeMode" .) "bundled" }}
@@ -259,3 +260,4 @@ spec:
           requests:
             storage: {{ $v.persistence.size }}
   {{- end }}
+{{- end }}

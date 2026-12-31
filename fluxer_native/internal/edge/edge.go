@@ -39,31 +39,37 @@ func Quote(s string) string {
 const SystemBundle = "/etc/ssl/certs/ca-certificates.crt"
 
 type Config struct {
-	Site           string
-	TLS            string
-	Bind           string
-	HTTPPort       int
-	HTTPSPort      int
-	TrustedProxies string
-	Encode         string
-	Protocols      string
-	GlobalOptions  string
-	ACMEFirst      string
-	RootSite       string
-	RedirectTo     string
-	AdminBasePath  string
-	AdminSite      string
-	AdminEndpoint  string
-	MediaSite      string
-	Dir            string
-	CaddyDir       string
-	Static         string
-	LiveKit        bool
-	Container      bool
-	VoiceOnly      bool
-	FluxerVoice    bool
-	Voices         []VoiceRoute
-	Off            bool
+	Site            string
+	TLS             string
+	Bind            string
+	HTTPPort        int
+	HTTPSPort       int
+	TrustedProxies  string
+	Encode          string
+	Protocols       string
+	GlobalOptions   string
+	ACMEFirst       string
+	RootSite        string
+	RedirectTo      string
+	AdminBasePath   string
+	AdminSite       string
+	AdminEndpoint   string
+	MediaSite       string
+	Dir             string
+	CaddyDir        string
+	Static          string
+	LiveKit         bool
+	Container       bool
+	VoiceOnly       bool
+	FluxerVoice     bool
+	Voices          []VoiceRoute
+	Off             bool
+	APIUpstream     string
+	GatewayUpstream string
+	MediaUpstream   string
+	AdminUpstream   string
+	AppUpstream     string
+	LiveKitUpstream string
 }
 
 type VoiceRoute struct {
@@ -119,6 +125,13 @@ type page struct {
 
 var upstreamAddr = spec.Addr
 
+func upstream(configured string, fallbackPort int) string {
+	if configured != "" {
+		return configured
+	}
+	return upstreamAddr(fallbackPort)
+}
+
 func Render(c Config, m Mode) ([]byte, error) {
 	var b bytes.Buffer
 	if c.VoiceOnly {
@@ -129,13 +142,13 @@ func Render(c Config, m Mode) ([]byte, error) {
 		Config:       c,
 		Ready:        m == Ready,
 		Maintenance:  m == Maintenance,
-		API:          upstreamAddr(spec.PortAPI),
-		Gateway:      upstreamAddr(spec.PortGateway),
-		Media:        upstreamAddr(spec.PortMediaProxy),
-		Admin:        upstreamAddr(spec.PortAdmin),
-		AppProxy:     upstreamAddr(spec.PortAppProxy),
-		StaticAssets: upstreamAddr(spec.PortAppProxy),
-		LiveKitAddr:  upstreamAddr(spec.PortLiveKit),
+		API:          upstream(c.APIUpstream, spec.PortAPI),
+		Gateway:      upstream(c.GatewayUpstream, spec.PortGateway),
+		Media:        upstream(c.MediaUpstream, spec.PortMediaProxy),
+		Admin:        upstream(c.AdminUpstream, spec.PortAdmin),
+		AppProxy:     upstream(c.AppUpstream, spec.PortAppProxy),
+		StaticAssets: upstream(c.AppUpstream, spec.PortAppProxy),
+		LiveKitAddr:  upstream(c.LiveKitUpstream, spec.PortLiveKit),
 		DropIns:      matches(filepath.Join(c.CaddyDir, "*.caddy")),
 		SiteDropIns:  matches(filepath.Join(c.CaddyDir, "sites", "*.caddy")),
 	})

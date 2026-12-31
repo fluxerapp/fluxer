@@ -180,14 +180,25 @@ func (f *configFlags) children(cfg *config.Config) (children.Config, edge.Config
 		return children.Config{}, edge.Config{}, err
 	}
 	cc := children.Config{
-		Layout:   cfg.Layout,
-		Root:     root,
-		Self:     self,
-		Version:  releaseVersion(root),
-		Vars:     cfg.Env,
-		Host:     sizing.Detect(),
-		CaddyDir: cfg.CaddyDir,
-		CertsDir: cfg.CertsDir,
+		Layout:      cfg.Layout,
+		Root:        root,
+		Self:        self,
+		Version:     releaseVersion(root),
+		Vars:        cfg.Env,
+		Host:        sizing.Detect(),
+		CaddyDir:    cfg.CaddyDir,
+		CertsDir:    cfg.CertsDir,
+		Distributed: spec.Distributed(cfg.Env),
+	}
+	if cc.Distributed {
+		services, err := spec.SelectedServices(cfg.Env)
+		if err != nil {
+			return cc, edge.Config{}, err
+		}
+		cc.Services = services
+		if !services[spec.Edge] {
+			return cc, edge.Config{}, nil
+		}
 	}
 	ec, err := children.Edge(cc)
 	if err != nil {
@@ -333,12 +344,20 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 		return 1, err
 	}
 	voice := voiceOnly(cfg)
+	distributed := spec.Distributed(cfg.Env)
+	if distributed && voice {
+		return 1, fmt.Errorf("%s and %s cannot be combined", spec.DistributedEnv, spec.VoiceOnlyEnv)
+	}
 	root, err := children.ReleaseRoot(cf.root)
 	if err != nil {
 		return 1, err
 	}
 	release := releaseVersion(root)
-	if _, err := parseSchedule(cfg.Env); err != nil {
+	if distributed {
+		if s := strings.TrimSpace(cfg.Env["FLUXER_BACKUP_SCHEDULE"]); s != "" && s != "off" {
+			return 1, errors.New("FLUXER_BACKUP_SCHEDULE is not supported in distributed mode; back up the external database and object storage yourself")
+		}
+	} else if _, err := parseSchedule(cfg.Env); err != nil {
 		return 1, err
 	}
 	l := cfg.Layout
@@ -348,7 +367,7 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 	if err := os.MkdirAll(l.Runtime, 0o750); err != nil {
 		return 1, err
 	}
-	if !voice {
+	if !voice && !distributed {
 		stop, err := waitWhileDataIsNewer(l, release, out)
 		if err != nil {
 			return 1, err
@@ -362,11 +381,13 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 		return 1, err
 	}
 	defer lk.Release()
-	forget, err := recordRuntime(l)
-	if err != nil {
-		return 1, err
+	if !distributed {
+		forget, err := recordRuntime(l)
+		if err != nil {
+			return 1, err
+		}
+		defer forget()
 	}
-	defer forget()
 	ln, err := ctl.Listen(l.ControlSocket())
 	if err != nil {
 		return 1, err
@@ -382,6 +403,13 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 	}
 	if voice {
 		out.Logf(logs.PrioInfo, "voice-only mode, running only the voice servers in %s", children.VoiceDir(children.Config{CaddyDir: cfg.CaddyDir}))
+	} else if distributed {
+		if err := checkBundled(cfg, filepath.Join(root, "bin")); err != nil {
+			return 1, err
+		}
+		if missing := secrets.Missing(cfg.Env); len(missing) > 0 {
+			out.Logf(logs.PrioWarning, "distributed mode creates no secrets, and these are not set: %s", strings.Join(missing, ", "))
+		}
 	} else {
 		if err := checkBundled(cfg, filepath.Join(root, "bin")); err != nil {
 			return 1, err
@@ -399,30 +427,40 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	_, skipped := children.VoiceServers(cc)
-	for _, err := range skipped {
-		out.Logf(logs.PrioWarning, "skipping %v", err)
+	if !distributed {
+		_, skipped := children.VoiceServers(cc)
+		for _, err := range skipped {
+			out.Logf(logs.PrioWarning, "skipping %v", err)
+		}
 	}
-	held, err := otherInstance(specs)
-	if err != nil {
-		return 1, err
-	}
-	for _, w := range held {
-		out.Logf(logs.PrioWarning, "%s", w)
+	if !distributed {
+		held, err := otherInstance(specs)
+		if err != nil {
+			return 1, err
+		}
+		for _, w := range held {
+			out.Logf(logs.PrioWarning, "%s", w)
+		}
 	}
 	for _, w := range children.Ignored(cfg.Env) {
 		out.Logf(logs.PrioWarning, "%s", w)
 	}
-	front := &edgeState{cfg: edgeCfg, out: out}
-	front.dropInternalCert()
-	if err := front.apply(); err != nil {
-		return 1, err
+	var front *edgeState
+	if !distributed || cc.Services[spec.Edge] {
+		front = &edgeState{cfg: edgeCfg, out: out}
+		front.dropInternalCert()
+		if distributed {
+			front.ready = true
+		}
+		if err := front.apply(); err != nil {
+			return 1, err
+		}
+		defer front.stop()
 	}
-	defer front.stop()
 	if err := supervise.ClearAmbientCaps(); err != nil {
 		return 1, fmt.Errorf("clear ambient capabilities: %w", err)
 	}
-	if cc.CABundle != "" {
+	if front != nil && cc.CABundle != "" {
 		if err := edge.TrustBundle(edgeCfg, edge.SystemBundle, cc.CABundle); err != nil {
 			return 1, err
 		}
@@ -445,10 +483,12 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 		Out:    out,
 		Timing: timing,
 		OnReady: func(ready bool) {
-			if err := front.setReady(ready); err != nil {
-				readyErr.Store(err)
-				cancel()
-				return
+			if front != nil && !distributed {
+				if err := front.setReady(ready); err != nil {
+					readyErr.Store(err)
+					cancel()
+					return
+				}
 			}
 			if ready && !notified.Swap(true) {
 				if err := notify.Ready(); err != nil {
@@ -461,10 +501,18 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 		return 1, err
 	}
 
-	hooks := ctl.Hooks{Maintenance: front.setMaintenance, JetStream: func(bool) error { return errors.New("voice-only mode runs no JetStream") }}
+	hooks := ctl.Hooks{
+		Maintenance: func(on bool) error {
+			if front == nil {
+				return errors.New("this pod runs no edge")
+			}
+			return front.setMaintenance(on)
+		},
+		JetStream: func(bool) error { return errors.New("this pod runs no JetStream") },
+	}
 	checker := newUpdateChecker(cf, root, l, out)
 	var natsOpts natsembed.Options
-	if !voice {
+	if !voice && (!distributed || cc.Services[spec.NATS]) {
 		natsOpts, err = children.NATS(cc)
 		if err != nil {
 			return 1, err
@@ -479,25 +527,38 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 			nats.WaitForShutdown()
 		}()
 		hooks.JetStream = nats.SetJetStream
-		hooks.Update = checker.Hook
+		if !distributed {
+			hooks.Update = checker.Hook
+		}
 	}
 
-	var reloadMu sync.Mutex
-	reload := func(ctx context.Context) (spec.Reloaded, error) {
-		reloadMu.Lock()
-		defer reloadMu.Unlock()
-		return reloadDaemon(ctx, cf, sup, front, natsOpts)
-	}
-	hooks.Reload = reload
-	hooks.ReloadChild = func(ctx context.Context, name string) error {
-		reloadMu.Lock()
-		defer reloadMu.Unlock()
-		return reloadChild(ctx, cf, sup, name)
+	var reload func(context.Context) (spec.Reloaded, error)
+	if distributed {
+		reload = func(context.Context) (spec.Reloaded, error) {
+			return spec.Reloaded{}, errors.New("reload is disabled in distributed mode; roll the pods to apply new configuration")
+		}
+		hooks.Reload = reload
+		hooks.ReloadChild = func(context.Context, string) error {
+			return errors.New("reload is disabled in distributed mode; roll the pods to apply new configuration")
+		}
+	} else {
+		var reloadMu sync.Mutex
+		reload = func(ctx context.Context) (spec.Reloaded, error) {
+			reloadMu.Lock()
+			defer reloadMu.Unlock()
+			return reloadDaemon(ctx, cf, sup, front, natsOpts)
+		}
+		hooks.Reload = reload
+		hooks.ReloadChild = func(ctx context.Context, name string) error {
+			reloadMu.Lock()
+			defer reloadMu.Unlock()
+			return reloadChild(ctx, cf, sup, name)
+		}
 	}
 	control.Set(ctl.Handler(sup, hooks))
 	go notify.Watchdog(context.WithoutCancel(ctx), func() { sup.Health() })
 	go reportStatus(ctx, sup)
-	if !voice {
+	if !voice && !distributed {
 		go runSchedule(ctx, cf, root, sup, out)
 		go runUpdateCheck(ctx, checker, release)
 	}
@@ -508,6 +569,10 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 	go func() {
 		for sig := range sigs {
 			if sig == syscall.SIGHUP {
+				if distributed {
+					out.Logf(logs.PrioInfo, "SIGHUP: ignored, reload is disabled in distributed mode")
+					continue
+				}
 				out.Logf(logs.PrioInfo, "SIGHUP: reloading the configuration")
 				res, err := reload(ctx)
 				switch {
@@ -525,7 +590,7 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 			if supervisesFluxerVoice(sup.Ps()) {
 				edgeOutlivesChildren.Store(true)
 				notify.Stopping()
-			} else {
+			} else if front != nil {
 				front.stop()
 			}
 			cancel()
@@ -533,7 +598,7 @@ func runDaemon(args []string, out *logs.Output) (int, error) {
 	}()
 
 	runErr := sup.Run(ctx)
-	if edgeOutlivesChildren.Load() {
+	if edgeOutlivesChildren.Load() && front != nil {
 		front.stop()
 	}
 	if err, ok := readyErr.Load().(error); ok {
@@ -1484,13 +1549,15 @@ func cmdCheckConfig(args []string) error {
 			return err
 		}
 	}
-	for _, m := range edge.Modes {
-		body, err := edge.Render(ec, m)
-		if err != nil {
-			return err
-		}
-		if _, err := edge.Adapt(body); err != nil {
-			return err
+	if !cc.Distributed || cc.Services[spec.Edge] {
+		for _, m := range edge.Modes {
+			body, err := edge.Render(ec, m)
+			if err != nil {
+				return err
+			}
+			if _, err := edge.Adapt(body); err != nil {
+				return err
+			}
 		}
 	}
 	m, err := spec.ResolveModes(cfg.Env, cfg.Layout.Data)

@@ -17,6 +17,9 @@ spec:
   publishNotReadyAddresses: true
   selector:
     {{- include "fluxer.selectorLabels" . | nindent 4 }}
+    {{- if eq (include "fluxer.distributed" .) "true" }}
+    app.kubernetes.io/component: edge
+    {{- end }}
   {{- if contains ":" $v.domain }}
   ipFamilyPolicy: PreferDualStack
   {{- end }}

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -100,4 +101,35 @@ func listenUpstream(t *testing.T, addr string) *http.Server {
 	go srv.Serve(ln)
 	t.Cleanup(func() { srv.Close() })
 	return srv
+}
+
+func TestRenderUpstreams(t *testing.T) {
+	c, _ := testConfig(t)
+	body, err := Render(c, Ready)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), spec.Addr(spec.PortAPI)) {
+		t.Error("default render does not proxy to the loopback api")
+	}
+
+	c.APIUpstream = "api.default.svc.cluster.local:18080"
+	c.GatewayUpstream = "gateway.default.svc.cluster.local:18081"
+	c.MediaUpstream = "media-proxy.default.svc.cluster.local:18082"
+	c.AdminUpstream = "admin.default.svc.cluster.local:18083"
+	c.AppUpstream = "app-proxy.default.svc.cluster.local:18084"
+	c.LiveKitUpstream = "livekit.default.svc.cluster.local:7880"
+	c.LiveKit = true
+	body, err = Render(c, Ready)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{c.APIUpstream, c.GatewayUpstream, c.MediaUpstream, c.AdminUpstream, c.AppUpstream, c.LiveKitUpstream} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("render with upstreams does not mention %s", want)
+		}
+	}
+	if strings.Contains(string(body), spec.Addr(spec.PortAPI)) {
+		t.Error("render with an api upstream still proxies to the loopback api")
+	}
 }

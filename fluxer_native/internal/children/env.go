@@ -29,15 +29,26 @@ func nativeNoProxy() string {
 }
 
 type Config struct {
-	Layout   spec.Layout
-	Root     string
-	Self     string
-	Version  string
-	Vars     map[string]string
-	Host     sizing.Host
-	CaddyDir string
-	CertsDir string
-	CABundle string
+	Layout      spec.Layout
+	Root        string
+	Self        string
+	Version     string
+	Vars        map[string]string
+	Host        sizing.Host
+	CaddyDir    string
+	CertsDir    string
+	CABundle    string
+	Distributed bool
+	Services    map[string]bool
+}
+
+func (c Config) distributed() bool { return c.Distributed }
+
+func (c Config) selected(svc string) bool {
+	if !c.Distributed {
+		return true
+	}
+	return c.Services[svc]
 }
 
 var imageEnv = map[string]map[string]string{
@@ -194,8 +205,12 @@ func portOrigin(v map[string]string) string {
 }
 
 func (c Config) inputs() map[string]string {
+	in := map[string]string{}
+	if c.distributed() {
+		return in
+	}
 	nats := "nats://" + spec.Addr(spec.PortNATS)
-	in := map[string]string{
+	in = map[string]string{
 		"FLUXER_NATS_URL":            nats,
 		"FLUXER_NATS_JETSTREAM_URL":  nats,
 		"FLUXER_SVC_NATS_URL":        nats,
@@ -261,8 +276,10 @@ func (c Config) native(svc string, env spec.Env, m spec.Modes) error {
 	}
 	only("NO_PROXY", noProxy)
 	only("no_proxy", noProxy)
-	only("FLUXER_INTERNAL_API_ENDPOINT", spec.URL(spec.PortAPI))
-	only("FLUXER_INTERNAL_MEDIA_PROXY_ENDPOINT", spec.URL(spec.PortMediaProxy))
+	if !c.distributed() {
+		only("FLUXER_INTERNAL_API_ENDPOINT", spec.URL(spec.PortAPI))
+		only("FLUXER_INTERNAL_MEDIA_PROXY_ENDPOINT", spec.URL(spec.PortMediaProxy))
+	}
 	if m.Storage == spec.StorageFilesystem {
 		only("FLUXER_S3_ENDPOINT", "")
 		only("FLUXER_S3_PUBLIC_ENDPOINT", "")
@@ -286,7 +303,11 @@ func (c Config) native(svc string, env spec.Env, m spec.Modes) error {
 		only(spec.KVURLEnv, "")
 	}
 	listen := func(hostKey, portKey string, port int) {
-		env[hostKey] = spec.Loopback
+		host := spec.Loopback
+		if c.distributed() {
+			host = spec.AnyAddress
+		}
+		env[hostKey] = host
 		env[portKey] = strconv.Itoa(port)
 	}
 	switch svc {
@@ -317,19 +338,25 @@ func (c Config) native(svc string, env spec.Env, m spec.Modes) error {
 		env["XDG_CACHE_HOME"] = c.Layout.Tmp(svc)
 	case spec.Admin:
 		listen("FLUXER_ADMIN_HOST", "FLUXER_ADMIN_PORT", spec.PortAdmin)
-		env["FLUXER_API_ENDPOINT"] = spec.URL(spec.PortAPI)
+		if !c.distributed() {
+			env["FLUXER_API_ENDPOINT"] = spec.URL(spec.PortAPI)
+		}
 		env[spec.UpdateStatePathEnv] = updates.FilePath(c.Layout.Data)
 	case spec.AppProxy:
 		listen("FLUXER_APP_PROXY_HOST", "FLUXER_APP_PROXY_PORT", spec.PortAppProxy)
-		env["DISCOVERY_UPSTREAM_URL"] = spec.URL(spec.PortAPI) + "/.well-known/fluxer"
+		if !c.distributed() {
+			env["DISCOVERY_UPSTREAM_URL"] = spec.URL(spec.PortAPI) + "/.well-known/fluxer"
+		}
 		env["FLUXER_STATIC_DIR"] = filepath.Join(c.Root, "app", "static")
 	case spec.Push:
 		listen("FLUXER_PUSH_SERVICE_HOST", "FLUXER_PUSH_SERVICE_PORT", spec.PortPush)
 	case spec.Snowflakes, spec.Users, spec.Messages, spec.Gifs, spec.Unfurl:
 		listen("FLUXER_SVC_LISTEN_HOST", "FLUXER_SVC_PORT", svcPorts[svc])
-		if svc == spec.Unfurl {
+		if svc == spec.Unfurl && !c.distributed() {
 			env["FLUXER_MEDIA_PROXY_ENDPOINT"] = spec.URL(spec.PortMediaProxy)
 		}
+	case spec.Worker:
+		env[spec.WorkerHeartbeatEnv] = c.Layout.WorkerHeartbeatOf(spec.Worker)
 	case spec.Meilisearch:
 		env["MEILI_HTTP_ADDR"] = spec.Addr(spec.PortMeilisearch)
 	case spec.LiveKit:

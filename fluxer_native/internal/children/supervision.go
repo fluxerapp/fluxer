@@ -46,6 +46,7 @@ var childHealth = map[string]healthExprs{
 		retries:     "${FLUXER_SEAWEEDFS_HEALTHCHECK_RETRIES:-20}",
 	},
 	spec.API:     appHealth,
+	spec.Worker:  appHealth,
 	spec.Gateway: appHealth,
 	spec.MediaProxy: {
 		interval:    "${FLUXER_MEDIA_PROXY_HEALTHCHECK_INTERVAL:-30s}",
@@ -148,17 +149,25 @@ var ignoredVars = map[string]string{
 }
 
 func Ignored(vars map[string]string) []string {
+	distributed := spec.Distributed(vars)
 	var out []string
 	for _, k := range slices.Sorted(maps.Keys(vars)) {
 		if strings.TrimSpace(vars[k]) == "" {
 			continue
 		}
 		if why, ok := ignoredVars[k]; ok {
+			if distributed && (k == "FLUXER_NATS_URL" || k == "FLUXER_NATS_JETSTREAM_URL") {
+				continue
+			}
 			out = append(out, k+" is ignored, because "+why)
 			continue
 		}
 		if slices.ContainsFunc(ignoredPrefixes, func(p string) bool { return strings.HasPrefix(k, p) }) {
-			out = append(out, k+" is ignored, because the worker runs inside the api process")
+			why := "the worker runs inside the api process"
+			if distributed {
+				why = "the worker runs in its own pod, so pass it as FLUXER_NATIVE_WORKER__" + k + " to the worker pod instead"
+			}
+			out = append(out, k+" is ignored, because "+why)
 		}
 	}
 	return out

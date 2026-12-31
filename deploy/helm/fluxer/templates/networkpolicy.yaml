@@ -2,6 +2,29 @@
 {{- include "fluxer.validate" . }}
 {{- $v := .Values }}
 {{- $voice := include "fluxer.voicePorts" . | fromJson }}
+{{- if eq (include "fluxer.distributed" .) "true" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "fluxer.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "fluxer.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "fluxer.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "fluxer.selectorLabels" . | nindent 14 }}
+        {{- with $v.networkPolicy.from }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- else }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -44,4 +67,5 @@ spec:
         - port: {{ $voice.udp }}
           protocol: UDP
     {{- end }}
+{{- end }}
 {{- end }}

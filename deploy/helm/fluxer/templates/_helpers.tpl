@@ -31,6 +31,14 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- .Values.image.tag | default .Chart.AppVersion }}
 {{- end }}
 
+{{- define "fluxer.distributed" -}}
+{{- eq .Values.architecture "distributed" -}}
+{{- end }}
+
+{{- define "fluxer.svcName" -}}
+{{- printf "%s-%s" (include "fluxer.fullname" .root) .svc | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+
 {{- define "fluxer.image" -}}
 {{- if .Values.image.digest }}
 {{- printf "%s@%s" .Values.image.repository .Values.image.digest }}
@@ -78,6 +86,11 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
   "FLUXER_DATA_DIR" "persistence"
   "FLUXER_CONTAINER" "image"
   "FLUXER_INSTALL_METHOD" "config.FLUXER_UPGRADE_COMMAND" }}
+{{- if eq $v.architecture "distributed" }}
+{{- $_ := set $owned "FLUXER_DISTRIBUTED" "architecture" }}
+{{- $_ := set $owned "FLUXER_RUST_PROCESS" "architecture" }}
+{{- $_ := set $owned "FLUXER_MEILISEARCH_BUNDLED" "config.FLUXER_SEARCH_URL" }}
+{{- end }}
 {{- range $k, $_ := $v.config }}
 {{- with get $owned $k }}
 {{- fail (printf "config.%s is set by the chart. Use %s instead." $k .) }}
@@ -126,6 +139,13 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- else }}
 {{- $_ := set $c $k (toString $val) }}
 {{- end }}
+{{- end }}
+{{- if eq $v.architecture "distributed" }}
+{{- $_ := set $c "FLUXER_DISTRIBUTED" "true" }}
+{{- $_ := set $c "FLUXER_RUST_PROCESS" "per-service" }}
+{{- $_ := set $c "FLUXER_INTERNAL_API_ENDPOINT" (printf "http://%s:18080" (include "fluxer.svcName" (dict "root" . "svc" "api"))) }}
+{{- $_ := set $c "FLUXER_INTERNAL_MEDIA_PROXY_ENDPOINT" (printf "http://%s:18082" (include "fluxer.svcName" (dict "root" . "svc" "media-proxy"))) }}
+{{- $_ := set $c "FLUXER_MEILISEARCH_BUNDLED" "false" }}
 {{- end }}
 {{- toYaml $c }}
 {{- end }}
@@ -221,6 +241,58 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if $legacy }}
 {{- fail (printf "%s are values of the 0.x chart, so this release or values file is from the 0.x chart. Install this chart under a new release name and move the data with fluxerd import. See https://docs.fluxer.com/operator/moving/#moving-from-the-0x-chart" (join ", " $legacy)) }}
 {{- end }}
+{{- if eq .Values.architecture "distributed" }}
+{{- include "fluxer.validateDistributed" . }}
+{{- end }}
+{{- end }}
+
+{{- define "fluxer.validateDistributed" -}}
+{{- $v := .Values }}
+{{- if not $v.existingSecret }}
+{{- fail "architecture is distributed, and distributed pods mint no secrets, so set existingSecret to a Secret that holds every key listed under Settings and secrets in the README" }}
+{{- end }}
+{{- if and (not $v.postgres.externalSecret) (not (hasKey $v.config "FLUXER_POSTGRES_URL")) }}
+{{- fail "architecture is distributed, so PostgreSQL must be external: set postgres.externalSecret or config.FLUXER_POSTGRES_URL" }}
+{{- end }}
+{{- if and (not (hasKey $v.config "FLUXER_KV_URL")) (ne (get $v.config "FLUXER_KV_MODE" | default "standalone" | toString) "postgres") }}
+{{- fail "architecture is distributed, so set config.FLUXER_KV_URL to your Valkey or Redis, or config.FLUXER_KV_MODE to postgres" }}
+{{- end }}
+{{- if not (hasKey $v.config "FLUXER_NATS_URL") }}
+{{- fail "architecture is distributed, so set config.FLUXER_NATS_URL to your NATS server with JetStream enabled" }}
+{{- end }}
+{{- if not (hasKey $v.config "FLUXER_S3_ENDPOINT") }}
+{{- fail "architecture is distributed, so set config.FLUXER_S3_ENDPOINT to your S3 storage" }}
+{{- end }}
+{{- if and (not (hasKey $v.config "FLUXER_SEARCH_URL")) (ne (get $v.config "FLUXER_SEARCH_ENGINE" | default "meilisearch" | toString) "none") }}
+{{- fail "architecture is distributed, so set config.FLUXER_SEARCH_URL to your search server, or config.FLUXER_SEARCH_ENGINE to none" }}
+{{- end }}
+{{- if eq $v.voice.mode "bundled" }}
+{{- fail "architecture is distributed runs no LiveKit in a pod, so set voice.mode to external or off" }}
+{{- end }}
+{{- if and (eq $v.voice.mode "external") (not (hasKey $v.config "FLUXER_LIVEKIT_INTERNAL_URL")) }}
+{{- fail "voice.mode is external, so set config.FLUXER_LIVEKIT_INTERNAL_URL to the http address of your LiveKit server" }}
+{{- end }}
+{{- if $v.backup.schedule }}
+{{- fail "architecture is distributed keeps no data of its own, so backup.schedule does not apply; back up the external PostgreSQL and S3 storage yourself" }}
+{{- end }}
+{{- if $v.maintenance }}
+{{- fail "maintenance starts one pod without Fluxer, which distributed mode does not have; restore into the external services instead" }}
+{{- end }}
+{{- if $v.persistence.existingClaim }}
+{{- fail "architecture is distributed keeps no data claim, so persistence.existingClaim does not apply" }}
+{{- end }}
+{{- if $v.backup.persistence.enabled }}
+{{- fail "architecture is distributed keeps no backup volume, so backup.persistence does not apply" }}
+{{- end }}
+{{- $storage := get $v.config "FLUXER_STORAGE_BACKEND" | default "s3" | toString }}
+{{- if ne $storage "s3" }}
+{{- fail (printf "architecture is distributed stores uploads in S3, so config.FLUXER_STORAGE_BACKEND must be s3, not %s" $storage) }}
+{{- end }}
+{{- range $k := list "FLUXER_INTERNAL_API_ENDPOINT" "FLUXER_INTERNAL_MEDIA_PROXY_ENDPOINT" }}
+{{- if hasKey $v.config $k }}
+{{- fail (printf "config.%s is derived from the release name in distributed mode, so the chart sets it" $k) }}
+{{- end }}
+{{- end }}
 {{- end }}
 
 {{- define "fluxer.annotations" -}}
@@ -233,4 +305,258 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 {{- end }}
 {{- toYaml $out }}
+{{- end }}
+
+{{- define "fluxer.appWorkload" -}}
+{{- $root := .root }}
+{{- $v := $root.Values }}
+{{- $fullname := include "fluxer.fullname" $root }}
+{{- $name := .name }}
+{{- $svcName := include "fluxer.svcName" (dict "root" $root "svc" $name) }}
+{{- $cfg := index $v.distributed.services $name | default dict }}
+{{- $replicas := int ($cfg.replicas | default (.replicas | default 1)) }}
+{{- $grace := int ($cfg.terminationGracePeriodSeconds | default (.grace | default $v.terminationGracePeriodSeconds)) }}
+{{- $resources := $cfg.resources | default (.resources | default $v.resources) }}
+{{- $pdb := $cfg.pdb | default dict }}
+{{- if and (gt $replicas 1) (not $pdb) }}
+{{- $pdb = dict "maxUnavailable" 1 }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $svcName }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "fluxer.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  replicas: {{ $replicas }}
+  revisionHistoryLimit: 3
+  {{- if .strategy }}
+  strategy:
+    {{- toYaml .strategy | nindent 4 }}
+  {{- else }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "fluxer.selectorLabels" $root | nindent 6 }}
+      app.kubernetes.io/component: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "fluxer.selectorLabels" $root | nindent 8 }}
+        app.kubernetes.io/component: {{ $name }}
+        {{- with $v.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        checksum/config: {{ include "fluxer.config" $root | sha256sum }}
+        {{- with $v.podAnnotations }}
+        {{- include "fluxer.annotations" . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: {{ $grace }}
+      {{- with $v.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        {{- with $v.runAsUser }}
+        runAsUser: {{ . }}
+        {{- end }}
+        {{- with $v.runAsGroup }}
+        runAsGroup: {{ . }}
+        {{- end }}
+        {{- with $v.fsGroup }}
+        fsGroup: {{ . }}
+        {{- end }}
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with $v.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.initContainers }}
+      initContainers:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "fluxer.image" $root }}
+          imagePullPolicy: {{ $v.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: {{ $fullname }}
+            {{- with $v.existingSecret }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+          env:
+            - name: FLUXER_SERVICES
+              value: {{ $name | quote }}
+            {{- with $v.postgres.externalSecret }}
+            - name: FLUXER_POSTGRES_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ $v.postgres.externalSecretKey }}
+            {{- end }}
+            {{- with .env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- with $v.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if .port }}
+          ports:
+            - name: http
+              containerPort: {{ .port }}
+              protocol: TCP
+          {{- end }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          startupProbe:
+            exec:
+              command: ["/opt/fluxer/current/bin/fluxerd", "health", "--live"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            exec:
+              command: ["/opt/fluxer/current/bin/fluxerd", "health", "--live"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["/opt/fluxer/current/bin/fluxerd", "health"]
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
+          {{- with $resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/fluxer
+            - name: run
+              mountPath: /run/fluxer
+            - name: tmp
+              mountPath: /tmp
+            - name: shm
+              mountPath: /dev/shm
+            {{- with $v.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+        {{- with $v.extraContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ $v.shmSize }}
+        {{- with $v.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- if .port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $svcName }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "fluxer.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "fluxer.selectorLabels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+  ports:
+    - name: http
+      port: {{ .port }}
+      targetPort: http
+      protocol: TCP
+{{- if .headless }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $svcName }}-headless
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "fluxer.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    {{- include "fluxer.selectorLabels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+  ports:
+    - name: http
+      port: {{ .port }}
+      targetPort: http
+      protocol: TCP
+{{- end }}
+{{- end }}
+{{- if $pdb }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $svcName }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "fluxer.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  {{- if hasKey $pdb "minAvailable" }}
+  minAvailable: {{ $pdb.minAvailable }}
+  {{- end }}
+  {{- if hasKey $pdb "maxUnavailable" }}
+  maxUnavailable: {{ $pdb.maxUnavailable }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "fluxer.selectorLabels" $root | nindent 6 }}
+      app.kubernetes.io/component: {{ $name }}
+{{- end }}
 {{- end }}

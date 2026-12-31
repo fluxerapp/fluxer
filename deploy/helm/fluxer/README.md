@@ -2,6 +2,8 @@
 
 This chart runs Fluxer as one pod from the `ghcr.io/fluxerapp/fluxer` image. fluxerd runs everything inside it, PostgreSQL, the API, the gateway, search, voice and the web front. The chart needs no subcharts, CronJobs or RBAC and creates no Secrets. `helm template`, Argo CD and Flux CD render it the same way as `helm install`.
 
+With `architecture: distributed` the chart instead runs one Deployment per service, each with its own replicas behind a Service, for high availability and zero-downtime rolling updates. That mode needs external PostgreSQL, Valkey, NATS, S3, search and LiveKit, and a Secret with every key, as described under [High availability](#high-availability-one-pod-per-service).
+
 ## Install
 
 You need Kubernetes 1.29 or newer, a default StorageClass and a domain name or an IP address for Fluxer.
@@ -58,9 +60,49 @@ voice:
     udp: 41882
 ```
 
+## High availability: one pod per service
+
+`architecture: distributed` breaks the monolith pod into one Deployment per service: `edge`, `api`, `worker`, `gateway`, `media-proxy`, `app-proxy`, `admin`, `push`, `snowflakes`, `users`, `messages`, `gifs` and `unfurl`. Each gets a Service, and every Deployment rolls with `maxSurge: 1` and `maxUnavailable: 0`, so a `helm upgrade` starts new pods before stopping old ones and the instance keeps serving throughout. Services with more than one replica also get a PodDisruptionBudget with `maxUnavailable: 1`, so node drains keep one pod up. Set `distributed.services.<name>.replicas` to scale each service; every service also takes optional `resources`, `pdb.minAvailable`, `pdb.maxUnavailable` and `terminationGracePeriodSeconds` keys. One exception: `snowflakes` rolls with `Recreate`, because its worker guard lets only one instance hand out IDs at a time, so a surging rollout would deadlock; ID generation pauses for the few seconds its pod restarts.
+
+The API's background worker runs as its own `worker` Deployment instead of inside the API pods, so scaling the API does not duplicate cron jobs; workers share the job queue in NATS JetStream, and cron enqueue is deduplicated through the shared KV. The gateway pods cluster with each other over the headless Service `<fullname>-gateway-headless` and drain their sessions onto their peers when they stop, which is what makes gateway rolls hitless for connected clients. `distributed.clusterDomain` sets the DNS suffix used in that discovery name.
+
+Distributed mode has hard requirements, and the chart refuses to render without them:
+
+- `existingSecret` must name a Secret that holds every key fluxerd would otherwise mint on first start, because distributed pods mint nothing and keep no data volume: `FLUXER_S3_ACCESS_KEY`, `FLUXER_S3_SECRET_KEY`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `MEILI_MASTER_KEY`, `FLUXER_SUDO_MODE_SECRET`, `FLUXER_CONNECTION_INITIATION_SECRET`, `FLUXER_PROFILE_PSEUDONYM_SECRET`, `FLUXER_ADDRESS_HASH_SECRET`, `FLUXER_GATEWAY_RPC_AUTH_TOKEN`, `FLUXER_ERLANG_COOKIE`, `FLUXER_MEDIA_PROXY_SECRET_KEY`, `FLUXER_MEDIA_PROXY_UPLOAD_RELAY_SECRET_BASE64`, `FLUXER_ADMIN_SECRET_KEY_BASE`, `FLUXER_ADMIN_OAUTH_CLIENT_SECRET`, `FLUXER_ACTIVITYPUB_SIGNING_KEY_BASE64`, `FLUXER_VAPID_PUBLIC_KEY`, `FLUXER_VAPID_PRIVATE_KEY`, `FLUXER_NATS_AUTH_TOKEN`, `FLUXER_SETUP_TOKEN`, and `POSTGRES_PASSWORD` and `FLUXER_VALKEY_PASSWORD` when the matching bundled service is still in use. Generate them once and reuse the same Secret for every upgrade; changing a key signs out sessions or invalidates stored data.
+- PostgreSQL is external: `postgres.externalSecret` or `config.FLUXER_POSTGRES_URL`.
+- Valkey or Redis is external: `config.FLUXER_KV_URL`, or `config.FLUXER_KV_MODE: postgres` to keep the KV in the external PostgreSQL.
+- NATS with JetStream is external: `config.FLUXER_NATS_URL`, with its token in the Secret as `FLUXER_NATS_AUTH_TOKEN`.
+- S3 storage is external: `config.FLUXER_S3_ENDPOINT`, with `FLUXER_S3_ACCESS_KEY` and `FLUXER_S3_SECRET_KEY` in the Secret.
+- Search is external: `config.FLUXER_SEARCH_URL`, or `config.FLUXER_SEARCH_ENGINE: none`.
+- `voice.mode` must be `external` (with `config.FLUXER_LIVEKIT_INTERNAL_URL` pointing at your LiveKit) or `off`; no LiveKit runs in a pod.
+
+The pods keep no persistent data: `persistence`, `backup.schedule`, `backup.persistence` and `maintenance` do not apply and the chart refuses them. Back up the external PostgreSQL and S3 storage yourself. Each pod gets an emptyDir for scratch. The one exception is the edge's TLS state (ACME certificates, local CA) at `/var/lib/fluxer/edge`: without a volume it lives only as long as the pod, so set `distributed.services.edge.persistence.enabled` to keep it on a PersistentVolumeClaim (kept after uninstall), or terminate TLS at your load balancer and use `proxy` mode. With several edge replicas on different nodes, the claim needs an access mode and StorageClass that allow multi-node attachment, such as `ReadWriteMany` on NFS or CephFS; `existingClaim` uses a claim you made yourself. Uploads go to the external S3, so any media-proxy and api replica can serve them.
+
+```yaml
+domain: chat.yourdomain.org
+architecture: distributed
+existingSecret: fluxer-secrets
+postgres:
+  externalSecret: db-app
+config:
+  FLUXER_KV_URL: redis://:password@valkey.databases.svc.cluster.local:6379/0
+  FLUXER_NATS_URL: nats://nats.databases.svc.cluster.local:4222
+  FLUXER_S3_ENDPOINT: http://minio.databases.svc.cluster.local:9000
+  FLUXER_SEARCH_URL: http://meilisearch.databases.svc.cluster.local:7700
+  FLUXER_LIVEKIT_INTERNAL_URL: http://livekit.voice.svc.cluster.local:7880
+voice:
+  mode: external
+distributed:
+  services:
+    api:
+      replicas: 3
+    gateway:
+      replicas: 2
+```
+
 ## Settings and secrets
 
-Fluxer creates its own passwords and keys the first time it starts and keeps them on the data volume. The chart needs no Secret for them. Everything else is a setting with the same name as in `fluxer.env` for Docker and systemd, listed at <https://docs.fluxer.com/operator/settings/>. Put settings in `config`, and put passwords in a Secret you manage and set its name in `existingSecret`.
+Fluxer creates its own passwords and keys the first time it starts and keeps them on the data volume. The chart needs no Secret for them. In `distributed` mode it creates none, and `existingSecret` must hold every key, as listed under [High availability](#high-availability-one-pod-per-service). Everything else is a setting with the same name as in `fluxer.env` for Docker and systemd, listed at <https://docs.fluxer.com/operator/settings/>. Put settings in `config`, and put passwords in a Secret you manage and set its name in `existingSecret`.
 
 ```yaml
 domain: chat.yourdomain.org
@@ -214,6 +256,27 @@ kubectl -n fluxer delete secret fluxer-env fluxer-unfurl-env
 | Name | Description | Default |
 | --- | --- | --- |
 | `domain` | The domain or IP address people open, without `https://`. Required | `""` |
+| `architecture` | `monolith` runs everything in one pod, `distributed` runs one Deployment per service with external stateful services | `monolith` |
+| `distributed.clusterDomain` | The cluster DNS suffix for the gateway's peer discovery name, in distributed mode | `cluster.local` |
+| `distributed.services.edge.replicas` | Replicas of the edge Deployment, in distributed mode | `2` |
+| `distributed.services.edge.persistence.enabled` | Keep the edge's TLS certificates on a PersistentVolumeClaim mounted at `/var/lib/fluxer/edge`, in distributed mode | `false` |
+| `distributed.services.edge.persistence.size` | Size of the edge certificate claim | `1Gi` |
+| `distributed.services.edge.persistence.storageClass` | StorageClass of the edge certificate claim. Empty uses the default | `""` |
+| `distributed.services.edge.persistence.existingClaim` | An existing PersistentVolumeClaim for the edge certificates, in place of the chart's own | `""` |
+| `distributed.services.edge.persistence.accessModes` | Access modes of the edge certificate claim. Use `ReadWriteMany` with several replicas on different nodes | `["ReadWriteOnce"]` |
+| `distributed.services.edge.persistence.annotations` | Annotations on the edge certificate claim | `{}` |
+| `distributed.services.api.replicas` | Replicas of the api Deployment, in distributed mode | `2` |
+| `distributed.services.worker.replicas` | Replicas of the worker Deployment, in distributed mode | `1` |
+| `distributed.services.gateway.replicas` | Replicas of the gateway Deployment, in distributed mode | `2` |
+| `distributed.services.media-proxy.replicas` | Replicas of the media-proxy Deployment, in distributed mode | `2` |
+| `distributed.services.app-proxy.replicas` | Replicas of the app-proxy Deployment, in distributed mode | `1` |
+| `distributed.services.admin.replicas` | Replicas of the admin Deployment, in distributed mode | `1` |
+| `distributed.services.push.replicas` | Replicas of the push Deployment, in distributed mode | `1` |
+| `distributed.services.snowflakes.replicas` | Replicas of the snowflakes Deployment, in distributed mode | `1` |
+| `distributed.services.users.replicas` | Replicas of the users Deployment, in distributed mode | `2` |
+| `distributed.services.messages.replicas` | Replicas of the messages Deployment, in distributed mode | `2` |
+| `distributed.services.gifs.replicas` | Replicas of the gifs Deployment, in distributed mode | `1` |
+| `distributed.services.unfurl.replicas` | Replicas of the unfurl Deployment, in distributed mode | `1` |
 | `image.repository` | The Fluxer image | `ghcr.io/fluxerapp/fluxer` |
 | `image.tag` | The image tag. Empty uses the chart's appVersion | `""` |
 | `image.digest` | Pins the image by digest, and wins over the tag | `""` |

@@ -18,6 +18,7 @@ type Options struct {
 	StoreDir       string
 	Token          string
 	Port           int
+	Host           string
 	MaxMemoryStore string
 	MaxFileStore   string
 	Quiet          bool
@@ -38,7 +39,10 @@ func Start(o Options) (*Server, error) {
 	if err := opts.ProcessConfigString(limits); err != nil {
 		return nil, fmt.Errorf("nats: jetstream limits: %w", err)
 	}
-	opts.Host = spec.Loopback
+	opts.Host = o.Host
+	if opts.Host == "" {
+		opts.Host = spec.Loopback
+	}
 	opts.Port = o.Port
 	opts.Authorization = o.Token
 	opts.JetStream = true

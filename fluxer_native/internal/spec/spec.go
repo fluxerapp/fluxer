@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -34,9 +35,17 @@ const (
 	Unfurl         = "unfurl"
 	LiveKit        = "livekit"
 	RustServer     = "rust"
+	Worker         = "worker"
+	Edge           = "edge"
+	NATS           = "nats"
 )
 
 var RustServices = []string{Snowflakes, Users, Messages, Gifs, Unfurl, Push, AppProxy, Admin}
+
+var DistributableServices = []string{
+	Edge, NATS, API, Worker, Gateway, MediaProxy, AppProxy, Admin, Push,
+	Snowflakes, Users, Messages, Gifs, Unfurl,
+}
 
 const (
 	DefaultLoopback = "127.0.0.1"
@@ -44,6 +53,8 @@ const (
 	ContainerEnv    = "FLUXER_CONTAINER"
 	LoopbackEnv     = "FLUXER_LOOPBACK_ADDRESS"
 	VoiceOnlyEnv    = "FLUXER_VOICE_ONLY"
+	DistributedEnv  = "FLUXER_DISTRIBUTED"
+	ServicesEnv     = "FLUXER_SERVICES"
 )
 
 var Loopback = DefaultLoopback
@@ -59,6 +70,26 @@ func SetLoopback(v string) error {
 	}
 	Loopback = a.String()
 	return nil
+}
+
+func Distributed(env map[string]string) bool {
+	on, _ := strconv.ParseBool(strings.TrimSpace(env[DistributedEnv]))
+	return on
+}
+
+func SelectedServices(env map[string]string) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, name := range strings.Split(env[ServicesEnv], ",") {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		if !slices.Contains(DistributableServices, name) {
+			return nil, fmt.Errorf("%s lists %q, which is not a service; use one or more of %s", ServicesEnv, name, strings.Join(DistributableServices, ", "))
+		}
+		out[name] = true
+	}
+	return out, nil
 }
 
 const (
@@ -148,18 +179,19 @@ func LayoutFromEnv(getenv func(string) string) Layout {
 	return l
 }
 
-func (l Layout) Dir(svc string) string  { return filepath.Join(l.Data, svc) }
-func (l Layout) PostgresDir() string    { return filepath.Join(l.Data, "postgres") }
-func (l Layout) ValkeyDir() string      { return filepath.Join(l.Data, "valkey") }
-func (l Layout) NATSDir() string        { return filepath.Join(l.Data, "nats") }
-func (l Layout) SeaweedFSDir() string   { return filepath.Join(l.Data, "seaweedfs") }
-func (l Layout) MeilisearchDir() string { return filepath.Join(l.Data, "meilisearch") }
-func (l Layout) EdgeDir() string        { return filepath.Join(l.Data, "edge") }
-func (l Layout) GatewayHome() string    { return filepath.Join(l.Data, "gateway") }
-func (l Layout) TmpRoot() string        { return filepath.Join(l.Data, "tmp") }
-func (l Layout) Tmp(svc string) string  { return filepath.Join(l.Data, "tmp", svc) }
-func (l Layout) WorkerHeartbeat() string {
-	return filepath.Join(l.Data, "tmp", API, "worker-heartbeat")
+func (l Layout) Dir(svc string) string   { return filepath.Join(l.Data, svc) }
+func (l Layout) PostgresDir() string     { return filepath.Join(l.Data, "postgres") }
+func (l Layout) ValkeyDir() string       { return filepath.Join(l.Data, "valkey") }
+func (l Layout) NATSDir() string         { return filepath.Join(l.Data, "nats") }
+func (l Layout) SeaweedFSDir() string    { return filepath.Join(l.Data, "seaweedfs") }
+func (l Layout) MeilisearchDir() string  { return filepath.Join(l.Data, "meilisearch") }
+func (l Layout) EdgeDir() string         { return filepath.Join(l.Data, "edge") }
+func (l Layout) GatewayHome() string     { return filepath.Join(l.Data, "gateway") }
+func (l Layout) TmpRoot() string         { return filepath.Join(l.Data, "tmp") }
+func (l Layout) Tmp(svc string) string   { return filepath.Join(l.Data, "tmp", svc) }
+func (l Layout) WorkerHeartbeat() string { return l.WorkerHeartbeatOf(API) }
+func (l Layout) WorkerHeartbeatOf(svc string) string {
+	return filepath.Join(l.Tmp(svc), "worker-heartbeat")
 }
 func (l Layout) BackupsDir() string     { return filepath.Join(l.Data, "backups") }
 func (l Layout) SecretsFile() string    { return filepath.Join(l.Data, "secrets.env") }

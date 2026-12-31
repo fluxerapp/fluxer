@@ -82,6 +82,41 @@
 			"type": "object",
 			"description": "Set by parent charts. Not read by this chart."
 		},
+		"architecture": {
+			"type": "string",
+			"description": "monolith runs every service in one pod. distributed runs one Deployment per service with its own replicas, and needs external PostgreSQL, Valkey, NATS, S3, search and LiveKit plus an existingSecret.",
+			"enum": ["monolith", "distributed"]
+		},
+		"distributed": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"clusterDomain": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The cluster DNS suffix, used for the gateway's peer discovery name."
+				},
+				"services": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"edge": { "$ref": "#/definitions/edgeService" },
+						"api": { "$ref": "#/definitions/service" },
+						"worker": { "$ref": "#/definitions/service" },
+						"gateway": { "$ref": "#/definitions/service" },
+						"media-proxy": { "$ref": "#/definitions/service" },
+						"app-proxy": { "$ref": "#/definitions/service" },
+						"admin": { "$ref": "#/definitions/service" },
+						"push": { "$ref": "#/definitions/service" },
+						"snowflakes": { "$ref": "#/definitions/service" },
+						"users": { "$ref": "#/definitions/service" },
+						"messages": { "$ref": "#/definitions/service" },
+						"gifs": { "$ref": "#/definitions/service" },
+						"unfurl": { "$ref": "#/definitions/service" }
+					}
+				}
+			}
+		},
 		"domain": {
 			"type": "string",
 			"description": "The domain or IP address people open, lowercase and without https://.",
@@ -511,6 +546,98 @@
 			"type": "array",
 			"items": {
 				"type": "object"
+			}
+		}
+	},
+	"definitions": {
+		"edgeService": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"replicas": {
+					"type": "integer",
+					"minimum": 1
+				},
+				"resources": {
+					"type": "object"
+				},
+				"pdb": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"minAvailable": {
+							"type": ["integer", "string"]
+						},
+						"maxUnavailable": {
+							"type": ["integer", "string"]
+						}
+					}
+				},
+				"terminationGracePeriodSeconds": {
+					"type": "integer",
+					"minimum": 30
+				},
+				"persistence": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"enabled": {
+							"type": "boolean"
+						},
+						"size": {
+							"type": ["string", "integer"],
+							"pattern": "^[0-9]+(\\.[0-9]+)?(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$"
+						},
+						"storageClass": {
+							"type": "string"
+						},
+						"existingClaim": {
+							"type": "string"
+						},
+						"accessModes": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"enum": ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany", "ReadWriteOncePod"]
+							}
+						},
+						"annotations": {
+							"type": "object",
+							"additionalProperties": {
+								"type": ["string", "number", "boolean"]
+							}
+						}
+					}
+				}
+			}
+		},
+		"service": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"replicas": {
+					"type": "integer",
+					"minimum": 1
+				},
+				"resources": {
+					"type": "object"
+				},
+				"pdb": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"minAvailable": {
+							"type": ["integer", "string"]
+						},
+						"maxUnavailable": {
+							"type": ["integer", "string"]
+						}
+					}
+				},
+				"terminationGracePeriodSeconds": {
+					"type": "integer",
+					"minimum": 30
+				}
 			}
 		}
 	}

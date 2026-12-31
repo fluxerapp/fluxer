@@ -1,0 +1,326 @@
+{{- if eq (include "fluxer.distributed" .) "true" }}
+{{- include "fluxer.validate" . }}
+{{- $v := .Values }}
+{{- $fullname := include "fluxer.fullname" . }}
+{{- $ns := .Release.Namespace }}
+{{- $api := include "fluxer.svcName" (dict "root" . "svc" "api") }}
+{{- $gateway := include "fluxer.svcName" (dict "root" . "svc" "gateway") }}
+{{- $media := include "fluxer.svcName" (dict "root" . "svc" "media-proxy") }}
+{{- $admin := include "fluxer.svcName" (dict "root" . "svc" "admin") }}
+{{- $appproxy := include "fluxer.svcName" (dict "root" . "svc" "app-proxy") }}
+{{- $bundled := eq (include "fluxer.edgeMode" .) "bundled" }}
+{{- $edgeCfg := index $v.distributed.services "edge" | default dict }}
+{{- $edgeReplicas := int ($edgeCfg.replicas | default 2) }}
+{{- $edgeGrace := int ($edgeCfg.terminationGracePeriodSeconds | default $v.terminationGracePeriodSeconds) }}
+{{- $edgePdb := $edgeCfg.pdb | default dict }}
+{{- if and (gt $edgeReplicas 1) (not $edgePdb) }}
+{{- $edgePdb = dict "maxUnavailable" 1 }}
+{{- end }}
+{{- $edgePersistCfg := $edgeCfg.persistence | default dict }}
+{{- $edgePersist := $edgePersistCfg.enabled }}
+{{- $edgeClaim := $edgePersistCfg.existingClaim | default (include "fluxer.svcName" (dict "root" . "svc" "edge-certs")) }}
+{{- if and $edgePersist (not $edgePersistCfg.existingClaim) }}
+{{- $pcAnnotations := dict "helm.sh/resource-policy" "keep" }}
+{{- range $k, $val := $edgePersistCfg.annotations }}
+{{- $_ := set $pcAnnotations $k $val }}
+{{- end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $edgeClaim }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "fluxer.labels" . | nindent 4 }}
+    app.kubernetes.io/component: edge
+  {{- with $pcAnnotations }}
+  annotations:
+    {{- include "fluxer.annotations" . | nindent 4 }}
+  {{- end }}
+spec:
+  accessModes:
+    {{- toYaml ($edgePersistCfg.accessModes | default (list "ReadWriteOnce")) | nindent 4 }}
+  {{- with $edgePersistCfg.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $edgePersistCfg.size | default "1Gi" }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "fluxer.svcName" (dict "root" . "svc" "edge") }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "fluxer.labels" . | nindent 4 }}
+    app.kubernetes.io/component: edge
+spec:
+  replicas: {{ $edgeReplicas }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      {{- include "fluxer.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: edge
+  template:
+    metadata:
+      labels:
+        {{- include "fluxer.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: edge
+        {{- with $v.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        checksum/config: {{ include "fluxer.config" . | sha256sum }}
+        {{- with $v.podAnnotations }}
+        {{- include "fluxer.annotations" . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: {{ $edgeGrace }}
+      {{- with $v.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        {{- with $v.runAsUser }}
+        runAsUser: {{ . }}
+        {{- end }}
+        {{- with $v.runAsGroup }}
+        runAsGroup: {{ . }}
+        {{- end }}
+        {{- with $v.fsGroup }}
+        fsGroup: {{ . }}
+        {{- end }}
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+        {{- if $bundled }}
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+        {{- end }}
+      {{- with $v.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $v.initContainers }}
+      initContainers:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: edge
+          image: {{ include "fluxer.image" . }}
+          imagePullPolicy: {{ $v.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: {{ $fullname }}
+            {{- with $v.existingSecret }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+          env:
+            - name: FLUXER_SERVICES
+              value: "edge"
+            - name: FLUXER_EDGE_API_UPSTREAM
+              value: {{ printf "%s:18080" $api | quote }}
+            - name: FLUXER_EDGE_GATEWAY_UPSTREAM
+              value: {{ printf "%s:18081" $gateway | quote }}
+            - name: FLUXER_EDGE_MEDIA_UPSTREAM
+              value: {{ printf "%s:18082" $media | quote }}
+            - name: FLUXER_EDGE_ADMIN_UPSTREAM
+              value: {{ printf "%s:18083" $admin | quote }}
+            - name: FLUXER_EDGE_APP_UPSTREAM
+              value: {{ printf "%s:18084" $appproxy | quote }}
+            {{- if eq $v.voice.mode "external" }}
+            {{- $u := urlParse (get $v.config "FLUXER_LIVEKIT_INTERNAL_URL" | toString) }}
+            {{- $host := $u.host }}
+            {{- if not (contains ":" $host) }}
+            {{- $host = printf "%s:%d" $host (ternary 443 80 (eq ($u.scheme | default "http") "https")) }}
+            {{- end }}
+            - name: FLUXER_EDGE_LIVEKIT_UPSTREAM
+              value: {{ $host | quote }}
+            {{- end }}
+            {{- with $v.postgres.externalSecret }}
+            - name: FLUXER_POSTGRES_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ $v.postgres.externalSecretKey }}
+            {{- end }}
+            {{- with $v.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            {{- if $bundled }}
+            - name: http
+              containerPort: 80
+              protocol: TCP
+              {{- if eq $v.edge.expose "hostPort" }}
+              hostPort: 80
+              {{- end }}
+            - name: https
+              containerPort: 443
+              protocol: TCP
+              {{- if eq $v.edge.expose "hostPort" }}
+              hostPort: 443
+              {{- end }}
+            {{- if $v.edge.loadBalancer.http3 }}
+            - name: https-udp
+              containerPort: 443
+              protocol: UDP
+              {{- if eq $v.edge.expose "hostPort" }}
+              hostPort: 443
+              {{- end }}
+            {{- end }}
+            {{- else }}
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            {{- end }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          startupProbe:
+            exec:
+              command: ["/opt/fluxer/current/bin/fluxerd", "health", "--live"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            exec:
+              command: ["/opt/fluxer/current/bin/fluxerd", "health", "--live"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /_health
+              {{- if $bundled }}
+              port: 443
+              scheme: HTTPS
+              {{- else }}
+              port: 8080
+              scheme: HTTP
+              {{- end }}
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
+          {{- with ($edgeCfg.resources | default $v.resources) }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/fluxer
+            {{- if $edgePersist }}
+            - name: edge-certs
+              mountPath: /var/lib/fluxer/edge
+            {{- end }}
+            - name: run
+              mountPath: /run/fluxer
+            - name: tmp
+              mountPath: /tmp
+            - name: shm
+              mountPath: /dev/shm
+            {{- with $v.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+        {{- with $v.extraContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      volumes:
+        - name: data
+          emptyDir: {}
+        {{- if $edgePersist }}
+        - name: edge-certs
+          persistentVolumeClaim:
+            claimName: {{ $edgeClaim }}
+        {{- end }}
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ $v.shmSize }}
+        {{- with $v.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- if $edgePdb }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "fluxer.svcName" (dict "root" . "svc" "edge") }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "fluxer.labels" . | nindent 4 }}
+    app.kubernetes.io/component: edge
+spec:
+  {{- if hasKey $edgePdb "minAvailable" }}
+  minAvailable: {{ $edgePdb.minAvailable }}
+  {{- end }}
+  {{- if hasKey $edgePdb "maxUnavailable" }}
+  maxUnavailable: {{ $edgePdb.maxUnavailable }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "fluxer.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: edge
+{{- end }}
+{{- $services := list
+  (dict "name" "api" "port" 18080)
+  (dict "name" "worker" "grace" 150)
+  (dict "name" "gateway" "port" 18081 "headless" true "grace" 60 "env" (list
+    (dict "name" "POD_NAME" "valueFrom" (dict "fieldRef" (dict "fieldPath" "metadata.name")))
+    (dict "name" "FLUXER_NATIVE_GATEWAY__FLUXER_GATEWAY_CLUSTER_ENABLED" "value" "true")
+    (dict "name" "FLUXER_NATIVE_GATEWAY__FLUXER_GATEWAY_CLUSTER_DISCOVERY_DNS_NAME" "value" (printf "%s-headless.%s.svc.%s" $gateway $ns $v.distributed.clusterDomain))
+    (dict "name" "FLUXER_NATIVE_GATEWAY__FLUXER_GATEWAY_CLUSTER_DISCOVERY_NODE_BASENAME" "value" "fluxer_gateway")
+    (dict "name" "FLUXER_NATIVE_GATEWAY__FLUXER_GATEWAY_DRAIN_DEADLINE_MS" "value" "30000")))
+  (dict "name" "media-proxy" "port" 18082)
+  (dict "name" "app-proxy" "port" 18084 "env" (list
+    (dict "name" "FLUXER_NATIVE_APP_PROXY__DISCOVERY_UPSTREAM_URL" "value" (printf "http://%s:18080/.well-known/fluxer" $api))))
+  (dict "name" "admin" "port" 18083 "env" (list
+    (dict "name" "FLUXER_NATIVE_ADMIN__FLUXER_API_ENDPOINT" "value" (printf "http://%s:18080" $api))))
+  (dict "name" "push" "port" 18085)
+  (dict "name" "snowflakes" "port" 18090 "strategy" (dict "type" "Recreate"))
+  (dict "name" "users" "port" 18091)
+  (dict "name" "messages" "port" 18092)
+  (dict "name" "gifs" "port" 18093)
+}}
+{{- range $svc := $services }}
+---
+{{- include "fluxer.appWorkload" (dict "root" $ "name" $svc.name "port" $svc.port "headless" $svc.headless "grace" $svc.grace "env" $svc.env "strategy" $svc.strategy) }}
+{{- end }}
+{{- if ne (get $v.config "FLUXER_UNFURL_ENABLED" | default "true" | toString) "false" }}
+---
+{{- include "fluxer.appWorkload" (dict "root" . "name" "unfurl" "port" 18094 "env" (list
+  (dict "name" "FLUXER_NATIVE_UNFURL__FLUXER_MEDIA_PROXY_ENDPOINT" "value" (printf "http://%s:18082" $media)))) }}
+{{- end }}
+{{- end }}

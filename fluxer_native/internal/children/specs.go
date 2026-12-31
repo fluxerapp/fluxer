@@ -71,10 +71,21 @@ func Specs(c Config) ([]spec.Child, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.distributed() {
+		if len(c.Services) == 0 {
+			return nil, fmt.Errorf("%s is empty: in distributed mode, list the services this fluxerd runs, such as %s=api", spec.ServicesEnv, spec.ServicesEnv)
+		}
+		if !c.Services[spec.NATS] && strings.TrimSpace(c.Vars["FLUXER_NATS_URL"]) == "" {
+			return nil, fmt.Errorf("distributed mode runs no embedded NATS in this pod, so set FLUXER_NATS_URL to your NATS server, or add nats to %s to run one here", spec.ServicesEnv)
+		}
+	}
 	var out []spec.Child
 	var errs []error
 	has := map[string]bool{}
 	add := func(ch spec.Child, err error) *spec.Child {
+		if c.distributed() && !c.Services[ch.Name] {
+			return &spec.Child{}
+		}
 		errs = append(errs, err)
 		out = append(out, ch)
 		has[ch.Name] = true
@@ -145,16 +156,25 @@ func Specs(c Config) ([]spec.Child, error) {
 		}
 	}
 
+	apiProbes := []spec.Probe{spec.HTTPProbe(spec.PortAPI, "/_health", 200)}
+	if !c.distributed() {
+		apiProbes = append(apiProbes, spec.FileFreshProbe(c.Layout.WorkerHeartbeat(), spec.WorkerHeartbeatMaxAge))
+	}
 	api := add(c.child(spec.API, []string{c.bin("node"), filepath.Join(c.Root, "api", "dist", "AppEntrypoint.js")},
 		on(append([]string{spec.Postgres, spec.Valkey, spec.Meilisearch, spec.SeaweedFSInit}, rust...)...),
-		spec.HTTPProbe(spec.PortAPI, "/_health", 200),
-		spec.FileFreshProbe(c.Layout.WorkerHeartbeat(), spec.WorkerHeartbeatMaxAge)))
+		apiProbes...))
 	api.StopTimeout = 20 * time.Second
 	api.Core = true
+	if c.distributed() {
+		add(c.worker(on(append([]string{spec.Postgres, spec.Valkey, spec.Meilisearch, spec.SeaweedFSInit}, rust...)...)))
+	}
 
 	gateway := add(c.child(spec.Gateway, []string{filepath.Join(c.Root, "gateway", "bin", "fluxer_gateway"), "foreground"}, on(spec.Valkey),
 		spec.HTTPProbe(spec.PortGateway, "/_health/ready", 200)))
 	gateway.StopTimeout = 15 * time.Second
+	if c.distributed() {
+		gateway.StopTimeout = 60 * time.Second
+	}
 	gateway.Core = true
 
 	add(c.child(spec.MediaProxy, []string{c.bin("fluxer-media-proxy")}, on(spec.SeaweedFSInit), spec.HTTPProbe(spec.PortMediaProxy, "/_health", 200)))
@@ -163,15 +183,72 @@ func Specs(c Config) ([]spec.Child, error) {
 			add(c.server(svc, on(spec.API)))
 		}
 	}
-	voices, _ := VoiceServers(c)
-	out = append(out, voices...)
+	if !c.distributed() {
+		voices, _ := VoiceServers(c)
+		out = append(out, voices...)
+	}
 	errs = append(errs, c.checkUnfurl())
+	if !c.distributed() || c.Services[spec.Edge] {
+		_, err = Edge(c)
+		errs = append(errs, err)
+	}
+	if !c.distributed() || c.Services[spec.NATS] {
+		_, err = NATS(c)
+		errs = append(errs, err)
+	}
+	if c.distributed() {
+		out, err = c.selectServices(out)
+		errs = append(errs, err)
+	}
 	errs = append(errs, c.Supervise(out))
-	_, err = Edge(c)
-	errs = append(errs, err)
-	_, err = NATS(c)
-	errs = append(errs, err)
 	return out, errors.Join(errs...)
+}
+
+func (c Config) selectServices(children []spec.Child) ([]spec.Child, error) {
+	kept := make([]spec.Child, 0, len(children))
+	names := map[string]bool{}
+	for _, ch := range children {
+		if !c.Services[ch.Name] {
+			continue
+		}
+		names[ch.Name] = true
+		kept = append(kept, ch)
+	}
+	var missing []string
+	for name := range c.Services {
+		if name == spec.Edge || name == spec.NATS {
+			continue
+		}
+		if !names[name] {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) > 0 {
+		slices.Sort(missing)
+		return nil, fmt.Errorf("%s selects %s, but no such service runs with this configuration", spec.ServicesEnv, strings.Join(missing, ", "))
+	}
+	for i := range kept {
+		deps := kept[i].Deps[:0]
+		for _, d := range kept[i].Deps {
+			if names[d] {
+				deps = append(deps, d)
+			}
+		}
+		kept[i].Deps = deps
+		kept[i].Core = true
+	}
+	return kept, nil
+}
+
+func (c Config) worker(deps []string) (spec.Child, error) {
+	ch, err := c.child(spec.Worker, []string{c.bin("node"), filepath.Join(c.Root, "api", "dist", "WorkerEntrypoint.js")}, deps,
+		spec.FileFreshProbe(c.Layout.WorkerHeartbeatOf(spec.Worker), spec.WorkerHeartbeatMaxAge))
+	if err != nil {
+		return ch, err
+	}
+	ch.StopTimeout = 120 * time.Second
+	ch.Core = true
+	return ch, nil
 }
 
 var rustGating = []string{spec.Snowflakes, spec.Users, spec.Messages, spec.Gifs}
@@ -294,6 +371,18 @@ func Prepare(ctx context.Context, c Config, specs []spec.Child) error {
 	}
 	if err := emptyDir(c.Layout.TmpRoot()); err != nil {
 		return err
+	}
+	if c.distributed() {
+		dirs := []string{c.Layout.NATSDir(), c.Layout.EdgeDir()}
+		for _, ch := range specs {
+			dirs = append(dirs, ch.Cwd, c.Layout.Tmp(ch.Name))
+		}
+		for _, d := range dirs {
+			if err := os.MkdirAll(d, 0o700); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	dirs := []string{c.Layout.NATSDir(), c.Layout.EdgeDir(), c.Layout.PGSocketDir()}
 	if c.VoiceOnly() {
@@ -536,10 +625,15 @@ func NATS(c Config) (natsembed.Options, error) {
 	if err != nil {
 		return natsembed.Options{}, err
 	}
+	host := ""
+	if c.distributed() {
+		host = spec.AnyAddress
+	}
 	return natsembed.Options{
 		StoreDir:       c.Layout.NATSDir(),
 		Token:          c.Vars["FLUXER_NATS_AUTH_TOKEN"],
 		Port:           spec.PortNATS,
+		Host:           host,
 		MaxMemoryStore: env["FLUXER_NATS_MAX_MEMORY_STORE"],
 		MaxFileStore:   env["FLUXER_NATS_MAX_FILE_STORE"],
 	}, nil
@@ -564,8 +658,28 @@ func Edge(c Config) (edge.Config, error) {
 		LiveKit:        c.local(spec.LiveKit),
 		Container:      c.Vars[spec.ContainerEnv] == "1",
 	}
-	voices, _ := VoiceServers(c)
-	e.FluxerVoice = hasFluxerVoice(voices)
+	for _, u := range []struct {
+		key string
+		out *string
+	}{
+		{"FLUXER_EDGE_API_UPSTREAM", &e.APIUpstream},
+		{"FLUXER_EDGE_GATEWAY_UPSTREAM", &e.GatewayUpstream},
+		{"FLUXER_EDGE_MEDIA_UPSTREAM", &e.MediaUpstream},
+		{"FLUXER_EDGE_ADMIN_UPSTREAM", &e.AdminUpstream},
+		{"FLUXER_EDGE_APP_UPSTREAM", &e.AppUpstream},
+		{"FLUXER_EDGE_LIVEKIT_UPSTREAM", &e.LiveKitUpstream},
+	} {
+		v, err := edgeUpstream(c.Vars, u.key)
+		if err != nil {
+			return e, err
+		}
+		*u.out = v
+	}
+	e.LiveKit = e.LiveKit || e.LiveKitUpstream != ""
+	if !c.distributed() {
+		voices, _ := VoiceServers(c)
+		e.FluxerVoice = hasFluxerVoice(voices)
+	}
 	e.TrustedProxies = proxyRanges(e.TrustedProxies, e.FluxerVoice)
 	if e.HTTPPort, err = port(c.Vars["FLUXER_HTTP_PORT"], 80); err != nil {
 		return e, fmt.Errorf("FLUXER_HTTP_PORT: %w", err)
@@ -588,6 +702,21 @@ func Edge(c Config) (edge.Config, error) {
 	}
 	c.mediaSite(&e)
 	return e, c.adminSite(&e)
+}
+
+func edgeUpstream(vars map[string]string, key string) (string, error) {
+	v := strings.TrimSpace(vars[key])
+	if v == "" {
+		return "", nil
+	}
+	host, port, err := net.SplitHostPort(v)
+	if err != nil || host == "" || strings.ContainsAny(v, " \t\r\n") {
+		return "", fmt.Errorf("%s is %q, expected a host:port address such as api.default.svc.cluster.local:18080", key, v)
+	}
+	if n, err := strconv.Atoi(port); err != nil || n <= 0 || n > 65535 {
+		return "", fmt.Errorf("%s is %q, expected a host:port address such as api.default.svc.cluster.local:18080", key, v)
+	}
+	return v, nil
 }
 
 func (c Config) mediaSite(e *edge.Config) {

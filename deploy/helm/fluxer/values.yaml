@@ -1,5 +1,7 @@
 domain: ""
 
+architecture: monolith
+
 image:
   repository: ghcr.io/fluxerapp/fluxer
   tag: ""
@@ -62,6 +64,43 @@ voice:
   service:
     annotations: {}
     loadBalancerIP: ""
+
+distributed:
+  clusterDomain: cluster.local
+  services:
+    edge:
+      replicas: 2
+      persistence:
+        enabled: false
+        size: 1Gi
+        storageClass: ""
+        existingClaim: ""
+        accessModes: ["ReadWriteOnce"]
+        annotations: {}
+    api:
+      replicas: 2
+    worker:
+      replicas: 1
+    gateway:
+      replicas: 2
+    media-proxy:
+      replicas: 2
+    app-proxy:
+      replicas: 1
+    admin:
+      replicas: 1
+    push:
+      replicas: 1
+    snowflakes:
+      replicas: 1
+    users:
+      replicas: 2
+    messages:
+      replicas: 2
+    gifs:
+      replicas: 1
+    unfurl:
+      replicas: 1
 
 backup:
   schedule: ""
