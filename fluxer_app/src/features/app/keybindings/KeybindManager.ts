@@ -435,10 +435,9 @@ class KeybindManager {
 		return flat;
 	}
 
-	private cycleFavoriteChannelContext(direction: 1 | -1): void {
-		const channels = this.flattenFavoriteChannelsByDisplayOrder();
-		if (!channels.length) return;
-		const target = this.getNextChannel(channels, direction);
+	private cycleFavoriteChannelContext(direction: 1 | -1, predicate?: (channel: Channel) => boolean): void {
+		const target = this.getNextChannel(this.flattenFavoriteChannelsByDisplayOrder(), direction, predicate);
+		if (!target) return;
 		NavigationCommands.selectChannel(FAVORITES_GUILD_ID, target.id);
 		focusChannelTextareaIfFocusLost(target.id);
 	}
@@ -461,14 +460,22 @@ class KeybindManager {
 		}
 	}
 
-	private getNextChannel(channels: ReadonlyArray<Channel>, direction: 1 | -1): Channel {
+	private getNextChannel(
+		channels: ReadonlyArray<Channel>,
+		direction: 1 | -1,
+		predicate: (channel: Channel) => boolean = () => true,
+	): Channel | undefined {
 		const current = this.currentChannelId;
 		const idx = current ? channels.findIndex((channel) => channel.id === current) : -1;
 		let base = idx;
 		if (idx === -1) {
 			base = direction === 1 ? -1 : 0;
 		}
-		return channels[(base + direction + channels.length) % channels.length];
+		for (let step = 1; step <= channels.length; step++) {
+			const channel = channels[(base + direction * step + channels.length) % channels.length];
+			if (predicate(channel)) return channel;
+		}
+		return undefined;
 	}
 
 	cycleChannelInCurrentContext(direction: 1 | -1): void {
@@ -480,18 +487,20 @@ class KeybindManager {
 			this.cycleFavoriteChannelContext(direction);
 			return;
 		}
-		const channels = this.getNavigableChannelsInCurrentContext();
-		if (!channels.length) return;
-		const target = this.getNextChannel(channels, direction);
+		const target = this.getNextChannel(this.getNavigableChannelsInCurrentContext(), direction);
+		if (!target) return;
 		this.navigateToChannel(target.guildId ?? null, target.id);
 	}
 
-	cycleFilteredChannelInCurrentGuild(predicate: (channel: Channel) => boolean, direction: 1 | -1): void {
+	cycleFilteredChannelInCurrentContext(predicate: (channel: Channel) => boolean, direction: 1 | -1): void {
+		if (Navigation.context === 'favorites') {
+			this.cycleFavoriteChannelContext(direction, predicate);
+			return;
+		}
 		const guildId = this.currentGuildId;
 		if (!guildId) return;
-		const channels = this.flattenGuildChannelsByDisplayOrder(guildId).filter((c) => predicate(c));
-		if (!channels.length) return;
-		const target = this.getNextChannel(channels, direction);
+		const target = this.getNextChannel(this.flattenGuildChannelsByDisplayOrder(guildId), direction, predicate);
+		if (!target) return;
 		this.navigateToChannel(guildId, target.id);
 	}
 

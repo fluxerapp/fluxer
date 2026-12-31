@@ -590,19 +590,19 @@ export function registerDefaultKeybindHandlers(host: HandlerHost, i18n: I18n): v
 	});
 	host.register('nav_unread_next', ({type}) => {
 		if (type !== 'press') return;
-		host.cycleFilteredChannelInCurrentGuild((c) => ReadStates.hasUnread(c.id), 1);
+		host.cycleFilteredChannelInCurrentContext((c) => ReadStates.hasUnread(c.id), 1);
 	});
 	host.register('nav_unread_prev', ({type}) => {
 		if (type !== 'press') return;
-		host.cycleFilteredChannelInCurrentGuild((c) => ReadStates.hasUnread(c.id), -1);
+		host.cycleFilteredChannelInCurrentContext((c) => ReadStates.hasUnread(c.id), -1);
 	});
 	host.register('nav_mention_next', ({type}) => {
 		if (type !== 'press') return;
-		host.cycleFilteredChannelInCurrentGuild((c) => ReadStates.getMentionCount(c.id) > 0, 1);
+		host.cycleFilteredChannelInCurrentContext((c) => ReadStates.getMentionCount(c.id) > 0, 1);
 	});
 	host.register('nav_mention_prev', ({type}) => {
 		if (type !== 'press') return;
-		host.cycleFilteredChannelInCurrentGuild((c) => ReadStates.getMentionCount(c.id) > 0, -1);
+		host.cycleFilteredChannelInCurrentContext((c) => ReadStates.getMentionCount(c.id) > 0, -1);
 	});
 	host.register('voice_start_dm_call', ({type, shiftKey}) => {
 		if (type !== 'press') return;
