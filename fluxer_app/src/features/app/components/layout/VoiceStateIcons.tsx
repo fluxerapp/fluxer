@@ -2,6 +2,7 @@
 
 import styles from '@app/features/app/components/layout/VoiceStateIcons.module.css';
 import {CAMERA_ON_DESCRIPTOR} from '@app/features/i18n/utils/CommonMessageDescriptors';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import {LiveBadge} from '@app/features/ui/components/LiveBadge';
 import {Tooltip} from '@app/features/ui/tooltip/Tooltip';
 import {
@@ -14,7 +15,7 @@ import {
 } from '@app/features/voice/utils/VoiceMessageDescriptors';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MegaphoneSimpleIcon, MicrophoneSlashIcon, SpeakerSlashIcon, VideoCameraIcon} from '@phosphor-icons/react';
+import {MegaphoneSimpleIcon, MicrophoneSlashIcon, VideoCameraIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 
@@ -107,7 +108,7 @@ export const VoiceStateIcons = observer(
 				)}
 				{(isGuildDeafened || isSelfDeafened) && (
 					<Tooltip text={deafenLabel} data-flx="app.voice-state-icons.tooltip--3">
-						<SpeakerSlashIcon
+						<HeadphonesSlashIcon
 							weight="fill"
 							className={clsx(styles.icon, isGuildDeafened ? styles.iconGuildAction : styles.iconMuted)}
 							data-flx="app.voice-state-icons.icon--3"

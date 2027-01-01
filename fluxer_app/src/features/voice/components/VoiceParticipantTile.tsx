@@ -13,6 +13,7 @@ import {VoiceParticipantContextMenu} from '@app/features/ui/action_menu/VoicePar
 import {Button} from '@app/features/ui/button/Button';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import {Avatar} from '@app/features/ui/components/Avatar';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import {LiveBadge} from '@app/features/ui/components/LiveBadge';
 import {Spinner, SpinnerSize} from '@app/features/ui/components/Spinner';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -208,7 +209,6 @@ import {
 	MicrophoneSlashIcon,
 	MonitorIcon,
 	PauseIcon,
-	SpeakerSlashIcon,
 	VideoCameraSlashIcon,
 	WarningIcon,
 } from '@phosphor-icons/react';
@@ -1708,7 +1708,7 @@ const VoiceParticipantTileInner = observer(function VoiceParticipantTileInner({
 											position="top"
 											data-flx="voice.voice-participant-tile.voice-participant-tile-inner.tooltip--3"
 										>
-											<SpeakerSlashIcon
+											<HeadphonesSlashIcon
 												weight="fill"
 												className={deafenStatusClassName}
 												data-flx="voice.voice-participant-tile.voice-participant-tile-inner.participant-icon--2"

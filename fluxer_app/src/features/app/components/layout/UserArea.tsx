@@ -21,6 +21,7 @@ import Presence from '@app/features/presence/state/Presence';
 import {SettingsContextMenu} from '@app/features/ui/action_menu/SettingsContextMenu';
 import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuCommands';
 import {FocusRingWrapper} from '@app/features/ui/components/FocusRingWrapper';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import {NotificationDot} from '@app/features/ui/components/NotificationDot';
 import {StatusAwareAvatar} from '@app/features/ui/components/StatusAwareAvatar';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
@@ -66,7 +67,7 @@ import {
 import {StatusTypes} from '@fluxer/constants/src/StatusConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {GearIcon, MicrophoneIcon, MicrophoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon} from '@phosphor-icons/react';
+import {GearIcon, HeadphonesIcon, MicrophoneIcon, MicrophoneSlashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
@@ -576,12 +577,12 @@ const UserAreaInner = observer(
 										data-flx="app.user-area.user-area-inner.control-button.deafen"
 									>
 										{isDeafened || isGuildDeafened ? (
-											<SpeakerSlashIcon
+											<HeadphonesSlashIcon
 												className={styles.controlIcon}
 												data-flx="app.user-area.user-area-inner.control-icon--3"
 											/>
 										) : (
-											<SpeakerHighIcon
+											<HeadphonesIcon
 												className={styles.controlIcon}
 												data-flx="app.user-area.user-area-inner.control-icon--4"
 											/>
