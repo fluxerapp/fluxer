@@ -141,7 +141,6 @@ skip = [
     { crate = "windows_x86_64_gnu@0.48.5", reason = "windows-targets 0.48 for udev" },
     { crate = "windows_x86_64_gnullvm@0.48.5", reason = "windows-targets 0.48 for udev" },
     { crate = "windows_x86_64_msvc@0.48.5", reason = "windows-targets 0.48 for udev" },
-    { crate = "zocket@0.2.2", reason = "zbus 6.10 and zoter require the 0.2 line while zruntime 0.3 uses the current one" },
 ]
 skip-tree = []
 
