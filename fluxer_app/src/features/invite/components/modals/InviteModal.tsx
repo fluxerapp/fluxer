@@ -160,8 +160,8 @@ const MEMBERS_WILL_BE_REMOVED_WHEN_THEY_GO_OFFLINE_DESCRIPTOR = msg({
 	message: 'Members are removed when offline unless given a role.',
 	comment: 'Helper text under the temporary membership switch in the invite link settings.',
 });
-const ROLES_TO_GRANT_DESCRIPTOR = msg({
-	message: 'Roles to grant',
+const ROLES_DESCRIPTOR = msg({
+	message: 'Roles',
 	comment: 'Label above the role picker in the invite link settings. The selected roles are given to people who join.',
 });
 const ROLES_TO_GRANT_DESCRIPTION_DESCRIPTOR = msg({
@@ -391,7 +391,7 @@ const InviteModalContent = observer(function InviteModalContent({
 			maxAge: parseInt(maxAge, 10),
 			maxUses: parseInt(maxUses, 10),
 			temporary,
-			roleIds: canGrantRoles ? roleIds : [],
+			roleIds: canGrantRoles && !temporary ? roleIds : [],
 		});
 		setShowAdvanced(false);
 	};
@@ -567,18 +567,21 @@ const InviteModalContent = observer(function InviteModalContent({
 									label={i18n._(GRANT_TEMPORARY_MEMBERSHIP_DESCRIPTOR)}
 									description={i18n._(MEMBERS_WILL_BE_REMOVED_WHEN_THEY_GO_OFFLINE_DESCRIPTOR)}
 									value={temporary}
-									onChange={setTemporary}
+									onChange={(value) => {
+										setTemporary(value);
+										if (value) setRoleIds([]);
+									}}
 									data-flx="invite.invite-modal.switch.set-temporary"
 								/>
 								{canGrantRoles && (
 									<div className={styles.rolesSection} data-flx="invite.invite-modal.roles-section">
 										<Combobox
-											label={i18n._(ROLES_TO_GRANT_DESCRIPTOR)}
+											label={i18n._(ROLES_DESCRIPTOR)}
 											description={i18n._(ROLES_TO_GRANT_DESCRIPTION_DESCRIPTOR, {maxRoles: MAX_INVITE_ROLES})}
 											options={roleChoices}
 											value={null as string | null}
 											placeholder={i18n._(ADD_A_ROLE_DESCRIPTOR)}
-											disabled={roleIds.length >= MAX_INVITE_ROLES || roleChoices.length === 0}
+											disabled={temporary || roleIds.length >= MAX_INVITE_ROLES || roleChoices.length === 0}
 											onChange={(value) => {
 												if (value == null) return;
 												setRoleIds((current) =>

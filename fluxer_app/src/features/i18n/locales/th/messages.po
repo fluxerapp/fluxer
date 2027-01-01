@@ -36227,10 +36227,12 @@ msgstr "อัปเดตบทบาทแล้ว"
 #. Generic section, column, or submenu label for community roles.
 #. Group label in the channel override list.
 #. Label above the list of roles in a self-assignable role section in the editor.
+#. Label above the role picker in the invite link settings. The selected roles are given to people who join.
 #: src/features/channel/components/modals/channel_tabs/channel_permissions_tab/ChannelPermissionMessages.ts
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleSectionCard.tsx
 #: src/features/i18n/utils/CommonMessageDescriptors.ts
+#: src/features/invite/components/modals/InviteModal.tsx
 msgid "Roles"
 msgstr "บทบาท"
 
@@ -36259,11 +36261,6 @@ msgstr "ลิงก์หน้าบทบาท"
 #: src/features/guild/components/modals/guild_tabs/guild_roles_tab/RoleMessages.ts
 msgid "Roles saved"
 msgstr "บันทึกบทบาทแล้ว"
-
-#. Label above the role picker in the invite link settings. The selected roles are given to people who join.
-#: src/features/invite/components/modals/InviteModal.tsx
-msgid "Roles to grant"
-msgstr ""
 
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "Roles updated successfully"
