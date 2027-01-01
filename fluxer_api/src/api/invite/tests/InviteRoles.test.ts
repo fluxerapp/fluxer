@@ -79,6 +79,14 @@ describe('Invite roles', () => {
 		expect(invite.role_ids).toEqual([]);
 	});
 
+	test('temporary invites cannot carry roles', async () => {
+		const role = await createRole(harness, owner.token, guild.id, {name: 'A'});
+		await postInvite(owner.token, {temporary: true, role_ids: [role.id]}, HTTP_STATUS.BAD_REQUEST);
+		const invite = await postInvite(owner.token, {temporary: true});
+		expect(invite.temporary).toBe(true);
+		expect(invite.role_ids).toEqual([]);
+	});
+
 	test('public invite preview does not expose role_ids', async () => {
 		const role = await createRole(harness, owner.token, guild.id, {name: 'Secret'});
 		const invite = await postInvite(owner.token, {role_ids: [role.id]});

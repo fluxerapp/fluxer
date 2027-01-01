@@ -220,6 +220,9 @@ export class InviteService {
 			});
 			return {invite: newInvite, isNew: true};
 		}
+		if (temporary && requestedRoleIds.length > 0) {
+			throw InputValidationError.fromCode('role_ids', ValidationErrorCodes.INVALID_ROLE_ID);
+		}
 		const {guildData} = await this.guildService.getGuildAuthenticated({
 			userId: inviterId,
 			guildId: channel.guildId,
@@ -358,12 +361,13 @@ export class InviteService {
 			}
 		}
 		const guildId = invite.guildId;
-		const joinRoleIds = isVanityInvite
-			? []
-			: await resolveInviteJoinRoleIds(
-					{guildRepository: this.guildRepository, gateway: this.apiContext.services.gateway},
-					{guildId, inviterId: invite.inviterId, roleIds: invite.roleIds, ownerId: guild.ownerId},
-				);
+		const joinRoleIds =
+			isVanityInvite || invite.temporary
+				? []
+				: await resolveInviteJoinRoleIds(
+						{guildRepository: this.guildRepository, gateway: this.apiContext.services.gateway},
+						{guildId, inviterId: invite.inviterId, roleIds: invite.roleIds, ownerId: guild.ownerId},
+					);
 		if (joinRoleIds.length !== invite.roleIds.size) {
 			Logger.info(
 				{
