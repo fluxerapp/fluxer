@@ -17,6 +17,7 @@ import {MenuItemRadio} from '@app/features/ui/action_menu/MenuItemRadio';
 import {MenuItemSlider} from '@app/features/ui/action_menu/MenuItemSlider';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import {formatRoundedPercentage} from '@app/features/ui/utils/PercentageFormatting';
 import {AudioLevelMeter} from '@app/features/user/components/modals/tabs/components/AudioLevelMeter';
 import Users from '@app/features/user/state/Users';
@@ -84,7 +85,6 @@ import {
 	GridFourIcon,
 	HandTapIcon,
 	MonitorIcon,
-	SpeakerSlashIcon,
 	UsersIcon,
 } from '@phosphor-icons/react';
 import {observer} from 'mobx-react-lite';
@@ -443,7 +443,7 @@ export const VoiceAudioSettingsMenu: React.FC<VoiceAudioSettingsMenuProps> = obs
 					</CheckboxItem>
 					<CheckboxItem
 						icon={
-							<SpeakerSlashIcon
+							<HeadphonesSlashIcon
 								weight="fill"
 								className={styles.icon}
 								data-flx="voice.voice-settings-menus.voice-audio-settings-menu.icon--2"

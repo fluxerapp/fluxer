@@ -14,6 +14,7 @@ import * as ContextMenuCommands from '@app/features/ui/commands/ContextMenuComma
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {modal} from '@app/features/ui/commands/ModalCommands';
 import * as SoundCommands from '@app/features/ui/commands/SoundCommands';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {TooltipWithKeybind} from '@app/features/ui/keybind_hint/KeybindHint';
 import type {MenuItemType} from '@app/features/ui/menu_bottom_sheet/MenuBottomSheet';
@@ -119,12 +120,11 @@ import {
 	DotsThreeIcon,
 	EyeSlashIcon,
 	GearIcon,
+	HeadphonesIcon,
 	MicrophoneIcon,
 	MicrophoneSlashIcon,
 	MonitorArrowUpIcon,
 	PhoneXIcon,
-	SpeakerHighIcon,
-	SpeakerSlashIcon,
 	VideoCameraIcon,
 	VideoCameraSlashIcon,
 	WaveformIcon,
@@ -733,13 +733,13 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 							data-flx="voice.voice-control-bar.voice-control-bar-inner.button.undefined--2"
 						>
 							{isDeafenPressed ? (
-								<SpeakerSlashIcon
+								<HeadphonesSlashIcon
 									weight="fill"
 									className={styles.icon}
 									data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--3"
 								/>
 							) : (
-								<SpeakerHighIcon
+								<HeadphonesIcon
 									weight="fill"
 									className={styles.icon}
 									data-flx="voice.voice-control-bar.voice-control-bar-inner.icon--4"
@@ -984,13 +984,13 @@ const VoiceControlBarInner = observer(function VoiceControlBarInner() {
 		},
 		deafen: {
 			icon: isDeafenPressed ? (
-				<SpeakerSlashIcon
+				<HeadphonesSlashIcon
 					size={remFromPx(20)}
 					weight="fill"
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.speaker-slash-icon"
 				/>
 			) : (
-				<SpeakerHighIcon
+				<HeadphonesIcon
 					size={remFromPx(20)}
 					weight="fill"
 					data-flx="voice.voice-control-bar.voice-control-bar-inner.speaker-high-icon"

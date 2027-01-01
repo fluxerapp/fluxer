@@ -6,13 +6,14 @@ import GuildMembers from '@app/features/member/state/GuildMembers';
 import * as ImageCacheUtils from '@app/features/messaging/utils/ImageCacheUtils';
 import styles from '@app/features/ui/avatars/AvatarWithPresence.module.css';
 import {BaseAvatar} from '@app/features/ui/components/BaseAvatar';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import {appZoomPx} from '@app/features/ui/utils/AppZoomUtils';
 import type {User} from '@app/features/user/models/User';
 import * as AvatarUtils from '@app/features/user/utils/AvatarUtils';
 import {parseAvatarHash} from '@app/features/user/utils/AvatarUtils';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MicrophoneSlashIcon, SpeakerSlashIcon} from '@phosphor-icons/react';
+import {MicrophoneSlashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import type React from 'react';
@@ -97,7 +98,7 @@ export const AvatarWithPresence: React.FC<Props> = observer(function AvatarWithP
 	let voiceBadge: React.ReactNode = null;
 	if (deafened) {
 		voiceBadge = (
-			<SpeakerSlashIcon
+			<HeadphonesSlashIcon
 				weight="fill"
 				aria-hidden
 				className={styles.voiceIndicatorIcon}

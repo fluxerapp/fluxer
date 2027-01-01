@@ -9,6 +9,7 @@ import {
 import {getPushToTalkHint} from '@app/features/input/utils/PushToTalkHint';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import * as PopoutCommands from '@app/features/ui/commands/PopoutCommands';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import {Scroller} from '@app/features/ui/components/Scroller';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {usePrefersReducedMotion} from '@app/features/ui/hooks/usePrefersReducedMotion';
@@ -660,7 +661,7 @@ const VoiceDetailsPopoutUnscoped = observer((props: VoiceDetailsPopoutProps) => 
 	if (voiceState?.deaf) {
 		inputLabel = getVoiceDeafenedByModeratorsStatusLabel(i18n, true);
 		inputDetail = i18n._(MODERATOR_DEAFENED_DETAIL_DESCRIPTOR);
-		inputIcon = <SpeakerSimpleSlashIcon weight="fill" data-flx="voice.voice-details-popout.input-icon.deaf" />;
+		inputIcon = <HeadphonesSlashIcon weight="fill" data-flx="voice.voice-details-popout.input-icon.deaf" />;
 		inputTone = 'warning';
 	} else if (voiceState?.mute) {
 		inputLabel = i18n._(VOICE_MUTED_BY_MODERATORS_DESCRIPTOR);
@@ -669,7 +670,7 @@ const VoiceDetailsPopoutUnscoped = observer((props: VoiceDetailsPopoutProps) => 
 		inputTone = 'warning';
 	} else if (voiceState?.self_deaf) {
 		inputDetail = i18n._(SELF_DEAFENED_DETAIL_DESCRIPTOR);
-		inputIcon = <SpeakerSimpleSlashIcon weight="fill" data-flx="voice.voice-details-popout.input-icon.self-deaf" />;
+		inputIcon = <HeadphonesSlashIcon weight="fill" data-flx="voice.voice-details-popout.input-icon.self-deaf" />;
 	} else if (voiceState?.self_mute) {
 		inputDetail = i18n._(SELF_MUTED_DETAIL_DESCRIPTOR);
 		inputIcon = <MicrophoneSlashIcon weight="fill" data-flx="voice.voice-details-popout.input-icon.self-mute" />;

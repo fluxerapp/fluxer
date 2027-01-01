@@ -2,6 +2,7 @@
 
 import GuildMembers from '@app/features/member/state/GuildMembers';
 import {Avatar} from '@app/features/ui/components/Avatar';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import Users from '@app/features/user/state/Users';
 import * as NicknameUtils from '@app/features/user/utils/NicknameUtils';
 import {CallRingButton} from '@app/features/voice/components/CallRingButton';
@@ -25,7 +26,7 @@ import {UNKNOWN_USER_DESCRIPTOR} from '@app/features/voice/utils/VoiceSharedMess
 import {DEFAULT_ACCENT_COLOR} from '@fluxer/constants/src/AppConstants';
 import {msg} from '@lingui/core/macro';
 import {useLingui} from '@lingui/react/macro';
-import {MicrophoneSlashIcon, SpeakerSlashIcon} from '@phosphor-icons/react';
+import {MicrophoneSlashIcon} from '@phosphor-icons/react';
 import {clsx} from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useId, useMemo} from 'react';
@@ -118,7 +119,7 @@ export const VoiceStageTile = observer(function VoiceStageTile({entry, guildId, 
 							/>
 						)}
 						{deafened && (
-							<SpeakerSlashIcon
+							<HeadphonesSlashIcon
 								weight="fill"
 								aria-label={getVoiceDeafenedStatusLabel(i18n, entry.isSelf)}
 								className={moderatorDeafened ? tileStyles.participantIconRed : tileStyles.participantIconMuted}

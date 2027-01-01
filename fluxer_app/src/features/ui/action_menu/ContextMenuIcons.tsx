@@ -2,6 +2,7 @@
 
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import {HeadphonesSlashIcon} from '@app/features/ui/components/icons/HeadphonesSlashIcon';
 import {
 	ArrowBendUpLeftIcon,
 	ArrowBendUpRightIcon,
@@ -47,6 +48,7 @@ import {
 	GavelIcon,
 	GearIcon,
 	GridFourIcon,
+	HeadphonesIcon,
 	type IconWeight,
 	LinkBreakIcon,
 	LinkIcon,
@@ -657,7 +659,7 @@ export const DisconnectCallIcon: React.FC<IconProps> = observer(({size = 16, cla
 	/>
 ));
 export const DeafenIcon: React.FC<IconProps> = observer(({size = 16, className}) => (
-	<SpeakerSlashIcon
+	<HeadphonesSlashIcon
 		size={remFromPx(size)}
 		weight="fill"
 		className={className}
@@ -665,7 +667,7 @@ export const DeafenIcon: React.FC<IconProps> = observer(({size = 16, className})
 	/>
 ));
 export const UndeafenIcon: React.FC<IconProps> = observer(({size = 16, className}) => (
-	<SpeakerHighIcon
+	<HeadphonesIcon
 		size={remFromPx(size)}
 		weight="fill"
 		className={className}
@@ -859,7 +861,7 @@ export const SelfMuteIcon: React.FC<IconProps> = observer(({size = 16}) => (
 	/>
 ));
 export const SelfDeafenIcon: React.FC<IconProps> = observer(({size = 16}) => (
-	<SpeakerSlashIcon
+	<HeadphonesSlashIcon
 		size={remFromPx(size)}
 		weight="fill"
 		data-flx="ui.action-menu.context-menu-icons.self-deafen-icon.speaker-slash-icon"
@@ -907,7 +909,7 @@ export const GuildMuteIcon: React.FC<IconProps> = observer(({size = 16, classNam
 	/>
 ));
 export const GuildDeafenIcon: React.FC<IconProps> = observer(({size = 16, className}) => (
-	<SpeakerSlashIcon
+	<HeadphonesSlashIcon
 		size={remFromPx(size)}
 		weight="fill"
 		className={className}
