@@ -114,7 +114,7 @@ spec:
             - secretRef:
                 name: {{ . }}
             {{- end }}
-          {{- if or $v.postgres.externalSecret $v.extraEnv }}
+          {{- if or $v.postgres.externalSecret $v.search.apiKeySecret $v.extraEnv }}
           env:
             {{- with $v.postgres.externalSecret }}
             - name: FLUXER_POSTGRES_URL
@@ -122,6 +122,13 @@ spec:
                 secretKeyRef:
                   name: {{ . }}
                   key: {{ $v.postgres.externalSecretKey }}
+            {{- end }}
+            {{- with $v.search.apiKeySecret }}
+            - name: FLUXER_SEARCH_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ $v.search.apiKeySecretKey }}
             {{- end }}
             {{- with $v.extraEnv }}
             {{- toYaml . | nindent 12 }}

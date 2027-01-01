@@ -76,6 +76,8 @@ A ConfigMap is plain text, and the chart refuses a password or key in `config`. 
 
 To use your own PostgreSQL 14 or later, set `postgres.externalSecret` to a Secret with a connection URL for a database and role that already exist. A CloudNativePG cluster's `<cluster>-app` Secret works as it is. With the default pool sizes, Fluxer opens up to 39 connections to it.
 
+To use your own Meilisearch, set `search.url` to its http or https address and `search.apiKeySecret` to a Secret that holds its API key. The pod then runs no Meilisearch of its own, and Fluxer keeps the search index on your server. Search starts empty, so open "Search Index" in the admin panel and choose "Reindex everything".
+
 ## Admin accounts
 
 When nobody can sign in as an admin, make a reset link for an account or create a new admin from the pod. Each command prints a link that sets a password. It works once for an hour.
@@ -225,6 +227,9 @@ kubectl -n fluxer delete secret fluxer-env fluxer-unfurl-env
 | `existingSecret` | A Secret whose keys become settings, for passwords and keys | `""` |
 | `postgres.externalSecret` | A Secret with the URL of your own PostgreSQL 14 or later. Empty runs PostgreSQL in the pod | `""` |
 | `postgres.externalSecretKey` | The key in that Secret | `uri` |
+| `search.url` | The http or https address of your own Meilisearch. Empty runs Meilisearch in the pod | `""` |
+| `search.apiKeySecret` | A Secret with the API key of your Meilisearch | `""` |
+| `search.apiKeySecretKey` | The key in that Secret | `api-key` |
 | `persistence.size` | Size of the data volume, at install | `20Gi` |
 | `persistence.storageClass` | StorageClass of the data volume, at install. Empty uses the default | `""` |
 | `persistence.annotations` | Annotations on the data claim, at install | `{}` |

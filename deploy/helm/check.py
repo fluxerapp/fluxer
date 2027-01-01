@@ -55,6 +55,7 @@ SCENARIOS = {
     "hostport": {"domain": "192.168.1.5", "edge": {"expose": "hostPort"}},
     "voicelb": {"domain": DOMAIN, "voice": {"expose": "loadBalancer", "service": {"loadBalancerIP": "192.0.2.30"}}},
     "maintenance": {"domain": DOMAIN, "maintenance": True, "voice": {"mode": "external", "expose": "loadBalancer"}},
+    "search": {"domain": DOMAIN, "search": {"url": "http://meilisearch.chat.svc.cluster.local:7700", "apiKeySecret": "meili-key"}},
 }
 
 OLD_VALUES = {
@@ -100,6 +101,8 @@ REFUSED = [
     ("unknown voice mode", {"domain": DOMAIN, "voice": {"mode": "on"}}, ("at '/voice/mode': value must be one of 'bundled', 'external', 'off'", 'voice.mode must be one of the following: "bundled", "external", "off"')),
     ("node port out of range", {"domain": DOMAIN, "voice": {"nodePorts": {"tcp": 7881}}}, ("at '/voice/nodePorts/tcp': minimum: got 7,881, want 30,000", "voice.nodePorts.tcp: Must be greater than or equal to 30000")),
     ("bad backup schedule", {"domain": DOMAIN, "backup": {"schedule": "hourly"}}, ("at '/backup/schedule': value must be one of '', 'daily', 'weekly'", 'backup.schedule must be one of the following: "", "daily", "weekly"')),
+    ("search key without an address", {"domain": DOMAIN, "search": {"apiKeySecret": "meili-key"}}, "set search.url"),
+    ("search address without a scheme", {"domain": DOMAIN, "search": {"url": "meilisearch:7700"}}, ("at '/search/url'", "Must validate at least one schema (anyOf)")),
 ]
 
 VALID_IPS = ["192.0.2.10", "2001:DB8::7", "::1", "2001:db8::", "[2001:db8::7]", "1:2:3:4:5:6:7:8", "1:2:3:4:5:6:7::", "::2:3:4:5:6:7:8", "::ffff:192.0.2.7", "[64:ff9b::192.0.2.7]", "1:2:3:4:5:6:192.0.2.7", "fe80::1"]
@@ -313,6 +316,14 @@ def check_render(rendered):
         fail("external voice must open no voice ports")
     if config(m).get("FLUXER_LIVEKIT_BUNDLED") != "false" or config(m).get("FLUXER_LIVEKIT_ENABLED") != "true":
         fail(f"external voice config is {config(m)}")
+
+    s = rendered["search"]
+    if config(s).get("FLUXER_SEARCH_URL") != "http://meilisearch.chat.svc.cluster.local:7700" or config(s).get("FLUXER_MEILISEARCH_BUNDLED") != "false":
+        fail(f"external search config is {config(s)}")
+    env = pod(s)["spec"]["containers"][0].get("env", [])
+    key = next((e for e in env if e["name"] == "FLUXER_SEARCH_API_KEY"), None)
+    if not key or key.get("valueFrom", {}).get("secretKeyRef") != {"name": "meili-key", "key": "api-key"}:
+        fail(f"external search key env is {key}")
 
 
 def check_refusals(tmp):
