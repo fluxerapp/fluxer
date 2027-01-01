@@ -13110,6 +13110,11 @@ msgstr "Couldn't create invite link"
 msgid "Couldn't create role"
 msgstr "Couldn't create role"
 
+#. Error shown when generating an invite link with new settings fails, for example because a chosen role was deleted or the user can no longer give it.
+#: src/features/invite/components/modals/InviteModal.tsx
+msgid "Couldn't create the invite link. Check the settings and try again."
+msgstr "Couldn't create the invite link. Check the settings and try again."
+
 #. Toast shown when building the recovery kit PDF fails.
 #: src/features/auth/components/modals/RecoveryKitModal.tsx
 msgid "Couldn't create the PDF. Try again or print the kit instead."

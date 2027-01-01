@@ -178,6 +178,11 @@ const REMOVE_ROLE_FROM_INVITE_DESCRIPTOR = msg({
 	comment:
 		'Accessible label of the button that removes a role chip from the invite link settings. {roleName} is the role name.',
 });
+const FAILED_TO_CREATE_INVITE_DESCRIPTOR = msg({
+	message: "Couldn't create the invite link. Check the settings and try again.",
+	comment:
+		'Error shown when generating an invite link with new settings fails, for example because a chosen role was deleted or the user can no longer give it.',
+});
 const INVITE_LINK_DESCRIPTOR = msg({
 	message: 'Invite link',
 	comment: 'Placeholder in the read-only invite link input when no link is available yet.',
@@ -263,6 +268,7 @@ const InviteModalContent = observer(function InviteModalContent({
 			(currentUserId != null && guild.isOwner(currentUserId)));
 	const assignableRoles = useMemo(() => getInviteAssignableRoles(roleOptions), [roleOptions]);
 	const selectedRoles = resolveInviteRoles(roleIds, guild.roles);
+	const selectedRoleIds = selectedRoles.map((role) => role.id);
 	const roleChoices = useMemo(
 		() =>
 			assignableRoles
@@ -386,14 +392,23 @@ const InviteModalContent = observer(function InviteModalContent({
 			});
 		},
 	);
-	const handleGenerateNew = () => {
-		loadInvite({
-			maxAge: parseInt(maxAge, 10),
-			maxUses: parseInt(maxUses, 10),
-			temporary,
-			roleIds: canGrantRoles && !temporary ? roleIds : [],
-		});
-		setShowAdvanced(false);
+	const handleGenerateNew = async () => {
+		try {
+			await loadInvite({
+				maxAge: parseInt(maxAge, 10),
+				maxUses: parseInt(maxUses, 10),
+				temporary,
+				roleIds: canGrantRoles && !temporary ? selectedRoleIds : [],
+			});
+			setShowAdvanced(false);
+		} catch {
+			setRoleIds((current) => current.filter((id) => guild.roles[id] != null));
+			showGenericErrorModal({
+				title: () => i18n._(SOMETHING_WENT_WRONG_DESCRIPTOR),
+				message: () => i18n._(FAILED_TO_CREATE_INVITE_DESCRIPTOR),
+				dataFlx: 'invite.invite-modal.create-invite-error-modal',
+			});
+		}
 	};
 	const getExpirationText = () => {
 		const seconds = Number.parseInt(maxAge, 10);
@@ -581,12 +596,13 @@ const InviteModalContent = observer(function InviteModalContent({
 											options={roleChoices}
 											value={null as string | null}
 											placeholder={i18n._(ADD_A_ROLE_DESCRIPTOR)}
-											disabled={temporary || roleIds.length >= MAX_INVITE_ROLES || roleChoices.length === 0}
+											disabled={temporary || selectedRoleIds.length >= MAX_INVITE_ROLES || roleChoices.length === 0}
 											onChange={(value) => {
 												if (value == null) return;
-												setRoleIds((current) =>
-													current.includes(value) || current.length >= MAX_INVITE_ROLES ? current : [...current, value],
-												);
+												setRoleIds((current) => {
+													const live = current.filter((id) => guild.roles[id] != null);
+													return live.includes(value) || live.length >= MAX_INVITE_ROLES ? live : [...live, value];
+												});
 											}}
 											renderOption={(option) => (
 												<span className={styles.roleOption} data-flx="invite.invite-modal.role-option">
