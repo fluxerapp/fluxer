@@ -59,6 +59,7 @@ export interface InviteRow {
 	max_uses: number;
 	max_age: number;
 	temporary: boolean | null;
+	role_ids: Set<RoleID> | null;
 	version: number;
 }
 
@@ -187,6 +188,7 @@ export const INVITE_COLUMNS = [
 	'max_uses',
 	'max_age',
 	'temporary',
+	'role_ids',
 	'version',
 ] as const satisfies ReadonlyArray<keyof InviteRow>;
 export const WEBHOOK_COLUMNS = [

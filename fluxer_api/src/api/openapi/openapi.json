@@ -41564,6 +41564,13 @@
 						"default": false,
 						"description": "Whether members that joined via this invite should be kicked after disconnecting",
 						"type": ["boolean", "null"]
+					},
+					"role_ids": {
+						"description": "Role IDs to grant to users who join with this invite (guild invites only)",
+						"anyOf": [
+							{"maxItems": 10, "type": "array", "items": {"$ref": "#/components/schemas/SnowflakeType"}},
+							{"type": "null"}
+						]
 					}
 				}
 			},
@@ -45425,6 +45432,11 @@
 					"max_age": {
 						"description": "The duration in seconds before the invite expires",
 						"$ref": "#/components/schemas/Int32Type"
+					},
+					"role_ids": {
+						"type": "array",
+						"items": {"$ref": "#/components/schemas/SnowflakeStringType"},
+						"description": "Role IDs granted to users who join with this invite"
 					}
 				},
 				"required": [
@@ -45438,7 +45450,8 @@
 					"created_at",
 					"uses",
 					"max_uses",
-					"max_age"
+					"max_age",
+					"role_ids"
 				],
 				"additionalProperties": false
 			},

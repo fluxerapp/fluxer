@@ -495,6 +495,7 @@ export class GuildMemberOperationsService {
 			initiatorId?: UserID;
 			tierContext?: TierContext;
 			mentionsOnlyNotifications?: boolean;
+			roleIds?: ReadonlyArray<RoleID>;
 		},
 		eventService: GuildMemberEventService,
 	): Promise<GuildMember> {
@@ -566,7 +567,7 @@ export class GuildMemberOperationsService {
 			deaf: false,
 			mute: false,
 			communication_disabled_until: restoredTimeout,
-			role_ids: null,
+			role_ids: params.roleIds && params.roleIds.length > 0 ? new Set(params.roleIds) : null,
 			is_premium_sanitized: null,
 			temporary: isTemporary,
 			profile_flags: null,

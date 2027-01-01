@@ -116,6 +116,7 @@ class LazyGuildStackServices implements GuildStackServices {
 			this.channelService,
 			this.dependencies.guildAuditLogService,
 			this.dependencies.limitConfigService,
+			this.dependencies.guildRepository,
 		);
 		return this.cachedInviteService;
 	}

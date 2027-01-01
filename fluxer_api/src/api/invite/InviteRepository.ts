@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, GuildID, InviteCode, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID, InviteCode, RoleID, UserID} from '@app/api/BrandedTypes';
 import {createInviteCode} from '@app/api/BrandedTypes';
 import {
 	BatchBuilder,
@@ -39,6 +39,7 @@ interface CreateInviteParams {
 	max_uses: number;
 	max_age: number;
 	temporary?: boolean;
+	role_ids?: ReadonlySet<RoleID> | null;
 }
 
 export class InviteRepository {
@@ -85,6 +86,7 @@ export class InviteRepository {
 			max_uses: data.max_uses,
 			max_age: data.max_age,
 			temporary: data.temporary ?? false,
+			role_ids: data.role_ids && data.role_ids.size > 0 ? new Set(data.role_ids) : null,
 			version: 1,
 		};
 		const hasExpiry = inviteRow.max_age > 0;
@@ -182,6 +184,7 @@ export class InviteRepository {
 			max_uses: 0,
 			max_age: 0,
 			temporary: false,
+			role_ids: null,
 			version: 1,
 		};
 		const applied = await executeConditional(Invites.insertIfNotExists(inviteRow));

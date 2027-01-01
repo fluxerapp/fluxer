@@ -5525,6 +5525,10 @@
 					"type": "boolean"
 				},
 				{
+					"name": "role_ids",
+					"type": "set<bigint>"
+				},
+				{
 					"name": "version",
 					"type": "int"
 				}

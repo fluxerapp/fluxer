@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, GuildID, InviteCode, UserID} from '@app/api/BrandedTypes';
+import type {ChannelID, GuildID, InviteCode, RoleID, UserID} from '@app/api/BrandedTypes';
 import type {InviteRow} from '@app/api/database/types/ChannelTypes';
 
 export class Invite {
@@ -14,6 +14,7 @@ export class Invite {
 	readonly maxUses: number;
 	readonly maxAge: number;
 	readonly temporary: boolean;
+	readonly roleIds: ReadonlySet<RoleID>;
 	readonly version: number;
 
 	constructor(row: InviteRow) {
@@ -27,6 +28,7 @@ export class Invite {
 		this.maxUses = row.max_uses ?? 0;
 		this.maxAge = row.max_age ?? 0;
 		this.temporary = row.temporary ?? false;
+		this.roleIds = row.role_ids ?? new Set();
 		this.version = row.version;
 	}
 
@@ -42,6 +44,7 @@ export class Invite {
 			max_uses: this.maxUses,
 			max_age: this.maxAge,
 			temporary: this.temporary,
+			role_ids: this.roleIds.size > 0 ? new Set(this.roleIds) : null,
 			version: this.version,
 		};
 	}

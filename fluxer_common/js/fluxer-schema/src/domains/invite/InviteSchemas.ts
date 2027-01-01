@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import {InviteTypes} from '@fluxer/constants/src/ChannelConstants';
-import {MAX_INVITE_AGE_SECONDS, MAX_INVITE_USES} from '@fluxer/constants/src/LimitConstants';
+import {MAX_INVITE_AGE_SECONDS, MAX_INVITE_ROLES, MAX_INVITE_USES} from '@fluxer/constants/src/LimitConstants';
 import {type Channel, ChannelPartialResponse} from '@fluxer/schema/src/domains/channel/ChannelSchemas';
 import {type Guild, GuildPartialResponse} from '@fluxer/schema/src/domains/guild/GuildResponseSchemas';
 import {UserPartialResponse} from '@fluxer/schema/src/domains/user/UserResponseSchemas';
-import {Int32Type} from '@fluxer/schema/src/primitives/SchemaPrimitives';
+import {Int32Type, SnowflakeStringType, SnowflakeType} from '@fluxer/schema/src/primitives/SchemaPrimitives';
 import {z} from 'zod';
 
 export const ChannelInviteCreateRequest = z.object({
@@ -35,6 +35,12 @@ export const ChannelInviteCreateRequest = z.object({
 		.nullish()
 		.default(false)
 		.describe('Whether members that joined via this invite should be kicked after disconnecting'),
+	role_ids: z
+		.array(SnowflakeType)
+		.max(MAX_INVITE_ROLES)
+		.nullish()
+		.default([])
+		.describe('Role IDs to grant to users who join with this invite (guild invites only)'),
 });
 
 export type ChannelInviteCreateRequest = z.infer<typeof ChannelInviteCreateRequest>;
@@ -76,6 +82,7 @@ const InviteMetadataFields = {
 export const GuildInviteMetadataResponse = GuildInviteResponse.extend({
 	...InviteMetadataFields,
 	max_age: Int32Type.describe('The duration in seconds before the invite expires'),
+	role_ids: z.array(SnowflakeStringType).describe('Role IDs granted to users who join with this invite'),
 });
 
 export type GuildInviteMetadataResponse = z.infer<typeof GuildInviteMetadataResponse>;
@@ -109,6 +116,7 @@ export interface GuildInvite extends InviteBase {
 	readonly uses?: number;
 	readonly max_uses?: number;
 	readonly created_at?: string;
+	readonly role_ids?: ReadonlyArray<string>;
 }
 
 export interface GroupDmInvite extends InviteBase {

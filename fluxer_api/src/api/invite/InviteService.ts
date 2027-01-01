@@ -4,8 +4,10 @@ import type {ApiContext} from '@app/api/ApiContext';
 import {
 	type ChannelID,
 	createInviteCode,
+	createUserID,
 	type GuildID,
 	type InviteCode,
+	type RoleID,
 	type UserID,
 	vanityCodeToInviteCode,
 } from '@app/api/BrandedTypes';
@@ -13,10 +15,12 @@ import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import {SYSTEM_USER_ID} from '@app/api/constants/Core';
 import {THREAD_CHANNEL_TYPES, type ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
 import type {GuildAuditLogService} from '@app/api/guild/GuildAuditLogService';
+import type {GuildRepository} from '@app/api/guild/repositories/GuildRepository';
 import type {GuildService} from '@app/api/guild/services/GuildService';
 import {enqueueEndGuildVisitsForCode} from '@app/api/guild/visits/GuildVisitLifecycle';
 import {emitGuildJoinRefused, emitInviteCreated, emitInviteDeleted} from '@app/api/infrastructure/events/DomainEvents';
 import type {InviteRepository} from '@app/api/invite/InviteRepository';
+import {assertCanAttachInviteRoles, dedupeRoleIds, resolveInviteJoinRoleIds} from '@app/api/invite/InviteRoleAccess';
 import {Logger} from '@app/api/Logger';
 import type {LimitConfigService} from '@app/api/limits/LimitConfigService';
 import {resolveLimitSafe} from '@app/api/limits/LimitConfigUtils';
@@ -32,9 +36,11 @@ import {AuditLogActionType} from '@fluxer/constants/src/AuditLogActionType';
 import {ChannelTypes, InviteTypes, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures, GuildOperations, JoinSourceTypes} from '@fluxer/constants/src/GuildConstants';
 import {MAX_GUILD_INVITES} from '@fluxer/constants/src/LimitConstants';
+import {ValidationErrorCodes} from '@fluxer/constants/src/ValidationErrorCodes';
 import {InvalidChannelTypeError} from '@fluxer/errors/src/domains/channel/InvalidChannelTypeError';
 import {UnknownChannelError} from '@fluxer/errors/src/domains/channel/UnknownChannelError';
 import {FeatureTemporarilyDisabledError} from '@fluxer/errors/src/domains/core/FeatureTemporarilyDisabledError';
+import {InputValidationError} from '@fluxer/errors/src/domains/core/InputValidationError';
 import {InternalServerError} from '@fluxer/errors/src/domains/core/InternalServerError';
 import {MissingPermissionsError} from '@fluxer/errors/src/domains/core/MissingPermissionsError';
 import {MaxGuildInvitesError} from '@fluxer/errors/src/domains/guild/MaxGuildInvitesError';
@@ -68,6 +74,7 @@ interface CreateInviteParams {
 	maxAge: number;
 	unique: boolean;
 	temporary?: boolean;
+	roleIds?: ReadonlyArray<RoleID>;
 }
 
 interface AcceptInviteParams {
@@ -94,6 +101,7 @@ interface SerializedInviteForAudit {
 	max_uses: number;
 	max_age: number;
 	temporary: boolean;
+	role_ids: string | null;
 	created_at: string;
 }
 
@@ -103,6 +111,7 @@ interface ReusableInviteCriteria {
 	maxUses: number;
 	maxAge: number;
 	temporary?: boolean;
+	roleIds?: ReadonlySet<RoleID>;
 	type?: number;
 }
 
@@ -114,6 +123,7 @@ export class InviteService {
 		private channelService: ChannelService,
 		private readonly guildAuditLogService: GuildAuditLogService,
 		private readonly limitConfigService: LimitConfigService,
+		private readonly guildRepository: GuildRepository,
 	) {}
 
 	async findInvite(inviteCode: InviteCode): Promise<Invite | null> {
@@ -163,7 +173,7 @@ export class InviteService {
 	}
 
 	async createInvite(
-		{inviterId, viewer, channelId, maxUses, maxAge, unique, temporary = false}: CreateInviteParams,
+		{inviterId, viewer, channelId, maxUses, maxAge, unique, temporary = false, roleIds}: CreateInviteParams,
 		auditLogReason?: string | null,
 	): Promise<{
 		invite: Invite;
@@ -179,7 +189,11 @@ export class InviteService {
 		if (THREAD_CHANNEL_TYPES.has(channel.type)) {
 			throw new InvalidChannelTypeError();
 		}
+		const requestedRoleIds = dedupeRoleIds(roleIds);
 		if (!channel.guildId) {
+			if (requestedRoleIds.length > 0) {
+				throw InputValidationError.fromCode('role_ids', ValidationErrorCodes.INVALID_ROLE_ID);
+			}
 			if (!unique) {
 				const channelInvites = await this.inviteRepository.listChannelInvites(channelId);
 				const existingInvite = this.findReusableInvite(channelInvites, {
@@ -222,6 +236,18 @@ export class InviteService {
 		if (!hasPermission) {
 			throw new MissingPermissionsError();
 		}
+		const requestedRoleSet: ReadonlySet<RoleID> = new Set(requestedRoleIds);
+		if (requestedRoleIds.length > 0) {
+			await assertCanAttachInviteRoles(
+				{guildRepository: this.guildRepository, gateway: this.apiContext.services.gateway},
+				{
+					guildId: channel.guildId,
+					inviterId,
+					ownerId: createUserID(BigInt(guildData.owner_id)),
+					roleIds: requestedRoleIds,
+				},
+			);
+		}
 		const existingInvites = await this.inviteRepository.listGuildInvites(channel.guildId);
 		if (!unique) {
 			const existingInvite = this.findReusableInvite(existingInvites, {
@@ -230,6 +256,7 @@ export class InviteService {
 				maxUses,
 				maxAge,
 				temporary,
+				roleIds: requestedRoleSet,
 			});
 			if (existingInvite) {
 				return {invite: existingInvite, isNew: false};
@@ -248,6 +275,7 @@ export class InviteService {
 			max_uses: maxUses,
 			max_age: maxAge,
 			temporary,
+			role_ids: requestedRoleSet,
 		});
 		if (newInvite.guildId) {
 			await this.logGuildInviteAction({
@@ -330,6 +358,23 @@ export class InviteService {
 			}
 		}
 		const guildId = invite.guildId;
+		const joinRoleIds = isVanityInvite
+			? []
+			: await resolveInviteJoinRoleIds(
+					{guildRepository: this.guildRepository, gateway: this.apiContext.services.gateway},
+					{guildId, inviterId: invite.inviterId, roleIds: invite.roleIds, ownerId: guild.ownerId},
+				);
+		if (joinRoleIds.length !== invite.roleIds.size) {
+			Logger.info(
+				{
+					inviteCode: invite.code,
+					guildId: guildId.toString(),
+					granted: joinRoleIds.length,
+					configured: invite.roleIds.size,
+				},
+				'Skipped some invite roles on join',
+			);
+		}
 		const reservedInvite = await this.reserveInviteUse(invite);
 		await this.withReservedInviteUse(reservedInvite, () =>
 			this.guildService.members.addUserToGuild({
@@ -343,6 +388,7 @@ export class InviteService {
 				inviterId: isVanityInvite ? undefined : (invite.inviterId ?? undefined),
 				tierContext,
 				ip,
+				roleIds: joinRoleIds,
 			}),
 		);
 		if (invite.temporary) {
@@ -372,8 +418,17 @@ export class InviteService {
 			if (invite.maxAge !== criteria.maxAge) return false;
 			if (criteria.temporary !== undefined && invite.temporary !== criteria.temporary) return false;
 			if (criteria.type !== undefined && invite.type !== criteria.type) return false;
+			if (criteria.roleIds !== undefined && !this.hasSameRoleIds(invite.roleIds, criteria.roleIds)) return false;
 			return true;
 		});
+	}
+
+	private hasSameRoleIds(a: ReadonlySet<RoleID>, b: ReadonlySet<RoleID>): boolean {
+		if (a.size !== b.size) return false;
+		for (const roleId of a) {
+			if (!b.has(roleId)) return false;
+		}
+		return true;
 	}
 
 	private async reserveInviteUse(invite: Invite): Promise<Invite> {
@@ -591,6 +646,9 @@ export class InviteService {
 		if (params.invite.channelId) {
 			metadata['channel_id'] = params.invite.channelId.toString();
 		}
+		if (params.invite.roleIds.size > 0) {
+			metadata['role_ids'] = Array.from(params.invite.roleIds, (roleId) => roleId.toString()).join(',');
+		}
 		if (params.invite.inviterId) {
 			metadata['inviter_id'] = params.invite.inviterId.toString();
 		}
@@ -625,6 +683,7 @@ export class InviteService {
 	}
 
 	private serializeInviteForAudit(invite: Invite): SerializedInviteForAudit {
+		const roleIds = Array.from(invite.roleIds, (roleId) => roleId.toString()).join(',');
 		return {
 			code: invite.code,
 			channel_id: invite.channelId?.toString() ?? null,
@@ -634,6 +693,7 @@ export class InviteService {
 			max_uses: invite.maxUses,
 			max_age: invite.maxAge,
 			temporary: invite.temporary,
+			role_ids: roleIds || null,
 			created_at: invite.createdAt.toISOString(),
 		};
 	}

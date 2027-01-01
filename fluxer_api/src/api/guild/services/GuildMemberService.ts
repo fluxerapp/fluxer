@@ -438,6 +438,7 @@ export class GuildMemberService {
 		initiatorId?: UserID;
 		tierContext?: TierContext;
 		mentionsOnlyNotifications?: boolean;
+		roleIds?: ReadonlyArray<RoleID>;
 	}): Promise<GuildMember> {
 		return this.operationsService.addUserToGuild(params, this.eventService);
 	}

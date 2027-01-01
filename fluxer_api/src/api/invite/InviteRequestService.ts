@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type {ChannelID, GuildID, InviteCode, UserID} from '@app/api/BrandedTypes';
+import {type ChannelID, createRoleID, type GuildID, type InviteCode, type UserID} from '@app/api/BrandedTypes';
 import {mapChannelToPartialResponse} from '@app/api/channel/ChannelMappers';
 import type {ChannelService} from '@app/api/channel/services/ChannelService';
 import type {ThreadViewer} from '@app/api/experiment/ChannelThreadsGate';
@@ -107,6 +107,7 @@ export class InviteRequestService {
 				maxAge: params.data.max_age ?? 0,
 				unique: params.data.unique ?? false,
 				temporary: params.data.temporary ?? false,
+				roleIds: (params.data.role_ids ?? []).map((roleId) => createRoleID(roleId)),
 			},
 			params.auditLogReason,
 		);

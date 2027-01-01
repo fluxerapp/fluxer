@@ -104,6 +104,7 @@ export async function mapInviteToGuildInviteMetadataResponse({
 		uses: invite.uses,
 		max_uses: invite.maxUses,
 		max_age: invite.maxAge,
+		role_ids: Array.from(invite.roleIds, (roleId) => roleId.toString()),
 	};
 }
 
