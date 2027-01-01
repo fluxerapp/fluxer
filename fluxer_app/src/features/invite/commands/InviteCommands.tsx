@@ -311,7 +311,7 @@ export async function openAcceptModal(code: string, target: InstanceHTTPTarget):
 
 export async function create(
 	channelId: string,
-	params?: {max_age?: number; max_uses?: number; temporary?: boolean},
+	params?: {max_age?: number; max_uses?: number; temporary?: boolean; role_ids?: Array<string>},
 ): Promise<Invite> {
 	try {
 		logger.debug(`Creating invite for channel ${channelId}`);

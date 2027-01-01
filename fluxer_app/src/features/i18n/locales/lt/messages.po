@@ -4627,6 +4627,11 @@ msgstr "Prieš atjungdami {providerName}, pridėkite slaptažodį arba patvirtin
 msgid "Add a password, or confirm your email address to sign in with emailed codes, before you disconnect single sign-on."
 msgstr "Prieš atjungdami bendrąjį prisijungimą, pridėkite slaptažodį arba patvirtinkite el. pašto adresą, kad galėtumėte prisijungti el. paštu gautais kodais."
 
+#. Placeholder of the role dropdown in the invite link settings. Picking a role adds it to the invite.
+#: src/features/invite/components/modals/InviteModal.tsx
+msgid "Add a role"
+msgstr ""
+
 #. Description of the Roles page for members who can edit it, when the community has no self-assignable role sections. A button under it adds a section.
 #: src/features/guild/components/self_assignable_roles/SelfAssignableRoleMessages.ts
 msgid "Add a section with some text and roles, and members can pick those roles here."
@@ -31767,6 +31772,11 @@ msgstr "Žmonės registruojasi savo el. pašto adresu. Kad pamirštus slaptažod
 msgid "People using the Fluxer mobile apps won't get notifications from your instance. You can turn this on later in the admin panel."
 msgstr "Fluxer mobiliųjų programėlių naudotojai negaus pranešimų iš jūsų serverio. Tai galite įjungti vėliau administravimo skydelyje."
 
+#. Helper text under the role picker in the invite link settings. {maxRoles} is the maximum number of roles one invite can grant.
+#: src/features/invite/components/modals/InviteModal.tsx
+msgid "People who join with this invite get these roles. Up to {maxRoles}."
+msgstr ""
+
 #. Description under the "Anyone in my communities" privacy setup option.
 #: src/features/user/components/modals/PrivacySetupModal.tsx
 msgid "People who share a community with you can message you directly."
@@ -34625,8 +34635,10 @@ msgstr "Pašalinti atvirkštinę vaizdų paiešką"
 msgid "Remove role"
 msgstr "Pašalinti vaidmenį"
 
+#. Accessible label of the button that removes a role chip from the invite link settings. {roleName} is the role name.
 #. Button or menu action label in the community role management. Keep it concise. Preserve {roleName}; it is inserted by code. Keep the tone plain and specific.
 #: src/features/guild/components/RoleManagement.tsx
+#: src/features/invite/components/modals/InviteModal.tsx
 msgid "Remove role {roleName}"
 msgstr "Pašalinti vaidmenį „{roleName}“"
 
@@ -36248,6 +36260,11 @@ msgstr "nuoroda į vaidmenų puslapį"
 msgid "Roles saved"
 msgstr "Vaidmenys išsaugoti"
 
+#. Label above the role picker in the invite link settings. The selected roles are given to people who join.
+#: src/features/invite/components/modals/InviteModal.tsx
+msgid "Roles to grant"
+msgstr ""
+
 #: src/features/guild/components/modals/guild_tabs/GuildRolesTab.tsx
 msgid "Roles updated successfully"
 msgstr "Vaidmenys sėkmingai atnaujinti"
@@ -36256,6 +36273,10 @@ msgstr "Vaidmenys sėkmingai atnaujinti"
 #: src/features/app/components/layout/ChannelListContent.tsx
 msgid "Roles, selected"
 msgstr "Vaidmenys, pasirinkta"
+
+#: src/features/invite/components/InviteListItem.tsx
+msgid "Roles:"
+msgstr ""
 
 #. Country name. EU member state in the illegal-content report country dropdown.
 #: src/features/moderation/components/report/OptionDescriptors.ts

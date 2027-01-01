@@ -3,6 +3,8 @@
 import RuntimeConfig from '@app/features/app/state/RuntimeConfig';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import Channels from '@app/features/channel/state/Channels';
+import {RoleIcon} from '@app/features/guild/components/RoleIcon';
+import Guilds from '@app/features/guild/state/Guilds';
 import {
 	EXPIRES_DESCRIPTOR,
 	NEVER_DESCRIPTOR,
@@ -13,7 +15,9 @@ import {isKeyboardActivationKey, stopPropagationOnEnterSpace} from '@app/feature
 import styles from '@app/features/invite/components/InviteListItem.module.css';
 import {useInviteCountdown} from '@app/features/invite/hooks/useInviteCountdown';
 import {isGuildInvite} from '@app/features/invite/types/InviteTypes';
+import {resolveInviteRoles} from '@app/features/invite/utils/InviteRoleUtils';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
+import * as ColorUtils from '@app/features/theme/utils/ColorUtils';
 import * as TextCopyCommands from '@app/features/ui/commands/TextCopyCommands';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import MobileLayout from '@app/features/ui/state/MobileLayout';
@@ -106,6 +110,10 @@ export const InviteListItem: React.FC<{
 	const categoryFromState = channelFromState ? Channels.getChannel(channelFromState.parentId || '') : null;
 	const channel = showChannel ? channelFromState : null;
 	const category = showChannel && channelFromState?.parentId ? categoryFromState : null;
+	const inviteRoles = resolveInviteRoles(
+		guildInvite?.role_ids,
+		guildInvite ? (Guilds.getGuild(guildInvite.guild.id)?.roles ?? {}) : {},
+	);
 	const usesText = useMemo(() => {
 		const locale = getFormattingLocale();
 		if (!guildInvite) {
@@ -265,6 +273,26 @@ export const InviteListItem: React.FC<{
 					</span>
 				)}
 			</div>
+			{inviteRoles.length > 0 && (
+				<div className={styles.roles} data-flx="invite.invite-list-item.roles">
+					<span className={styles.label} data-flx="invite.invite-list-item.label--6">
+						<Trans>Roles:</Trans>
+					</span>
+					{inviteRoles.map((role) => (
+						<span key={role.id} className={styles.roleChip} data-flx="invite.invite-list-item.role-chip">
+							<span
+								className={styles.roleDot}
+								style={{backgroundColor: role.color ? ColorUtils.int2rgb(role.color) : 'var(--text-tertiary)'}}
+								data-flx="invite.invite-list-item.role-dot"
+							/>
+							<RoleIcon role={role} size={16} decorative={true} data-flx="invite.invite-list-item.role-icon" />
+							<span className={styles.roleChipName} data-flx="invite.invite-list-item.role-chip-name">
+								{role.name}
+							</span>
+						</span>
+					))}
+				</div>
+			)}
 			<Tooltip text={i18n._(REVOKE_INVITE_DESCRIPTOR)} data-flx="invite.invite-list-item.tooltip--3">
 				<FocusRing offset={-2} data-flx="invite.invite-list-item.focus-ring--2">
 					<button

@@ -274,3 +274,40 @@
 		display: none;
 	}
 }
+
+.roles {
+	composes: row;
+	grid-column: 1 / -1;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.roleChip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-width: 0;
+	max-width: 100%;
+	padding: 0.125rem 0.375rem;
+	border-radius: 0.25rem;
+	border: 0.0625rem solid var(--background-header-secondary);
+	background-color: var(--background-primary);
+	font-weight: 600;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	color: var(--text-primary);
+}
+
+.roleDot {
+	flex-shrink: 0;
+	width: 0.625rem;
+	height: 0.625rem;
+	border-radius: 50%;
+}
+
+.roleChipName {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

@@ -15,6 +15,7 @@ import {promptForAccountTier} from '@app/features/auth/utils/AccountTierPrompt';
 import {ChannelIcon} from '@app/features/channel/components/ChannelIcon';
 import type {Channel} from '@app/features/channel/models/Channel';
 import Channels from '@app/features/channel/state/Channels';
+import {RoleIcon} from '@app/features/guild/components/RoleIcon';
 import type {Guild} from '@app/features/guild/models/Guild';
 import Guilds from '@app/features/guild/state/Guilds';
 import {
@@ -33,12 +34,16 @@ import {
 } from '@app/features/i18n/utils/CommonMessageDescriptors';
 import * as InviteCommands from '@app/features/invite/commands/InviteCommands';
 import styles from '@app/features/invite/components/modals/InviteModal.module.css';
+import {getInviteAssignableRoles, resolveInviteRoles} from '@app/features/invite/utils/InviteRoleUtils';
 import * as InviteUtils from '@app/features/invite/utils/InviteUtils';
 import GuildMembers from '@app/features/member/state/GuildMembers';
+import {useGuildRoleOptions} from '@app/features/permissions/hooks/useGuildRoleOptions';
+import Permission from '@app/features/permissions/state/Permission';
 import {Logger} from '@app/features/platform/utils/AppLogger';
 import {failureCode} from '@app/features/platform/utils/ResponseInspection';
 import StreamerMode from '@app/features/streamer_mode/state/StreamerMode';
 import {remFromPx} from '@app/features/theme/layout/RemFromPx';
+import * as ColorUtils from '@app/features/theme/utils/ColorUtils';
 import {Button} from '@app/features/ui/button/Button';
 import * as ModalCommands from '@app/features/ui/commands/ModalCommands';
 import {Combobox} from '@app/features/ui/components/form/FormCombobox';
@@ -47,14 +52,15 @@ import {Switch} from '@app/features/ui/components/form/FormSwitch';
 import {Spinner} from '@app/features/ui/components/Spinner';
 import FocusRing from '@app/features/ui/focus_ring/FocusRing';
 import {SteppedCarousel} from '@app/features/ui/stepped_carousel/SteppedCarousel';
+import Users from '@app/features/user/state/Users';
 import {useCopyLinkHandler} from '@app/lib/copy-link';
-import {isGuildVoiceLikeChannelType} from '@fluxer/constants/src/ChannelConstants';
+import {isGuildVoiceLikeChannelType, Permissions} from '@fluxer/constants/src/ChannelConstants';
 import {GuildFeatures} from '@fluxer/constants/src/GuildConstants';
-import {MAX_INVITE_AGE_SECONDS, MAX_INVITE_USES} from '@fluxer/constants/src/LimitConstants';
+import {MAX_INVITE_AGE_SECONDS, MAX_INVITE_ROLES, MAX_INVITE_USES} from '@fluxer/constants/src/LimitConstants';
 import type {Invite} from '@fluxer/schema/src/domains/invite/InviteSchemas';
 import {msg} from '@lingui/core/macro';
 import {Trans, useLingui} from '@lingui/react/macro';
-import {MagnifyingGlassIcon, WarningCircleIcon, WarningIcon} from '@phosphor-icons/react';
+import {MagnifyingGlassIcon, WarningCircleIcon, WarningIcon, XIcon} from '@phosphor-icons/react';
 import clsx from 'clsx';
 import {observer} from 'mobx-react-lite';
 import {useCallback, useEffect, useMemo, useState} from 'react';
@@ -154,6 +160,24 @@ const MEMBERS_WILL_BE_REMOVED_WHEN_THEY_GO_OFFLINE_DESCRIPTOR = msg({
 	message: 'Members are removed when offline unless given a role.',
 	comment: 'Helper text under the temporary membership switch in the invite link settings.',
 });
+const ROLES_TO_GRANT_DESCRIPTOR = msg({
+	message: 'Roles to grant',
+	comment: 'Label above the role picker in the invite link settings. The selected roles are given to people who join.',
+});
+const ROLES_TO_GRANT_DESCRIPTION_DESCRIPTOR = msg({
+	message: 'People who join with this invite get these roles. Up to {maxRoles}.',
+	comment:
+		'Helper text under the role picker in the invite link settings. {maxRoles} is the maximum number of roles one invite can grant.',
+});
+const ADD_A_ROLE_DESCRIPTOR = msg({
+	message: 'Add a role',
+	comment: 'Placeholder of the role dropdown in the invite link settings. Picking a role adds it to the invite.',
+});
+const REMOVE_ROLE_FROM_INVITE_DESCRIPTOR = msg({
+	message: 'Remove role {roleName}',
+	comment:
+		'Accessible label of the button that removes a role chip from the invite link settings. {roleName} is the role name.',
+});
 const INVITE_LINK_DESCRIPTOR = msg({
 	message: 'Invite link',
 	comment: 'Placeholder in the read-only invite link input when no link is available yet.',
@@ -230,6 +254,22 @@ const InviteModalContent = observer(function InviteModalContent({
 	const [maxAge, setMaxAge] = useState('604800');
 	const [maxUses, setMaxUses] = useState('0');
 	const [temporary, setTemporary] = useState(false);
+	const [roleIds, setRoleIds] = useState<Array<string>>([]);
+	const roleOptions = useGuildRoleOptions(guild);
+	const currentUserId = Users.currentUser?.id;
+	const canGrantRoles =
+		!isUsingVanityUrl &&
+		(Permission.can(Permissions.MANAGE_ROLES, {guildId: guild.id}) ||
+			(currentUserId != null && guild.isOwner(currentUserId)));
+	const assignableRoles = useMemo(() => getInviteAssignableRoles(roleOptions), [roleOptions]);
+	const selectedRoles = resolveInviteRoles(roleIds, guild.roles);
+	const roleChoices = useMemo(
+		() =>
+			assignableRoles
+				.filter((role) => !roleIds.includes(role.id))
+				.map((role) => ({value: role.id, label: role.name, role})),
+		[assignableRoles, roleIds],
+	);
 	const [isMaxAgeCustom, setIsMaxAgeCustom] = useState(false);
 	const [isMaxUsesCustom, setIsMaxUsesCustom] = useState(false);
 	const allRecipients = useRecipientItems();
@@ -288,7 +328,7 @@ const InviteModalContent = observer(function InviteModalContent({
 		return String(Math.max(0, Math.min(max, parsed)));
 	};
 	const loadInvite = useCallback(
-		async (options?: {maxAge?: number; maxUses?: number; temporary?: boolean}) => {
+		async (options?: {maxAge?: number; maxUses?: number; temporary?: boolean; roleIds?: Array<string>}) => {
 			if (isUsingVanityUrl) {
 				return;
 			}
@@ -298,6 +338,7 @@ const InviteModalContent = observer(function InviteModalContent({
 					max_age: options?.maxAge,
 					max_uses: options?.maxUses,
 					temporary: options?.temporary,
+					role_ids: options?.roleIds && options.roleIds.length > 0 ? options.roleIds : undefined,
 				});
 				setInvite(newInvite);
 			} catch (error) {
@@ -350,6 +391,7 @@ const InviteModalContent = observer(function InviteModalContent({
 			maxAge: parseInt(maxAge, 10),
 			maxUses: parseInt(maxUses, 10),
 			temporary,
+			roleIds: canGrantRoles ? roleIds : [],
 		});
 		setShowAdvanced(false);
 	};
@@ -528,6 +570,76 @@ const InviteModalContent = observer(function InviteModalContent({
 									onChange={setTemporary}
 									data-flx="invite.invite-modal.switch.set-temporary"
 								/>
+								{canGrantRoles && (
+									<div className={styles.rolesSection} data-flx="invite.invite-modal.roles-section">
+										<Combobox
+											label={i18n._(ROLES_TO_GRANT_DESCRIPTOR)}
+											description={i18n._(ROLES_TO_GRANT_DESCRIPTION_DESCRIPTOR, {maxRoles: MAX_INVITE_ROLES})}
+											options={roleChoices}
+											value={null as string | null}
+											placeholder={i18n._(ADD_A_ROLE_DESCRIPTOR)}
+											disabled={roleIds.length >= MAX_INVITE_ROLES || roleChoices.length === 0}
+											onChange={(value) => {
+												if (value == null) return;
+												setRoleIds((current) =>
+													current.includes(value) || current.length >= MAX_INVITE_ROLES ? current : [...current, value],
+												);
+											}}
+											renderOption={(option) => (
+												<span className={styles.roleOption} data-flx="invite.invite-modal.role-option">
+													<span
+														className={styles.roleDot}
+														style={{
+															backgroundColor: option.role.color
+																? ColorUtils.int2rgb(option.role.color)
+																: 'var(--text-tertiary)',
+														}}
+														data-flx="invite.invite-modal.role-option-dot"
+													/>
+													<RoleIcon
+														role={option.role}
+														size={16}
+														decorative={true}
+														data-flx="invite.invite-modal.role-option-icon"
+													/>
+													<span className={styles.roleName} data-flx="invite.invite-modal.role-option-name">
+														{option.label}
+													</span>
+												</span>
+											)}
+											data-flx="invite.invite-modal.select.add-role"
+										/>
+										{selectedRoles.length > 0 && (
+											<div className={styles.roleChips} data-flx="invite.invite-modal.role-chips">
+												{selectedRoles.map((role) => (
+													<span key={role.id} className={styles.roleChip} data-flx="invite.invite-modal.role-chip">
+														<span
+															className={styles.roleDot}
+															style={{
+																backgroundColor: role.color ? ColorUtils.int2rgb(role.color) : 'var(--text-tertiary)',
+															}}
+															data-flx="invite.invite-modal.role-chip-dot"
+														/>
+														<span className={styles.roleName} data-flx="invite.invite-modal.role-chip-name">
+															{role.name}
+														</span>
+														<FocusRing offset={-2} data-flx="invite.invite-modal.role-chip-focus-ring">
+															<button
+																type="button"
+																className={styles.roleChipRemove}
+																aria-label={i18n._(REMOVE_ROLE_FROM_INVITE_DESCRIPTOR, {roleName: role.name})}
+																onClick={() => setRoleIds((current) => current.filter((id) => id !== role.id))}
+																data-flx="invite.invite-modal.role-chip-remove.remove-role"
+															>
+																<XIcon weight="bold" data-flx="invite.invite-modal.role-chip-remove-icon" />
+															</button>
+														</FocusRing>
+													</span>
+												))}
+											</div>
+										)}
+									</div>
+								)}
 							</div>
 						)}
 					</SteppedCarousel>
