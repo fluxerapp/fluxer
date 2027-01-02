@@ -66,5 +66,4 @@ describe('Message forward permissions', () => {
 
 		expect(forwardedMessage.message_snapshots?.[0]?.content).toBe(sourceMessage.content);
 	});
-
 });
