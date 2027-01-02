@@ -518,6 +518,13 @@ export class MessageSendService {
 			throw new UnknownMessageError();
 		}
 		this.assertForwardableReference(isForwardMessage, referencedMessage);
+		if (
+			isForwardMessage &&
+			forwardReferenceAuthChannel?.guild &&
+			!(await forwardReferenceAuthChannel.hasPermission(Permissions.READ_MESSAGE_HISTORY))
+		) {
+			assertMessageWithinHistoryCutoff({message: referencedMessage, guild: forwardReferenceAuthChannel.guild});
+		}
 		let messageSnapshots: Array<MessageSnapshot> | undefined;
 		if (isForwardMessage && referencedMessage) {
 			messageSnapshots = await createMessageSnapshotsForForward(
