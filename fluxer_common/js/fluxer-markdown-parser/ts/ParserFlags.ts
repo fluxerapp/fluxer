@@ -18,6 +18,7 @@ export const ParserFlags = {
 	ALLOW_TABLES: 1 << 14,
 	ALLOW_ALERTS: 1 << 15,
 	ALLOW_AUTOLINKS: 1 << 16,
+	ALLOW_CHECKBOX: 1 << 17,
 } as const;
 export type ParserFlags = (typeof ParserFlags)[keyof typeof ParserFlags];
 export const MESSAGE_MARKDOWN_PARSER_FLAGS = Object.values(ParserFlags).reduce((flags, flag) => flags | flag, 0);

@@ -55,6 +55,7 @@ pub(crate) struct ListMatch<'a> {
     indent_level: usize,
     content: &'a str,
     ordinal: Option<usize>,
+    checked: Option<bool>,
 }
 
 #[derive(Clone, Debug)]
@@ -119,7 +120,7 @@ pub(crate) fn parse_block(state: &mut RuntimeState<'_>) -> Result<BlockParseResu
     }
 
     if ParserFlags::has(state.parser.flags(), ParserFlags::ALLOW_LISTS)
-        && let Some(list_match) = match_list_item(&line)
+        && let Some(list_match) = match_list_item(&line, state.parser.flags())
     {
         let node_count = state.parser.node_count;
         let list = ListContext {
@@ -951,7 +952,7 @@ impl ListContext<'_> {
             depth,
         } = level;
         let lines = self.lines;
-        let mut items = Vec::new();
+        let mut items: Vec<ListItem> = Vec::new();
         let mut index = current;
         let mut new_count = node_count;
         while index < lines.len() {
@@ -966,7 +967,7 @@ impl ListContext<'_> {
             {
                 break;
             }
-            if let Some(item) = match_list_item(current_line) {
+            if let Some(item) = match_list_item(current_line, self.parser.flags()) {
                 let ordinal = normalise_ordinal(&items, item.ordinal, ordered);
                 if item.indent_level < indent_level {
                     break;
@@ -976,7 +977,7 @@ impl ListContext<'_> {
                         break;
                     }
                     let mut children = Vec::new();
-                    if let Some(inline_item) = match_list_item(item.content) {
+                    if let Some(inline_item) = match_list_item(item.content, self.parser.flags()) {
                         let mut nested_items = Vec::new();
                         let inline_nodes = crate::inline::parse_inline(
                             self.parser,
@@ -986,6 +987,7 @@ impl ListContext<'_> {
                         nested_items.push(ListItem {
                             children: inline_nodes,
                             ordinal: None,
+                            checked: inline_item.checked,
                         });
                         if let Some(nested) =
                             self.try_parse_nested_list(index + 1, indent_level, depth, new_count)?
@@ -1025,7 +1027,11 @@ impl ListContext<'_> {
                             new_count += content_node_count;
                         }
                     }
-                    items.push(ListItem { children, ordinal });
+                    items.push(ListItem {
+                        children,
+                        ordinal,
+                        checked: item.checked,
+                    });
                 } else if item.indent_level == indent_level + 1 && depth < 9 {
                     let nested = self.parse_list(
                         index,
@@ -1104,7 +1110,7 @@ impl ListContext<'_> {
         if current >= lines.len() {
             return Ok(None);
         }
-        if let Some(item) = match_list_item(&lines[current].text)
+        if let Some(item) = match_list_item(&lines[current].text, self.parser.flags())
             && item.indent_level > parent_indent
             && depth < 9
         {
@@ -1124,7 +1130,31 @@ impl ListContext<'_> {
     }
 }
 
-pub(crate) fn match_list_item(line: &str) -> Option<ListMatch<'_>> {
+fn match_checkbox(line: &str, flags: u32) -> (&str, Option<bool>) {
+    if ParserFlags::has(flags, ParserFlags::ALLOW_CHECKBOX) {
+        let mut pos = 0;
+        while pos < line.len() && byte_at(line, pos) == b' ' {
+            pos += 1;
+        }
+        if pos + 4 < line.len()
+            && byte_at(line, pos) == b'['
+            && byte_at(line, pos + 2) == b']'
+            && byte_at(line, pos + 3) == b' '
+        {
+            match byte_at(line, pos + 1) {
+                b'x' | b'X' => (&line[pos + 4..], Some(true)),
+                b' ' => (&line[pos + 4..], Some(false)),
+                _ => (line, None),
+            }
+        } else {
+            (line, None)
+        }
+    } else {
+        (line, None)
+    }
+}
+
+pub(crate) fn match_list_item(line: &str, flags: u32) -> Option<ListMatch<'_>> {
     let mut indent = 0usize;
     while indent < line.len() && byte_at(line, indent) == b' ' {
         indent += 1;
@@ -1136,11 +1166,13 @@ pub(crate) fn match_list_item(line: &str) -> Option<ListMatch<'_>> {
     let marker = byte_at(line, indent);
     if matches!(marker, b'*' | b'-') && indent + 1 < line.len() && byte_at(line, indent + 1) == b' '
     {
+        let (content, checked) = match_checkbox(&line[indent + 2..], flags);
         return Some(ListMatch {
             ordered: false,
             indent_level,
-            content: &line[indent + 2..],
+            content,
             ordinal: None,
+            checked,
         });
     }
     if marker.is_ascii_digit() {
@@ -1149,15 +1181,17 @@ pub(crate) fn match_list_item(line: &str) -> Option<ListMatch<'_>> {
             pos += 1;
         }
         if pos < line.len()
-            && byte_at(line, pos) == b'.'
+            && (byte_at(line, pos) == b'.' || byte_at(line, pos) == b')')
             && pos + 1 < line.len()
             && byte_at(line, pos + 1) == b' '
         {
+            let (content, checked) = match_checkbox(&line[pos + 2..], flags);
             return Some(ListMatch {
                 ordered: true,
                 indent_level,
-                content: &line[pos + 2..],
+                content,
                 ordinal: line[indent..pos].parse::<usize>().ok().or(Some(1)),
+                checked,
             });
         }
     }
@@ -1344,7 +1378,8 @@ pub(crate) fn is_block_start(line: &str, flags: u32) -> bool {
     starts_with(line, "#")
         || (ParserFlags::has(flags, ParserFlags::ALLOW_SUBTEXT) && starts_with(line, "-#"))
         || (ParserFlags::has(flags, ParserFlags::ALLOW_CODE_BLOCKS) && starts_with(line, "```"))
-        || (ParserFlags::has(flags, ParserFlags::ALLOW_LISTS) && match_list_item(line).is_some())
+        || (ParserFlags::has(flags, ParserFlags::ALLOW_LISTS)
+            && match_list_item(line, flags).is_some())
         || is_blockquote_start(line, flags)
 }
 
