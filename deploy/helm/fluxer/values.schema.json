@@ -168,6 +168,32 @@
 				}
 			}
 		},
+		"search": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"url": {
+					"type": "string",
+					"description": "The http or https address of your own Meilisearch. Empty runs Meilisearch in the pod.",
+					"anyOf": [
+						{
+							"const": ""
+						},
+						{
+							"pattern": "^https?://"
+						}
+					]
+				},
+				"apiKeySecret": {
+					"type": "string",
+					"description": "A Secret with the API key of your Meilisearch."
+				},
+				"apiKeySecretKey": {
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
 		"persistence": {
 			"type": "object",
 			"additionalProperties": false,

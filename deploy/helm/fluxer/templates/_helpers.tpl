@@ -75,6 +75,8 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
   "FLUXER_BACKUP_KEEP" "backup.keep"
   "FLUXER_BACKUP_HOUR" "backup.hour"
   "FLUXER_POSTGRES_URL" "postgres.externalSecret"
+  "FLUXER_SEARCH_URL" "search.url"
+  "FLUXER_MEILISEARCH_BUNDLED" "search.url"
   "FLUXER_DATA_DIR" "persistence"
   "FLUXER_CONTAINER" "image"
   "FLUXER_INSTALL_METHOD" "config.FLUXER_UPGRADE_COMMAND" }}
@@ -119,6 +121,10 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- $_ := set $c "FLUXER_BACKUP_SCHEDULE" . }}
 {{- $_ := set $c "FLUXER_BACKUP_KEEP" (toString $v.backup.keep) }}
 {{- $_ := set $c "FLUXER_BACKUP_HOUR" (toString $v.backup.hour) }}
+{{- end }}
+{{- with $v.search.url }}
+{{- $_ := set $c "FLUXER_SEARCH_URL" . }}
+{{- $_ := set $c "FLUXER_MEILISEARCH_BUNDLED" "false" }}
 {{- end }}
 {{- range $k, $val := $v.config }}
 {{- if and (kindIs "float64" $val) (eq (floor $val) $val) }}
@@ -207,6 +213,9 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- if and (eq (int $voice.udp) 443) (eq (include "fluxer.edgeMode" .) "bundled") .Values.edge.loadBalancer.http3 }}
 {{- fail "voice.advertisedPorts.udp is 443, which HTTP/3 already uses in the pod. Pick another UDP port." }}
 {{- end }}
+{{- end }}
+{{- if and .Values.search.apiKeySecret (not .Values.search.url) }}
+{{- fail "search.apiKeySecret is set, so set search.url to the address of your Meilisearch, such as http://meilisearch:7700." }}
 {{- end }}
 {{- $old := lookup "apps/v1" "Deployment" .Release.Namespace "edge" }}
 {{- if and $old (eq (dig "metadata" "labels" "app.kubernetes.io/instance" "" $old) .Release.Name) (eq (dig "metadata" "labels" "app.kubernetes.io/part-of" "" $old) "fluxer") }}

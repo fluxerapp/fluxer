@@ -18,6 +18,11 @@ postgres:
   externalSecret: ""
   externalSecretKey: uri
 
+search:
+  url: ""
+  apiKeySecret: ""
+  apiKeySecretKey: api-key
+
 persistence:
   size: 20Gi
   storageClass: ""
