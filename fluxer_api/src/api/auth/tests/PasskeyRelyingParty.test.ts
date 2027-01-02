@@ -119,7 +119,7 @@ describe('Passkey relying party selection', () => {
 			const options = await sudoOptions(account.token, origin);
 			expect(options.rpId).toBe(LEGACY_RP_ID);
 			expect(options.allowCredentials?.map((cred) => cred.id)).toEqual([credentialIdOf(device)]);
-			expect(options.userVerification).toBe('discouraged');
+			expect(options.userVerification).toBe('required');
 		}
 	});
 

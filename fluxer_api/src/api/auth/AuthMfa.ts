@@ -50,22 +50,27 @@ import {ms, seconds} from 'itty-time';
 
 type WebAuthnChallengeContext = 'registration' | 'discoverable' | 'mfa' | 'sudo' | 'bridge' | 'migration_registration';
 
+type WebAuthnUserVerification = 'required' | 'discouraged';
+
 interface WebAuthnChallengeEntry {
 	context: WebAuthnChallengeContext;
 	userId?: string;
 	ticket?: string;
 	rpId?: string;
 	credentialIds?: Array<string> | null;
+	userVerification?: WebAuthnUserVerification;
 }
 
 interface WebAuthnChallengeScope {
 	rpId: string;
 	credentialIds: Array<string> | null;
+	userVerification: WebAuthnUserVerification;
 }
 
 interface WebAuthnAuthenticationOptionsParams {
 	selection: CredentialRpSelection | {rpId: string; credentials: null};
 	context: WebAuthnChallengeContext;
+	userVerification: WebAuthnUserVerification;
 	userId?: UserID;
 	ticket?: string;
 }
@@ -433,12 +438,12 @@ export async function dispatchWebAuthnCredentialsUpdate(ctx: ApiContext, userId:
 
 export async function generateWebAuthnAuthenticationOptions(
 	ctx: ApiContext,
-	{selection, context, userId, ticket}: WebAuthnAuthenticationOptionsParams,
+	{selection, context, userVerification, userId, ticket}: WebAuthnAuthenticationOptionsParams,
 ): Promise<PublicKeyCredentialRequestOptionsJSON> {
 	const options = await generateAuthenticationOptions({
 		rpID: selection.rpId,
 		allowCredentials: selection.credentials?.map(toCredentialDescriptor),
-		userVerification: selection.credentials === null ? 'required' : 'discouraged',
+		userVerification,
 	});
 	await saveWebAuthnChallenge(ctx, options.challenge, {
 		context,
@@ -446,6 +451,7 @@ export async function generateWebAuthnAuthenticationOptions(
 		ticket,
 		rpId: selection.rpId,
 		credentialIds: selection.credentials?.map((cred) => cred.credentialId) ?? null,
+		userVerification,
 	});
 	return options;
 }
@@ -471,6 +477,7 @@ export async function generateWebAuthnAuthenticationOptionsDiscoverable(
 	return generateWebAuthnAuthenticationOptions(ctx, {
 		selection: {rpId: originRpId(ctx, origin, requestedRpId), credentials: null},
 		context: 'discoverable',
+		userVerification: 'required',
 	});
 }
 
@@ -505,6 +512,7 @@ export async function generateWebAuthnAuthenticationOptionsForMfa(
 	return generateWebAuthnAuthenticationOptions(ctx, {
 		selection: selectCredentialRpOrThrow(ctx, origin, credentials, requestedRpId),
 		context: 'mfa',
+		userVerification: 'discouraged',
 		userId,
 		ticket,
 	});
@@ -552,7 +560,7 @@ export async function verifyWebAuthnAuthentication(
 			expectedChallenge,
 			expectedOrigin,
 			expectedRPID: scope.rpId,
-			requireUserVerification: requiresWebAuthnUserVerification(context, scope),
+			requireUserVerification: scope.userVerification === 'required',
 			credential: {
 				...toCredentialDescriptor(credential),
 				publicKey: publicKeyUint8Array,
@@ -590,6 +598,7 @@ export async function generateWebAuthnOptionsForSudo(
 	return generateWebAuthnAuthenticationOptions(ctx, {
 		selection: selectCredentialRpOrThrow(ctx, origin, credentials, requestedRpId),
 		context: 'sudo',
+		userVerification: 'required',
 		userId,
 	});
 }
@@ -675,10 +684,6 @@ function webAuthnChallengeCacheKey(challenge: string): string {
 	return `webauthn:challenge:${challenge}`;
 }
 
-function requiresWebAuthnUserVerification(context: WebAuthnChallengeContext, scope: WebAuthnChallengeScope): boolean {
-	return context === 'discoverable' || (context === 'bridge' && scope.credentialIds === null);
-}
-
 async function saveWebAuthnChallenge(
 	ctx: ApiContext,
 	challenge: string,
@@ -688,6 +693,7 @@ async function saveWebAuthnChallenge(
 		ticket?: string;
 		rpId: string;
 		credentialIds: Array<string> | null;
+		userVerification?: WebAuthnUserVerification;
 	},
 ): Promise<void> {
 	const value: WebAuthnChallengeEntry = {
@@ -696,6 +702,7 @@ async function saveWebAuthnChallenge(
 		ticket: entry.ticket,
 		rpId: entry.rpId,
 		credentialIds: entry.credentialIds,
+		userVerification: entry.userVerification,
 	};
 	await ctx.services.cache.set(webAuthnChallengeCacheKey(challenge), value, seconds('5 minutes'));
 }
@@ -735,6 +742,7 @@ async function consumeWebAuthnChallenge(
 	return {
 		rpId: cached.rpId ?? ctx.services.config.auth.passkeys.rpId,
 		credentialIds: cached.credentialIds ?? null,
+		userVerification: cached.userVerification ?? 'required',
 	};
 }
 

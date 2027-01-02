@@ -138,14 +138,6 @@ export function decodeBase64URL(value: string): Buffer {
 	}
 }
 
-function padCoordinate(bytes: Buffer): Buffer {
-	if (bytes.length === 32) return bytes;
-	const padded = Buffer.alloc(32);
-	const offset = 32 - bytes.length;
-	bytes.copy(padded, offset);
-	return padded;
-}
-
 function encodeCBOR(value: unknown): Uint8Array {
 	if (value instanceof Map) {
 		const items: Array<Uint8Array> = [];
@@ -153,7 +145,7 @@ function encodeCBOR(value: unknown): Uint8Array {
 			items.push(encodeCBOR(k));
 			items.push(encodeCBOR(v));
 		}
-		return encodeCBORMap(items.length, Buffer.concat(items));
+		return encodeCBORMap(value.size, Buffer.concat(items));
 	}
 	if (typeof value === 'number') {
 		if (value >= 0 && value <= 23) {
@@ -222,10 +214,10 @@ function encodeCBORArray(length: number, data: Buffer): Uint8Array {
 }
 
 function buildAttestationObject(authData: Buffer): Buffer {
-	const payload = new Map<number, unknown>([
-		[3, 'none'],
-		[2, new Map()],
-		[1, authData],
+	const payload = new Map<string, unknown>([
+		['fmt', 'none'],
+		['attStmt', new Map()],
+		['authData', authData],
 	]);
 	const cbor = encodeCBOR(payload);
 	return Buffer.from(cbor);
@@ -234,31 +226,17 @@ function buildAttestationObject(authData: Buffer): Buffer {
 function buildRegistrationAuthData(device: WebAuthnDevice): Buffer {
 	const rpHash = createHash('sha256').update(device.rpId).digest();
 	const flags = 0x01 | 0x04 | 0x40;
-	const privateKeyObj = createPrivateKey({
-		key: Buffer.from(device.privateKey, 'base64'),
+	const jwk = createPublicKey({
+		key: Buffer.from(device.publicKey, 'base64'),
 		format: 'der',
-		type: 'pkcs8',
-	});
-	const publicKeyObj = createPublicKey(privateKeyObj);
-	const pubKeyDer = publicKeyObj.export({type: 'spki', format: 'der'});
-	const pubKeyBuf = Buffer.from(pubKeyDer);
-	let x: Buffer, y: Buffer;
-	const asn1Offset = pubKeyBuf.indexOf(Buffer.from([0x30, 0x59, 0x30, 0x13]));
-	if (asn1Offset > 0 && pubKeyBuf.length >= asn1Offset + 68) {
-		x = pubKeyBuf.subarray(asn1Offset + 4 + 3, asn1Offset + 4 + 35);
-		y = pubKeyBuf.subarray(asn1Offset + 4 + 36, asn1Offset + 4 + 68);
-	} else {
-		x = randomBytes(32);
-		y = randomBytes(32);
-	}
-	const paddedX = padCoordinate(x);
-	const paddedY = padCoordinate(y);
+		type: 'spki',
+	}).export({format: 'jwk'});
 	const key = new Map<number, unknown>([
 		[1, 2],
 		[3, -7],
 		[-1, 1],
-		[-2, Array.from(paddedX)],
-		[-3, Array.from(paddedY)],
+		[-2, Buffer.from(jwk.x!, 'base64url')],
+		[-3, Buffer.from(jwk.y!, 'base64url')],
 	]);
 	const coseKey = encodeCBOR(key);
 	const buf = Buffer.concat([
@@ -342,6 +320,7 @@ export function createRegistrationResponse(
 export function createAuthenticationResponse(
 	device: WebAuthnDevice,
 	options: WebAuthnAuthenticationOptions,
+	{userVerified = true}: {userVerified?: boolean} = {},
 ): WebAuthnAuthenticationResponse {
 	const challenge = decodeBase64URL(options.challenge);
 	if (options.rpId) {
@@ -354,7 +333,7 @@ export function createAuthenticationResponse(
 		crossOrigin: false,
 	};
 	const clientDataJSON = Buffer.from(JSON.stringify(clientData));
-	const authData = buildAssertionAuthData(device, true);
+	const authData = buildAssertionAuthData(device, userVerified);
 	const clientDataHash = createHash('sha256').update(clientDataJSON).digest();
 	const sigInput = Buffer.concat([authData, clientDataHash]);
 	const signature = signWithPrivateKey(device, sigInput);
@@ -402,6 +381,7 @@ export async function createSudoWebAuthnBody(
 	harness: ApiTestHarness,
 	token: string,
 	device: WebAuthnDevice,
+	{userVerified = true}: {userVerified?: boolean} = {},
 ): Promise<SudoVerificationBody> {
 	const options = await createBuilder<WebAuthnAuthenticationOptions>(harness, token)
 		.post('/users/@me/sudo/webauthn/authentication-options')
@@ -412,7 +392,7 @@ export async function createSudoWebAuthnBody(
 	}
 	return {
 		mfa_method: 'webauthn',
-		webauthn_response: createAuthenticationResponse(device, options),
+		webauthn_response: createAuthenticationResponse(device, options, {userVerified}),
 		webauthn_challenge: options.challenge,
 	};
 }

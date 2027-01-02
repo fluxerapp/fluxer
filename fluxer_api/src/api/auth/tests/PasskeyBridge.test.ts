@@ -313,6 +313,14 @@ describe('Passkey bridge', () => {
 			.execute();
 	});
 
+	it('asks a sudo ceremony for user verification', async () => {
+		const {account} = await createLegacyAccount();
+		const started = await startSudo(account.token);
+		const options = await fetchOptions(started.ceremonyId);
+		expect(options.allowCredentials?.length).toBeGreaterThan(0);
+		expect(options.userVerification).toBe('required');
+	});
+
 	it('issues a sudo token that passes a sudo-protected route', async () => {
 		const {account, device} = await createLegacyAccount();
 		const credentialId = device.credentialId.toString('base64url');
