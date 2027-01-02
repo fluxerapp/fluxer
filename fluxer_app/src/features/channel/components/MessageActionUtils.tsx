@@ -62,6 +62,7 @@ import {
 import {GuildOperations} from '@fluxer/constants/src/GuildConstants';
 import {TEXT_THREAD_PARENT_CHANNEL_TYPES} from '@fluxer/constants/src/ThreadConstants';
 import type {ThreadDenial} from '@fluxer/constants/src/ThreadPermissionUtils';
+import {extractTimestamp} from '@fluxer/snowflake/src/SnowflakeUtils';
 import type {I18n} from '@lingui/core';
 import {msg} from '@lingui/core/macro';
 
@@ -236,7 +237,11 @@ function canForwardMessageFromChannel(message: Message, channel: Channel, isDM: 
 	if (!Permission.can(Permissions.VIEW_CHANNEL, channel)) {
 		return false;
 	}
-	return true;
+	if (Permission.can(Permissions.READ_MESSAGE_HISTORY, channel)) {
+		return true;
+	}
+	const cutoff = channel.guildId ? Guilds.getGuild(channel.guildId)?.messageHistoryCutoff : null;
+	return cutoff != null && extractTimestamp(message.id) >= new Date(cutoff).getTime();
 }
 
 function getMessagePermissionsForChannel(message: Message, channel: Channel): MessagePermissions {
